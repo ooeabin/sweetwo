@@ -1,5 +1,5 @@
 // 첫 자산 입력하기 동기(2026-11-18, docs/spec/19 H-04, 23 F-02 빈 상태): 홈 자산 관리 타일 문구 고르기,
-// F-02 종류 칩, 내 것·파트너 것 개수. 금액은 다루지 않는다(파트너 금액은 알리지 않음).
+// 내 것·파트너 것 개수(빈 상태 칩 표는 asset-chips.ts). 금액은 다루지 않는다(파트너 금액은 알리지 않음).
 
 export interface AssetCountItem {
   side: 'asset' | 'debt';
@@ -49,27 +49,3 @@ export function assetTileHint(x: {
   if (x.together && x.partner > 0) return 'partner';
   return x.together ? 'ask-two' : 'ask-me';
 }
-
-/** F-02 빈 상태 종류 칩(2026-11-18). 묶음·종류 키는 assetGroups와 같음, 이름은 칩 글자(저장할 때 이름으로) */
-export interface FirstAssetChip {
-  key: string;
-  side: 'asset' | 'debt';
-  grp: string;
-  kind: string;
-}
-export const firstAssetChips: readonly FirstAssetChip[] = [
-  { key: 'bank', side: 'asset', grp: 'cash', kind: 'bank' },
-  { key: 'savings', side: 'asset', grp: 'deposit', kind: 'saving' },
-  { key: 'stock', side: 'asset', grp: 'invest', kind: 'other' },
-  { key: 'jeonse', side: 'asset', grp: 'real_estate', kind: 'deposit_money' },
-  { key: 'car', side: 'asset', grp: 'etc', kind: 'car' },
-  { key: 'creditLoan', side: 'debt', grp: 'credit', kind: 'credit_loan' },
-  { key: 'mortgage', side: 'debt', grp: 'housing_loan', kind: 'mortgage' },
-  { key: 'jeonseLoan', side: 'debt', grp: 'housing_loan', kind: 'jeonse_loan' },
-  { key: 'studentLoan', side: 'debt', grp: 'student', kind: 'student_loan' },
-  { key: 'cardInstallment', side: 'debt', grp: 'installment', kind: 'card_installment' },
-];
-
-/** 탭(자산·부채)별 칩. 끝에 ‘직접 고르기’ 칩은 화면이 더함(전체 추가 흐름을 종류 고르기부터 엶) */
-export const firstAssetChipsOf = (side: 'asset' | 'debt'): FirstAssetChip[] =>
-  firstAssetChips.filter((c) => c.side === side);

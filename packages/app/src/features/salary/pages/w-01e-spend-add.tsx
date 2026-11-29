@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { money } from '../../../shared/mask';
 import { copy } from '../copy';
 import { formHero } from '../form-logic';
-import { NameChipGroups } from '../name-chips';
+import { NameChipGroups } from '../../../shared/name-chips';
 import { LineModeBody, PlanLeftHint, type LineSettings } from '../receipt-parts';
 
 const NAME_MAX = 20;

@@ -1,4 +1,4 @@
-import { assetGroupsOf, formatYm, formatWon } from '@sweetwo/core';
+import { formatYm, formatWon } from '@sweetwo/core';
 import { Button, Lead, leadOf, List, ListRow, MonthBars, SectionHeader, Toggle } from '@sweetwo/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -7,7 +7,7 @@ import { netWorthTrend, RankBanner, SkelBody } from '../../frame';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
 import { useAssetsData } from '../data';
-import { AssetArt } from '../asset-art';
+import { AssetChipGroups } from '../asset-chip-groups';
 
 // F-01 요약(23 F-01·F-02 2~4번, 2026-11-03 다시 짬, 2026-11-13 v2.2 ‘F-01 고친 점’): “순자산” 큰 숫자(평가금액 기준) + 지난달 대비 문장,
 // 달마다 순자산 막대(MonthBars, 최근 6달), 목록(자산 → F-02, 부채 → F-02), 맨 아래 전환 “원금으로 보기”.
@@ -32,26 +32,8 @@ export function F01Summary() {
   } else if (d.loading) {
     body = <SkelBody shape="cards" />;
   } else if (!d.items.length && !d.sums.length) {
-    // 2026-11-04 항목별 등록 유도: 순위 줄 + 자산 묶음 타일 + 부채 묶음 타일(F-03a와 같은 타일, 누르면 그 묶음을 고른 F-03a)
-    const tiles = (side: 'asset' | 'debt') => (
-      <div
-        className="hg-pick hg-pick--tiles"
-        role="group"
-        aria-label={side === 'asset' ? copy.emptyAssetsQ : copy.emptyDebtsQ}
-      >
-        {assetGroupsOf(side).map((g) => (
-          <button
-            key={g.key}
-            type="button"
-            className="hg-pick__item"
-            onClick={() => nav(`/assets/new?side=${side}&grp=${g.key}`)}
-          >
-            <AssetArt group={g.key} />
-            {g.name}
-          </button>
-        ))}
-      </div>
-    );
+    // 2026-11-04 항목별 등록 유도: 순위 줄 + 자산 칩 + 부채 칩. 2026-11-29 칩 표 하나(F-02 빈 상태와 같은 AssetChipGroups,
+    // 예전 묶음 타일은 F-02 칩과 달라서 없앰): 맨 위 ‘자주 쓰는 것’ 6개 + ‘직접 고르기’ + ‘더 보기’
     body = (
       <>
         <RankBanner />
@@ -65,7 +47,7 @@ export function F01Summary() {
           aria-label={copy.emptyAssetsQ}
         >
           <SectionHeader title={copy.emptyAssetsQ} />
-          {tiles('asset')}
+          <AssetChipGroups side="asset" />
         </section>
         <section
           className="hg-stack"
@@ -73,7 +55,7 @@ export function F01Summary() {
           aria-label={copy.emptyDebtsQ}
         >
           <SectionHeader title={copy.emptyDebtsQ} />
-          {tiles('debt')}
+          <AssetChipGroups side="debt" />
         </section>
       </>
     );

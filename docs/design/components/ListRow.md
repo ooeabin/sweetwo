@@ -30,7 +30,7 @@
 | | 생활비(`living`) | `shopping-cart` | `together` | 〃 |
 | | 용돈(`allowance`) | `coins` | 회색 | 〃 |
 | | 직접 추가(`custom`, 모를 때) | `wallet` | 회색 | 〃 |
-| 자산 `asset` | 현금성(`cash`) | `wallet` | `safety` | F-03a 묶음 타일, F-01 빈 상태 타일 |
+| 자산 `asset` | 현금성(`cash`) | `wallet` | `safety` | F-02 묶음 줄(F-01 빈 상태 타일은 2026-11-29 칩 표로 바꿔 없앰) |
 | | 예금·적금(`deposit`) | `vault` | `safety` | 〃 |
 | | 청약(`subscription`) | `house` | `invest` | 〃 |
 | | 투자(`invest`) | `chart-line-up` | `invest` | 〃 |

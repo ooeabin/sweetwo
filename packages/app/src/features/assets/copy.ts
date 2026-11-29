@@ -30,19 +30,10 @@ export const copy = {
   // F-02 빈 상태 쉬운 첫 입력(2026-11-18, 23 F-02 빈 상태) [확인 필요]
   firstChipsLabel: '아직 입력한 자산이 없어요', // 2026-11-26 제목 한 줄(예전 설명 문장은 없앰) [확인 필요]
   firstChipsDebtLabel: '아직 입력한 부채가 없어요',
-  firstChips: {
-    bank: '통장',
-    savings: '적금·예금',
-    stock: '주식·펀드',
-    jeonse: '전세 보증금',
-    car: '자동차',
-    creditLoan: '신용대출',
-    mortgage: '주택담보대출',
-    jeonseLoan: '전세 대출',
-    studentLoan: '학자금 대출',
-    cardInstallment: '카드 할부',
-  },
+  // 2026-11-29 칩 표 하나(core asset-chips.ts): 이름은 core 표, 여기는 묶음 제목과 끝 칩만
+  chipTopTitle: '자주 쓰는 것', // [확인 필요] 지출 W-01e와 같은 말
   firstChipPick: '직접 고르기',
+  chipGroupLabel: { asset: '자산 종류', debt: '부채 종류' }, // [확인 필요] 화면 읽기용(칩 묶음 전체)
   partnerWrote: (name: string) =>
     `${name}님이 자산을 입력했어요. 내 것도 입력하면 우리 둘 순자산이 보여요`,
   firstNetLabel: '순자산',

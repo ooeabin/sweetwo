@@ -21,7 +21,7 @@ import { useState, type ReactNode } from 'react';
 import { copy } from './copy';
 import { goalLineName } from './check-line';
 
-const MAX_CUSTOM = 10;
+const MAX_CUSTOM = 20; // 직접 추가 줄 한도(20 W-01 5i, W-01 영수증·서버와 같음)
 const NAME_MAX = 20; // 직접 추가 줄 이름
 
 type Edit = { index: number } | { add: true } | null;

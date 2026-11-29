@@ -1,3 +1,4 @@
+import { sharedCopy } from '../../shared/copy';
 // 설정 문구(docs/spec/25-settings.md S-10, S-11, S-11a, S-14, S-14a). 기획서 “ ” 안 문장을 그대로.
 // [확인 필요] 표시는 기획서에 문구가 없어 임시로 둔 것.
 export const copy = {
@@ -502,12 +503,6 @@ export const copy = {
   noStage: '지금 단계의 월급날 확인 목록이 없어요', // [확인 필요]
 
   goalsCount: (n: number) => `${n}개`,
-  marriageState: {
-    married: '결혼했어요',
-    engaged: '결혼 준비 중이에요',
-    dating: '연애 중이에요',
-    living_together: '같이 살아요',
-  } as Record<string, string>,
   housingOptions: {
     jeonse: '전세',
     monthly_rent: '반전세·월세',
@@ -704,28 +699,9 @@ export const copy = {
     shared_account: '같이 쓰는 통장',
   } as Record<string, string>,
 
-  // S-14 알림 종류(18 P-11 표와 같은 목록) [확인 필요]
-  kinds: {
-    care: '경조사가 다가올 때', // 2026-11-13 UX B
-    payday: '월급날 확인할 게 있을 때',
-    achieved: '같이 모으기를 다 모았을 때',
-    shared_change: (name: string) => `${name}님이 같이 쓰는 걸 바꿨을 때`,
-    my_allowance: '내 용돈이 바뀌었을 때',
-    progress_news: '진행 소식',
-    month_us: '매달 우리 둘 소식', // 3차 검토 D3
-  },
-  /** 알림 종류 보조 줄(2026-11-13 UX B, 18 P-11 표) [확인 필요] */
-  kindsHelp: {
-    care: '한 달 전, 일주일 전에 알려 드려요',
-    progress_news: (paydayNone: boolean) =>
-      paydayNone
-        ? '매달 1일, 저축·투자가 얼마나 모였는지 알려 드려요'
-        : '확인할 게 없는 달 월급날, 저축·투자가 얼마나 모였는지 알려 드려요',
-    month_us: (paydayNone: boolean) =>
-      paydayNone
-        ? '매달 1일, 모은 금액과 다가올 일정을 알려 드려요'
-        : '월급날 다음 날, 모은 금액과 다가올 일정을 알려 드려요',
-  },
+  // S-14 알림 종류(18 P-11 표와 같은 목록, 2026-11-29 P-11과 한 벌: shared/copy.ts notifKinds)
+  kinds: sharedCopy.notifKinds,
+  kindsHelp: sharedCopy.notifKindsHelp,
   lockScreenNote: '잠금 화면에서는 금액을 늘 가려요', // [확인 필요]
   otherAlerts: '그 밖의 알림', // [확인 필요]
 
