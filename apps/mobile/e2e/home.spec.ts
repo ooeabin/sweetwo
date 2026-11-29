@@ -132,7 +132,7 @@ test('홈 상자 → 화면: 월급 줄마다 W-02·W-01, 캘린더, 자산 관�
     [() => monthLine(page).click(), /\/salary$/],
     [() => planRow(page).click(), /\/salary\/plan$/],
     [() => page.getByRole('button', { name: /^캘린더/ }).click(), /\/calendar$/],
-    [() => page.getByRole('button', { name: /^자산 관리/ }).click(), /\/assets\/items$/],
+    [() => page.getByRole('button', { name: /^자산 관리/ }).click(), /\/assets$/],
   ] as const) {
     await page.goto('/');
     await expect(together(page)).toBeVisible();

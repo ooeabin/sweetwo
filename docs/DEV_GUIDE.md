@@ -840,14 +840,14 @@ supabase/
 
 ### 자산 관리 구조
 
-- 기획: 23 F-01~F-04, 09 6-5·6-6(분류, core `assetGroups`), 08 2·4장(명의, 공개 범위). 화면 features/assets: F-01 `/assets`, F-02 `/assets/items?side=asset|debt`, F-03 `/assets/new/:step?`, F-04 `/assets/:id`, F-04a `/assets/:id/matured/:step?`. 하위 탭은 “요약” “자산” “부채” 3개(2026-11-23, 한 줄), 마지막 본 하위 탭(요약/자산·부채)은 기기에 기억
+- 기획: 23 F-01~F-04, 09 6-5·6-6(분류, core `assetGroups`), 08 2·4장(명의, 공개 범위). 화면 features/assets: F-01 `/assets`(2026-11-30 한 장 목록, 하위 탭 없음), F-01b `/assets/trend`(달마다 순자산), F-02 `/assets/items?grp={묶음}`(종류 목록, 옛 `?side=`는 F-01로), F-03 `/assets/new/:step?`, F-04 `/assets/:id`, F-04a `/assets/:id/matured/:step?`. 종류별 합계는 `features/assets/groups.ts` `assetGroupSummaries` 하나(F-01 줄과 F-02 머리 합계가 같음)
 - `asset`: 자산과 부채를 한 표(`side`). 명의 = `owner` 공동(joint) / 사람(person + `owner_user_id`). 합류 전 파트너 명의 대신 입력 = person + `owner_user_id` null(모두 보여 주기만), `finish_join()`이 합류한 사람에게 넘김. 합류 뒤 상대 명의 새로 만들기는 RLS가 거절
 - 공개 범위(`visibility` all / sum / private = “모두 보여 주기” / “금액만 보여 주기” / “숨기기”, 새 내 항목 기본 = 금액만)는 서버에서 거름(31 보안): 행은 `asset_visible()`(공동, 모두 보여 주기, 내 명의, 내가 대신 입력한 것)만. 파트너 ‘금액만’은 `partner_asset_sums()`가 묶음별 개수와 합계만, ‘숨기기’는 아무것도 안 줌. 고치기는 `asset_editable()`
 - 금액 이력 `asset_history`: 금액·원금이 바뀔 때 트리거가 기록(앱은 못 씀). `source`(2026-11-12 QA 8구간 D3, 20261124090000): 처음 적은 값 `created`, 직접 고친 것 `manual`, 팔았어요 `sell`(`sell_asset`), 만기 정리 `matured`(`settle_matured`), 옛 월말 정리 `close`. 함수는 `sweetwo.asset_source` 설정으로 정하고 끝나면 비움. 수정 내역(F-04 5번)은 `manual`만
 - 명의 잠금(S8-03, `asset_client_guard`): 앱이 바로 고칠 때 `owner`·`owner_user_id`·`created_by`·`space_id`는 못 바꿈(`not_owner`). RLS update는 새 행만 봐서 공동 자산을 내 명의로 가져갈 수 있었음. 합류 넘김(`finish_join`), 연결 해제·다시 연결 같은 함수 안(security definer)은 그대로
 - Realtime(S8-06): asset은 발행에 있음(읽기 권한은 `asset_select` 그대로라 상대 ‘금액만’·‘숨기기’ 행은 신호도 안 감).
 - 순자산: core `netWorth`(원금 기준, 예상 = 평가금액 기준, 숨기기·판 항목 빼고 파트너 금액만 더함). 저금 항목 모은 금액은 더하지 않음. 월말 순자산 `net_worth_history(개월)`
-- 하위 탭 기억(2026-11-12 S8-10): frame `assets-tab.ts` `rememberAssetsTab`(AssetsFrame)·`lastAssetsTab`(사이드바 탭, 메뉴 서랍, 홈 H-04 타일, Ctrl(⌘)+3, F-04에서 항목이 없을 때)
+- ~~하위 탭 기억(2026-11-12 S8-10)~~: 2026-11-30 한 장 목록으로 없앰(frame `assets-tab.ts` 지움). 사이드바 탭·메뉴 서랍·홈 H-04 타일·Ctrl(⌘)+3·F-04에서 항목이 없을 때 모두 `/assets`
 - 앱 Realtime(2026-11-12 S8-06): frame `useAssetRealtime`(api `subscribeAssets`)이 `qk.assets`·`partnerAssetSums`·`netWorthHistory`를 다시 읽음. assets `useAssetsData`(F-01~F-04)와 홈에서
 - 응답 검사(2026-11-12 S8-19): api `fetchAssets`·`fetchPartnerAssetSums`·`fetchNetWorthHistory`·`fetchAssetHistory`는 core `schemas/asset.ts` Zod로. `updateAsset`은 `.select('id')`로 고친 행을 받고 0행이면(RLS가 거름) `AssetForbiddenError`, 서버 `not_owner`(42501)도 같음 → 화면은 13-8 “{파트너}님 항목이라 볼 수만 있어요”, 그 밖 실패는 13-10 “저장하지 못했어요”(S8-16)
 - 금리·회차 입력(D5 = A, S8-12): core `parseRate`(0~30%, 소수 1자리)·`parsePaidCount`(0~999) 하나를 F-03·F-04가 같이 씀. 서버 check는 그대로

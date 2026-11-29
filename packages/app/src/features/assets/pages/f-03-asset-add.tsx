@@ -1,8 +1,8 @@
 import { insertAsset, qk, setAssetShareDefault } from '@sweetwo/api';
 import {
   assetChip,
+  assetChipsOf,
   assetGroup,
-  assetOwnership,
   bands,
   parsePaidCount,
   parseRate,
@@ -35,6 +35,7 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
+import { NameChipGroups } from '../../../shared/name-chips';
 import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useAssetGroups, useAssetsData, useRefreshAssets } from '../data';
@@ -63,6 +64,10 @@ export function F03AssetAdd() {
   const [grp, setGrp] = useState<string | null>(chip?.grp ?? params.get('grp'));
   const [kind, setKind] = useState<string | null>(chip?.kind ?? null);
   const [name, setName] = useState(chip?.name ?? '');
+  // 칩 표(23 ‘자산·부채 칩 표’, 2026-11-30 F-01 빈 묶음 ‘+ … 추가’가 여는 자리): 고른 칩 key, ‘직접 고르기’로 묶음·세부 종류 칩을 펼쳤는지.
+  // 묶음을 고른 채로 열면(?grp=, F-02 종류 목록 끝 ‘+ … 추가’) 처음부터 펼침
+  const [chipKey, setChipKey] = useState<string | null>(chip?.key ?? null);
+  const [manual, setManual] = useState(!chip && !!params.get('grp'));
   const [amount, setAmount] = useState<number | null>(null);
   const [estimated, setEstimated] = useState(false);
   const [owner, setOwner] = useState<Owner>('me');
@@ -75,8 +80,9 @@ export function F03AssetAdd() {
   const [dupOk, setDupOk] = useState(false);
   const [saving, setSaving] = useState(false);
   const groups = useAssetGroups(side);
+  const chipTable = assetChipsOf(side);
   // 분석 asset_added entry(홈 ‘추가’ 메뉴 ?from=home, 검색 ‘바로 하기’ ?from=palette, 종류 칩 ?chip=, 그 밖 자산 관리)
-  const [entry] = useState<'home' | 'assets' | 'palette' | 'chip'>(() => {
+  const [entry, setEntry] = useState<'home' | 'assets' | 'palette' | 'chip'>(() => {
     if (params.get('chip')) return 'chip';
     const f = params.get('from');
     return f === 'home' || f === 'palette' ? f : 'assets';
@@ -109,6 +115,8 @@ export function F03AssetAdd() {
   const pickSide = (s: AssetSide) => {
     if (s === side) return;
     setSide(s);
+    setChipKey(null);
+    setManual(false);
     setGrp(null);
     setKind(null);
     setName('');
@@ -118,12 +126,14 @@ export function F03AssetAdd() {
     setCountText('');
   };
   const pickGroup = (key: string) => {
+    setChipKey(null);
     setGrp(key);
     setKind(null);
     setName('');
     setDupOk(false);
   };
   const pickKind = (k: { key: string; name: string }) => {
+    setChipKey(null);
     setKind(k.key);
     setName(k.key === 'other' ? '' : k.name);
     setDupOk(false);
@@ -136,8 +146,6 @@ export function F03AssetAdd() {
     try {
       const own: Owner = solo ? 'me' : owner;
       const isFirst = d.items.length === 0 && d.sums.length === 0;
-      // 내 첫 자산(파트너만 입력한 상태 포함): F-02 맨 위 순자산 + 순위 이동 줄을 한 번
-      const ownFirst = assetOwnership(d.items, d.sums, d.me?.id).mine === 0;
       const v = own === 'me' && !solo ? (vis ?? 'sum') : 'all';
       // 처음 고른 공개 범위 = 내 새 항목 기본값(서버도 첫 저장 행으로 정하지만 명시)
       if (own === 'me' && !solo && defaultVis === null && vis) {
@@ -180,11 +188,8 @@ export function F03AssetAdd() {
       await refresh();
       // 숨기기도 내 합계에는 더함(2026-11-13 H3)
       carryToast(side === 'asset' ? copy.addedUp(m(amount)) : copy.addedDown(m(amount)));
-      // 첫 자산이면 F-02 맨 위에 순자산 + 순위 이동 줄을 한 번(state는 이번 이동에만, 2026-11-18)
-      nav(`/assets/items?side=${side}`, {
-        replace: true,
-        state: ownFirst && side === 'asset' ? { firstAsset: true } : null,
-      });
+      // 2026-11-30 한 장 목록(F-01)으로: 순자산 + 새 종류 줄 + 순위 이동 줄이 한 화면에 있어 첫 자산 직후 따로 그리지 않음
+      nav('/assets', { replace: true });
     } catch {
       // 13 공통 상태 10번 저장 실패(2026-11-12 S8-16). 입력값은 그대로라 다시 누르면 됨
       toast(copy.saveFailed);
@@ -261,14 +266,54 @@ export function F03AssetAdd() {
           <ListRow label={copy.quickEntry} nav onClick={() => nav('/assets/quick')} />
         </div>
         <FormSection title={copy.formKindQ}>
-          <div className="hg-form__chips" role="group" aria-label={copy.groupLabel}>
-            {groups.map((x) => (
-              <Chip key={x.key} small selected={grp === x.key} onClick={() => pickGroup(x.key)}>
-                {x.name}
+          {/* 칩 표: 맨 위 ‘자주 쓰는 것’ 6개 + 끝 ‘직접 고르기’(묶음·세부 종류 칩을 펼침) + ‘더 보기’ 주제 묶음.
+              칩을 고르면 그 묶음·종류·이름을 채움(F-04에서 고침, 분석 entry chip) */}
+          <NameChipGroups
+            label={copy.chipGroupLabel[side]}
+            topTitle={copy.chipTopTitle}
+            top={chipTable.top}
+            groups={chipTable.groups}
+            selected={chipKey}
+            onPick={(c) => {
+              const picked = assetChip(c.key);
+              if (!picked) return;
+              setChipKey(picked.key);
+              setManual(false);
+              setGrp(picked.grp);
+              setKind(picked.kind);
+              setName(picked.name);
+              setDupOk(false);
+              setEntry('chip');
+            }}
+            tail={
+              <Chip
+                small
+                selected={manual}
+                aria-expanded={manual}
+                onClick={() => {
+                  setManual(true);
+                  if (chipKey) {
+                    setChipKey(null);
+                    setGrp(null);
+                    setKind(null);
+                    setName('');
+                  }
+                }}
+              >
+                {copy.firstChipPick}
               </Chip>
-            ))}
-          </div>
-          {g && (
+            }
+          />
+          {manual && (
+            <div className="hg-form__chips" role="group" aria-label={copy.groupLabel}>
+              {groups.map((x) => (
+                <Chip key={x.key} small selected={grp === x.key} onClick={() => pickGroup(x.key)}>
+                  {x.name}
+                </Chip>
+              ))}
+            </div>
+          )}
+          {manual && g && (
             <div className="hg-form__chips" role="group" aria-label={g.name}>
               {g.kinds.map((k) => (
                 <Chip

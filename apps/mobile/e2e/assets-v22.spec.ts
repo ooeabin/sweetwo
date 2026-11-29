@@ -160,8 +160,14 @@ test('F-01·F-02·홈 H-04: 내 ‘숨기기’ 항목은 파트너에게만 안
   // 300 + 1,000 + 숨김 500 − 100 = 1,700만
   const nw = page.getByRole('region', { name: '순자산', exact: true });
   await expect(nw).toContainText('17,000,000원');
-  await expect(page.getByRole('button', { name: /자산 18,000,000원/ })).toBeVisible();
-  await page.goto('/assets/items?side=asset');
+  await expect(nw.locator('.hg-nwsplit')).toContainText('자산18,000,000원');
+  // 한 장 목록 종류 줄(현금성)에도 숨김 500만을 더함
+  await expect(
+    page
+      .getByRole('region', { name: '자산', exact: true })
+      .getByRole('button', { name: /^현금성/ }),
+  ).toContainText('8,000,000원');
+  await page.goto('/assets/items?grp=cash');
   // 숨김 알약은 그대로, 묶음 머리 합계(현금성)에 숨김 500만도 더함
   await expect(page.getByText('숨김', { exact: true })).toBeVisible();
   await expect(page.getByText('8,000,000원').first()).toBeVisible();
@@ -173,7 +179,8 @@ test('F-03q 빠르게 입력하기 + F-03e 처음 공개 선택: 미리 고른 �
   page,
 }) => {
   const db = await start(page, { withAssets: false });
-  await page.goto('/assets');
+  // 입구는 F-03 맨 위 이동 줄(2026-11-30 F-01 빈 상태 입구는 한 장 목록 뼈대로 바뀌며 없앰)
+  await page.goto('/assets/new');
   await page.getByRole('button', { name: /큰 항목만 빠르게 입력하기/ }).click();
   await expect(page).toHaveURL(/\/assets\/quick$/);
   await expect(
@@ -440,7 +447,7 @@ const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
 };
 
-test('H-04 빈 타일(둘): “아직 입력한 자산이 없어요” → F-02 종류 칩 → 금액만 → 저장 → 순자산 + 순위 링크(한 번만)', async ({
+test('H-04 빈 타일(둘): “아직 입력한 자산이 없어요” → F-01 빈 상태 종류 칩 → 금액만 → 저장 → 한 장 목록(순자산 + 종류 줄)', async ({
   page,
 }) => {
   const db = await start(page, { withAssets: false });
@@ -452,13 +459,18 @@ test('H-04 빈 타일(둘): “아직 입력한 자산이 없어요” → F-02 
   await expect(tile(page)).toHaveClass(/hg-hubtile--point/);
   await shot(page, '1-home-empty-tile');
   await axe(page);
+  // 2026-11-30 자산 관리는 한 장 목록(F-01) 하나: 빈 상태도 같은 뼈대, 빈 묶음은 머리 + ‘+ 자산 추가’ 한 줄(W-01 빈 묶음 A안),
+  // 칩 표(자주 쓰는 것 + 더 보기)는 F-03 안
   await tile(page).click();
-  await expect(page).toHaveURL(/\/assets\/items$/);
+  await expect(page).toHaveURL(/\/assets$/);
   await expect(page.getByText('예빈님이 자산을 입력했어요')).toHaveCount(0);
-  const chips = page.getByRole('group', {
-    name: '아직 입력한 자산이 없어요',
-  });
-  // 2026-11-29 칩 표 하나(F-01과 같음): 맨 위 ‘자주 쓰는 것’ 6개 + ‘직접 고르기’ + ‘더 보기’
+  const assets = page.getByRole('region', { name: '자산', exact: true });
+  await expect(assets.getByRole('button')).toHaveText(['자산 추가']);
+  await shot(page, '2-f01-empty');
+  await axe(page);
+  await assets.getByRole('button', { name: '자산 추가' }).click();
+  await expect(page).toHaveURL(/\/assets\/new\?side=asset$/);
+  const chips = page.getByRole('group', { name: '자산 종류' });
   await expect(chips.getByRole('button')).toHaveText([
     '통장',
     '적금',
@@ -480,76 +492,49 @@ test('H-04 빈 타일(둘): “아직 입력한 자산이 없어요” → F-02 
     '가상자산',
   ]);
   await expect(chips.getByRole('button', { name: /·/ })).toHaveCount(0);
-  await chips.getByRole('button', { name: '접기' }).click();
-  // 칩 위 안내는 한 줄, 예전 빈 상태(문구 + 자산 추가하기)는 칩과 같은 일이라 안 그림
-  await expect(page.locator('.hg-empty')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '자산 추가하기' })).toHaveCount(0);
-  await expect(page.getByText('부채가 없어요')).toHaveCount(0);
-  await shot(page, '5-f02-asset-tab');
-  await page.getByRole('tab', { name: '부채', exact: true }).click();
-  const debtChips = page.getByRole('group', {
-    name: '아직 입력한 부채가 없어요',
-  });
-  await expect(debtChips.getByRole('button')).toHaveText([
-    '신용대출',
-    '주택담보대출',
-    '전세 대출',
-    '학자금 대출',
-    '카드 할부',
-    '마이너스통장',
-    '직접 고르기',
-    '더 보기',
-  ]);
-  await expect(page.getByRole('button', { name: '+ 부채 추가' })).toHaveCount(0);
-  await shot(page, '6-f02-debt-tab');
-  await page.getByRole('tab', { name: '자산', exact: true }).click();
-  await expect(chips).toBeVisible();
-  await shot(page, '2-f02-empty-chips');
+  // 묶음·세부 종류 칩은 ‘직접 고르기’를 누를 때만
+  await expect(page.getByRole('group', { name: '묶음', exact: true })).toHaveCount(0);
   await axe(page);
-  await chips.getByRole('button', { name: '통장' }).click();
-  await expect(page).toHaveURL(/\/assets\/new\?chip=/);
+  await chips.getByRole('button', { name: '통장', exact: true }).click();
   await heading(page, '자산 추가');
   await expect(page.getByLabel('이름', { exact: true })).toHaveValue('통장');
   await expect(page.getByRole('button', { name: '추가하기', exact: true })).toBeDisabled();
   await fillAmount(page, '지금 금액', 23_000_000);
   await page.getByRole('button', { name: '추가하기', exact: true }).click();
-  await expect(page).toHaveURL(/\/assets\/items\?side=asset$/);
+  // 저장하면 한 장 목록: 순자산 + 종류 줄 + 자산 순위 이동 줄이 한 화면(예전 F-02 첫 자산 직후 한 번 그리던 것을 대신함)
+  await expect(page).toHaveURL(/\/assets$/);
   const nw = page.getByRole('region', { name: '순자산', exact: true });
   await expect(nw).toContainText('23,000,000원');
-  const rank = page.getByRole('button', { name: '또래 중 어디쯤인지 보기' });
-  await expect(rank).toBeVisible();
-  await expect(page.getByRole('group', { name: '아직 입력한 자산이 없어요' })).toHaveCount(0);
-  await shot(page, '3-f02-after-first');
+  await expect(
+    page
+      .getByRole('region', { name: '자산', exact: true })
+      .getByRole('button', { name: /^현금성/ }),
+  ).toContainText('23,000,000원');
+  await expect(
+    page.getByRole('region', { name: '자산', exact: true }).getByText('입력하기', { exact: true }),
+  ).toHaveCount(0);
+  await shot(page, '3-f01-after-first');
   await axe(page);
   const saved = db.assets.filter((a) => !a.deleted_at);
   expect(saved.map((a) => [a.name, a.grp, a.kind, a.side, a.amount, a.visibility])).toEqual([
     ['통장', 'cash', 'bank', 'asset', 23_000_000, 'sum'],
   ]);
   expect(saved[0]?.owner_user_id).toBe(db.me.id);
-  // 새로 고치면 첫 강조는 없고 F-02 기존 모양
-  await page.reload();
-  await expect(page.getByRole('button', { name: '또래 중 어디쯤인지 보기' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^통장/ })).toBeVisible();
-});
-
-test('첫 자산 직후 링크는 F-08 자산 순위로 간다', async ({ page }) => {
-  const db = await start(page, { withAssets: false });
-  db.me.asset_share_default = 'sum';
-  await page.goto('/assets/items');
-  await page.getByRole('button', { name: '자동차' }).click();
-  await fillAmount(page, '지금 금액', 8_000_000);
-  await page.getByRole('button', { name: '추가하기', exact: true }).click();
-  await page.getByRole('button', { name: '또래 중 어디쯤인지 보기' }).click();
-  await expect(page).toHaveURL(/\/assets\/rank$/);
-  expect(db.assets.map((a) => [a.name, a.grp, a.kind])).toEqual([['자동차', 'etc', 'car']]);
 });
 
 test('쉬운 첫 입력: 처음 입력하는 사람은 금액 뒤 F-03e를 한 번(미리 고른 값 없음), 대출 칩은 부채로 저장', async ({
   page,
 }) => {
   const db = await start(page, { withAssets: false });
-  await page.goto('/assets/items?side=debt');
-  await page.getByRole('button', { name: '신용대출' }).click();
+  await page.goto('/assets');
+  await page
+    .getByRole('region', { name: '부채', exact: true })
+    .getByRole('button', { name: '부채 추가' })
+    .click();
+  await page
+    .getByRole('group', { name: '부채 종류' })
+    .getByRole('button', { name: '신용대출', exact: true })
+    .click();
   await heading(page, '부채 추가');
   await fillAmount(page, '남은 금액', 5_000_000);
   // 처음 입력하는 사람은 공개 범위를 한 번 직접 고름(미리 고른 값 없음)
@@ -560,8 +545,7 @@ test('쉬운 첫 입력: 처음 입력하는 사람은 금액 뒤 F-03e를 한 �
   await expect(save).toBeDisabled();
   await page.getByRole('radio', { name: /총액만 보여 주기/ }).click();
   await save.click();
-  await expect(page).toHaveURL(/\/assets\/items\?side=debt$/);
-  await expect(page.getByText('순자산', { exact: true })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/assets$/);
   expect(db.me.asset_share_default).toBe('sum');
   expect(db.assets.map((a) => [a.name, a.side, a.grp, a.amount, a.visibility])).toEqual([
     ['신용대출', 'debt', 'credit', 5_000_000, 'sum'],
@@ -580,15 +564,39 @@ test('?grp= 는 그 묶음을 고른 채로 추가 화면을 엶', async ({ page
   await expect(page.getByRole('button', { name: '추가하기', exact: true })).toBeDisabled();
 });
 
-test('직접 고르기 칩은 전체 추가 흐름(종류 고르기부터)을 연다', async ({ page }) => {
+test('F-03 칩 표 끝 ‘직접 고르기’는 묶음·세부 종류 칩을 펼침', async ({ page }) => {
   await start(page, { withAssets: false });
-  await page.goto('/assets/items');
+  await page.goto('/assets');
+  await page
+    .getByRole('region', { name: '자산', exact: true })
+    .getByRole('button', { name: '자산 추가' })
+    .click();
+  await expect(page).toHaveURL(/\/assets\/new\?side=asset$/);
+  await expect(page.getByRole('group', { name: '묶음', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '직접 고르기' }).click();
-  await expect(page).toHaveURL(/\/assets\/new/);
-  await expect(page).not.toHaveURL(/chip=/);
+  await expect(page.getByRole('button', { name: '직접 고르기' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await page
+    .getByRole('group', { name: '묶음', exact: true })
+    .getByRole('button', { name: '연금' })
+    .click();
+  await page
+    .getByRole('group', { name: '연금', exact: true })
+    .getByRole('button', { name: 'IRP' })
+    .click();
+  await expect(page.getByLabel('이름', { exact: true })).toHaveValue('IRP');
+  // 칩을 고르면 펼친 묶음은 접히고 칩 이름으로
+  await page
+    .getByRole('group', { name: '자산 종류' })
+    .getByRole('button', { name: '적금', exact: true })
+    .click();
+  await expect(page.getByRole('group', { name: '묶음', exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('이름', { exact: true })).toHaveValue('적금');
 });
 
-test('H-04 파트너 소식: 내 자산 0개 + 예빈님이 적음(모두 / 총액만) → 이름만 알림(금액 없음), F-02 맨 위 한 줄, 우선순위는 궁금함보다 위', async ({
+test('H-04 파트너 소식: 내 자산 0개 + 예빈님이 적음(모두 / 총액만) → 이름만 알림(금액 없음), F-01 맨 위 한 줄, 우선순위는 궁금함보다 위', async ({
   page,
 }) => {
   const db = await start(page, { withAssets: false });
@@ -610,11 +618,11 @@ test('H-04 파트너 소식: 내 자산 0개 + 예빈님이 적음(모두 / 총�
   await expect(tile(page)).not.toContainText('770만');
   await shot(page, '4-home-partner-wrote');
   await tile(page).click();
-  await expect(page).toHaveURL(/\/assets\/items$/);
+  // 2026-11-30 한 장 목록(F-01) 맨 위 회색 한 줄
+  await expect(page).toHaveURL(/\/assets$/);
   await expect(
     page.getByText('예빈님이 자산을 입력했어요. 내 것도 입력하면 우리 둘 순자산이 보여요'),
   ).toBeVisible();
-  await expect(page.getByRole('group', { name: '아직 입력한 자산이 없어요' })).toBeVisible();
   await axe(page);
   // ‘총액만’: 묶음 개수만 서버가 줌
   db.assets.length = 0;

@@ -11,9 +11,11 @@ const RULES: [RegExp, string][] = [
   [/^\/salary\/items(?:[?#]|$)/, 'W-01'], // 옛 W-13(2026-11-18 없앰) → W-01 저축·투자 묶음
   [/^\/salary\?(?:.*&)?view=plan/, 'W-01'], // 옛 구간 탭 주소(서버가 보낸 지난 알림)
   [/^\/salary(?:\/split)?(?:\?|$)/, 'W-02'],
+  [/^\/assets\/trend(?:\?|$)/, 'F-01b'],
+  [/^\/assets\/items(?:\?|$)/, 'F-02'],
   [/^\/assets\/[^/?]+\/matured/, 'F-04a'],
   [/^\/assets\/[^/?]+/, 'F-04'],
-  [/^\/assets(?:\?|$)/, 'F-02'],
+  [/^\/assets(?:\?|$)/, 'F-01'],
   [/^\/calendar\/day\//, 'Y-05'],
   [/^\/calendar(?:\/list|\/month)?(?:\?|$)/, 'Y-04'], // 옛 Y-01 주소(2026-11-17 없앰)도 Y-04
   [/^\/settings\/notifications/, 'S-14'],

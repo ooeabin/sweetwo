@@ -1,35 +1,23 @@
 import type { Asset } from '@sweetwo/api';
-import {
-  assetGroupsOf,
-  assetOwnership,
-  daysBetween,
-  formatDot,
-  investSummary,
-  partnerLabel,
-  todayKst,
-  type AssetSide,
-} from '@sweetwo/core';
+import { daysBetween, formatDot, investSummary, partnerLabel, todayKst } from '@sweetwo/core';
 import {
   AddRow,
-  AddText,
   Badge,
   BottomSheet,
   Button,
   ChoiceCards,
-  EmptyState,
   Icon,
-  List,
   ListRow,
+  PageHeader,
   SectionHeader,
 } from '@sweetwo/ui';
-import { useEffect, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { money, useMask } from '../../../shared/mask';
-import { SkelBody } from '../../frame';
-import { AssetChipGroups } from '../asset-chip-groups';
-import { AssetsFrame } from '../assets-frame';
+import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { ownerOf, useAssetsData } from '../data';
+import { assetGroupOf, assetGroupSummaries } from '../groups';
 
 const STALE_DAYS = 92; // 3개월 넘게 안 고친 줄 → “금액이 맞나요?”
 
@@ -65,21 +53,22 @@ const saveSort = (s: Sort) => {
   }
 };
 
-// F-02 자산·부채 목록(23 F-02 7~11·13·14번): 자산·부채 전환(탭마다 합계), 묶음(F-03a 그룹) 안 금액 큰 순,
-// 줄 = 이름(+ 공개 범위, 대신 입력) / 명의, 수정일 / 금액. 파트너 ‘합계만’은 묶음별 한 줄(누를 수 없음).
-// 배지: 공개 범위(내 항목), 대신 입력. 통장 역할·목표 연결은 재기획으로 없앰. 정렬 칩(이름, 명의, 금액, 수정일)은 묶음 안에서, 기기에 기억.
-// 투자 묶음 줄 = “안 판 수익” + 손익(원금 있는 항목). 2026-11-04 투자 비중 줄은 뺌.
+// F-02 종류 목록(23 F-02, 2026-11-30 ‘A안 한 장 목록’): F-01 종류 줄을 누르면 그 종류(grp) 항목만. 머리 ‹ + 종류 이름.
+// 줄 = 이름(+ 공개 범위, 대신 입력, 추정) / 명의, 수정일 / 금액 → F-04. 파트너 ‘총액만’은 한 줄(누를 수 없음).
+// 정렬(이름, 명의, 금액, 수정일)은 기기에 기억. 투자 종류 맨 위 “안 판 수익”. 끝 ‘+ 자산 추가’ / ‘+ 부채 추가’(그 종류를 고른 채 F-03).
+// 옛 주소(/assets/items, ?side=)와 모르는 종류·빈 종류는 F-01로
 export function F02Items() {
   const nav = useNavigate();
   const [params] = useSearchParams();
-  const side: AssetSide = params.get('side') === 'debt' ? 'debt' : 'asset';
+  const grp = assetGroupOf(params.get('grp'));
   const d = useAssetsData();
-  const loc = useLocation();
   const { masked } = useMask();
   const m = (v: number) => money(v, masked);
   const today = todayKst();
   const [sort, setSort] = useState<Sort>(readSort);
   const [sortOpen, setSortOpen] = useState(false);
+  if (!grp) return <Navigate to="/assets" replace />;
+  if (d.loading) return <LoadingFrame sub="detail" current="assets" />;
   const pickSort = (key: SortKey) => {
     const next = { key, asc: sort.key === key ? !sort.asc : FIRST_ASC[key] };
     setSort(next);
@@ -97,32 +86,13 @@ export function F02Items() {
             : a.updated_at.localeCompare(b.updated_at);
     return (sort.asc ? v : -v) || b.amount - a.amount;
   };
-  const inv = investSummary(d.items, d.sums);
-
-  const items = d.items.filter((a) => a.side === side);
-  const sums = d.sums.filter((s) => s.side === side);
-  const groups = assetGroupsOf(side)
-    .map((g) => ({
-      g,
-      rows: items.filter((a) => a.grp === g.key).sort(cmp),
-      partner: sums.find((s) => s.grp === g.key),
-    }))
-    .filter((x) => x.rows.length || x.partner);
-  const ready = !d.loading && !d.failed;
-  // 2026-11-18 쉬운 첫 입력: 내 것(자산·부채)이 하나도 없으면 종류 칩, 파트너가 입력했으면 맨 위 회색 한 줄.
-  // 첫 자산을 막 저장했으면(첫 저장 직후 한 번) 맨 위에 순자산 + 순위 이동 줄
-  const own = assetOwnership(d.items, d.sums, d.me?.id);
-  const joined = !!d.couple?.joined;
-  const noneMine = ready && own.mine === 0;
-  // 첫 저장 직후 이동에 실린 표시(한 번만: 읽고 바로 지워서 새로 고침·다시 들어옴에는 안 보임)
-  const [afterFirst] = useState(
-    () => (loc.state as { firstAsset?: boolean } | null)?.firstAsset === true,
-  );
-  useEffect(() => {
-    if (afterFirst) nav(`${loc.pathname}${loc.search}`, { replace: true, state: null });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const justFirst = ready && own.mine > 0 && afterFirst;
+  const side = grp.side;
   const sideName = side === 'asset' ? copy.assetsLabel : copy.debtsLabel;
+  const g = assetGroupSummaries(d.items, d.sums, side).find((x) => x.key === grp.key);
+  // 마지막 항목을 지웠거나 옮겨 빈 종류가 되면 한 장 목록으로(F-01이 빈 종류 줄을 그리지 않음)
+  if (!d.failed && !g) return <Navigate to="/assets" replace />;
+  const rows = g ? [...g.rows].sort(cmp) : [];
+  const inv = investSummary(d.items, d.sums);
 
   const row = (a: Asset) => {
     const o = ownerOf(a, d);
@@ -155,29 +125,10 @@ export function F02Items() {
     );
   };
 
-  return (
-    <AssetsFrame tab="items" addSide={side}>
-      {justFirst && (
-        <>
-          <section
-            className="hg-stack"
-            style={{ gap: 'var(--space-1)' }}
-            aria-label={copy.firstNetLabel}
-          >
-            <span className="hg-networth__label">{copy.firstNetLabel}</span>
-            <span className="hg-networth__value">{m(d.nw.net)}</span>
-          </section>
-          <List>
-            <ListRow label={copy.firstRankLink} onClick={() => nav('/assets/rank')} />
-          </List>
-        </>
-      )}
-      {noneMine && joined && own.partner > 0 && (
-        <p className="hg-q__help" style={{ margin: 0 }}>
-          {copy.partnerWrote(partnerLabel(d.couple?.partnerName))}
-        </p>
-      )}
-      {/* 못 불러오면 F-01과 같은 오류 카드 + ‘다시 시도’, 불러오는 동안은 뼈대만(2026-11-12 QA 8구간 S8-04) */}
+  const body = (
+    <div key="g" className="hg-stack hg-detail">
+      <PageHeader title={grp.name} backLabel={copy.back} onBack={() => nav('/assets')} />
+      {/* 못 불러오면 F-01과 같은 오류 카드 + ‘다시 시도’(2026-11-12 QA 8구간 S8-04) */}
       {d.failed && (
         <div className="hg-card hg-stack">
           <p className="hg-card__meta">{copy.loadFailed}</p>
@@ -186,38 +137,8 @@ export function F02Items() {
           </Button>
         </div>
       )}
-      {!d.failed && d.loading && <SkelBody shape="rows" />}
-      {noneMine && (
-        <div
-          role="group"
-          className="hg-stack"
-          style={{ gap: 'var(--space-3)' }}
-          aria-label={side === 'debt' ? copy.firstChipsDebtLabel : copy.firstChipsLabel}
-        >
-          <p className="hg-q__help" style={{ margin: 0 }}>
-            {side === 'debt' ? copy.firstChipsDebtLabel : copy.firstChipsLabel}
-          </p>
-          <AssetChipGroups side={side} />
-        </div>
-      )}
-      {ready && !groups.length && !noneMine && (
-        // 2026-11-04 요약(F-01)과 같은 빈 상태 모양
-        <EmptyState
-          list
-          title={side === 'debt' ? copy.noDebt : copy.empty}
-          action={
-            <Button
-              variant="secondary"
-              aria-label={side === 'debt' ? copy.addDebt : copy.emptyAdd}
-              onClick={() => nav(`/assets/new?side=${side}`)}
-            >
-              <AddText>{side === 'debt' ? copy.addDebt : copy.emptyAdd}</AddText>
-            </Button>
-          }
-        />
-      )}
-      {/* 2026-11-24 정렬 칩 넷 대신 오른쪽 위 글자 버튼 “금액순 ⌄” 하나 → 시트에서 고름(고른 것을 다시 고르면 반대로) */}
-      {ready && groups.length > 0 && (
+      {/* 2026-11-24 정렬 글자 버튼 “금액순 ⌄” 하나 → 시트(고른 것을 다시 고르면 반대로). 항목이 둘 이상일 때만 */}
+      {g && rows.length > 1 && (
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <Button
             variant="link"
@@ -229,6 +150,44 @@ export function F02Items() {
             <Icon name="chevron-down" size={16} />
           </Button>
         </div>
+      )}
+      {g && (
+        <section className="hg-stack" aria-label={grp.name}>
+          {/* 종류 합계(F-01 줄 금액과 같음, 내 ‘숨기기’ 포함 H3) */}
+          <SectionHeader title={grp.name} count={m(g.total)} />
+          <div className="hg-list">
+            {grp.key === 'invest' && inv.gain !== null && inv.gain !== 0 && (
+              // 9번 투자 묶음 줄(누를 수 없음): “안 판 수익 +200만 원(+25%)”. 보조 정보 줄(2026-11-27 강약 기준 2차)
+              <div className="hg-gainrow">
+                <span>{copy.investGainLabel}</span>
+                <span>
+                  {copy.investGain(
+                    `${inv.gain > 0 ? '+' : '−'}${m(Math.abs(inv.gain))}`,
+                    inv.gainPct,
+                  )}
+                </span>
+              </div>
+            )}
+            {rows.map(row)}
+            {g.partner && (
+              <ListRow
+                label={
+                  <span className="hg-row" style={{ gap: 'var(--space-2)' }}>
+                    {copy.partnerSum(partnerLabel(d.couple?.partnerName), sideName, g.partner.n)}
+                    <Badge kind="temp">{copy.partnerPill}</Badge>
+                  </span>
+                }
+                value={m(g.partner.total)}
+              />
+            )}
+          </div>
+          {/* 끝 ‘+ 자산 추가’ / ‘+ 부채 추가’: 그 종류를 고른 채 F-03(?grp=) */}
+          <AddRow
+            block
+            label={side === 'debt' ? copy.addDebtRow : copy.addAssetRow}
+            onClick={() => nav(`/assets/new?side=${side}&grp=${grp.key}`)}
+          />
+        </section>
       )}
       {sortOpen && (
         <BottomSheet title={copy.sortLabel} onClose={() => setSortOpen(false)}>
@@ -246,50 +205,7 @@ export function F02Items() {
           />
         </BottomSheet>
       )}
-      {(ready ? groups : []).map(({ g, rows, partner }) => (
-        <section key={g.key} className="hg-stack" aria-label={g.name}>
-          {/* 묶음 합계는 탭 합계와 같게 내 ‘숨기기’ 항목도 더함(7번, 숨기기는 파트너에게만 안 보임, 2026-11-13 H3) */}
-          <SectionHeader
-            title={g.name}
-            count={m(rows.reduce((t, a) => t + a.amount, 0) + (partner?.total ?? 0))}
-          />
-          <div className="hg-list">
-            {g.key === 'invest' && inv.gain !== null && inv.gain !== 0 && (
-              // 9번 투자 묶음 줄(누를 수 없음): “안 판 수익 +200만 원(+25%)”. 2026-11-04 투자 비중은 뜻이 어려워 뺌.
-              // 2026-11-27 강약 기준 2차: 자산 줄과 같은 17/400 + 17/700이면 항목처럼 보여 보조 정보 줄(15/400 slate 이름 + 15/400 값)
-              <div className="hg-gainrow">
-                <span>{copy.investGainLabel}</span>
-                <span>
-                  {copy.investGain(
-                    `${inv.gain > 0 ? '+' : '−'}${m(Math.abs(inv.gain))}`,
-                    inv.gainPct,
-                  )}
-                </span>
-              </div>
-            )}
-            {rows.map(row)}
-            {partner && (
-              <ListRow
-                label={
-                  <span className="hg-row" style={{ gap: 'var(--space-2)' }}>
-                    {copy.partnerSum(partnerLabel(d.couple?.partnerName), sideName, partner.n)}
-                    <Badge kind="temp">{copy.partnerPill}</Badge>
-                  </span>
-                }
-                value={m(partner.total)}
-              />
-            )}
-          </div>
-        </section>
-      ))}
-      {/* 2026-11-09 + 버튼(FAB) 대신 목록 끝 회색 ‘+ 자산 추가’ / ‘+ 부채 추가’(보던 쪽 그대로 F-03a) */}
-      {ready && groups.length > 0 && (
-        <AddRow
-          block
-          label={side === 'debt' ? copy.addDebtRow : copy.addAssetRow}
-          onClick={() => nav(`/assets/new?side=${side}`)}
-        />
-      )}
-    </AssetsFrame>
+    </div>
   );
+  return <MainFrame sub="detail" current="assets" columns={[body]} />;
 }

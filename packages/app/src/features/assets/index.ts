@@ -1,5 +1,6 @@
 // assets 기능(자산 관리). 밖으로 내보낼 것만 여기서 export.
 export { F01Summary } from './pages/f-01-summary';
+export { F01bTrend } from './pages/f-01b-trend';
 export { F02Items } from './pages/f-02-items';
 export { F04Item } from './pages/f-04-item';
 export { F04aMatured } from './pages/f-04a-matured';

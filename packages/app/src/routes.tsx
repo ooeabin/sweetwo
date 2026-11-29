@@ -18,6 +18,7 @@ import {
 import {
   F03AssetAdd,
   F01Summary,
+  F01bTrend,
   F02Items,
   F03qQuick,
   F03eShareConnect,
@@ -203,7 +204,7 @@ export const routes: RouteObject[] = [
             </OnboardingGate>
           </RequireAccount>
         ),
-      }, // F-01 자산 관리 요약
+      }, // F-01 자산 관리 한 장 목록(2026-11-30)
       {
         path: '/assets/items',
         element: (
@@ -213,7 +214,17 @@ export const routes: RouteObject[] = [
             </OnboardingGate>
           </RequireAccount>
         ),
-      }, // F-02 자산·부채 목록
+      }, // F-02 종류 목록 ?grp=(2026-11-30). 옛 주소(?side=, grp 없음)는 F-01로
+      {
+        path: '/assets/trend',
+        element: (
+          <RequireAccount>
+            <OnboardingGate>
+              <F01bTrend />
+            </OnboardingGate>
+          </RequireAccount>
+        ),
+      }, // F-01b 달마다 순자산(2026-11-30 F-01에서 옮김)
       {
         path: '/calendar',
         element: (

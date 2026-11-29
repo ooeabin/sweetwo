@@ -170,7 +170,6 @@ export function RouteLoadingFrame({ failed, onRetry }: { failed?: boolean; onRet
   if (pathname === '/salary' || pathname === '/salary/plan')
     return <LoadingFrame current="salary" shape="cards" {...p} />;
   if (pathname === '/assets') return <LoadingFrame current="assets" shape="cards" {...p} />;
-  if (pathname === '/assets/items') return <LoadingFrame current="assets" shape="rows" {...p} />;
   if (pathname === '/calendar') return <LoadingFrame current="calendar" shape="calendar" {...p} />;
   return (
     <LoadingFrame

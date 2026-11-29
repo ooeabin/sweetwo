@@ -209,7 +209,9 @@ test('F-04 투자: 전부 팔았어요 → 받은 통장 → 결과(F-04d)가 �
   await axe(page);
   expect(db.assets.find((a) => a.id === 'a-stock')?.status).toBe('sold');
   await page.getByRole('button', { name: '목록으로 가기' }).click();
-  await expect(page).toHaveURL(/\/assets\/items\?side=asset/);
+  // 2026-11-30 ‘목록’ = 한 장 목록(F-01), 판 항목은 종류 목록에서도 빠짐
+  await expect(page).toHaveURL(/\/assets$/);
+  await page.goto('/assets/items?grp=invest');
   await expect(page.getByRole('button', { name: /찬우 주식/ })).toHaveCount(0);
 });
 

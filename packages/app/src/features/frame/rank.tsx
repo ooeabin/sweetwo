@@ -9,7 +9,7 @@ import {
   type Me,
 } from '@sweetwo/api';
 import { rankState, todayKst, type RankPairResponse, type RankState } from '@sweetwo/core';
-import { Button, RankRow } from '@sweetwo/ui';
+import { RankRow } from '@sweetwo/ui';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, type NavigateFunction } from 'react-router-dom';
@@ -122,15 +122,20 @@ export function RankBanner() {
   const [busy, setBusy] = useState(false);
   if (!r) return null;
   const s = r.state;
-  // 자산이 없을 때(F-01 빈 상태): 화면 일부가 빈 상태라 그 자리 회색 보조 버튼 보통 크기(2026-11-27 사용자 결정, 빈 상태 A안 inline 규칙. 예전 순위 줄)
+  const tap = (kind: 'empty' | 'unseen' | 'seen' | 'stale') =>
+    track('rank_banner_tapped', { state: kind, entry: 'assets' });
+  // 자산이 없을 때(F-01 빈 상태, 2026-11-30 한 장 목록 뼈대): 채운 화면과 같은 이동 줄 “또래 가구 중간값 보기 ›” → F-08
+  // (F-08은 자산이 없으면 순위 없이 “아직 입력한 자산이 없어요” + ‘자산 입력하고 순위 보기’, (나)는 중간값 한 줄. 예전 회색 보조 버튼)
   if (s.kind === 'empty')
     return (
-      <Button variant="secondary" block onClick={() => nav('/assets/new')}>
-        {copy.rankEmpty}
-      </Button>
+      <RankRow
+        title={copy.rankPeer}
+        onClick={() => {
+          tap('empty');
+          nav(RANK_PATH);
+        }}
+      />
     );
-  const tap = (kind: 'unseen' | 'seen' | 'stale') =>
-    track('rank_banner_tapped', { state: kind, entry: 'assets' });
   if (r.pair.mode === 'peer')
     return (
       <RankRow

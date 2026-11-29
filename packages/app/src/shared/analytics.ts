@@ -168,6 +168,16 @@ export type AnalyticsEvent =
       props: { state: 'empty' | 'unseen' | 'seen' | 'stale'; entry: 'assets' };
     }
   | {
+      // F-01 한 장 목록 종류 줄 → F-02 종류 목록(2026-11-30). grp = 묶음 코드(현금성 cash …), 금액·이름 없음
+      name: 'asset_group_opened';
+      props: { side: 'asset' | 'debt'; grp: string };
+    }
+  | {
+      // F-01 ‘달마다 순자산 보기’ → F-01b(2026-11-30). principal = ‘원금으로 보기’를 켠 채로 엶
+      name: 'networth_trend_opened';
+      props: { principal: boolean };
+    }
+  | {
       name: 'rank_ad_result';
       // platform: 브리지 플랫폼, 없으면 web(개발 브라우저, 2026-11-12 S8-07)
       props: {
@@ -180,7 +190,7 @@ export type AnalyticsEvent =
       name: 'asset_added';
       props: {
         kind: 'account' | 'invest' | 'pension' | 'insurance' | 'real_estate' | 'other' | 'debt';
-        entry: 'home' | 'assets' | 'palette' | 'chip'; // chip = F-02 빈 상태 종류 칩(2026-11-18)
+        entry: 'home' | 'assets' | 'palette' | 'chip'; // chip = 칩 표 칩(2026-11-18 F-02 빈 상태, 2026-11-30 F-03 안 칩 표·?chip=)
         is_first: boolean;
       };
     }

@@ -1,17 +1,22 @@
-import { formatYm, formatWon } from '@sweetwo/core';
-import { Button, Lead, leadOf, List, ListRow, MonthBars, SectionHeader, Toggle } from '@sweetwo/ui';
+import { assetOwnership, formatWon, partnerLabel, type AssetSide } from '@sweetwo/core';
+import { AddRow, Band, Button, List, ListRow, SectionHeader, Toggle } from '@sweetwo/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { money, moneyShort, useMask } from '../../../shared/mask';
+import { track } from '../../../shared/analytics';
+import { money, useMask } from '../../../shared/mask';
 import { netWorthTrend, RankBanner, SkelBody } from '../../frame';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
 import { useAssetsData } from '../data';
-import { AssetChipGroups } from '../asset-chip-groups';
+import { assetGroupPath, assetGroupSummaries, type AssetGroupSummary } from '../groups';
+import type { TrendNavState } from './f-01b-trend';
 
-// F-01 요약(23 F-01·F-02 2~4번, 2026-11-03 다시 짬, 2026-11-13 v2.2 ‘F-01 고친 점’): “순자산” 큰 숫자(평가금액 기준) + 지난달 대비 문장,
-// 달마다 순자산 막대(MonthBars, 최근 6달), 목록(자산 → F-02, 부채 → F-02), 맨 아래 전환 “원금으로 보기”.
-// 예전 ‘예상 순자산’ 줄은 한 숫자 + 전환으로 바꿈. 비상금 카드, 이번 달 카드·계획, 월 정산 요약, 재정 진단은 재기획으로 없앰(ADR 0003).
+// F-01 자산 관리 한 장 목록(23 F-01, 2026-11-30 사용자 결정 ‘A안 한 장 목록’): 요약/자산/부채 하위 탭을 없애고 한 화면에
+// 순자산(이름표 13 + 큰 값 28/700 + 지난달 대비 문장) → 자산·부채 두 칸(이름표 13 + 17/700) → 띠 → ‘자산’ 묶음(종류별 합계 줄 → F-02 종류 목록)
+// → 띠 → ‘부채’ 묶음 → 띠 → 이동 줄(자산 순위, 달마다 순자산 F-01b) → 띠 → ‘원금으로 보기’.
+// 빈 상태도 같은 뼈대(2026-11-30 사용자 결정, W-01 빈 묶음 A안과 같은 방식): 순자산 0원(변화 문장 없음) + 0원 두 칸,
+// 입력이 없는 쪽 묶음은 머리(합계 숨김) + ‘+ 자산 추가’ / ‘+ 부채 추가’ 한 줄 → F-03(칩 표 자주 쓰는 것 + 더 보기는 그 화면 안).
+// 합계·줄 금액은 서버가 공개 단계대로 거른 값(내 ‘숨기기’ 포함, 파트너 ‘총액만’ 합계 포함, 파트너 ‘숨기기’ 없음) 그대로
 export function F01Summary() {
   const nav = useNavigate();
   const d = useAssetsData();
@@ -31,99 +36,114 @@ export function F01Summary() {
     );
   } else if (d.loading) {
     body = <SkelBody shape="cards" />;
-  } else if (!d.items.length && !d.sums.length) {
-    // 2026-11-04 항목별 등록 유도: 순위 줄 + 자산 칩 + 부채 칩. 2026-11-29 칩 표 하나(F-02 빈 상태와 같은 AssetChipGroups,
-    // 예전 묶음 타일은 F-02 칩과 달라서 없앰): 맨 위 ‘자주 쓰는 것’ 6개 + ‘직접 고르기’ + ‘더 보기’
-    body = (
-      <>
-        <RankBanner />
-        {/* 2026-11-13 F-03q 빠르게 입력하기 입구(F-01 빈 상태) */}
-        <List>
-          <ListRow label={copy.quickEntry} nav onClick={() => nav('/assets/quick')} />
-        </List>
-        <section
-          className="hg-stack"
-          style={{ gap: 'var(--space-3)' }}
-          aria-label={copy.emptyAssetsQ}
-        >
-          <SectionHeader title={copy.emptyAssetsQ} />
-          <AssetChipGroups side="asset" />
-        </section>
-        <section
-          className="hg-stack"
-          style={{ gap: 'var(--space-3)' }}
-          aria-label={copy.emptyDebtsQ}
-        >
-          <SectionHeader title={copy.emptyDebtsQ} />
-          <AssetChipGroups side="debt" />
-        </section>
-      </>
-    );
   } else {
     const nw = d.nw;
-    const t = netWorthTrend(d.history, nw, principal);
-    const series = t.series.slice(-6);
-    const change = t.change;
-    const now = series[series.length - 1];
-    // 막대 위 지금 값은 폭이 좁아 짧은 표기(11 공통 6장 예외 표): “1,600만”
-    const short = (v: number) => moneyShort(v, masked).replace(/ 원$/, '');
+    const any = d.items.length > 0 || d.sums.length > 0;
+    const change = any ? netWorthTrend(d.history, nw, principal).change : null;
+    const side = (s: AssetSide) => {
+      const groups = assetGroupSummaries(d.items, d.sums, s);
+      const total = s === 'asset' ? nw.assets : nw.debts;
+      const title = s === 'asset' ? copy.assetsLabel : copy.debtsLabel;
+      const open = (g: AssetGroupSummary) => {
+        track('asset_group_opened', { side: s, grp: g.key });
+        nav(assetGroupPath(g.key));
+      };
+      return (
+        <section className="hg-stack" aria-label={title}>
+          {/* 묶음 머리 15/700 + 합계 13/400 slate(강약 기준 6번). 그 쪽 입력이 없으면 합계 숨김 */}
+          <SectionHeader title={title} count={groups.length ? m(total) : undefined} />
+          {groups.length > 0 && (
+            <List>
+              {groups.map((g) => (
+                <ListRow
+                  key={g.key}
+                  // 이름 17/400 + 개수 13 stone 꼬리표 + 금액 17/700 ›
+                  label={
+                    <>
+                      {g.name}
+                      <span className="hg-listrow__tail">{copy.groupCount(g.count)}</span>
+                    </>
+                  }
+                  value={m(g.total)}
+                  onClick={() => open(g)}
+                />
+              ))}
+            </List>
+          )}
+          {/* 빈 쪽은 머리 + 이 줄 하나(W-01 빈 묶음 A안과 같은 방식). 칩 표(자주 쓰는 것 + 더 보기)는 F-03 안 */}
+          <AddRow
+            block
+            label={s === 'debt' ? copy.addDebtRow : copy.addAssetRow}
+            onClick={() => nav(`/assets/new?side=${s}`)}
+          />
+        </section>
+      );
+    };
+    const trendState: TrendNavState = { principal };
+    // 2026-11-18 파트너 소식 줄: 내 것이 하나도 없고 파트너가 ‘모두’·‘총액만’으로 입력했으면 맨 위 회색 한 줄(금액은 말하지 않음)
+    const own = assetOwnership(d.items, d.sums, d.me?.id);
+    const partnerNews = own.mine === 0 && !!d.couple?.joined && own.partner > 0;
     body = (
       <>
-        {/* 2026-11-04 순위 줄(23 F-01 0번)은 요약 맨 위 */}
-        <RankBanner />
-        <section
-          className="hg-stack"
-          style={{ gap: 'var(--space-1)' }}
-          aria-label={copy.ourNetWorth}
-        >
+        {partnerNews && (
+          <p className="hg-q__help" style={{ margin: 0 }}>
+            {copy.partnerWrote(partnerLabel(d.couple?.partnerName))}
+          </p>
+        )}
+        <section className="hg-stack hg-networth" aria-label={copy.ourNetWorth}>
           <span className="hg-networth__label">{copy.ourNetWorth}</span>
-          <span className="hg-networth__value">{m(principal ? nw.principalNet : nw.net)}</span>
+          <span className="hg-networth__value">
+            {any ? m(principal ? nw.principalNet : nw.net) : formatWon(0)}
+          </span>
           {change !== null && change !== 0 && (
+            // 증감 금액만 invest-ink(늘면 초록, 줄면 살구, 2026-11-27 ‘버튼·색 정리’ 자산 그래프 증감 예외)
             <span className={change > 0 ? 'hg-networth__delta' : 'hg-networth__delta is-down'}>
               {copy.lastMonth} <b>{m(Math.abs(change))}</b> {change > 0 ? copy.grew : copy.shrank}
             </span>
           )}
+          {/* 자산·부채 두 칸: 값이 주인공이라 이름표 13/400 slate 위 + 값 17/700 아래(강약 기준 1번). 누르지 않음(아래 묶음이 목록) */}
+          <dl className="hg-nwsplit">
+            <div>
+              <dt>{copy.assetsLabel}</dt>
+              <dd>{nw.assets ? m(nw.assets) : formatWon(0)}</dd>
+            </div>
+            <div>
+              <dt>{copy.debtsLabel}</dt>
+              <dd>{nw.debts ? m(nw.debts) : formatWon(0)}</dd>
+            </div>
+          </dl>
         </section>
-        <section className="hg-card hg-stack" aria-label={copy.monthly}>
-          {/* 상자 제목 15/700(2026-11-27 강약 기준 2차) */}
-          <h2 className="hg-card__label hg-card__label--head">{copy.monthly}</h2>
-          <MonthBars
-            label={now ? `${copy.monthly}, ${formatYm(now.month)} ${m(now.net)}` : copy.monthly}
-            nowText={now ? short(now.net) : undefined}
-            bars={series.map((x, i) => ({
-              key: x.month,
-              label: `${Number(x.month.slice(5, 7))}월`,
-              value: x.net,
-              tip: `${formatYm(x.month)} ${m(x.net)}`,
-              now: i === series.length - 1,
-            }))}
-          />
-        </section>
+        <Band />
+        {side('asset')}
+        {side('debt')}
         <List>
-          <ListRow
-            lead={<Lead {...leadOf('summary', 'assets')} />}
-            label={copy.assetsLabel}
-            value={m(nw.assets)}
-            onClick={() => nav('/assets/items?side=asset')}
-          />
-          <ListRow
-            lead={<Lead {...leadOf('summary', 'debts')} />}
-            label={copy.debtsLabel}
-            value={nw.debts ? m(nw.debts) : formatWon(0)}
-            onClick={() => nav('/assets/items?side=debt')}
-          />
+          {/* 자산 순위 줄(23 F-01 0번): (나)·자산 없음 “또래 가구 중간값 보기 ›”, (가) 순위 문장 + ‘확인하기’·광고 규칙 그대로 */}
+          <RankBanner />
+          {/* 기록이 없으면 그릴 막대가 없어 입력이 하나라도 있을 때만 */}
+          {any && (
+            <ListRow
+              label={copy.trendNav}
+              nav
+              onClick={() => {
+                track('networth_trend_opened', { principal });
+                nav('/assets/trend', { state: trendState });
+              }}
+            />
+          )}
         </List>
-        {/* 23 F-01 고친 점: 평가금액 기준이 기본, 켜면 원금 기준(06 6장). 원금을 입력한 항목이 없으면 같은 값 */}
-        <div className="hg-card">
-          <Toggle
-            label={copy.principalView}
-            help={copy.principalViewHelp}
-            checked={principal}
-            onChange={(on) => setPrincipal(on)}
-          />
-        </div>
+        {/* 23 F-01 고친 점: 평가금액 기준이 기본, 켜면 원금 기준(06 6장). 큰 숫자·지난달 대비, F-01b 막대도 같은 기준 */}
+        {any && (
+          <div className="hg-card">
+            <Toggle
+              label={copy.principalView}
+              help={copy.principalViewHelp}
+              checked={principal}
+              onChange={(on) => setPrincipal(on)}
+            />
+          </div>
+        )}
       </>
     );
   }
-  return <AssetsFrame tab="overview">{body}</AssetsFrame>;
+  return <AssetsFrame>{body}</AssetsFrame>;
 }
