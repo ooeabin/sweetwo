@@ -647,7 +647,7 @@ test('O-32 월급 계획 저장 실패 → Toast 다시 시도 → 다시 만듦
   await next(page);
   await heading(page, '월급날은 며칠이에요?');
   await next(page);
-  await expect(page.getByText('잠시 문제가 생겼어요. 다시 시도해 주세요')).toBeVisible();
+  await expect(page.getByText('저장하지 못했어요')).toBeVisible();
   await page.getByRole('button', { name: '다시 시도' }).click();
   await heading(page, '10월 23일 월급날 아침에 알려 드릴까요?');
   expect(db.splits).toHaveLength(1);

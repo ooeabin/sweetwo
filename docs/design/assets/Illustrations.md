@@ -167,7 +167,7 @@ celebrate(폭죽 터짐), scene-clap(박수), scene-invite(편지가 올라옴),
 | 1 | cake | 생일 케이크 | 경조사: 생일 칩 | 예(cake) |
 | 2 | heart | 하트 | 경조사: 사귄 날 칩 | 예(heart) |
 | 3 | diamond | 반지(보석) | 경조사: 결혼기념일 칩 | 새로 |
-| 4 | gift | 선물 상자 | 경조사: 행사 칩, 직접 쓰기 기본 | 예(gift) |
+| 4 | gift | 선물 상자 | 경조사: 가족 행사 칩, 직접 정하기 기본 | 예(gift) |
 | 5 | flower-tulip | 카네이션·꽃 | 경조사: 어버이날 칩 | 예(flower-tulip) |
 | 6 | confetti | 축하 폭죽 | 경조사 고르기 | 예(confetti) |
 | 7 | users-three | 가족 | 경조사 고르기(가족 행사) | 새로 |

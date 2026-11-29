@@ -64,7 +64,9 @@ export function W01eSpendAdd({
     copy.spendChipGroups;
   const all: SpendChip[] = spendGroups.flatMap((g) => [...g.chips]);
   const topCodes: readonly string[] = copy.spendChipTop;
-  const free = (c: SpendChip) => !taken.includes(c.name);
+  // 예전 이름으로 만든 줄도 같은 칩으로 셈(copy.spendChipAliases)
+  const free = (c: SpendChip) =>
+    !taken.some((t) => t === c.name || copy.spendChipAliases[t] === c.code);
   const top = all
     .filter((c) => topCodes.includes(c.code) && free(c))
     .sort((x, y) => topCodes.indexOf(x.code) - topCodes.indexOf(y.code))

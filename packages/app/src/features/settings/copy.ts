@@ -41,7 +41,7 @@ export const copy = {
   notifyEmail: '알림 이메일',
   notifyEmailQ: '알림 받을 이메일을 알려 주세요', // S-11b, 가입(A-04) 질문과 같음(2026-11-10 띄어쓰기)
   emailError: '이메일 주소를 다시 확인해 주세요',
-  save: '저장',
+  save: '저장하기', // 2026-11-29 맨 아래 저장 주 버튼은 ‘저장하기’ 하나
   saved: '저장했어요', // [확인 필요]
   marriage: '두 사람 사이',
   marriageValue: {
@@ -79,6 +79,7 @@ export const copy = {
   logout: '로그아웃',
   loggedOut: '로그아웃했어요',
   failed: '잠시 문제가 생겼어요. 다시 시도해 주세요',
+  saveFailed: '저장하지 못했어요', // 2026-11-29 저장 주 버튼 실패 Toast는 13 공통 상태 10번 하나
   unlinkPendingLocked: '연결 해제 대기 중에는 바꿀 수 없어요', // [확인 필요]
 
   // S-11a

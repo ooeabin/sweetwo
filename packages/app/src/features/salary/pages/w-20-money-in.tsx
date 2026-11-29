@@ -30,7 +30,7 @@ import { useSavingItems } from '../saving';
 import { SavingQuestionError } from '../saving-parts';
 import { refreshMoneyIn, useBundles } from '../together';
 
-const KINDS: MoneyInKind[] = ['salary', 'bonus', 'family', 'work', 'refund', 'etc'];
+type MoneyInChip = (typeof copy.moneyInChips)[number];
 
 /** 끝나고 돌아갈 곳(`?back=`, 앱 안 주소만). 없으면 월급 탭 */
 const backOf = (p: URLSearchParams) => {
@@ -40,7 +40,7 @@ const backOf = (p: URLSearchParams) => {
 
 /**
  * W-20 수입 입력하기(20 v2.2, 모든 사람, N8·F1): “얼마를 받았어요?” 금액 + 받은 날(오늘, 미래 불가) + 칩(미리 고른 값 없음,
- * 날짜 없는 사람은 ‘프리랜스·부업’ 맨 앞). ‘다음’ = log_money_in → W-20a. H-10, H-11/H-13, W-10, W-13 “+ 수입 입력하기”에서 열림.
+ * 날짜 없는 사람은 ‘프리랜스’ ‘부업’ 맨 앞, 2026-11-29 예전 ‘프리랜스·부업’ 한 칩을 둘로, 둘 다 work). ‘다음’ = log_money_in → W-20a. H-10, H-11/H-13, W-10, W-13 “+ 수입 입력하기”에서 열림.
  * `?edit={기록}`(W-20b ‘고치기’, 2026-11-14 M6)이면 그 기록 값으로 채우고 ‘저장’ = money_in_set → 들어온 화면으로
  */
 export function W20MoneyIn() {
@@ -50,7 +50,7 @@ export function W20MoneyIn() {
   const me = useMe();
   const [amount, setAmount] = useState<number | null>(null);
   const [date, setDate] = useState<string | null>(todayKst());
-  const [kind, setKind] = useState<MoneyInKind | null>(null);
+  const [chip, setChip] = useState<MoneyInChip['key'] | null>(null);
   const [busy, setBusy] = useState(false);
   // 받은 날은 처음엔 “오늘” 한 줄, ‘바꾸기’를 누르면 날짜 칸(날짜 칸이 처음부터 있으면 금액 칸 포커스를 가져감)
   const editId = params.get('edit');
@@ -64,7 +64,8 @@ export function W20MoneyIn() {
   useEffect(() => {
     if (!rec) return;
     setAmount(rec.amount);
-    setKind(rec.kind);
+    // 어느 칩이었는지는 저장하지 않아 work는 첫 칩(‘프리랜스’)
+    setChip(copy.moneyInChips.find((c) => c.kind === rec.kind)?.key ?? null);
     setDate(rec.received_on);
   }, [rec?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const close = () =>
@@ -72,7 +73,13 @@ export function W20MoneyIn() {
   if (me.isLoading || (editId && ins.isLoading)) return <QuestionSkeleton title={copy.moneyInQ} />;
   if (editId && !rec) return <Navigate to={togetherPaths.moneyInList} replace />;
   const none = !!me.data?.payday_none;
-  const kinds = none ? (['work', ...KINDS.filter((k) => k !== 'work')] as MoneyInKind[]) : KINDS;
+  const chips: readonly MoneyInChip[] = none
+    ? [
+        ...copy.moneyInChips.filter((c) => c.kind === 'work'),
+        ...copy.moneyInChips.filter((c) => c.kind !== 'work'),
+      ]
+    : copy.moneyInChips;
+  const kind: MoneyInKind | null = copy.moneyInChips.find((c) => c.key === chip)?.kind ?? null;
   const future = date !== null && date > todayKst();
   const save = async () => {
     if (busy || !amount || !kind || !date || future) return;
@@ -132,9 +139,9 @@ export function W20MoneyIn() {
         aria-label={copy.moneyInKindLabel}
         style={{ gap: 'var(--space-2)', flexWrap: 'wrap' }}
       >
-        {kinds.map((k) => (
-          <Chip key={k} selected={kind === k} onClick={() => setKind(k)}>
-            {copy.moneyInKinds[k]}
+        {chips.map((c) => (
+          <Chip key={c.key} selected={chip === c.key} onClick={() => setChip(c.key)}>
+            {c.name}
           </Chip>
         ))}
       </div>

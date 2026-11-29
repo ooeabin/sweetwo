@@ -868,13 +868,13 @@ test('빈 지출 카드(2026-11-27 A안): 칩 없이 ‘+ 지출 추가’ 한 �
   await addSpend(page);
   await expect(chips.getByRole('button', { name: '월세', exact: true })).toHaveCount(0);
   await chips.getByRole('button', { name: '더 보기' }).click();
-  await chips.getByRole('button', { name: '전세대출 이자', exact: true }).click();
+  await chips.getByRole('button', { name: '전세 대출 이자', exact: true }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '전세대출 이자에 매달 얼마씩 쓸까요?',
+    '전세 대출 이자에 매달 얼마씩 쓸까요?',
   );
   await fillAmount(page, '매달 얼마씩?', 300000);
   await page.getByRole('button', { name: '추가하기' }).click();
-  await expect.poll(() => names(page, '지출')).toEqual(['용돈', '월세', '전세대출 이자']);
+  await expect.poll(() => names(page, '지출')).toEqual(['용돈', '월세', '전세 대출 이자']);
   await page.reload();
   expect(await planItems(page)).toContain('순서 바꾸기');
 });

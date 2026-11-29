@@ -63,7 +63,7 @@ export function W14aNoteEdit({ kind }: { kind: 'goal' | 'bundle' }) {
       carryToast(copy.noteSaved);
       done();
     } catch {
-      toast(copy.failed);
+      toast(copy.saveFailed);
     } finally {
       setBusy(false);
     }

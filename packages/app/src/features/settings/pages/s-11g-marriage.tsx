@@ -52,7 +52,7 @@ export function S11gMarriage() {
       });
       nav('/settings/me', { replace: true });
     } catch {
-      toast(copy.failed);
+      toast(copy.saveFailed);
       setSaving(false);
     }
   };

@@ -95,7 +95,7 @@ export function W01dAutoLines() {
       toast(copy.autoPickSaved);
       close();
     } catch {
-      toast(copy.failed);
+      toast(copy.saveFailed);
     } finally {
       setBusy(false);
     }

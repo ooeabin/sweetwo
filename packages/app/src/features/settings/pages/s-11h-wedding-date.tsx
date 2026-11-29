@@ -81,7 +81,7 @@ export function S11hWeddingDate() {
       });
       nav('/settings/me', { replace: true });
     } catch {
-      toast(copy.failed);
+      toast(copy.saveFailed);
     } finally {
       setSaving(false);
     }

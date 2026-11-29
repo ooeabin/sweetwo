@@ -33,7 +33,7 @@ export function S11ePhoto() {
       carryToast(copy.photoSaved);
       back();
     } catch {
-      toast(copy.failed);
+      toast(copy.saveFailed);
     } finally {
       setSaving(false);
     }

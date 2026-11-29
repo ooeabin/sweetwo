@@ -77,12 +77,12 @@ test('W-10 ‘매달 950,000원씩’ 바꾸기: 이 줄 금액만 열고 바로
   await page.getByLabel('매달 얼마씩 모을까요?').fill('1000000');
   await expect(page.getByText('월급보다 50,000원 많아요')).toBeVisible();
   await expect(page.locator('.hg-q__help .hg-over')).toHaveText('50,000원');
-  await expect(page.getByRole('button', { name: '저장' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await expect(page.getByRole('button', { name: '월급 고치기' })).toBeVisible();
   await page.getByLabel('매달 얼마씩 모을까요?').fill('800000');
   await expect(page.getByRole('button', { name: '월급 고치기' })).toHaveCount(0);
   await expect(page.getByText('미계획 금액 150,000원')).toBeVisible();
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('매달 금액을 바꿨어요')).toBeVisible();
   await expect(page).toHaveURL(/\/salary\/items\/goal-h$/);
   await expect(page.locator('.hg-listrow', { hasText: '매달 모으는 금액' })).toContainText(
@@ -128,9 +128,9 @@ test('W-12a 선택지 보조 한 줄 + ‘목표 금액을 새로 정할게요�
   expect(g.status).toBe('achieved');
   await page.getByLabel('새 목표 금액은 얼마예요?').fill('400000');
   await expect(page.getByText('지금 모은 금액보다 크게 넣어 주세요')).toBeVisible();
-  await expect(page.getByRole('button', { name: '저장' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await page.getByLabel('새 목표 금액은 얼마예요?').fill('2000000');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('목표 금액을 바꿨어요')).toBeVisible();
   // 기한은 지우고 기한 화면으로 이어짐
   await expect(page).toHaveURL(/\/salary\/items\/goal-e\/edit\/deadline\?first=1$/);

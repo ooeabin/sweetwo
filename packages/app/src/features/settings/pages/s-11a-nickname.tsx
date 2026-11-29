@@ -31,7 +31,7 @@ export function S11aNickname() {
           await qc.invalidateQueries({ queryKey: qk.me });
           nav('/settings/me', { replace: true });
         } catch {
-          toast(copy.failed);
+          toast(copy.saveFailed);
         } finally {
           setSaving(false);
         }

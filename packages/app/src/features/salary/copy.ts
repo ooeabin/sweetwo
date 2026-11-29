@@ -1,6 +1,7 @@
 // 월급 탭 문구(docs/spec/20-salary-plan.md 체크리스트·저금 항목 W-10~W-12, 홈 19-this-month.md H-03). 기획서 “ ” 안 문장 그대로.
 // [확인 필요] 표시는 기획서에 문구가 없어 임시로 둔 것.
 import { formatMonthDay, object, type SpendCategory } from '@sweetwo/core';
+import type { MoneyInKind } from '@sweetwo/api';
 
 export const copy = {
   // W-01 3b 파트너 탭(각자) 공개 단계(20 W-01 고친 점, 08 6장, PR 11)
@@ -16,7 +17,7 @@ export const copy = {
     // 첫 단계는 통장 이름을 물음(2026-11-16 문구 리뷰 결정). ‘낼 몫 정하기’는 도우미 전체 이름
     nameQ: '같이 쓰는 통장 이름이 뭐예요?', // [확인 필요]
     nameChips: { living: '생활비 통장', date: '데이트 통장' } as Record<string, string>,
-    nameSelf: '직접 쓸게요',
+    nameSelf: '직접 정하기', // 2026-11-29 이름을 입력하는 끝 칩은 ‘직접 정하기’ 하나(예전 ‘직접 쓸게요’)
     nameLabel: '통장 이름',
     totalQ: '둘이 한 달에 얼마 넣을까요?',
     mineQ: '내 몫은 한 달에 얼마예요?',
@@ -54,7 +55,7 @@ export const copy = {
   },
   // W-01 월급 계획
   splitTitle: '월급 계획',
-  save: '저장',
+  save: '저장하기', // 2026-11-29 맨 아래 저장 주 버튼은 ‘저장하기’ 하나
   saved: '월급 계획을 바꿨어요',
   undo: '되돌리기',
   splitPending: '연결 해제를 기다리는 동안에는 월급 계획을 고칠 수 없어요',
@@ -116,6 +117,10 @@ export const copy = {
     family: '가족',
     relation: '관계',
   } satisfies Record<SpendCategory, string>,
+  /** 예전 지출 칩 이름 → 칩 code(2026-11-29 이름 바꿈: 이미 그 이름으로 만든 줄이 있으면 새 이름 칩도 뺌) */
+  spendChipAliases: { '차량 할부': 'car_loan', '전세대출 이자': 'jeonse_interest' } as Readonly<
+    Record<string, string>
+  >,
   spendChipGroups: [
     // 2026-11-27 사용자 결정: 생활비를 묶음 하나로 두고 그 안에서 식비·의류·화장품처럼 하나씩 계획(칩마다 일반 지출 줄 하나,
     // 기본 생활비 줄 kind living·O-30 같이 쓰는 생활비·추천 계산과는 잇지 않음)
@@ -142,7 +147,7 @@ export const copy = {
         { name: '월세', code: 'rent' },
         { name: '관리비', code: 'maintenance' },
         { name: '공과금', code: 'utility' },
-        { name: '전세대출 이자', code: 'jeonse_interest' },
+        { name: '전세 대출 이자', code: 'jeonse_interest' }, // 2026-11-29 띄어 씀(부채 칩 ‘전세 대출’과 같게)
         { name: '주택담보대출 상환', code: 'loan' },
       ],
     },
@@ -172,7 +177,7 @@ export const copy = {
         { name: '주유비', code: 'fuel' },
         { name: '자동차 보험', code: 'car_insurance' },
         { name: '주차비', code: 'parking' },
-        { name: '차량 할부', code: 'car_loan' },
+        { name: '자동차 할부', code: 'car_loan' }, // 2026-11-29 ‘차량 할부’에서(부채 칩·종류 ‘자동차 할부’와 같게)
       ],
     },
     { title: '보험', category: 'insurance', chips: [{ name: '보험료', code: 'insurance' }] },
@@ -434,7 +439,7 @@ export const copy = {
   removed: '휴지통으로 옮겼어요',
   loadFailed: '잠시 문제가 생겼어요. 다시 시도해 주세요',
   // W-10a 고치기
-  saveEdit: '저장',
+  saveEdit: '저장하기', // 2026-11-29 맨 아래 저장 주 버튼은 ‘저장하기’ 하나
   amountChanged: '목표 금액을 바꿨어요', // [확인 필요]
   deadlineChanged: '기한을 바꿨어요',
   nameChanged: '이름을 바꿨어요', // [확인 필요]
@@ -655,7 +660,7 @@ export const copy = {
     used: '꺼내 썼어요',
     interest: '이자가 붙었어요',
     fix: '숫자를 맞춰요',
-    custom: '직접 쓰기',
+    custom: '직접 정하기', // 2026-11-29 글을 입력하는 끝 칩은 ‘직접 정하기’ 하나(예전 ‘직접 쓰기’)
   }, // [확인 필요]
   adjustReasonLabel: '바꾸는 까닭', // 화면 읽기
   adjustCustomPlaceholder: '예: 여행 경비', // [확인 필요]
@@ -757,7 +762,7 @@ export const copy = {
   noteOptional: '입력하지 않아도 돼요', // [확인 필요]
   noteDateQ: '언제 내요?', // [확인 필요]
   noteNoDate: '날짜 없이 입력할게요', // [확인 필요]
-  noteSave: '저장',
+  noteSave: '저장하기', // 2026-11-29 맨 아래 저장 주 버튼은 ‘저장하기’ 하나
   noteSaved: '메모를 저장했어요', // [확인 필요]
   noteDeleted: '메모를 지웠어요', // [확인 필요]
   noteDelete: '메모 지우기', // [확인 필요]
@@ -814,6 +819,7 @@ export const copy = {
   moneyInQ: '얼마를 받았어요?',
   moneyInDate: '받은 날', // [확인 필요]
   moneyInFuture: '오늘이나 지난 날만 고를 수 있어요',
+  /** 수입 종류 이름(W-20b 목록 줄 등 기록을 보일 때). 칩이 아니라 종류 이름이라 ‘work’는 두 칩을 아우르는 이름 그대로 [확인 필요] */
   moneyInKinds: {
     salary: '월급',
     bonus: '상여',
@@ -822,6 +828,19 @@ export const copy = {
     refund: '환급',
     etc: '그 밖',
   }, // [확인 필요]
+  /**
+   * W-20 칩(2026-11-29 사용자 결정 ‘칩 이름 한 가지만’): 예전 ‘프리랜스·부업’ 칩을 ‘프리랜스’ ‘부업’ 둘로, 둘 다 종류 work로 저장.
+   * 고칠 때 work 기록은 ‘프리랜스’가 골라진 채로(어느 칩이었는지는 저장하지 않음) [확인 필요]
+   */
+  moneyInChips: [
+    { key: 'salary', kind: 'salary', name: '월급' },
+    { key: 'bonus', kind: 'bonus', name: '상여' },
+    { key: 'family', kind: 'family', name: '가족이 보태 줬어요' },
+    { key: 'freelance', kind: 'work', name: '프리랜스' },
+    { key: 'side_job', kind: 'work', name: '부업' },
+    { key: 'refund', kind: 'refund', name: '환급' },
+    { key: 'etc', kind: 'etc', name: '그 밖' },
+  ] as const satisfies readonly { key: string; kind: MoneyInKind; name: string }[],
   moneyInKindLabel: '어떤 수입이에요?', // 칩 묶음 이름
   moneyInDistributeQ: '저축·투자에 얼마씩 넣을까요?', // [확인 필요]
   moneyInLeft: (total: string, left: string) => `수입 ${total} 중 아직 안 넣은 ${left}`, // 2026-11-16 r6 (예전 “…중 남은 …”)
@@ -855,7 +874,7 @@ export const copy = {
   moneyInDeletedPut: '수입 기록과 저축·투자에 넣은 금액을 지웠어요', // 나눠 넣은 게 있을 때
   moneyInEdited: '수입 기록을 고쳤어요',
   moneyInEditBelow: '저축·투자에 넣은 금액보다 적게 고칠 수 없어요', // [확인 필요]
-  moneyInEditSave: '저장',
+  moneyInEditSave: '저장하기', // 2026-11-29 맨 아래 저장 주 버튼은 ‘저장하기’ 하나
   noteOverdue: (date: string) => `${date}이 지났어요`, // W-14 안 낸 메모(날짜는 ‘…일’로 끝남)
   needPerMonthTogether: (amount: string, now?: string) =>
     `기한까지 둘이 매달 ${amount}이면 돼요${now && now !== amount ? `. 지금은 ${now}씩 모아요` : ''}`, // [확인 필요] 같이 계열 W-11d·W-10, 2026-11-16 R4-2

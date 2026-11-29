@@ -101,8 +101,8 @@ export const copy = {
     seollal: '설날',
     chuseok: '추석',
     parents_day: '어버이날',
-    event: '행사',
-    custom: '직접 쓰기',
+    event: '가족 행사', // 2026-11-29 ‘행사’에서(24·CLAUDE.md 경조사 종류 이름과 같게)
+    custom: '직접 정하기', // 2026-11-29 이름을 입력하는 끝 칩은 ‘직접 정하기’ 하나
   },
   chipsLabel: '이름 고르기', // [확인 필요] 화면 읽기용
   // 2026-11-24 K안 달력에 보일 그림(그림 파일이 하나도 없으면 이 질문을 안 보임) [확인 필요]
@@ -160,7 +160,7 @@ export const copy = {
   memoPlaceholder: '예: 같이 케이크 먹었어요', // [확인 필요] 2026-11-04 Y-08c
   dayMemoPlaceholder: '예: 무릎이 안 좋으시다고 하셨음', // 24 Y-05 7번 예시
   lastYear: (gift: string, amount: string) => `작년엔 ${object(gift)} 드렸어요 (${amount})`,
-  save: '저장', // [확인 필요]
+  save: '저장하기', // 2026-11-29 맨 아래 저장 주 버튼은 ‘저장하기’ 하나
   back: '뒤로',
 
   // Y-08 다녀온 뒤 기록

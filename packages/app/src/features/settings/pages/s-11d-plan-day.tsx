@@ -54,7 +54,7 @@ export function S11dPlanDay() {
           carryToast(copy.planDaySaved);
           nav('/settings/me', { replace: true });
         } catch {
-          toast(copy.failed);
+          toast(copy.saveFailed);
         } finally {
           setSaving(false);
         }
