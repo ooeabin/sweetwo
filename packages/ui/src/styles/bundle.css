@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (4b3c06c3). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (b3a06935). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3511,6 +3511,15 @@ button.hg-plansum__sal { cursor: pointer; }
 /* 6) 아래 고정 주 버튼: 버튼 아래 끝 → 화면 아래 16 + 안전 영역. 버튼이 있는 본문은 아래 여백 0(본문 여백이 바 아래에 또 붙지 않게) */
 .hg-stickybar { padding-bottom: calc(var(--gap-bottom-bar) + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 767px) { .hg-body:has(.hg-stickybar) { padding-bottom: 0; } }
+/* 2026-11-29 휴대폰 브라우저 아래 띠: 아래 도구 막대가 화면 위에 떠 있는 브라우저는 레이아웃 화면(bottom: 0) 아래, 도구 막대 뒤까지 페이지를 그린다.
+   바 바탕이 바 상자에서 끝나면 그 자리로 스크롤된 본문 글자가 비치거나(버튼 아래) 브라우저가 다른 색을 가져가 도구 막대를 물들인다.
+   좁은 창은 바 바탕을 바 아래로 화면 한 높이만큼 더 칠한다(border-image outset: 그리기만 넓히고 스크롤 길이·레이아웃은 그대로). 앱(Capacitor)은 레이아웃 화면 아래가 없어 보이는 차이 없음 */
+@media (max-width: 767px) {
+  .hg-stickybar { border-image: linear-gradient(var(--surface) 0 0) fill 0 / / 0 0 100lvh 0; }
+  .hg-frame__main .hg-stickybar { border-image-source: linear-gradient(var(--canvas) 0 0); }
+  /* 시트도 같은 까닭: 화면 아래에 붙은 시트 바탕(surface)을 막(scrim) 아래로 이어 칠함. 시트는 overflow: hidden이라 막의 ::after로 */
+  .hg-scrim--sheet:not(.hg-phone *)::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 100lvh; background: var(--surface); pointer-events: none; }
+}
 /* 5) 시트 안 옆 여백 24(화면과 같게). 좁은 창 시트는 화면 폭 그대로라 옆 테두리 없음 */
 @media (max-width: 767px) { .hg-scrim--sheet > .hg-sheet { padding-inline: var(--space-6); border-inline: 0; } }
 /* 6) 로그인·상태 화면(AuthLayout, 좁은 창·터치)도 아래 버튼 묶음 아래 끝 → 화면 아래 16 + 안전 영역(PIN·잠금은 키패드라 그대로) */
