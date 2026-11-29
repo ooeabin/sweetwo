@@ -51,7 +51,7 @@ import { salaryPaths, savingPaths } from '../paths';
 import { readDraft, writeDraft, type SavingDraft } from '../saving-draft';
 import { baseDayOf } from '../cycle';
 import { formHero, savingFormReady } from '../form-logic';
-import { NameChipGroups } from '../name-chips';
+import { NameChipGroups } from '../../../shared/name-chips';
 import { LineModeBody, PlanLeftHint } from '../receipt-parts';
 import { trackSharedGoal, useSavingItems } from '../saving';
 import { useHardwareBack } from '../../auth';

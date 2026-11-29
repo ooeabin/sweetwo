@@ -606,7 +606,7 @@ test('F-04 금액 충돌(30 동기화 2장): 예빈님이 1분 안에 같은 금
   await expect(page.getByRole('region', { name: '금액' })).toContainText('3,500,000원');
 });
 
-test('자산 관리 빈 상태(F-01): 순위 자리 회색 보조 버튼 + 묶음 타일로 항목별 등록, 누르면 그 묶음을 고른 F-03a', async ({
+test('자산 관리 빈 상태(F-01): 순위 자리 회색 보조 버튼 + F-02와 같은 칩 표(자주 쓰는 것 + 더 보기), 누르면 그 종류를 고른 F-03', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -622,14 +622,31 @@ test('자산 관리 빈 상태(F-01): 순위 자리 회색 보조 버튼 + 묶�
   await expect(rankCta).not.toHaveClass(/hg-btn--sm/);
   await expect(page.getByRole('heading', { name: '무엇부터 입력해 볼까요?' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '부채도 있나요?' })).toBeVisible();
+  // 2026-11-29 칩 표 하나: F-02 빈 상태 칩과 같은 맨 위 6개(예전 묶음 타일 없앰)
+  const assetChips = page.getByRole('group', { name: '자산 종류' });
+  await expect(assetChips.getByRole('button')).toHaveText([
+    '통장',
+    '적금',
+    '예금',
+    '주식',
+    '전세 보증금',
+    '자동차',
+    '직접 고르기',
+    '더 보기',
+  ]);
+  await expect(
+    page.getByRole('group', { name: '부채 종류' }).getByRole('button').first(),
+  ).toHaveText('신용대출');
+  await assetChips.getByRole('button', { name: '더 보기' }).click();
+  await expect(assetChips.getByRole('group', { name: '연금' })).toBeVisible();
   await axe(page);
-  await page
-    .getByRole('group', { name: '무엇부터 입력해 볼까요?' })
-    .getByRole('button', { name: '예금·적금' })
-    .click();
+  await assetChips.getByRole('button', { name: '적금', exact: true }).click();
   await heading(page, '자산 추가');
   await expect(page.getByRole('button', { name: '예금·적금', pressed: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '적금', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: '적금', exact: true, pressed: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel('이름', { exact: true })).toHaveValue('적금');
 });
 
 test('자산 순위(F-08 (나)): 출생연도가 없으면 ‘출생연도 알려 주기’ → S-11i(휠을 움직여야 저장) → 또래 가구 중간값(2026-11-13 v2.2)', async ({

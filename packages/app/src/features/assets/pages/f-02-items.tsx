@@ -3,7 +3,6 @@ import {
   assetGroupsOf,
   assetOwnership,
   daysBetween,
-  firstAssetChipsOf,
   formatDot,
   investSummary,
   partnerLabel,
@@ -17,7 +16,6 @@ import {
   BottomSheet,
   Button,
   ChoiceCards,
-  Chip,
   EmptyState,
   Icon,
   List,
@@ -28,6 +26,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { money, useMask } from '../../../shared/mask';
 import { SkelBody } from '../../frame';
+import { AssetChipGroups } from '../asset-chip-groups';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
 import { ownerOf, useAssetsData } from '../data';
@@ -123,10 +122,6 @@ export function F02Items() {
     if (afterFirst) nav(`${loc.pathname}${loc.search}`, { replace: true, state: null });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const justFirst = ready && own.mine > 0 && afterFirst;
-  // 종류 칩: 한 화면 추가(F-03)를 그 종류로 미리 고른 채 엶(2026-11-24, 분석 entry chip)
-  const startChip = (c: ReturnType<typeof firstAssetChipsOf>[number]) => {
-    nav(`/assets/new?chip=${c.key}`);
-  };
   const sideName = side === 'asset' ? copy.assetsLabel : copy.debtsLabel;
 
   const row = (a: Asset) => {
@@ -202,14 +197,7 @@ export function F02Items() {
           <p className="hg-q__help" style={{ margin: 0 }}>
             {side === 'debt' ? copy.firstChipsDebtLabel : copy.firstChipsLabel}
           </p>
-          <div className="hg-row" style={{ flexWrap: 'wrap', gap: 'var(--space-2)' }}>
-            {firstAssetChipsOf(side).map((c) => (
-              <Chip key={c.key} onClick={() => startChip(c)}>
-                {copy.firstChips[c.key as keyof typeof copy.firstChips]}
-              </Chip>
-            ))}
-            <Chip onClick={() => nav(`/assets/new?side=${side}`)}>{copy.firstChipPick}</Chip>
-          </div>
+          <AssetChipGroups side={side} />
         </div>
       )}
       {ready && !groups.length && !noneMine && (

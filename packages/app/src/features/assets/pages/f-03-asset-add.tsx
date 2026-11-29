@@ -1,9 +1,9 @@
 import { insertAsset, qk, setAssetShareDefault } from '@sweetwo/api';
 import {
+  assetChip,
   assetGroup,
   assetOwnership,
   bands,
-  firstAssetChips,
   parsePaidCount,
   parseRate,
   partnerLabel,
@@ -48,7 +48,7 @@ type Sheet = AssetFold | 'visibility' | 'unsure';
 // 맨 위 요약 문장(“여행 적금 / 1,200만 원 입력할까요?”) + 자산·부채 밑줄 탭 + 종류 칩(묶음 → 세부 종류) + 이름 + 지금 금액(‘잘 모르겠어요’) + 명의
 // + 접힌 선택 줄(파트너에게 보이기, 만기일, 월 납입액, 납입 회차, 금리) + 아래 “추가하기”.
 // 공개 범위는 처음 한 번 직접 고름(asset_share_default 없음, 미리 고른 값 없음): 그때는 필수 섹션으로 펼쳐 보이고, 고른 값이 내 기본값이 되면 이후는 접힌 줄.
-// 들어오는 곳이 종류를 미리 고른 채로 엶: F-01 묶음 타일 ?grp=, F-02 빈 상태 종류 칩 ?chip=(분석 entry chip), 탭 쪽 ?side=
+// 들어오는 곳이 종류를 미리 고른 채로 엶: F-01·F-02 빈 상태 칩(core 칩 표 하나, 2026-11-29)과 F-04a ‘통장 추가하기’ ?chip=(분석 entry chip), 탭 쪽 ?side=, 묶음 ?grp=
 export function F03AssetAdd() {
   const [params] = useSearchParams();
   const nav = useNavigate();
@@ -56,15 +56,13 @@ export function F03AssetAdd() {
   const refresh = useRefreshAssets();
   const qc = useQueryClient();
   const { masked } = useMask();
-  const chip = firstAssetChips.find((c) => c.key === params.get('chip'));
+  const chip = assetChip(params.get('chip'));
   const [side, setSide] = useState<AssetSide>(
     chip ? chip.side : params.get('side') === 'debt' ? 'debt' : 'asset',
   );
   const [grp, setGrp] = useState<string | null>(chip?.grp ?? params.get('grp'));
   const [kind, setKind] = useState<string | null>(chip?.kind ?? null);
-  const [name, setName] = useState(
-    chip ? (copy.firstChips[chip.key as keyof typeof copy.firstChips] ?? '') : '',
-  );
+  const [name, setName] = useState(chip?.name ?? '');
   const [amount, setAmount] = useState<number | null>(null);
   const [estimated, setEstimated] = useState(false);
   const [owner, setOwner] = useState<Owner>('me');

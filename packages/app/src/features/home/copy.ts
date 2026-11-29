@@ -1,4 +1,3 @@
-import type { SavingChip } from '@sweetwo/core';
 import { formatMonthDay } from '@sweetwo/core';
 import { whoDid } from '../frame';
 
@@ -39,36 +38,6 @@ export const copy = {
   /** 화면 읽기 문장 하나(“같이 모으기, 결혼 비용, 3,100만 원, 목표 금액의 62%, …”) */
   togetherLabel: (parts: string[]) => ['같이 모으기', ...parts].filter(Boolean).join(', '),
   targetPctLabel: (pct: number) => `목표 금액의 ${pct}%`,
-  chips: {
-    wedding: '결혼 비용',
-    newlywed_home: '신혼집',
-    honeymoon: '신혼여행',
-    dowry: '혼수',
-    emergency: '비상금',
-    home: '내 집 마련',
-    travel: '여행',
-    car: '차',
-    childcare: '육아',
-    retire: '노후',
-    moving: '이사',
-    appliance: '가전',
-    anniv_gift: '기념일 선물',
-    date: '데이트 비용',
-    lump: '목돈',
-    birth: '출산',
-    furniture: '가구',
-    child_edu: '자녀 교육',
-    self_dev: '자기계발',
-    family_event: '경조사',
-    holiday: '명절',
-    yearly: '연간 큰 지출',
-    housing_sub: '주택청약',
-    installment: '적금',
-    invest: '투자',
-    pension: '연금',
-  } satisfies Record<SavingChip, string>,
-  /** 예전 칩 이름 → 칩(그림 키, 2026-11-27 칩 이름 한 가지만) */
-  chipAliases: { '출산·육아': 'childcare', '가전·가구': 'appliance' } as const,
 
   // H-11 이번 달 한 줄 [모두 확인 필요]
   monthFirst: (date: string) => `${formatMonthDay(date)} 첫 월급날에 확인해요`,

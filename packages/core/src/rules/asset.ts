@@ -312,33 +312,6 @@ export const AVG_RATE: Record<string, number> = {
 };
 export const avgRate = (kind: string): number | null => AVG_RATE[kind] ?? null;
 
-/** 첫 주 자산·대출 정리(17 O-41, O-44) 칩 하나 = 묶음 + 기본 세부 항목. 이름은 칩 이름(F-04에서 고침) */
-export interface QuickPick {
-  key: string;
-  grp: string;
-  kind: string;
-  name: string;
-}
-export const QUICK_ASSETS: QuickPick[] = [
-  { key: 'cash', grp: 'cash', kind: 'bank', name: '현금성' },
-  { key: 'deposit', grp: 'deposit', kind: 'term_deposit', name: '예금·적금' },
-  { key: 'subscription', grp: 'subscription', kind: 'housing_subscription', name: '청약' },
-  { key: 'invest', grp: 'invest', kind: 'other', name: '투자' },
-  { key: 'pension', grp: 'pension', kind: 'other', name: '연금' },
-  { key: 'insurance', grp: 'insurance', kind: 'saving_insurance', name: '저축성 보험' },
-  { key: 'real_estate', grp: 'real_estate', kind: 'deposit_money', name: '부동산' },
-  { key: 'wedding_left', grp: 'cash', kind: 'other', name: '결혼 후 남은 목돈' },
-  { key: 'etc', grp: 'etc', kind: 'other', name: '기타' },
-];
-export const QUICK_LOANS: QuickPick[] = [
-  { key: 'housing_loan', grp: 'housing_loan', kind: 'jeonse_loan', name: '주택' },
-  { key: 'credit', grp: 'credit', kind: 'credit_loan', name: '신용' },
-  { key: 'installment', grp: 'installment', kind: 'other', name: '할부' },
-  { key: 'student', grp: 'student', kind: 'student_loan', name: '학자금' },
-  { key: 'other_loan', grp: 'other_loan', kind: 'other', name: '기타 대출' },
-  { key: 'personal', grp: 'personal', kind: 'family_loan', name: '가족·지인에게 빌린 돈' },
-];
-
 /**
  * 순자산 요약 v2.2(06 6장, 2026-11-13 N11, 서버 networth_summary): 평가금액 기준이 기본, principalNet은 ‘원금으로 보기’
  * (원금이 있는 자산은 원금, 부채는 그대로). 보유 중인 행만(받은 행은 이미 내가 볼 수 있는 것).

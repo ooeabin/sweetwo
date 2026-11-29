@@ -458,14 +458,29 @@ test('H-04 빈 타일(둘): “아직 입력한 자산이 없어요” → F-02 
   const chips = page.getByRole('group', {
     name: '아직 입력한 자산이 없어요',
   });
+  // 2026-11-29 칩 표 하나(F-01과 같음): 맨 위 ‘자주 쓰는 것’ 6개 + ‘직접 고르기’ + ‘더 보기’
   await expect(chips.getByRole('button')).toHaveText([
     '통장',
-    '적금·예금',
-    '주식·펀드',
+    '적금',
+    '예금',
+    '주식',
     '전세 보증금',
     '자동차',
     '직접 고르기',
+    '더 보기',
   ]);
+  await chips.getByRole('button', { name: '더 보기' }).click();
+  await expect(chips.getByRole('group', { name: '투자' }).getByRole('button')).toHaveText([
+    '해외 주식',
+    'ETF',
+    '펀드',
+    '채권',
+    'ISA',
+    '금',
+    '가상자산',
+  ]);
+  await expect(chips.getByRole('button', { name: /·/ })).toHaveCount(0);
+  await chips.getByRole('button', { name: '접기' }).click();
   // 칩 위 안내는 한 줄, 예전 빈 상태(문구 + 자산 추가하기)는 칩과 같은 일이라 안 그림
   await expect(page.locator('.hg-empty')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '자산 추가하기' })).toHaveCount(0);
@@ -481,7 +496,9 @@ test('H-04 빈 타일(둘): “아직 입력한 자산이 없어요” → F-02 
     '전세 대출',
     '학자금 대출',
     '카드 할부',
+    '마이너스통장',
     '직접 고르기',
+    '더 보기',
   ]);
   await expect(page.getByRole('button', { name: '+ 부채 추가' })).toHaveCount(0);
   await shot(page, '6-f02-debt-tab');
@@ -551,7 +568,7 @@ test('쉬운 첫 입력: 처음 입력하는 사람은 금액 뒤 F-03e를 한 �
   ]);
 });
 
-test('F-01 묶음 타일은 그 묶음을 고른 채로 추가 화면을 엶(?grp=)', async ({ page }) => {
+test('?grp= 는 그 묶음을 고른 채로 추가 화면을 엶', async ({ page }) => {
   await start(page, { withAssets: false });
   await page.goto('/assets/new?side=asset&grp=deposit');
   await heading(page, '자산 추가');

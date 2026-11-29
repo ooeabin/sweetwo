@@ -203,8 +203,6 @@ export const copy = {
       ],
     },
   ] as const,
-  chipMore: '더 보기', // [확인 필요] 칩 ‘추천’·‘자주 쓰는 것’ 아래 나머지 묶음 펼치기
-  chipLess: '접기', // [확인 필요]
   spendChipsLabel: '지출 이름',
   allowanceRows: '용돈', // 화면 읽기: W-01 지출 묶음 맨 위 용돈 줄 목록(2026-11-16 R4-3)
   /** W-01e 칩 끝 ‘직접 정하기’(이름 칸). 2026-11-27 칩 한 벌로 합치며 예전 첫 달 칩 목록(chips)은 없앰 */
@@ -233,7 +231,7 @@ export const copy = {
   stopQ: (name: string) => `${object(name)} 그만 모을까요?`,
   orderChanged: '순서를 바꿨어요',
   duplicateName: '이미 있는 이름이에요',
-  tooManyLines: '직접 추가한 지출은 10개까지예요',
+  tooManyLines: '직접 추가한 지출은 20개까지예요', // 2026-11-29 한도 20줄(20 W-01 5i, 서버 too_many_custom)과 맞춤
   imageSaved: '이미지를 저장했어요',
   imageName: (date: string) => `sweetwo-plan-${date}.png`,
   // W-02 이번 달 월급

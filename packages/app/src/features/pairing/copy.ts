@@ -1,3 +1,4 @@
+import { sharedCopy } from '../../shared/copy';
 import { withAnd } from '@sweetwo/core';
 
 // 파트너 합류 문구(docs/spec/18-partner-join.md, 15 A-07). 기획서 “ ” 안 문장을 그대로.
@@ -28,28 +29,9 @@ export const copy = {
   startSolo: '혼자 시작하기',
   // P-11 알림 종류 골라 켜기(2026-11-13 v2.2, 18 P-11 표) [확인 필요]
   kindsTitle: '이런 알림을 보내 드려요',
-  kinds: {
-    care: '경조사가 다가올 때', // 2026-11-13 UX B(예전 ‘경조사 일주일 전’은 D-30 알림과 안 맞음)
-    payday: '월급날 확인할 게 있을 때',
-    achieved: '같이 모으기를 다 모았을 때',
-    shared_change: (name: string) => `${name ? `${name}님이` : '파트너가'} 같이 쓰는 걸 바꿨을 때`,
-    my_allowance: '내 용돈이 바뀌었을 때',
-    progress_news: '진행 소식',
-    month_us: '매달 우리 둘 소식', // [확인 필요] 3차 검토 D3
-  },
-  /** 알림 종류 보조 줄(2026-11-13 UX B, 18 P-11 표) [확인 필요] */
-  kindsHelp: {
-    care: '한 달 전, 일주일 전에 알려 드려요',
-    progress_news: (paydayNone: boolean) =>
-      paydayNone
-        ? '매달 1일, 저축·투자가 얼마나 모였는지 알려 드려요'
-        : '확인할 게 없는 달 월급날, 저축·투자가 얼마나 모였는지 알려 드려요',
-    // [확인 필요] 3차 검토 D3
-    month_us: (paydayNone: boolean) =>
-      paydayNone
-        ? '매달 1일, 모은 금액과 다가올 일정을 알려 드려요'
-        : '월급날 다음 날, 모은 금액과 다가올 일정을 알려 드려요',
-  },
+  // 알림 종류 이름·보조 줄은 S-14와 같은 한 벌(2026-11-29, shared/copy.ts notifKinds)
+  kinds: sharedCopy.notifKinds,
+  kindsHelp: sharedCopy.notifKindsHelp,
   pushAllow: '알림 받기',
   // 대기 화면 ‘알려 주기’(18 v2.2, 24시간에 1번) [확인 필요]
   nudge: '알려 주기',
