@@ -284,23 +284,24 @@ export function PlanSheet({
           onChange={setV}
           monthly
           allowZero
-          // 바뀐 뒤 여유 자금은 금액 바로 아래(키패드 위)
+          // 바뀐 뒤 미계획 금액은 금액 바로 아래, 줄 설정(7a)도 금액 칸 아래·키패드 위(AmountInput extra).
+          // 좁은 창 키패드는 늘 본문 맨 아래: 본문이 넘치면 금액 칸과 키패드는 붙어 있고 그 사이만 스크롤(2026-11-29)
           extra={
             <>
               {unit && <p className="hg-help is-error">{copy.tenThousandUnit}</p>}
               <PlanLeftHint left={check.left} text={won} onFixIncome={onFixIncome} />
+              {settings && set && (
+                <LineSettingsFields
+                  value={set}
+                  onChange={setSet}
+                  showInChecklist={settings.showInChecklist}
+                  payday={settings.payday}
+                />
+              )}
+              {notify && <p className="hg-help">{notify}</p>}
             </>
           }
         />
-        {settings && set && (
-          <LineSettingsFields
-            value={set}
-            onChange={setSet}
-            showInChecklist={settings.showInChecklist}
-            payday={settings.payday}
-          />
-        )}
-        {notify && <p className="hg-help">{notify}</p>}
       </div>
     </BottomSheet>
   );
@@ -364,32 +365,35 @@ export function IncomeSheet({
           onChange={setV}
           monthly
           allowZero
-          // 월급 고치기는 막지 않음(2026-11-26): 넘으면 “계획이 월급보다 n 많아요”(금액만 빨강)만
+          // 월급 고치기는 막지 않음(2026-11-26): 넘으면 “계획이 월급보다 n 많아요”(금액만 빨강)만.
+          // 월급날 고르기도 금액 칸 아래·키패드 위(AmountInput extra, 키패드는 본문 맨 아래, 2026-11-29)
           extra={
-            <p className="hg-help" aria-live="polite">
-              {left >= 0 ? (
-                speakMasked(copy.leftover(won(left)))
-              ) : (
-                <>
-                  {copy.overPlan[0]}
-                  <span className="hg-over">{speakMasked(won(-left))}</span>
-                  {copy.overPlan[1]}
-                </>
+            <>
+              <p className="hg-help" aria-live="polite">
+                {left >= 0 ? (
+                  speakMasked(copy.leftover(won(left)))
+                ) : (
+                  <>
+                    {copy.overPlan[0]}
+                    <span className="hg-over">{speakMasked(won(-left))}</span>
+                    {copy.overPlan[1]}
+                  </>
+                )}
+              </p>
+              {needDay && (
+                <PaydayPicker
+                  label={copy.incomeDay}
+                  value={day}
+                  onChange={setDay}
+                  lastLabel={copy.paydayLast}
+                  customLabel={copy.paydayCustom}
+                  rangeError={copy.paydayRange}
+                  hint={copy.paydayShortMonth}
+                />
               )}
-            </p>
+            </>
           }
         />
-        {needDay && (
-          <PaydayPicker
-            label={copy.incomeDay}
-            value={day}
-            onChange={setDay}
-            lastLabel={copy.paydayLast}
-            customLabel={copy.paydayCustom}
-            rangeError={copy.paydayRange}
-            hint={copy.paydayShortMonth}
-          />
-        )}
       </div>
     </BottomSheet>
   );
