@@ -21,4 +21,5 @@
 - 글자·문구는 `pickLabels`(ui 기본값)로 한국어를 갖고 있고 `labels`로 바꿀 수 있음. 이름은 한 줄 필드의 `label`(질문 그대로) = 시트 제목 = 화면 읽기 이름(질문 문장이 화면 제목에 이미 있으면 짧은 이름: 출생연도). 한 줄 화면 읽기 이름은 “{질문}, {값}”.
 - 다크 모드·좁은 창(768px 미만, 시트는 아래에 붙음, 넓은 창은 가운데 카드)·동작 줄이기(전환 없음)는 `BottomSheet`·토큰이 처리.
 - React: `DayField({ label, value, onChange, lastLabel? })`, `YearMonthField({ label, value, onChange, error?, minYear?, maxYear? })`, `YearField({ label, value, onChange, minYear, maxYear, initial? })`, `HourField({ label, value, onChange, format })`.
+- 연도 스크롤 격자(`__grid.is-scroll`, 2026-11-29 DESIGN.md ‘스크롤 표시’)는 시트 옆 여백까지 넓혀(음수 margin + 같은 padding) 스크롤 막대가 오른쪽 칸 위가 아니라 시트 끝 여백에 뜸. 칸 자리는 그대로.
 - CSS: `hg-picksheet`, `__grid`(`.is-scroll`), `__cell`(`.is-on`), `__yearhead`, `__year`. 연도 ‹ ›는 공통 넘기기 꺾쇠 `hg-chevnav`(DESIGN.md ‘넘기기 꺾쇠’, 예전 `__nav`는 2026-11-27 없앰). 안 쓰게 된 `hg-wheel*`·휠 글자 예외 줄은 지움.
