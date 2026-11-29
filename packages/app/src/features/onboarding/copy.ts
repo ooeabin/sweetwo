@@ -5,7 +5,7 @@
 export const copy = {
   next: '다음',
   later: '나중에 할게요',
-  saveFailed: '잠시 문제가 생겼어요. 다시 시도해 주세요',
+  saveFailed: '저장하지 못했어요', // 2026-11-29 저장 실패 Toast는 13 공통 상태 10번 하나(예전 서버 오류 문구)
   retry: '다시 시도',
 
   // O-03 (Q5)

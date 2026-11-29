@@ -21,7 +21,7 @@ export const CARE_ART_KEYS = [
 ] as const;
 export type CareArtKey = (typeof CARE_ART_KEYS)[number];
 
-/** 경조사 이름 칩(care_day.kind) → 기본 그림 키. 칩에 없는 종류와 직접 쓰기는 gift */
+/** 경조사 이름 칩(care_day.kind) → 기본 그림 키. 칩에 없는 종류와 직접 정하기는 gift */
 const CARE_ART_DEFAULT: Record<string, CareArtKey> = {
   birthday: 'cake',
   anniversary: 'diamond',

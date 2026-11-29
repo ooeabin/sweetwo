@@ -353,7 +353,7 @@ test('경조사 추가(Y-07): 이름 칩, 음력 매년, 명절은 날짜 건너
 
   // 행사(한 번): 지난 날이면 안내 + 다음 꺼짐
   await addEntry(page, '+ 일정 추가').click();
-  await page.getByRole('button', { name: '행사', exact: true }).click();
+  await page.getByRole('button', { name: '가족 행사', exact: true }).click();
   await page.getByLabel('어떤 날이에요?').fill('민지 결혼식');
   await expect(page.getByRole('switch', { name: '매년 돌아와요' })).not.toBeChecked();
   await pickDate(page, '언제예요?', '2026-09-01');
@@ -422,7 +422,7 @@ test('상세(Y-05)와 기록(Y-08): 7일 지난 날 기록하기(꺼내 쓰기 �
   await axe(page);
   await page.getByRole('button', { name: '선물' }).click();
   await page.getByLabel('어떤 선물이에요?').fill('꽃');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/calendar\/day\/c-wed$/);
   expect(db.careRecords.at(-1)).toMatchObject({
     care_day_id: 'c-wed',
@@ -450,7 +450,7 @@ test('상세(Y-05)와 기록(Y-08): 7일 지난 날 기록하기(꺼내 쓰기 �
   await expect(
     page.getByRole('button', { name: /^언제예요\?, 2026년 10월 20일 \(화\)/ }),
   ).toBeVisible();
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByRole('heading', { name: '엄마 생신' })).toBeVisible();
   expect(db.cares.find((x) => x.id === 'c-mom')).toMatchObject({
     name: '엄마 생신',
@@ -516,7 +516,7 @@ test('기록 사진(Y-08c): 처음엔 사진 동의 → 형식·크기·10장 �
   await axe(page);
 
   await page.getByLabel('메모').fill('케이크 맛있었어요');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/calendar\/day\/c-mom$/);
   expect(db.careRecords.at(-1)).toMatchObject({ care_day_id: 'c-mom', memo: '케이크 맛있었어요' });
   const rid = String(db.careRecords.at(-1)?.id);
@@ -672,7 +672,7 @@ test('QA 9구간: 고치기 Toast ‘되돌리기’(S9-04), 파트너 월급날
   // 금액 메모 → 상세로 돌아와 Toast + 되돌리기
   await page.getByRole('button', { name: /금액 메모/ }).click();
   await page.getByLabel('쓸 금액을 메모해 둘까요?').fill('500000');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('고쳤어요')).toBeVisible();
   await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.budget).toBe(500_000);
   await page.getByRole('button', { name: '되돌리기' }).click();
@@ -890,7 +890,7 @@ test('상세(Y-05): 기록을 마친 회차는 요약 + 기록 고치기, 지남
   await expectAmount(page, '얼마 썼어요?', '50,000');
   await expect(page.getByLabel('어떤 선물이에요?')).toHaveValue('아기 옷');
   await page.getByLabel('메모', { exact: true }).fill('모두 즐거웠어요');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/calendar\/day\/c-done$/);
   expect(db.careRecords.find((r) => r.id === 'rec-x')).toMatchObject({ memo: '모두 즐거웠어요' });
   expect(db.careRecords).toHaveLength(1);

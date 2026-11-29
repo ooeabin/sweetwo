@@ -219,7 +219,7 @@ test('W-14 쓸 곳 메모: 추가 → ‘냈어요’ “모은 금액에서 2,5
   await fillAmount(page, '얼마쯤 들어요?', 2_500_000);
   // 2026-11-24: 날짜는 한 줄 + 달력 시트
   await pickDate(page, '언제 내요?', '2026-12-03');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/salary\/items\/goal-h\/notes$/);
   await expect(page.getByText('12월 3일, 2,500,000원')).toBeVisible();
   await axe(page);
@@ -265,11 +265,11 @@ test('W-20a ‘나머지 모두 넣기’, W-20b 수입 기록: 고치기, 지�
   await page.getByRole('menuitem', { name: '고치기' }).click();
   await expect(page.getByLabel('얼마를 받았어요?')).toHaveValue('500,000');
   await page.getByLabel('얼마를 받았어요?').fill('300000');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('저축·투자에 넣은 금액보다 적게 고칠 수 없어요')).toBeVisible();
   await page.getByLabel('얼마를 받았어요?').fill('700000');
   await page.getByRole('button', { name: '환급' }).click();
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('수입 기록을 고쳤어요')).toBeVisible();
   expect(s.moneyIns[0]).toMatchObject({ amount: 700_000, kind: 'refund' });
   // 지우기: 넣은 금액도 빠짐 → 되돌리기

@@ -184,7 +184,7 @@ export function W15aBundleField() {
       });
       done();
     } catch {
-      toast(copy.failed);
+      toast(copy.saveFailed);
     } finally {
       setBusy(false);
     }

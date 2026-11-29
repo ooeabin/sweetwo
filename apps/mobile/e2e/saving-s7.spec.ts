@@ -105,7 +105,7 @@ test('D1 합쳐서: 찬우가 주인인 저금을 예빈도 고치고, 찬우 �
 
   await y.goto('/salary/items/goal-e/edit/name');
   await y.getByRole('textbox').first().fill('청약 통장');
-  await y.getByRole('button', { name: '저장' }).click();
+  await y.getByRole('button', { name: '저장하기' }).click();
   await expect(y).toHaveURL(/\/salary\/items\/goal-e$/);
   await expect(y.getByRole('heading', { name: '청약 통장' })).toBeVisible();
   expect(db.goals.find((g) => g.id === 'goal-e')?.name).toBe('청약 통장');
@@ -251,7 +251,7 @@ test('S7-07·S7-12: 목표 금액을 처음 정한 뒤 기한은 1년 뒤 + 필�
   const db = await open(page, undefined, '/salary/items/goal-e');
   await page.getByRole('button', { name: '목표 금액 정하기' }).click();
   await page.getByRole('textbox').first().fill('12000000');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/salary\/items\/goal-e\/edit\/deadline\?first=1$/);
   // 처음 값 1년 뒤(2027년 10월): 1,200만 원 ÷ 13개월 = 93만 원
   await expect(page.getByText('기한까지 매달 930,000원이면 돼요')).toBeVisible();
@@ -280,7 +280,7 @@ test('S7-11: 충돌에서 ‘내 값’을 고르면 그 칸의 문장(기한을
     updated_at: new Date(NOW.getTime() - 30_000).toISOString(),
   });
   await pickYearMonth(page, 2033, 6);
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   const choice = page.getByRole('group', { name: '어느 쪽으로 할까요?' });
   await expect(choice).toBeVisible();
   await choice.getByRole('button', { name: /내 값/ }).click();

@@ -49,7 +49,7 @@ export function W10cReconcile() {
       carryToast(copy.reconciled(n));
       nav(-1);
     } catch {
-      toast(copy.failed);
+      toast(copy.saveFailed);
     } finally {
       setBusy(false);
     }

@@ -226,7 +226,7 @@ test('묶음 달성(합계 기준): 두 사람 모두 W-12 한 번 → 다음엔
   // 목표 금액을 합계(500만)로 낮추면 달성
   await c.goto('/salary/bundles/bundle-1/edit/target');
   await c.getByLabel('같이 모을 목표 금액이 있나요?').fill('5000000');
-  await c.getByRole('button', { name: '저장' }).click();
+  await c.getByRole('button', { name: '저장하기' }).click();
   await expect(c.getByText('목표 금액을 바꿨어요')).toBeVisible();
   await c.goto('/salary/items/goal-h');
   await expect(c).toHaveURL(/\/salary\/bundles\/bundle-1\/achieved$/);

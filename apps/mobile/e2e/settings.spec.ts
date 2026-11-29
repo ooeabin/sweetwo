@@ -166,9 +166,9 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   const email = page.getByLabel('알림 이메일');
   await email.fill('chanwoo@');
   await expect(page.getByText('이메일 주소를 다시 확인해 주세요')).toBeVisible();
-  await expect(page.getByRole('button', { name: '저장' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await email.fill(' New@Example.com ');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.me.notify_email).toBe('new@example.com');
   await expect(page).toHaveURL(/\/settings\/me$/);
   await expect(page.getByRole('button', { name: /알림 이메일/ })).toContainText('new@example.com');
@@ -184,7 +184,7 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   await page.getByRole('button', { name: /이름/ }).click();
   await expect(page.getByRole('heading', { name: '내 이름이나 애칭을 알려 주세요' })).toBeVisible();
   await page.getByLabel('이름').fill('찬우씨');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/settings\/me$/);
   expect(db.me.nickname).toBe('찬우씨');
 
@@ -261,7 +261,7 @@ test('알림 설정(S-14, S-14a): 푸시 하나, 묶음 토글, 경조사 체크
   await hours.getByRole('button', { name: '밤 11시 선택' }).click();
   await expect(page.getByRole('button', { name: '시작, 밤 11시' })).toBeVisible();
   await axe(page);
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/settings\/notifications$/);
   // 마케팅 정보 받기(기본 꺼짐) → 켜면 동의 기록 + “{날짜} 동의”
   const mk = page.getByRole('switch', { name: '마케팅 정보 받기' });
@@ -293,7 +293,7 @@ test('월급(S-11c 언제부터), 관리 형태(S-11f 세 질문 → 요청), �
   // 한 화면(2026-11-24): 금액을 바꾸면 같은 화면에 “언제부터” 섹션이 붙음
   await expect(page.getByRole('heading', { name: '언제부터 이 금액이에요?' })).toBeVisible();
   await axe(page);
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('월급을 바꿨어요')).toBeVisible();
   expect(db.me.monthly_income).toBe(3_800_000);
   expect(v.calls.find((c) => c.fn === 'schedule_salary_change')?.body).toMatchObject({
@@ -323,7 +323,7 @@ test('월급(S-11c 언제부터), 관리 형태(S-11f 세 질문 → 요청), �
   await page.getByRole('radio', { name: '둘이 같이 해요' }).click();
   await expect(page.getByText('예빈님이 ‘좋아요’를 누르면 바뀌어요')).toBeVisible();
   await axe(page);
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/settings\/me$/);
   // 앞 Toast(월급 변경)가 끝난 뒤에 보일 수 있어 넉넉히
   await expect(page.getByText('예빈님에게 물어봤어요')).toBeVisible({ timeout: 15_000 });
@@ -355,7 +355,7 @@ test('월급(S-11c 언제부터), 관리 형태(S-11f 세 질문 → 요청), �
     'true',
   );
   await page.getByRole('radio', { name: '예빈 월급날 10일' }).click();
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/settings\/me$/);
   expect(db.space?.joint_cycle_day).toBe(10);
 
@@ -364,7 +364,7 @@ test('월급(S-11c 언제부터), 관리 형태(S-11f 세 질문 → 요청), �
   await page.getByRole('radio', { name: '결혼 준비 중이에요' }).click();
   await expect(page.getByRole('heading', { name: '결혼 예정일은 언제예요?' })).toBeVisible();
   await pickDate(page, '결혼 예정일은 언제예요?', '2027-05-15');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/settings\/me$/);
   expect(db.space).toMatchObject({ marriage_status: 'engaged', wedding_date: '2027-05-15' });
   await expect(page.getByRole('button', { name: /결혼 예정일/ })).toContainText('2027년 5월 15일');
@@ -372,7 +372,7 @@ test('월급(S-11c 언제부터), 관리 형태(S-11f 세 질문 → 요청), �
   // 출생연도
   await page.getByRole('button', { name: /출생연도/ }).click();
   await pickYear(page, '출생연도', 1993);
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/settings\/me$/);
   expect(db.me.birth_year).toBe(1993);
 });

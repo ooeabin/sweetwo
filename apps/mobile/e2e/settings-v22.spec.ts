@@ -126,7 +126,7 @@ test('관리 형태(S-11f): 진행 중인 내 요청 표시와 요청 취소, �
   await page.getByRole('button', { name: '다음' }).click();
   await page.getByRole('radio', { name: '각자 자기 월급으로 해요' }).click();
   await expect(page.getByText(/‘좋아요’를 누르면/)).toHaveCount(0);
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/salary\/plan$/);
   expect(db.space?.salary_mode).toBe('separate');
 });
@@ -306,7 +306,7 @@ test('내 월급(S-11c): 다음 달부터 + 언제까지 → 예약 표시(S-11)
   await page.getByRole('button', { name: '다음 달부터' }).click();
   await page.getByRole('switch', { name: '언제까지예요?' }).click();
   await axe(page);
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('2026년 11월부터 바꿀게요')).toBeVisible();
   expect(db.me.monthly_income).toBe(3_500_000);
   expect(v.salaryChanges[0]).toMatchObject({ effective_from: '2026-11-01', amount: 1_600_000 });
@@ -323,7 +323,7 @@ test('내 월급(S-11c): 이번 달부터면 월급날(25일) 전이어도 바�
   await page.goto('/settings/me/salary');
   await fillAmount(page, '한 달 실수령액은 얼마예요?', 3_000_000);
   await page.getByRole('button', { name: '이번 달부터' }).click();
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('월급을 바꿨어요')).toBeVisible();
   expect(v.salaryChanges[0]).toMatchObject({ effective_from: '2026-10-01', amount: 3_000_000 });
   expect(v.salaryChanges[0]?.applied_at).toBeTruthy();
@@ -343,10 +343,10 @@ test('내 월급(S-11c) 월급날 고르기(A안): 저장된 25일은 칩, 직�
   await expect(custom).toHaveValue('');
   await custom.fill('45');
   await expect(page.getByText('1~31 사이로 입력해 주세요')).toBeVisible();
-  await expect(page.getByRole('button', { name: '저장' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await custom.fill('12');
   await expect(chips.getByRole('radio', { name: '25일' })).not.toBeChecked();
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('월급을 바꿨어요')).toBeVisible();
   expect(db.me.payday).toBe(12);
   await page.goto('/settings/me/salary');
@@ -354,7 +354,7 @@ test('내 월급(S-11c) 월급날 고르기(A안): 저장된 25일은 칩, 직�
   await page.getByRole('radio', { name: '말일' }).click();
   await expect(page.getByRole('textbox', { name: '다른 날 직접 입력하기' })).toHaveValue('');
   await axe(page);
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('월급을 바꿨어요')).toBeVisible();
   expect(db.me.payday_last).toBe(true);
 });

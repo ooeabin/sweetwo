@@ -162,7 +162,7 @@ test('F-01·F-02·홈 H-04: 내 ‘숨기기’ 항목은 파트너에게만 안
   await expect(nw).toContainText('17,000,000원');
   await expect(page.getByRole('button', { name: /자산 18,000,000원/ })).toBeVisible();
   await page.goto('/assets/items?side=asset');
-  // 숨김 알약은 그대로, 묶음 머리 합계(현금·예적금)에 숨김 500만도 더함
+  // 숨김 알약은 그대로, 묶음 머리 합계(현금성)에 숨김 500만도 더함
   await expect(page.getByText('숨김', { exact: true })).toBeVisible();
   await expect(page.getByText('8,000,000원').first()).toBeVisible();
   await page.goto('/');
@@ -188,7 +188,7 @@ test('F-03q 빠르게 입력하기 + F-03e 처음 공개 선택: 미리 고른 �
       '모은 금액은 자산에 입력한 통장이나 투자에 이미 들어 있어서 순자산에 따로 더하지 않아요',
     ),
   ).toBeVisible();
-  await page.getByLabel('현금·예적금').fill('5000000');
+  await page.getByLabel('현금성', { exact: true }).fill('5000000');
   await page.getByLabel('대출').fill('20000000');
   await axe(page);
   await next.click();
@@ -206,7 +206,7 @@ test('F-03q 빠르게 입력하기 + F-03e 처음 공개 선택: 미리 고른 �
   expect(db.me.asset_share_default).toBe('sum');
   const saved = db.assets.filter((a) => !a.deleted_at);
   expect(saved.map((a) => [a.name, a.side, a.amount, a.visibility, a.owner_user_id])).toEqual([
-    ['현금·예적금', 'asset', 5_000_000, 'sum', db.me.id],
+    ['현금성', 'asset', 5_000_000, 'sum', db.me.id],
     ['대출', 'debt', 20_000_000, 'sum', db.me.id],
   ]);
   expect(db.rpc).toContain('set_asset_share_default');

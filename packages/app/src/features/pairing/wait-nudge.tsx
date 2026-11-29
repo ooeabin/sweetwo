@@ -17,7 +17,7 @@ export function WaitNudge({ starter }: { starter: string }) {
       if (r === 'sent') toast(copy.nudgeSent(starter));
       else if (r === 'too_soon') toast(copy.nudgeTooSoon);
     } catch {
-      toast(copy.saveFailed);
+      toast(copy.failed);
     } finally {
       setBusy(false);
     }

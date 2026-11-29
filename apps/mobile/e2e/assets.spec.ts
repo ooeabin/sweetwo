@@ -383,7 +383,7 @@ test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 공개 범�
   await axe(page);
   await page.getByRole('button', { name: '시세 바꾸기' }).click();
   await page.getByRole('textbox', { name: '금액' }).fill('12000000');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('저장했어요')).toBeVisible();
   expect(db.assets.find((a) => a.id === 'a2')?.amount).toBe(12_000_000);
   await expect(page.getByRole('region', { name: '수정 내역' })).toContainText('12,000,000원');
@@ -538,7 +538,7 @@ test('추가(합류 전): 파트너 명의는 대신 입력(모두 보여 주기
   await rate.fill('45');
   await expect(page.getByText('0~30% 사이로 입력해 주세요')).toBeVisible();
   await rate.fill('4.2');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByRole('button', { name: /금리/ })).toContainText('4.2%');
   expect(db.assets.at(-1)).toMatchObject({ interest_rate: 4.2, rate_estimated: false });
 });
@@ -595,7 +595,7 @@ test('F-04 금액 충돌(30 동기화 2장): 예빈님이 1분 안에 같은 금
     updated_at: new Date(NOW.getTime() - 20_000).toISOString(),
   });
   await page.getByRole('textbox', { name: '금액' }).fill('2800000');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   const choice = page.getByRole('group', { name: '어느 쪽으로 할까요?' });
   await expect(choice).toContainText('예빈님이 방금 이 값을 바꿨어요');
   await expect(choice.getByRole('button', { name: /예빈님 값/ })).toContainText('3,500,000원');
@@ -665,9 +665,9 @@ test('자산 순위(F-08 (나)): 출생연도가 없으면 ‘출생연도 알�
   await expect(page).toHaveURL(/\/settings\/me\/birth-year\?from=rank$/);
   await expect(page.getByRole('heading', { name: '찬우님은 몇 년생이에요?' })).toBeVisible();
   // 처음 보이는 값(올해 − 30)으로 바로 저장할 수 있음(2026-11-13 실구동)
-  await expect(page.getByRole('button', { name: '저장' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeEnabled();
   await pickYear(page, '출생연도', 1993);
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/assets\/rank$/);
   expect(db.me.birth_year).toBe(1993);
   await expect(page.getByText('또래 가구 중간값은 155,850,000원이에요')).toBeVisible();
@@ -696,7 +696,7 @@ test('F-04 저장 Toast ‘되돌리기’: 고치기 전 금액으로(S8-05), �
   );
   await page.getByRole('button', { name: '금액 고치기' }).click();
   await page.getByRole('textbox', { name: '금액' }).fill('3500000');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('저장했어요')).toBeVisible();
   expect(db.assets.find((a) => a.id === 'a1')?.amount).toBe(3_500_000);
   await page.getByRole('button', { name: '되돌리기' }).click();
@@ -727,7 +727,7 @@ test('F-04 저장 실패: “저장하지 못했어요” + 원래 값, 권한 �
   await heading(page, '생활비 통장');
   await page.getByRole('button', { name: '금액 고치기' }).click();
   await page.getByRole('textbox', { name: '금액' }).fill('3500000');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('저장하지 못했어요')).toBeVisible();
   await expect(page.getByRole('textbox', { name: '금액' })).toHaveCount(0);
   await expect(page.getByRole('region', { name: '금액', exact: true })).toContainText(
@@ -736,7 +736,7 @@ test('F-04 저장 실패: “저장하지 못했어요” + 원래 값, 권한 �
   mode = 'none';
   await page.getByRole('button', { name: '금액 고치기' }).click();
   await page.getByRole('textbox', { name: '금액' }).fill('3500000');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('예빈님 항목이라 볼 수만 있어요')).toBeVisible();
   expect(db.assets.find((a) => a.id === 'a1')?.amount).toBe(3_000_000);
 });
@@ -923,9 +923,11 @@ test('F-04 맨 위는 W-10 모양(오렌지 채움 버튼 없음), 값 고치기
   await expect(page.getByText('저장했어요')).toBeVisible();
   // 금액 고치기: 금액 칸 + 아래 고정 주 버튼 ‘저장’
   await page.getByRole('button', { name: '금액 고치기' }).click();
-  await expect(page.locator('.hg-stickybar').getByRole('button', { name: '저장' })).toBeVisible();
+  await expect(
+    page.locator('.hg-stickybar').getByRole('button', { name: '저장하기' }),
+  ).toBeVisible();
   await page.getByRole('textbox', { name: '금액' }).fill('13000000');
-  await page.locator('.hg-stickybar').getByRole('button', { name: '저장' }).click();
+  await page.locator('.hg-stickybar').getByRole('button', { name: '저장하기' }).click();
   expect(db.assets.find((a) => a.id === 'sv1')?.amount).toBe(13_000_000);
 });
 

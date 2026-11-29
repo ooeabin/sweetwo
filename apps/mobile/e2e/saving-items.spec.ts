@@ -71,7 +71,7 @@ test('W-02 저금 줄 진행, 시트 ‘저금 보기’ → W-10 상세(목표 
   await page.getByRole('button', { name: '금액 정하기' }).click();
   await expect(page).toHaveURL(/\/salary\/items\/goal-e\/edit\/amount\?first=1$/);
   await page.getByRole('textbox').first().fill('5000000');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   // 처음 정하면 기한으로 이어짐
   await expect(page).toHaveURL(/\/salary\/items\/goal-e\/edit\/deadline\?first=1$/);
   expect(db.goals.find((g) => g.id === 'goal-e')?.target_amount).toBe(5_000_000);
@@ -281,7 +281,7 @@ test('W-10a 고치기: 이름 바로 저장 + 되돌리기, 목표 금액 지우
   await page.getByRole('button', { name: '더보기' }).first().click();
   await page.getByRole('menuitem', { name: '이름 바꾸기' }).click();
   await page.getByRole('textbox').first().fill('우리 집');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('이름을 바꿨어요')).toBeVisible();
   await expect(page.getByRole('heading', { name: '우리 집' })).toBeVisible();
   expect(home.name).toBe('우리 집');
@@ -494,7 +494,7 @@ test('충돌 선택(30 동기화 2장): 파트너가 1분 안에 같은 칸을 �
     updated_at: new Date(NOW.getTime() - 30_000).toISOString(),
   });
   await page.getByRole('textbox').first().fill('130000000');
-  await page.getByRole('button', { name: '저장' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
   const choice = page.getByRole('group', { name: '어느 쪽으로 할까요?' });
   await expect(choice).toContainText('예빈님이 방금 이 값을 바꿨어요');
   await expect(choice.getByRole('button', { name: /내 값/ })).toContainText('130,000,000원');
