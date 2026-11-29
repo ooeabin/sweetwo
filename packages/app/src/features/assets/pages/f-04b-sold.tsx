@@ -50,7 +50,7 @@ export function F04bSold() {
         center
         title={copy.soldDone}
         primary={{ label: copy.toList }}
-        onSubmit={() => nav(`/assets/items?side=asset`, { replace: true })}
+        onSubmit={() => nav('/assets', { replace: true })}
       >
         <section className="hg-card hg-stack">
           <b>{copy.soldTo(to?.name ?? '', m(received))}</b>

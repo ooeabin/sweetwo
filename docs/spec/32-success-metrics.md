@@ -289,8 +289,10 @@
 | saving\_item\_after\_achieve | W-12a 고름(‘목표 금액을 새로 정할게요’는 새 목표 금액 저장 때) | choice(`keep` / `stop` / `retarget`) |
 | saving\_monthly\_changed | W-10a 매달 금액 저장 (2026-11-09 round 3) | monthly\_band, direction(`up` / `down`) |
 | (없앰) goal\_created, goal\_amount\_set, goal\_money\_moved, goal\_delayed, goal\_achieved | 2026-11-08 ADR 0007 | — |
-| asset\_added | F-03 저장(2026-11-12 QA 8구간 S8-07 앱에 넣음) | kind(`account`: 현금성·예금·적금·청약 / `invest` / `pension` / `insurance` / `real_estate` / `other` / `debt`), entry(`home`: 홈 ‘추가’ 메뉴 / `palette`: 검색 ‘바로 하기’ / `assets`: 자산 관리 화면과 그 밖), is\_first(자산·부채가 하나도 없을 때 추가) |
-| rank\_banner\_tapped | F-01 0번 순위 줄 (2026-11-04. 2026-11-11 홈 순위 줄 1a 없앰, 홈은 H-04 타일 배지라 이벤트 없음) | state(`unseen` / `seen` / `stale` / `empty`), entry(`assets`) |
+| asset\_added | F-03 저장(2026-11-12 QA 8구간 S8-07 앱에 넣음) | kind(`account`: 현금성·예금·적금·청약 / `invest` / `pension` / `insurance` / `real_estate` / `other` / `debt`), entry(`home`: 홈 ‘추가’ 메뉴 / `palette`: 검색 ‘바로 하기’ / `assets`: 자산 관리 화면과 그 밖 / `chip`: 칩 표 칩, 2026-11-30부터 F-03 안 칩 표와 `?chip=` 입구), is\_first(자산·부채가 하나도 없을 때 추가) |
+| asset\_group\_opened | F-01 한 장 목록의 종류 줄 → F-02 종류 목록(2026-11-30 ‘A안 한 장 목록’) | side(`asset` / `debt`), grp(묶음 코드 `cash` / `deposit` / … / `personal`, 금액·이름 없음) |
+| networth\_trend\_opened | F-01 ‘달마다 순자산 보기’ → F-01b(2026-11-30) | principal(‘원금으로 보기’를 켠 채로 엶) |
+| rank\_banner\_tapped | F-01 0번 순위 줄 (2026-11-04. 2026-11-30 한 장 목록에서 맨 위 → 아래 이동 줄 자리로. 2026-11-11 홈 순위 줄 1a 없앰, 홈은 H-04 타일 배지라 이벤트 없음) | state(`unseen` / `seen` / `stale` / `empty`), entry(`assets`) |
 | rank\_ad\_result | F-08 앞 보상형 광고 | result(`rewarded` / `closed` / `failed` / `none`), platform(`ios` / `android` / `web`: 브리지 없음, 2026-11-12 S8-07) |
 | rank\_viewed | F-08 순위 레포트 열림 | 2026-11-13 v2.2: first\_free, ad\_result(`rewarded` / `failed` / `none`), mode(`pair` / `peer_median`) → 0-4. 예전 top\_band·basis·age\_band는 없앰 |
 | fact\_value\_changed | 설정 S-11c 월급(2026-11-12: 저장된 값이 바뀌면 `income`·`payday`마다, 월급날은 날짜 숫자(말일 31)로 변동률, `source_screen` = `S-11c`), 자산·부채 화면(2026-11-12 S8-07: F-04 금액 고치기·시세 바꾸기 저장, `source_screen` = `F-04`) | field(`income` / `payday` / `asset` / `debt`), change\_band(변동률 `<5` / `5-20` / `20+`%), source\_screen |
@@ -329,7 +331,7 @@
 | rejoin\_responded | S-12g “연결할게요” / “괜찮아요” / “다시 받지 않을게요”(2026-11-13) | response(accept / decline / block), hours\_since\_request |
 | home\_box\_tapped | 홈 허브 상자를 누름 (19, 2026-11-09) | box(`hero` / `band` / `plan` / `upcoming`(2026-11-20, 홈 H-16 다가오는 날 상자) / `calendar` / `saving` / `assets` / `savings` / `retry`: 큰 상자 오류 카드 ‘다시 시도’, 2026-11-11), todo(할 일 띠 종류, band일 때만: `unlink` / `reconnect` / `review` / `check` / `saving` / `matured` / `care` / `invite`, 2026-11-11 초대 띠도 같은 띠) |
 | home\_banner\_tapped | 홈 맨 위 띠의 버튼을 누름 (19 ‘맨 위 띠’, 2026-11-11) | banner(`unlink` / `must_notice` / `mail_bounced` / `notice`), action(`open`: ‘확인하기’·공지 ‘보기’ / `close`: 일반 공지 ‘닫기’) |
-| menu\_item\_tapped | 좁은 창 메뉴 서랍 줄을 누름 (19 앱 기본 틀 11번, 2026-11-09, 2026-11-16 2단) | item(`salary` / `salary_month` / `salary_plan` / `savings` / `money_in` / `assets` / `asset_items` / `asset_rank` / `calendar` / `calendar_month` / `calendar_list` / `gifts` / `invite` / `notice` / `help`. 2026-11-16 없앤 줄의 옛 값 `home` / `me` / `settings` / `couple` / `inquiry`는 더 오지 않음) |
+| menu\_item\_tapped | 좁은 창 메뉴 서랍 줄을 누름 (19 앱 기본 틀 11번, 2026-11-09, 2026-11-16 2단) | item(`salary` / `salary_month` / `salary_plan` / `savings` / `money_in` / `assets` / `asset_items` / `asset_rank` / `calendar` / `calendar_month` / `calendar_list` / `gifts` / `invite` / `notice` / `help`. 2026-11-16 없앤 줄의 옛 값 `home` / `me` / `settings` / `couple` / `inquiry`는 더 오지 않음. `asset_items`는 2026-11-30 ‘자산·부채’ 줄을 없애 더 오지 않음, 자산 관리 첫 화면은 `assets`) |
 | calendar\_folded | 달력 Y-04 한 주로 접기·펴기(24 Y-04 13번, 2026-11-24 K안, 앱에 넣음) | state(`folded` / `expanded`), via(`tap`: 손잡이 누르기·키보드 / `drag`: 끌기) |
 | amounts\_hidden\_toggled | 눈 아이콘, 단축키, ⌘K 바로 하기 | state(on / off), entry(icon / shortcut / palette) |
 | search\_used | 검색 화면(⌘K, 좁은 창 검색) 닫을 때 | result\_count\_band, picked(goal / asset / debt / care\_day / quick\_action / none), quick\_action(salary\_check / add\_goal / add\_asset / hide\_amounts / lock). 검색어는 보내지 않음 |

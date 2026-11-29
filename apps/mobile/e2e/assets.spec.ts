@@ -205,18 +205,22 @@ test('요약: 순자산(평가금액 기준, 원금으로 보기), 지난달 대
   await page.getByRole('switch', { name: /원금으로 보기/ }).click();
   await expect(nw).toContainText('16,000,000원');
   await expect(nw).toContainText('지난달보다 1,800,000원 늘었어요');
-  await expect(page.getByRole('button', { name: /^자산\s*19,400,000원/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^부채\s*1,000,000원/ })).toBeVisible();
+  // 2026-11-30 한 장 목록: 자산·부채 두 칸(누르지 않음) + 묶음 머리 합계, 종류 줄 → F-02 종류 목록
+  await expect(nw.locator('.hg-nwsplit')).toContainText('자산19,400,000원');
+  await expect(nw.locator('.hg-nwsplit')).toContainText('부채1,000,000원');
   await expect(page.getByRole('button', { name: /이번 달 계획/ })).toHaveCount(0);
-  await expect(page.getByRole('tab', { name: '재정 진단' })).toHaveCount(0);
+  await expect(page.getByRole('tab')).toHaveCount(0);
   await axe(page);
 
-  await page.getByRole('button', { name: /^부채\s*1,000,000원/ }).click();
-  await expect(page).toHaveURL(/\/assets\/items\?side=debt/);
+  await page
+    .getByRole('region', { name: '부채', exact: true })
+    .getByRole('button', { name: /^신용/ })
+    .click();
+  await expect(page).toHaveURL(/\/assets\/items\?grp=credit/);
   await expect(page.getByRole('button', { name: /신용대출/ })).toContainText('금액이 맞나요?');
 });
 
-test('요약: 달마다 순자산 막대(최근 6달, 이번 달만 진하게 + 값)', async ({ page }) => {
+test('F-01b: 달마다 순자산 막대(최근 6달, 이번 달만 진하게 + 값)', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
@@ -264,7 +268,9 @@ test('요약: 달마다 순자산 막대(최근 6달, 이번 달만 진하게 + 
     },
   );
 
+  // 2026-11-30 막대는 F-01b(달마다 순자산 보기)로 옮김
   await page.goto('/assets');
+  await page.getByRole('button', { name: '달마다 순자산 보기' }).click();
   const bars = page.getByRole('img', { name: '달마다 순자산, 2026년 10월 18,400,000원' });
   await expect(bars).toBeVisible();
   await expect(bars.locator('.hg-mbars__col small')).toHaveText([
@@ -304,11 +310,8 @@ test('자산·부채 목록: 통장 역할 배지 없음, 투자 묶음 줄, 정
     { id: 'acc-2', role: 'emergency', name: '가족 비상금', asset_id: 'a5', deleted_at: null },
   );
 
-  await page.goto('/assets/items');
-  const cash = page.getByRole('region', { name: '현금성' });
-  // 통장 역할 배지는 재기획으로 없앰
-  await expect(cash.getByRole('button', { name: /생활비 통장/ })).not.toContainText('공동 생활비');
-  // 투자 묶음 줄 = 안 판 수익(손익 = 1,000 − 800). 2026-11-04 투자 비중 줄은 뺌
+  // 2026-11-30 종류 목록(F-02 ?grp=): 투자 종류 맨 위 안 판 수익(손익 = 1,000 − 800). 2026-11-04 투자 비중 줄은 뺌
+  await page.goto('/assets/items?grp=invest');
   const invest = page.getByRole('region', { name: '투자' });
   await expect(invest).toContainText('안 판 수익');
   // 2026-11-27 강약 기준 2차: 누를 수 없는 보조 정보 줄(15/400, 굵은 금액 아님), 자산 줄과 다른 모양
@@ -319,7 +322,11 @@ test('자산·부채 목록: 통장 역할 배지 없음, 투자 묶음 줄, 정
   await expect(invest).not.toContainText('투자 비중');
   await expect(invest).toContainText('+2,000,000원(+25%)');
 
-  const names = () => cash.getByRole('button').allTextContents();
+  await page.goto('/assets/items?grp=cash');
+  const cash = page.getByRole('region', { name: '현금성' });
+  // 통장 역할 배지는 재기획으로 없앰
+  await expect(cash.getByRole('button', { name: /생활비 통장/ })).not.toContainText('공동 생활비');
+  const names = () => cash.locator('.hg-listrow').allTextContents();
   // 기본 = 금액 큰 순
   expect((await names())[0]).toContain('생활비 통장');
   // 2026-11-24 정렬 칩 넷 대신 글자 버튼 “금액순” 하나 + 시트(고른 것을 다시 고르면 반대로)
@@ -348,26 +355,29 @@ test('자산·부채 목록: 통장 역할 배지 없음, 투자 묶음 줄, 정
 test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 공개 범위, 금액 수정, 삭제 되돌리기', async ({
   page,
 }) => {
+  test.setTimeout(60_000); // 2026-11-30 종류 목록 셋(투자·현금성·예금·적금)을 오가서 길어짐
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
 
-  await page.goto('/assets/items');
-  // 2026-11-23: 하위 탭 한 줄 세 탭(요약 / 자산 / 부채)
-  await expect(page.getByRole('tablist')).toHaveCount(1);
-  await expect(page.getByRole('tab')).toHaveText(['요약', '자산', '부채']);
-  await expect(page.getByRole('tab', { name: '자산', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  // 2026-11-30 하위 탭 없음, 종류 줄 → 종류 목록(F-02 ?grp=)
+  await page.goto('/assets');
+  await expect(page.getByRole('tablist')).toHaveCount(0);
+  await page
+    .getByRole('region', { name: '자산', exact: true })
+    .getByRole('button', { name: /^투자/ })
+    .click();
+  await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
   const invest = page.getByRole('region', { name: '투자' });
   await expect(invest.getByRole('button', { name: /내 주식/ })).toContainText('총액만');
   await expect(invest).toContainText('예빈님 자산 2개');
   await expect(invest).toContainText('4,400,000원');
-  await expect(page.getByRole('button', { name: /생활비 통장/ })).toContainText('공동');
   await axe(page);
+  await page.goto('/assets/items?grp=cash');
+  await expect(page.getByRole('button', { name: /생활비 통장/ })).toContainText('공동');
 
   // 파트너 명의는 볼 수만
+  await page.goto('/assets/items?grp=deposit');
   await page.getByRole('button', { name: /예빈 적금/ }).click();
   await expect(page.getByText('예빈님 항목이라 볼 수만 있어요')).toBeVisible();
   await expect(page.getByRole('button', { name: '시세 바꾸기' })).toHaveCount(0);
@@ -394,7 +404,7 @@ test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 공개 범�
 
   await page.getByRole('button', { name: '항목 메뉴' }).click();
   await page.getByRole('menuitem', { name: '삭제' }).click();
-  await expect(page).toHaveURL(/\/assets\/items\?side=asset/);
+  await expect(page).toHaveURL(/\/assets\/items\?grp=invest/);
   await expect(page.getByText('휴지통으로 옮겼어요')).toBeVisible();
   await expect(page.getByRole('button', { name: /내 주식/ })).toHaveCount(0);
   await page.getByRole('button', { name: '되돌리기' }).click();
@@ -425,7 +435,7 @@ test('추가: 유형 → 이름 → 금액 → 명의 → 공개 범위 → 적�
     deleted_at: null,
   });
 
-  await page.goto('/assets/items');
+  await page.goto('/assets');
   await addEntry(page, '+ 추가').click();
   await heading(page, '자산 추가');
   await pickAssetKind(page, '예금·적금', '적금');
@@ -447,8 +457,10 @@ test('추가: 유형 → 이름 → 금액 → 명의 → 공개 범위 → 적�
   await foldAmount(page, '월 납입액', 300_000);
   await page.getByRole('button', { name: '추가하기' }).click();
 
-  await expect(page).toHaveURL(/\/assets\/items\?side=asset/);
+  // 2026-11-30 저장하면 한 장 목록(F-01)으로, 새 항목은 그 종류 목록에
+  await expect(page).toHaveURL(/\/assets$/);
   await expect(page.getByText('추가했어요. 순자산이 1,200,000원 늘었어요')).toBeVisible();
+  await page.goto('/assets/items?grp=deposit');
   await expect(page.getByRole('button', { name: /여행 적금/ })).toBeVisible();
   expect(db.assets.at(-1)).toMatchObject({
     side: 'asset',
@@ -489,8 +501,9 @@ test('추가: 어드민 항목 이름 목록(AD-19)을 칩에 입힘(숨긴 기�
       hidden: false,
     },
   ];
-  await page.goto('/assets/items');
+  await page.goto('/assets');
   await addEntry(page, '+ 추가').click();
+  await page.getByRole('button', { name: '직접 고르기' }).click();
   await page
     .getByRole('group', { name: '묶음', exact: true })
     .getByRole('button', { name: '예금·적금' })
@@ -522,6 +535,8 @@ test('추가(합류 전): 파트너 명의는 대신 입력(모두 보여 주기
   await page.getByRole('button', { name: '추가하기' }).click();
 
   await expect(page.getByText('추가했어요. 순자산이 8,000,000원 줄었어요')).toBeVisible();
+  await expect(page).toHaveURL(/\/assets$/);
+  await page.goto('/assets/items?grp=installment');
   await expect(page.getByRole('button', { name: /자동차 할부/ })).toContainText('대신 입력');
   expect(db.assets.at(-1)).toMatchObject({
     side: 'debt',
@@ -547,15 +562,16 @@ test('추가: 잘 모르겠어요 → 구간 칩 → ‘추정’으로 저장, 
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  await page.goto('/assets/items');
+  await page.goto('/assets');
   await addEntry(page, '+ 추가').click();
   await pickAssetKind(page, '예금·적금', '적금');
   await page.getByRole('button', { name: '잘 모르겠어요' }).click();
   await page.getByRole('button', { name: '1~3천' }).click();
   await page.getByRole('radio', { name: /^나/ }).click();
   await page.getByRole('button', { name: '추가하기' }).click();
-  await expect(page).toHaveURL(/\/assets\/items\?side=asset/);
+  await expect(page).toHaveURL(/\/assets$/);
   expect(db.assets.at(-1)).toMatchObject({ amount: 20_000_000, estimated: true });
+  await page.goto('/assets/items?grp=deposit');
   const row = page.getByRole('button', { name: /^적금/ });
   await expect(row).toContainText('추정');
 });
@@ -571,7 +587,8 @@ test('주택 대출(F-03g): 월 상환액을 먼저 묻고 금리는 다음, 목
   await page.getByRole('radio', { name: /예빈/ }).click();
   await foldAmount(page, '매달 갚는 금액', 1_200_000);
   await page.getByRole('button', { name: '추가하기' }).click();
-
+  await expect(page).toHaveURL(/\/assets$/);
+  await page.goto('/assets/items?grp=housing_loan');
   await expect(page.getByRole('button', { name: /주택담보대출/ })).toContainText(
     '매달 1,200,000원',
   );
@@ -606,7 +623,7 @@ test('F-04 금액 충돌(30 동기화 2장): 예빈님이 1분 안에 같은 금
   await expect(page.getByRole('region', { name: '금액' })).toContainText('3,500,000원');
 });
 
-test('자산 관리 빈 상태(F-01): 순위 자리 회색 보조 버튼 + F-02와 같은 칩 표(자주 쓰는 것 + 더 보기), 누르면 그 종류를 고른 F-03', async ({
+test('자산 관리 빈 상태(F-01, 2026-11-30 한 장 목록 뼈대): 순위 자리는 이동 줄, ‘+ 자산 추가’ → F-03 칩 표 → 그 종류를 고름', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -615,37 +632,28 @@ test('자산 관리 빈 상태(F-01): 순위 자리 회색 보조 버튼 + F-02�
   db.assets.length = 0;
   db.partnerSums.length = 0;
   await page.goto('/assets');
-  // 2026-11-27 사용자 결정: 자산이 없을 때 순위 자리는 회색 보조 버튼 보통 크기(빈 상태 A안 inline), 누르면 F-03a
-  const rankCta = page.getByRole('button', { name: '자산 입력하고 순위 보기' });
-  await expect(rankCta).toBeVisible();
-  await expect(rankCta).toHaveClass(/hg-btn--secondary/);
-  await expect(rankCta).not.toHaveClass(/hg-btn--sm/);
-  await expect(page.getByRole('heading', { name: '무엇부터 입력해 볼까요?' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: '부채도 있나요?' })).toBeVisible();
-  // 2026-11-29 칩 표 하나: F-02 빈 상태 칩과 같은 맨 위 6개(예전 묶음 타일 없앰)
-  const assetChips = page.getByRole('group', { name: '자산 종류' });
-  await expect(assetChips.getByRole('button')).toHaveText([
-    '통장',
-    '적금',
-    '예금',
-    '주식',
-    '전세 보증금',
-    '자동차',
-    '직접 고르기',
-    '더 보기',
-  ]);
-  await expect(
-    page.getByRole('group', { name: '부채 종류' }).getByRole('button').first(),
-  ).toHaveText('신용대출');
-  await assetChips.getByRole('button', { name: '더 보기' }).click();
-  await expect(assetChips.getByRole('group', { name: '연금' })).toBeVisible();
+  // 예전 회색 보조 버튼 ‘자산 입력하고 순위 보기’와 ‘무엇부터 입력해 볼까요?’ 칩 묶음은 없앰
+  await expect(page.getByRole('button', { name: '자산 입력하고 순위 보기' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '무엇부터 입력해 볼까요?' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '또래 가구 중간값 보기' })).toBeVisible();
   await axe(page);
-  await assetChips.getByRole('button', { name: '적금', exact: true }).click();
+  // 빈 묶음은 머리 + ‘+ 자산 추가’ 한 줄, 칩 표는 F-03 안(2026-11-30)
+  await page
+    .getByRole('region', { name: '자산', exact: true })
+    .getByRole('button', { name: '자산 추가' })
+    .click();
   await heading(page, '자산 추가');
-  await expect(page.getByRole('button', { name: '예금·적금', pressed: true })).toBeVisible();
+  await page
+    .getByRole('group', { name: '자산 종류' })
+    .getByRole('button', { name: '적금', exact: true })
+    .click();
+  // 칩 표 칩을 고르면 그 칩이 골라진 채, 묶음·세부 종류 칩은 접힘(‘직접 고르기’로 펼침)
   await expect(
-    page.getByRole('button', { name: '적금', exact: true, pressed: true }),
+    page
+      .getByRole('group', { name: '자산 종류' })
+      .getByRole('button', { name: '적금', exact: true, pressed: true }),
   ).toBeVisible();
+  await expect(page.getByRole('group', { name: '묶음', exact: true })).toHaveCount(0);
   await expect(page.getByLabel('이름', { exact: true })).toHaveValue('적금');
 });
 
@@ -763,8 +771,13 @@ test('합계가 999억을 넘으면 “999억+”(S8-02): 요약, 목록, 홈 �
     );
   await page.goto('/assets');
   await expect(page.getByRole('region', { name: '순자산', exact: true })).toContainText('999억+');
-  await page.goto('/assets/items');
-  await expect(page.getByRole('tab', { name: '자산', exact: true })).toBeVisible();
+  // 한 장 목록 종류 줄과 종류 목록 머리 합계
+  await expect(
+    page
+      .getByRole('region', { name: '자산', exact: true })
+      .getByRole('button', { name: /^부동산/ }),
+  ).toContainText('999억+');
+  await page.goto('/assets/items?grp=real_estate');
   await expect(page.getByRole('region', { name: '부동산' })).toContainText('999억+');
   await page.goto('/');
   await expect(page.getByRole('button', { name: /^자산 관리/ })).toContainText('999억+');
@@ -796,12 +809,12 @@ test('F-02 못 불러옴: 오류 카드 + 다시 시도(S8-04), 내 숨김 항�
       ? route.fulfill({ status: 500, body: '{}' })
       : route.fallback(),
   );
-  await page.goto('/assets/items');
+  await page.goto('/assets/items?grp=cash');
   await expect(page.getByText('잠시 문제가 생겼어요. 다시 시도해 주세요')).toBeVisible({
     timeout: 15_000,
   });
-  await expect(page.getByRole('tab', { name: '자산', exact: true })).toBeVisible();
-  await expect(page.getByRole('group', { name: '정렬' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '현금성' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /금액순/ })).toHaveCount(0);
   fail = false;
   await page.getByRole('button', { name: '다시 시도' }).click();
   const cash = page.getByRole('region', { name: '현금성' });
@@ -816,7 +829,7 @@ test('Realtime: 상대가 공동 자산을 고치면 목록이 바로 바뀜(S8-
   const rt = await mockRealtime(page);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  await page.goto('/assets/items');
+  await page.goto('/assets/items?grp=cash');
   await expect(page.getByRole('button', { name: /생활비 통장/ })).toContainText('3,000,000원');
   await expect.poll(() => rt.subscribed('asset')).toBeGreaterThan(0);
   const a1 = db.assets.find((a) => a.id === 'a1');
@@ -825,14 +838,15 @@ test('Realtime: 상대가 공동 자산을 고치면 목록이 바로 바뀜(S8-
   await expect(page.getByRole('button', { name: /생활비 통장/ })).toContainText('4,200,000원');
 });
 
-test('마지막 본 하위 탭으로 들어감(S8-10), 넓은 창 ‘+ 추가’는 보조 버튼(S8-11)', async ({
+test('자산 관리는 늘 한 장 목록으로 들어감(2026-11-30 하위 탭 기억 없앰), 넓은 창 ‘+ 추가’는 보조 버튼(S8-11)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  await page.goto('/assets/items');
-  await expect(page.getByRole('tab', { name: '자산', exact: true })).toBeVisible();
+  await page.goto('/assets/items?grp=cash');
+  await expect(page.getByRole('heading', { name: '현금성' }).first()).toBeVisible();
+  await page.goto('/assets');
   const add = page.locator('.hg-wide-only.hg-btn');
   if (await add.isVisible()) await expect(add).toHaveClass(/hg-btn--secondary/);
   await page.goto('/');
@@ -842,7 +856,7 @@ test('마지막 본 하위 탭으로 들어감(S8-10), 넓은 창 ‘+ 추가’
     .locator('visible=true')
     .first()
     .click();
-  await expect(page).toHaveURL(/\/assets\/items/);
+  await expect(page).toHaveURL(/\/assets$/);
 });
 
 test('금리는 0~30% 소수 1자리(D5, F-03g와 F-04 같음), 보증금은 팔기 없음(S8-15)', async ({
@@ -945,6 +959,8 @@ test('추가(합류 전, 애칭 없음): 명의 선택지와 목록 보조는 �
   await page.getByRole('radio', { name: '파트너', exact: true }).click();
   await foldText(page, '금리', '4.5');
   await page.getByRole('button', { name: '추가하기' }).click();
+  await expect(page).toHaveURL(/\/assets$/);
+  await page.goto('/assets/items?grp=installment');
   const row = page.getByRole('button', { name: /자동차 할부/ });
   await expect(row).toContainText('파트너');
   await expect(row).toContainText('대신 입력');

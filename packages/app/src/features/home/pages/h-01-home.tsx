@@ -50,7 +50,6 @@ import { upcomingSchedules, useCalendarData } from '../../calendar';
 import { WaitNudge } from '../../pairing';
 import {
   AddMenu,
-  lastAssetsTab,
   LineBand,
   LoadingFrame,
   MainFrame,
@@ -834,8 +833,8 @@ export function H01Home() {
                 )
               : undefined
           }
-          // 내 자산이 없으면 바로 F-02 빈 상태(종류 칩), 있으면 마지막 본 하위 탭(2026-11-18)
-          onClick={() => go('assets', showNet ? lastAssetsTab() : '/assets/items')}
+          // 자산 관리 한 장 목록(F-01, 2026-11-30). 내 자산이 없으면 F-01 빈 상태(종류 칩)
+          onClick={() => go('assets', '/assets')}
         />
         <HubTile
           title={copy.calendarTile}

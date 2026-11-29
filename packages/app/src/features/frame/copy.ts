@@ -23,7 +23,6 @@ export const copy = {
     salaryPlan: '월급 계획 템플릿', // [확인 필요] 2026-11-17 예전 ‘월급 계획’(2026-11-18 화면 제목도 같은 이름)
     monthArchive: '지난 달 모아보기', // [확인 필요] 2026-11-17 새 줄(W-21), ‘수입 기록’ 줄은 없앰
     assets: '자산 관리',
-    assetItems: '자산·부채',
     rank: '자산 순위',
     calendar: '캘린더',
     calMonth: '달력',
@@ -72,7 +71,6 @@ export const copy = {
   rankSeenMore: (month: number) => `${month}월 기준, 자세히 보기`, // [확인 필요]
   rankStale: (pct: number) => `지난번엔 상위 ${pct}%였어요`, // [확인 필요]
   rankRefresh: '새로 확인하기', // [확인 필요]
-  rankEmpty: '자산 입력하고 순위 보기', // [확인 필요] 2026-11-26 F-01 자산이 없을 때 순위 줄(누르면 F-03a)
   rankAdClosed: '광고를 끝까지 보면 새 순위를 보여 드려요',
   // v2.2(23 F-01 고친 점, 2026-11-13): 첫 결과는 광고 없이, (나) 순위 없음은 또래 중간값 줄(광고 없음)
   rankPeer: '또래 가구 중간값 보기', // [확인 필요]

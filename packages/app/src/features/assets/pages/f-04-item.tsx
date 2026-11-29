@@ -41,10 +41,11 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { changeBand, track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
 import { carryToast, quietly, toast } from '../../../shared/toast';
-import { lastAssetsTab, LoadingFrame, MainFrame } from '../../frame';
+import { LoadingFrame, MainFrame } from '../../frame';
 import { shareOptions } from './f-03e-share';
 import { copy } from '../copy';
 import { canEdit, ownerOf, useAssetsData, useRefreshAssets } from '../data';
+import { assetGroupPath } from '../groups';
 
 type Vis = 'all' | 'sum' | 'private';
 
@@ -86,7 +87,7 @@ export function F04Item() {
 
   if (d.loading) return <LoadingFrame sub="detail" current="assets" />;
   const a = d.items.find((x) => x.id === id);
-  if (!a) return <Navigate to={lastAssetsTab()} replace />;
+  if (!a) return <Navigate to="/assets" replace />;
   const o = ownerOf(a, d);
   const editable = canEdit(a, d.me?.id);
   // 만기일이 지났는데 아직 정리 안 함(2026-11-11): 홈 띠는 30일 뒤 내려가니 상세에서도 F-04a로
@@ -98,7 +99,8 @@ export function F04Item() {
     !!a.maturity_date &&
     a.maturity_date <= todayKst();
   const mine = a.owner_user_id === d.me?.id;
-  const back = () => nav(`/assets/items?side=${a.side}`);
+  // ‹ = 그 종류 목록(F-02). 지워서 빈 종류가 되면 F-02가 F-01로 넘김
+  const back = () => nav(assetGroupPath(a.grp));
 
   // 저장 실패(13 공통 상태 10번): “저장하지 못했어요” + 원래 값으로(입력칸을 닫아 서버 값을 보임).
   // 서버가 권한 밖이라 거절(0행, 명의 잠금)하면 8번 “{파트너}님 항목이라 볼 수만 있어요”(2026-11-12 S8-16)

@@ -228,7 +228,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     '월급 계획 템플릿',
     '지난 달 모아보기',
     '자산 관리',
-    '자산·부채',
+    // 2026-11-30 ‘자산·부채’ 줄 없앰: 자산 관리 첫 화면(F-01)이 한 장 목록
     '자산 순위',
     '캘린더',
     '달력',
@@ -236,7 +236,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     '초대하기',
     '도움말',
   ]);
-  await expect(drawer.locator('.hg-drawer__sub')).toHaveCount(7);
+  await expect(drawer.locator('.hg-drawer__sub')).toHaveCount(6);
   // 강약 기준 적용 1차 ‘공통’(2026-11-27): 맨 위 층 줄(묶음 이름·초대하기·도움말) 15/700 ink, 하위 줄 15/400 ink-2
   for (const name of ['월급', '초대하기', '도움말']) {
     const top = drawer.getByRole('button', { name, exact: true });
@@ -277,7 +277,6 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     ['월급 계획 템플릿', /\/salary\/plan$/],
     ['지난 달 모아보기', /\/salary\/archive$/],
     ['자산 관리', /\/assets$/],
-    ['자산·부채', /\/assets\/items$/],
     ['자산 순위', /\/assets\/rank$/],
     ['캘린더', /\/calendar$/],
     ['달력', /\/calendar$/],
@@ -294,7 +293,6 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
       '이번 달 월급 체크',
       '월급 계획 템플릿',
       '지난 달 모아보기',
-      '자산·부채',
       '자산 순위',
       '달력',
       '선물 기록',
@@ -489,8 +487,8 @@ test('+ 버튼(FAB) 없음, 화면 안 ‘+ … 추가’ 줄(2026-11-09): 월�
   await page.goto('/salary/plan');
   await page.getByRole('button', { name: '+ 저축·투자 추가' }).click();
   await expect(page).toHaveURL(/\/salary\/items\/new/);
-  // 자산 관리 F-02: 보던 쪽 목록 끝
-  await page.goto('/assets/items');
+  // 자산 관리 F-01 한 장 목록: ‘자산’ 묶음 끝(2026-11-30)
+  await page.goto('/assets');
   await page.getByRole('button', { name: '자산 추가', exact: true }).click();
   await expect(page).toHaveURL(/\/assets\/new\?side=asset/);
   // 캘린더 Y-04: ‘다가오는 일정’ 머리 오른쪽(좁은 창만, 넓은 창은 제목 줄 ‘+ 일정 추가’, 2026-11-17)

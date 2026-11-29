@@ -29,11 +29,9 @@ import { copy } from './copy';
 import { useMe, usePartner, useSpace } from './data';
 import { LineBand, useNoticeMenu } from './notice-band';
 import { onSessionReset } from '../../shared/session-reset';
-import { lastAssetsTab } from './assets-tab';
 
-// 자산 관리는 마지막 본 하위 탭으로(lastAssetsTab, 2026-11-12 S8-10)
-const hrefOf = (key: AppTab): string | undefined =>
-  key === 'assets' ? lastAssetsTab() : HREF[key];
+// 2026-11-30 자산 관리는 한 장 목록(F-01) 하나라 ‘마지막 본 하위 탭’ 기억은 없앰
+const hrefOf = (key: AppTab): string | undefined => HREF[key];
 const HREF: Record<AppTab, string | undefined> = {
   month: '/',
   salary: '/salary',
@@ -183,8 +181,8 @@ export function MainFrame(
     // W-21 지난 달 모아보기(2026-11-17). ‘수입 기록’ 줄은 없앰(W-20b는 W-02 ‘수입’ 묶음에서)
     item('month_archive', d.monthArchive, '/salary/archive', path === '/salary/archive'),
   ];
+  // 2026-11-30 ‘자산·부채’ 줄은 없앰: 자산 관리 첫 화면(F-01)이 자산·부채 한 장 목록이라 머리 줄 ‘자산 관리’가 그 자리
   const assetSubs = [
-    item('asset_items', d.assetItems, '/assets/items', path === '/assets/items'),
     // F-08은 동의 전에도 화면이 있음((나) 또래 가구 중간값, 2026-11-13)이라 늘 보임
     item('asset_rank', d.rank, '/assets/rank', path === '/assets/rank'),
   ];
@@ -204,7 +202,7 @@ export function MainFrame(
         path === '/salary' && !salarySubs.some((x) => x.current),
         salarySubs,
       ),
-      item('assets', d.assets, lastAssetsTab(), path === '/assets', assetSubs),
+      item('assets', d.assets, '/assets', path === '/assets', assetSubs),
       item(
         'calendar',
         d.calendar,

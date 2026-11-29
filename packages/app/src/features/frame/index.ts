@@ -8,7 +8,6 @@ export {
   type NetWorthNow,
   type NetWorthView,
 } from './data';
-export { lastAssetsTab, rememberAssetsTab, type AssetsTab } from './assets-tab';
 export {
   LineBand,
   markNoticeRead,

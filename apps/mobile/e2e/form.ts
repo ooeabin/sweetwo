@@ -34,10 +34,10 @@ export async function pickName(page: Page, name: string, chip = false) {
 
 /** F-03 자산·부채 추가 한 화면: 묶음 칩 → 종류 칩(2026-11-24). 이름은 종류 칩이 채움 */
 export async function pickAssetKind(page: Page, grp: string, kind: string) {
-  await page
-    .getByRole('group', { name: '묶음', exact: true })
-    .getByRole('button', { name: grp, exact: true })
-    .click();
+  // 2026-11-30 F-03 맨 위는 칩 표(자주 쓰는 것 + 더 보기), 묶음·세부 종류 칩은 ‘직접 고르기’로 펼침
+  const groups = page.getByRole('group', { name: '묶음', exact: true });
+  if (!(await groups.isVisible())) await page.getByRole('button', { name: '직접 고르기' }).click();
+  await groups.getByRole('button', { name: grp, exact: true }).click();
   await page
     .getByRole('group', { name: grp, exact: true })
     .getByRole('button', { name: kind, exact: true })

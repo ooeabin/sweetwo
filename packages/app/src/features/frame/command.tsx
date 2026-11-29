@@ -1,5 +1,4 @@
 import { fetchAssets, fetchCareDays, fetchGoals, qk } from '@sweetwo/api';
-import { lastAssetsTab } from './assets-tab';
 import {
   CommandPalette,
   Menu,
@@ -24,7 +23,7 @@ export const ADD_TO = {
   asset: '/assets/new',
   care: '/calendar/add',
 } as const;
-const TABS = ['/', '/salary', '/assets', '/calendar'] as const; // 자산 관리는 마지막 본 하위 탭(S8-10)
+const TABS = ['/', '/salary', '/assets', '/calendar'] as const;
 type Tab = 'month' | 'salary' | 'assets' | 'calendar';
 /** 그 화면에 맞는 추가(Ctrl+N, 2026-11-09 좁은 창 + 버튼은 없앰): 홈·월급 = 저금 항목, 자산 관리 = 자산·부채, 캘린더 = 경조사 */
 export const addFor = (t: Tab | null) =>
@@ -95,7 +94,7 @@ export function FrameCommands({
       } else if (['1', '2', '3', '4'].includes(k)) {
         e.preventDefault();
         const to = TABS[Number(k) - 1] ?? '/';
-        nav(to === '/assets' ? lastAssetsTab() : to);
+        nav(to);
       } else if (k === 'n') {
         e.preventDefault();
         if (current === 'month') setAddOpen(true);

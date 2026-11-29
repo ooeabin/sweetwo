@@ -11,37 +11,29 @@ export const copy = {
   retry: '다시 시도',
   loadFailed: '잠시 문제가 생겼어요. 다시 시도해 주세요',
   back: '뒤로',
-  tabs: { overview: '요약', items: '자산·부채', asset: '자산', debt: '부채' }, // 하위 탭 셋 요약/자산/부채 [확인 필요]
-  tabsLabel: '자산 관리 보기', // [확인 필요] 화면 읽기용
 
   // 2026-11-03 F-01 다시 짬 [확인 필요]
   ourNetWorth: '순자산',
   lastMonth: '지난달보다',
   grew: '늘었어요',
   shrank: '줄었어요',
-  monthly: '달마다 순자산',
+  monthly: '달마다 순자산', // F-01b 머리 제목(2026-11-30 F-01에서 옮김)
+  // 2026-11-30 ‘A안 한 장 목록’(23 F-01) [확인 필요]
+  trendNav: '달마다 순자산 보기', // F-01 이동 줄 → F-01b
+  groupCount: (n: number) => `${n}개`, // 종류 줄 이름 뒤 개수 꼬리표
   gainIncl: (amount: string) => `안 판 수익 ${amount} 포함`,
   assetsLabel: '자산',
   debtsLabel: '부채',
-  empty: '아직 입력한 자산이 없어요', // 23 빈 상태 제목 한 줄(2026-11-26 빈 상태 규칙, 칩이 안 보일 때만) [확인 필요]
   expectedName: '예상 순자산',
-  emptyAdd: '자산 추가하기', // 23 빈 상태
 
-  // F-02 빈 상태 쉬운 첫 입력(2026-11-18, 23 F-02 빈 상태) [확인 필요]
-  firstChipsLabel: '아직 입력한 자산이 없어요', // 2026-11-26 제목 한 줄(예전 설명 문장은 없앰) [확인 필요]
-  firstChipsDebtLabel: '아직 입력한 부채가 없어요',
-  // 2026-11-29 칩 표 하나(core asset-chips.ts): 이름은 core 표, 여기는 묶음 제목과 끝 칩만
+  // F-03 칩 표(23 ‘자산·부채 칩 표’, 2026-11-30 빈 상태 칩은 F-03 안으로): 이름은 core 표, 여기는 묶음 제목과 끝 칩만
   chipTopTitle: '자주 쓰는 것', // [확인 필요] 지출 W-01e와 같은 말
   firstChipPick: '직접 고르기',
   chipGroupLabel: { asset: '자산 종류', debt: '부채 종류' }, // [확인 필요] 화면 읽기용(칩 묶음 전체)
   partnerWrote: (name: string) =>
     `${name}님이 자산을 입력했어요. 내 것도 입력하면 우리 둘 순자산이 보여요`,
-  firstNetLabel: '순자산',
-  firstRankLink: '또래 중 어디쯤인지 보기',
 
   // F-02
-  noDebt: '부채가 없어요',
-  addDebt: '+ 부채 추가',
   // 2026-11-09 F-02 목록 끝 추가 줄(+ 아이콘이 글자 앞 ‘+’를 대신) [확인 필요]
   addAssetRow: '자산 추가',
   addDebtRow: '부채 추가',
@@ -242,7 +234,7 @@ export const copy = {
   principalView: '원금으로 보기', // [확인 필요]
   principalViewHelp: '원금은 처음 넣은 금액이에요. 투자와 부동산도 넣은 금액으로 셈해요',
   // F-03q 빠르게 입력하기(2026-11-13)
-  quickEntry: '큰 항목만 빠르게 입력하기', // [확인 필요] F-03a 맨 위, F-01 빈 상태(줄 끝 ›)
+  quickEntry: '큰 항목만 빠르게 입력하기', // [확인 필요] F-03a 맨 위(줄 끝 ›)
   quickTitle: '큰 항목만 빠르게 입력해 볼까요?', // [확인 필요]
   // 2026-11-29 칸 이름은 칩 표(23 ‘자산·부채 칩 표’) 묶음 이름과 같게(예전 ‘현금·예적금’ ‘집·보증금’ ‘연금·보험’)
   quickFields: {
@@ -299,7 +291,4 @@ export const copy = {
   consentAccepted: '이제 자산 순위를 같이 봐요', // [확인 필요] 서버 알림 문구와 같음
   consentGone: '이미 답했거나 기한이 지난 요청이에요', // [확인 필요]
   consentFailed: '잠시 문제가 생겼어요. 다시 시도해 주세요',
-  // F-01 빈 상태 항목별 등록(2026-11-04)
-  emptyAssetsQ: '무엇부터 입력해 볼까요?', // [확인 필요]
-  emptyDebtsQ: '부채도 있나요?',
 };
