@@ -2712,7 +2712,7 @@ button.hg-datepill { cursor: pointer; }
 .hg-checklist__none { margin: 0; padding: var(--space-8) 0; text-align: center; font: var(--text-body); color: var(--slate); }
 /* W-02 월급 계획이 없을 때 3단계 안내(2026-11-25 사용자 확정 첫 사용 화면, 예전 한 문장 `hg-empty--plan` 대체): 왼쪽 정렬 날짜 태그 + 큰 제목 + 보조 + 번호 3단계 + 회색 ‘이렇게 보여요(예시)’ 판. 글자는 34/22/17/15/13 다섯 크기, 굵기 400·700, 오렌지 없음(주 버튼만). 그림 자리 없음 */
 .hg-w02guide { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--gap-area); padding-top: var(--space-4); }  /* 문장 자리가 앱 틀 본문 영역의 남는 높이를 채워 주 버튼(`hg-stickybar`)이 화면 아래에 오게 함 */
-.hg-w02guide__head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.hg-w02guide__head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
 .hg-w02guide__head > * { margin: 0; }
 .hg-w02guide__tag { font: var(--text-note); color: var(--slate); }
 .hg-w02guide__title { font: var(--text-amount-lg); letter-spacing: -0.3px; word-break: keep-all; text-wrap: balance; }
