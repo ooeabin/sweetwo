@@ -5,7 +5,9 @@ import { execSync } from 'node:child_process';
 
 let commit = 'uncommitted';
 try {
-  commit = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  commit = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+    .toString()
+    .trim();
 } catch {
   // git이 없으면 uncommitted로 남긴다
 }
@@ -14,8 +16,18 @@ for (const name of ['tokens.css', 'bundle.css']) {
   const dst = `packages/ui/src/styles/${name}`;
   copyFileSync(src, dst);
   const body = readFileSync(dst, 'utf8');
-  writeFileSync(dst, `/* ${src}에서 복사 (${commit}). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */\n${body}`);
+  writeFileSync(
+    dst,
+    `/* ${src}에서 복사 (${commit}). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */\n${body}`,
+  );
   console.log(`synced ${dst}`);
 }
-copyFileSync('docs/design/fonts/SUIT-Variable.woff2', 'packages/ui/src/styles/fonts/SUIT-Variable.woff2');
+// SUIT: 어드민·웹사이트, 학교안심 둥근미소 Regular + OFL: 사용자 앱(2026-11-30)
+for (const name of [
+  'SUIT-Variable.woff2',
+  'HakgyoansimDunggeunmiso-R.woff2',
+  'OFL-HakgyoansimDunggeunmiso.txt',
+]) {
+  copyFileSync(`docs/design/fonts/${name}`, `packages/ui/src/styles/fonts/${name}`);
+}
 console.log('synced fonts');

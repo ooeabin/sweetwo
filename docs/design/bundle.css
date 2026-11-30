@@ -3563,3 +3563,21 @@ button.hg-plansum__sal { cursor: pointer; }
 .hg-networth > .hg-networth__delta { margin-top: var(--space-2); font: var(--text-value); color: var(--ink); }
 .hg-networth > .hg-networth__delta b { font-weight: 700; }
 
+
+/* ── 글꼴 둥근미소 2026-11-30(사용자 결정, DESIGN.md ‘글꼴’) ──
+   사용자 앱 글꼴은 학교안심 둥근미소 Regular 한 굵기(tokens.css --font-sans). 700 자리도 같은 Regular로 그림:
+   글꼴 파일이 굵기 100~900을 한 파일로 덮어 굵은 글자를 따로 찾지 않고, 둥근미소에 없는 글자(› ‹ · ✓ 등)가 다른 글꼴로 나올 때도 가짜 굵게를 만들지 않게 font-synthesis: none.
+   사용자 앱 루트(.hg-root[data-platform])와 시트·서랍이 붙는 body만. 어드민·웹사이트(.hg-root에 data-platform 없음)는 그대로. */
+.hg-root[data-platform], body:has(.hg-root[data-platform]) { font-synthesis: none; }
+
+/* ── 글꼴 하나일 때 위계 2026-11-30(사용자 결정 “설명 글은 연하고 얇고 작게”, DESIGN.md ‘강약 기준’ 8번) ──
+   굵기가 하나라 강약은 크기와 색으로: 제목·금액 ink(크기 단계 그대로), 줄 이름·본문 ink-2 수준 그대로, 이름표 13 slate,
+   설명·도움말·안내 문장은 13/20(--text-desc) + stone(이름표보다 한 단계 연하게, surface·surface-alt·brand-soft 위 4.5:1 이상).
+   둥근미소는 Light 굵기가 없어 얇게는 쓰지 않음(가짜 얇게 금지). 한 줄 보조 줄(ListRow·TransferRow 둘째 줄)은 56 줄 높이 때문에 13/18 stone 그대로.
+   단일 클래스 세기(:where)라 고른 상태(.hg-option--card.is-on .hg-help → slate)나 오류(.is-error → danger) 같은 더 센 규칙은 그대로 이김. 어드민·웹사이트 제외. */
+:is(.hg-help, .hg-empty__body, .hg-q__help, .hg-q__hint, .hg-q__note, .hg-payday__hint, .hg-drop__help, .hg-auth__note, .hg-kv__note, .hg-pagehead__sub, .hg-lock__sub, .hg-conflict__body, .hg-busy__sub):where(:not(:is(.hg-admin, .hg-adminauth, .hg-site) *)) { font: var(--text-desc); color: var(--stone); }
+.hg-help.is-error:where(:not(:is(.hg-admin, .hg-adminauth, .hg-site) *)) { color: var(--danger); }
+:is(.hg-text--sub):where(:not(:is(.hg-admin, .hg-adminauth, .hg-site) *)) { color: var(--stone); }  /* 보조 문단(15)은 길게 읽는 글이라 크기는 그대로, 색만 설명 단계 */
+.hg-hubtile__sub--hint { font: var(--text-desc); color: var(--stone); }  /* 홈 타일 안내 글자(값이 없을 때, “기념일을 입력해 보세요”): 15 ink-2 → 설명 단계. 같은 15 타일 제목과 나란히 같은 굵기로 보이지 않게 */
+.hg-hubtile--point .hg-hubtile__sub--hint { color: var(--on-accent-app-sub); }
+.hg-amountin > .hg-help { font: var(--text-note); }  /* 금액 칸 아래 읽기 한 줄(“350만 원”)은 설명이 아니라 한 줄 보조라 13/18 그대로(자리를 미리 잡은 18 높이와 같게, 칩이 안 밀림) */

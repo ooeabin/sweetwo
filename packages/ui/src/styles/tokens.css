@@ -1,4 +1,4 @@
-/* docs/design/tokens.css에서 복사 (70deffac). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/tokens.css에서 복사 (5dc81d43). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo — generated from tokens.json */
 :root, [data-theme="light"] {
   --surface: #ffffff; /* 앱 바탕과 기본 카드 바탕. 모든 본문 글자는 이 위에서 읽혀야 함. */
@@ -205,7 +205,8 @@
   --dur-slow: 250ms; /* 모달·바텀시트 열고 닫힘. */
   --ease-out: cubic-bezier(0.2, 0, 0, 1); /* 나타남(들어옴). */
   --ease-in: cubic-bezier(0.4, 0, 1, 1); /* 사라짐(나감). */
-  --font-sans: "SUIT Variable", SUIT, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-sans: "Hakgyoansim Dunggeunmiso", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; /* 2026-11-30 사용자 결정 ‘글꼴 둥근미소’: 사용자 앱 글꼴은 학교안심 둥근미소 Regular 한 굵기(OFL, KERIS). 아래 --text-* 의 700은 남기되 같은 Regular로 그려짐(굵은 글꼴 파일 없음 + bundle.css font-synthesis: none). 어드민·웹사이트는 아래 묶음에서 SUIT 그대로. */
+  --font-sans-suit: "SUIT Variable", SUIT, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; /* 어드민·웹사이트 글꼴(2026-11-30 전 앱 글꼴) */
   --text-display: 700 28px/36px var(--font-sans); /* 온보딩 결과·순자산 같은 화면의 핵심 숫자 1개. 2026-11-09 40/48 → 32/40, 2026-11-23 바탕 기준 34/44(= amount-xl), 2026-11-26 사용자 결정 ‘큰 금액 ③’ 28/36(letter-spacing −0.4px, 비례 숫자). */
   --text-number-lg: 700 22px/30px var(--font-sans); /* 카드 안 대표 금액. tabular-nums. 2026-11-09 28/36 → 24/32, 2026-11-23 바탕 기준 22/30(= amount-lg). */
   --text-title-1: 700 22px/30px var(--font-sans); /* 한 화면 한 질문의 질문 제목(질문·로그인·잠금·상태 화면). 2026-11-09 28/38 → 24/32, 2026-11-10 → 22/30(흔한 질문 제목 22~24px의 아래쪽, 섹션 제목 20보다 한 단계 위. 시작 화면 캐치프레이즈는 20 그대로, 사용자 결정). */
@@ -227,6 +228,7 @@
   --text-nav-title: 500 17px/24px var(--font-sans); /* 2026-11-26 사용자 결정 ‘머리 B안’: 좁은 창 머리 제목(‹ 옆 가운데 제목)만 500. 굵기 400·700 기준의 하나뿐인 예외(머리를 가볍게, 목록 금액 17/700과 무게를 나눔. 600·700·400 비교 뒤 500으로). */
   --text-value: 400 15px/20px var(--font-sans); /* 본문, 탭, 오른쪽 값(slate). 고른 탭만 700. */
   --text-note: 400 13px/18px var(--font-sans); /* 보조 줄(최대 한 줄), 이름표(stone 또는 slate). */
+  --text-desc: 400 13px/20px var(--font-sans); /* 2026-11-30 ‘글꼴 하나일 때 위계’: 설명·도움말·안내 문장(여러 줄이 될 수 있는 것). 13 + 줄 간격 20 + stone. 한 줄 보조 줄은 text-note 그대로. */
 }
 
 /* 2026-11-09 surface-alt를 사용자 앱에서 살짝 연하게 함(DESIGN.md ‘색’). 어드민(hg-admin, hg-adminauth)과 웹사이트(hg-site)는 예전 값 그대로.
@@ -240,6 +242,18 @@
 
 /* 2026-11-09 글자 크기 단계를 사용자 앱에서 한 단계씩 줄임(DESIGN.md ‘글꼴’). 어드민(hg-admin, hg-adminauth)과 웹사이트(hg-site)는 예전 크기 그대로.
    어드민 틀 밖에 띄우는 것(재인증 모달 등)도 같게 어드민 문서 전체(:root:has)에도 둠. :is로 감싸 :has를 모르는 브라우저도 앞 세 선택자는 그대로 씀 */
+/* 2026-11-30 ‘글꼴 둥근미소’는 사용자 앱만. 어드민(hg-admin, hg-adminauth)과 웹사이트(hg-site)는 SUIT 그대로: 글꼴과, :root에서 글꼴을 품고 정해지는 사용자 앱 글자 토큰을 그 안에서 다시 정함. */
+.hg-admin, .hg-adminauth, .hg-site, :is(:root:has(.hg-admin, .hg-adminauth, .hg-site)) {
+  --font-sans: var(--font-sans-suit);
+  --text-amount-xl: 700 28px/36px var(--font-sans);
+  --text-amount-lg: 700 22px/30px var(--font-sans);
+  --text-name: 400 17px/24px var(--font-sans);
+  --text-amount: 700 17px/24px var(--font-sans);
+  --text-nav-title: 500 17px/24px var(--font-sans);
+  --text-value: 400 15px/20px var(--font-sans);
+  --text-note: 400 13px/18px var(--font-sans);
+  --text-desc: 400 13px/20px var(--font-sans);
+}
 .hg-admin, .hg-adminauth, .hg-site, :is(:root:has(.hg-admin, .hg-adminauth)) {
   --text-display: 700 40px/48px var(--font-sans);
   --text-number-lg: 700 28px/36px var(--font-sans);
@@ -331,6 +345,14 @@
   line-height: 16px;
   font-weight: 600;
   letter-spacing: 0.2px;
+}
+/* 2026-11-30 사용자 앱 글꼴. Regular 파일 하나를 굵기 100~900 전체에 씀: 700 토큰도 이 Regular로 그려지고 브라우저가 가짜 굵게를 만들지 않음. 라이선스 fonts/OFL-HakgyoansimDunggeunmiso.txt */
+@font-face {
+  font-family: "Hakgyoansim Dunggeunmiso";
+  src: url("fonts/HakgyoansimDunggeunmiso-R.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
 }
 @font-face {
   font-family: "SUIT Variable";
