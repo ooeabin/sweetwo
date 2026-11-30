@@ -2,9 +2,9 @@ import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding } from './mocks';
 
-// 자산 관리 ‘A안 한 장 목록’(2026-11-30, docs/spec/23-assets.md F-01·F-01b·F-02): 하위 탭 없이 순자산 → 자산·부채 두 칸 →
-// ‘자산’ 묶음(종류별 합계 줄) → ‘부채’ 묶음 → 이동 줄(자산 순위, 달마다 순자산) → 원금으로 보기. 종류 줄 → F-02 종류 목록.
-// SHOTS=1이면 /tmp/shots/aa-after-*.png 캡처(좁은 창·라이트·다크)
+// 자산 관리 ‘A안 한 장 목록’ + ‘그래프 먼저’(2026-11-30, docs/spec/23-assets.md F-01·F-01b·F-02): 하위 탭 없이 순자산(+ ‘원금으로 보기’ 글자 버튼)
+// → 추이 선(누르면 F-01b) → ‘자산’ 묶음(머리 합계 17/700 + 종류별 합계 줄) → ‘부채’ 묶음 → “또래 가구 중간값 보기 ›”. 종류 줄 → F-02 종류 목록.
+// SHOTS=1이면 /tmp/shots/ab3-after-*.png 캡처(좁은 창·라이트·다크)
 
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 const shots = !!process.env.SHOTS;
@@ -200,8 +200,12 @@ test('F-01 한 장 목록: 순자산 → 두 칸 → 종류별 합계 묶음 →
   const nw = page.getByRole('region', { name: '순자산', exact: true });
   await expect(nw).toContainText('87,800,000원');
   await expect(nw).toContainText('지난달보다 6,800,000원 늘었어요');
-  await expect(nw.locator('.hg-nwsplit')).toContainText('자산208,800,000원');
-  await expect(nw.locator('.hg-nwsplit')).toContainText('부채121,000,000원');
+  await expect(
+    page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__count'),
+  ).toHaveText('208,800,000원');
+  await expect(
+    page.getByRole('region', { name: '부채', exact: true }).locator('.hg-sechead__count'),
+  ).toHaveText('121,000,000원');
 
   // ‘자산’ 묶음: 머리 합계 + 종류 줄(이름 + 개수 + 금액 ›), 묶음 순서(현금성 → 예금·적금 → 투자 → 연금 → 부동산)
   const assets = page.getByRole('region', { name: '자산', exact: true });
@@ -223,19 +227,43 @@ test('F-01 한 장 목록: 순자산 → 두 칸 → 종류별 합계 묶음 →
 
   // 맨 위 순위 줄은 없애고 아래 이동 줄로. 달마다 순자산 막대는 F-01b로
   await expect(page.getByRole('button', { name: '또래 가구 중간값 보기' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '달마다 순자산 보기' })).toBeVisible();
-  await expect(page.locator('.hg-mbars')).toHaveCount(0);
+  // 막대는 첫 화면 순자산 바로 아래(예전 F-01 막대 그대로, 최근 6달 + 이번 달 값), 그림 전체가 버튼 → F-01b. 이동 줄 ‘달마다 순자산 보기’는 없음
+  const bars = nw.getByRole('button', { name: '달마다 순자산 보기, 2026년 10월 87,800,000원' });
+  await expect(bars).toHaveClass(/hg-mbars/);
+  await expect(bars.locator('.hg-mbars__col small')).toHaveText([
+    '5월',
+    '6월',
+    '7월',
+    '8월',
+    '9월',
+    '10월',
+  ]);
+  await expect(bars.locator('.hg-mbars__col.is-now')).toContainText('8,780만');
+  await expect(page.locator('.hg-listrow--nav', { hasText: '달마다 순자산' })).toHaveCount(0);
+  // 강약 기준: 종류 줄은 ListRow 기본(이름 17/400 + 보조 13 개수 + 금액 17/700), 묶음 머리 합계 13/400
+  const cash = assets.getByRole('button', { name: /^현금성/ });
+  await expect(cash.locator('.hg-listrow__label')).toHaveCSS('font-size', '17px');
+  await expect(cash.locator('.hg-listrow__label')).toHaveCSS('font-weight', '400');
+  await expect(cash.locator('.hg-listrow__sub')).toHaveText('2개');
+  await expect(cash.locator('.hg-listrow__value')).toHaveCSS('font-weight', '700');
+  await expect(assets.locator('.hg-sechead__title')).toHaveCSS('font-size', '15px');
+  await expect(assets.locator('.hg-sechead__count')).toHaveCSS('font-size', '13px');
+  await expect(assets.locator('.hg-sechead__count')).toHaveCSS('font-weight', '400');
+  await expect(page.locator('.hg-nwsplit')).toHaveCount(0);
+  // 맨 아래는 띠 + 또래 가구 중간값 한 줄, 스위치 없음
+  await expect(page.getByRole('switch')).toHaveCount(0);
   await axe(page);
-  await shot(page, 'aa-after-f01', ['narrow']);
+  await shot(page, 'ab3-after-f01', ['narrow']);
   if (shots && test.info().project.name === 'narrow') {
     // 다크 캡처는 좁은 창 그대로(휴대폰 화면)
     await page.emulateMedia({ colorScheme: 'dark' });
-    await shot(page, 'aa-after-f01-dark', ['narrow']);
+    await shot(page, 'ab3-after-f01-dark', ['narrow']);
     await page.emulateMedia({ colorScheme: 'light' });
   }
 
   // 원금으로 보기: 큰 숫자만 원금 기준(87.8 − 1 − 1 = 85.8백만, 지난달 원금 79백만)
-  await page.getByRole('switch', { name: /원금으로 보기/ }).click();
+  await page.getByRole('button', { name: '원금으로 보기', exact: true }).click();
+  await expect(page.getByRole('button', { name: '평가금액으로 보기', exact: true })).toBeVisible();
   await expect(nw).toContainText('85,800,000원');
   await expect(nw).toContainText('지난달보다 6,800,000원 늘었어요');
 });
@@ -262,7 +290,7 @@ test('종류 줄 → F-02 종류 목록(머리 = 종류 이름, 파트너 총액
   await expect(list.locator('.hg-gainrow')).toContainText('안 판 수익');
   await expect(page.getByRole('button', { name: /현금성|부동산/ })).toHaveCount(0);
   await axe(page);
-  await shot(page, 'aa-after-group', ['narrow']);
+  await shot(page, 'ab3-after-group', ['narrow']);
 
   // 항목 → F-04, ‹ = 그 종류 목록
   await list.getByRole('button', { name: /내 주식/ }).click();
@@ -274,14 +302,14 @@ test('종류 줄 → F-02 종류 목록(머리 = 종류 이름, 파트너 총액
   await expect(page).toHaveURL(/\/assets\/new\?side=asset&grp=invest$/);
 });
 
-test('달마다 순자산 보기 → F-01b(막대 최근 6달), 원금으로 보기 상태를 이어 받음', async ({
+test('그래프를 누르면 F-01b(막대 최근 6달 + 원금 도움말), 원금으로 보기 상태를 이어 받음', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/assets');
-  await page.getByRole('button', { name: '달마다 순자산 보기' }).click();
+  await page.getByRole('button', { name: /^달마다 순자산 보기/ }).click();
   await expect(page).toHaveURL(/\/assets\/trend$/);
   await expect(page.getByRole('heading', { name: '달마다 순자산' }).first()).toBeVisible();
   const bars = page.getByRole('img', { name: '달마다 순자산, 2026년 10월 87,800,000원' });
@@ -293,13 +321,16 @@ test('달마다 순자산 보기 → F-01b(막대 최근 6달), 원금으로 보
     '9월',
     '10월',
   ]);
+  await expect(
+    page.getByText('원금은 처음 넣은 금액이에요. 투자와 부동산도 넣은 금액으로 셈해요'),
+  ).toBeVisible();
   await axe(page);
-  await shot(page, 'aa-after-trend', ['narrow']);
+  await shot(page, 'ab3-after-trend', ['narrow']);
 
   await page.getByRole('button', { name: '뒤로' }).locator('visible=true').first().click();
   await expect(page).toHaveURL(/\/assets$/);
-  await page.getByRole('switch', { name: /원금으로 보기/ }).click();
-  await page.getByRole('button', { name: '달마다 순자산 보기' }).click();
+  await page.getByRole('button', { name: '원금으로 보기', exact: true }).click();
+  await page.getByRole('button', { name: /^달마다 순자산 보기/ }).click();
   await expect(
     page.getByRole('img', { name: '달마다 순자산, 2026년 10월 85,800,000원' }),
   ).toBeVisible();
@@ -330,8 +361,8 @@ test('빈 상태도 같은 뼈대: 순자산 0원 + 0원 두 칸, 묶음은 머�
   const nw = page.getByRole('region', { name: '순자산', exact: true });
   await expect(nw.locator('.hg-networth__value')).toHaveText('0원');
   await expect(nw.locator('.hg-networth__delta')).toHaveCount(0);
-  await expect(nw.locator('.hg-nwsplit')).toContainText('자산0원');
-  await expect(nw.locator('.hg-nwsplit')).toContainText('부채0원');
+  // 기록이 없으면 그래프·전환 버튼 없음, 묶음 머리 합계도 숨김
+  await expect(nw.locator('.hg-mbars')).toHaveCount(0);
   for (const [name, add] of [
     ['자산', '자산 추가'],
     ['부채', '부채 추가'],
@@ -343,10 +374,10 @@ test('빈 상태도 같은 뼈대: 순자산 0원 + 0원 두 칸, 묶음은 머�
   }
   await expect(page.getByRole('button', { name: '또래 가구 중간값 보기' })).toBeVisible();
   // 기록이 없으면 달마다 순자산·원금으로 보기는 없음
-  await expect(page.getByRole('button', { name: '달마다 순자산 보기' })).toHaveCount(0);
-  await expect(page.getByRole('switch')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^달마다 순자산 보기/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '원금으로 보기', exact: true })).toHaveCount(0);
   await axe(page);
-  await shot(page, 'aa-after-f01-empty', ['narrow']);
+  await shot(page, 'ab3-after-f01-empty', ['narrow']);
   await page
     .getByRole('region', { name: '자산', exact: true })
     .getByRole('button', { name: '자산 추가' })

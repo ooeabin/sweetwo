@@ -52,6 +52,10 @@ export function F01bTrend() {
             now: i === series.length - 1,
           }))}
         />
+        {/* 2026-11-30 F-01 맨 아래 스위치 도움말을 여기로(F-01은 이름표 줄 글자 버튼 하나) */}
+        <p className="hg-help" style={{ margin: 0 }}>
+          {copy.principalViewHelp}
+        </p>
       </section>
     );
   }

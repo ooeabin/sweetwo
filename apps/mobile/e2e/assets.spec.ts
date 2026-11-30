@@ -202,12 +202,16 @@ test('요약: 순자산(평가금액 기준, 원금으로 보기), 지난달 대
   // 예전 ‘예상 순자산’ 줄은 한 숫자 + 전환으로
   await expect(page.locator('.hg-listrow', { hasText: '예상 순자산' })).toHaveCount(0);
   // 원금으로 보기: 3 + 8 + 2 + 400 − 100 = 1,600만(지난달 원금 1,420만)
-  await page.getByRole('switch', { name: /원금으로 보기/ }).click();
+  await page.getByRole('button', { name: '원금으로 보기', exact: true }).click();
   await expect(nw).toContainText('16,000,000원');
   await expect(nw).toContainText('지난달보다 1,800,000원 늘었어요');
   // 2026-11-30 한 장 목록: 자산·부채 두 칸(누르지 않음) + 묶음 머리 합계, 종류 줄 → F-02 종류 목록
-  await expect(nw.locator('.hg-nwsplit')).toContainText('자산19,400,000원');
-  await expect(nw.locator('.hg-nwsplit')).toContainText('부채1,000,000원');
+  await expect(
+    page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__count'),
+  ).toHaveText('19,400,000원');
+  await expect(
+    page.getByRole('region', { name: '부채', exact: true }).locator('.hg-sechead__count'),
+  ).toHaveText('1,000,000원');
   await expect(page.getByRole('button', { name: /이번 달 계획/ })).toHaveCount(0);
   await expect(page.getByRole('tab')).toHaveCount(0);
   await axe(page);
@@ -270,7 +274,7 @@ test('F-01b: 달마다 순자산 막대(최근 6달, 이번 달만 진하게 + �
 
   // 2026-11-30 막대는 F-01b(달마다 순자산 보기)로 옮김
   await page.goto('/assets');
-  await page.getByRole('button', { name: '달마다 순자산 보기' }).click();
+  await page.getByRole('button', { name: /^달마다 순자산 보기/ }).click();
   const bars = page.getByRole('img', { name: '달마다 순자산, 2026년 10월 18,400,000원' });
   await expect(bars).toBeVisible();
   await expect(bars.locator('.hg-mbars__col small')).toHaveText([

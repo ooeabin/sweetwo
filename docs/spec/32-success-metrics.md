@@ -291,7 +291,7 @@
 | (없앰) goal\_created, goal\_amount\_set, goal\_money\_moved, goal\_delayed, goal\_achieved | 2026-11-08 ADR 0007 | — |
 | asset\_added | F-03 저장(2026-11-12 QA 8구간 S8-07 앱에 넣음) | kind(`account`: 현금성·예금·적금·청약 / `invest` / `pension` / `insurance` / `real_estate` / `other` / `debt`), entry(`home`: 홈 ‘추가’ 메뉴 / `palette`: 검색 ‘바로 하기’ / `assets`: 자산 관리 화면과 그 밖 / `chip`: 칩 표 칩, 2026-11-30부터 F-03 안 칩 표와 `?chip=` 입구), is\_first(자산·부채가 하나도 없을 때 추가) |
 | asset\_group\_opened | F-01 한 장 목록의 종류 줄 → F-02 종류 목록(2026-11-30 ‘A안 한 장 목록’) | side(`asset` / `debt`), grp(묶음 코드 `cash` / `deposit` / … / `personal`, 금액·이름 없음) |
-| networth\_trend\_opened | F-01 ‘달마다 순자산 보기’ → F-01b(2026-11-30) | principal(‘원금으로 보기’를 켠 채로 엶) |
+| networth\_trend\_opened | F-01 순자산 아래 그래프(같은 날 ‘그래프 먼저’, 예전 이동 줄 ‘달마다 순자산 보기’) → F-01b(2026-11-30) | principal(‘원금으로 보기’를 켠 채로 엶) |
 | rank\_banner\_tapped | F-01 0번 순위 줄 (2026-11-04. 2026-11-30 한 장 목록에서 맨 위 → 아래 이동 줄 자리로. 2026-11-11 홈 순위 줄 1a 없앰, 홈은 H-04 타일 배지라 이벤트 없음) | state(`unseen` / `seen` / `stale` / `empty`), entry(`assets`) |
 | rank\_ad\_result | F-08 앞 보상형 광고 | result(`rewarded` / `closed` / `failed` / `none`), platform(`ios` / `android` / `web`: 브리지 없음, 2026-11-12 S8-07) |
 | rank\_viewed | F-08 순위 레포트 열림 | 2026-11-13 v2.2: first\_free, ad\_result(`rewarded` / `failed` / `none`), mode(`pair` / `peer_median`) → 0-4. 예전 top\_band·basis·age\_band는 없앰 |
