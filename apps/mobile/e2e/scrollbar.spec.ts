@@ -16,7 +16,10 @@ async function open(page: Page, path: string, w = 375, h = 667) {
 }
 
 async function openAllowanceSheet(page: Page) {
-  await page.getByRole('button', { name: /^용돈/ }).first().click();
+  await page
+    .getByRole('button', { name: /^찬우 용돈/ })
+    .first()
+    .click();
   const dialog = page.getByRole('dialog', { name: '용돈 금액' });
   await expect(dialog).toBeVisible();
   await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));

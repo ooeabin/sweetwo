@@ -106,9 +106,8 @@ export function W10aSavingEdit() {
   const retarget = f === 'amount' && wantRetarget && item.state === 'achieved';
   const curAmount = amount === undefined ? (retarget ? null : g.target_amount) : amount;
   const low = retarget && curAmount !== null && curAmount <= item.saved;
-  // 매달 금액: 그 항목이 있는 월급 계획(각자 = 주인, 합쳐서 = 공동)의 이 줄만 바꾼 초안
-  const splitOwner = d.joint ? null : g.owner_user_id;
-  const split = (splits.data ?? []).find((x) => x.owner_user_id === splitOwner);
+  // 매달 금액: 공동 월급 계획의 이 줄만 바꾼 초안(2026-11-30 늘 공동)
+  const split = (splits.data ?? []).find((x) => x.owner_user_id === null);
   const stored: SplitLineDraft[] | null = split ? toDraft(split.split_line) : null;
   const curMonthly = monthly === undefined ? item.monthly : monthly;
   const nextLines = (v: number): SplitLineDraft[] => {
@@ -117,9 +116,7 @@ export function W10aSavingEdit() {
       ? base.map((l) => (l.kind === 'saving' && l.goalId === g.id ? { ...l, amount: v } : l))
       : [...base, { kind: 'saving', goalId: g.id, amount: v }];
   };
-  const income = d.joint
-    ? (me.data?.monthly_income ?? 0) + (partnerQ.data?.monthly_income ?? 0)
-    : (me.data?.monthly_income ?? 0);
+  const income = (me.data?.monthly_income ?? 0) + (partnerQ.data?.monthly_income ?? 0);
   // 매달 금액을 늘려 월급을 넘으면 ‘저장’을 막음(06 3-3, 2026-11-26 사용자 결정). 줄이는 변경은 넘쳐 있어도 막지 않음
   const over = planInputCheck({
     left0: leftover(income, nextLines(0)),
@@ -193,7 +190,7 @@ export function W10aSavingEdit() {
     setBusy(true);
     const before = stored;
     const write = async (lines: SplitLineDraft[]) => {
-      await saveSplit(lines, splitOwner ?? undefined);
+      await saveSplit(lines);
       await refresh();
     };
     try {

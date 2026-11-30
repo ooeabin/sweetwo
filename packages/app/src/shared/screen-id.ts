@@ -7,8 +7,6 @@ const TABLE: [RegExp, string][] = [
   [/^\/$/, 'H-01'],
   [/^\/welcome$/, 'O-07'],
   // 월급 탭: W-02(/salary), W-01(/salary/plan)
-  [/^\/salary\/split\/new$/, 'W-01b'],
-  [new RegExp(`^/salary/split/${ID}$`), 'W-01c'],
   [/^\/salary\/auto-lines$/, 'W-01d'],
   [/^\/salary\/plan$/, 'W-01'], // 2026-11-18 W-01은 별도 화면(옛 W-13 저금 목록 /salary/items는 W-01 저축·투자 묶음으로 넘김)
   [/^\/salary\/items\/new(\/[^/]+)?$/, 'W-11'],
@@ -21,12 +19,6 @@ const TABLE: [RegExp, string][] = [
   [new RegExp(`^/salary/items/${ID}/notes/${ID}$`), 'W-14a'],
   [new RegExp(`^/salary/items/${ID}$`), 'W-10'],
   [/^\/salary\/reconcile$/, 'W-10c'],
-  [/^\/salary\/bundles\/new$/, 'W-15'],
-  [new RegExp(`^/salary/bundles/${ID}/join$`), 'W-15'],
-  [new RegExp(`^/salary/bundles/${ID}/edit(/${ID})?$`), 'W-15a'],
-  [new RegExp(`^/salary/bundles/${ID}/notes$`), 'W-14'],
-  [new RegExp(`^/salary/bundles/${ID}/notes/${ID}$`), 'W-14a'],
-  [new RegExp(`^/salary/bundles/${ID}/achieved$`), 'W-12'],
   [/^\/salary\/money-in$/, 'W-20'],
   [/^\/salary\/money-in\/list$/, 'W-20b'],
   [/^\/salary\/archive$/, 'W-21'],

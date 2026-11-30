@@ -24,7 +24,6 @@ import {
   nextCareDate,
   overdueDate,
   pickMyChecklist,
-  partnerLabel,
   recordDate,
   todayKst,
   type BaseDay,
@@ -35,7 +34,7 @@ import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-quer
 import { useEffect } from 'react';
 import { track } from '../../shared/analytics';
 import { quietly } from '../../shared/toast';
-import { lineName } from '../salary';
+import { baseDayOf, lineName } from '../salary';
 import { copy } from './copy';
 
 /**
@@ -95,37 +94,20 @@ export function useCalendarData() {
   useCareRealtime(space.data?.id);
   const sp = space.data;
   const c = me.data && sp ? coupleOf(me.data, sp, partner.data ?? null) : null;
-  const joint = sp?.salary_mode === 'joint';
-  // 월급날: 각자 = 사람마다(파트너는 합류했을 때), 합쳐서 = 체크리스트를 만드는 날 하나
-  const paydays: { name: string; day: BaseDay | null; who?: string }[] = !c
-    ? []
-    : joint
-      ? [{ name: '', day: sp?.joint_cycle_day ?? c.myPayday }]
-      : [
-          { name: c.myName, day: c.myPayday },
-          // 파트너 월급날은 그 사람 탭으로(W-02 ?who=, 2026-11-12 S9-10)
-          ...(c.joined
-            ? [
-                {
-                  name: partnerLabel(c.partnerName),
-                  day: c.partnerPayday,
-                  ...(partner.data?.id ? { who: partner.data.id } : {}),
-                },
-              ]
-            : []),
-        ];
-  const reviewDay: BaseDay | null = !c ? null : joint ? (sp?.joint_cycle_day ?? null) : c.myPayday;
-  // 확인 목록이 없는 사람(날짜 없음): 각자 = 내 월급 계획, 합쳐서 = 기준일이 없을 때 공동 월급 계획(서버 cycle_day null)
+  // 월급날·확인 목록 안내: 공동 확인 목록을 만드는 날 하나(2026-11-30 늘 공동, ADR 0011, 월급 탭과 같은 baseDayOf)
+  const baseDay: BaseDay | null = c && me.data && sp ? baseDayOf(me.data, sp) : null;
+  const paydays: { name: string; day: BaseDay | null }[] = !c ? [] : [{ name: '', day: baseDay }];
+  const reviewDay: BaseDay | null = baseDay;
+  // 확인 목록이 없는 사람(날짜 없음): 기준일이 없을 때 공동 월급 계획(서버 cycle_day null)
   const dateLess =
-    !!me.data?.payday_none &&
-    (!joint || (sp?.joint_cycle_day ?? c?.partnerPayday ?? null) === null);
+    !!me.data?.payday_none && (sp?.joint_cycle_day ?? c?.partnerPayday ?? null) === null;
   const autoSplit = dateLess
-    ? (splits.data ?? []).find((x) => x.owner_user_id === (joint ? null : (me.data?.id ?? '')))
+    ? (splits.data ?? []).find((x) => x.owner_user_id === null)
     : undefined;
   const goalName = (id: string | null) => (goals.data ?? []).find((g) => g.id === id)?.name ?? '';
   const autoLines = (autoSplit?.split_line ?? [])
     .filter((l) => l.auto_pay && l.amount > 0)
-    .map((l) => ({ name: lineName(l, goalName, () => null, joint), day: l.auto_day ?? 1 }));
+    .map((l) => ({ name: lineName(l, goalName, () => null), day: l.auto_day ?? 1 }));
 
   const mine = pickMyChecklist(lists.data ?? [], me.data?.id ?? '');
   const reviewFor =
@@ -159,7 +141,7 @@ export function useCalendarData() {
       autoLines,
       notes: (notes.data ?? [])
         .filter((n) => n.due_on)
-        .map((n) => ({ name: n.name, date: n.due_on ?? '', goal: n.goal_id, bundle: n.bundle_id })),
+        .map((n) => ({ name: n.name, date: n.due_on ?? '', goal: n.goal_id })),
     });
   const careList = cares.data ?? [];
   /** 그 달 경조사(날짜, 경조사) */
@@ -225,9 +207,7 @@ export function moneyLine(d: MoneyDate, withWeekday = false) {
                 : copy.money.maturity(d.name);
   const to =
     d.kind === 'payday'
-      ? d.who
-        ? `/salary?who=${encodeURIComponent(d.who)}`
-        : '/salary'
+      ? '/salary'
       : d.kind === 'review'
         ? '/salary'
         : d.kind === 'maturity'
@@ -235,9 +215,7 @@ export function moneyLine(d: MoneyDate, withWeekday = false) {
           : d.kind === 'auto'
             ? '/salary/plan'
             : d.kind === 'note'
-              ? d.bundle
-                ? `/salary/bundles/${d.bundle}/notes`
-                : `/salary/items/${d.ref ?? ''}/notes`
+              ? `/salary/items/${d.ref ?? ''}/notes`
               : `/salary/items/${d.ref ?? ''}`;
   // 주말·공휴일이라 앞당긴 월급날은 까닭 한마디(“25일이 토요일이라 24일로 앞당겼어요”, 2026-11-16 R4-9)
   const why = d.moved

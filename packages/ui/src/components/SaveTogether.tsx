@@ -28,9 +28,6 @@ export interface SaveTogetherSlideProps {
   lines?: ReactNode[];
   /** 다 모음 배지(“다 모았어요”) */
   done?: string;
-  /** 해제 대기: 막대를 slate로 */
-  paused?: boolean;
-  percentOnly?: boolean;
   /** C안 문장 한 줄(홈 H-10, `variant="sentence"`일 때만 그림. 없으면 문장 줄 없음) */
   say?: SaveTogetherSay;
   /** 화면 읽기 문장 하나 */
@@ -47,8 +44,6 @@ export function SaveTogetherSlide({
   bar,
   lines = [],
   done,
-  paused,
-  percentOnly,
   say,
   label,
   onClick,
@@ -57,12 +52,7 @@ export function SaveTogetherSlide({
   /** C안 문장형(SaveTogether `variant="sentence"`가 넘김) */
   sentence?: boolean;
 }) {
-  const cls = cx(
-    'hg-together__slide',
-    !onClick && 'hg-together__slide--info',
-    paused && 'hg-together--paused',
-    percentOnly && 'hg-together--percent',
-  );
+  const cls = cx('hg-together__slide', !onClick && 'hg-together__slide--info');
   const inner = sentence ? (
     <>
       {art}

@@ -61,6 +61,8 @@ function seed(db: MemDb) {
     account_mode: 'roles',
     base_day: 25,
     base_day_last: false,
+    salary_mode: 'joint',
+    joint_cycle_day: null,
   };
   db.partner = {
     id: 'yebin',
@@ -196,13 +198,18 @@ test('캘린더 첫 화면은 달력(Y-04): 아래 ‘다가오는 일정’ 60�
   await expect(page.locator('.hg-empty')).toHaveCount(0);
   // 경조사와 금융 일정은 “다가오는 일정” 한 목록, 오른쪽 D-day(2026-11-03)
   const money = page.getByRole('region', { name: '다가오는 일정' });
-  // 예빈 월급날 10일(토) → 9일(금), 월급날 확인 목록 20일(23일 앞 3일, 2026-11-14 R3), 찬우 월급날 25일(일) → 23일(금), 만기 30일, 여행 기한 11월 30일(그 달 말일, 2026-11-09)
+  // 월급날은 공동 확인 목록을 만드는 날 하나(2026-11-30 ADR 0011, 늦은 월급날 25일(일) → 23일(금)), 사람 이름 없음.
+  // 월급날 확인 목록 20일(23일 앞 3일, 2026-11-14 R3), 만기 30일, 여행 기한 11월 30일(그 달 말일, 2026-11-09)
   await expect(money.locator('.hg-list').getByRole('button').first()).toBeVisible();
   const rows = await money.locator('.hg-list').getByRole('button').allTextContents();
-  expect(rows[0]).toContain('예빈 월급날');
-  expect(rows[0]).toContain('10일이 토요일이라 9일 금요일로 앞당겼어요');
-  expect(rows[0]).toContain('D-2');
+  expect(rows[0]).toContain('월급날 확인 목록');
+  expect(rows[0]).toContain('D-13');
+  expect(rows[1]).toContain('월급날');
+  expect(rows[1]).toContain('25일이 일요일이라 23일 금요일로 앞당겼어요');
+  expect(rows[1]).toContain('D-16');
   const all = rows.join('|');
+  expect(all).not.toContain('예빈 월급날');
+  expect(all).not.toContain('찬우 월급날');
   expect(all).toContain('월급날 확인 목록');
   expect(all).toContain('청년 적금 만기');
   expect(all).toContain('여행 기한');
@@ -263,8 +270,8 @@ test('달력(Y-04): 금융 일정 점, 확인 목록 안내 띠(→ W-02, W-05 �
   await expect(page.getByText('10월 7일 수요일')).toBeVisible();
   await expect(page.getByText('이 날은 일정이 없어요')).toBeVisible();
   // 칸 안 짧은 이름 글자는 없음(2026-11-24 K안): 일정 있는 날은 굵은 숫자만(그림 파일이 없으면 그림 칸도 없음)
-  await expect(page.getByRole('button', { name: '10월 9일, 일정 1개' })).toHaveClass(/is-event/);
-  await expect(page.getByRole('button', { name: '10월 9일, 일정 1개' })).toHaveText('9');
+  await expect(page.getByRole('button', { name: '10월 23일, 일정 1개' })).toHaveClass(/is-event/);
+  await expect(page.getByRole('button', { name: '10월 23일, 일정 1개' })).toHaveText('23');
   await expect(page.locator('.hg-cal__short, .hg-cal__art')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '오늘' })).toHaveCount(0);
   await axe(page);
@@ -284,7 +291,7 @@ test('달력(Y-04): 금융 일정 점, 확인 목록 안내 띠(→ W-02, W-05 �
   await expect(page.getByText('10월 23일 금요일')).toBeVisible();
   await page
     .locator('.hg-cal__agenda')
-    .getByRole('button', { name: /찬우 월급날/ })
+    .getByRole('button', { name: /월급날/ })
     .click();
   await expect(page).toHaveURL(/\/salary$/);
 
@@ -543,6 +550,8 @@ test('공휴일: 빨간 숫자와 이름, 설·추석 연휴 띠, 월급날이 �
     { date: '2026-10-05', name: '대체공휴일(개천절)', kind: 'substitute' },
     { date: '2026-10-09', name: '한글날', kind: 'holiday' },
   );
+  // 월급날 일정은 공동 확인 목록을 만드는 날 하나(2026-11-30 ADR 0011): 여기서는 10일
+  db.me.payday = 10;
 
   await page.goto('/calendar');
   const hangul = page.getByRole('button', { name: '10월 9일, 한글날' });
@@ -555,10 +564,10 @@ test('공휴일: 빨간 숫자와 이름, 설·추석 연휴 띠, 월급날이 �
     /is-holiday/,
   );
   await expect(page.getByRole('button', { name: /^10월 6일/ })).not.toHaveClass(/is-holiday/);
-  // 예빈 월급날 10일(토) → 9일 한글날 → 8일(목)
+  // 월급날 10일(토) → 9일 한글날 → 8일(목)
   await page.getByRole('button', { name: '10월 8일, 일정 1개' }).click();
   await expect(
-    page.locator('.hg-cal__agenda').getByRole('button', { name: /예빈 월급날/ }),
+    page.locator('.hg-cal__agenda').getByRole('button', { name: /^월급날(?! 확인)/ }),
   ).toBeVisible();
   await axe(page);
 
@@ -575,7 +584,9 @@ test('공휴일: 빨간 숫자와 이름, 설·추석 연휴 띠, 월급날이 �
   (db.space as Record<string, unknown>).holiday_shift = false;
   await page.goto('/calendar');
   const up = page.getByRole('region', { name: '다가오는 일정' });
-  await expect(up.getByRole('button', { name: /예빈 월급날/ }).first()).toContainText('10월 10일');
+  await expect(up.getByRole('button', { name: /^월급날(?! 확인)/ }).first()).toContainText(
+    '10월 10일',
+  );
 });
 
 test('2026-11-04 사용성: 달력은 보던 날 기억, Y-05 그날엔 ‘다녀왔어요’ 주 버튼, 목록은 달 머리', async ({
@@ -621,10 +632,10 @@ test('2026-11-04 사용성: 달력은 보던 날 기억, Y-05 그날엔 ‘다�
   await axe(page);
 });
 
-test('QA 9구간: 고치기 Toast ‘되돌리기’(S9-04), 파트너 월급날 → 그 사람 체크리스트(S9-10), 맨 위 확인 목록 띠 없음(D1)', async ({
+test('QA 9구간: 고치기 Toast ‘되돌리기’(S9-04), 월급날 → 공동 체크리스트, 맨 위 확인 목록 띠 없음(D1)', async ({
   page,
 }) => {
-  // 10월 22일 = 찬우 월급날 확인 목록 안내 기간(앞당긴 23일 앞 20~22일, 2026-11-14 R3)
+  // 10월 22일 = 월급날 확인 목록 안내 기간(앞당긴 23일 앞 20~22일, 2026-11-14 R3)
   const DAY = new Date('2026-10-22T10:00:00+09:00');
   await page.clock.setFixedTime(DAY);
   const db = await mockOnboarding(page, { now: DAY });
@@ -635,17 +646,18 @@ test('QA 9구간: 고치기 Toast ‘되돌리기’(S9-04), 파트너 월급날
   const list = page.getByRole('region', { name: '다가오는 일정' });
   // 이번 안내는 20일에 시작했고(지난 일정), 다음 달 것은 그 월급의 손 줄이 생긴 뒤에만 보임(2026-11-15)
   await expect(list.getByRole('button', { name: /월급날 확인 목록/ })).toHaveCount(0);
-  await expect(list.getByRole('button', { name: /찬우 월급날/ }).first()).toBeVisible();
+  await expect(list.getByRole('button', { name: /^월급날(?! 확인)/ }).first()).toBeVisible();
   await expect(page.locator('.hg-banner')).toHaveCount(0);
   // 넓은 창은 제목 줄 ‘+ 일정 추가’만, 좁은 창은 필터 줄 ‘일정 추가’만(S9-11)
   await expect(list.locator('.hg-addrow').locator('visible=true')).toHaveCount(
     (page.viewportSize()?.width ?? 0) >= 768 ? 0 : 1,
   );
+  // 2026-11-30 ADR 0011: 사람마다 월급날 일정·사람 탭은 없음, 공동 체크리스트 W-02로
   await list
-    .getByRole('button', { name: /예빈 월급날/ })
+    .getByRole('button', { name: /^월급날(?! 확인)/ })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/salary\?who=yebin$/);
+  await expect(page).toHaveURL(/\/salary$/);
 
   // Y-05 준비 상황 → “고쳤어요” + 되돌리기
   await page.goto('/calendar/day/c-mom');

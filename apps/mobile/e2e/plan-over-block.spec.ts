@@ -85,8 +85,6 @@ test('지출 추가(W-01e): 0원보다 큰 새 줄이 넘으면 ‘추가하기�
   await open(page);
   await page.goto('/salary/plan');
   await page.getByRole('button', { name: '+ 지출 추가' }).click();
-  const pick = page.getByRole('dialog', { name: '무엇을 추가할까요?' });
-  if (await pick.count()) await pick.getByRole('button', { name: '지출' }).click();
   await expect(page.getByRole('heading', { name: '지출 추가', level: 1 })).toBeVisible();
   await page
     .getByRole('group', { name: '지출 이름' })

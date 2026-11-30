@@ -24,9 +24,7 @@ export function S22WidgetSettings() {
   if (d.loading || !d.me || !saving.ready || widget.value === null)
     return <LoadingFrame sub="settings" current={null} />;
   const me = d.me;
-  const choices = saving.live.filter(
-    (i) => !i.private && !i.goal.bundle_id && i.target !== null && i.target > 0,
-  );
+  const choices = saving.live.filter((i) => i.target !== null && i.target > 0);
   // 고른 항목이 목록에 없으면(휴지통·그만 모음·목표 금액 지움) 기본으로 보임
   const picked = choices.find((i) => i.goal.id === me.widget_goal_id)?.goal.id ?? '';
   const pick = async (v: string) => {

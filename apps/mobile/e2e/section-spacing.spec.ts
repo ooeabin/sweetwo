@@ -222,19 +222,6 @@ for (const [path, first] of HEAD_CASES) {
   });
 }
 
-const TAB_CASES: [string, string][] = [
-  ['/salary/plan', '.hg-planstage'],
-  ['/salary', '.hg-w02hero'],
-];
-for (const [path, next] of TAB_CASES) {
-  test(`사람 탭(${path}): 머리 → 탭 16, 탭 → 첫 내용 24(W-01·W-02 같은 자리)`, async ({ page }) => {
-    await open(page, path, withPartner);
-    await expect(page.locator('.hg-tabs')).toBeVisible();
-    await expect.poll(() => belowHead(page, '.hg-tabs')).toBe(16);
-    await expect.poll(() => gap(page, '.hg-tabs', next)).toBe(24);
-  });
-}
-
 test('묶음 머리 → 첫 줄: 머리 상자 바로 아래 줄 상자(보이는 16), 마지막 줄 → ‘+ 추가’ 상자 0(F-02)', async ({
   page,
 }) => {

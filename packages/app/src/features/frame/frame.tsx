@@ -175,8 +175,9 @@ export function MainFrame(
     onSelect: () => go(to, to !== '/', key),
     children,
   });
-  // 날짜 없는 사람(각자)은 W-02 확인 목록이 없어 ‘이번 달 월급 체크’ 줄을 숨김(20 W-02 ‘날짜 없는 사람은 W-02 없음’). ‘월급’ 줄이 그 자리(기간 한 줄)로 감
-  const noCheck = !!me.data?.payday_none && space.data?.salary_mode !== 'joint';
+  // 날짜 없는 사람은 공동 기준일이 없으면 W-02 확인 목록이 없어 ‘이번 달 월급 체크’ 줄을 숨김(20 W-02 ‘날짜 없는 사람은 W-02 없음’,
+  // 2026-11-30 늘 공동: 예전 ‘각자’ 조건 대신 공동 기준일). ‘월급’ 줄이 그 자리(기간 한 줄)로 감
+  const noCheck = !!me.data?.payday_none && (space.data?.joint_cycle_day ?? null) === null;
   const salarySubs = [
     ...(noCheck ? [] : [item('salary_month', d.salaryMonth, '/salary', path === '/salary')]),
     // 저축·투자 줄은 없앰(2026-11-18): W-01 월급 계획 템플릿 안 ‘저축·투자’ 묶음이 정식 자리

@@ -19,10 +19,6 @@ export interface MoneyDate {
   name: string;
   /** 누르면 갈 곳의 id(만기 자산, 목표, 쓸 곳 메모의 저금) */
   ref?: string;
-  /** 쓸 곳 메모가 묶음 메모이면 묶음 id(누르면 묶음 W-14) */
-  bundle?: string;
-  /** 월급날의 사람 id(각자 모드 파트너 월급날 → W-02 그 사람 탭, 2026-11-12 QA 9구간 S9-10) */
-  who?: string;
   /**
    * 월급날을 주말·공휴일이라 앞당겼으면 원래 날과 까닭(24 ‘금융 일정’, 2026-11-16 4차 검토 R4-9:
    * “25일이 토요일이라 24일로 앞당겼어요”). 앞당기지 않았으면 없음
@@ -60,7 +56,7 @@ export function monthGrid(y: number, m: number) {
 
 export interface MoneyInput {
   /** 각자 모드 = 사람마다(이름), 합쳐서 모드 = 체크리스트를 만드는 날 하나(이름 '') */
-  paydays: { name: string; day: BaseDay | null; who?: string }[];
+  paydays: { name: string; day: BaseDay | null }[];
   /** 공휴일 날짜. 월급날 앞당기기에 씀 */
   holidays?: ReadonlySet<string>;
   /** 월급날 주말·공휴일 앞당겨 표시(기본 켜짐) */
@@ -77,8 +73,8 @@ export interface MoneyInput {
   goalDeadlines: { id: string; name: string; date: string }[];
   /** 매년 목표 쓸 곳(기한의 달) */
   yearlyGoals: { id: string; name: string; month: number }[];
-  /** 안 낸 쓸 곳 메모 날짜(W-14, 2026-11-13). goal = 저금 id, bundle = 묶음 id(둘 중 하나) */
-  notes?: { name: string; date: string; goal: string | null; bundle: string | null }[];
+  /** 안 낸 쓸 곳 메모 날짜(W-14, 2026-11-13). goal = 저금 id */
+  notes?: { name: string; date: string; goal: string | null }[];
   /**
    * 날짜 없는 사람의 자동 줄(0원 넘는 것): 매달 나가는 날(1~31, 31 = 말일, 없는 날은 말일). 서버 auto_confirm_due_lines와 같은 날,
    * 앞당기지 않음. 지난 날은 앱이 ‘자동 확인’으로 봄
@@ -100,7 +96,6 @@ export function moneyDates(y: number, m: number, o: MoneyInput) {
       date,
       kind: 'payday',
       name: p.name,
-      ...(p.who ? { who: p.who } : {}),
       ...(date !== raw
         ? { moved: { from: raw, why: w === 6 ? 'sat' : w === 0 ? 'sun' : 'holiday' } as const }
         : {}),
@@ -146,7 +141,6 @@ export function moneyDates(y: number, m: number, o: MoneyInput) {
         kind: 'note',
         name: n.name,
         ...(n.goal ? { ref: n.goal } : {}),
-        ...(n.bundle ? { bundle: n.bundle } : {}),
       });
   out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   return { dates: out, bands };

@@ -107,7 +107,10 @@ test('W-01 용돈 금액 시트(375x667): 본문은 안에서 스크롤, 버튼 
   page,
 }) => {
   await open(page, '/salary/plan');
-  await page.getByRole('button', { name: /^용돈/ }).first().click();
+  await page
+    .getByRole('button', { name: /^찬우 용돈/ })
+    .first()
+    .click();
   const dialog = page.getByRole('dialog', { name: '용돈 금액' });
   await expect(dialog).toBeVisible();
   await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
@@ -117,9 +120,9 @@ test('W-01 용돈 금액 시트(375x667): 본문은 안에서 스크롤, 버튼 
   const actions = dialog.locator('.hg-sheet__actions');
   const [client, scroll] = await body.evaluate((el) => [el.clientHeight, el.scrollHeight]);
   expect(scroll).toBeGreaterThan(client);
-  // 본문 끝까지 스크롤하면 마지막 줄(‘월급날 확인’)이 버튼 묶음 위에 다 보이고, 그 자리를 누르면 그 줄이 잡힘
+  // 본문 끝까지 스크롤하면 마지막 선택지(‘확인 안 해요’)가 버튼 묶음 위에 다 보이고, 그 자리를 누르면 그 줄이 잡힘
   await body.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-  const row = dialog.getByText('월급날 확인', { exact: true });
+  const row = dialog.getByText('확인 안 해요', { exact: true });
   const r = await row.boundingBox();
   const a = await actions.boundingBox();
   const b = await body.boundingBox();

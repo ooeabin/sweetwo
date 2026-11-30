@@ -49,8 +49,6 @@ export function W10bAdjust() {
   if (!d.ready) return <QuestionSkeleton title={copy.adjustQ} />;
   const i = d.byId(id);
   if (!i || !i.canEdit) return <Navigate to={savingPaths.item(id)} replace />;
-  // 같이 모으는 저금(공동, 합쳐서, 묶음): 상대에게 한 줄이 가므로 ‘주간 요약에 넣지 않기’를 보임(20 W-10b 3)
-  const together = i.owner === 'ours' || d.joint || !!i.goal.bundle_id;
 
   const over = sign === 'sub' && amount !== null && amount > i.saved;
   const delta = sign === 'sub' ? -(amount ?? 0) : (amount ?? 0);
@@ -63,7 +61,7 @@ export function W10bAdjust() {
         delta,
         reasonCode: reason,
         reason: reason === 'custom' ? text.trim() : copy.adjustReasons[reason],
-        hideFromSummary: together && hide,
+        hideFromSummary: hide,
       });
       track('saving_adjusted', {
         sign: delta > 0 ? 'plus' : 'minus',
@@ -71,7 +69,7 @@ export function W10bAdjust() {
         reason_code: reason,
         from: 'w10b',
       });
-      if (together) track('adjust_summary_hidden', { on: hide });
+      track('adjust_summary_hidden', { on: hide });
       await refreshSaving(qc);
       carryToast(copy.adjusted, {
         label: copy.undo,
@@ -90,8 +88,7 @@ export function W10bAdjust() {
       setBusy(false);
     }
   };
-  const ready =
-    !!sign && !!amount && !over && !!reason && (reason !== 'custom' || !!text.trim());
+  const ready = !!sign && !!amount && !over && !!reason && (reason !== 'custom' || !!text.trim());
   return (
     <FormScreen
       title={copy.adjustQ}
@@ -149,7 +146,8 @@ export function W10bAdjust() {
             autoFocus={false}
           />
         )}
-        {together && <Checkbox label={copy.adjustHide} checked={hide} onChange={setHide} />}
+        {/* 모든 저금이 둘이 보는 것(2026-11-30 늘 공동): 상대에게 한 줄이 가므로 늘 보임(20 W-10b 3) */}
+        <Checkbox label={copy.adjustHide} checked={hide} onChange={setHide} />
       </FormSection>
     </FormScreen>
   );

@@ -22,7 +22,6 @@ export const copy = {
   weddingDateAsk: '결혼식 날짜 알려 주기',
   remain: (deadline: string, amount: string) => `${ym(deadline)}까지 ${amount} 더 필요해요`,
   remainPercent: (deadline: string) => `${ym(deadline)}까지`,
-  paused: '같이 모으기를 잠시 멈췄어요',
   /** C안 문장 한 줄(2026-11-26 사용자 결정 ‘같이 모으기 C안’): “목표까지 {남은 금액} 남았어요”, 금액만 강조 */
   leftLead: '목표까지 ',
   leftTail: ' 남았어요',
@@ -53,27 +52,16 @@ export const copy = {
   monthReview: (start: string, n: number) =>
     `${formatMonthDay(start)} 월급에서 확인할 게 ${n}개 남았어요`,
   lateLeft: (n: number) => `지난달 확인할 게 ${n}개 남았어요`,
-  nonManager: '이번 달 보낼 금액과 용돈은 자동으로 정해져요',
   goView: '보기',
   goCheck: '확인하기',
 
   // H-06 할 일 띠 v2.2 [모두 확인 필요]
   taskReconnect: (name: string) => `${whoDid(name)} 다시 연결하자고 했어요`,
-  taskModeSend: (name: string, me: string) =>
-    `${whoDid(name)} 월급은 대부분 ${nim(me)}에게 보낸다고 했어요`,
-  taskModeCombine: (name: string) => `${whoDid(name)} 월급을 합쳐서 쓰자고 해요`,
-  taskModeManager: (name: string, me: string) =>
-    `${whoDid(name)} 생활비 관리를 ${nim(me)}에게 맡기자고 해요`,
-  taskSplit: (name: string, account: string) => `${whoDid(name)} ‘${account}’ 나누기를 알렸어요`,
   taskRank: (name: string) => `${whoDid(name)} 자산 순위를 같이 보자고 해요`,
   // [확인 필요] 19 띠 5a(2026-11-16 5차 검토 B5): 혼자 쓸 때 입력한 자산을 연결할 때 숨겨 두고 한 번 물음
   taskAssetShare: (name: string) => `혼자 쓸 때 입력한 자산을 ${nim(name)}에게 어떻게 보여 줄까요?`,
   taskSalaryChanged: '월급이 바뀌었어요. 월급 계획을 다시 맞춰 볼까요?',
   taskFirstSaving: '무엇을 같이 모을지 정해 볼까요?',
-  taskSplitSuggest: '같이 쓰는 생활비를 나눠 볼까요?',
-  taskSplitDone: '이미 정했어요',
-  /** 목록 시트 8번 줄 오른쪽 알약(2026-11-20, 같은 동작: 띠를 영구히 닫음) [확인 필요] */
-  taskDecided: '정했어요',
   // 띠 둘 → 한 띠(2026-11-16 4차 검토) [확인 필요]
   tasksCount: (n: number) => `할 일 ${n}개`, // [확인 필요]
   tasksTitle: '할 일', // [확인 필요] 목록 시트 제목
@@ -81,13 +69,11 @@ export const copy = {
   taskGoalAchieved: (name: string) => `${name} 다 모았어요`, // [확인 필요]
   // 띠 11a(2026-11-20): 모으는 저금이 하나도 없는데 그만 모은 것이 있을 때 [확인 필요]
   taskNextGoal: '다음엔 뭘 모을까요?', // [확인 필요]
-  taskSplitGo: '나누기',
   taskAutoPick: '자동으로 나가는 걸 골라 주세요',
   taskPush: '월급날 아침에 알려 드릴까요?',
   taskPushNoDate: '경조사 일주일 전에 알려 드릴까요?',
   taskNextSaving: (name: string) => `‘${name}’ 기한이 지났어요. 다음엔 뭘 같이 모을까요?`,
   taskReconcile: '통장 잔액과 모은 금액을 맞춰 볼까요?',
-  taskBundle: (partner: string, goal: string) => `${nim(partner)}의 ‘${goal}’에 같이 모을까요?`, // [확인 필요] 2026-11-16 R4-8
   taskInvite: '같이 모을 사람을 초대해 보세요',
   taskWaiting: (name: string | null) =>
     `${name ? `${name}님이` : '파트너가'} 기다리고 있어요. 월급 계획을 마저 만들어 볼까요?`,
@@ -146,7 +132,6 @@ export const copy = {
   autoShort: '자동으로 나가요',
   firstShort: (date: string | null) => (date ? `${formatMonthDay(date)}부터` : '첫 월급날부터'),
   zeroSalaryShort: '월급 0원', // [확인 필요] 2026-11-19 H-15 ‘월급 계획 템플릿’ 줄 값(월급 0원이고 월급날도 없을 때)
-  nonManagerShort: '자동으로 정해져요',
   // 날짜 없는 사람(H-13 기간)을 이 줄에 담음
   periodNoneShort: '수입 입력하기',
   periodEarlyShort: (won: string) => `수입 ${won}`,

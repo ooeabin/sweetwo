@@ -12,40 +12,32 @@ const LINE_NAMES = { fixed: '고정지출', living: '생활비', allowance: '용
 // 줄 앞 칸(LineLead: 종류 그림·저금 진행 원)은 2026-11-15 3차 검토에서 없앰: W-02 한 줄에 원은 체크 원 하나(진행은 보조 줄 글자)
 
 /**
- * 저금 줄 이름 = 저금 항목 이름. 합쳐서 모드에서 각자일 때 만든 항목 줄은 앞에 주인 이름(“찬우 적금”, 20 W-01 3번).
- * 파트너 저금 항목이 ‘금액만 보여 주기’면 서버가 이미 “개인 저금”으로 줌(space_goals)
+ * 저금 줄 이름 = 저금 항목 이름. 주인 있는 저금 줄은 앞에 주인 이름(“찬우 적금”, 20 W-01 3번,
+ * 2026-11-30 늘 공동 월급 계획. 4b에서 이름 앞 작은 “나”/“{이름}” 표시로 바꿈)
  */
 export const goalLineName =
   (
     goals: { id: string; name: string; owner_user_id: string | null }[],
     personName: (id: string | null) => string | null,
-    joint: boolean,
   ) =>
   (id: string | null | undefined) => {
     const g = goals.find((x) => x.id === id);
     if (!g) return '';
-    return joint && g.owner_user_id
-      ? `${personName(g.owner_user_id) ?? ''} ${g.name}`.trim()
-      : g.name;
+    return g.owner_user_id ? `${personName(g.owner_user_id) ?? ''} ${g.name}`.trim() : g.name;
   };
 
-/** 줄 이름: 저금은 저금 항목 이름, 용돈은 “{이름} 용돈”(합쳐서), 직접 추가 줄은 그 이름 */
+/** 줄 이름: 저금은 저금 항목 이름, 용돈은 “{이름} 용돈”, 직접 추가 줄은 그 이름 */
 export function lineName(
   l: Pick<PayCheckLine, 'kind' | 'goal_id' | 'user_id' | 'name'>,
   goalName: (id: string | null) => string,
   personName: (id: string | null) => string | null,
-  joint = false,
-  /** 같이 쓰는 통장 줄의 분담 이름(data useAccountNames) */
-  accountName?: string,
 ) {
   if (l.kind === 'saving') return goalName(l.goal_id);
-  if (l.kind === 'custom') return l.name ?? '';
-  if (l.kind === 'allowance' && joint)
-    return `${personName(l.user_id) ?? ''} ${LINE_NAMES.allowance}`;
-  // v2.2 새 줄: 보내기는 늘 ‘보내기’, 같이 쓰는 통장은 분담 이름(없으면 ‘같이 쓰는 통장’, W-01 5d와 같음, 2026-11-13 UX B M7)
-  if (l.kind === 'send') return copy.sendName;
-  if (l.kind === 'shared_account') return l.name || accountName || copy.sharedAccountName;
-  return LINE_NAMES[l.kind];
+  if (l.kind === 'allowance')
+    return `${personName(l.user_id) ?? ''} ${LINE_NAMES.allowance}`.trim();
+  if (l.kind === 'fixed' || l.kind === 'living') return LINE_NAMES[l.kind];
+  // 직접 추가 줄(옛 보내기·같이 쓰는 통장 줄은 2026-11-30 서버가 바꾸거나 지움, ADR 0011)
+  return l.name ?? '';
 }
 
 const amountOf = (l: PayCheckLine) => l.actual ?? l.planned;

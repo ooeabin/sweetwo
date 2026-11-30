@@ -69,18 +69,17 @@ export function IncomeLine({
   );
 }
 
-/** 기본값 줄(프로필 월급): 합쳐서면 파트너 줄도. date = 기록될 날(사이클 시작이 지났으면 시작일, 아니면 오늘) */
+/** 기본값 줄(프로필 월급): 파트너가 있으면 파트너 줄도. date = 기록될 날(사이클 시작이 지났으면 시작일, 아니면 오늘) */
 export function defaultIncomeLines(
   me: { monthly_income: number | null },
   partner: { nickname: string | null; monthly_income: number | null } | null | undefined,
-  joint: boolean,
   date: string,
 ): IncomeDefaults['lines'] {
   const mine = me.monthly_income ?? 0;
   const theirs = partner?.monthly_income ?? 0;
   return [
     ...(mine > 0 ? [{ key: 'me', date, name: copy.moneyInKinds.salary, amount: mine }] : []),
-    ...(joint && partner && theirs > 0
+    ...(partner && theirs > 0
       ? [
           {
             key: 'partner',

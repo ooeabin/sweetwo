@@ -22,7 +22,6 @@ import {
   pushReaskOpen,
   reconcileTask,
   todayKst,
-  type BundleView,
   type HeroGoal,
   type HomeBlock,
   type MarriageStatus,
@@ -34,7 +33,6 @@ import {
   HubBand,
   HubTile,
   HubUpcoming,
-  Icon,
   Illustration,
   ListRow,
 } from '@sweetwo/ui';
@@ -45,7 +43,6 @@ import { track, type AnalyticsEvent } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
 import { speakMasked } from '../../../shared/masked-text';
 import { PersonDot } from '../../../shared/person';
-import { toast } from '../../../shared/toast';
 import { sharedCopy } from '../../../shared/copy';
 import { upcomingSchedules, useCalendarData } from '../../calendar';
 import { useJoinWaitDone, WaitNudge } from '../../pairing';
@@ -78,19 +75,16 @@ import {
 } from '../../salary';
 import { copy } from '../copy';
 import {
-  useBundles,
   useGoals,
   useHeroMoves,
   useHomeRealtime,
   useHomeTasks,
   useMe,
-  useModeRequest,
   useRankRequest,
   useMoneyInPeriod,
   usePartner,
   usePreviousChecklist,
   useSalaryChanges,
-  useSharedAccounts,
   useSpace,
   useUpcomingNotes,
 } from '../data';
@@ -129,16 +123,12 @@ export function H01Home() {
   // 경조사·자산(만기)·해제 기록·온보딩 끝난 날은 frame 재료(19 띠 14번, H-08)
   const h = useHomeInput();
   const sp = space.data;
-  const joint = sp?.salary_mode === 'joint';
   const joined = sp?.couple_state === 'connected' || sp?.couple_state === 'unlink_pending';
   const solo = sp?.couple_state === 'solo';
   const paydayNone = !!me.data?.payday_none;
-  const bundles = useBundles(!!sp && !joint);
   const tasks = useHomeTasks();
   const period = useMoneyInPeriod(today, paydayNone);
-  const modeReq = useModeRequest(joined);
   const rankReq = useRankRequest(joined);
-  const accounts = useSharedAccounts(joined);
   const changes = useSalaryChanges();
   // 월급날 앞당기기(07 1장): 첫 월급날·늦은 확인 마지막 날도 W-02와 같은 날(2026-11-14 R3)
   const shownPayday = useShownPayday();
@@ -179,7 +169,7 @@ export function H01Home() {
     list ? list.owner_user_id : undefined,
     list?.cycle_start ?? null,
   );
-  // 대표 저금(core pickHeroes): 묶음(달성 전) → 같이 계열 공동 → 내 것(목표 금액에 가까운 순) → 목표 금액 없는 것
+  // 대표 저금(core pickHeroes): 목표 금액에 가까운 순 → 목표 금액 없는 것(2026-11-30 묶음 없음)
   const heroGoals: HeroGoal[] = saving.ready
     ? saving.live.map((i) => ({
         id: i.goal.id,
@@ -188,24 +178,13 @@ export function H01Home() {
         closed_at: i.goal.closed_at,
         deleted_at: i.goal.deleted_at,
         owner_user_id: i.goal.owner_user_id,
-        bundle_id: i.goal.bundle_id,
         target_amount: i.target,
         deadline: i.goal.deadline,
         saved: i.saved,
       }))
     : [];
-  const heroes =
-    meId && sp
-      ? pickHeroes({
-          meId,
-          joint,
-          goals: heroGoals,
-          bundles: (bundles.data ?? []) as BundleView[],
-        })
-      : [];
-  const heroIds = heroes.flatMap((x) =>
-    x.kind === 'bundle' ? x.bundle.goals.map((g) => g.id) : [x.goal.id],
-  );
+  const heroes = meId && sp ? pickHeroes({ goals: heroGoals }) : [];
+  const heroIds = heroes.map((x) => x.goal.id);
   const moves = useHeroMoves(heroIds);
   const first = heroes[0];
 
@@ -214,7 +193,6 @@ export function H01Home() {
     !!meId &&
       !!sp &&
       saving.ready &&
-      !bundles.isLoading &&
       !!notes.data &&
       !!h.input &&
       (widgetSettings.value !== null || !widgetSettingsAvailable()),
@@ -235,8 +213,8 @@ export function H01Home() {
 
   // 처음 받을 때만 기다림(다시 받는 동안은 홈을 그대로, S4-01)
   const listsFirstLoad = lists.isLoading && lists.errorUpdateCount === 0;
-  // 모은 금액·묶음 합계도 처음 받을 때까지 기다림(2026-11-14 R7: 먼저 0원·옛 숫자를 2초쯤 보였다가 바뀌었음)
-  const sumsFirstLoad = (saving.ready && saving.savedLoading) || bundles.isLoading;
+  // 모은 금액도 처음 받을 때까지 기다림(2026-11-14 R7: 먼저 0원·옛 숫자를 2초쯤 보였다가 바뀌었음)
+  const sumsFirstLoad = saving.ready && saving.savedLoading;
   // 계정·공간·저금을 못 받았고 받아 둔 것도 없으면(서버 오류) 끝없는 뼈대 대신 같은 틀에 오류 + 다시 시도(13 공통 상태 7번, 2026-11-25 구역 7)
   const needed = [me, space, goals];
   const loadFailed = needed.some(queryFailed);
@@ -287,36 +265,23 @@ export function H01Home() {
   const myName = me.data.nickname ?? '';
   const marriage = (sp.marriage_status ?? null) as MarriageStatus | null;
   const base = baseDayOf(me.data, sp);
-  const mySplit = (splits.data ?? []).find((x) =>
-    joint ? x.owner_user_id === null : x.owner_user_id === myId,
-  );
+  const mySplit = (splits.data ?? []).find((x) => x.owner_user_id === null);
   const closed = tasks.data ?? [];
 
   // ── 이번 달 월급 체크 값(core pickMonthLine, H-15 첫 줄과 할 일 띠 5b가 같이 씀) ──
   const firstPayday = list ? null : firstPaydayOf(mySplit, base, today, shownPayday);
-  const nonManager = joint && !!sp.manager_user_id && sp.manager_user_id !== myId;
-  // 내가 확인을 맡은 손 줄만 셈(한 사람 관리형·합쳐서 남의 용돈 줄 빼고, core lineIsMine = 서버 pay_line_mine)
+  // 내가 확인할 수 있는 손 줄만 셈(‘같이’ 줄 + 내 몫 줄, core lineIsMine = 서버 pay_line_mine)
   const mineOnly = <
     T extends { state: string; auto: boolean; kind: string; user_id: string | null },
   >(
     ls: T[],
   ) =>
-    ls.filter(
-      (l) =>
-        l.auto ||
-        lineIsMine(l, {
-          joint,
-          ownerId: list?.owner_user_id ?? null,
-          meId: myId,
-          managerId: sp.manager_user_id,
-        }),
-    );
+    ls.filter((l) => l.auto || lineIsMine(l, { ownerId: list?.owner_user_id ?? null, meId: myId }));
   const monthLine = pickMonthLine({
     today,
     shift: shownPayday,
     error: lists.isError && !lists.data,
     paydayNone,
-    nonManager,
     period: period.data ?? null,
     current: list
       ? {
@@ -344,11 +309,8 @@ export function H01Home() {
   // ── H-06 할 일 띠(core pickTopTask 16순서) ──
   const splitLines = mySplit?.split_line ?? [];
   const live = saving.ready ? saving.live : [];
-  const mine = live.filter((i) => (joint ? true : i.owner !== 'partner'));
-  const activeBundles = (bundles.data ?? []).filter((b) => b.status === 'active');
-  const proposal = (accounts.data ?? []).find(
-    (a) => a.status === 'proposed' && a.proposed_by !== myId,
-  );
+  // 공간의 모든 저금(2026-11-30 늘 공동)
+  const mine = live;
   const firstSavingOn =
     mine
       .map((i) => kstDateOf(i.goal.created_at))
@@ -362,7 +324,7 @@ export function H01Home() {
     : (firstPayday ?? null);
   // 띠 5c: 다 모았는데 아직 W-12a에서 고르지 않은 저금(고칠 수 있는 것, 먼저 닿은 것부터 하나씩). 고르면 상태가 바뀌어 사라짐
   const achieved = mine
-    .filter((i) => i.state === 'achieved' && i.canEdit && !i.goal.bundle_id)
+    .filter((i) => i.state === 'achieved' && i.canEdit)
     .sort((a, b) => (a.goal.achieved_at ?? '').localeCompare(b.goal.achieved_at ?? ''))[0];
   const tasks0: TopTask[] = h.input
     ? pickTopTasks({
@@ -370,30 +332,11 @@ export function H01Home() {
         now: new Date().toISOString(),
         meId: myId,
         coupleState: sp.couple_state,
-        joint,
         unlinkRequestedBy: h.input.unlinkRequestedBy,
         reconnectFrom: h.input.reconnectFrom,
         monthCheck: monthCheck(monthLine),
         achievedGoal: achieved ? { id: achieved.goal.id, name: achieved.goal.name } : null,
         hasClosedSaving: saving.ready && saving.closed.some((i) => i.canEdit),
-        modeRequest: modeReq.data
-          ? {
-              id: modeReq.data.id,
-              from: modeReq.data.from_user,
-              status: modeReq.data.status,
-              expires_at: modeReq.data.expires_at,
-              phrase: modeReq.data.phrase,
-            }
-          : null,
-        splitProposal: proposal
-          ? {
-              id: proposal.id,
-              from: proposal.proposed_by,
-              status: 'open',
-              expires_at: proposal.expires_at,
-              name: proposal.name,
-            }
-          : null,
         rankRequest: rankReq.data
           ? {
               id: rankReq.data.id,
@@ -402,14 +345,9 @@ export function H01Home() {
               expires_at: rankReq.data.expires_at,
             }
           : null,
-        // 한 사람 관리형 관리하지 않는 쪽은 ‘보내기’가 서버에서 다시 계산돼 맞출 게 없음(2026-11-13 UX B M5)
-        salaryChanged: nonManager
-          ? null
-          : { appliedDay: salaryChangedDay(changes.data, myId, base), done: false },
+        salaryChanged: { appliedDay: salaryChangedDay(changes.data, myId, base), done: false },
         onboardedOn: h.input.onboardedOn,
-        savingCount: mine.length + activeBundles.length,
-        sharedLiving: sp.shared_living,
-        hasSplit: (accounts.data ?? []).some((a) => a.status === 'accepted'),
+        savingCount: mine.length,
         closedKeys: closed,
         autoPickOpen: autoPickTaskOpen({
           today,
@@ -448,21 +386,13 @@ export function H01Home() {
             : null,
           firstSavingOn,
         }),
-        partnerGoals: live
-          .filter((i) => i.owner === 'partner')
-          .map((i) => ({
-            id: i.goal.id,
-            name: i.goal.name,
-            created_at: i.goal.created_at,
-            bundle_id: i.goal.bundle_id,
-          })),
         assets: h.input.assets,
         cares: h.input.cares,
         notes: notes.data ?? [],
         assetSharePending: h.assetSharePending,
-        // 16 기다리는 합류자(18 v2.2, PR 8): 같이 계열에 상대가 합류했는데 공동 월급 계획에 줄이 없음(상대는 대기 화면)
+        // 16 기다리는 합류자(18 v2.2, PR 8): 상대가 합류했는데 공동 월급 계획에 줄이 없음(상대는 대기 화면)
         waitingJoiner:
-          joint && sp.couple_state === 'connected' && splitLines.length === 0
+          sp.couple_state === 'connected' && splitLines.length === 0
             ? { name: partner.data?.nickname ?? null }
             : null,
       })
@@ -475,14 +405,6 @@ export function H01Home() {
         return homeText.todoUnlink(partnerName);
       case 'reconnect':
         return copy.taskReconnect(exName.data ?? '');
-      case 'mode_request':
-        return x.phrase === 'p04_send'
-          ? copy.taskModeSend(partnerName, myName)
-          : x.phrase === 's11f_manager'
-            ? copy.taskModeManager(partnerName, myName)
-            : copy.taskModeCombine(partnerName);
-      case 'split_request':
-        return copy.taskSplit(partnerName, x.name);
       case 'rank_request':
         return copy.taskRank(partnerName);
       case 'asset_share':
@@ -501,8 +423,6 @@ export function H01Home() {
         return copy.taskSalaryChanged;
       case 'first_saving':
         return copy.taskFirstSaving;
-      case 'split_suggest':
-        return copy.taskSplitSuggest;
       case 'auto_pick':
         return copy.taskAutoPick;
       case 'push_reask':
@@ -511,8 +431,6 @@ export function H01Home() {
         return copy.taskNextSaving(x.name);
       case 'reconcile':
         return copy.taskReconcile;
-      case 'bundle_invite':
-        return copy.taskBundle(partnerName, x.name);
       case 'matured':
         return homeText.todoMatured(x.asset);
       case 'care':
@@ -542,38 +460,18 @@ export function H01Home() {
     await dismissHomeTask(x.key, 'done').catch(() => undefined);
     void qc.invalidateQueries({ queryKey: qk.homeTasks });
   };
-  const closeTask = async (x: TopTask) => {
-    try {
-      await dismissHomeTask(x.key);
-      track('home_task_dismissed', { task_key: x.key });
-      await qc.invalidateQueries({ queryKey: qk.homeTasks });
-    } catch {
-      toast(sharedCopy.errorToast);
-    }
-  };
   const bandOf = (t: TopTask) => (
     <HubBand
       key={t.key}
       text={taskText(t)}
       go={
-        t.kind === 'invite'
-          ? copy.inviteNow
-          : t.kind === 'split_suggest'
-            ? copy.taskSplitGo
-            : t.kind === 'month_check'
-              ? copy.goCheck
-              : undefined
+        t.kind === 'invite' ? copy.inviteNow : t.kind === 'month_check' ? copy.goCheck : undefined
       }
       onClick={() => void tapTask(t)}
-      secondary={
-        t.kind === 'split_suggest'
-          ? { text: copy.taskSplitDone, onClick: () => void closeTask(t) }
-          : undefined
-      }
     />
   );
   // 코코아 띠는 하나만(2026-11-16 4차 검토): 할 일이 둘 이상이면 가장 앞선 할 일 문장(한 줄 말줄임) + 오른쪽 작은 “+n”(나머지 개수) + ›
-  // (2026-11-20, 예전 “할 일 2개 ›”만). 누르면 목록 시트(줄마다 같은 이동, 8번은 ‘이미 정했어요’도). 화면 읽기는 “할 일 n개” 전체
+  // (2026-11-20, 예전 “할 일 2개 ›”만). 누르면 목록 시트(줄마다 같은 이동). 화면 읽기는 “할 일 n개” 전체
   const grouped = shownTasks.length > 1;
   const lead = shownTasks[0];
   const todoBands =
@@ -596,41 +494,14 @@ export function H01Home() {
       <BottomSheet title={copy.tasksTitle} onClose={() => setTaskSheet(false)}>
         <div className="hg-list hg-list--plain hg-tasksheet">
           {shownTasks.map((t) => (
-            <Fragment key={t.key}>
-              {t.kind === 'split_suggest' ? (
-                // 2026-11-20: 줄 사이 회색 글자 “이미 정했어요” 대신 줄 오른쪽 알약 “정했어요”(체크 아이콘). 줄은 그대로 이동
-                <div className="hg-tasksheet__row">
-                  <ListRow
-                    label={taskText(t)}
-                    chevron={false}
-                    onClick={() => {
-                      setTaskSheet(false);
-                      void tapTask(t);
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="hg-tasksheet__done"
-                    aria-label={`${taskText(t)}, ${copy.taskDecided}`}
-                    onClick={() => {
-                      setTaskSheet(false);
-                      void closeTask(t);
-                    }}
-                  >
-                    <Icon name="check" size={16} />
-                    {copy.taskDecided}
-                  </button>
-                </div>
-              ) : (
-                <ListRow
-                  label={taskText(t)}
-                  onClick={() => {
-                    setTaskSheet(false);
-                    void tapTask(t);
-                  }}
-                />
-              )}
-            </Fragment>
+            <ListRow
+              key={t.key}
+              label={taskText(t)}
+              onClick={() => {
+                setTaskSheet(false);
+                void tapTask(t);
+              }}
+            />
           ))}
         </div>
       </BottomSheet>
@@ -703,15 +574,21 @@ export function H01Home() {
       })()}
     </span>
   );
-  const peopleMine = (
+  // 주인 있는 저금 칸은 그 사람 원 하나(SaveTogether.md 2026-11-30)
+  const ownerDot = (id: string) => (
     <span className="hg-avatars" aria-hidden="true">
-      <PersonDot name={myName} starter={sp.created_by === myId} userId={myId} size="sm" />
+      <PersonDot
+        name={id === myId ? myName : (partner.data?.nickname ?? '')}
+        starter={sp.created_by === id}
+        userId={id}
+        size="sm"
+      />
     </span>
   );
   const monthFrom = list?.cycle_start ?? `${today.slice(0, 7)}-01`;
   const monthTo = list?.cycle_end ?? today;
-  const heroFailed = (saving.ready === false && saving.failed) || bundles.isError;
-  // 같이 모으기 항목이 하나도 없으면 H-10을 안 그림(2026-11-18, 첫 저축·투자는 띠 7번 → W-01 빈 묶음, 상대 권유는 띠 13번)
+  const heroFailed = saving.ready === false && saving.failed;
+  // 같이 모으기 항목이 하나도 없으면 H-10을 안 그림(2026-11-18, 첫 저축·투자는 띠 7번 → W-01 빈 묶음)
   const heroNone = !heroFailed && heroes.length === 0;
   const hero = heroNone ? null : heroFailed ? (
     <section className="hg-card hg-card--fill hg-stack hg-hub__wide" role="status">
@@ -724,7 +601,6 @@ export function H01Home() {
         onClick={() => {
           track('home_box_tapped', { box: 'retry' });
           void qc.invalidateQueries({ queryKey: qk.goals });
-          void qc.invalidateQueries({ queryKey: qk.bundles });
         }}
       >
         {sharedCopy.retry}
@@ -735,8 +611,7 @@ export function H01Home() {
       heroes={heroes}
       savedOf={(id) => (saving.ready ? (saving.byId(id)?.saved ?? 0) : 0)}
       people={people}
-      peopleMine={peopleMine}
-      joint={joint}
+      ownerDot={ownerDot}
       marriage={marriage}
       weddingDate={sp.wedding_date}
       today={today}
@@ -752,9 +627,7 @@ export function H01Home() {
 
   // ── H-15 ‘월급 계획 템플릿’ 줄(예전 H-07 타일 내용): 값은 한 줄만(2026-11-23 바탕 기준, “매달 25일” 삭제) —
   // 미계획 금액, 넘으면 “월급보다 300,000원 많아요”(2026-11-26 사용자 결정, 금액만 danger `hg-over`, 가리기 따름) ──
-  const income = joint
-    ? (me.data.monthly_income ?? 0) + (partner.data?.monthly_income ?? 0)
-    : (me.data.monthly_income ?? 0);
+  const income = (me.data.monthly_income ?? 0) + (partner.data?.monthly_income ?? 0);
   const left = mySplit ? leftover(income, mySplit.split_line) : null;
   const plan: { value?: string; sub?: string; node?: ReactNode } =
     left !== null && left < 0

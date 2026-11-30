@@ -76,16 +76,11 @@ import {
   AchieveWatch,
   DoneRedirect,
   SalaryTab,
-  BundleEntry,
   W10bAdjust,
   W10cReconcile,
-  W12BundleAchieved,
   W12bNextSaving,
   W14Notes,
   W14aNoteEdit,
-  W15Bundle,
-  W15aBundleEdit,
-  W15aBundleField,
   W20aDistribute,
   W20MoneyIn,
   W20bMoneyInList,
@@ -99,8 +94,6 @@ import {
   W12aSavingAfter,
   SalaryPlanTab,
   SavingListRedirect,
-  W01bSplitPropose,
-  W01cSplitAnswer,
 } from './features/salary';
 import {
   AFTER_FIRST_SAVING_PATH,
@@ -148,8 +141,8 @@ export const routes: RouteObject[] = [
       ...(
         [
           ['/salary/split', <SplitRedirect key="w01r" />], // 옛 W-01 주소 → /salary/plan(2026-11-18)
-          ['/salary/split/new', <W01bSplitPropose key="w01b" />], // W-01b 분담 도우미(제안하는 쪽, v2.2)
-          ['/salary/split/:id', <W01cSplitAnswer key="w01c" />], // W-01c 분담 제안 확인(받은 사람, 서버 알림 링크)
+          // W-01b·W-01c 분담 도우미는 2026-11-30 없앰(ADR 0011): 옛 알림 링크는 W-01로
+          ['/salary/split/*', <Navigate key="w01b" to="/salary/plan" replace />],
           ['/salary', <SalaryTab key="w02" />], // W-02 이번 달 월급 체크(옛 ?view=plan은 /salary/plan으로 넘김)
           ['/salary/plan', <SalaryPlanTab key="w01" />], // W-01 월급 계획 템플릿(2026-11-18 구간 탭 없앰)
           ['/salary/done', <DoneRedirect key="w02e" />], // 옛 W-02 끝(2026-11-12 없앰) → W-02
@@ -165,16 +158,10 @@ export const routes: RouteObject[] = [
           ['/salary/items/:id/adjust/:step?', <W10bAdjust key="w10b" />], // W-10b 모은 금액 바로잡기
           ['/salary/reconcile', <W10cReconcile key="w10c" />], // W-10c 실제 잔액 맞추기
           ['/salary/items/:id/next', <W12bNextSaving key="w12b" />], // W-12b 다음엔 뭘 같이 모을까요
-          ['/salary/items/:id/notes', <W14Notes key="w14" kind="goal" />], // W-14 쓸 곳 메모(저금)
-          ['/salary/items/:id/notes/:note', <W14aNoteEdit key="w14a" kind="goal" />], // W-14a
-          ['/salary/bundles/new', <W15Bundle key="w15" />], // W-15 같이 모으기로 묶기
-          ['/salary/bundles/:id', <BundleEntry key="w15e" />], // 묶음 알림 링크
-          ['/salary/bundles/:id/join', <W15Bundle key="w15j" join />], // W-15 들어가기(2~4단계)
-          ['/salary/bundles/:id/edit', <W15aBundleEdit key="w15a" />], // W-15a 묶음 고치기
-          ['/salary/bundles/:id/edit/:field', <W15aBundleField key="w15af" />], // W-15a 이름·목표 금액·기한
-          ['/salary/bundles/:id/notes', <W14Notes key="w14b" kind="bundle" />], // W-14 쓸 곳 메모(묶음)
-          ['/salary/bundles/:id/notes/:note', <W14aNoteEdit key="w14ab" kind="bundle" />], // W-14a
-          ['/salary/bundles/:id/achieved', <W12BundleAchieved key="w12m" />], // W-12 묶음 달성
+          ['/salary/items/:id/notes', <W14Notes key="w14" />], // W-14 쓸 곳 메모(저금)
+          ['/salary/items/:id/notes/:note', <W14aNoteEdit key="w14a" />], // W-14a
+          // W-15·W-15a·묶음 메모·W-12 묶음 축하는 2026-11-30 없앰(ADR 0011): 옛 링크는 W-01 저축·투자 묶음으로
+          ['/salary/bundles/*', <Navigate key="w15" to="/salary/plan#saving" replace />],
           ['/salary/money-in', <W20MoneyIn key="w20" />], // W-20 수입 입력하기
           ['/salary/money-in/list', <W20bMoneyInList key="w20b" />], // W-20b 수입 기록(고치기·지우기)
           ['/salary/archive', <W21MonthArchive key="w21" />], // W-21 지난 달 모아보기

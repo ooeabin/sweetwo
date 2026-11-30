@@ -26,7 +26,6 @@ import {
   isManual,
   splitCheckLines,
   kstDateOf,
-  lineIsMine,
   todayKst,
 } from '@sweetwo/core';
 import {
@@ -40,7 +39,6 @@ import {
   ReceiptRows,
   LineTabs,
   SectionHeader,
-  Tabs,
   TransferRow,
 } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -51,7 +49,6 @@ import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
 import { spoken } from '../../../shared/masked-text';
 import { useFlip } from '../../../shared/flip';
-import { PersonDot } from '../../../shared/person';
 import { quietly, toast } from '../../../shared/toast';
 import { MainFrame } from '../../frame';
 import { CheckLine, checkToast, goalLineName, isPast, lineName } from '../check-line';
@@ -68,7 +65,6 @@ import {
   markLocalState,
   markLocalWrite,
   refreshChecks,
-  useAccountNames,
   useChangedLines,
   useCheck,
   useChecklists,
@@ -104,7 +100,6 @@ export function W02PaydayConfirm() {
   const lists = useChecklists();
   const [params, setParams] = useSearchParams();
   const loc = useLocation();
-  const [who, setWho] = useState<string | null>(() => params.get('who'));
   const [ago, setAgo] = useState(0);
   const [hidden, setHidden] = useState<string | null>(null);
   const [madeHidden, setMadeHidden] = useState<string | null>(null);
@@ -118,7 +113,6 @@ export function W02PaydayConfirm() {
   const fromArchive = (loc.state as { from?: string } | null)?.from === 'archive';
   const title = useSalaryTitle('month');
   const splits = useSplits();
-  const accountNames = useAccountNames();
   const shownPayday = useShownPayday();
   const saving = useSavingItems();
   const { masked } = useMask();
@@ -138,13 +132,10 @@ export function W02PaydayConfirm() {
   });
 
   const meId = me.data?.id;
-  const joint = space.data?.salary_mode === 'joint';
   const all = lists.data ?? [];
-  const tab = who ?? (joint ? 'joint' : (meId ?? ''));
-  const list: PayChecklist | undefined = all.find((c) =>
-    tab === 'joint' ? c.owner_user_id === null : c.owner_user_id === tab,
-  );
-  const owner = tab === 'joint' ? null : tab;
+  // 공동 확인 목록 하나(2026-11-30 ADR 0011, 사람 탭 없음)
+  const list: PayChecklist | undefined = all.find((c) => c.owner_user_id === null);
+  const owner = null;
   const past = useQuery({
     queryKey: qk.pastChecklists(owner, list?.cycle_start ?? today),
     queryFn: () => fetchPastChecklists(owner, list?.cycle_start ?? today),
@@ -182,7 +173,7 @@ export function W02PaydayConfirm() {
   const sp = space.data;
   const personName = (id: string | null) =>
     id === meId ? (me.data?.nickname ?? '') : (partner.data?.nickname ?? null);
-  const goalName = goalLineName(goals.data, personName, joint);
+  const goalName = goalLineName(goals.data, personName);
 
   // W-02a 다른 금액(기록 상태 other). 체크 안 한 줄·건너뛴 줄, 자동 줄은 자동 확인 뒤에도(20 W-02 5번)
   const shownList = ago > 0 ? (past.data?.[ago - 1] ?? list) : list;
@@ -194,13 +185,7 @@ export function W02PaydayConfirm() {
     return (
       <W02aOtherAmount
         line={other}
-        name={lineName(
-          other,
-          goalName,
-          personName,
-          joint,
-          accountNames.ofSplitLine(other.split_line_id),
-        )}
+        name={lineName(other, goalName, personName)}
         goalName={other.kind === 'saving' ? goalName(other.goal_id) : undefined}
         personName={personName}
         entry="w02"
@@ -235,12 +220,10 @@ export function W02PaydayConfirm() {
     />
   );
   const base = baseDayOf(me.data, sp);
-  const mySplit = (splits.data ?? []).find((x) =>
-    joint ? x.owner_user_id === null : x.owner_user_id === meId,
-  );
+  const mySplit = (splits.data ?? []).find((x) => x.owner_user_id === null);
   // 날짜 없는 사람(07 6장, 2026-11-19 사용자 결정: 같은 개편 모양): 날짜 알약 “11월 1일 ~ 11월 30일”(30일 기간, 기간이 없으면 이달)
   // → 큰 금액(이 기간 수입 합) + “월급 계획 350만 원 중” + 중립 막대 → 수입 상자 → 저축·투자 목록(월급 계획 템플릿 보조 줄 규칙)
-  if (paydayNone && !joint && !list) {
+  if (paydayNone && !list) {
     const pd = period.data;
     const inPeriod =
       !!pd && (pd.status === 'early' || pd.status === 'bar') && !!pd.start && !!pd.end;
@@ -279,13 +262,12 @@ export function W02PaydayConfirm() {
                     target: si.target,
                     pct: si.pct,
                     achieved: si.state === 'achieved',
-                    bundled: si.bundled,
                   },
                   won,
                 ),
               ]),
               progress:
-                si.target !== null && !si.bundled
+                si.target !== null
                   ? { percent: si.state === 'achieved' ? 100 : si.bar }
                   : undefined,
               onOpen: () => nav(savingPaths.item(si.goal.id)),
@@ -347,8 +329,6 @@ export function W02PaydayConfirm() {
         { kind: l.kind, goal_id: l.goal_id, user_id: l.user_id, name: l.name },
         goalName,
         personName,
-        joint,
-        accountNames.ofSplitLine(l.id),
       );
     // 2026-11-19 확정 시안: 날짜 알약 → 큰 금액(계획 합) → “D-6, 5개” → 한 목록(상태 버튼 “25일” 비활성, 템플릿 순서) → 수입 상자
     const ordered = [...preview].sort((x, y) => x.sort - y.sort);
@@ -426,40 +406,22 @@ export function W02PaydayConfirm() {
     );
   }
 
-  const people =
-    !joint && sp.couple_state === 'connected' && partner.data
-      ? [me.data, partner.data].map((x) => ({
-          value: x.id,
-          label: x.nickname ?? '',
-          lead: (
-            <PersonDot name={x.nickname ?? ''} starter={x.id === sp.created_by} userId={x.id} />
-          ),
-        }))
-      : null;
   const shown = shownList ?? list;
   const ordered = [...shown.pay_check_line].sort((a, b) => a.sort - b.sort);
-  const partnerTab = !joint && tab !== meId;
   const late = ago > 0 && lateOpen(shown, today, base, shownPayday);
   // 지난 달은 읽기 전용, 늦은 확인 기간이면 남은 손 줄만 체크(07 4장)
   const readOnly = (ago > 0 || isPast(shown.cycle_end)) && !late;
   const lateIds = late ? new Set(lateLines(shown).map((l) => l.id)) : null;
-  // 한 사람 관리형(2026-11-13 UX B H2): 관리하지 않는 쪽은 자기 줄만 확인, 관리하는 사람 줄은 따로 보기만
-  const managerId = joint ? (sp.manager_user_id ?? null) : null;
-  const mineOpt = { joint, ownerId: owner, meId: meId ?? '', managerId };
-  const othersManual =
-    managerId && managerId !== meId && !partnerTab
-      ? ordered.filter((l) => isManual(l) && !lineIsMine(l, mineOpt))
-      : [];
-  const manual = ordered.filter((l) => isManual(l) && !othersManual.includes(l));
-  // 관리하지 않는 쪽은 관리하는 사람 줄을 뺀 내 줄로 칩·개수·다 확인 상태를 셈(그 줄은 아래 “{이름}님이 확인해요” 묶음, 2026-11-23)
-  const mineLines = shown.pay_check_line.filter((l) => !othersManual.includes(l));
-  // 관리하는 사람 줄이 아직 대기면 축하하지 않음(그 사람이 끝내야 이번 달이 끝남)
-  const finished =
-    late || othersManual.some((l) => l.state === 'wait') ? null : doneState(mineLines);
+  // 내가 확인할 수 있는 줄 = ‘같이’ 줄 + 내 몫 줄(core lineIsMine = 서버 pay_line_mine). 관리하는 사람 묶음은 2026-11-30 없앰.
+  // 남의 몫 손 줄 보기만 표시는 4b(20 ‘월급 탭 v3’ 줄 주인 4번)
+  const mineOpt = { ownerId: owner, meId: meId ?? '' };
+  const manual = ordered.filter(isManual);
+  const mineLines = shown.pay_check_line;
+  const finished = late ? null : doneState(mineLines);
   // 제목과 기간 첫날은 같은 날(앞당기기 설정대로, 07 1장, 2026-11-13 UX B M2)
   const start = shownPayday(shown.cycle_start);
   // 상대가 이번 사이클에 월급 계획을 바꿨으면 안내(20 ‘바뀐 직후 W-02 맨 위 안내 한 줄’)
-  const split = (splits.data ?? []).find((x) => x.owner_user_id === owner);
+  const split = (splits.data ?? []).find((x) => x.owner_user_id === null);
   const changedBy =
     ago === 0 &&
     split?.updated_by &&
@@ -496,8 +458,7 @@ export function W02PaydayConfirm() {
     }
   })();
   // 다 확인 상태에서는 숨김(2026-11-23): 축하 화면에 “만들었어요” 안내가 같이 남던 것
-  const showMade =
-    ago === 0 && !partnerTab && !finished && (past.data?.length ?? 0) > 0 && !madeSeen;
+  const showMade = ago === 0 && !finished && (past.data?.length ?? 0) > 0 && !madeSeen;
   const dismissMade = () => {
     setMadeHidden(list.id);
     try {
@@ -507,14 +468,11 @@ export function W02PaydayConfirm() {
     }
   };
   const income = incomeOf(owner, me.data, partner.data);
-  const ownerPeople = (
-    owner === null ? [me.data, partner.data] : [owner === meId ? me.data : partner.data]
-  )
+  const ownerPeople = [me.data, partner.data]
     .filter((x): x is NonNullable<typeof x> => !!x)
     .map((x) => ({ id: x.id, name: x.nickname ?? '', starter: x.id === sp.created_by }));
   const itemOf = (id: string | null) => (saving.ready && id ? saving.byId(id) : undefined);
-  const nameOf = (l: PayCheckLine) =>
-    lineName(l, goalName, personName, joint, accountNames.ofSplitLine(l.split_line_id));
+  const nameOf = (l: PayCheckLine) => lineName(l, goalName, personName);
 
   // 줄 하나 건너뛰기(“이번 달은 건너뛸게요”) + Toast 되돌리기
   const skip = (l: PayCheckLine) => {
@@ -542,14 +500,13 @@ export function W02PaydayConfirm() {
         personName={personName}
         meId={meId}
         readOnly={!lineOpen}
-        viewOnly={partnerTab || othersManual.includes(l)}
         sub={l.auto ? copy.previewAuto : ''}
         onOther={
-          partnerTab || !lineOpen
+          !lineOpen
             ? undefined
             : () => nav(`${loc.pathname}${loc.search}`, { state: { other: l.id } })
         }
-        onSkip={partnerTab || !lineOpen || l.state === 'skipped' ? undefined : () => skip(l)}
+        onSkip={!lineOpen || l.state === 'skipped' ? undefined : () => skip(l)}
         changed={changed.has(l.id)}
         onItem={
           ago === 0 && l.kind === 'saving' && l.goal_id && itemOf(l.goal_id)
@@ -561,8 +518,7 @@ export function W02PaydayConfirm() {
   };
   // “모두 계획대로 됐어요”(confirm_payday): 남은(미확인) 손 줄 중 내가 확인할 수 있는 것. 이번 달·지난 달(늦은 확인) 같은 기준,
   // 서버가 닫을 때 건너뜀으로 바꾼 줄만 남았으면 버튼 없음(2026-11-19). 건너뜀 줄은 줄 시트로 다시 확인
-  const confirmable =
-    partnerTab || (readOnly && !late) ? [] : confirmableLines(shown.pay_check_line, mineOpt);
+  const confirmable = readOnly && !late ? [] : confirmableLines(shown.pay_check_line, mineOpt);
   const confirm = async () => {
     if (busy || !confirmable.length) return;
     if (!isOnline()) return toast(sharedCopy.needOnline);
@@ -629,17 +585,16 @@ export function W02PaydayConfirm() {
   const planned = money(income, masked);
   const noLines = shown.pay_check_line.length === 0;
   // 내 이번 달 확인 목록에 줄이 하나도 없음(파트너 탭·지난 달은 예전 안내 한 줄 그대로)
-  const ownEmpty = noLines && ago === 0 && !partnerTab && !finished;
+  const ownEmpty = noLines && ago === 0 && !finished;
   // 수입 카드 기본값: 내 이번 달, 아직 자동 기록 전(지금 확인하면 이 월급이 자동 기록됨)
-  const incomeDefault = ago === 0 && !partnerTab && !readOnly && !list.auto_income_at;
+  const incomeDefault = ago === 0 && !readOnly && !list.auto_income_at;
   // 손 줄이 하나도 없고 자동 줄뿐인 이번 달(2026-11-25): 다 확인 축하 없이 평소 목록 + 회색 한 줄 “자동으로 나가요” 안내
-  const autoOnly =
-    ago === 0 && !partnerTab && !noLines && manual.length === 0 && othersManual.length === 0;
+  const autoOnly = ago === 0 && !noLines && manual.length === 0;
   const share = {
     received: start,
     people: ownerPeople,
     nameOf,
-    whose: (joint ? 'joint' : partnerTab ? 'partner' : 'self') as 'joint' | 'partner' | 'self',
+    whose: 'joint' as const,
     screen: (readOnly || ago > 0 ? 'past' : 'checklist') as 'past' | 'checklist',
   };
   const saved = savedSum(mineLines);
@@ -671,22 +626,6 @@ export function W02PaydayConfirm() {
   return frame(
     <>
       <AchieveWatch from="checklist" />
-      {people && (
-        <Tabs
-          label={dateName}
-          value={tab}
-          onChange={(v) => {
-            setWho(v);
-            setAgo(0);
-          }}
-          items={people}
-        />
-      )}
-      {partnerTab && (
-        <p className="hg-q__help" style={{ margin: 0 }}>
-          {copy.partnerChecklistView(partner.data?.nickname ?? '')}
-        </p>
-      )}
       <HeroWithBurst
         listId={list.id + ago}
         finished={!!finished}
@@ -695,7 +634,7 @@ export function W02PaydayConfirm() {
             <MonthHero
               pill={datePill}
               // 파트너 탭은 월급 금액을 못 볼 때(‘저축·투자만’ 공개 등) “0원”을 큰 금액으로 두지 않고 줄 개수만(2026-11-23)
-              amount={noLines || (partnerTab && income <= 0) ? undefined : planned}
+              amount={noLines ? undefined : planned}
               done={
                 finished
                   ? {
@@ -724,7 +663,7 @@ export function W02PaydayConfirm() {
           )
         }
       />
-      {late && !partnerTab && <LastMonthNote />}
+      {late && <LastMonthNote />}
       {autoOnly && (
         <p className="hg-q__help" style={{ margin: 0 }}>
           {copy.autoOnly}
@@ -767,9 +706,6 @@ export function W02PaydayConfirm() {
           emptyPlan(
             cycles.length > 1 ? datePill : <span className="hg-w02guide__tag">{dateName}</span>,
           )
-        ) : partnerTab ? (
-          // 상대 화면에 보이는 줄이 없을 때(‘했어요만’ 공개 등): 상대에게 줄을 추가하라는 안내가 아님(2026-11-23)
-          <p className="hg-checklist__none">{copy.partnerNone}</p>
         ) : (
           <section className="hg-card hg-card--fill hg-stack">
             <p className="hg-card__meta">{copy.emptyPlan}</p>
@@ -781,26 +717,16 @@ export function W02PaydayConfirm() {
           {rowsList}
         </>
       )}
-      {othersManual.length > 0 && managerId && (
-        <section
-          className="hg-checkgroup"
-          aria-label={copy.managerGroup(personName(managerId) ?? '')}
-        >
-          <SectionHeader variant="group" title={copy.managerGroup(personName(managerId) ?? '')} />
-          <div className="hg-checklist__list">{othersManual.map((l) => row(l))}</div>
-        </section>
-      )}
       {meId && !ownEmpty && (
         <IncomeLine
-          ownerId={partnerTab ? tab : meId}
-          alsoOwnerIds={joint && partner.data ? [partner.data.id] : undefined}
+          ownerId={meId}
+          alsoOwnerIds={partner.data ? [partner.data.id] : undefined}
           from={shown.cycle_start}
           to={shown.cycle_end}
           masked={masked}
           label={pastView ? copy.incomeCardLabelOf(Number(start.slice(5, 7))) : undefined}
           fallback={incomeDefault ? meIncome : undefined}
-          hideEmpty={partnerTab}
-          onOpen={partnerTab ? undefined : () => nav(togetherPaths.moneyInList)}
+          onOpen={() => nav(togetherPaths.moneyInList)}
         />
       )}
       {confirmable.length > 0 && (

@@ -7,10 +7,8 @@ import {
   mockOnboarding,
   mockSaving,
   newSavingDb,
-  notiTitles,
   type SavingDb,
   seed,
-  YEBIN,
 } from './mocks';
 import { fillAmount } from './form';
 
@@ -98,96 +96,6 @@ test('W-20a ‘저금에 안 넣을게요’(R4-7): 기록만, W-02 수입 카�
   await axe(page);
   await got.getByRole('button').click();
   await expect(page).toHaveURL(/\/salary\/money-in\/list$/);
-});
-
-test('W-10b 바로잡기(묶음): 사유는 나만, 예빈에게는 사람·금액·사유 없는 한 줄, 되돌리기로 한 줄도 지움(두 계정)', async ({
-  browser,
-}) => {
-  test.setTimeout(150_000);
-  const c = await (await browser.newContext()).newPage();
-  const bundle = (db: MemDb, s: SavingDb) => {
-    Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
-    db.partner = { id: YEBIN, nickname: '예빈', monthly_income: 2_700_000, payday: 10 };
-    s.bundles.push({
-      id: 'bundle-1',
-      name: '결혼 비용',
-      target_amount: 180_000_000,
-      deadline: null,
-      status: 'active',
-      member_a: chanwoo.id,
-      member_b: YEBIN,
-      achieved_seen: [],
-    });
-    const h = db.goals.find((g) => g.id === 'goal-h');
-    if (h) h.bundle_id = 'bundle-1';
-  };
-  const { db, s } = await open(c, '/salary/items/goal-h', bundle);
-  await c.getByRole('button', { name: '더보기' }).first().click();
-  await c.getByRole('menuitem', { name: '모은 금액 바로잡기' }).click();
-  await expect(c.getByRole('heading', { name: '모은 금액 바로잡기' })).toBeVisible();
-  await c.getByRole('radio', { name: '뺄게요' }).click();
-  await expect(c.getByText('지금 모은 금액 3,000,000원')).toBeVisible();
-  await fillAmount(c, '얼마를 뺄까요?', 5_000_000);
-  await expect(c.getByText('모은 금액보다 많이 뺄 수 없어요')).toBeVisible();
-  await fillAmount(c, '얼마를 뺄까요?', 300_000);
-  await expect(c.getByText('왜 바꾸나요?')).toBeVisible();
-  await expect(c.getByText('이 내용은 나만 봐요')).toBeVisible();
-  await c.getByRole('button', { name: '꺼내 썼어요' }).click();
-  // 같이 모으는 저금이라 주간 요약 체크 칸(기본 끔)
-  const hide = c.getByRole('checkbox', { name: '주간 요약에 넣지 않기' });
-  await expect(hide).toHaveAttribute('aria-checked', 'false');
-  // 켜면 예빈에게 아무것도 가지 않음(2026-11-14, pgTAP ux_a_saving). 여기서는 켜지 않고 한 줄을 확인
-  await axe(c);
-  await c.getByRole('button', { name: '바로잡기' }).click();
-  await expect(c).toHaveURL(/\/salary\/items\/goal-h$/);
-  await expect(c.getByText('모은 금액을 바로잡았어요')).toBeVisible();
-  expect(s.moves[0]).toMatchObject({
-    kind: 'out',
-    amount: 300_000,
-    reason_code: 'used',
-    hide_from_summary: false,
-  });
-  // 찬우 내역: 사유가 보임
-  const row = c.locator('.hg-listrow', { hasText: '바로잡기' }).filter({ hasText: '−300,000원' });
-  await expect(row).toBeVisible();
-  await expect(c.getByText(/꺼내 썼어요/).first()).toBeVisible();
-  // 예빈에게 간 한 줄: 사람·금액·사유 없음
-  expect(notiTitles(s, YEBIN)).toEqual(['같이 모으기에서 꺼내 썼어요']);
-
-  // 예빈 화면: 찬우 저금은 합계만, 내역·사유 없음
-  const y = await (await browser.newContext()).newPage();
-  await y.clock.setFixedTime(NOW);
-  const ydb = await mockOnboarding(y, { now: NOW });
-  Object.assign(ydb, {
-    me: {
-      ...ydb.me,
-      id: YEBIN,
-      nickname: '예빈',
-      space_id: 'space-1',
-      onboarding_done_at: '2026-10-02T00:00:00Z',
-    },
-    partner: { id: chanwoo.id, nickname: '찬우', monthly_income: 3_500_000, payday: 25 },
-    space: { ...db.space, partner_nickname: '찬우' },
-    goals: db.goals,
-    splits: db.splits,
-    checklists: db.checklists,
-  });
-  await mockSaving(y, ydb, s, YEBIN);
-  await y.goto('/salary/items/goal-h');
-  await expect(y.getByText('찬우님이 모으고 있어요. 같이 모으기 합계만 보여요')).toBeVisible();
-  await expect(y.getByText(/바로잡기/)).toHaveCount(0);
-  await expect(y.getByText(/꺼내 썼어요/)).toHaveCount(0);
-  await axe(y);
-
-  // 찬우 되돌리기: 모은 금액이 돌아오고 예빈 한 줄도 지움
-  await c.goto('/salary/items/goal-h/adjust/1');
-  await c.getByRole('radio', { name: '더할게요' }).click();
-  await fillAmount(c, '얼마를 더할까요?', 100_000);
-  await c.getByRole('button', { name: '이자가 붙었어요' }).click();
-  await c.getByRole('button', { name: '바로잡기' }).click();
-  await c.getByRole('button', { name: '되돌리기' }).click();
-  await expect.poll(() => s.moves[1]?.deleted_at).toBeTruthy();
-  expect(notiTitles(s, YEBIN)).toEqual(['같이 모으기에서 꺼내 썼어요']);
 });
 
 test('W-10c 실제 잔액 맞추기: 비운 칸은 그대로, 차이만큼 바로잡기', async ({ page }) => {

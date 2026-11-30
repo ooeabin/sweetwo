@@ -180,7 +180,6 @@ export function AD03Member() {
                 u.counts.closes,
               )}
             </span>
-            <KV k={copy.salaryMode} v={u.salary_mode ? copy.salaryModes[u.salary_mode] : '—'} />
             <KV
               k={copy.planStatus}
               v={

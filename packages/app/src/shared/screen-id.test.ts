@@ -10,7 +10,9 @@ const REDIRECTS = new Set([
   '/salary/split',
   '/salary/done',
   '/salary/review',
-  '/salary/bundles/:id', // 묶음 알림 링크(옮김)
+  // 2026-11-30 없앤 W-01b·W-01c·W-15·W-15a·묶음 메모·W-12 묶음(ADR 0011) 옛 주소
+  '/salary/split/*',
+  '/salary/bundles/*',
   '/settings/me/salary-mode',
   // 2026-11-30 없앤 S-11f·S-11j·S-13p(ADR 0011) 옛 주소
   '/settings/couple/style',

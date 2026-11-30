@@ -100,7 +100,7 @@ it('월급날 확인 목록 안내: reviewFor가 있으면 그 월급날 앞만,
   expect(off.dates.map((d) => d.kind)).toEqual(['payday']);
 });
 
-it('쓸 곳 메모 날짜(W-14, v2.2): 그 달 것만, 저금 메모는 ref, 묶음 메모는 bundle', () => {
+it('쓸 곳 메모 날짜(W-14, v2.2): 그 달 것만, 저금 메모는 ref', () => {
   const r = moneyDates(2026, 12, {
     paydays: [],
     reviewDay: null,
@@ -108,14 +108,14 @@ it('쓸 곳 메모 날짜(W-14, v2.2): 그 달 것만, 저금 메모는 ref, 묶
     goalDeadlines: [],
     yearlyGoals: [],
     notes: [
-      { name: '예식장 잔금', date: '2026-12-03', goal: 'g1', bundle: null },
-      { name: '신혼여행 항공', date: '2026-12-20', goal: null, bundle: 'b1' },
-      { name: '다음 달', date: '2027-01-02', goal: 'g1', bundle: null },
+      { name: '예식장 잔금', date: '2026-12-03', goal: 'g1' },
+      { name: '신혼여행 항공', date: '2026-12-20', goal: 'g2' },
+      { name: '다음 달', date: '2027-01-02', goal: 'g1' },
     ],
   });
   expect(r.dates).toEqual([
     { date: '2026-12-03', kind: 'note', name: '예식장 잔금', ref: 'g1' },
-    { date: '2026-12-20', kind: 'note', name: '신혼여행 항공', bundle: 'b1' },
+    { date: '2026-12-20', kind: 'note', name: '신혼여행 항공', ref: 'g2' },
   ]);
 });
 
@@ -142,23 +142,6 @@ it('앞당기기를 끄면 월급날 그대로', () => {
   expect(
     moneyDates(2026, 9, { ...o, holidays: new Set(['2026-09-24', '2026-09-25']) }).dates[0]?.date,
   ).toBe('2026-09-23'); // 추석 25일, 연휴 24일 → 23일
-});
-
-it('각자 모드 파트너 월급날은 그 사람 id를 같이 줌(S9-10)', () => {
-  const r = moneyDates(2026, 10, {
-    paydays: [
-      { name: '찬우', day: 25 },
-      { name: '예빈', day: 10, who: 'yebin-id' },
-    ],
-    reviewDay: null,
-    maturities: [],
-    goalDeadlines: [],
-    yearlyGoals: [],
-  });
-  expect(r.dates.map((d) => [d.name, d.who])).toEqual([
-    ['예빈', 'yebin-id'],
-    ['찬우', undefined],
-  ]);
 });
 
 it('날짜 없는 사람의 자동 줄(2026-11-14 R6): 나가는 날마다, 앞당기지 않음, 31 = 말일', () => {

@@ -65,10 +65,8 @@ describe('parseDeepLink 모바일 앱 링크', () => {
       kind: 'open',
       path: `/salary/items/${id}`,
     });
-    expect(parseDeepLink(`sweetwo://widget?to=/salary/bundles/${id}/notes`)).toEqual({
-      kind: 'open',
-      path: `/salary/bundles/${id}/notes`,
-    });
+    // 묶음 메모 링크는 2026-11-30 없앰(ADR 0011)
+    expect(parseDeepLink(`sweetwo://widget?to=/salary/bundles/${id}/notes`)).toBeNull();
     expect(parseDeepLink(`sweetwo://widget?to=/calendar/day/${id}`)).toEqual({
       kind: 'open',
       path: `/calendar/day/${id}`,

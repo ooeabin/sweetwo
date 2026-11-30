@@ -16,9 +16,8 @@ describe('홈 보조 줄', () => {
     expect(copy.monthSaved('300,000원')).toBe('이번 달 +300,000원 모았어요');
     expect(copy.targetPctLabel(62)).toBe('목표 금액의 62%');
   });
-  it('H-16 머리, 할 일 시트 알약', () => {
+  it('H-16 머리', () => {
     expect(copy.upcomingTitle).toBe('다가오는 날');
-    expect(copy.taskDecided).toBe('정했어요');
     expect(copy.ddayShort(8)).toBe('D-8');
   });
 });

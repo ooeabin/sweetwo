@@ -3,7 +3,6 @@ import { formatDateFull, formatYm, kstDateOf as kstDay, savingRemain } from '@sw
 import {
   Badge,
   Band,
-  Button,
   Icon,
   ListRow,
   Menu,
@@ -21,15 +20,7 @@ import { LoadingFrame, MainFrame } from '../../frame';
 import { CheckLine } from '../check-line';
 import { copy } from '../copy';
 import { planPath, salaryPaths, savingPaths, togetherPaths } from '../paths';
-import { BundleCard } from '../bundle-parts';
-import {
-  bundleOfGoal,
-  useBundles,
-  useGoalMoves,
-  useMoveReasons,
-  useTogetherRealtime,
-} from '../together';
-import { BundleAchieveWatch } from './w-12-bundle-achieved';
+import { useGoalMoves, useMoveReasons, useTogetherRealtime } from '../together';
 import { useSavingRealtime } from '../data';
 import { trackSharedGoal, useSavingItems } from '../saving';
 import { AchieveWatch, SavingAskSheet, SavingLoadError } from '../saving-parts';
@@ -37,7 +28,7 @@ import { AfterChoice } from './w-12a-saving-after';
 
 // W-10 저금 항목 상세(20, ADR 0007). 머리(‹ 이름 ⋯) → 저금 한 카드(모은 금액 + 막대 + 목표 금액 한 줄, 나머지 ‘자세히 보기’, 2026-11-15)
 // → 매달 카드(매달 금액 + 이번 달 줄) → (달성했는데 아직 고르지 않았으면) 달성 뒤 질문 → 저금 내역 → 정보.
-// ⋯ = 이름 바꾸기, 지우기(묻지 않고 휴지통 + 되돌리기). 파트너 저금 항목(각자)은 보기만. 그만 모은 항목은 기록만.
+// ⋯ = 이름 바꾸기, 지우기(묻지 않고 휴지통 + 되돌리기). 남의 몫 저금은 보기만(2026-11-30 줄 주인). 그만 모은 항목은 기록만.
 // 합쳐서 모드는 주인이 있는 저금도 두 사람 모두 고침(2026-11-12 D1). 보기만·그만 모음·해제 대기 안내는 머리 아래 회색 한 줄(S7-08·S7-09),
 // 해제 대기 중 고치기 버튼은 비활성. 모은 금액을 누르면 저금 내역으로(S7-10). 상대 변경은 Realtime(S7-02)
 export function W10SavingItem() {
@@ -52,7 +43,6 @@ export function W10SavingItem() {
   const [more, setMore] = useState(false);
   const historyRef = useRef<HTMLElement>(null);
   const [params, setParams] = useSearchParams();
-  const bundles = useBundles();
   const moves = useGoalMoves(id);
   const reasons = useMoveReasons(id);
   useSavingRealtime(d.ready ? d.space.id : null);
@@ -67,10 +57,6 @@ export function W10SavingItem() {
   if (!i && d.fetching) return <LoadingFrame current="salary" sub="detail" />;
   if (!i) return <Navigate to={salaryPaths.checklist} replace />;
   const g = i.goal;
-  // 묶음(각자 계열 같이 모으기, 2026-11-13): 맨 위 묶음 카드. 상대 저금은 각자 금액을 둘 다 켰을 때만 금액을 보여 줌(G1, 서버도 자름)
-  const bundle = bundleOfGoal(bundles.data, id);
-  const hideAmounts =
-    i.owner === 'partner' && !!g.bundle_id && !(bundle?.show_each && !bundle.percent_only);
   const ask = params.get('ask');
   const closeAsk = () => {
     params.delete('ask');
@@ -84,8 +70,8 @@ export function W10SavingItem() {
     );
   const nameOf = (uid: string | null) => (uid === d.meId ? d.myName : uid ? d.partnerName : '');
   const closed = i.state === 'closed';
-  // 같이 계열(합쳐서 + 연결, 공동 저금): 월 필요액은 둘이 같이(2026-11-14)
-  const together = (d.joint && d.joined) || i.owner === 'ours';
+  // 연결됐거나 공동 저금이면 월 필요액은 둘이 같이(2026-11-14, 2026-11-30 늘 공동)
+  const together = d.joined || i.owner === 'ours';
   // 해제 대기 중: 고칠 수 있는 사람에게도 버튼은 보이되 비활성(20 W-10 예외, S7-09)
   const locked = i.mayEdit && d.pending;
   const showEdit = i.canEdit || locked;
@@ -93,9 +79,7 @@ export function W10SavingItem() {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     historyRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   };
-  // v2.2 ⋯: 모은 금액 바로잡기, 쓸 곳 메모, 같이 모으기 시작하기(각자 계열 + 연결 + 내 저금 + 아직 안 묶음)
-  const canBundle =
-    !d.joint && d.space.couple_state === 'connected' && i.owner === 'mine' && !g.bundle_id;
+  // v2.2 ⋯: 모은 금액 바로잡기, 쓸 곳 메모(같이 모으기 시작하기는 2026-11-30 없앰)
   const actions: MenuAction[] = [
     ...(closed ? [] : [{ label: copy.rename, onSelect: () => nav(savingPaths.edit(id, 'name')) }]),
     { label: copy.menuAdjust, onSelect: () => nav(`${togetherPaths.adjust(id)}/1`) },
@@ -104,14 +88,9 @@ export function W10SavingItem() {
       : [
           {
             label: copy.menuNotes,
-            // 묶인 저금은 묶음 메모(둘이 같이 봄), 아니면 이 저금 메모
-            onSelect: () =>
-              nav(g.bundle_id ? togetherPaths.bundleNotes(g.bundle_id) : togetherPaths.notes(id)),
+            onSelect: () => nav(togetherPaths.notes(id)),
           },
         ]),
-    ...(canBundle && !closed
-      ? [{ label: copy.menuBundle, onSelect: () => nav(togetherPaths.bundleNew(id)) }]
-      : []),
     {
       label: copy.remove,
       danger: true,
@@ -174,7 +153,7 @@ export function W10SavingItem() {
       ...recordRow(l),
       to: undefined as string | undefined,
       sub:
-        l.checked_at && d.joint && l.checked_by
+        l.checked_at && d.joined && l.checked_by
           ? `${formatDateFull(kstDay(l.checked_at))}, ${nameOf(l.checked_by)}`
           : l.checked_at
             ? formatDateFull(kstDay(l.checked_at))
@@ -208,7 +187,7 @@ export function W10SavingItem() {
         {/* 맨 위 회색 한 줄(W-01 파트너 탭과 같음, 2026-11-12 S7-08·S7-09) */}
         {!i.mayEdit ? (
           <p className="hg-q__help" style={{ margin: 0 }}>
-            {hideAmounts ? copy.partnerBundleItem(i.ownerName) : copy.partnerItem(i.ownerName)}
+            {copy.partnerItem(i.ownerName)}
           </p>
         ) : closed ? (
           <p className="hg-q__help" style={{ margin: 0 }}>
@@ -221,35 +200,10 @@ export function W10SavingItem() {
             </p>
           )
         )}
-        {/* 묶음 카드(20 W-10 0번): 합계, 각자 금액은 둘 다 켰을 때, 퍼센트만이면 %. ⋯ → W-15a */}
-        {bundle && (
-          <BundleCard
-            bundle={bundle}
-            masked={masked}
-            myName={d.myName}
-            partnerName={d.partnerName}
-            share={i.owner === 'mine' ? i.saved : null}
-            onClick={
-              bundle.goals.some((x) => x.mine)
-                ? () => nav(togetherPaths.bundleEdit(bundle.id))
-                : undefined
-            }
-          />
-        )}
-        {/* 아직 안 들어간 묶음(상대가 만듦): 들어가기(20 W-10 0c, 2026-11-14 H1) */}
-        {bundle && !bundle.goals.some((x) => x.mine) && !d.pending && (
-          <Button
-            variant="secondary"
-            block
-            onClick={() => nav(togetherPaths.bundleJoin(bundle.id))}
-          >
-            {copy.bundleJoinCta}
-          </Button>
-        )}
         {/* 저금 위쪽(20 W-10, 2026-11-23 바탕 기준): 이름표 + 큰 금액 + 막대 + 한 줄(목표 금액의 %). 아래 항목 줄(기한, 매달 모으는 금액,
           목표 금액, 이번 달)은 줄마다 누르면 고치는 화면. 월 필요액·예상·‘매달 금액 바꾸기’만 ‘자세히 보기’ 아래. 묶인 저금은 이 위쪽 없이
           묶음 카드 한 장(합계 + ‘내 몫’ 한 줄, 2026-11-16) */}
-        {!hideAmounts && !g.bundle_id && (
+        {
           <section className="hg-fdhero" aria-label={copy.savedLabel}>
             {/* 누르면 아래 모은 내역으로(20 W-10 2번) */}
             <button type="button" className="hg-fdhero__jump" onClick={toHistory}>
@@ -277,8 +231,8 @@ export function W10SavingItem() {
             )}
             {showTarget && i.target === null && <p className="hg-fdhero__line">{copy.noTarget}</p>}
           </section>
-        )}
-        {!hideAmounts && !g.bundle_id && (
+        }
+        {
           <div className="hg-list hg-list--plain">
             {/* 기한: 있으면 날짜, 없으면 ‘정하기’. 아래 보조 줄 = 기한까지 남은 금액(같은 날짜를 두 번 쓰지 않음) */}
             {showTarget &&
@@ -295,7 +249,7 @@ export function W10SavingItem() {
                   }
                 />
               )}
-            {!closed && (i.monthly > 0 || i.owner !== 'partner' || d.joint) && (
+            {!closed && (
               <ListRow
                 label={copy.rowMonthly}
                 value={i.monthly === 0 && i.canEdit && !locked ? copy.rowSet : m(i.monthly)}
@@ -328,10 +282,8 @@ export function W10SavingItem() {
               />
             )}
           </div>
-        )}
-        {!hideAmounts &&
-          !g.bundle_id &&
-          showTarget &&
+        }
+        {showTarget &&
           i.target !== null &&
           i.state !== 'achieved' &&
           (i.need !== null || i.eta || (i.late !== null && showEdit)) && (
@@ -375,7 +327,7 @@ export function W10SavingItem() {
               )}
             </>
           )}
-        {!hideAmounts && !g.bundle_id && !closed && i.thisMonth && (
+        {!closed && i.thisMonth && (
           // ‘이번 달’ 상태 줄(금액 17/700)은 속성 줄(값 15/400) 묶음과 나눔(2026-11-27 강약 기준 2차): 구분선 아래 따로, 자세히 보기 다음
           <div className="hg-checklist__list hg-w10now">
             <CheckLine
@@ -388,14 +340,14 @@ export function W10SavingItem() {
               // W-02와 같은 상태 줄(2026-11-23 ‘바탕 정리 2’): 할 일은 오렌지 점 + ›, 끝남은 ✓. 줄을 누르면 줄 시트
               sub=""
               // 각자 모드 파트너 줄은 보기만(2026-11-03 대신 체크 없앰). 합쳐서는 공동 체크리스트라 누구나(D1)
-              viewOnly={i.owner === 'partner' && !d.joint}
+              viewOnly={i.owner === 'partner'}
             />
           </div>
         )}
         {/* 달성했는데 아직 고르지 않았으면 W-12a와 같은 질문(20 W-10 5번) */}
         {i.state === 'achieved' && i.canEdit && <AfterChoice item={i} />}
-        {!hideAmounts && <Band />}
-        {!hideAmounts && (
+        <Band />
+        {
           <section
             ref={historyRef}
             className="hg-page__section"
@@ -459,7 +411,7 @@ export function W10SavingItem() {
               </button>
             )}
           </section>
-        )}
+        }
         {/* 정보(2026-11-23 바탕 기준): 라벨-값 두 줄 */}
         <Band />
         <section className="hg-page__info" aria-label={copy.info}>
@@ -474,11 +426,8 @@ export function W10SavingItem() {
             </div>
           )}
         </section>
-        <BundleAchieveWatch />
-        {/* W-11 끝(20 W-11 고친 점): 각자 계열 연결이면 “{이름}님과 같이 모을까요?”, 미합류면 초대 */}
-        {(ask === 'bundle' || ask === 'invite') && (
-          <SavingAskSheet ask={ask} goalId={id} partnerName={d.partnerName} onClose={closeAsk} />
-        )}
+        {/* W-11 끝(20 W-11 고친 점): 미합류면 초대 */}
+        {ask === 'invite' && <SavingAskSheet onClose={closeAsk} />}
       </div>
     </div>
   );

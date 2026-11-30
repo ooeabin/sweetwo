@@ -41,22 +41,16 @@ export function W01dAutoLines() {
 
   const m = me.data;
   const sp = space.data;
-  const joint = sp?.salary_mode === 'joint';
-  const split = (splits.data ?? []).find((x) =>
-    joint ? x.owner_user_id === null : x.owner_user_id === m?.id,
-  );
+  // 공동 월급 계획 하나(2026-11-30 ADR 0011)
+  const split = (splits.data ?? []).find((x) => x.owner_user_id === null);
   const lines = [...(split?.split_line ?? [])].filter(autoPickable).sort((a, b) => a.sort - b.sort);
   const base = m && sp ? baseDayOf(m, sp) : null;
   const pickOf = (l: SplitLine): AutoPick => picks[l.id] ?? { on: l.auto_pay, day: l.auto_day };
   const personName = (id: string | null) =>
     id === m?.id ? (m?.nickname ?? '') : (partner.data?.nickname ?? null);
-  const goalName = goalLineName(goals.data ?? [], personName, joint);
+  const goalName = goalLineName(goals.data ?? [], personName);
   const nameOf = (l: SplitLine) =>
-    l.kind === 'saving'
-      ? goalName(l.goal_id)
-      : l.kind === 'shared_account'
-        ? (l.name ?? copy.sharedAccountName)
-        : copy.lineNames.fixed;
+    l.kind === 'saving' ? goalName(l.goal_id) : (l.name ?? copy.lineNames.fixed);
 
   const finish = async (answer: 'yes' | 'no') => {
     await dismissHomeTask(TASK_KEYS.autoPick, 'done').catch(() => undefined);

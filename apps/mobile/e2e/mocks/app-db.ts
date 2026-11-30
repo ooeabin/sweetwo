@@ -99,8 +99,6 @@ export interface MemDb {
   checklists: Record<string, unknown>[];
   /** 목표 넣기·빼기·꺼내 쓰기(goal_move) */
   goalMoves: Record<string, unknown>[];
-  /** v2.2 관리 형태 요청(request_mode_change, P-04 ‘보내요’) */
-  modeRequests: Record<string, unknown>[];
   /** 대기 ‘알려 주기’(nudge_starter) 횟수 */
   nudges: number;
   rpc: string[];
@@ -186,7 +184,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
       // v2.2(2026-11-13)
       payday_none: false,
       push_kinds: {},
-      plan_share: 'all',
     },
     space: null,
     goals: [],
@@ -232,7 +229,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
     splits: [],
     checklists: [],
     goalMoves: [],
-    modeRequests: [],
     nudges: 0,
     notices: [],
     goalChanges: [],
@@ -250,35 +246,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
     rpc: [],
   };
   // 서버 goal_saved 흉내(ADR 0007, 2026-11-09): 모은 금액 = 시작할 때 모은 금액 + 그 저금 항목을 체크한 금액의 합
-  // 서버 recalc_send_line 흉내(v2.2 G9): 한 사람 관리형이면 관리하지 않는 사람마다 공동 월급 계획에 ‘보내기’ 자동 줄
-  // = 1만 원 내림(월급 − 그 사람 용돈 줄)
-  const recalcSend = () => {
-    const js = db.splits.find((x) => x.owner_user_id === null);
-    if (!js) return;
-    js.split_line = js.split_line.filter((l) => l.kind !== 'send');
-    const sp = db.space;
-    if (!sp || sp.salary_mode !== 'joint' || !sp.manager_user_id) return;
-    const people = [db.me, ...(db.partner && sp.couple_state === 'connected' ? [db.partner] : [])];
-    for (const u of people) {
-      if (u.id === sp.manager_user_id) continue;
-      const a = js.split_line
-        .filter((l) => l.kind === 'allowance' && l.user_id === u.id)
-        .reduce((n, l) => n + Number(l.amount), 0);
-      js.split_line.push({
-        id: `${js.id}-send-${String(u.id)}`,
-        split_id: js.id,
-        kind: 'send',
-        goal_id: null,
-        user_id: u.id,
-        name: null,
-        amount: Math.floor(Math.max(0, Number(u.monthly_income ?? 0) - a) / 10_000) * 10_000,
-        sort: js.split_line.length,
-        in_checklist: true,
-        auto_pay: true,
-        auto_day: u.payday_last ? 31 : (u.payday ?? null),
-      });
-    }
-  };
   const goalSaved = (id: string) => {
     let v = Number(db.goals.find((g) => g.id === id)?.start_saved ?? 0);
     for (const c of db.checklists)
@@ -589,7 +556,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           amount: l.amount,
           sort: i,
           in_checklist: l.in_checklist ?? !['living', 'allowance'].includes(String(l.kind)),
-          auto_pay: l.auto_pay ?? ['send', 'shared_account'].includes(String(l.kind)),
+          auto_pay: l.auto_pay ?? false,
           auto_day: l.auto_day ?? null,
           // 지출 묶음(2026-11-27 서버 흉내): 넘긴 값, 없으면 같은 줄의 옛 값, 생활비 기본 줄은 늘 living
           category:
@@ -601,7 +568,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
                   ? (l.category ?? null)
                   : (prev.find((x) => x.kind === 'custom' && x.name === l.name)?.category ?? null),
         }));
-        recalcSend();
         // 이번 사이클 체크 안 한 줄만 새 금액(sync_checklist 흉내)
         const cl = db.checklists.find((c) => c.owner_user_id === owner);
         if (cl) {
@@ -816,100 +782,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           Object.entries(sums).map(([goal_id, amount]) => ({ goal_id, amount })),
         );
       }
-      // v2.2 관리 형태(서버 20261202090000·20261206090000 흉내): 2-5 표, 연결된 각자 → 합쳐서는 요청
-      if (fn === 'request_mode_change') {
-        const b = body();
-        const living = !!b.p_shared_living;
-        const saving = !!b.p_shared_saving;
-        const mgr = living ? String(b.p_manager ?? '') : '';
-        if (living && !['me', 'partner', 'together', 'each'].includes(mgr))
-          return json(route, { message: 'need_manager', code: '22023' }, 400);
-        const mode = living && mgr !== 'each' ? 'joint' : 'separate';
-        const other = (db.partner?.id as string | undefined) ?? null;
-        const connected = db.space?.couple_state === 'connected' && !!other;
-        // 온보딩 중 답은 바로(20261206090000 계약 4)
-        if (
-          connected &&
-          db.me.onboarding_done_at &&
-          db.space?.salary_mode === 'separate' &&
-          mode === 'joint'
-        ) {
-          db.modeRequests.push({ ...b, to_mode: mode, status: 'open' });
-          // 20261208090000 계약 6: ‘보내요’(p04_send)를 요청한 사람의 각자 월급 계획에 서버가 ‘보내기’ 자동 줄
-          const mine = db.splits.find((x) => x.owner_user_id === db.me.id);
-          if (
-            b.p_phrase === 'p04_send' &&
-            mine &&
-            !mine.split_line.some((l) => l.kind === 'send')
-          ) {
-            const a = mine.split_line
-              .filter((l) => l.kind === 'allowance')
-              .reduce((n, l) => n + Number(l.amount), 0);
-            mine.split_line.push({
-              id: `${mine.id}-send`,
-              split_id: mine.id,
-              kind: 'send',
-              goal_id: null,
-              user_id: db.me.id,
-              name: null,
-              amount:
-                Math.floor(Math.max(0, Number(db.me.monthly_income ?? 0) - a) / 10_000) * 10_000,
-              sort: mine.split_line.length,
-              in_checklist: true,
-              auto_pay: true,
-              auto_day: db.me.payday_last ? 31 : (db.me.payday ?? null),
-            });
-          }
-          return json(route, 'requested');
-        }
-        if (db.space) {
-          db.space.shared_living = living;
-          db.space.shared_saving = saving;
-          db.space.salary_mode = mode;
-          db.space.manager_pending_partner = mgr === 'partner' && !connected;
-          db.space.manager_user_id =
-            mode !== 'joint'
-              ? null
-              : mgr === 'me'
-                ? db.me.id
-                : mgr === 'partner' && connected
-                  ? other
-                  : null;
-          // 서버 set_salary_mode가 합쳐서면 빈 공동 월급 계획을 만듦(합류 화면 has_plan은 줄이 있을 때만)
-          if (mode === 'joint' && !db.splits.some((x) => x.owner_user_id === null))
-            db.splits.push({
-              id: `split-${db.splits.length + 1}`,
-              owner_user_id: null,
-              split_line: [],
-            });
-        }
-        return json(route, 'applied');
-      }
-      if (fn === 'my_manage_style') {
-        const sp = db.space;
-        if (!sp) return json(route, []);
-        const joint = sp.salary_mode === 'joint';
-        const style = joint
-          ? sp.manager_user_id || sp.manager_pending_partner
-            ? 'one_manager'
-            : 'together'
-          : sp.shared_living && sp.shared_saving
-            ? 'living_saving'
-            : sp.shared_living
-              ? 'living_only'
-              : sp.shared_saving
-                ? 'saving_only'
-                : 'separate';
-        return json(route, [
-          {
-            salary_mode: sp.salary_mode,
-            manager_user_id: sp.manager_user_id ?? null,
-            shared_living: sp.shared_living ?? null,
-            shared_saving: sp.shared_saving ?? null,
-            style,
-          },
-        ]);
-      }
       if (fn === 'nudge_starter') {
         db.nudges += 1;
         return json(route, db.nudges === 1 ? 'sent' : 'too_soon');
@@ -1007,26 +879,9 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           salary_mode: sp.salary_mode ?? 'separate',
           shared_living: sp.shared_living ?? null,
           shared_saving: sp.shared_saving ?? null,
-          manager:
-            sp.salary_mode !== 'joint'
-              ? null
-              : sp.manager_user_id && sp.manager_user_id === db.partner?.id
-                ? 'starter'
-                : sp.manager_user_id === meId || sp.manager_pending_partner
-                  ? 'joiner'
-                  : null,
-          style:
-            sp.salary_mode === 'joint'
-              ? sp.manager_user_id || sp.manager_pending_partner
-                ? 'one_manager'
-                : 'together'
-              : sp.shared_living && sp.shared_saving
-                ? 'living_saving'
-                : sp.shared_living
-                  ? 'living_only'
-                  : sp.shared_saving
-                    ? 'saving_only'
-                    : 'separate',
+          // 관리하는 사람은 2026-11-30 없앰(ADR 0011): 늘 null, 둘이 같이
+          manager: null,
+          style: sp.salary_mode === 'joint' ? 'together' : 'separate',
           // 흉내: 합류하는 사람의 월급 계획은 합류를 마칠 때 생기므로 그 전 월급 계획은 모두 시작한 사람 것.
           // 줄이 있는 월급 계획만(관리 형태를 고를 때 생긴 빈 공동 월급 계획은 없는 것, 20261206090000)
           has_plan: db.splits.some((x) => x.split_line.length > 0),
@@ -1048,15 +903,13 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
             ? {
                 version:
                   ((jointSplit as Record<string, unknown>).version as number | undefined) ?? 1,
-                lines: lines
-                  .filter((l) => l.kind !== 'send')
-                  .map((l) => ({
-                    kind: l.kind,
-                    amount: l.amount,
-                    goal_id: l.goal_id ?? null,
-                    user_id: l.user_id ?? null,
-                    name: l.name ?? null,
-                  })),
+                lines: lines.map((l) => ({
+                  kind: l.kind,
+                  amount: l.amount,
+                  goal_id: l.goal_id ?? null,
+                  user_id: l.user_id ?? null,
+                  name: l.name ?? null,
+                })),
                 items: db.goals
                   .filter((g) => !g.deleted_at && !g.closed_at)
                   .map((g) => ({
@@ -1205,22 +1058,11 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         if (db.space) db.space.joint_cycle_day = body().p_day;
         return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
       }
-      if (fn === 'set_join_salary_mode') {
-        const mode = body().p_mode;
-        const starter = (db.partner?.id as string | undefined) ?? null;
-        if (db.space) db.space.salary_mode = mode;
-        for (const sp of db.splits)
-          if (mode === 'joint' && sp.owner_user_id === starter) sp.owner_user_id = null;
-          else if (mode === 'separate' && sp.owner_user_id === null) sp.owner_user_id = starter;
-        db.joinCalls.push({ fn, ...body() });
-        return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
-      }
       if (fn === 'complete_join') {
         const b = body();
         db.joinCalls.push({ fn, ...b });
         const lines = b.p_lines as Record<string, unknown>[] | undefined;
-        // 서버와 같은 순서(20261214090000 계약 1): 합류한 사람이 본 version(공간에 넣기 전)과 비교한 뒤 공간에 넣음.
-        // 한 사람 관리형(시작한 사람이 관리)은 넣는 순간 합류한 사람 보내기 줄이 생겨 version이 오름
+        // 서버와 같은 순서(20261214090000 계약 1): 합류한 사람이 본 version(공간에 넣기 전)과 비교한 뒤 공간에 넣음
         const joint0 = db.splits.find((x) => x.owner_user_id === null) as
           (Record<string, unknown> & { version?: number }) | undefined;
         const seen = joint0 ? (joint0.version ?? 1) : null;
@@ -1232,18 +1074,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           b.p_version !== seen
         )
           return json(route, { message: 'split_changed', code: 'P0001' }, 400);
-        if (
-          joint0 &&
-          db.space?.salary_mode === 'joint' &&
-          db.space.manager_user_id &&
-          db.space.manager_user_id !== db.me.id
-        )
-          joint0.version = (seen ?? 1) + 1;
-        // 합류 전 ‘파트너가 주로 해요’면 합류한 사람이 관리하는 사람(20261206090000 계약 1)
-        if (db.space?.manager_pending_partner && db.space.salary_mode === 'joint') {
-          db.space.manager_user_id = db.me.id;
-          db.space.manager_pending_partner = false;
-        }
         if (lines) {
           const owner = db.space?.salary_mode === 'joint' ? null : String(db.me.id);
           const found = db.splits.find((x) => x.owner_user_id === owner);
@@ -1284,7 +1114,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           }
         }
         if (db.space) db.space.couple_state = 'connected';
-        recalcSend();
         if (lines && joint0 && db.space?.salary_mode === 'joint')
           joint0.version = Number(joint0.version ?? 1) + 1;
         Object.assign(db.me, {
@@ -1301,10 +1130,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
       }
       if (fn === 'finish_join') {
         db.joinCalls.push({ fn });
-        if (db.space?.manager_pending_partner && db.space.salary_mode === 'joint') {
-          db.space.manager_user_id = db.me.id;
-          db.space.manager_pending_partner = false;
-        }
         if (db.space) db.space.couple_state = 'connected';
         Object.assign(db.me, {
           onboarding_step: 'P-11',
@@ -2052,19 +1877,25 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
             final_plan: u.plan,
             confirmed_at: '2026-10-07T01:00:00Z',
           });
-        // 서버 finish_unlink·move_owned_rows(v2.2, 20261204090000 계약 1)와 같게: 각자 엔진이면 내 월급 계획·확인 목록·
-        // 내 저금(주인 = 나, 묶음에서 뺌)은 남기고, 같이 쓰던 것(공동 월급 계획·저금, 상대 것)만 지움. 합쳐서 엔진이면 모두 지움
+        // 서버 move_owned_rows(20270112090000 계약 5)와 같게: 공동 계획·‘같이’ 줄·‘같이’ 저금·상대 것은 지우고,
+        // 내 혼자 계획 = 내 용돈 줄 + 주인이 나인 줄 + 주인이 나인 저금(확인 기록도 같은 줄만 남김)
         const mine = String(db.me.id);
-        const sep = db.space?.salary_mode !== 'joint';
-        const keep = <T extends Record<string, unknown>>(rows: T[], ok: (r: T) => boolean) => {
-          const kept = rows.filter((r) => sep && ok(r));
+        const keepRows = <T>(rows: T[], ok: (r: T) => boolean) => {
+          const kept = rows.filter(ok);
           rows.length = 0;
           rows.push(...kept);
         };
-        keep(db.goals, (g) => g.owner_user_id === mine);
-        for (const g of db.goals) g.bundle_id = null;
-        keep(db.splits, (x) => x.owner_user_id === mine);
-        keep(db.checklists, (c) => c.owner_user_id === mine);
+        keepRows(db.goals, (g) => g.owner_user_id === mine);
+        const myGoals = new Set(db.goals.map((g) => String(g.id)));
+        const myLine = (l: Record<string, unknown>) =>
+          l.user_id === mine || (l.kind === 'saving' && myGoals.has(String(l.goal_id)));
+        keepRows(db.splits, (x) => x.owner_user_id === null || x.owner_user_id === mine);
+        for (const x of db.splits)
+          if (x.owner_user_id === null) x.split_line = x.split_line.filter(myLine);
+        keepRows(db.checklists, (c) => c.owner_user_id == null || c.owner_user_id === mine);
+        for (const c of db.checklists)
+          if (c.owner_user_id == null)
+            c.pay_check_line = (c.pay_check_line as Record<string, unknown>[]).filter(myLine);
         if (db.space) Object.assign(db.space, { couple_state: 'solo', partner_nickname: null });
         db.partner = null;
         db.me.onboarding_step = 'S-12H';

@@ -313,7 +313,11 @@ export const JoinSavingOfferSchema = z
   .nullable();
 export type JoinSavingOffer = z.infer<typeof JoinSavingOfferSchema>;
 /** join_saving_start 응답 */
-export const JoinSavingStartSchema = z.object({ bundle_id: z.string(), goal_id: z.string() });
+/** 2026-11-30부터 묶음 없이 저금에 더함(bundle_id는 늘 null, PR 5에서 뺌) */
+export const JoinSavingStartSchema = z.object({
+  bundle_id: z.string().nullable().default(null),
+  goal_id: z.string(),
+});
 
 /** 이번 달 우리 둘 카드(19 H-14, 서버 month_us_card). hidden이면 금액 null(했어요만 공개) */
 export const MonthUsCardSchema = z

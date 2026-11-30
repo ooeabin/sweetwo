@@ -197,15 +197,13 @@ export async function fetchMyMoveReasons(goalId: string): Promise<Record<string,
   return Object.fromEntries((data ?? []).map((r) => [r.id, r.reason]));
 }
 
-/** 쓸 곳 메모(W-14). 저금 또는 묶음 하나의 메모, 기한 순 */
-export async function fetchSavingNotes(o: {
-  goalId?: string;
-  bundleId?: string;
-}): Promise<SavingNoteRow[]> {
-  let q = supabase().from('saving_note').select('*').is('deleted_at', null);
-  if (o.goalId) q = q.eq('goal_id', o.goalId);
-  if (o.bundleId) q = q.eq('bundle_id', o.bundleId);
-  const { data, error } = await q
+/** 쓸 곳 메모(W-14). 저금 하나의 메모, 기한 순 */
+export async function fetchSavingNotes(o: { goalId: string }): Promise<SavingNoteRow[]> {
+  const { data, error } = await supabase()
+    .from('saving_note')
+    .select('*')
+    .is('deleted_at', null)
+    .eq('goal_id', o.goalId)
     .order('due_on', { ascending: true, nullsFirst: false })
     .order('created_at', { ascending: true });
   fail(error);
@@ -226,11 +224,10 @@ export async function fetchUpcomingNotes(from: string, to: string): Promise<Savi
   return (data ?? []).map((r) => SavingNoteRowSchema.parse(r));
 }
 
-/** 메모 추가(W-14a). spaceId 필요(열 권한 insert). 저금 또는 묶음 중 하나. 새 메모 id */
+/** 메모 추가(W-14a). spaceId 필요(열 권한 insert). 새 메모 id */
 export async function addSavingNote(o: {
   spaceId: string;
-  goalId?: string;
-  bundleId?: string;
+  goalId: string;
   name: string;
   amount: number | null;
   dueOn: string | null;
@@ -239,8 +236,7 @@ export async function addSavingNote(o: {
     .from('saving_note')
     .insert({
       space_id: o.spaceId,
-      goal_id: o.goalId ?? null,
-      bundle_id: o.bundleId ?? null,
+      goal_id: o.goalId,
       name: o.name,
       amount: o.amount,
       due_on: o.dueOn,

@@ -44,13 +44,8 @@ export function W12SavingAchieved() {
   if (!i) return <Navigate to={salaryPaths.checklist} replace />;
   if (i.state !== 'achieved' && !reachedTarget(i.goal, i.saved))
     return <Navigate to={savingPaths.item(id)} replace />;
-  // 합쳐서 모드에서 두 사람이 모두 체크한 달(서버 goal_story)이 없으면 늘 “n개월 만에 모았어요”.
-  // 합쳐서면 주인이 있는 저금도 같이 모으는 것(2026-11-12 D1)
-  const s = celebrationStory(
-    months,
-    story.data?.together ?? 0,
-    !d.joined || (!d.joint && i.owner !== 'ours'),
-  );
+  // 두 사람이 모두 체크한 달(서버 goal_story)이 없으면 늘 “n개월 만에 모았어요”(2026-11-30 늘 공동)
+  const s = celebrationStory(months, story.data?.together ?? 0, !d.joined);
   const line =
     s === null
       ? undefined

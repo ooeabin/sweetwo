@@ -21,12 +21,12 @@ import { useSavingNotes } from '../together';
  * W-14a 쓸 곳 메모 추가·고치기(20 v2.2): 2026-11-24 한 화면 입력(FormScreen) 이름(Q5, 20자) + 예상 금액(Q3, 선택) + 날짜(Q4, 선택 “날짜 없이 입력할게요”).
  * 저장 = saving_note 넣기·고치기(고칠 수 있는 사람만, 열 권한). 고칠 때는 날짜 화면 아래 ‘메모 지우기’(Toast ‘되돌리기’)
  */
-export function W14aNoteEdit({ kind }: { kind: 'goal' | 'bundle' }) {
+export function W14aNoteEdit() {
   const { id = '', note = 'new' } = useParams();
   const nav = useNavigate();
   const qc = useQueryClient();
-  const t = useNoteTarget(kind, id);
-  const notes = useSavingNotes(kind === 'goal' ? { goalId: id } : { bundleId: id });
+  const t = useNoteTarget(id);
+  const notes = useSavingNotes({ goalId: id });
   const old = notes.data?.find((n) => n.id === note);
   const [name, setName] = useState<string | null>(null);
   const [amount, setAmount] = useState<number | null | undefined>(undefined);
@@ -34,7 +34,7 @@ export function W14aNoteEdit({ kind }: { kind: 'goal' | 'bundle' }) {
   const [busy, setBusy] = useState(false);
   if (!t.ready || notes.isLoading) return <QuestionSkeleton title={copy.noteNameQ} />;
   if (!t.found || !t.canEdit || (note !== 'new' && (!old || old.paid)))
-    return <Navigate to={t.ready && t.found ? listPath(kind, id) : '/salary'} replace />;
+    return <Navigate to={t.ready && t.found ? listPath(id) : '/salary'} replace />;
   const v = {
     name: name ?? old?.name ?? '',
     amount: amount === undefined ? (old?.amount ?? null) : amount,
@@ -42,7 +42,7 @@ export function W14aNoteEdit({ kind }: { kind: 'goal' | 'bundle' }) {
   };
   const done = () => {
     void qc.invalidateQueries({ queryKey: ['saving_note'] });
-    nav(listPath(kind, id), { replace: true });
+    nav(listPath(id), { replace: true });
   };
   const save = async (o: { amount: number | null; date: string | null }) => {
     if (busy || !t.d.ready) return;
@@ -54,7 +54,6 @@ export function W14aNoteEdit({ kind }: { kind: 'goal' | 'bundle' }) {
         await addSavingNote({
           spaceId: t.d.space.id,
           goalId: t.goalId,
-          bundleId: t.bundleId,
           name: v.name.trim(),
           amount: o.amount,
           dueOn: o.date,
@@ -149,5 +148,4 @@ export function W14aNoteEdit({ kind }: { kind: 'goal' | 'bundle' }) {
   );
 }
 
-const listPath = (kind: 'goal' | 'bundle', id: string) =>
-  kind === 'goal' ? `/salary/items/${id}/notes` : `/salary/bundles/${id}/notes`;
+const listPath = (id: string) => `/salary/items/${id}/notes`;

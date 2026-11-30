@@ -29,10 +29,9 @@ export function W21MonthArchive() {
   const { masked } = useMask();
   const today = todayKst();
   const meId = me.data?.id;
-  const joint = space.data?.salary_mode === 'joint';
-  // 날짜 없는 사람(각자)은 확인 목록이 없어 기간 단위(20 W-02 ‘날짜 없는 사람은 W-02 없음’)
-  const periodMode = !!me.data?.payday_none && !joint;
-  const owner = joint ? null : (meId ?? null);
+  // 날짜 없는 사람은 공동 기준일이 없으면 확인 목록이 없어 기간 단위(20 W-02 ‘날짜 없는 사람은 W-02 없음’, 2026-11-30 늘 공동)
+  const periodMode = !!me.data?.payday_none && (space.data?.joint_cycle_day ?? null) === null;
+  const owner = null;
   const current = (lists.data ?? []).find((c) => c.owner_user_id === owner);
   const ready = !!me.data && !!space.data && lists.isSuccess;
   const past = useQuery({

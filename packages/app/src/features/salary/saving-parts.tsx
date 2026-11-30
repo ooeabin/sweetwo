@@ -18,7 +18,7 @@ import { money, useMask } from '../../shared/mask';
 import { hideToast } from '../../shared/toast';
 import { MainFrame } from '../frame';
 import { copy } from './copy';
-import { savingPaths, togetherPaths } from './paths';
+import { savingPaths } from './paths';
 import { useFirstSaving, useSavingItems, type SavingItem } from './saving';
 
 /**
@@ -35,20 +35,6 @@ export function SavingGoalRow({
   onClick: () => void;
 }) {
   const m = (v: number) => money(v, masked);
-  // 상대 ‘했어요만’ 저금: 이름 “개인 저금” + 이번 달 확인 여부만, 열지 않음(08 6장, 2026-11-13)
-  if (i.private)
-    return (
-      <div className="hg-goalrow">
-        <Lead {...leadOf('line', 'saving')} />
-        <span className="hg-goalrow__name">
-          {i.goal.name}
-          {i.ownerName && <Badge kind="temp">{i.ownerName}</Badge>}
-        </span>
-        <span className="hg-goalrow__sub">
-          {i.doneThisMonth ? copy.doneThisMonth : copy.notDoneYet}
-        </span>
-      </div>
-    );
   return (
     <button type="button" className="hg-goalrow" onClick={onClick}>
       <Lead {...leadOf('line', 'saving')} />
@@ -85,15 +71,12 @@ export function SavingGoalRow({
  * 진행은 이 글자로만(2026-11-15 줄 앞 진행 원 없앰, 한 줄에 원 하나)
  */
 export function SavingMeta({ item, masked }: { item: SavingItem | undefined; masked: boolean }) {
-  // 같이 모으기에 든 저금: 진행·목표는 묶음(둘이 모은 금액)에서만, 줄에는 내 몫만(2026-11-14 R4)
-  if (item?.bundled) return <>{copy.myShare(money(item.saved, masked))}</>;
   if (!item || item.target === null) return null;
   return <>{copy.itemProgress(money(item.saved, masked), money(item.target, masked))}</>;
 }
 
 /**
  * 첫 저금 빈 줄(2026-11-09, 20 ‘첫 저금’): 내 저금이 없을 때 체크리스트 저금 묶음 자리에 “+ 저금 추가 (여유 자금 {n})” → W-11a.
- * 파트너가 묶음에 안 든 저금이 있으면(각자) 제목 “{파트너}님 ‘결혼 비용’에 같이 모을까요?” + 보조 “여유 자금 {n}” → W-15.
  * 홈 H-03과 W-02에서 씀(H-02 회색 제안 문장 대신). 보여 줄 때가 아니면 null
  */
 export function FirstSavingRow({
@@ -113,22 +96,10 @@ export function FirstSavingRow({
     <div className="hg-list">
       <ListRow
         icon="plus"
-        label={
-          f.partnerGoal
-            ? copy.firstSavingTogether(f.partnerName ?? '', f.partnerGoal.name)
-            : from === 'home'
-              ? copy.firstSaving(left)
-              : copy.firstSavingIn(left)
-        }
-        sub={f.partnerGoal ? [copy.firstSavingLeft(left), excl].filter(Boolean).join(', ') : excl}
+        label={from === 'home' ? copy.firstSaving(left) : copy.firstSavingIn(left)}
+        sub={excl}
         chevron={false}
-        onClick={() =>
-          go(
-            f.partnerGoal
-              ? `/salary/bundles/new?goal=${encodeURIComponent(f.partnerGoal.id)}`
-              : `${savingPaths.add}?from=${from}`,
-          )
-        }
+        onClick={() => go(`${savingPaths.add}?from=${from}`)}
       />
     </div>
   );
@@ -257,40 +228,23 @@ export function SavingQuestionError({
 }
 
 /**
- * W-11 끝 물음(20 W-11 고친 점): 각자 계열 연결이면 “{이름}님과 같이 모을까요?”(→ W-15), 미합류면 초대(S-12).
+ * W-11 끝 물음(20 W-11 고친 점): 미합류면 초대(S-12). ‘같이 모을까요?’(→ W-15)는 2026-11-30 없앰(ADR 0011).
  * 2026-11-18 W-11 끝이 W-01로 바뀌어 W-01과 W-10 어느 쪽에서든 엶
  */
-export function SavingAskSheet({
-  ask,
-  goalId,
-  partnerName,
-  onClose,
-}: {
-  ask: 'bundle' | 'invite';
-  goalId: string;
-  partnerName: string;
-  onClose: () => void;
-}) {
+export function SavingAskSheet({ onClose }: { onClose: () => void }) {
   const nav = useNavigate();
   return (
     <BottomSheet
-      title={ask === 'bundle' ? copy.bundleAskQ(partnerName) : copy.inviteAskQ}
+      title={copy.inviteAskQ}
       onClose={onClose}
       actions={
         <div className="hg-stack" style={{ gap: 'var(--space-2)' }}>
           <Button
             block
             variant="primary"
-            onClick={() =>
-              nav(
-                ask === 'bundle' ? togetherPaths.bundleNew(goalId) : '/settings/couple?invite=1',
-                {
-                  replace: true,
-                },
-              )
-            }
+            onClick={() => nav('/settings/couple?invite=1', { replace: true })}
           >
-            {ask === 'bundle' ? copy.bundleAskYes : copy.inviteAskYes}
+            {copy.inviteAskYes}
           </Button>
           <Button block variant="ghost" onClick={onClose}>
             {copy.laterAnswer}

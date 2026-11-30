@@ -59,7 +59,6 @@ export function useHomeInput() {
       ? {
           today,
           meId: me.data.id,
-          joint: space.data.salary_mode === 'joint',
           coupleState: space.data.couple_state,
           checklists: (lists.data ?? []).map((c) => ({
             id: c.id,

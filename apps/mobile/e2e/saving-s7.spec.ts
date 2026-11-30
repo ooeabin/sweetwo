@@ -117,58 +117,6 @@ test('D1 합쳐서: 찬우가 주인인 저금을 예빈도 고치고, 찬우 �
   await yCtx.close();
 });
 
-test('D1 합쳐서: 파트너 저금 달성도 축하(W-12 → W-12a), ‘금액만 보여 주기’ 파트너 것은 보기만', async ({
-  page,
-}) => {
-  const db = await open(
-    page,
-    (d) => {
-      joint(d);
-      const base = d.goals.find((g) => g.id === 'goal-h') as Record<string, unknown>;
-      d.goals.push(
-        {
-          ...base,
-          id: 'goal-y',
-          name: '카메라',
-          priority: 3,
-          owner_user_id: YEBIN,
-          created_by: YEBIN,
-          visibility: 'all',
-          target_amount: 300_000,
-          deadline: null,
-          start_saved: 300_000,
-        },
-        {
-          ...base,
-          id: 'goal-s',
-          name: '비밀',
-          priority: 4,
-          owner_user_id: YEBIN,
-          created_by: YEBIN,
-          visibility: 'amount',
-          target_amount: null,
-          deadline: null,
-        },
-      );
-      d.goalStory = { months: 1, together: 0 };
-    },
-    '/salary/items/goal-y',
-  );
-  // 예빈이 주인인 ‘카메라’는 시작할 때 모은 금액으로 이미 닿아 있음 → 찬우도 축하
-  await expect(page).toHaveURL(/\/salary\/items\/goal-y\/achieved/);
-  await page.getByRole('button', { name: '다음' }).click();
-  await expect(page).toHaveURL(/\/salary\/items\/goal-y\/after/);
-  expect(db.goals.find((g) => g.id === 'goal-y')?.status).toBe('achieved');
-
-  // ‘금액만 보여 주기’ 파트너 저금은 합쳐서여도 보기만(맨 위 회색 한 줄)
-  await page.goto('/salary/items/goal-s');
-  await expect(page.getByRole('heading', { name: '개인 저축·투자' })).toBeVisible();
-  await expect(page.locator('.hg-page--w10 > .hg-q__help')).toHaveText(
-    '예빈님이 모으고 있어요. 보기만 할 수 있어요',
-  );
-  await expect(page.getByRole('button', { name: '더보기' })).toHaveCount(0);
-});
-
 test('S7-08·S7-09: 보기만·그만 모음·해제 대기는 머리 아래 회색 한 줄, 해제 대기 중 고치기 비활성', async ({
   page,
 }) => {

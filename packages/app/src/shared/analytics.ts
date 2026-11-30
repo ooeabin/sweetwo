@@ -264,15 +264,6 @@ export type AnalyticsEvent =
       props: { had_target: boolean; has_deadline: boolean; target_band: AmountBand };
     }
   | {
-      // 월급 관리 방식 바꿈(32 4-4). S-11f 저장, P-04 다른 방식으로 ‘바꿀게요’(2026-11-09 round 3 entry)
-      name: 'salary_mode_changed';
-      props: {
-        from: 'separate' | 'combined';
-        to: 'separate' | 'combined';
-        entry: 's11f' | 'p04';
-      };
-    }
-  | {
       // W-02 묶음 ‘모두 계획대로 했어요’(2026-11-09 round 3). all = 남은 줄을 모두 체크했는지(상대가 먼저 체크한 줄은 빠짐)
       name: 'checklist_group_checked';
       props: { group: 'saving' | 'spend'; lines_count: number; all: boolean };
@@ -484,20 +475,7 @@ export type AnalyticsEvent =
       name: 'reconnect_blocked';
       props: { reason: 'too_soon' | 'reconnect_closed' };
     }
-  // 관리 형태(mode_change_*, manage_answers_saved)·공개 단계(plan_share_changed, share_preview_viewed)는 2026-11-30 없앰(ADR 0011, 32)
-  | {
-      // name_code: 칩 ‘생활비 통장’ living, ‘데이트 통장’ date, 직접 쓴 이름 custom(이름은 보내지 않음)
-      name: 'split_proposed';
-      props: { name_code: 'living' | 'date' | 'custom'; rule: 'half' | 'income_ratio' | 'custom' };
-    }
-  | {
-      name: 'split_answered';
-      props: {
-        name_code: 'living' | 'date' | 'custom';
-        rule: 'half' | 'income_ratio' | 'custom';
-        result: 'accepted' | 'declined' | 'expired';
-      };
-    }
+  // 관리 형태(mode_change_*, manage_answers_saved, salary_mode_changed)·공개 단계(plan_share_changed, share_preview_viewed)·분담(split_proposed·_answered)은 2026-11-30 없앰(ADR 0011, 32)
   | {
       // W-01 월급 줄을 눌러 금액 시트를 엶(2026-11-19, 금액·이름 없음). was_zero = 지금 월급이 0원
       name: 'salary_line_edit_opened';

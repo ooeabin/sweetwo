@@ -1,25 +1,17 @@
 import { test, expect, type Route } from '@playwright/test';
 import {
-  AnswerResult,
-  BundleViewListSchema,
   HomeTaskStateSchema,
   JoinSavingOfferSchema,
   JoinSavingStartSchema,
   MonthUsCardSchema,
-  ModeChangeRequestRowSchema,
-  ModeChangeResult,
   MoneyInPeriodSchema,
   MoneyInRowSchema,
-  MyManageStyleSchema,
-  PartnerPlanViewSchema,
   RankPairSchema,
   SalaryChangeRowSchema,
-  SharedAccountRowSchema,
 } from '@sweetwo/core';
 import type { ZodTypeAny } from 'zod';
 import {
   chanwoo,
-  type MemDb,
   mockOnboarding,
   mockSaving,
   mockV22Settings,
@@ -92,7 +84,7 @@ class FakePage {
 
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 
-/** 찬우(각자 계열, 예빈과 연결) + 예빈 저금 하나. saving-together·settings-v22와 같은 시드 */
+/** 찬우(예빈과 연결, 공동 계획). settings-v22와 같은 시드 */
 async function pair(withMock: 'saving' | 'settings') {
   const page = new FakePage();
   const p = page as unknown as Parameters<typeof mockOnboarding>[0];
@@ -100,7 +92,7 @@ async function pair(withMock: 'saving' | 'settings') {
   seed(db);
   Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
   db.partner = { id: YEBIN, nickname: '예빈', monthly_income: 2_700_000, payday: 10 };
-  // 스펙과 같게 둘 중 하나만 붙임(bundle_view처럼 둘 다 흉내 내는 RPC가 있어 나중 것이 먼저 받음)
+  // 스펙과 같게 둘 중 하나만 붙임
   const s = newSavingDb();
   if (withMock === 'saving') await mockSaving(p, db, s, chanwoo.id);
   else await mockV22Settings(p, db, NOW);
@@ -117,15 +109,9 @@ const rowsOf = (r: Reply) => (Array.isArray(r.body) ? (r.body as unknown[]) : []
 // 브라우저가 없어 한 프로젝트에서만
 const onlyOnce = () => test.skip(test.info().project.name !== 'light', '브라우저 없이 한 번만');
 
-test('같이 모으기·돈 기록(mocks/saving): bundle_view, money_in, 남은 기간 = 서버 모양', async () => {
+test('돈 기록(mocks/saving): money_in, 남은 기간 = 서버 모양', async () => {
   onlyOnce();
-  const { page, db } = await pair('saving');
-  const h = db.goals.find((g) => g.id === 'goal-h') as MemDb['goals'][number];
-  ok2xx(await page.rpc('bundle_create', { p_goal: h.id, p_name: '내 집 마련' }), 'bundle_create');
-  const view = await page.rpc('bundle_view', { p_bundle: null });
-  expect(rowsOf(view)).toHaveLength(1);
-  expectShape(BundleViewListSchema, view.body ?? [], 'bundle_view');
-
+  const { page } = await pair('saving');
   ok2xx(
     await page.rpc('log_money_in', {
       p_amount: 3_000_000,
@@ -142,37 +128,9 @@ test('같이 모으기·돈 기록(mocks/saving): bundle_view, money_in, 남은 
   expectShape(MoneyInPeriodSchema, period.body, 'money_in_period');
 });
 
-test('공개·관계·설정(mocks/v22-settings): 관리 형태 요청, 분담 제안, 월급 변경, 상대 보기 = 서버 모양', async () => {
+test('관계·설정(mocks/v22-settings): 월급 변경 = 서버 모양', async () => {
   onlyOnce();
   const { page } = await pair('settings');
-  const style = await page.rpc('my_manage_style');
-  expect(rowsOf(style).length).toBeGreaterThan(0);
-  expectShape(MyManageStyleSchema, rowsOf(style)[0], 'my_manage_style');
-
-  const req = await page.rpc('request_mode_change', {
-    p_shared_living: true,
-    p_shared_saving: true,
-    p_manager: 'me',
-    p_phrase: 's11f_combine',
-  });
-  expectShape(ModeChangeResult, req.body, 'request_mode_change');
-  const open = await page.rows('mode_change_request', 'select=*&status=eq.open');
-  expect(rowsOf(open).length).toBeGreaterThan(0);
-  for (const r of rowsOf(open)) expectShape(ModeChangeRequestRowSchema, r, 'mode_change_request');
-
-  ok2xx(
-    await page.rpc('propose_split', {
-      p_name: '생활비 통장',
-      p_monthly_total: 1_000_000,
-      p_rule: 'half',
-      p_share_mine: null,
-    }),
-    'propose_split',
-  );
-  const acc = await page.rows('shared_account');
-  expect(rowsOf(acc).length).toBeGreaterThan(0);
-  for (const r of rowsOf(acc)) expectShape(SharedAccountRowSchema, r, 'shared_account');
-
   ok2xx(
     await page.rpc('schedule_salary_change', {
       p_amount: 3_000_000,
@@ -184,14 +142,9 @@ test('공개·관계·설정(mocks/v22-settings): 관리 형태 요청, 분담 �
   const changes = await page.rows('salary_change');
   expect(rowsOf(changes).length).toBeGreaterThan(0);
   for (const r of rowsOf(changes)) expectShape(SalaryChangeRowSchema, r, 'salary_change');
-
-  for (const viewer of [null, YEBIN]) {
-    const pv = await page.rpc('partner_plan_view', { p_viewer: viewer });
-    expectShape(PartnerPlanViewSchema, pv.body ?? null, `partner_plan_view(${viewer})`);
-  }
 });
 
-test('홈·자산(mocks/app-db, v22-pay): 홈 띠 상태, 순위, 답 결과 = 서버 모양', async () => {
+test('홈·자산(mocks/app-db, v22-pay): 홈 띠 상태, 순위 = 서버 모양', async () => {
   onlyOnce();
   const { page, db } = await pair('settings');
   ok2xx(await page.rpc('dismiss_home_task', { p_key: 'push_reask', p_state: 'done' }), 'dismiss');
@@ -202,27 +155,9 @@ test('홈·자산(mocks/app-db, v22-pay): 홈 띠 상태, 순위, 답 결과 = �
   db.me.birth_year = 1994;
   const rank = await page.rpc('networth_rank_pair');
   expectShape(RankPairSchema, rank.body, 'networth_rank_pair');
-
-  // 답 결과는 accepted / declined / expired 셋 중 하나
-  const yreq = await page.rpc('request_mode_change', {
-    p_shared_living: true,
-    p_shared_saving: false,
-    p_manager: 'partner',
-    p_phrase: 's11f_manager',
-  });
-  expectShape(ModeChangeResult, yreq.body, 'request_mode_change(partner)');
-  const id = (
-    rowsOf(await page.rows('mode_change_request', 'select=*&status=eq.open'))[0] as
-      { id?: string } | undefined
-  )?.id;
-  expect(id).toBeTruthy();
-  if (id) {
-    const ans = await page.rpc('answer_mode_change', { p_request: id, p_accept: false });
-    expectShape(AnswerResult, ans.body, 'answer_mode_change');
-  }
 });
 
-test('아하 순간(mocks/v22-pay): 이번 달 우리 둘 카드, 합류 때 묶을 곳 = 서버 모양', async () => {
+test('아하 순간(mocks/v22-pay): 이번 달 우리 둘 카드, 합류 때 모은 금액을 더할 저금 = 서버 모양', async () => {
   onlyOnce();
   const { page, db } = await pair('settings');
   expectShape(

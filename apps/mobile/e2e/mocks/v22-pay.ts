@@ -8,13 +8,10 @@ import { json, ok } from './http';
 export interface V22PayDb {
   /** 닫거나 끝낸 띠 키(home_task_state) */
   tasks: string[];
-  bundles: Record<string, unknown>[];
   /** money_in_period 응답(날짜 없는 사람). 없으면 none */
   period: Record<string, unknown> | null;
   moneyIns: Record<string, unknown>[];
   notes: Record<string, unknown>[];
-  accounts: Record<string, unknown>[];
-  modeRequests: Record<string, unknown>[];
   rankRequests: Record<string, unknown>[];
   salaryChanges: Record<string, unknown>[];
   moves: Record<string, unknown>[];
@@ -24,18 +21,15 @@ export interface V22PayDb {
   noRetro?: boolean;
   /** 이번 달 우리 둘 카드(month_us_card, H-14). 없으면 null. dismiss_month_us면 null로 */
   monthUs?: Record<string, unknown> | null;
-  /** 합류 때 묶을 곳(join_saving_offer, P-09). 없으면 null. join_saving_start면 null로 */
+  /** 합류 때 모은 금액을 더할 상대 첫 공동 저금(join_saving_offer, P-09). 없으면 null. join_saving_start면 null로 */
   joinOffer?: Record<string, unknown> | null;
 }
 
 export const emptyV22 = (): V22PayDb => ({
   tasks: [],
-  bundles: [],
   period: null,
   moneyIns: [],
   notes: [],
-  accounts: [],
-  modeRequests: [],
   rankRequests: [],
   salaryChanges: [],
   moves: [],
@@ -57,7 +51,6 @@ function normalize(db: Db) {
       l.in_checklist ??= true;
       l.auto_pay ??= false;
       l.auto_day ??= null;
-      l.shared_account_id ??= null;
     }
   for (const c of db.checklists) {
     c.confirmed_at ??= null;
@@ -108,8 +101,6 @@ export async function handleV22Pay(
     return true;
   }
   const tables: [string, Record<string, unknown>[]][] = [
-    ['/rest/v1/mode_change_request', v.modeRequests],
-    ['/rest/v1/shared_account', v.accounts],
     ['/rest/v1/salary_change', v.salaryChanges],
     ['/rest/v1/money_in', v.moneyIns],
   ];
@@ -122,13 +113,11 @@ export async function handleV22Pay(
   if (path === '/rest/v1/saving_note' && method === 'GET') {
     const gte = url.searchParams.get('due_on')?.replace(/^gte\./, '');
     const goal = url.searchParams.get('goal_id')?.replace(/^eq\./, '');
-    const bundle = url.searchParams.get('bundle_id')?.replace(/^eq\./, '');
     await json(
       route,
       v.notes.filter(
         (n) =>
           (!goal || n.goal_id === goal) &&
-          (!bundle || n.bundle_id === bundle) &&
           (!gte || (n.due_on && String(n.due_on) >= gte && !n.paid)),
       ),
     );
@@ -144,10 +133,6 @@ export async function handleV22Pay(
   }
   if (!path.startsWith('/rest/v1/rpc/')) return false;
   const fn = path.slice('/rest/v1/rpc/'.length);
-  if (fn === 'bundle_view') {
-    await json(route, v.bundles);
-    return true;
-  }
   // 3차 검토 아하 순간(20261216090000): H-14 카드, P-09 합류 때 모은 금액
   if (fn === 'month_us_card') {
     await json(route, v.monthUs ?? null);
@@ -165,9 +150,9 @@ export async function handleV22Pay(
   }
   if (fn === 'join_saving_start') {
     v.calls.push({ fn, body: body() });
-    const bundleId = String(v.joinOffer?.bundle_id ?? 'b-join');
+    const goalId = String(v.joinOffer?.goal_id ?? '00000000-0000-4000-8000-0000000000a9');
     v.joinOffer = null;
-    await json(route, { bundle_id: bundleId, goal_id: '00000000-0000-4000-8000-0000000000a9' });
+    await json(route, { bundle_id: null, goal_id: goalId });
     return true;
   }
   if (fn === 'money_in_period') {

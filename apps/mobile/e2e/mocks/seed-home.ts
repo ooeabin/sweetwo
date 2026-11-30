@@ -29,7 +29,7 @@ export function seed(db: MemDb) {
     couple_state: 'not_joined',
     marriage_status: 'married',
     wedding_date: '2025-05-17',
-    salary_mode: 'separate',
+    salary_mode: 'joint', // 2026-11-30 늘 공동 월급 계획(ADR 0011)
     joint_cycle_day: null,
     holiday_shift: true,
     partner_nickname: null,
@@ -41,7 +41,7 @@ export function seed(db: MemDb) {
     base_day_last: false,
     version: 1,
   };
-  // 저금 항목(ADR 0007): 각자 모드라 찬우 것. 청약은 목표 금액 없이 모으는 항목
+  // 저금 항목(ADR 0007): ‘같이’ 저금(주인 없음, 2026-11-30 늘 공동). 청약은 목표 금액 없이 모으는 항목
   const goal = (
     id: string,
     name: string,
@@ -58,7 +58,7 @@ export function seed(db: MemDb) {
     other_held: 0,
     deadline,
     status: 'active',
-    owner_user_id: chanwoo.id,
+    owner_user_id: null,
     created_by: chanwoo.id,
     visibility: 'all',
     details: {},
@@ -81,11 +81,12 @@ export function seed(db: MemDb) {
     sort: i,
     category: name === '식비' ? 'living' : name === '공과금' ? 'housing' : null,
   }));
-  db.splits.push({ id: 'split-1', owner_user_id: chanwoo.id, split_line });
+  // 공동 월급 계획 하나(owner_user_id null)
+  db.splits.push({ id: 'split-1', owner_user_id: null, split_line });
   db.checklists.push({
     id: 'checklist-1',
     split_id: 'split-1',
-    owner_user_id: chanwoo.id,
+    owner_user_id: null,
     label: '9월 월급',
     cycle_start: '2026-09-25',
     cycle_end: '2026-10-24',

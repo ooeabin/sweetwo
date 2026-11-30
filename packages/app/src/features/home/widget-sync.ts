@@ -2,7 +2,6 @@ import {
   addDays,
   readWon,
   savingPct,
-  type BundleViewResponse,
   type HeroGoal,
   type HeroItem,
   type HomeUpcoming,
@@ -16,8 +15,8 @@ import { savingPaths, togetherPaths } from '../salary';
 import { copy } from './copy';
 
 // 홈 화면 위젯(26 ‘위젯 v2.2’ WG-01 같이 모으기, WG-04 다가오는 날). 홈이 받은 값으로 위젯 글을 만들어 브리지에 넘김.
-// 금액은 기본 넣지 않음(26 ‘금액 표시’ 기본 가림). S-22 ‘위젯에 금액 보이기’(기기마다)를 켰고 앱 금액 가리기가 꺼져 있을 때만 모은 금액 한 줄. 묶음 ‘퍼센트만’은 켜도 %만.
-// 이름은 H-10·H-08과 같은 것(보는 사람이 앱에서 볼 수 있는 값만, 공개 필터는 서버가 이미 적용).
+// 금액은 기본 넣지 않음(26 ‘금액 표시’ 기본 가림). S-22 ‘위젯에 금액 보이기’(기기마다)를 켰고 앱 금액 가리기가 꺼져 있을 때만 모은 금액 한 줄.
+// 이름은 H-10·H-08과 같은 것. 묶음 합계·‘했어요만’ 변형은 2026-11-30 없앰(ADR 0011, 26 머리 주석).
 
 type SaveIn = {
   hero: HeroItem | undefined;
@@ -27,31 +26,9 @@ type SaveIn = {
 };
 type NextIn = { today: string; care: HomeUpcoming | undefined; note: SavingNoteRow | undefined };
 
-const bundleDone = (b: BundleViewResponse) =>
-  b.status === 'achieved' || (b.pct !== null && b.pct >= 100);
-
 /** WG-01: 대표 저금(H-10 첫 칸) → 이름 + 큰 % (목표 금액이 없으면 “모으는 중”) + 기한 달 */
 export function widgetSave({ hero, savedOf, amounts = false }: SaveIn): WidgetData['save'] {
   if (!hero) return null;
-  if (hero.kind === 'bundle') {
-    const b = hero.bundle as BundleViewResponse;
-    const pct = b.target !== null || b.percent_only ? (b.pct ?? 0) : null;
-    const done = bundleDone(b);
-    const goal = b.goals.find((x) => x.mine) ?? b.goals[0];
-    return {
-      name: b.name,
-      big: pct === null ? copy.widgetSaving : `${pct}%`,
-      pct: pct === null ? null : Math.min(pct, 100),
-      line: b.deadline && !done ? copy.remainPercent(b.deadline) : null,
-      done: done ? copy.doneBadge : null,
-      // 묶음은 합계만, ‘퍼센트만 보여 주기’면 금액을 켜도 %만(26 WG-01)
-      amount:
-        amounts && !b.percent_only && !b.paused && b.total !== null
-          ? copy.widgetAmount(readWon(b.total))
-          : null,
-      to: goal ? savingPaths.item(goal.id) : '/',
-    };
-  }
   const g = hero.goal;
   const pct = savingPct(savedOf(g.id), g.target_amount);
   const done = pct !== null && pct >= 100;
@@ -68,7 +45,7 @@ export function widgetSave({ hero, savedOf, amounts = false }: SaveIn): WidgetDa
 
 /**
  * WG-01에 보일 저축·투자(S-22 ‘위젯에 보일 저축·투자’, 계정마다 고른 항목 하나).
- * 고른 항목이 없거나(기본) 휴지통·그만 모음·묶음에 들어감·목표 금액 없음이면 대표 저금(H-10 첫 칸)으로 돌아감.
+ * 고른 항목이 없거나(기본) 휴지통·그만 모음·목표 금액 없음이면 대표 저금(H-10 첫 칸)으로 돌아감.
  */
 export function widgetHero({
   first,
@@ -82,12 +59,7 @@ export function widgetHero({
   if (!chosenId) return first;
   const g = goals.find((x) => x.id === chosenId);
   const ok =
-    !!g &&
-    !g.deleted_at &&
-    !g.closed_at &&
-    !g.bundle_id &&
-    g.target_amount !== null &&
-    g.target_amount > 0;
+    !!g && !g.deleted_at && !g.closed_at && g.target_amount !== null && g.target_amount > 0;
   return ok ? { kind: 'goal', goal: g } : first;
 }
 
@@ -95,11 +67,7 @@ export function widgetHero({
 export function widgetNext({ today, care, note }: NextIn): WidgetData['next'] {
   const careDate = care ? addDays(today, care.dday) : null;
   if (note?.due_on && (!careDate || note.due_on < careDate)) {
-    const to = note.bundle_id
-      ? togetherPaths.bundleNotes(note.bundle_id)
-      : note.goal_id
-        ? togetherPaths.notes(note.goal_id)
-        : '/calendar';
+    const to = note.goal_id ? togetherPaths.notes(note.goal_id) : '/calendar';
     return { name: note.name, date: note.due_on, to };
   }
   return care && careDate ? { name: care.name, date: careDate, to: care.to } : null;
@@ -131,7 +99,7 @@ export function useWidgetSync(ready: boolean, data: WidgetData) {
 export function widgetLanding(path: string): string {
   if (path === '/') return 'H-01';
   if (/^\/salary\/items\/[^/]+$/.test(path)) return 'W-10';
-  if (/^\/salary\/(items|bundles)\/[^/]+\/notes$/.test(path)) return 'W-14';
+  if (/^\/salary\/items\/[^/]+\/notes$/.test(path)) return 'W-14';
   if (path === '/calendar') return 'Y-04';
   if (/^\/calendar\/day\/[^/]+$/.test(path)) return 'Y-05';
   return 'other';

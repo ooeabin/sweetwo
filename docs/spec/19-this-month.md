@@ -74,7 +74,7 @@
 - H-15 월급 상자: ‘관리하지 않는 쪽(한 사람 관리형) “자동으로 정해져요”’ 줄은 없앰. 손 줄 수는 내가 확인할 수 있는 줄(‘같이’ 줄 + 내 몫 줄, core `lineIsMine`)
 - 상태별 변형: ‘각자 계열, 묶음 있음’, ‘각자 계열, 상대 했어요만’, ‘같이 계열’ 줄은 없앰(모두 같은 홈). ‘시작한 사람을 기다림’은 늘 대기 화면 + ‘알려 주기’
 - 해제 확정 뒤 처음 열면 S-12h → 홈(서버가 만든 혼자 월급 계획, 예전 ‘O-30’ 없앰)
-- 홈 재료: `bundle_view`, `shared_account` 제안, `mode_change_request`, `partner_plan_view`를 읽지 않음(PR 4)
+- 홈 재료: `bundle_view`, `shared_account` 제안, `mode_change_request`, `partner_plan_view`를 읽지 않음(PR 4a, 2026-11-30)
 
 ## 홈 v2.2 (2026-11-13, ADR 0009)
 
