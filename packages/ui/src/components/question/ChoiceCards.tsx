@@ -15,7 +15,7 @@ export interface Choice<T extends string> {
   tag?: string;
   /** 고를 수 없음(is-disabled) */
   disabled?: boolean;
-  /** 선택지 그림 주제(2D 플랫 그림 파일 이름, Illustrations ‘선택지 그림’ 표). 문구 앞 36px. 파일이 없으면 자리도 없음(2026-11-15) */
+  /** 선택지 그림 주제(크레용 질감 물건 그림 파일 이름, 2026-11-30 그림 원칙, Illustrations ‘선택지 그림’ 표). 문구 앞 36px. 파일이 없으면 자리도 없음(2026-11-15) */
   icon?: ChoiceArt;
 }
 
