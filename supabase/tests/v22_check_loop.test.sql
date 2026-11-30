@@ -90,7 +90,10 @@ select results_eq(
   '① 생활비·용돈 없음, 월급날 자동 줄은 만들 때 바로 확인');
 
 -- ② 자동 줄: 나가는 날 전엔 그대로, 그날 checked(누가 체크했는지 없음), 저금이면 모은 금액 + 달성
-select is(public.goal_saved((select id from public.goal where template = 'trip')), 1000000::bigint, '② 여행 모은 금액 = 시작 50만 + 자동 50만');
+-- 오늘이 1일이면 ⑧에서 이번 사이클 목록도 만들어 그 자동 줄 50만이 한 번 더 들어감(날짜에 따라 달라지지 않게)
+select is(public.goal_saved((select id from public.goal where template = 'trip')),
+  1000000::bigint + case when public.kst_today() = date_trunc('month', public.kst_today())::date then 500000 else 0 end,
+  '② 여행 모은 금액 = 시작 50만 + 자동 50만(1일이면 이번 사이클 자동 50만 더)');
 select is((select status::text || ':' || cardinality(achieved_seen) from public.goal where template = 'trip'), 'achieved:0',
   '② 목표 금액에 닿으면 서버가 달성(두 사람 모두 아직 안 봄)');
 select is((select count(*)::int from public.notification where kind = 'goal_achieved'), 1, '② 달성 알림');
