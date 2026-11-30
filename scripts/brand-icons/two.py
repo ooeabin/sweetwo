@@ -4,6 +4,8 @@ python3 scripts/brand-icons/two.py   (pillow, node + playwright 필요)
 만드는 것: symbol.png(512, 둥근 사각 앱 아이콘, 모서리 투명)와 symbol.svg(같은 그림 벡터), og.png(공유 이미지), app-icon.png, apple-touch-icon.png, favicon-32/48.png(디자인 시스템 Brand),
 iOS AppIcon, Android 런처(적응형 전경 + 바탕 색, 예전 방식 정사각·원형), 사이트(32·48·apple-touch-icon)·어드민(32·48)·모바일 파비콘.
 글자 크기는 아래 FRAC(캔버스 폭 대비 Two 폭). 바꾸면 docs/spec/04-brand.md ‘앱 아이콘’도 같이 고침.
+2026-11-30 사용자 결정: 앱 아이콘·파비콘·심볼의 흰 Two는 질감 없이 매끈한 면(바탕 단색). 공유 이미지 og.png 오른쪽 워드마크만
+색연필 질감 원본(wordmark.py가 만드는 wordmark-crayon-master.png, 없으면 예전 wordmark-master.png).
 """
 import os, subprocess, sys
 from PIL import Image, ImageDraw
@@ -16,6 +18,7 @@ FRAC = 0.74          # 정사각 앱 아이콘 안 Two 폭
 FG_FRAC = 0.48       # Android 적응형 전경(108dp 캔버스, 안전 영역 66dp 원) 안 Two 폭
 MASTER = os.path.join(HERE, 'two-master.png')
 WORDMARK = os.path.join(HERE, 'wordmark-master.png')
+WORDMARK_CRAYON = os.path.join(HERE, 'wordmark-crayon-master.png')  # wordmark.py가 만듦(2026-11-30 질감)
 
 def p(*a): return os.path.join(ROOT, *a)
 
@@ -91,7 +94,7 @@ def extras():
     # 공유 이미지 1200×630: 흰 바탕, 왼쪽 앱 아이콘(둥근 사각 260) + 오른쪽 워드마크
     og = Image.new('RGBA', (1200, 630), (255, 255, 255, 255))
     ic = tile(260 * 4, radius=230 * 4 * 260 // 1024).resize((260, 260), Image.LANCZOS)
-    wm = Image.open(WORDMARK).convert('RGBA'); wm = wm.crop(wm.getbbox())
+    wm = Image.open(WORDMARK_CRAYON if os.path.exists(WORDMARK_CRAYON) else WORDMARK).convert('RGBA'); wm = wm.crop(wm.getbbox())
     wh = 118; wm = wm.resize((round(wm.width * wh / wm.height), wh), Image.LANCZOS)
     gap = 56; total = 260 + gap + wm.width; x0 = (1200 - total) // 2
     og.alpha_composite(ic, (x0, (630 - 260) // 2)); og.alpha_composite(wm, (x0 + 260 + gap, (630 - wh) // 2 + 6))

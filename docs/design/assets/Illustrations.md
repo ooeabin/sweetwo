@@ -9,6 +9,7 @@
 - 코드: 파일을 `packages/ui/src/assets/{illustrations,motion,goal-photos}/{이름}.webp`에 넣으면 빈 자리 대신 보임(`Illustration`, `goalPhotoArt`). 2026-11-30부터 `{이름}@2x.webp`(2배용)·`{이름}-dark.webp`(다크용) 변형도 읽음(위 ‘로그인 히어로 그림’). 작은 3D 아이콘 코드(`icon3d`, `assetIcon3d`, `Lead art3d`)는 2026-11-09 지움(줄 앞은 Phosphor). 선택지(`ChoiceCards` `icon`, 2026-11-17부터 `Illustration`을 붙여 둠: 파일을 넣으면 바로 보임)와 시작 안내(`hg-intro-steps__icon hg-artslot`)는 지금 숨김.
 - **2026-11-10 상태 화면도 회색 빈 자리(사용자 결정)**: 같은 날 오전 상태 화면(AuthLayout `art` 자리)에 붙였던 Phosphor 아이콘 원(`hg-auth__icon`)을 없애고, 다른 ‘나중 과제’ 자리처럼 그림과 같은 크기·모양의 회색 빈 자리로 되돌림(그림은 힉스필드로 나중에 만듦). 상태 화면 자리는 모두 96px 둥근 네모(`hg-auth__art hg-artslot`, `radius-lg`): A-01 업데이트·점검·오프라인·오류, A-02 계정 삭제 취소, A-03 브라우저 대기·실패, A-06 Face ID·지문 묻기, A-07 합류 불가·불러오기 실패(QuestionLayout `hero`), A-08 만료·새 기기. A-01 스플래시(워드마크만)·느림 띠·보기만 토스트에는 그림 자리가 없음. 작은 UI 아이콘(안내 띠 ⓘ 등)은 Phosphor 그대로.
 - **2026-11-30 첫 2D 그림 들어옴: 로그인 히어로 그림 `hero-couple`(사용자 결정)**. 아래 ‘로그인 히어로 그림’.
+- 2026-11-30 워드마크도 색연필 질감(앱 아이콘은 질감 없음)(Brand.md ‘색연필 질감’, `scripts/brand-icons/crayon.py`): 크레용 질감 2D 그림과 같은 손맛. 그림 파일에는 이 스크립트를 쓰지 않음(그림은 그려진 질감 그대로).
 - 아래 ‘나중 과제’ 표가 다시 만들 목록. 그 아래는 3D 때의 기록(주제는 다시 만들 때 참고).
 
 ## 로그인 히어로 그림(2026-11-30, 들어옴)
