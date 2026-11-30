@@ -26,6 +26,7 @@ import {
   planRatio,
   joinLineNote,
   planSummary,
+  refillLocks,
   savingLineNote,
   salaryChangedTaskOpen,
   todayKst,
@@ -249,7 +250,6 @@ export function W01Receipt() {
     partner: p,
     goals: goals.data,
     salaryMode: sp?.salary_mode,
-    sharedLiving: sp?.shared_living,
   });
   // 주소 `#saving`이나 방금 만든 줄이면 저축·투자 묶음으로 스크롤(한 번)
   useEffect(() => {
@@ -664,12 +664,16 @@ export function W01Receipt() {
   const doRefill = () =>
     void run(async () => {
       const current = toDraft(serverLines);
+      // 남의 몫 줄(상대 용돈, 상대 몫 저축·투자)은 금액 그대로(서버가 not_owner로 거절, core refillLocks)
+      const locks = refillLocks(serverLines, m.id);
       const next = keepOrder(
         recommendedDraft(owner ?? m, goals.data ?? [], {
           joint,
           partner: p,
           saved: saved.data,
           current,
+          keep: locks.keep,
+          lockedAllowance: locks.allowance,
         }),
         current,
       );

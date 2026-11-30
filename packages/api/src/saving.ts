@@ -15,16 +15,17 @@ const fail = (e: { message?: string } | null) => {
   if (e) throw new AuthCallError(e.message?.includes('fetch') ? 'network' : 'unknown');
 };
 
-/** 해제 대기 중이거나 월급 계획이 없어 추가할 수 없음 */
+/** 해제 대기 중이거나 월급 계획이 없어 추가할 수 없음, 남의 몫이라 못 고침(not_owner, ADR 0011) */
 export class SavingItemBlocked extends Error {
-  constructor(readonly reason: 'unlink_pending' | 'no_split') {
+  constructor(readonly reason: 'unlink_pending' | 'no_split' | 'not_owner') {
     super(reason);
   }
 }
 
 /**
  * W-11 저장: 저금 항목 + 내(합쳐서면 공동) 월급 계획 저금 묶음 맨 아래 줄(매달 금액) + 이번 사이클 체크리스트 줄.
- * deadline은 'YYYY-MM-01'. start = 시작할 때 모은 금액(W-11c ‘이미 모은 금액이 있어요’, 만들 때만, 2026-11-09). 새 항목 id
+ * deadline은 'YYYY-MM-01'. start = 시작할 때 모은 금액(W-11c ‘이미 모은 금액이 있어요’, 만들 때만, 2026-11-09). 새 항목 id.
+ * owner = 누구 몫(ADR 0011 결정 4, 없거나 null = 같이, 나·상대 id). 같은 공간 사람이 아니면 서버 bad_owner
  */
 export async function addSavingItem(o: {
   name: string;
@@ -32,6 +33,7 @@ export async function addSavingItem(o: {
   target: number | null;
   deadline: string | null;
   start?: number;
+  owner?: string | null;
 }): Promise<string> {
   const { data, error } = await supabase().rpc('add_saving_item', {
     p_name: o.name,
@@ -39,6 +41,7 @@ export async function addSavingItem(o: {
     p_target: o.target ?? undefined,
     p_deadline: o.deadline ?? undefined,
     p_start: o.start ?? 0,
+    p_owner: o.owner ?? undefined,
   });
   if (error?.message?.includes('unlink_pending')) throw new SavingItemBlocked('unlink_pending');
   if (error?.message?.includes('no_split')) throw new SavingItemBlocked('no_split');
@@ -46,6 +49,21 @@ export async function addSavingItem(o: {
   const id = savingItemId.safeParse(data);
   if (!id.success) throw new AuthCallError('unknown');
   return id.data;
+}
+
+/**
+ * 저축·투자 누구 몫 바꾸기(goal.owner_user_id, ADR 0011 결정 4): 같이 → 사람, 내 것 → 같이·상대. 남의 것은 RLS로 안 바뀜.
+ * 저금 줄·이번 사이클 확인 안 한 줄 주인은 서버 트리거가 맞춤(goal_owner_lines)
+ */
+export async function setSavingOwner(id: string, owner: string | null) {
+  const { data, error } = await supabase()
+    .from('goal')
+    .update({ owner_user_id: owner })
+    .eq('id', id)
+    .select('id');
+  if (error?.message?.includes('not_owner')) throw new SavingItemBlocked('not_owner');
+  fail(error);
+  if (!data?.length) throw new SavingItemBlocked('not_owner');
 }
 
 /** W-12a ‘계속 모을게요’: 목표 금액·기한만 지움 */

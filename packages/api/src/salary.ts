@@ -174,7 +174,7 @@ export async function setJointCycleDay(day: number) {
 // ── W-01 영수증: 줄마다 바로 저장(2026-11-09, docs/spec/20-salary-plan.md W-01) ─────────────
 // 서버 split_line_set / split_line_add / split_line_delete / split_reorder. 이번 달 체크 안 한 줄은 서버가 맞춤.
 
-/** 고칠 수 없음: 같은 이름, 파트너 것(각자), 해제 대기, 합쳐서 용돈 줄, 직접 추가 줄 20개(2026-11-27, 예전 10), 보내기 줄(v2.2 서버 계산) */
+/** 고칠 수 없음: 같은 이름, 남의 몫 줄(ADR 0011), 해제 대기, 합쳐서 용돈 줄, 직접 추가 줄 20개(2026-11-27, 예전 10), 보내기 줄(v2.2 서버 계산) */
 export type SplitBlockReason =
   | 'duplicate_line'
   | 'not_owner'
@@ -241,6 +241,19 @@ export async function addSplitLine(
   const id = splitLineId.safeParse(data);
   if (!id.success) throw new AuthCallError('unknown');
   return id.data;
+}
+
+/**
+ * 지출 줄 누구 몫(ADR 0011 결정 4, 서버 split_line_set_owner): owner = 사람 id, null = 같이. 직접 추가 줄만(그 밖 bad_kind),
+ * 주인 있는 줄은 주인만(not_owner). 저축·투자는 saving.ts setSavingOwner
+ */
+export async function setLineOwner(line: string, owner: string | null) {
+  const { error } = await supabase().rpc('split_line_set_owner', {
+    p_line: line,
+    // 생성 타입은 null을 못 받게 적혀 있지만 서버 함수는 null(= 같이)을 받음
+    p_owner: owner as string,
+  });
+  failSplit(error);
 }
 
 /** 줄 지우기(저금 줄 = 그만 모음, 기록은 남음) */

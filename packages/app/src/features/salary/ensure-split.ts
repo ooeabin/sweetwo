@@ -1,5 +1,4 @@
 import { qk, saveSplit, type Goal, type Me } from '@sweetwo/api';
-import { sharedAccountSeed } from '@sweetwo/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { recommendedDraft } from './split-draft';
@@ -16,11 +15,10 @@ export function useEnsureSplit(o: {
   partner: Pick<Me, 'id' | 'monthly_income'> | null | undefined;
   goals: Goal[] | undefined;
   salaryMode: 'separate' | 'joint' | undefined;
-  sharedLiving: boolean | null | undefined;
 }) {
   const qc = useQueryClient();
   const tried = useRef(false);
-  const { enabled, me, partner, goals, salaryMode, sharedLiving } = o;
+  const { enabled, me, partner, goals, salaryMode } = o;
   useEffect(() => {
     if (!enabled || tried.current || !me || !goals || !salaryMode) return;
     tried.current = true;
@@ -28,14 +26,11 @@ export function useEnsureSplit(o: {
     void (async () => {
       try {
         await saveSplit(
-          [
-            ...recommendedDraft(me, goals, {
-              partner: joint ? (partner ?? null) : null,
-              joint,
-              equalAllowance: joint,
-            }),
-            ...sharedAccountSeed(salaryMode, sharedLiving),
-          ],
+          recommendedDraft(me, goals, {
+            partner: joint ? (partner ?? null) : null,
+            joint,
+            equalAllowance: joint,
+          }),
           joint ? undefined : me.id,
         );
         await qc.invalidateQueries({ queryKey: qk.splits });
@@ -43,5 +38,5 @@ export function useEnsureSplit(o: {
         /* 못 만들면 읽기 전용 템플릿으로 보임(다시 열면 한 번 더) */
       }
     })();
-  }, [enabled, me, partner, goals, salaryMode, sharedLiving, qc]);
+  }, [enabled, me, partner, goals, salaryMode, qc]);
 }

@@ -10,7 +10,6 @@ import {
   dateToYm,
   jointRefill,
   joinerSplit,
-  sharedAccountSeed,
   type SavingPlanItem,
   type SplitLineDraft,
 } from '@sweetwo/core';
@@ -106,7 +105,7 @@ export function joinDraft(x: Snap) {
   }
   const lines: Line[] = x.nonManager
     ? [allowanceLine(me)]
-    : [...joinerSplit({ income, userId: me.id }), ...sharedAccountSeed('separate', x.sharedLiving)];
+    : joinerSplit({ income, userId: me.id });
   const others: Record<string, number> = {};
   return { joint, lines, current: [] as SplitLineDraft[], version: undefined, others };
 }
