@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (c11546c1). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (179208ff). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -1578,7 +1578,9 @@ a.hg-btn { text-decoration: none; }
 .hg-site__feature p, .hg-site__safe li, .hg-site__steps li { word-break: keep-all; }
 .hg-site__wrap { box-sizing: border-box; width: 100%; max-width: var(--site-max); margin: 0 auto; padding: 0 var(--space-6); }
 .hg-site__bar { display: flex; align-items: center; gap: var(--space-2); height: 64px; border-bottom: 1px solid var(--hairline-soft); }
-.hg-site__bar .hg-wordmark { margin-right: auto; }
+.hg-site__bar .hg-site__logo { display: block; margin-right: auto; }
+/* 웹사이트 머리 워드마크(2026-11-30 사용자 결정 ‘작은 크기 0.85’): 마스크는 알파만 써서 색 농담 질감이 안 보여 <img>(작은 크기 전용 24px 2배·3배 webp). 라이트·다크 같은 오렌지 */
+.hg-site__logo img { display: block; height: 24px; width: auto; }
 .hg-site__sec { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-16) 0; border-top: 1px solid var(--hairline-soft); }
 .hg-site__sec > * { margin: 0; }
 .hg-site__hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--space-10); padding: var(--space-16) 0; }

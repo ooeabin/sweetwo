@@ -135,7 +135,8 @@ test('O-01 오프라인: 워드마크가 네트워크 없이 보임', async ({ p
   const mark = page.getByRole('img', { name: 'sweeTwo' }).first();
   await expect(mark).toBeVisible();
   expect(await mark.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
-  expect(await mark.getAttribute('src')).toMatch(/^data:image\/svg/);
+  // 2026-11-30 질감 webp(40px 자리 파일도 번들 안 data: URL)
+  expect(await mark.getAttribute('src')).toMatch(/^data:image\/webp/);
   await page.getByRole('button', { name: '시작하기' }).click();
   await expect(page.getByText('인터넷에 연결되면 할 수 있어요')).toBeVisible();
 });

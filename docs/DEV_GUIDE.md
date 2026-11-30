@@ -562,7 +562,7 @@ Worker 3개(대시보드 → Workers & Pages → Create → Import a repository 
 ### 그림과 장면 자리
 
 - 목표 사진 21장(2026-11-04 실사, `assets/goal-photos/{템플릿}-01.webp`, 정사각 512px), 빈 상태 그림 1장: Illustrations 묶음, 배경을 지운 512px. 앱에는 webp(투명, 품질 90)로 넣음(`packages/ui/src/assets/illustrations`). 디자인 시스템 원본은 PNG. 모두 같은 무광 3D 그림체(심볼은 평면 오렌지 바탕 흰 ‘Two’라 그림체가 다름). `object-fit: contain`
-- 앱 아이콘(2026-11-06 오렌지 바탕 흰 워드마크 ‘Two’로 교체): `python3 scripts/brand-icons/two.py`가 워드마크 벡터(logo-cherry.svg 뒤 세 글자)에서 app-icon.png, apple-touch-icon.png, favicon-32/48.png, iOS AppIcon, Android 런처(적응형 전경 48% + 바탕 #FF7716, 예전 방식 정사각·원형), 사이트·모바일 파비콘을 다시 만듦(node + playwright로 흰 Two 원본 two-master.png를 그림, `--render`면 다시). symbol.png·symbol.svg, 사이트 공유 이미지 og.png도 같이 만듦. 카카오·구글 로그인 콘솔 앱 아이콘은 손으로 바꿈. 예전 파이 차트 생성기(build.py, Blender)는 지움
+- 앱 아이콘(2026-11-06 오렌지 바탕 흰 워드마크 ‘Two’로 교체): `python3 scripts/brand-icons/two.py`가 워드마크 벡터(logo-cherry.svg 뒤 세 글자)에서 app-icon.png, apple-touch-icon.png, favicon-32/48.png, iOS AppIcon, Android 런처(적응형 전경 48% + 바탕 #FF7716, 예전 방식 정사각·원형), 사이트·모바일 파비콘을 다시 만듦(node + playwright로 흰 Two 원본 two-master.png를 그림, `--render`면 다시). symbol.png·symbol.svg, 사이트 공유 이미지 og.png도 같이 만듦. 2026-11-30: 앱 아이콘·파비콘의 흰 Two는 질감 없이 그대로(사용자 결정), 공유 이미지 og.png의 워드마크만 질감 원본(`wordmark-crayon-master.png`, `wordmark.py`가 만듦). 화면 워드마크·스플래시는 `python3 scripts/brand-icons/wordmark.py`(먼저 돌림). 웹사이트 머리는 같은 24px 파일을 `<img>`로 씀(Site.astro). 어드민 `hg-wordmark--ink`는 질감 없는 벡터 마스크. 카카오·구글 로그인 콘솔 앱 아이콘은 손으로 바꿈. 예전 파이 차트 생성기(build.py, Blender)는 지움
 - 장면 그림 5장과 장면 영상 5개는 없앰(2026-10-19). 그중 W-04 끝, H-T1은 재기획으로 화면도 없앰. P-11 `scene-clap`, P-01 `scene-invite`는 2026-11-05 새 3D 그림, A-02는 영어 워드마크
 - 그림은 앱에 포함해 배포(네트워크 없이도 보이게). 모바일 앱 묶음 안에
 
@@ -1043,7 +1043,7 @@ supabase/
 - 실행 화면(스플래시, 2026-11-05, 04 브랜드): 흰 바탕(다크는 surface 다크 `#121315`) 가운데 영어 워드마크(logo-cherry) 높이 40pt(dp), 2026-11-05 심볼에서 바꿈. 플러그인 없이 네이티브만, 최소 표시 시간 없음(A-01).
   - iOS: `LaunchScreen.storyboard`가 워드마크(`Splash.imageset`, 149×40pt 1x·2x·3x)를 가운데 그대로(`contentMode=center`), 바탕은 색 에셋 `SplashBackground`(라이트·다크).
   - Android 12 이상: 시스템 스플래시(`windowSplashScreenBackground` = `@color/splash_background`, `values-night`에 다크, `windowSplashScreenAnimatedIcon` = `drawable-*dpi/splash_icon`(288dp 캔버스 가운데 워드마크 149×40dp, 192dp 원 안에 들어감)). 그 아래 버전: `drawable-port|land(-night)-*dpi/splash.png`.
-  - 다시 만들 때: 워드마크(`packages/ui/src/assets/brand/logo-cherry.svg`)를 높이 40pt 기준 배율로 PNG로 다시 뽑음. 색 값은 tokens.css surface와 맞춤(네이티브 리소스라 토큰을 못 읽음)
+  - 다시 만들 때: `python3 scripts/brand-icons/wordmark.py`가 워드마크(`logo-cherry.svg`)를 높이 40pt 기준 배율로 뽑아 색연필 결(2026-11-30)을 넣고 iOS `Splash.imageset`·Android `splash_icon`·`splash.png`를 모두 다시 만듦. 색 값은 tokens.css surface와 맞춤(네이티브 리소스라 토큰을 못 읽음)
 - 단계 출시: App Store 단계적 출시(7일), Google Play 비율 출시 10% → 50% → 100%
 - 심사: 첫 제출은 출시 2주 전. 심사용 계정과 흉내 데이터 공간, 개인정보 라벨·데이터 보안 양식
 

@@ -1,6 +1,8 @@
 ---
 // 웹사이트 틀(docs/design/components/SiteLayout.md): 상단 바, 본문, 하단. 앱 메뉴 줄 없이 같은 토큰과 hg- 클래스.
-import logo from '../../../../packages/ui/src/assets/brand/logo-cherry.svg';
+// 2026-11-30 워드마크 색연필 질감: 머리는 작은 크기 전용 24px 파일(scripts/brand-icons/wordmark.py)
+import logo2x from '../../../../packages/ui/src/assets/brand/wordmark/wordmark-24@2x.webp';
+import logo3x from '../../../../packages/ui/src/assets/brand/wordmark/wordmark-24@3x.webp';
 import '../styles.css';
 import { URLS, t } from '../lib/site';
 
@@ -70,7 +72,7 @@ const business = t.foot.business.filter(([, v]) => v.trim() !== '');
   <body class="hg-root hg-site">
     <header class="hg-site__wrap">
       <nav class="hg-site__bar" aria-label="sweeTwo">
-        <a href="/" class="hg-wordmark" aria-label="sweeTwo 처음으로"><img src={logo.src} alt="sweeTwo" width="119" height="32" /></a>
+        <a href="/" class="hg-site__logo" aria-label="sweeTwo 처음으로"><img src={logo2x.src} srcset={`${logo2x.src} 2x, ${logo3x.src} 3x`} alt="sweeTwo" width="89" height="24" /></a>
         <a class="hg-btn hg-btn--ghost hg-site__faq" href="/help">{t.faq}</a>
         <!-- 앱 받기(L-01 1번): PC는 맨 아래 다운로드로, 휴대폰은 그 기기 스토어(lib/client.ts가 주소를 바꿈) -->
         <a class="hg-btn hg-btn--secondary hg-btn--sm" href="/#get" data-get-app data-placement="top">{t.getApp}</a>

@@ -1577,7 +1577,9 @@ a.hg-btn { text-decoration: none; }
 .hg-site__feature p, .hg-site__safe li, .hg-site__steps li { word-break: keep-all; }
 .hg-site__wrap { box-sizing: border-box; width: 100%; max-width: var(--site-max); margin: 0 auto; padding: 0 var(--space-6); }
 .hg-site__bar { display: flex; align-items: center; gap: var(--space-2); height: 64px; border-bottom: 1px solid var(--hairline-soft); }
-.hg-site__bar .hg-wordmark { margin-right: auto; }
+.hg-site__bar .hg-site__logo { display: block; margin-right: auto; }
+/* 웹사이트 머리 워드마크(2026-11-30 사용자 결정 ‘작은 크기 0.85’): 마스크는 알파만 써서 색 농담 질감이 안 보여 <img>(작은 크기 전용 24px 2배·3배 webp). 라이트·다크 같은 오렌지 */
+.hg-site__logo img { display: block; height: 24px; width: auto; }
 .hg-site__sec { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-16) 0; border-top: 1px solid var(--hairline-soft); }
 .hg-site__sec > * { margin: 0; }
 .hg-site__hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--space-10); padding: var(--space-16) 0; }
