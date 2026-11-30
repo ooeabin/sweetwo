@@ -11,25 +11,19 @@ import { O03MyNickname } from './pages/o-03-my-nickname';
 import { O11Relation } from './pages/o-11-relation';
 import { O12RelationDate } from './pages/o-12-relation-date';
 import { O12bWeddingDate } from './pages/o-12b-wedding-date';
-import { O30SharedLiving } from './pages/o-30-shared-living';
-import { O30bSharedSaving } from './pages/o-30b-shared-saving';
-import { O30cManager } from './pages/o-30c-manager';
 import { O31Salary } from './pages/o-31-salary';
 import { O32Payday } from './pages/o-32-payday';
 import { O55Push } from './pages/o-55-push';
 import { O60Ready } from './pages/o-60-ready';
 
 // /onboarding/:screen → 화면 파일. 화면 id = 기획서 화면 ID(소문자).
-// 2026-11-10 QA 2구간: O-10·O-12·O-13을 뺌(O-12는 2026-11-30 두 사람 날짜로 다시 씀), 2026-11-13 O-06 초대 화면을 뺌(옛 주소와 멈춘 기록은 flow.ts current로 옮김).
+// 2026-11-10 QA 2구간: O-10·O-12·O-13을 뺌(O-12는 2026-11-30 두 사람 날짜로 다시 씀), 2026-11-13 O-06 초대 화면을 뺌, 2026-11-30 O-30·O-30b·O-30c를 뺌(옛 주소와 멈춘 기록은 flow.ts current로 옮김).
 // O-07 초대 시트는 첫 저금 직후 홈 위(/welcome, routes)
 const SCREENS: Record<string, () => ReactNode> = {
   'o-03': () => <O03MyNickname />,
   'o-11': () => <O11Relation />,
   'o-12': () => <O12RelationDate />,
   'o-12b': () => <O12bWeddingDate />,
-  'o-30': () => <O30SharedLiving />,
-  'o-30b': () => <O30bSharedSaving />,
-  'o-30c': () => <O30cManager />,
   'o-31': () => <O31Salary />,
   'o-32': () => <O32Payday />,
   'o-55': () => <O55Push />,

@@ -45,7 +45,6 @@ import {
   S12dUnlinkReview,
   S12gReconnect,
   S13Sharing,
-  S13pPreview,
   S15Security,
   S18Data,
   S18bDelete,
@@ -64,8 +63,6 @@ import {
   S03Guide,
   S11dPlanDay,
   S11cSalary,
-  S11fManageStyle,
-  S11jStyleRequest,
   S11gMarriage,
   S11hWeddingDate,
   S11iBirthYear,
@@ -379,16 +376,11 @@ export const routes: RouteObject[] = [
           </RequireAccount>
         ),
       }, // S-13 공개 범위(v2.2 한 목록)
+      // S-13p 상대에게 보이는 모습은 2026-11-30 없앰(ADR 0011) → S-13
       {
         path: '/settings/visibility/preview',
-        element: (
-          <RequireAccount>
-            <OnboardingGate>
-              <S13pPreview />
-            </OnboardingGate>
-          </RequireAccount>
-        ),
-      }, // S-13p 상대에게 보이는 모습
+        element: <Navigate to="/settings/visibility" replace />,
+      },
       {
         path: '/settings/trash',
         element: (
@@ -565,31 +557,10 @@ export const routes: RouteObject[] = [
           </RequireAccount>
         ),
       }, // S-11c 내 월급
-      // 옛 S-11f 주소 → 관리 형태(v2.2, 서버 알림 링크와 같은 /settings/couple/style)
-      {
-        path: '/settings/me/salary-mode',
-        element: <Navigate to="/settings/couple/style" replace />,
-      },
-      {
-        path: '/settings/couple/style',
-        element: (
-          <RequireAccount>
-            <OnboardingGate>
-              <S11fManageStyle />
-            </OnboardingGate>
-          </RequireAccount>
-        ),
-      }, // S-11f 관리 형태(세 질문)
-      {
-        path: '/settings/couple/style/request/:id',
-        element: (
-          <RequireAccount>
-            <OnboardingGate>
-              <S11jStyleRequest />
-            </OnboardingGate>
-          </RequireAccount>
-        ),
-      }, // S-11j 관리 형태 요청 확인(받은 사람)
+      // S-11f 관리 형태·S-11j 요청 확인은 2026-11-30 없앰(ADR 0011): 옛 주소는 S-11, 요청 확인은 홈
+      { path: '/settings/me/salary-mode', element: <Navigate to="/settings/me" replace /> },
+      { path: '/settings/couple/style', element: <Navigate to="/settings/me" replace /> },
+      { path: '/settings/couple/style/request/:id', element: <Navigate to="/" replace /> },
       {
         path: '/settings/me/marriage',
         element: (

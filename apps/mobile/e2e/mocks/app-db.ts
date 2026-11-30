@@ -186,7 +186,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
       // v2.2(2026-11-13)
       payday_none: false,
       push_kinds: {},
-      plan_share: 'saving_only',
+      plan_share: 'all',
     },
     space: null,
     goals: [],
@@ -551,8 +551,8 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
             split_ratio: null,
             split_deferred: false,
             account_mode: null,
-            salary_mode: 'separate',
-            // v2.2 관리 형태(O-30·O-30b·O-30c, request_mode_change)
+            // 2026-11-30 ADR 0011: 월급 계획은 늘 둘이 하나(서버 기본 joint). 아래 관리 형태 열은 2단계에서 지움
+            salary_mode: 'joint',
             shared_living: null,
             shared_saving: null,
             manager_user_id: null,
@@ -1253,19 +1253,35 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
             split_line: [] as Record<string, unknown>[],
           };
           if (!found) db.splits.push(sp);
-          sp.split_line = lines.map((l, i) => ({
-            id: `${sp.id}-line-${i}`,
-            split_id: sp.id,
-            kind: l.kind,
-            goal_id: l.goal_id ?? null,
-            user_id: l.kind === 'allowance' ? (l.user_id ?? owner ?? db.me.id) : null,
-            name: l.name ?? null,
-            amount: l.amount,
-            sort: i,
-            in_checklist: l.in_checklist ?? !['living', 'allowance'].includes(String(l.kind)),
-            auto_pay: l.auto_pay ?? ['send', 'shared_account'].includes(String(l.kind)),
-            auto_day: l.auto_day ?? null,
-          }));
+          // 서버 v3(20270112090000): 넘긴 줄만 같은 줄(용돈 = 사람, 저금 = 저금, 지출 = 이름)을 덮거나 더함
+          const cur = sp.split_line as Record<string, unknown>[];
+          for (const l of lines) {
+            const user = l.kind === 'allowance' ? (l.user_id ?? db.me.id) : (l.user_id ?? null);
+            const same = cur.find(
+              (x) =>
+                x.kind === l.kind &&
+                (l.kind === 'allowance'
+                  ? x.user_id === user
+                  : l.kind === 'saving'
+                    ? x.goal_id === l.goal_id
+                    : x.name === l.name),
+            );
+            if (same) Object.assign(same, { amount: l.amount });
+            else
+              cur.push({
+                id: `${sp.id}-line-${cur.length}`,
+                split_id: sp.id,
+                kind: l.kind,
+                goal_id: l.goal_id ?? null,
+                user_id: user,
+                name: l.name ?? null,
+                amount: l.amount,
+                sort: cur.length,
+                in_checklist: l.in_checklist ?? !['living', 'allowance'].includes(String(l.kind)),
+                auto_pay: l.auto_pay ?? false,
+                auto_day: l.auto_day ?? null,
+              });
+          }
         }
         if (db.space) db.space.couple_state = 'connected';
         recalcSend();

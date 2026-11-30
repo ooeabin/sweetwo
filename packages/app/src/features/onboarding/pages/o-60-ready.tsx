@@ -40,7 +40,6 @@ export function O60Ready() {
     const left = leftover(total, mine?.split_line ?? []);
     track('onboarding_completed', {
       duration_sec: secondsSinceStart(),
-      salary_mode: joint ? 'combined' : 'separate',
       income_band: income > 0 ? amountBand(income) : 'none',
       split_left_band: left < 0 ? 'short' : amountBand(left),
       no_income: income === 0,

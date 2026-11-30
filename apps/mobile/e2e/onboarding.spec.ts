@@ -6,8 +6,8 @@ import { chanwoo, type MemDb, mockOnboarding, SB } from './mocks';
 import { events } from './analytics';
 import { pickDate } from './wheel';
 
-// 온보딩 v2.2(docs/spec/16·17 ‘온보딩 ② v2.2’, ADR 0009, 2026-11-13):
-// O-03 → O-11(4지선다) → O-30 → O-30b → (O-30c) → O-31(공개 고지) → O-32(날짜 없음) → O-55 알림 → O-60 ‘첫 저금 만들기’
+// 온보딩 v3(docs/spec/16·17 ‘온보딩 ② v3’, ADR 0011, 2026-11-30):
+// O-03 → O-11(3지선다) → O-12(→ O-12b) → O-31(공개 고지 고정 한 줄) → O-32(날짜 없음) → O-55 알림 → O-60 ‘첫 저금 만들기’
 // → W-11 → (미합류) O-07 초대 시트 → A-06 앱 잠금 권장(앱) → 홈. O-06 초대 화면 없음, 첫 확인 목록은 다음 월급날(소급 없음).
 // 찬우가 처음 시작하고 예빈은 아직 미합류. 기획서 예시: 실수령 350만, 월급날 25일. 오늘 2026-10-07.
 
@@ -46,7 +46,7 @@ async function skipDate(page: Page, relation = '결혼했어요') {
   }
 }
 
-/** O-03 → O-11(두 사람 사이) → O-12(날짜 건너뜀) → O-30 */
+/** O-03 → O-11(두 사람 사이) → O-12(날짜 건너뜀) → O-31 */
 async function start(page: Page, relation = '결혼했어요') {
   await page.goto('/');
   await heading(page, '내 이름이나 애칭을 알려 주세요');
@@ -55,23 +55,6 @@ async function start(page: Page, relation = '결혼했어요') {
   await heading(page, '두 사람은 어떤 사이예요?');
   await radio(page, relation);
   await skipDate(page, relation);
-  await heading(page, '같이 쓰는 생활비가 있어요?');
-}
-
-/** O-30 → O-30b → (O-30c) → O-31 */
-async function manage(
-  page: Page,
-  living: '네' | '아니요',
-  saving: '네' | '아직 없어요',
-  who?: string,
-) {
-  await radio(page, living);
-  await heading(page, '같이 모으는 저축·투자가 있어요?');
-  await radio(page, saving);
-  if (who) {
-    await heading(page, '누가 주로 관리해요?');
-    await radio(page, who);
-  }
   await heading(page, '한 달 실수령액은 얼마예요?');
 }
 
@@ -84,7 +67,7 @@ async function salary(page: Page, won = '3500000') {
   await heading(page, /알려 드릴까요\?$/);
 }
 
-test('결혼했어요 + 각자 따로: 이름부터 준비 끝까지(O-06 없음, 첫 확인 목록 없음) → 첫 저금 → 초대 시트 → 홈, 분석 이벤트', async ({
+test('결혼했어요: 이름부터 준비 끝까지(O-06 없음, 첫 확인 목록 없음) → 첫 저금 → 초대 시트 → 홈, 분석 이벤트', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -112,22 +95,13 @@ test('결혼했어요 + 각자 따로: 이름부터 준비 끝까지(O-06 없음
   await expect(page.getByRole('button', { name: '나중에 입력할게요' })).toHaveCount(0);
   await axe(page);
   await skipDate(page);
-  await heading(page, '같이 쓰는 생활비가 있어요?');
-  await expect(
-    page.getByText('월세, 장보기, 데이트비처럼 둘이 같이 내는 생활비예요'),
-  ).toBeVisible();
-  await expect(page.getByRole('radio', { name: '네' })).not.toBeChecked();
-  await expect(page.getByRole('radio', { name: '아니요' })).not.toBeChecked();
-  await axe(page);
-  await radio(page, '아니요');
-  await heading(page, '같이 모으는 저축·투자가 있어요?');
-  await axe(page);
-  await radio(page, '아직 없어요');
-  // 생활비 ‘아니요’면 O-30c 없이 O-31
+  // O-30계(관리 형태 세 질문)는 없음(2026-11-30 ADR 0011): O-12b 다음 바로 O-31
   await heading(page, '한 달 실수령액은 얼마예요?');
+  await expect(page.getByRole('heading', { name: '같이 쓰는 생활비가 있어요?' })).toHaveCount(0);
   await expect(amount(page)).toBeFocused();
-  // 공개 고지 한 줄(각자 계열): 저금만 + 바꾸기
-  await expect(page.getByText('파트너에게는 저축·투자만 보여요')).toBeVisible();
+  // 공개 고지 고정 한 줄(‘바꾸기’ 없음)
+  await expect(page.getByText('월급은 파트너와 같이 봐요')).toBeVisible();
+  await expect(page.getByRole('button', { name: '바꾸기' })).toHaveCount(0);
   await amount(page).fill('3500000');
   await axe(page);
   await next(page);
@@ -147,15 +121,11 @@ test('결혼했어요 + 각자 따로: 이름부터 준비 끝까지(O-06 없음
   await axe(page);
 
   expect(db.me).toMatchObject({ nickname: '찬우', monthly_income: 3_500_000, payday: 25 });
-  expect(db.space).toMatchObject({
-    marriage_status: 'married',
-    salary_mode: 'separate',
-    shared_living: false,
-    shared_saving: false,
-    manager_user_id: null,
-  });
+  expect(db.space).toMatchObject({ marriage_status: 'married', salary_mode: 'joint' });
+  // 월급 계획은 늘 둘이 하나(공동 월급 계획, 미합류면 내 월급만)
   expect(db.splits).toHaveLength(1);
-  expect(db.splits[0]?.owner_user_id).toBe(chanwoo.id);
+  expect(db.splits[0]?.owner_user_id).toBeNull();
+  expect(db.rpc).not.toContain('request_mode_change');
   expect(lines(db)[0]).toEqual([['allowance', 350_000]]);
   // 소급 없음: 첫 확인 목록은 만들지 않음
   expect(db.checklists).toHaveLength(0);
@@ -200,21 +170,18 @@ test('결혼했어요 + 각자 따로: 이름부터 준비 끝까지(O-06 없음
 
   // 분석 이벤트(32 0-4)
   await expect.poll(() => ev.some((e) => e.name === 'onboarding_completed')).toBe(true);
-  expect(ev.find((e) => e.name === 'manage_answers_saved')?.props).toEqual({
-    shared_living: false,
-    shared_saving: false,
-    manager: null,
-    salary_mode: 'separate',
-    screen_id: 'O-30B',
-  });
+  expect(ev.some((e) => e.name === 'manage_answers_saved')).toBe(false);
   expect(ev.find((e) => e.name === 'push_permission_answered')?.props).toEqual({
     screen_id: 'O-55',
     result: 'later',
     kinds_on: [],
   });
   expect(ev.find((e) => e.name === 'saving_item_created')?.props.entry).toBe('onboarding');
+  // 공통 속성 salary_mode는 보내지 않음(2026-11-30 ADR 0011, 32)
+  expect(ev.find((e) => e.name === 'onboarding_completed')?.props).not.toHaveProperty(
+    'salary_mode',
+  );
   expect(ev.find((e) => e.name === 'onboarding_completed')?.props).toMatchObject({
-    salary_mode: 'separate',
     income_band: '300-1000만',
     no_income: false,
   });
@@ -224,103 +191,12 @@ test('결혼했어요 + 각자 따로: 이름부터 준비 끝까지(O-06 없음
   await expect(page).not.toHaveURL(/onboarding/);
 });
 
-// 08 2장 표(core resolveManageStyle, 서버 resolve_manage_style): 세 답 → 엔진 값, 처음 월급 계획
-const ROWS: {
-  name: string;
-  living: '네' | '아니요';
-  saving: '네' | '아직 없어요';
-  who?: string;
-  space: Record<string, unknown>;
-  manager: 'self' | 'partner' | 'both' | 'each' | null;
-  note: string;
-}[] = [
-  {
-    name: '한 사람이 관리해요(제가)',
-    living: '네',
-    saving: '아직 없어요',
-    who: '제가 주로 해요',
-    space: { salary_mode: 'joint', manager_user_id: chanwoo.id, manager_pending_partner: false },
-    manager: 'self',
-    note: '월급을 합쳐서 쓰면 파트너도 이 금액을 봐요',
-  },
-  {
-    name: '한 사람이 관리해요(파트너가, 합류 전)',
-    living: '네',
-    saving: '네',
-    who: '파트너가 주로 해요',
-    space: { salary_mode: 'joint', manager_user_id: null, manager_pending_partner: true },
-    manager: 'partner',
-    note: '월급을 합쳐서 쓰면 파트너도 이 금액을 봐요',
-  },
-  {
-    name: '월급을 합쳐서 써요(둘이 같이)',
-    living: '네',
-    saving: '네',
-    who: '둘이 같이 해요',
-    space: { salary_mode: 'joint', manager_user_id: null, manager_pending_partner: false },
-    manager: 'both',
-    note: '월급을 합쳐서 쓰면 파트너도 이 금액을 봐요',
-  },
-  {
-    name: '생활비와 저축·투자를 같이 해요',
-    living: '네',
-    saving: '네',
-    who: '각자 자기 월급으로 해요',
-    space: { salary_mode: 'separate', shared_living: true, shared_saving: true },
-    manager: 'each',
-    note: '파트너에게는 저축·투자만 보여요',
-  },
-  {
-    name: '생활비만 같이 해요',
-    living: '네',
-    saving: '아직 없어요',
-    who: '각자 자기 월급으로 해요',
-    space: { salary_mode: 'separate', shared_living: true, shared_saving: false },
-    manager: 'each',
-    note: '파트너에게는 저축·투자만 보여요',
-  },
-  {
-    name: '저축·투자만 같이 해요',
-    living: '아니요',
-    saving: '네',
-    space: { salary_mode: 'separate', shared_living: false, shared_saving: true },
-    manager: null,
-    note: '파트너에게는 저축·투자만 보여요',
-  },
-];
-for (const row of ROWS)
-  test(`관리 형태 세 질문 → 엔진 값: ${row.name}`, async ({ page }) => {
-    test.setTimeout(60_000);
-    await page.clock.setFixedTime(NOW);
-    const db = await mockOnboarding(page, { now: NOW });
-    const ev = events(page);
-    await start(page, '연애 중이에요');
-    await manage(page, row.living, row.saving, row.who);
-    await expect(page.getByText(row.note)).toBeVisible();
-    await salary(page);
-    expect(db.space).toMatchObject(row.space);
-    expect(db.space?.marriage_status).toBe('dating');
-    // 합쳐서 엔진이면 공동 월급 계획 하나, 각자 엔진이면 내 것. 같이 쓰는 통장 줄은 만들지 않음(2026-11-30 ADR 0011)
-    const joint = row.space.salary_mode === 'joint';
-    expect(db.splits.filter((s) => s.split_line.length).map((s) => s.owner_user_id)).toEqual([
-      joint ? null : chanwoo.id,
-    ]);
-    const acc = db.splits.flatMap((s) => s.split_line).find((l) => l.kind === 'shared_account');
-    expect(acc).toBeUndefined();
-    // 한 사람 관리형(내가 관리)이라도 합류 전에는 보내기 줄 없음(관리하지 않는 사람이 아직 없음)
-    expect(db.splits.flatMap((s) => s.split_line).some((l) => l.kind === 'send')).toBe(false);
-    await expect
-      .poll(() => ev.find((e) => e.name === 'manage_answers_saved')?.props.manager)
-      .toBe(row.manager);
-  });
-
 test('O-32 ‘날짜가 정해져 있지 않아요’(매달 달라요일 때만): 날짜 없음 문구, 확인 목록 없음', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   await start(page, '연애 중이에요');
-  await manage(page, '아니요', '아직 없어요');
   await page.getByRole('checkbox', { name: '매달 금액이 달라요' }).click();
   await expect(
     page.getByText('보통 들어오는 금액을 입력해 주세요. 더 들어온 달은 그때 입력하면 돼요'),
@@ -351,7 +227,6 @@ test('O-55 알림 받기(앱): OS 허용 창 → 기기 등록, O-60 ‘나중�
   await fakeBridge(page, { signedIn: true, pin: null, push: { status: 'prompt', grant: true } });
   const ev = events(page);
   await start(page);
-  await manage(page, '아니요', '네');
   await salary(page);
   await page.getByRole('button', { name: '알림 받기' }).click();
   await heading(page, '찬우님, 준비가 끝났어요');
@@ -414,44 +289,27 @@ async function mockSpace(db: MemDb) {
   db.me.space_id = 'space-1';
 }
 
-test('O-31 공개 고지 ‘바꾸기’ → 내 월급 계획 시트(모두 / 저금만 / 했어요만) → plan_share, 문장이 바뀜', async ({
+test('O-31 공개 고지는 고정 한 줄 “월급은 파트너와 같이 봐요”, ‘바꾸기’와 공개 시트 없음(2026-11-30 ADR 0011)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  const ev = events(page);
+  await mockOnboarding(page, { now: NOW });
   await start(page);
-  await manage(page, '아니요', '아직 없어요');
-  await page.getByRole('button', { name: '바꾸기' }).click();
-  const sheet = page.getByRole('dialog', { name: '내 월급 계획' });
-  await expect(sheet.getByRole('radio', { name: '저축·투자만 보여 주기' })).toBeChecked();
-  // 단계마다 무엇이 보이는지 한 줄(2026-11-13 실구동)
-  await expect(sheet.getByText('이번 달 했는지만 보이고 금액은 안 보여요')).toBeVisible();
-  await expect(sheet.getByText('저축·투자 이름과 금액만 보이고 월급은 안 보여요')).toBeVisible();
+  await expect(page.getByText('월급은 파트너와 같이 봐요')).toBeVisible();
+  await expect(page.getByRole('button', { name: '바꾸기' })).toHaveCount(0);
   await axe(page);
-  await sheet.getByRole('radio', { name: '모두 보여 주기' }).click();
-  await expect(sheet).toHaveCount(0);
-  await expect(page.getByText('파트너에게 모두 보여요')).toBeVisible();
-  expect(db.me.plan_share).toBe('all');
-  expect(ev.find((e) => e.name === 'plan_share_changed')?.props).toEqual({
-    from: 'saving_only',
-    to: 'all',
-    screen_id: 'O-31',
-  });
 });
 
-test('이어하기: 가장 멀리 간 화면으로, 고른 답은 지나간 뒤에만 보임, 뺀 화면(O-06·O-07·O-13·O-10)은 옮김', async ({
+test('이어하기: 가장 멀리 간 화면으로, 뺀 화면(O-06·O-07·O-13·O-10·O-30계)은 옮김', async ({
   page,
 }) => {
   test.setTimeout(90_000);
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
-  await start(page);
-  await manage(page, '네', '네', '둘이 같이 해요');
+  await start(page, '연애 중이에요');
   await expect.poll(() => db.me.onboarding_step).toBe('O-31');
   await back(page);
-  await heading(page, '누가 주로 관리해요?');
-  await expect(page.getByRole('radio', { name: '둘이 같이 해요' })).toBeChecked();
+  await heading(page, '연애를 시작한 날은 언제예요?');
   await page.waitForTimeout(300);
   expect(db.me.onboarding_step).toBe('O-31');
   await page.goto('/');
@@ -459,8 +317,12 @@ test('이어하기: 가장 멀리 간 화면으로, 고른 답은 지나간 뒤�
   for (const [old, now] of [
     ['O-06', 'o-11'],
     ['O-07', 'o-11'],
-    ['O-13', 'o-30'],
+    ['O-13', 'o-31'],
     ['O-10', 'o-03'],
+    // 2026-11-30 없앤 O-30계(ADR 0011)
+    ['O-30', 'o-31'],
+    ['O-30B', 'o-31'],
+    ['O-30C', 'o-31'],
   ] as const) {
     db.me.onboarding_step = old;
     await page.goto('/');
@@ -479,7 +341,6 @@ test('‘지금은 월급이 없어요’: 확인 대화상자, O-32 없이 O-55
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   await start(page, '결혼 준비 중이에요');
-  await manage(page, '네', '네', '둘이 같이 해요');
   await page.getByRole('button', { name: '지금은 월급이 없어요' }).click();
   const dialog = page.getByRole('alertdialog', { name: '월급 없이 시작할까요?' });
   await expect(dialog).toBeVisible();
@@ -505,46 +366,29 @@ test('‘지금은 월급이 없어요’: 확인 대화상자, O-32 없이 O-55
   expect(lines(db).filter((l) => l.length)).toEqual([[['allowance', 350_000]]]);
 });
 
-test('O-60에서 뒤로 → 생활비 답을 바꾸면(각자 → 합쳐서) 월급 계획을 다시 만듦(S2-01)', async ({
+test('O-60에서 뒤로 → 월급을 바꾸면 월급 계획을 다시 만듦(S2-01), 공동 월급 계획 하나', async ({
   page,
 }) => {
   test.setTimeout(60_000);
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   await start(page);
-  await manage(page, '아니요', '아직 없어요');
   await salary(page);
-  expect(db.splits.map((s) => s.owner_user_id)).toEqual([chanwoo.id]);
-  // O-55 → O-32 → O-31 → O-30b → O-30
-  // 화면이 바뀐 걸 보고 다음 뒤로를 누른다(연속 클릭하면 앞 화면의 뒤로를 또 눌러 건너뜀)
-  for (const h of [
-    '월급날은 며칠이에요?',
-    '한 달 실수령액은 얼마예요?',
-    '같이 모으는 저축·투자가 있어요?',
-    '같이 쓰는 생활비가 있어요?',
-  ]) {
+  expect(db.splits.map((s) => s.owner_user_id)).toEqual([null]);
+  // O-55 → O-32 → O-31. 화면이 바뀐 걸 보고 다음 뒤로를 누른다(연속 클릭하면 앞 화면의 뒤로를 또 눌러 건너뜀)
+  for (const h of ['월급날은 며칠이에요?', '한 달 실수령액은 얼마예요?']) {
     await back(page);
     await heading(page, h);
   }
-  await expect(page.getByRole('radio', { name: '아니요' })).toBeChecked();
-  await radio(page, '네');
-  await heading(page, '같이 모으는 저축·투자가 있어요?');
-  await radio(page, '아직 없어요');
-  await heading(page, '누가 주로 관리해요?');
-  await expect(page.getByRole('radio', { name: '둘이 같이 해요' })).not.toBeChecked();
-  await radio(page, '둘이 같이 해요');
-  // 이어하기 기록도 다음 화면으로 되돌림(바꾼 답으로 다시 만들게)
-  await expect.poll(() => db.me.onboarding_step).toBe('O-31');
-  await heading(page, '한 달 실수령액은 얼마예요?');
+  await amount(page).fill('4000000');
   await next(page);
   await heading(page, '월급날은 며칠이에요?');
   await next(page);
   await heading(page, '10월 23일 월급날 아침에 알려 드릴까요?');
-  expect(db.space).toMatchObject({ salary_mode: 'joint', shared_living: true });
-  expect(db.splits.filter((s) => s.split_line.length).map((s) => s.owner_user_id)).toEqual([null]);
+  expect(lines(db).filter((l) => l.length)).toEqual([[['allowance', 400_000]]]);
 });
 
-test('파트너가 온보딩 중에 먼저 합류: O-30c “예빈님이 주로 해요”, 둘이 같이면 두 사람 합으로 추천값', async ({
+test('파트너가 온보딩 중에 먼저 합류: 관리 형태 질문 없이 두 사람 합으로 추천값(용돈 같은 금액)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -558,12 +402,6 @@ test('파트너가 온보딩 중에 먼저 합류: O-30c “예빈님이 주로 
     payday: 10,
     payday_last: false,
   };
-  await radio(page, '네');
-  await heading(page, '같이 모으는 저축·투자가 있어요?');
-  await radio(page, '네');
-  await heading(page, '누가 주로 관리해요?');
-  await expect(page.getByRole('radio', { name: '예빈님이 주로 해요' })).toBeVisible();
-  await radio(page, '둘이 같이 해요');
   await salary(page);
   expect(
     db.splits
@@ -582,7 +420,6 @@ test('O-31 금액: 999억 넘으면 다음 비활성(S2-06), 100,000원 미만·
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   await start(page);
-  await manage(page, '아니요', '아직 없어요');
   const btn = page.getByRole('button', { name: '다음' });
   await amount(page).fill('100000000000');
   await expect(page.getByText('999억 원까지 넣을 수 있어요')).toBeVisible();
@@ -615,10 +452,6 @@ test('Enter 키 = 주 버튼(S2-08): 선택 화면은 숫자 키, 휠·O-55·O-6
   await heading(page, '두 사람은 어떤 사이예요?');
   await page.keyboard.press('3');
   await skipDate(page, '연애 중이에요');
-  await heading(page, '같이 쓰는 생활비가 있어요?');
-  await page.keyboard.press('2');
-  await heading(page, '같이 모으는 저축·투자가 있어요?');
-  await page.keyboard.press('2');
   await heading(page, '한 달 실수령액은 얼마예요?');
   await page.keyboard.type('3500000');
   await page.keyboard.press('Enter');
@@ -664,7 +497,6 @@ test('O-32 월급 계획 저장 실패 → Toast 다시 시도 → 다시 만듦
       : route.fallback(),
   );
   await start(page);
-  await manage(page, '아니요', '아직 없어요');
   await amount(page).fill('3500000');
   await next(page);
   await heading(page, '월급날은 며칠이에요?');
@@ -846,7 +678,6 @@ test('시작한 사람이 첫 저금·초대 시트에서 앱을 닫았다 열�
   await fakeBridge(page, { signedIn: true, pin: null });
   const key = () => page.evaluate(() => localStorage.getItem('sweetwo.firstSavingAt'));
   await start(page);
-  await manage(page, '아니요', '네');
   await salary(page);
   await page.getByRole('button', { name: '나중에 할게요' }).click(); // O-55
   await heading(page, '찬우님, 준비가 끝났어요');
@@ -890,7 +721,6 @@ test('O-60 → 첫 저금 만들기 → W-11 뒤로 → O-60, ‘나중에 할�
   const db = await mockOnboarding(page, { now: NOW });
   await fakeBridge(page, { signedIn: true, pin: null, push: { status: 'prompt', grant: true } });
   await start(page);
-  await manage(page, '아니요', '네');
   await salary(page);
   await page.getByRole('button', { name: '알림 받기' }).click();
   await heading(page, '찬우님, 준비가 끝났어요');
@@ -915,7 +745,6 @@ test('O-31 오프라인에서 ‘다음’: Toast “인터넷에 연결되면 �
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   await start(page);
-  await manage(page, '아니요', '아직 없어요');
   await amount(page).fill('3500000');
   // 끊김 신호(offline 이벤트) 없이 쓰기가 네트워크 오류로 실패하는 경우도 같은 안내
   await page.route(/\/rest\/v1\/|\/auth\/v1\/health/, (r) => r.abort('internetdisconnected'));
@@ -938,7 +767,6 @@ test('O-31 월급 읽기 줄 자리를 미리 잡음(칩이 안 밀림), ‘지�
   await page.clock.setFixedTime(NOW);
   await mockOnboarding(page, { now: NOW });
   await start(page);
-  await manage(page, '아니요', '아직 없어요');
   const chip = page.locator('.hg-quick .hg-chip').first();
   // 들어오는 움직임(6px)이 끝난 뒤 잼
   const settled = () =>
@@ -979,7 +807,7 @@ test('질문 선택지 카드(O-11 등): 안 고르면 빈 원, 고르면 흰 �
   const empty = await mark.evaluate((el) => getComputedStyle(el).backgroundColor);
   await radio(page, '결혼했어요');
   await skipDate(page);
-  await heading(page, '같이 쓰는 생활비가 있어요?');
+  await heading(page, '한 달 실수령액은 얼마예요?');
   // 뒤로 와서 보면 고른 카드: 오렌지 체크 원 + 700
   await back(page);
   await heading(page, '결혼한 날은 언제예요?');
@@ -1005,7 +833,6 @@ test('O-60 준비 끝: 축하 배경(hg-celebrate-bg, P-10과 같게)', async ({
   await page.clock.setFixedTime(NOW);
   await mockOnboarding(page, { now: NOW });
   await start(page);
-  await manage(page, '아니요', '아직 없어요');
   await salary(page);
   await page.getByRole('button', { name: '나중에 할게요' }).click(); // O-55
   await heading(page, '찬우님, 준비가 끝났어요');
@@ -1021,7 +848,6 @@ test('A-06 앱 잠금 묻기: ‘나중에 할게요’는 주 버튼 왼쪽 글
   await mockOnboarding(page, { now: NOW });
   await fakeBridge(page, { signedIn: true, pin: null });
   await start(page);
-  await manage(page, '아니요', '아직 없어요');
   await salary(page);
   await page.getByRole('button', { name: '나중에 할게요' }).click(); // O-55
   await heading(page, '찬우님, 준비가 끝났어요');

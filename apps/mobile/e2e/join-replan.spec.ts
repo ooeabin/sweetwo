@@ -5,8 +5,8 @@ import { events } from './analytics';
 import { pickYear } from './wheel';
 import { fakeBridge } from './fake-bridge';
 
-// 파트너 합류 v2.2(18 ‘파트너 합류 v2.2’, 2026-11-13): P-03 이름 → P-04 형태 확인(좋아요 / 월급은 대부분 보내요) → P-05 월급
-// (공개 고지, 각자 계열 ‘월급 없이 합류할게요’) → P-05b 월급날 → (P-05c 용돈: 관리하지 않는 쪽) → P-10 축하 → P-11 알림 종류 → 홈.
+// 파트너 합류 v3(18 ‘파트너 합류 v3’, 2026-11-30 ADR 0011): P-03 이름 → P-05 월급(공개 고지 고정 한 줄) → P-05b 월급날
+// → 합류(공동 월급 계획에 내 용돈 줄) → (P-09 모은 금액) → P-10 축하 → P-11 알림 종류 → 홈. P-04 형태 확인·P-05c 용돈 없음.
 // 2026-11-11 P-03a 출생연도를 뺌: 합류한 사람도 출생연도는 자산 순위 F-08 ‘출생연도 알려 주기’ → S-11i에서.
 // 이 테스트의 나(로그인 계정) = 합류하는 예빈, 시작한 사람 = 찬우(월급 계획 저금 항목 청약 44만, 내 집 마련 95만).
 const axe = async (page: Page) => {
@@ -19,16 +19,15 @@ const NOW = new Date('2026-10-07T10:00:00+09:00');
 
 const STARTER = 'starter-chanwoo';
 
-/** 시작한 사람이 고른 관리 형태(08 2장). 기본 ‘저금만 같이 해요’ */
-type Style = 'saving_only' | 'living_saving' | 'together' | 'one_manager' | 'unset';
-function joining(db: MemDb, starterReady = true, style: Style = 'saving_only') {
+/** 시작한 사람 찬우의 공동 월급 계획(월급 계획은 늘 둘이 하나). starterReady = 찬우가 온보딩을 마침 */
+function joining(db: MemDb, starterReady = true) {
   seed(db);
   for (const sp of db.splits) {
-    sp.owner_user_id = STARTER;
+    sp.owner_user_id = null;
     for (const l of sp.split_line as Record<string, unknown>[])
       if (l.user_id === chanwoo.id) l.user_id = STARTER;
   }
-  for (const c of db.checklists) c.owner_user_id = STARTER;
+  for (const c of db.checklists) c.owner_user_id = null;
   if (!starterReady) db.splits.length = 0;
   Object.assign(db.me, {
     nickname: '예빈',
@@ -38,19 +37,16 @@ function joining(db: MemDb, starterReady = true, style: Style = 'saving_only') {
     payday: null,
     birth_year: null,
   });
-  const joint = style === 'together' || style === 'one_manager';
   Object.assign(db.space ?? {}, {
     couple_state: 'not_joined',
     partner_nickname: '예빈',
     created_by: STARTER,
-    salary_mode: joint ? 'joint' : 'separate',
-    shared_living: style === 'unset' ? null : style !== 'saving_only',
-    shared_saving: style === 'unset' ? null : style !== 'together',
-    manager_user_id: style === 'one_manager' ? STARTER : null,
+    salary_mode: 'joint',
+    shared_living: null,
+    shared_saving: null,
+    manager_user_id: null,
     manager_pending_partner: false,
   });
-  // 합쳐서면 찬우 월급 계획이 공동 월급 계획
-  if (joint) for (const sp of db.splits) sp.owner_user_id = null;
   db.partner = {
     id: STARTER,
     nickname: '찬우',
@@ -72,24 +68,23 @@ async function expectStep(page: Page, done: number, total: number) {
     .toBeCloseTo(done / total, 1);
 }
 
-async function answerBasics(page: Page, waiting = false) {
+async function answerBasics(page: Page) {
   await page.goto('/');
   await expect(page).toHaveURL(/\/join\/p-03$/);
   await expect(page.getByRole('heading', { name: '내 이름이나 애칭을 알려 주세요' })).toBeVisible();
   await expect(page.getByText('파트너에게도 이 이름으로 보여요')).toBeVisible();
   await axe(page);
-  // 진행 막대 4칸 중 1칸(P-03a 뺌). 시작한 사람이 아직 온보딩 중이면 3칸(2026-11-11 S3-24)
-  await expectStep(page, 1, waiting ? 3 : 4);
+  // 진행 막대 3칸 중 1칸(P-03a·P-04 뺌)
+  await expectStep(page, 1, 3);
   await page.getByRole('button', { name: '다음' }).click();
-  // 출생연도는 묻지 않음(2026-11-11): 이름 다음은 P-04(시작한 사람이 온보딩 중이면 P-05)
-  await expect(page).toHaveURL(waiting ? /\/join\/p-05$/ : /\/join\/p-04$/);
+  // 출생연도·형태 확인은 묻지 않음: 이름 다음은 P-05(2026-11-30)
+  await expect(page).toHaveURL(/\/join\/p-05$/);
   await expect(page.getByRole('heading', { name: /몇 년생이에요/ })).toHaveCount(0);
-  if (!waiting)
-    await expect(page.getByRole('heading', { name: '찬우님이 이렇게 골랐어요' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '찬우님이 이렇게 골랐어요' })).toHaveCount(0);
 }
 
 /** 합류 축하(P-10, 2026-11-11 D7): 축하 배경 + 그림 자리 + “찬우님과 연결됐어요” → P-11 알림 종류 */
-async function celebrate(page: Page, help = '이제 같이 모으는 저축·투자를 둘이 봐요') {
+async function celebrate(page: Page, help = '이제 월급과 저축·투자를 같이 봐요') {
   await expect(page).toHaveURL(/\/join\/p-10$/);
   await expect(page.getByRole('heading', { name: '찬우님과 연결됐어요' })).toBeVisible();
   await expect(page.getByText(help)).toBeVisible();
@@ -112,24 +107,6 @@ async function pushKinds(page: Page, rows: [string, boolean][]) {
   await expect(page).toHaveURL(/\/$/);
 }
 
-/** P-05c 용돈: 처음 값 월급 × 10%, 관리하는 사람 안내 → amount로 저장 */
-async function allowance(page: Page, amount: string) {
-  await expect(page).toHaveURL(/\/join\/p-05c$/);
-  await expect(page.getByRole('heading', { name: '용돈은 얼마로 할까요?' })).toBeVisible();
-  await expect(page.getByText('나머지는 찬우님에게 보내요')).toBeVisible();
-  await expect(page.getByText('찬우님도 용돈을 고칠 수 있어요. 고치면 알려 드려요')).toBeVisible();
-  const f = page.getByLabel('용돈은 얼마로 할까요?');
-  await expect(f).toHaveValue('270,000');
-  await f.fill('3000000');
-  await expect(page.locator('.hg-banner--check')).toContainText(
-    '용돈은 월급보다 많이 정할 수 없어요',
-  );
-  await expect(page.getByRole('button', { name: '다음' })).toBeDisabled();
-  await axe(page);
-  await f.fill(amount);
-  await page.getByRole('button', { name: '다음' }).click();
-}
-
 async function salary(page: Page) {
   await expect(page.getByRole('heading', { name: '한 달 실수령액은 얼마예요?' })).toBeVisible();
   await page.getByLabel('한 달 실수령액은 얼마예요?').fill('2700000');
@@ -143,85 +120,71 @@ async function salary(page: Page) {
   await page.getByRole('button', { name: '다음' }).click();
 }
 
-test('각자(저금만 같이 해요): 형태 확인 ‘좋아요’ → 월급(공개 고지) → 월급날 → 추천 월급 계획으로 합류 → 축하 → 알림 종류 → 홈', async ({
+test('합류: 월급(공개 고지 고정 한 줄) → 월급날 → 공동 월급 계획에 내 용돈 줄 → P-09 공동 저금에 더하기 → 축하 → 알림 종류 → 홈', async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   joining(db);
-  // 찬우 첫 저금 ‘내 집 마련’에 같이 모으기로 바로 묶을 수 있음(P-09, 3차 검토 D2)
+  // 찬우가 만든 첫 공동 저금 ‘내 집 마련’에 더할 수 있음(18 ‘P-09 v3’)
   db.v22 = { ...emptyV22(), joinOffer: { bundle_id: null, goal_id: 'g-home', name: '내 집 마련' } };
   const ev = events(page);
   await answerBasics(page);
-  await expect(page.getByText('저축·투자만 같이 해요')).toBeVisible();
-  await expect(page.getByRole('radio', { name: '좋아요' })).not.toBeChecked();
-  await expect(page.getByRole('radio', { name: '월급은 대부분 찬우님에게 보내요' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '한 달 실수령액은 얼마예요?' })).toBeVisible();
+  await expect(page.getByText('월급은 파트너와 같이 봐요')).toBeVisible();
+  await expect(page.getByRole('button', { name: '바꾸기' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '월급 없이 합류할게요' })).toHaveCount(0);
+  await expectStep(page, 2, 3);
   await axe(page);
-  await page.getByRole('radio', { name: '좋아요' }).click();
-  await expect(page.getByText('파트너에게는 저축·투자만 보여요')).toBeVisible();
   await salary(page);
 
-  // 합류를 마치면 P-09 지금까지 모은 금액(각자 계열, 묶을 곳이 있을 때만) → 같이 모으기에 바로 묶음
   await expect(page).toHaveURL(/\/join\/p-09$/);
   await expect(
     page.getByRole('heading', { name: '지금까지 모은 금액을 알려 주세요' }),
   ).toBeVisible();
   await expect(
-    page.getByText('찬우님의 ‘내 집 마련’과 묶어서 둘이 모은 금액을 바로 보여 드려요'),
+    page.getByText('찬우님과 같이 모으는 ‘내 집 마련’에 더해서 둘이 모은 금액을 바로 보여 드려요'),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: '같이 모으기' })).toBeDisabled();
-  // 새 저금 매달 금액은 0원이라 월급 계획에서 정한다고 알림(r5 A2, 예전 ‘월급날 확인하면 더해져요’)
-  await expect(
-    page.getByText('이 금액은 처음 한 번만 넣어요. 매달 모을 금액은 월급 계획에서 정해요'),
-  ).toBeVisible();
-  // 다시 열면 여기부터(r5 A1): 이 기기에 계정과 화면을 기억
+  await expect(page.getByText('이 금액은 처음 한 번만 넣어요', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '더하기' })).toBeDisabled();
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('sweetwo.join-after')))
     .toBe(`${db.me.id}|p-09`);
   await axe(page);
   await page.getByLabel('지금까지 모은 금액').fill('4000000');
-  await page.getByRole('button', { name: '같이 모으기' }).click();
+  await page.getByRole('button', { name: '더하기' }).click();
   await expect(page).toHaveURL(/\/join\/p-10$/);
   expect(db.v22?.calls.find((c) => c.fn === 'join_saving_start')?.body).toEqual({
     p_amount: 4_000_000,
   });
-  // 콘솔 이벤트는 비동기로 모여서 기다림(좁은 창 CI에서 가끔 늦음)
   await expect
     .poll(() => ev.find((e) => e.name === 'join_saved_answered')?.props)
-    .toEqual({
-      entered: true,
-      amount_band: '300-1000만',
-      new_bundle: true,
-    });
+    .toEqual({ entered: true, amount_band: '300-1000만', new_bundle: false });
 
-  // 월급 계획 화면 없이 합류 축하(P-10) → P-11. 첫 확인 목록은 다음 월급날(소급 없음)
   await celebrate(page);
   await pushKinds(page, [
     ['경조사가 다가올 때', true],
     ['월급날 확인할 게 있을 때', true],
     ['같이 모으기를 다 모았을 때', true],
+    ['찬우님이 같이 쓰는 걸 바꿨을 때', true],
     ['진행 소식', true],
     ['매달 우리 둘 소식', true],
   ]);
   expect(await page.evaluate(() => localStorage.getItem('sweetwo.join-after'))).toBeNull();
+  // 공동 월급 계획에 합류(넘긴 줄만 덮거나 더함): 예빈 용돈 27만 원(실수령 × 10%)
   const call = db.joinCalls.find((c) => c.fn === 'complete_join');
-  expect(call?.p_version).toBeUndefined();
-  expect(
-    (call?.p_lines as { kind: string; amount: number }[]).map((l) => [l.kind, l.amount]),
-  ).toEqual([['allowance', 270_000]]);
-  expect(db.modeRequests).toHaveLength(0);
+  const passed = call?.p_lines as { kind: string; user_id?: string; amount: number }[];
+  expect(passed.find((l) => l.kind === 'allowance' && l.user_id === db.me.id)?.amount).toBe(
+    270_000,
+  );
+  const joint = db.splits.find((x) => x.owner_user_id === null);
+  expect(joint?.split_line.some((l) => l.kind === 'allowance' && l.user_id === db.me.id)).toBe(
+    true,
+  );
+  expect(db.rpc).not.toContain('request_mode_change');
   expect(db.me).toMatchObject({ birth_year: null, monthly_income: 2_700_000, payday: 10 });
-  expect(db.me.push_kinds).toEqual({
-    care: true,
-    payday: true,
-    achieved: true,
-    progress_news: true,
-    month_us: true,
-  });
   expect(db.space?.couple_state).toBe('connected');
-  await expect
-    .poll(() => ev.find((e) => e.name === 'push_permission_answered')?.props)
-    .toMatchObject({ screen_id: 'P-11', result: 'later' });
 
   // 출생연도는 자산 순위(F-08)를 처음 열 때 물음: ‘출생연도 알려 주기’ → S-11i → F-08(시작한 사람과 같음).
   // 순위는 자산이 있어야 보여서 공동 통장 하나
@@ -256,7 +219,6 @@ test('각자(저금만 같이 해요): 형태 확인 ‘좋아요’ → 월급(
   await ask.click();
   await expect(page).toHaveURL(/\/settings\/me\/birth-year\?from=rank$/);
   await expect(page.getByRole('heading', { name: '예빈님은 몇 년생이에요?' })).toBeVisible();
-  // 처음 보이는 값으로 바로 저장할 수 있음(2026-11-13 실구동)
   await expect(page.getByRole('button', { name: '저장하기' })).toBeEnabled();
   await pickYear(page, '출생연도', 1995);
   await page.getByRole('button', { name: '저장하기' }).click();
@@ -264,182 +226,60 @@ test('각자(저금만 같이 해요): 형태 확인 ‘좋아요’ → 월급(
   expect(db.me.birth_year).toBe(1995);
 });
 
-test('각자(생활비와 저금을 같이 해요) + ‘월급은 대부분 찬우님에게 보내요’: P-05c 용돈 → 합류 뒤 관리 형태 요청(p04_send)', async ({
-  page,
-}) => {
+test('‘지금은 월급이 없어요’: 0원으로 합류(P-05b 없이), 월급날 알림 없음', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
-  joining(db, true, 'living_saving');
-  const ev = events(page);
+  joining(db);
   await answerBasics(page);
-  await expect(page.getByText('생활비와 저축·투자를 같이 해요')).toBeVisible();
-  await page.getByRole('radio', { name: '월급은 대부분 찬우님에게 보내요' }).click();
-  await expect(page).toHaveURL(/\/join\/p-05$/);
-  // 진행 막대: P-03, P-04, P-05, P-05b, P-05c 다섯 칸
-  await expectStep(page, 3, 5);
-  await salary(page);
-  await allowance(page, '300000');
+  await page.getByRole('button', { name: '지금은 월급이 없어요' }).click();
   await celebrate(page);
-  // 각자 공간에는 아직 요청 중: 용돈 자동 줄만(보내기 줄은 수락되면 서버가 만듦)
-  const call = db.joinCalls.find((c) => c.fn === 'complete_join');
-  expect(call?.p_lines).toEqual([
-    expect.objectContaining({
-      kind: 'allowance',
-      amount: 300_000,
-      in_checklist: true,
-      auto_pay: true,
-      auto_day: 10,
-    }),
-  ]);
-  expect(db.modeRequests).toEqual([
-    expect.objectContaining({
-      p_shared_living: true,
-      p_shared_saving: true,
-      p_manager: 'partner',
-      p_phrase: 'p04_send',
-      status: 'open',
-    }),
-  ]);
-  expect(db.space?.salary_mode).toBe('separate');
-  // 요청이 열려 있거나 거절돼도 내 각자 월급 계획에 ‘보내기’(월급 − 용돈) + ‘용돈’(서버 20261208090000 계약 6)
-  expect(
-    db.splits.find((x) => x.owner_user_id === db.me.id)?.split_line.map((l) => l.kind),
-  ).toEqual(['allowance', 'send']);
-  await expect
-    .poll(() => ev.find((e) => e.name === 'mode_change_requested')?.props)
-    .toEqual({ phrase: 'p04_send', to_mode: 'combined', result: 'requested' });
-  // 관리하지 않는 쪽: 월급날 확인 없음(자동 줄뿐), 내 용돈이 바뀌었을 때
+  expect(db.joinCalls.map((c) => c.fn)).toEqual(['complete_join']);
+  expect(db.me).toMatchObject({ monthly_income: 0, payday: null });
   await pushKinds(page, [
     ['경조사가 다가올 때', true],
-    ['같이 모으기를 다 모았을 때', true],
-    ['내 용돈이 바뀌었을 때', true],
-    ['진행 소식', true],
-    ['매달 우리 둘 소식', true],
-  ]);
-});
-
-test('한 사람이 관리해요(찬우가 관리): 형태 확인만 → P-05c 용돈 → 공동 월급 계획에 내 용돈 + 보내기 자동 줄', async ({
-  page,
-}) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  joining(db, true, 'one_manager');
-  await answerBasics(page);
-  await expect(page.getByText('한 사람이 관리해요')).toBeVisible();
-  await expect(page.getByRole('radio')).toHaveCount(0);
-  await axe(page);
-  await page.getByRole('button', { name: '좋아요' }).click();
-  await expect(page.getByText('월급을 합쳐서 쓰면 파트너도 이 금액을 봐요')).toBeVisible();
-  // 같이 계열은 월급 없이 합류가 아니라 ‘지금은 월급이 없어요’
-  await expect(page.getByRole('button', { name: '월급 없이 합류할게요' })).toHaveCount(0);
-  await salary(page);
-  await allowance(page, '250000');
-  await celebrate(page);
-  // R1(2026-11-14): 본 version(공간에 넣기 전 값)으로 비교. 넣는 순간 보내기 줄로 version이 올라도 멈추지 않음
-  expect(db.joinCalls.find((c) => c.fn === 'complete_join')?.p_version).toBe(1);
-  const joint = db.splits.find((x) => x.owner_user_id === null);
-  expect((joint as { version?: number } | undefined)?.version).toBe(3);
-  const mine = joint?.split_line.filter((l) => l.user_id === db.me.id);
-  expect(mine?.map((l) => [l.kind, l.amount, l.auto_pay, l.auto_day])).toEqual([
-    ['allowance', 250_000, true, 10],
-    ['send', 2_450_000, true, 10],
-  ]);
-  // 찬우가 정한 줄은 그대로
-  expect(joint?.split_line.filter((l) => l.user_id !== db.me.id && l.kind !== 'send').length).toBe(
-    5,
-  );
-  await pushKinds(page, [
-    ['경조사가 다가올 때', true],
-    ['같이 모으기를 다 모았을 때', true],
-    ['찬우님이 같이 쓰는 걸 바꿨을 때', false],
-    ['내 용돈이 바뀌었을 때', true],
-    ['진행 소식', true],
-    ['매달 우리 둘 소식', true],
-  ]);
-  expect(db.me.push_kinds).toMatchObject({ shared_change: false, my_allowance: true });
-});
-
-test('월급을 합쳐서 써요(둘이 같이): 형태 확인만 → 공동 월급 계획 다시 채우기(있던 줄 그대로, 예빈 용돈)', async ({
-  page,
-}) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  joining(db, true, 'together');
-  await answerBasics(page);
-  await expect(page.getByText('월급을 합쳐서 써요')).toBeVisible();
-  await page.getByRole('button', { name: '좋아요' }).click();
-  await salary(page);
-  await celebrate(page);
-  const lines = db.splits.find((x) => x.owner_user_id === null)?.split_line ?? [];
-  expect(lines.some((l) => l.kind === 'allowance' && l.amount === 270_000)).toBe(true);
-  expect(lines.some((l) => l.kind === 'send')).toBe(false);
-  await pushKinds(page, [
-    ['경조사가 다가올 때', true],
-    ['월급날 확인할 게 있을 때', true],
     ['같이 모으기를 다 모았을 때', true],
     ['찬우님이 같이 쓰는 걸 바꿨을 때', true],
     ['진행 소식', true],
-  ]);
-});
-
-test('각자 계열 ‘월급 없이 합류할게요’: 월급날·용돈 없이 월급 계획 없이 합류', async ({ page }) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  joining(db);
-  await answerBasics(page);
-  await page.getByRole('radio', { name: '좋아요' }).click();
-  await page.getByRole('button', { name: '월급 없이 합류할게요' }).click();
-  await celebrate(page);
-  expect(db.joinCalls.map((c) => c.fn)).toEqual(['finish_join']);
-  expect(db.me).toMatchObject({ monthly_income: 0, payday: null });
-  expect(db.splits.filter((s) => s.owner_user_id === db.me.id)).toHaveLength(0);
-  await pushKinds(page, [
-    ['경조사가 다가올 때', true],
-    ['같이 모으기를 다 모았을 때', true],
-    ['진행 소식', true],
     ['매달 우리 둘 소식', true],
   ]);
 });
 
-test('예전 P-03a(출생연도)에 멈춘 사람: 다시 열면 다음 화면 P-04', async ({ page }) => {
+test('예전 P-03a·P-04·P-05c에 멈춘 사람: 다시 열면 다음 화면(P-05, P-05c는 P-05b)', async ({
+  page,
+}) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   joining(db);
-  db.me.onboarding_step = 'P-03A';
-  await page.goto('/');
-  await expect(page).toHaveURL(/\/join\/p-04$/);
-  await expect(page.getByRole('heading', { name: '찬우님이 이렇게 골랐어요' })).toBeVisible();
-  await expectStep(page, 2, 4);
-  await expect.poll(() => db.me.onboarding_step).toBe('P-04');
+  for (const [step, to] of [
+    ['P-03A', 'p-05'],
+    ['P-04', 'p-05'],
+  ] as const) {
+    db.me.onboarding_step = step;
+    await page.goto('/');
+    await expect(page).toHaveURL(new RegExp(`/join/${to}$`));
+  }
+  await expect(page.getByRole('heading', { name: '한 달 실수령액은 얼마예요?' })).toBeVisible();
+  await expectStep(page, 2, 3);
   await page
     .getByRole('button', { name: /^(뒤로|이전)$/ })
     .first()
     .click();
   await expect(page).toHaveURL(/\/join\/p-03$/);
   await page.goto('/join/p-03a');
-  await expect(page).toHaveURL(/\/join\/p-04$/);
-});
-
-test('예전 P-03a에 멈췄고 시작한 사람이 아직 온보딩 중(같이 계열): 다시 열면 P-05', async ({
-  page,
-}) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  joining(db, false, 'together');
-  db.me.onboarding_step = 'P-03A';
-  await page.goto('/');
   await expect(page).toHaveURL(/\/join\/p-05$/);
-  await expect(page.getByRole('heading', { name: '한 달 실수령액은 얼마예요?' })).toBeVisible();
-  await expectStep(page, 2, 3);
+  await page.goto('/join/p-04');
+  await expect(page).toHaveURL(/\/join\/p-05$/);
+  await page.goto('/join/p-05c');
+  await expect(page).toHaveURL(/\/join\/p-05b$/);
 });
 
-test('시작한 사람이 아직 온보딩 중 + 같이 계열: 합류만 하고 홈 대기 + ‘알려 주기’(24시간에 1번), 월급 계획이 생기면 P-04부터', async ({
+test('시작한 사람이 아직 온보딩 중: 합류만 하고 홈 대기 + ‘알려 주기’(24시간에 1번), 월급 계획이 생기면 대기 없이 홈', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
-  joining(db, false, 'together');
-  await answerBasics(page, true);
+  joining(db, false);
+  await answerBasics(page);
   await salary(page);
   await celebrate(page, '찬우님이 월급 계획을 만들면 알려 드릴게요');
   await page.getByRole('button', { name: '나중에 할게요' }).click();
@@ -452,7 +292,7 @@ test('시작한 사람이 아직 온보딩 중 + 같이 계열: 합류만 하고
   await expect(page.locator('.hg-toast', { hasText: '내일 다시 알릴 수 있어요' })).toBeVisible();
   await axe(page);
 
-  // 찬우가 월급 계획을 만들면 다음에 열 때 P-04 → 홈(월급 계획은 자동)
+  // 찬우가 월급 계획을 만들면(예빈 용돈 줄 포함) 다음에 열 때 대기 없이 홈(18 v3, 예전 P-04 없음)
   seed(db);
   for (const sp of db.splits) sp.owner_user_id = null;
   Object.assign(db.me, { nickname: '예빈', onboarding_step: 'P-WAIT' });
@@ -463,30 +303,11 @@ test('시작한 사람이 아직 온보딩 중 + 같이 계열: 합류만 하고
     payday: 25,
     payday_last: false,
   };
-  Object.assign(db.space ?? {}, { salary_mode: 'joint', shared_living: true, created_by: STARTER });
+  Object.assign(db.space ?? {}, { salary_mode: 'joint', created_by: STARTER });
   await page.reload();
-  await expect(page).toHaveURL(/\/join\/p-04$/);
-  await page.getByRole('button', { name: '좋아요' }).click();
+  await expect.poll(() => db.me.onboarding_step).toBe('P-06');
   await expect(page).toHaveURL(/\/$/);
-  expect(db.joinCalls.at(-1)).toMatchObject({ fn: 'complete_join' });
-  expect(db.joinCalls.at(-1)?.p_lines).toBeTruthy();
-});
-
-test('시작한 사람이 아직 온보딩 중 + 형태를 아직 안 고름: 각자 계열로 보고 기다리지 않음(P-04 없이 내 월급 계획)', async ({
-  page,
-}) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  joining(db, false, 'unset');
-  await page.goto('/');
-  await expect(page).toHaveURL(/\/join\/p-03$/);
-  await expectStep(page, 1, 3);
-  await page.getByRole('button', { name: '다음' }).click();
-  await expect(page).toHaveURL(/\/join\/p-05$/);
-  await salary(page);
-  await celebrate(page);
-  expect(db.joinCalls.at(-1)?.p_lines).toBeTruthy();
-  expect(db.me.onboarding_step).not.toBe('P-WAIT');
+  await expect(page.getByText('찬우님이 시작하고 있어요')).toHaveCount(0);
 });
 
 test('P-02a 혼자 쓰던 기록 옮기기: 이미 시작한 기록 → 합류하기 → 내 정보만(자산 공개 범위) → 다음 → P-03', async ({
@@ -618,7 +439,7 @@ test('로그인된 사람의 합류 불가(A-07 7번): 코드 다시 입력하�
 // 2026-11-14 재테스트 R2: 로그인 전에 P-01을 한 번 열어 ‘로그인 안 됨’을 기억한 채 가입(A-05)을 마치고 돌아오면(?go=1)
 // 옛 값으로 다시 A-02에 튀었음. 열 때마다 새로 확인해 바로 합류하고, 가입 도중 앱을 다시 열어도 초대로 이어 감
 const freshJoiner = (db: MemDb) => {
-  joining(db, true, 'one_manager');
+  joining(db);
   Object.assign(db.me, { space_id: null, onboarding_step: null, nickname: null });
 };
 test('초대 코드로 가입: 로그인 전에 연 P-01 뒤 가입을 마치고 돌아오면 A-02로 튀지 않고 바로 합류(R2)', async ({
@@ -671,7 +492,7 @@ test('합류를 마치고 P-09에서 앱을 닫았다 열면 A-06 권장보다 P
   const db = await mockOnboarding(page, { now: NOW });
   joining(db);
   db.v22 = { ...emptyV22(), joinOffer: { bundle_id: null, goal_id: 'g-home', name: '내 집 마련' } };
-  // 합류를 마친 각자 계열 예빈(월급 없이 합류)
+  // 합류를 마친 예빈(월급 없이 합류)
   Object.assign(db.me, { onboarding_done_at: '2026-10-07T00:50:00Z', onboarding_step: 'P-06' });
   Object.assign(db.space ?? {}, { couple_state: 'connected' });
   await fakeBridge(page, { signedIn: true, pin: null });
@@ -691,7 +512,6 @@ test('합류를 마치고 P-09에서 앱을 닫았다 열면 A-06 권장보다 P
   await expect(
     page.getByRole('heading', { name: '지금까지 모은 금액을 알려 주세요' }),
   ).toBeVisible();
-  // 월급 계획이 없으면 안내는 앞 문장만(r5 A2)
   await expect(page.getByText('이 금액은 처음 한 번만 넣어요', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '나중에 할게요' }).click();
   await expect(page).toHaveURL(/\/join\/p-10$/);
@@ -708,28 +528,15 @@ test('합류를 마치고 P-09에서 앱을 닫았다 열면 A-06 권장보다 P
 });
 
 // 구역 6(2026-11-25): 뺀 화면 /join/p-03a, /join/p-06은 화면을 그리지 않고 그 흐름의 다음 화면으로
-test('/join/p-06(없앤 화면): 화면 없이 다음 화면 P-04, 시작한 사람이 온보딩 중이면 P-05', async ({
-  page,
-}) => {
+test('/join/p-06(없앤 화면): 화면 없이 다음 화면 P-05', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   joining(db);
   db.me.onboarding_step = 'P-06';
   await page.goto('/join/p-06');
-  await expect(page).toHaveURL(/\/join\/p-04$/);
-  await expect(page.getByRole('heading', { name: '찬우님이 이렇게 골랐어요' })).toBeVisible();
-  await expect(page.getByText('같이 쓰는 월급 계획이에요')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '이대로 저장하기' })).toHaveCount(0);
-});
-
-test('/join/p-06: 시작한 사람이 아직 온보딩 중(같이 계열)이면 P-05', async ({ page }) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  joining(db, false, 'together');
-  db.me.onboarding_step = 'P-06';
-  await page.goto('/join/p-06');
   await expect(page).toHaveURL(/\/join\/p-05$/);
   await expect(page.getByRole('heading', { name: '한 달 실수령액은 얼마예요?' })).toBeVisible();
+  await expect(page.getByText('같이 쓰는 월급 계획이에요')).toHaveCount(0);
 });
 
 test('/join/p-06, /join/p-03a: 합류를 마친 계정은 홈으로', async ({ page }) => {

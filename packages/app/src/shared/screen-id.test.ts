@@ -12,6 +12,10 @@ const REDIRECTS = new Set([
   '/salary/review',
   '/salary/bundles/:id', // 묶음 알림 링크(옮김)
   '/settings/me/salary-mode',
+  // 2026-11-30 없앤 S-11f·S-11j·S-13p(ADR 0011) 옛 주소
+  '/settings/couple/style',
+  '/settings/couple/style/request/:id',
+  '/settings/visibility/preview',
   '/assets/trend', // 옛 F-01b(2026-11-30 없앰) → F-01
   '/auth/callback',
   '*',
@@ -40,8 +44,8 @@ describe('screenIdOf', () => {
     expect(screenIdOf('/salary/archive')).toBe('W-21');
   });
   it('온보딩·합류는 주소 끝 화면 ID', () => {
-    expect(screenIdOf('/onboarding/o-30b')).toBe('O-30b');
-    expect(screenIdOf('/join/p-05c')).toBe('P-05c');
+    expect(screenIdOf('/onboarding/o-12b')).toBe('O-12b');
+    expect(screenIdOf('/join/p-05b')).toBe('P-05b');
   });
   it('id·초대 코드는 결과에 없음', () => {
     expect(screenIdOf('/i/ABCD1234')).toBe('P-01');

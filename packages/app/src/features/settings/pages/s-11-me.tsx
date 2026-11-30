@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   cancelSalaryChange,
   fetchAvatars,
-  fetchOpenModeRequest,
   fetchLoginEmail,
   fetchSalaryChanges,
   qk,
@@ -41,17 +40,15 @@ import { useSettingsData } from '../data';
 
 // S-11 내 정보와 월급(25, 재기획): 프로필 사진(→ S-11e), 이름(→ S-11a), 로그인, 알림 이메일(→ S-11b),
 // 두 사람 사이(→ S-11g), 결혼한 날·예정일(→ S-11h), 출생연도(→ S-11i).
-// 월급: 내 월급(→ S-11c, 합류 뒤 파트너 값 보기만), 관리 방식(→ S-11f, 혼자 쓰기면 숨김), 체크리스트 만드는 날(→ S-11d, 합쳐서 + 합류),
-// 주말·공휴일 앞당기기(두 사람 공통, 바로), 월급 계획 열기(→ W-01, 목록 줄), 로그아웃(맨 아래 목록 줄). 해제 대기 중엔 관리 방식·만드는 날 비활성.
-// v2.2: 관리 방식 값은 관리 형태 이름(08 2장), 예약한 월급 변경은 월급 줄 아래 회색 “2027년 3월부터 160만 원” + ‘취소’(S-11c 4번).
+// 월급: 내 월급(→ S-11c, 합류 뒤 파트너 값 보기만), 체크리스트 만드는 날(→ S-11d, 파트너 합류),
+// 주말·공휴일 앞당기기(두 사람 공통, 바로), 월급 계획 열기(→ W-01, 목록 줄), 로그아웃(맨 아래 목록 줄). 해제 대기 중엔 만드는 날 비활성.
+// 관리 방식 줄(예전 7번)은 2026-11-30 없앰(ADR 0011). 예약한 월급 변경은 월급 줄 아래 회색 “2027년 3월부터 160만 원” + ‘취소’(S-11c 4번).
 export function S11Me() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const d = useSettingsData();
   const avatars = useQuery({ queryKey: qk.avatars, queryFn: fetchAvatars });
   const loginEmail = useQuery({ queryKey: qk.loginEmail, queryFn: fetchLoginEmail });
-  // 2026-11-24 구역 5: 내가 보낸 관리 형태 요청이 열려 있으면 ‘월급 관리 방식’ 줄 값에 “{이름}님 답을 기다려요”
-  const modeReq = useQuery({ queryKey: qk.modeRequests, queryFn: fetchOpenModeRequest });
   const changes = useQuery({ queryKey: qk.salaryChanges, queryFn: fetchSalaryChanges });
   const [clearing, setClearing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -277,31 +274,8 @@ export function S11Me() {
               </Button>
             </div>
           )}
-          {!c.solo && (
-            <ListRow
-              label={copy.salaryMode}
-              sub={locked ? copy.unlinkPendingLocked : undefined}
-              value={
-                modeReq.data && modeReq.data.status === 'open' && modeReq.data.from_user === me.id
-                  ? copy.styleWaiting(c.partnerName)
-                  : copy.styleRowValue(
-                      sp.salary_mode,
-                      sp.salary_mode === 'joint' && sp.manager_user_id
-                        ? sp.manager_user_id === me.id
-                          ? c.myName
-                          : c.partnerName
-                        : undefined,
-                      sp.salary_mode === 'joint' &&
-                        !!sp.manager_user_id &&
-                        sp.manager_user_id === me.id,
-                    )
-              }
-              soft
-              onClick={locked ? undefined : () => nav('/settings/couple/style')}
-            />
-          )}
-          {/* 합쳐서 + 파트너 합류일 때만(고를 날이 두 월급날) */}
-          {sp.salary_mode === 'joint' && c.joined && (
+          {/* 파트너가 합류해 연결됐을 때만(고를 날이 두 월급날, 25 S-11 8번 v3) */}
+          {c.joined && (
             <ListRow
               label={copy.planDay}
               value={

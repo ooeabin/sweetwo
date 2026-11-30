@@ -76,10 +76,8 @@ export function S10Settings() {
           <ListRow
             label={copy.rows.visibility}
             value={
-              // v2.2: 요약 값은 내 월급 계획 공개 단계(같이 계열은 늘 모두)
-              d.space?.salary_mode === 'joint'
-                ? copy.planShareJointRow
-                : (copy.planShares[d.me.plan_share] ?? '')
+              // 2026-11-30 v3(25 S-10): 자산·부채 새 항목 기본값 이름(안 골랐으면 값 없음)
+              d.me.asset_share_default ? copy.assetVisShort[d.me.asset_share_default] : undefined
             }
             soft
             onClick={() => nav('/settings/visibility')}
