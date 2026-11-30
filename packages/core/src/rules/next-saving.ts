@@ -5,7 +5,23 @@ import { deadlineDay } from './saving-item';
 // 저금 이름 칩과 다음 저금 권유(docs/spec/19 ‘이름 칩 표’, 20 W-11a·W-12b, G4).
 // 칩은 코드만 돌려주고 이름(“결혼 비용” 등)은 앱 copy가 정함.
 
+/**
+ * DB enum 값 그대로(지우지 않음). 앱 선택지는 married/engaged/dating 3지선다(2026-11-30 사용자 결정:
+ * ‘같이 살아요’ living_together는 ‘연애 중이에요’ dating으로 합침, 서버도 dating으로 바꿔 저장). undecided는 옛 값
+ */
 export type MarriageStatus = 'married' | 'engaged' | 'undecided' | 'dating' | 'living_together';
+/** 화면 규칙이 보는 두 사람 사이: living_together는 dating으로 봄 */
+export type RelationStatus = Exclude<MarriageStatus, 'living_together'>;
+/** O-11·S-11g 3지선다(2026-11-30) */
+export const RELATIONS = ['married', 'engaged', 'dating'] as const;
+export type Relation = (typeof RELATIONS)[number];
+/** living_together(옛 ‘같이 살아요’)를 받으면 dating으로 */
+export function normalizeMarriage(m: MarriageStatus): RelationStatus;
+export function normalizeMarriage(m: MarriageStatus | null | undefined): RelationStatus | null;
+export function normalizeMarriage(m: MarriageStatus | null | undefined): RelationStatus | null {
+  if (m === 'living_together') return 'dating';
+  return m ?? null;
+}
 export type SavingChip =
   | 'wedding'
   | 'newlywed_home'
@@ -38,19 +54,27 @@ export type SavingChip =
 /**
  * 19 ‘이름 칩 표’(H-10 빈 상태, W-11a, W-12b가 같이 씀). 두 사람 사이마다 6개(2026-11-18).
  * ‘같이 살 집’은 칩에 없음. 결혼 말(‘신혼집’ ‘신혼여행’ ‘혼수’)은 결혼 준비 중에만.
- * 연애 중의 ‘결혼 비용’은 사용자 결정(2026-11-18)이라 결혼 말 규칙의 예외로 둠
+ * 연애 중의 ‘결혼 비용’은 사용자 결정(2026-11-18)이라 결혼 말 규칙의 예외로 둠.
+ * 2026-11-30 ‘같이 살아요’를 ‘연애 중이에요’로 합치며 두 목록을 섞음 [확인 필요]
  */
-export const SAVING_CHIPS: Record<MarriageStatus, readonly SavingChip[]> = {
+const DATING_CHIPS: readonly SavingChip[] = [
+  'travel',
+  'emergency',
+  'date',
+  'wedding',
+  'moving',
+  'home',
+];
+export const SAVING_CHIPS: Record<RelationStatus, readonly SavingChip[]> = {
   engaged: ['wedding', 'newlywed_home', 'honeymoon', 'dowry', 'emergency', 'home'],
   married: ['home', 'travel', 'emergency', 'car', 'childcare', 'retire'],
-  living_together: ['travel', 'moving', 'emergency', 'home', 'car', 'appliance'],
-  dating: ['travel', 'emergency', 'anniv_gift', 'wedding', 'date', 'lump'],
+  dating: DATING_CHIPS,
   // 옛 값 ‘아직 안 정했어요’(O-11 4지선다 전)와 안 고름: 연애 중과 같은 칩 [확인 필요]
-  undecided: ['travel', 'emergency', 'anniv_gift', 'wedding', 'date', 'lump'],
+  undecided: DATING_CHIPS,
 };
 
 export const savingChips = (m: MarriageStatus | null | undefined): readonly SavingChip[] =>
-  SAVING_CHIPS[m ?? 'undecided'];
+  SAVING_CHIPS[normalizeMarriage(m) ?? 'undecided'];
 
 /** W-11a 칩 묶음(2026-11-27 사용자 결정, 19 ‘이름 칩 표’): ‘추천’(위 두 사람 사이 6개) 다음 주제마다 한 묶음. 묶음 이름은 앱 copy */
 export type SavingChipGroup =

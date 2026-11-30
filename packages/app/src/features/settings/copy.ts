@@ -47,9 +47,8 @@ export const copy = {
   marriageValue: {
     married: '결혼했어요',
     engaged: '결혼 준비 중이에요',
-    // v2.2 O-11 4지선다(ADR 0009). 예전 값 undecided는 보이지 않음(2026-11-16 문구 리뷰)
+    // O-11 3지선다(2026-11-30, 옛 ‘같이 살아요’는 연애 중이에요로 봄). 예전 값 undecided는 보이지 않음(2026-11-16 문구 리뷰)
     dating: '연애 중이에요',
-    living_together: '같이 살아요',
   },
   weddingDay: { married: '결혼한 날', engaged: '결혼 예정일' }, // [확인 필요]
   weddingPlannedMonth: (y: number, m: number) => `${y}년 ${m}월 예정`, // [확인 필요]

@@ -14,6 +14,7 @@ import {
   coupleBaseDay,
   formatDateFull,
   formatWon,
+  normalizeMarriage,
   salaryChangeMonthsAhead,
   salaryChangeState,
   todayKst,
@@ -64,6 +65,8 @@ export function S11Me() {
   const man = (v: number | null) => (v === null ? '' : formatWon(v));
   const locked = sp.couple_state === 'unlink_pending';
   const married = sp.marriage_status === 'married';
+  // 옛 ‘같이 살아요’(living_together)는 ‘연애 중이에요’로 보임(2026-11-30 3지선다)
+  const relation = normalizeMarriage(sp.marriage_status);
   const weddingText = sp.wedding_date
     ? formatDateFull(sp.wedding_date)
     : sp.wedding_month
@@ -197,7 +200,7 @@ export function S11Me() {
           <ListRow
             label={copy.marriage}
             // 예전 값 ‘아직 안 정했어요’는 옮기지 않고 비워 보여 S-11g에서 다시 고르게 함(2026-11-16 문구 리뷰)
-            value={sp.marriage_status === 'undecided' ? '' : copy.marriageValue[sp.marriage_status]}
+            value={relation && relation !== 'undecided' ? copy.marriageValue[relation] : ''}
             soft
             onClick={() => nav('/settings/me/marriage')}
           />

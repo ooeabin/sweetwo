@@ -1,4 +1,5 @@
 import { qk } from '@sweetwo/api';
+import { normalizeMarriage } from '@sweetwo/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -77,7 +78,7 @@ export function useStep(id: string) {
       flow: 'starter',
       // 모두 필수(O-55는 ‘나중에 할게요’로 넘기지만 필수 화면, 16 화면 목록)
       required: true,
-      marriage_state: space.data?.marriage_status ?? null,
+      marriage_state: normalizeMarriage(space.data?.marriage_status),
     });
     if (isAhead(id, step))
       void saveMe({ onboarding_step: id.toUpperCase() }).catch(() => undefined);

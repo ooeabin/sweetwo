@@ -24,7 +24,6 @@ export type ChoiceArt =
   | 'choice-married'
   | 'choice-engaged'
   | 'choice-dating'
-  | 'choice-living-together'
   | 'choice-living-shared'
   | 'choice-living-own'
   | 'choice-saving-shared'
