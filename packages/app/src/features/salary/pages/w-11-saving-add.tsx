@@ -112,7 +112,6 @@ export function W11SavingAdd() {
     partner: partner.data,
     goals: goals.data,
     salaryMode: space.data?.salary_mode,
-    sharedLiving: space.data?.shared_living,
   });
   const [draft, setDraftState] = useState<Draft>(readDraft);
   const [saving, setSaving] = useState(false);

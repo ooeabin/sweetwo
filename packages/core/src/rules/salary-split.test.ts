@@ -4,11 +4,9 @@ import {
   joinerSplit,
   equalAllowance,
   leftover,
-  sendAmount,
   splitLineDefaults,
   recommendSplit,
   round10k,
-  sharedAccountSeed,
   type SavingPlanItem,
 } from './salary-split';
 
@@ -232,22 +230,8 @@ describe('v2.2 용돈·보내기·줄 설정(06 3-1, 3-2)', () => {
     ]);
   });
 
-  it('보내기 = 월급 − 용돈, 1만 원 내림, 0 아래면 0(서버 recalc_send_line)', () => {
-    expect(sendAmount(2_800_000, 400_000)).toBe(2_400_000);
-    expect(sendAmount(1_500_000, 400_000)).toBe(1_100_000);
-    expect(sendAmount(1_505_000, 400_000)).toBe(1_100_000);
-    expect(sendAmount(300_000, 400_000)).toBe(0);
-    expect(sendAmount(null, 0)).toBe(0);
-  });
-
-  it('여유 자금은 보내기 줄을 셈하지 않음([확인 필요] 추천 기본값)', () => {
-    expect(
-      leftover(6_300_000, [
-        { kind: 'fixed', amount: 1_000_000 },
-        { kind: 'send', amount: 2_400_000 },
-        { kind: 'allowance', amount: 400_000 },
-      ]),
-    ).toBe(4_900_000);
+  it('미계획 금액 = 수입 − 모든 줄 합(2026-11-30 보내기 줄 없음)', () => {
+    expect(leftover(6_300_000, [{ amount: 1_000_000 }, { amount: 400_000 }])).toBe(4_900_000);
   });
 
   it('줄 설정 기본값(서버 split_line_defaults)', () => {
@@ -268,33 +252,22 @@ describe('v2.2 용돈·보내기·줄 설정(06 3-1, 3-2)', () => {
   });
 });
 
-describe('sharedAccountSeed(06 3-1 Q9)', () => {
-  it('생활비 네 + 각자 관리면 같이 쓰는 통장 0원 자동 줄', () => {
-    expect(sharedAccountSeed('separate', true)).toEqual([
-      { kind: 'shared_account', amount: 0, inChecklist: true, autoPay: true },
-    ]);
-  });
-  it('합쳐서·생활비 아니요·안 고름이면 없음', () => {
-    expect(sharedAccountSeed('joint', true)).toEqual([]);
-    expect(sharedAccountSeed('separate', false)).toEqual([]);
-    expect(sharedAccountSeed('separate', null)).toEqual([]);
-  });
-});
-
-describe('미계획 금액은 화면마다 같은 값(2026-11-25 첫 사용 화면 오류 c)', () => {
-  // 합쳐서 + 찬우 관리: 수입 350 + 300 = 650만, 용돈 35·30, 예빈 보내기 270(공동 수입 안의 이동). W-01 585만 원 = 저축·투자 추가 머리
-  const lines = [
-    { kind: 'allowance' as const, amount: 350_000 },
-    { kind: 'allowance' as const, amount: 300_000 },
-    { kind: 'send' as const, amount: 2_700_000 },
-  ];
-  it('보내기 줄은 셈하지 않아 585만 원(kind를 빼고 넘기면 315만 원으로 틀림)', () => {
-    expect(leftover(6_500_000, lines)).toBe(5_850_000);
-    expect(
-      leftover(
-        6_500_000,
-        lines.map((l) => ({ amount: l.amount })),
-      ),
-    ).toBe(3_150_000);
+describe('추천값으로 다시 채우기: 남의 몫 줄 금액은 그대로(ADR 0011 결정 4, core refillLocks)', () => {
+  it('상대 용돈·상대 몫 저축·투자 줄은 지금 금액, 내 용돈·같이 줄만 추천값', () => {
+    const lines = recommendSplit({
+      income: 6_300_000,
+      people: [
+        { userId: 'c', income: 3_500_000 },
+        { userId: 'y', income: 2_800_000 },
+      ],
+      items: [home],
+      keep: { h: 100_000 },
+      lockedAllowance: { y: 500_000 },
+      equalAllowance: true,
+      now,
+    });
+    expect(lines.find((l) => l.kind === 'allowance' && l.userId === 'y')?.amount).toBe(500_000);
+    expect(lines.find((l) => l.kind === 'allowance' && l.userId === 'c')?.amount).toBe(320_000);
+    expect(lines.find((l) => l.goalId === 'h')?.amount).toBe(100_000);
   });
 });

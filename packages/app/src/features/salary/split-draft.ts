@@ -29,7 +29,7 @@ type Person = Pick<Me, 'id' | 'monthly_income'>;
  * - 각자: 월급 계획 주인 수입, 그 사람 저금 항목만
  * - 합쳐서: 두 사람 수입 합, 용돈은 사람마다, 공동 월급 계획의 저금 항목
  * - current: 지금 줄. 저금 줄 금액(목표 금액·기한이 없는 항목은 그대로), 직접 추가한 지출 줄과 이미 있는 고정지출·생활비 줄(금액 그대로, 새로 만들지 않음 2026-11-15)
- * - keep: 그대로 둘 줄(파트너 탭)
+ * - keep, lockedAllowance: 그대로 둘 남의 몫 저축·투자 줄과 남의 용돈 줄(core refillLocks, ADR 0011 결정 4)
  */
 export function recommendedDraft(
   owner: Person,
@@ -40,6 +40,7 @@ export function recommendedDraft(
     saved?: Record<string, number>;
     current?: SplitLineDraft[];
     keep?: Record<string, number>;
+    lockedAllowance?: Record<string, number>;
     /** 합쳐서 추천 용돈 같은 금액(합 × 10% ÷ 사람 수, 17 O-50 고친 점 2026-11-13) */
     equalAllowance?: boolean;
   } = {},
@@ -58,6 +59,7 @@ export function recommendedDraft(
     items: savingGoals(goals, o.joint ? null : owner.id).map((g) => toPlanItem(g, o.saved)),
     current,
     keep: o.keep,
+    lockedAllowance: o.lockedAllowance,
     custom,
     equalAllowance: o.equalAllowance,
   });

@@ -52,3 +52,4 @@ export * from './rules/year-summary';
 export * from './rules/conflict';
 export * from './deep-link';
 export * from './schemas/v22';
+export * from './rules/line-owner';

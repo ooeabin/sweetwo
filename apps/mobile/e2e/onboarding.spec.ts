@@ -208,7 +208,6 @@ const ROWS: {
   who?: string;
   space: Record<string, unknown>;
   manager: 'self' | 'partner' | 'both' | 'each' | null;
-  shared?: boolean;
   note: string;
 }[] = [
   {
@@ -245,7 +244,6 @@ const ROWS: {
     who: '각자 자기 월급으로 해요',
     space: { salary_mode: 'separate', shared_living: true, shared_saving: true },
     manager: 'each',
-    shared: true,
     note: '파트너에게는 저축·투자만 보여요',
   },
   {
@@ -255,7 +253,6 @@ const ROWS: {
     who: '각자 자기 월급으로 해요',
     space: { salary_mode: 'separate', shared_living: true, shared_saving: false },
     manager: 'each',
-    shared: true,
     note: '파트너에게는 저축·투자만 보여요',
   },
   {
@@ -279,14 +276,13 @@ for (const row of ROWS)
     await salary(page);
     expect(db.space).toMatchObject(row.space);
     expect(db.space?.marriage_status).toBe('dating');
-    // 합쳐서 엔진이면 공동 월급 계획 하나, 각자 엔진이면 내 것. 생활비 네 + 각자면 같이 쓰는 통장 0원 자동 줄(Q9)
+    // 합쳐서 엔진이면 공동 월급 계획 하나, 각자 엔진이면 내 것. 같이 쓰는 통장 줄은 만들지 않음(2026-11-30 ADR 0011)
     const joint = row.space.salary_mode === 'joint';
     expect(db.splits.filter((s) => s.split_line.length).map((s) => s.owner_user_id)).toEqual([
       joint ? null : chanwoo.id,
     ]);
     const acc = db.splits.flatMap((s) => s.split_line).find((l) => l.kind === 'shared_account');
-    if (row.shared) expect(acc).toMatchObject({ amount: 0, in_checklist: true, auto_pay: true });
-    else expect(acc).toBeUndefined();
+    expect(acc).toBeUndefined();
     // 한 사람 관리형(내가 관리)이라도 합류 전에는 보내기 줄 없음(관리하지 않는 사람이 아직 없음)
     expect(db.splits.flatMap((s) => s.split_line).some((l) => l.kind === 'send')).toBe(false);
     await expect

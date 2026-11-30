@@ -287,7 +287,7 @@ test('손 줄을 확인해서 끝나면 다 확인 상태는 그대로(축하는
   await expect(page.getByText('이번 달은 자동으로 나가는 것뿐이에요')).toHaveCount(0);
 });
 
-test('미계획 금액: 합쳐서 + 한 사람 관리형에서 저축·투자 추가 머리가 월급 계획 템플릿(W-01)과 같은 값', async ({
+test('미계획 금액: 공동 월급 계획에서 저축·투자 추가 머리가 월급 계획 템플릿(W-01)과 같은 값', async ({
   page,
 }) => {
   const db = await open(
@@ -311,14 +311,13 @@ test('미계획 금액: 합쳐서 + 한 사람 관리형에서 저축·투자 �
         amount,
         sort,
         in_checklist: true,
-        auto_pay: kind === 'send',
+        auto_pay: false,
         auto_day: null,
       });
       for (const sp of d.splits)
         sp.split_line = [
           row('l-a1', 'allowance', chanwoo.id, 350_000, 0),
           row('l-a2', 'allowance', 'yebin', 300_000, 1),
-          row('l-send', 'send', 'yebin', 2_400_000, 2),
         ];
       for (const c of d.checklists) c.pay_check_line = [];
       Object.assign(d.me, { monthly_income: 3_500_000 });
@@ -326,7 +325,7 @@ test('미계획 금액: 합쳐서 + 한 사람 관리형에서 저축·투자 �
     },
     '/salary/plan',
   );
-  // 수입 350 + 270 = 620만, 용돈 35 + 30 = 65만, 보내기는 셈하지 않음 → 555만 원
+  // 수입 350 + 270 = 620만, 용돈 35 + 30 = 65만 → 555만 원(2026-11-30 보내기 줄 없음)
   await expect(page.locator('.hg-plansum')).toContainText('5,550,000원');
   await page.goto('/salary/items/new');
   await expect(page.getByText('미계획 금액 5,550,000원')).toBeVisible();
