@@ -133,7 +133,7 @@ test('F-01: 순자산은 평가금액 기준, ‘원금으로 보기’를 켜�
   await expect(nw).toContainText('지난달보다 1,000,000원 늘었어요');
   await expect(page.getByText('예상 순자산')).toHaveCount(0);
   await axe(page);
-  await page.getByRole('switch', { name: /원금으로 보기/ }).click();
+  await page.getByRole('button', { name: '원금으로 보기', exact: true }).click();
   // 원금: 300 + 800 − 100 = 1,000만, 지난달(원금 900만)보다 100만
   await expect(nw).toContainText('10,000,000원');
 });
@@ -160,7 +160,9 @@ test('F-01·F-02·홈 H-04: 내 ‘숨기기’ 항목은 파트너에게만 안
   // 300 + 1,000 + 숨김 500 − 100 = 1,700만
   const nw = page.getByRole('region', { name: '순자산', exact: true });
   await expect(nw).toContainText('17,000,000원');
-  await expect(nw.locator('.hg-nwsplit')).toContainText('자산18,000,000원');
+  await expect(
+    page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__count'),
+  ).toHaveText('18,000,000원');
   // 한 장 목록 종류 줄(현금성)에도 숨김 500만을 더함
   await expect(
     page
