@@ -1,6 +1,6 @@
 import { webAuth } from '@sweetwo/api';
 import { authProviders, type AuthProvider } from '@sweetwo/core';
-import { AuthLayout, Avatar, ProviderButton, Wordmark } from '@sweetwo/ui';
+import { AuthLayout, Avatar, Illustration, ProviderButton } from '@sweetwo/ui';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
@@ -67,7 +67,8 @@ export function A02Login() {
           // 초대한 사람 아바타(사진 없음: 닉네임 글자, 시작한 사람 = person-1). 글자는 제목이 읽어 주니 화면 읽기에서 숨김
           <Avatar name={st.inviter} no={1} size="xl" />
         ) : (
-          <Wordmark height={40} />
+          // 2026-11-30 사용자 결정: 워드마크 대신 커플 고양이 그림(O-01은 워드마크 그대로, 캐치프레이즈 높이는 같음). 뜻은 아래 캐치프레이즈가 전해 장식(alt 없음)
+          <Illustration name="hero-couple" className="hg-auth__heroart" />
         )
       }
       title={st.inviter ? copy.joinTitle(st.inviter) : copy.catchphrase}
