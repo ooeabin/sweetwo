@@ -213,6 +213,17 @@ export function S11Me() {
             onClick={() => nav('/settings/me/wedding')}
           />
         )}
+        {/* 2026-11-30 연애를 시작한 날: 연애 중이에요, 결혼 준비 중 + 결혼식 미정이면 줄 보임(S-11h ?ask=dating) */}
+        {(relation === 'dating' || (relation === 'engaged' && !sp.wedding_date)) && (
+          <ListRow
+            label={copy.datingStart}
+            value={
+              sp.dating_start_date ? formatDateFull(sp.dating_start_date) : copy.weddingDateNone
+            }
+            soft
+            onClick={() => nav('/settings/me/wedding?ask=dating')}
+          />
+        )}
         <ListRow
           label={copy.birthYearRow}
           value={me.birth_year ? copy.birthYearValue(me.birth_year) : ''}

@@ -28,6 +28,17 @@ export const copy = {
     dating: '연애 중이에요',
   },
 
+  // O-12 두 사람 날짜(2026-11-30 사용자 결정, 16 O-12). 묻는 날짜는 core relationDateAsk
+  relationDateQ: {
+    wedding_done: '결혼한 날은 언제예요?',
+    wedding_planned: '결혼식은 언제예요?',
+    dating_start: '연애를 시작한 날은 언제예요?',
+  },
+  weddingUndecided: '아직 안 정했어요',
+  relationDateLater: '나중에 입력할게요',
+  pastOnly: '오늘까지의 날짜를 넣어 주세요', // [확인 필요] S-11h와 같음
+  futureOnly: '내일부터의 날짜를 넣어 주세요', // [확인 필요] S-11h와 같음
+
   // O-30·O-30b·O-30c 관리 형태 세 질문(17 v2.2, 08 2장) [확인 필요]
   sharedLiving: '같이 쓰는 생활비가 있어요?',
   sharedLivingHelp: '월세, 장보기, 데이트비처럼 둘이 같이 내는 생활비예요',

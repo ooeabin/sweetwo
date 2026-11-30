@@ -29,6 +29,8 @@ async function toSalary(page: Page) {
   await page.getByLabel('내 이름이나 애칭을 알려 주세요').fill('찬우');
   await next(page);
   await radio(page, '결혼했어요');
+  // O-12 두 사람 날짜(2026-11-30)는 건너뜀
+  await page.getByRole('button', { name: '나중에 입력할게요' }).click();
   await radio(page, '아니요');
   await radio(page, '아직 없어요');
   await heading(page, '한 달 실수령액은 얼마예요?');

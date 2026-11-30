@@ -41,7 +41,7 @@ import { onSessionReset } from '../../../shared/session-reset';
 type ChipKey = keyof typeof copy.chips;
 /**
  * 이름 칩(24 ‘이름 칩 기본값’, 2026-11-24 구역 4): ‘결혼기념일’은 두 사람 사이가 결혼했어요·결혼 준비 중일 때만,
- * 그 밖(연애 중이에요·아직 안 정함, 옛 ‘같이 살아요’는 연애 중으로 합침 2026-11-30)은 맨 앞에 ‘사귄 날’(kind `dating_anniversary`, 매년)
+ * 그 밖(연애 중이에요·아직 안 정함, 옛 ‘같이 살아요’는 연애 중으로 합침 2026-11-30)은 맨 앞에 ‘연애를 시작한 날’(2026-11-30 ‘사귄 날’에서)(kind `dating_anniversary`, 매년)
  */
 const chipsFor = (marriage: string | null | undefined): ChipKey[] => {
   const wed = marriage === 'married' || marriage === 'engaged';

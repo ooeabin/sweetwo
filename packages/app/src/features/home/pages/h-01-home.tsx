@@ -1,6 +1,7 @@
 import { dismissHomeTask, fetchMailBounced, fetchUnlinkPartnerName, qk } from '@sweetwo/api';
 import {
   addDays,
+  relationDday,
   autoPickTaskOpen,
   daysBetween,
   formatDateWeekday,
@@ -856,10 +857,26 @@ export function H01Home() {
     ) : null,
   };
 
+  // 홈 머리 D-day 한 줄(2026-11-30 사용자 결정, 19 홈 머리): 좁은 창 워드마크 자리. 날짜가 없으면 워드마크 그대로
+  const dd = relationDday(sp, today);
+  const ddParts = !dd
+    ? null
+    : dd.kind === 'wedding'
+      ? copy.headDday.wedding(dd.days)
+      : copy.headDday[dd.kind](dd.days.toLocaleString('ko-KR'));
+  const homeHead = ddParts ? (
+    <p className="hg-mhead__dday">
+      {ddParts[0]}
+      <span className="hg-mhead__dday-num">{ddParts[1]}</span>
+      {ddParts[2]}
+    </p>
+  ) : undefined;
+
   return (
     <MainFrame
       current="month"
       tone="alt"
+      homeHead={homeHead}
       today={{
         plain: true,
         date: formatDateWeekday(today),

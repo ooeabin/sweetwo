@@ -359,15 +359,15 @@ test('월급(S-11c 언제부터), 관리 형태(S-11f 세 질문 → 요청), �
   await expect(page).toHaveURL(/\/settings\/me$/);
   expect(db.space?.joint_cycle_day).toBe(10);
 
-  // 결혼 상태 준비 중 → 예정일
+  // 결혼 상태 준비 중 → 결혼식(2026-11-30 ‘결혼 예정일’에서)
   await page.getByRole('button', { name: /두 사람 사이/ }).click();
   await page.getByRole('radio', { name: '결혼 준비 중이에요' }).click();
-  await expect(page.getByRole('heading', { name: '결혼 예정일은 언제예요?' })).toBeVisible();
-  await pickDate(page, '결혼 예정일은 언제예요?', '2027-05-15');
+  await expect(page.getByRole('heading', { name: '결혼식은 언제예요?' })).toBeVisible();
+  await pickDate(page, '결혼식은 언제예요?', '2027-05-15');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/settings\/me$/);
   expect(db.space).toMatchObject({ marriage_status: 'engaged', wedding_date: '2027-05-15' });
-  await expect(page.getByRole('button', { name: /결혼 예정일/ })).toContainText('2027년 5월 15일');
+  await expect(page.getByRole('button', { name: /^결혼식/ })).toContainText('2027년 5월 15일');
 
   // 출생연도
   await page.getByRole('button', { name: /출생연도/ }).click();

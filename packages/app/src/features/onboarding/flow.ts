@@ -21,6 +21,7 @@ export interface FlowState {
 export const ORDER = [
   'o-03',
   'o-11',
+  'o-12',
   'o-30',
   'o-30b',
   'o-30c',
@@ -40,24 +41,24 @@ const rank = (id: string) => (ORDER as readonly string[]).indexOf(id);
 
 /**
  * 온보딩에서 뺀 화면에 멈춰 있던 사람을 옮길 곳: O-10 → O-03(2026-11-10), O-06·O-07 → O-11(2026-11-13 초대 화면 없앰),
- * O-12·O-13(2026-11-10)과 O-21·O-23·O-24(ADR 0007) → O-30, O-50(ADR 0005) → O-31. 그 밖은 그대로
+ * O-13(2026-11-10)과 O-21·O-23·O-24(ADR 0007) → O-30(O-12는 2026-11-30 두 사람 날짜로 다시 씀), O-50(ADR 0005) → O-31. 그 밖은 그대로
  */
 export function current(id: string): string {
   const x = id.toLowerCase();
   if (x === 'o-10') return FIRST;
   if (x === 'o-06' || x === 'o-07') return 'o-11';
   if (x === 'o-50') return 'o-31';
-  if (/^o-1[23]$|^o-21$|^o-23-\d+$|^o-24$/.test(x)) return 'o-30';
+  if (/^o-13$|^o-21$|^o-23-\d+$|^o-24$/.test(x)) return 'o-30';
   return x;
 }
 
 /**
- * O-03 → O-11 → O-30 → O-30b → (O-30c: 생활비 ‘네’일 때만) → O-31 → (O-32: 월급이 있을 때) → O-55 → O-60.
+ * O-03 → O-11 → O-12(두 사람 날짜, 2026-11-30) → O-30 → O-30b → (O-30c: 생활비 ‘네’일 때만) → O-31 → (O-32: 월급이 있을 때) → O-55 → O-60.
  * 연결 해제 뒤 다시(16 흐름 요약, S-12h): O-30부터(이름·두 사람 사이는 건너뜀)
  */
 export function screens(s: FlowState): string[] {
   const afterUnlink = !!s.space?.unlinked_from;
-  const list: string[] = afterUnlink ? [] : ['o-03', 'o-11'];
+  const list: string[] = afterUnlink ? [] : ['o-03', 'o-11', 'o-12'];
   list.push('o-30', 'o-30b');
   if (s.space?.shared_living === true) list.push('o-30c');
   list.push('o-31');

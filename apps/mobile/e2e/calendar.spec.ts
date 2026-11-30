@@ -801,7 +801,7 @@ test('달력 시트(Y-07, 2026-11-24): 날짜는 한 줄 → 시트 → 날 고�
   expect(db.cares.at(-1)).toMatchObject({ date_rule: 'lunar_yearly', month: 8, day: 15 });
 });
 
-test('경조사 추가(Y-07) 이름 칩: 결혼했어요·준비 중이면 ‘결혼기념일’, 아니면 맨 앞 ‘사귄 날’(2026-11-24 구역 4)', async ({
+test('경조사 추가(Y-07) 이름 칩: 결혼했어요·준비 중이면 ‘결혼기념일’, 아니면 맨 앞 ‘연애를 시작한 날’(2026-11-24 구역 4)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -810,18 +810,18 @@ test('경조사 추가(Y-07) 이름 칩: 결혼했어요·준비 중이면 ‘�
   await page.goto('/calendar/add/a');
   const chips = page.getByRole('group', { name: '이름 고르기' });
   await expect(chips.getByRole('button', { name: '결혼기념일' })).toBeVisible();
-  await expect(chips.getByRole('button', { name: '사귄 날' })).toHaveCount(0);
+  await expect(chips.getByRole('button', { name: '연애를 시작한 날' })).toHaveCount(0);
   Object.assign(db.space as object, { marriage_status: 'dating' });
   await page.goto('/calendar/add/a');
   await expect(chips.getByRole('button', { name: '결혼기념일' })).toHaveCount(0);
-  await expect(chips.getByRole('button').first()).toHaveText('사귄 날');
-  await chips.getByRole('button', { name: '사귄 날' }).click();
-  await expect(page.getByLabel('어떤 날이에요?')).toHaveValue('사귄 날');
+  await expect(chips.getByRole('button').first()).toHaveText('연애를 시작한 날');
+  await chips.getByRole('button', { name: '연애를 시작한 날' }).click();
+  await expect(page.getByLabel('어떤 날이에요?')).toHaveValue('연애를 시작한 날');
   await expect(page.getByRole('switch', { name: '매년 돌아와요' })).toBeChecked();
   await axe(page);
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page).toHaveURL(/\/calendar$/);
-  expect(db.cares.at(-1)).toMatchObject({ name: '사귄 날', kind: 'dating_anniversary' });
+  expect(db.cares.at(-1)).toMatchObject({ name: '연애를 시작한 날', kind: 'dating_anniversary' });
 });
 
 test('상세(Y-05): 기록을 마친 회차는 요약 + 기록 고치기, 지남·그날은 아래 고정 주 버튼 하나(2026-11-24 구역 4)', async ({
