@@ -859,7 +859,7 @@ export function H01Home() {
 
   // 홈 머리 D-day 한 줄(2026-11-30 사용자 결정, 19 홈 머리): 좁은 창 워드마크 자리. 날짜가 없으면 워드마크 그대로
   const dd = relationDday(sp, today);
-  // 앞 그림은 선택지 크레용 그림을 작게(장식, alt 빈 값, 2026-11-30 사용자 수정): 결혼했어요·결혼식 전 = 결혼반지(choice-married),
+  // 앞 그림은 선택지 크레용 그림을 작게(장식, alt 빈 값, 2026-11-30 사용자 수정): 결혼했어요·결혼식 전 = 부케(choice-married),
   // 연애 중·결혼식 미정 = 하트 두 개(choice-dating)
   const ddText = !dd
     ? null

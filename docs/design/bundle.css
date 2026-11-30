@@ -3597,8 +3597,8 @@ button.hg-plansum__sal { cursor: pointer; }
 .hg-amountin > .hg-help { font: var(--text-note); }  /* 금액 칸 아래 읽기 한 줄(“350만 원”)은 설명이 아니라 한 줄 보조라 13/18 그대로(자리를 미리 잡은 18 높이와 같게, 칩이 안 밀림) */
 
 /* 2026-11-30 홈 머리 D-day 한 줄(사용자 결정, 19 홈 머리): 좁은 창 홈 머리 워드마크 자리. 날짜가 없으면 워드마크 그대로.
-   24px 크레용 그림(결혼반지 / 하트 두 개) + “D+n” / “D-n” / “D-Day”. 글자는 15/700 ink 하나(2026-11-30 사용자 수정: 17에서 한 단계 내림,
+   24px 크레용 그림(부케 / 하트 두 개) + “D+n” / “D-n” / “D-Day”. 글자는 15/700 ink 하나(2026-11-30 사용자 수정: 17에서 한 단계 내림,
    숫자도 ink, 오렌지 강조 없음). 화면 읽기는 뜻 문장(hg-sr).
    넓은 창 사이드바 워드마크는 그대로 */
 .hg-mhead__dday { margin: 0; min-width: 0; display: flex; align-items: center; gap: var(--space-2); color: var(--ink); font: var(--text-body-strong); letter-spacing: 0; white-space: nowrap; overflow: hidden; }
-.hg-mhead__dday-art { flex: none; width: 24px; height: 24px; object-fit: contain; }  /* 앞 그림: 크레용 선택지 그림을 24px로(장식, alt 빈 값). 결혼반지 = choice-married, 하트 두 개 = choice-dating */
+.hg-mhead__dday-art { flex: none; width: 24px; height: 24px; object-fit: contain; }  /* 앞 그림: 크레용 선택지 그림을 24px로(장식, alt 빈 값). 부케 = choice-married, 하트 두 개 = choice-dating */
