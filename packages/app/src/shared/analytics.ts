@@ -60,7 +60,8 @@ export type AnalyticsEvent =
         screen_id: string;
         flow: 'starter' | 'partner';
         required: boolean;
-        marriage_state: 'married' | 'engaged' | 'undecided' | 'dating' | 'living_together' | null;
+        // 옛 ‘같이 살아요’는 dating으로 보냄(2026-11-30 3지선다)
+        marriage_state: 'married' | 'engaged' | 'undecided' | 'dating' | null;
       };
     }
   | {

@@ -80,10 +80,11 @@ test('결혼했어요 + 각자 따로: 이름부터 준비 끝까지(O-06 없음
   await axe(page);
   await page.getByLabel('내 이름이나 애칭을 알려 주세요').fill('찬우');
   await next(page);
-  // O-11 4지선다, 미리 고른 값 없음
+  // O-11 3지선다(2026-11-30 ‘같이 살아요’는 ‘연애 중이에요’로 합침), 미리 고른 값 없음
   await heading(page, '두 사람은 어떤 사이예요?');
-  for (const n of ['결혼했어요', '결혼 준비 중이에요', '연애 중이에요', '같이 살아요'])
+  for (const n of ['결혼했어요', '결혼 준비 중이에요', '연애 중이에요'])
     await expect(page.getByRole('radio', { name: n })).not.toBeChecked();
+  await expect(page.getByRole('radio', { name: '같이 살아요' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '같이 쓸 사람을 초대할까요?' })).toHaveCount(0);
   await axe(page);
   await radio(page, '결혼했어요');
@@ -272,12 +273,12 @@ for (const row of ROWS)
     await page.clock.setFixedTime(NOW);
     const db = await mockOnboarding(page, { now: NOW });
     const ev = events(page);
-    await start(page, '같이 살아요');
+    await start(page, '연애 중이에요');
     await manage(page, row.living, row.saving, row.who);
     await expect(page.getByText(row.note)).toBeVisible();
     await salary(page);
     expect(db.space).toMatchObject(row.space);
-    expect(db.space?.marriage_status).toBe('living_together');
+    expect(db.space?.marriage_status).toBe('dating');
     // 합쳐서 엔진이면 공동 월급 계획 하나, 각자 엔진이면 내 것. 생활비 네 + 각자면 같이 쓰는 통장 0원 자동 줄(Q9)
     const joint = row.space.salary_mode === 'joint';
     expect(db.splits.filter((s) => s.split_line.length).map((s) => s.owner_user_id)).toEqual([
@@ -944,8 +945,8 @@ test('질문 선택지 카드(O-11 등): 안 고르면 빈 원, 고르면 흰 �
   await next(page);
   await heading(page, '두 사람은 어떤 사이예요?');
   const cards = page.locator('.hg-option--card');
-  await expect(cards).toHaveCount(4);
-  await expect(page.locator('.hg-option__mark')).toHaveCount(4);
+  await expect(cards).toHaveCount(3);
+  await expect(page.locator('.hg-option__mark')).toHaveCount(3);
   const first = cards.first();
   const box = await first.boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(56);

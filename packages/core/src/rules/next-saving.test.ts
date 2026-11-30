@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import {
   deadlinePassed,
+  normalizeMarriage,
+  RELATIONS,
   nextSavingOptions,
   nextSavingReason,
   nextSavingTaskOpen,
@@ -32,23 +34,18 @@ it('이름 칩 표(19, 2026-11-18): 두 사람 사이마다 6개', () => {
     'childcare',
     'retire',
   ]);
-  expect(savingChips('living_together')).toEqual([
-    'travel',
-    'moving',
-    'emergency',
-    'home',
-    'car',
-    'appliance',
-  ]);
+  // 2026-11-30: ‘같이 살아요’를 합친 ‘연애 중이에요’ 6개
   expect(savingChips('dating')).toEqual([
     'travel',
     'emergency',
-    'anniv_gift',
-    'wedding',
     'date',
-    'lump',
+    'wedding',
+    'moving',
+    'home',
   ]);
+  expect(savingChips('living_together')).toEqual(savingChips('dating'));
   expect(savingChips(null)).toEqual(savingChips('dating'));
+  expect(Object.keys(SAVING_CHIPS)).not.toContain('living_together');
   for (const m of Object.keys(SAVING_CHIPS) as (keyof typeof SAVING_CHIPS)[]) {
     expect(SAVING_CHIPS[m]).toHaveLength(6);
     expect(new Set(SAVING_CHIPS[m]).size).toBe(6);
@@ -57,11 +54,20 @@ it('이름 칩 표(19, 2026-11-18): 두 사람 사이마다 6개', () => {
 
 it('결혼 말 규칙: 신혼집·신혼여행·혼수는 결혼 준비 중에만(연애 중 ‘결혼 비용’은 사용자 결정 예외)', () => {
   const marry: SavingChip[] = ['newlywed_home', 'honeymoon', 'dowry'];
-  for (const m of ['married', 'living_together', 'dating', 'undecided'] as const)
+  for (const m of ['married', 'dating', 'undecided'] as const)
     for (const c of marry) expect(SAVING_CHIPS[m]).not.toContain(c);
   for (const c of marry) expect(SAVING_CHIPS.engaged).toContain(c);
-  expect(SAVING_CHIPS.living_together).not.toContain('wedding');
   expect(SAVING_CHIPS.married).not.toContain('wedding');
+});
+
+it('두 사람 사이 3지선다(2026-11-30): 같이 살아요는 연애 중이에요로 봄', () => {
+  expect(RELATIONS).toEqual(['married', 'engaged', 'dating']);
+  expect(normalizeMarriage('living_together')).toBe('dating');
+  expect(normalizeMarriage('married')).toBe('married');
+  expect(normalizeMarriage('undecided')).toBe('undecided');
+  expect(normalizeMarriage(null)).toBeNull();
+  // 섞은 칩은 모두 예전 표에 있던 이름
+  expect(savingChipGroups('living_together')).toEqual(savingChipGroups('dating'));
 });
 
 // ‘여행’ 목표 금액 300만, 기한 2026년 12월, 모은 금액 200만

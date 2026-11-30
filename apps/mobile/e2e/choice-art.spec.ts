@@ -2,8 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding, mockV22Settings } from './mocks';
 
-// 선택지 그림(2026-11-30 사용자 결정, docs/design/assets/Illustrations.md ‘선택지 그림’ 1~4번):
-// O-11·S-11g 두 사람 사이 4지선다에 크레용 질감 물건 그림(부케, 반지 상자, 하트 두 개, 고리에 걸린 열쇠 두 개).
+// 선택지 그림(2026-11-30 사용자 결정, docs/design/assets/Illustrations.md ‘선택지 그림’ 1~3번):
+// O-11·S-11g 두 사람 사이 3지선다(2026-11-30 ‘같이 살아요’는 ‘연애 중이에요’로 합침)에 크레용 질감 물건 그림(부케, 반지 상자, 하트 두 개).
 // 파일이 들어오면 숨겨 두던 36px 자리가 다시 그려짐. 파일이 아직 없는 선택지는 자리째 없음(2026-11-15). 장식이라 alt 빈 값 + 칸은 aria-hidden, 뜻은 선택지 문구.
 // 캡처: SHOTS=/tmp/shots 이면 choice-o11.png(-dark)·choice-s11g.png(-dark)를 남김
 
@@ -12,7 +12,6 @@ const ART: [string, string][] = [
   ['결혼했어요', 'choice-married'],
   ['결혼 준비 중이에요', 'choice-engaged'],
   ['연애 중이에요', 'choice-dating'],
-  ['같이 살아요', 'choice-living-together'],
 ];
 /** 그림 파일이 아직 없는 선택지(자리 숨김). 지금은 없음 */
 const NO_ART: string[] = [];
@@ -25,7 +24,8 @@ const axe = async (page: Page) => {
 };
 
 async function expectArt(page: Page) {
-  await expect(page.locator('.hg-option--card')).toHaveCount(4);
+  await expect(page.locator('.hg-option--card')).toHaveCount(3);
+  await expect(page.getByRole('radio', { name: '같이 살아요' })).toHaveCount(0);
   for (const [label, key] of ART) {
     const card = page.getByRole('radio', { name: label });
     const slot = card.locator('.hg-option__icon');
@@ -56,7 +56,7 @@ const shot = async (page: Page, name: string, dark: boolean) => {
   if (dir) await page.screenshot({ path: `${dir}/${name}${dark ? '-dark' : ''}.png` });
 };
 
-test('O-11 두 사람 사이: 선택지 4개 모두 그림(36px, alt 빈 값), axe', async ({ page }, info) => {
+test('O-11 두 사람 사이: 선택지 3개 모두 그림(36px, alt 빈 값), axe', async ({ page }, info) => {
   await page.clock.setFixedTime(NOW);
   await mockOnboarding(page, { now: NOW });
   await page.goto('/');
@@ -112,4 +112,20 @@ test('S-11g 두 사람 사이(설정): O-11과 같은 그림, 고른 카드도 �
   await expectArt(page);
   await axe(page);
   await shot(page, 'choice-s11g', info.project.name === 'dark');
+});
+
+test('S-11g 옛 값 ‘같이 살아요’(living_together)는 ‘연애 중이에요’로 보임(2026-11-30 합침)', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  Object.assign(db.space ?? {}, { marriage_status: 'living_together' });
+  await mockV22Settings(page, db, NOW);
+  await page.goto('/settings/me');
+  await expect(page.getByText('연애 중이에요')).toBeVisible();
+  await page.goto('/settings/me/marriage');
+  await expect(page.getByRole('heading', { name: '두 사람은 어떤 사이예요?' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: '연애 중이에요' })).toBeChecked();
+  await expectArt(page);
 });

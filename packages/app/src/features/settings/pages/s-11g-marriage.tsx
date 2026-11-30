@@ -1,4 +1,5 @@
 import { qk, updateSpace } from '@sweetwo/api';
+import { normalizeMarriage, RELATIONS, type Relation } from '@sweetwo/core';
 import { ChoiceCards, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -7,12 +8,9 @@ import { carryToast, quietly, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
 
-const RELATIONS = ['married', 'engaged', 'dating', 'living_together'] as const;
-type Relation = (typeof RELATIONS)[number];
-
-// S-11g 두 사람 사이(Q1, O-11과 같은 4지선다, 2026-11-16 문구 리뷰): 결혼했어요·결혼 준비 중이에요는
+// S-11g 두 사람 사이(Q1, O-11과 같은 3지선다, 2026-11-30 ‘같이 살아요’는 ‘연애 중이에요’로 합침): 결혼했어요·결혼 준비 중이에요는
 // 이어서 S-11h(했어요 = 결혼한 날, 준비 중 = 예정일)에서 상태와 날짜를 함께 저장.
-// 연애 중이에요·같이 살아요는 날짜 없이 바로 저장하고 돌아감 + Toast ‘되돌리기’, 실패하면 이 화면에 남고 안내(2026-11-12 QA 11구간 S11-11).
+// 연애 중이에요는 날짜 없이 바로 저장하고 돌아감 + Toast ‘되돌리기’, 실패하면 이 화면에 남고 안내(2026-11-12 QA 11구간 S11-11).
 // 예전 값 ‘아직 안 정했어요’(undecided)는 DB에 그대로 두고(옮기지 않음) 여기서는 고른 것 없이 보여 다시 고르게 함.
 export function S11gMarriage() {
   const nav = useNavigate();
@@ -24,10 +22,11 @@ export function S11gMarriage() {
       <QuestionSkeleton title={copy.marriageQ} onBack={() => nav('/settings/me')} fields={4} />
     );
   const sp = d.space;
-  const saved = (RELATIONS as readonly string[]).includes(sp.marriage_status ?? '')
-    ? (sp.marriage_status as Relation)
+  const current = normalizeMarriage(sp.marriage_status);
+  const saved = (RELATIONS as readonly string[]).includes(current ?? '')
+    ? (current as Relation)
     : null;
-  const saveNoDate = async (status: 'dating' | 'living_together') => {
+  const saveNoDate = async (status: 'dating') => {
     if (saving) return;
     const before = {
       marriage_status: sp.marriage_status,
@@ -64,7 +63,7 @@ export function S11gMarriage() {
         onChange={() => undefined}
         onPick={(v) => {
           if (v === saved) nav('/settings/me');
-          else if (v === 'dating' || v === 'living_together') void saveNoDate(v);
+          else if (v === 'dating') void saveNoDate(v);
           else nav(`/settings/me/wedding?status=${v}`);
         }}
         options={RELATIONS.map((k) => ({
@@ -76,7 +75,6 @@ export function S11gMarriage() {
               married: 'choice-married',
               engaged: 'choice-engaged',
               dating: 'choice-dating',
-              living_together: 'choice-living-together',
             } as const
           )[k],
         }))}
