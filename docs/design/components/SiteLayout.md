@@ -4,7 +4,7 @@
 
 - 소비자가 주는 것: 접속 기기(iPhone·iPad, Android, 그 밖), 페이지 내용(구획 목록), 릴리스 노트 버전 목록, 약관 시행일 목록, 사업자 정보.
 - 너비: 본문 최대 `site-max` 1200px(`hg-site__wrap`), 좌우 여백 `space-6`(좁은 창 `space-4`). 넓은 창 2단(`hg-site__hero`, `hg-site__two`), 768px 미만 1단. 기능 4개는 2열 2줄(`hg-site__cols--2`, 2026-11-12), 4칸 안심과 함께 좁은 창에서 1열.
-- 상단 바(`hg-site__bar`, 64px): 왼쪽 워드마크(`hg-wordmark`, 누르면 맨 위) → 오른쪽 “자주 묻는 질문”(`hg-btn--ghost`, L-06) + “앱 받기”(`hg-btn--secondary hg-btn--sm`, PC는 마지막 앱 받기 구획으로, 휴대폰은 스토어). 좁은 창은 워드마크와 “앱 받기”만.
+- 상단 바(`hg-site__bar`, 64px): 왼쪽 워드마크(`hg-site__logo` 안 `<img>`, 2026-11-30 색연필 질감 작은 크기 전용 24px 2배·3배 webp, 누르면 맨 위) → 오른쪽 “자주 묻는 질문”(`hg-btn--ghost`, L-06) + “앱 받기”(`hg-btn--secondary hg-btn--sm`, PC는 마지막 앱 받기 구획으로, 휴대폰은 스토어). 좁은 창은 워드마크와 “앱 받기”만.
 - 첫 화면(`hg-site__hero`): 왼쪽 큰 제목(`hg-site__h1`, 40px, 좁은 창 28px)에 캐치프레이즈 “둘이서 만드는 달콤한 자산파이” → (보조 1줄 `hg-site__lead`는 필요할 때만, 기능 설명 문장) → 앱 받기 버튼(스토어). 오른쪽(좁은 창은 아래) 앱 화면 이미지(라이트 캡처, 흰 카드 위). 지금은 심볼(오렌지 둥근 사각 흰 ‘Two’)을 그림 카드(`hg-card hg-site__art`, 요소에 `data-theme="light"`라 다크에서도 흰 카드)에. 그림은 카드 폭을 넘지 않음(`max-width: 100%`, 높이 자동, 2026-11-12 320px 폭 가로 스크롤 고침).
 - 앱 받기 버튼은 기기에 맞게(2026-11-10 데스크톱 다운로드 없앰, ADR 0008): iPhone·iPad App Store 배지 하나(주), Android Google Play 배지 하나(주), 그 밖(PC, 모름) 배지 2개. 스토어 배지는 각 스토어 공식 이미지 그대로(색, 비율을 바꾸지 않음). 공식 배지 이미지를 `docs/design/assets`에 넣기 전까지는 같은 자리에 보조 버튼 “App Store에서 받기”(`apple-logo`), “Google Play에서 받기”(`StoreBadges.astro`).
 - 한 페이지에 주 버튼(`brand`)은 첫 화면 하나와 같은 내용의 마지막 앱 받기 하나. 나머지는 보조나 글자 링크.

@@ -1,7 +1,7 @@
 // ?inline: 파일 주소 대신 data: URL로 번들에 넣음(2026-11-10). 오프라인·첫 그리기에도 네트워크 없이 바로 보임
 import logoCherry from '../assets/brand/logo-cherry.svg?inline';
 // 2026-11-30 사용자 결정 ‘워드마크 질감 b’: 화면 워드마크는 색연필 결을 넣은 webp(scripts/brand-icons/wordmark.py).
-// 40px(스플래시·O-01)은 오프라인에도 보이게 번들 안 data: URL, 24px(머리)는 작은 크기 전용 파일(표시 × 3 해상도, 흔들림·결을 약하게: 큰 질감을 줄이면 글자가 뜯겨 보여서)
+// 40px(스플래시·O-01)은 오프라인에도 보이게 번들 안 data: URL, 24px(머리)는 작은 크기 전용 파일(표시 × 3 해상도, 구멍 없이 가는 결 + 색 농담 0.85: 큰 질감을 줄이면 글자가 뜯겨 보여서)
 import w40x2 from '../assets/brand/wordmark/wordmark-40@2x.webp?inline';
 import w40x3 from '../assets/brand/wordmark/wordmark-40@3x.webp?inline';
 import w24x2 from '../assets/brand/wordmark/wordmark-24@2x.webp';

@@ -68,3 +68,22 @@ def paper(shape, unit=1.0, seed=21, amount=0.03):
     f = 0.7 * _field(shape, unit, rng, 0.8) + 0.3 * _streak(shape, unit * 1.5, rng)
     f = f / (f.std() + 1e-6)
     return 1 + amount * np.clip(f, -2.5, 2.5) / 2.5
+
+
+def crayon_small(alpha, brand, level=0.85, unit=0.7, seed=11):
+    """작은 자리(24px) 전용(2026-11-30 사용자 결정 ‘작은 크기 0.85’): 줄여 그려도 글자가 뜯기지 않게
+    알파 구멍·굵은 결 없이, 가늘고 촘촘한 55도 결(unit 0.7)을 색 농담(밝기)으로만 넣고 가장자리 흔들림은 1px 안쪽.
+    alpha: 0~1 float, brand: (r, g, b). 돌려주는 값: RGBA uint8 배열"""
+    rng = np.random.default_rng(seed)
+    a = alpha.astype(np.float32)
+    h, w = a.shape
+    nx = np.clip(_field(a.shape, 1.6, rng, 1.2) * 0.45 * level, -0.8, 0.8)
+    ny = np.clip(_field(a.shape, 1.6, rng, 1.2) * 0.45 * level, -0.8, 0.8)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    a2 = ndi.map_coordinates(a, [yy + ny, xx + nx], order=1, mode='constant')
+    g = 0.75 * _streak(a.shape, unit, rng) + 0.25 * _field(a.shape, unit, rng, 0.5)
+    g = np.clip(g / (g.std() + 1e-6), -2.5, 2.5) / 2.5
+    k = 0.30 * level
+    b = np.asarray(brand, np.float32)[None, None, :]
+    rgb = b * (1 + k * np.minimum(g, 0)[..., None]) + (255 - b) * (k * np.maximum(g, 0))[..., None]
+    return np.dstack([np.clip(rgb, 0, 255), np.clip(a2, 0, 1) * 255]).round().astype(np.uint8)

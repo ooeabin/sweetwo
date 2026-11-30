@@ -366,3 +366,24 @@ test('측정 ID 없으면 GA 요청 없음', async ({ page }) => {
   expect(ga).toEqual([]);
   expect(await page.evaluate(() => 'gtag' in window)).toBe(false);
 });
+
+// 2026-11-30 사용자 결정 ‘작은 크기 0.85’: 머리 워드마크는 마스크 대신 작은 크기 전용 질감 webp <img>(2배·3배), 높이 24, 이름은 그대로
+test('머리 워드마크: 작은 크기 전용 질감 webp, 24px, 링크 이름·대체 글 그대로', async ({
+  page,
+}) => {
+  await outside(page);
+  await page.goto('/');
+  const link = page.getByRole('link', { name: 'sweeTwo 처음으로' });
+  await expect(link).toBeVisible();
+  const img = link.locator('img');
+  await expect(img).toHaveAttribute('alt', 'sweeTwo');
+  expect(await img.getAttribute('src')).toMatch(/wordmark-24@2x.*\.webp$/);
+  expect(await img.getAttribute('srcset')).toMatch(/wordmark-24@3x.*\.webp 3x/);
+  await expect
+    .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
+    .toBeGreaterThan(0);
+  const box = await img.boundingBox();
+  expect(Math.round(box?.height ?? 0)).toBe(24);
+  // 마스크로 칠하지 않음(색 농담이 보이게)
+  expect(await link.evaluate((el) => getComputedStyle(el).maskImage)).toBe('none');
+});

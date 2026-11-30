@@ -3,15 +3,15 @@
 브랜드 이름은 sweeTwo(스위투). 워드마크는 둥근 붓 필기체 “sweeTwo”. 앱 아이콘과 파비콘은 브랜드 오렌지 바탕에 흰 워드마크 ‘Two’(2026-11-06). 심볼도 같은 그림(파이 차트는 없앰). 어드민 안에서는 워드마크를 잉크로(밝은 화면 검정, 다크 화면 흰색, `Wordmark ink`, 2026-11-06).
 
 - `logo-cherry.svg`: 워드마크 기본(`brand` #FF7716, 심볼 원 고리 색). 흰 바탕과 다크 바탕 모두. T와 w 사이는 다른 글자 사이와 같은 간격. 2026-11-30부터 질감 없는 벡터 원본(화면 워드마크는 아래 질감 파일).
-- 워드마크 색연필 질감(2026-11-30 사용자 결정 ‘워드마크 질감 b’): 글자 모양과 색은 그대로 두고 가장자리를 살짝 거칠게(종이 결) + 안쪽에 55도 색연필 획 결을 알파로만 넣은 래스터 파일을 씀. 만드는 스크립트 `scripts/brand-icons/crayon.py`(결) · `wordmark.py`(화면 워드마크 40·24·32px 2배·3배 webp, 스플래시, 큰 원본 `wordmark-crayon-master.png`) · `two.py`(공유 이미지 og.png의 워드마크만 질감 원본을 씀. 앱 아이콘·파비콘·심볼의 흰 Two는 질감 없는 매끈한 면 + 단색 바탕, 2026-11-30 사용자 결정). 24px 자리는 ‘작은 크기 전용’ 파일(표시 크기 × 3 해상도, 흔들림·결을 약하게 strength 0.35): 큰 자리 질감을 줄여 그리면 가장자리가 뜯겨 보여서(2026-11-30 사용자 결정). 어드민 워드마크는 질감 없는 원래 벡터 그대로(2026-11-30 사용자 결정). 벡터 원본(logo-cherry.svg, symbol.svg)은 질감 없는 원본으로 남김(크게 인쇄·W-01 공유 이미지 잉크 워드마크).
+- 워드마크 색연필 질감(2026-11-30 사용자 결정 ‘워드마크 질감 b’): 글자 모양과 색은 그대로 두고 가장자리를 살짝 거칠게(종이 결) + 안쪽에 55도 색연필 획 결을 알파로만 넣은 래스터 파일을 씀. 만드는 스크립트 `scripts/brand-icons/crayon.py`(결) · `wordmark.py`(화면 워드마크 40·24·32px 2배·3배 webp, 스플래시, 큰 원본 `wordmark-crayon-master.png`) · `two.py`(공유 이미지 og.png의 워드마크만 질감 원본을 씀. 앱 아이콘·파비콘·심볼의 흰 Two는 질감 없는 매끈한 면 + 단색 바탕, 2026-11-30 사용자 결정). 24px 자리는 ‘작은 크기 전용’(2026-11-30 사용자 결정 0.85, `crayon_small`): 표시 크기 × 3 해상도에 알파 구멍·굵은 결 없이 가늘고 촘촘한 55도 결을 색 농담(밝기)으로만, 가장자리 흔들림 1px 안쪽. 큰 자리 질감을 줄여 그리면 가장자리가 뜯겨 보여서. 어드민 워드마크는 질감 없는 원래 벡터 그대로(2026-11-30 사용자 결정). 벡터 원본(logo-cherry.svg, symbol.svg)은 질감 없는 원본으로 남김(크게 인쇄·W-01 공유 이미지 잉크 워드마크).
 - `wordmark/wordmark-{40,24,32}@{2x,3x}.webp`: 질감 넣은 화면 워드마크. `scripts/brand-icons/wordmark-crayon-master.png`(높이 645)가 큰 원본. 모두 `python3 scripts/brand-icons/wordmark.py`가 만듦(`SIZES` 표, 시드 고정).
 - 쓰는 자리별 파일(2026-11-30):
 
   | 자리 | 높이 | 파일 | 질감 |
   | --- | --- | --- | --- |
   | A-01 스플래시, O-01 시작(`Wordmark height=40`) | 40 | `wordmark-40@2x·3x.webp`(번들 안 data: URL) | b 그대로(strength 1) |
-  | 앱 홈 머리·넓은 창 사이드바(`AppFrame`), 질문 화면 머리(`QuestionLayout`) | 24 | `wordmark-24@2x·3x.webp` | 작은 크기 전용(표시 × 3 해상도, strength 0.35) |
-  | 웹사이트 머리(`hg-wordmark` 마스크, bundle.css 안 data: URL) | 24 | `wordmark-24@3x.webp` | 작은 크기 전용 |
+  | 앱 홈 머리·넓은 창 사이드바(`AppFrame`), 질문 화면 머리(`QuestionLayout`) | 24 | `wordmark-24@2x·3x.webp` | 작은 크기 전용(0.85) |
+  | 웹사이트 머리(`hg-site__logo` 안 `<img>`, 2배·3배) | 24 | `wordmark-24@2x·3x.webp` | 작은 크기 전용(0.85). 마스크는 알파만 써서 색 농담이 안 보여 이미지로 |
   | 어드민 사이드바·로그인(`Wordmark ink`, `hg-wordmark--ink`) | 22~24 | 질감 없는 벡터 마스크(logo-cherry 모양) | 없음 |
   | 앱 실행 화면(iOS Splash.imageset, Android splash_icon·splash.png) | 40pt·dp | 배율마다 따로 그림 | b(unit = 높이/120, 최소 1) |
   | 공유 이미지 og.png | 118 | `wordmark-crayon-master.png`를 줄임 | b |
