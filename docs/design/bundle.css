@@ -3555,12 +3555,9 @@ button.hg-plansum__sal { cursor: pointer; }
 @media (max-height: 700px) { .hg-sheet__body:has(.hg-amountin > .hg-keypad) { scroll-padding-block: calc(56px + var(--space-4)) calc(4 * 44px + 3 * var(--space-1) + var(--space-4)); } }
 
 /* ── 자산 관리 한 장 목록(2026-11-30 사용자 결정 ‘A안 한 장 목록’, 23 F-01, DESIGN.md ‘강약 기준’ 1번) ──
-   순자산 머리: 이름표 줄(이름표 13/400 slate + 오른쪽 글자 버튼 hg-btn--link 기본) → 4 → 큰 값 28/700 → 8 → 변화 문장 15/400(증감 금액만 invest-ink)
-   → 16 → 달마다 순자산 막대(MonthBars, 같은 날 사용자 결정: 첫 화면에 예전 막대 그대로, 누르면 F-01b). 자산·부채 두 칸(hg-nwsplit)은 없앰(묶음 머리 합계와 겹쳐서). */
-.hg-networth__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+   순자산 머리: 이름표 13/400 slate(2026-11-30 오른쪽 ‘원금으로 보기’ 글자 버튼은 없앰) → 4 → 큰 값 28/700 → 8 → 변화 문장 15/400(증감 금액만 invest-ink)
+   → 16 → 달마다 순자산 막대(MonthBars, 같은 날 사용자 결정: 첫 화면에 예전 막대 그대로, 보기만. F-01b는 없앰). 자산·부채 두 칸(hg-nwsplit)은 없앰(묶음 머리 합계와 겹쳐서). */
 .hg-networth > .hg-mbars { margin-top: var(--space-4); }
-/* MonthBars를 누를 수 있으면(onClick) 그림 전체가 한 버튼: 버튼 기본 모양만 지움 */
-button.hg-mbars { box-sizing: border-box; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
 .hg-networth.hg-stack { gap: 0; }
 .hg-networth > .hg-networth__value { margin-top: var(--space-1); }
 .hg-networth > .hg-networth__delta { margin-top: var(--space-2); font: var(--text-value); color: var(--ink); }

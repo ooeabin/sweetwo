@@ -16,7 +16,7 @@ describe('알림 → 화면 ID(notification_opened landing_screen)', () => {
     ['/assets/a-1/matured', 'F-04a'],
     ['/assets', 'F-01'],
     ['/assets/items?grp=cash', 'F-02'],
-    ['/assets/trend', 'F-01b'],
+    ['/assets/trend', 'F-01'],
     ['/calendar/day/c-1', 'Y-05'],
     ['/calendar/list', 'Y-04'],
     ['/calendar', 'Y-04'],

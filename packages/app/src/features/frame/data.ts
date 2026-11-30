@@ -26,7 +26,7 @@ export const useSpace = () => useQuery({ queryKey: qk.space, queryFn: fetchSpace
 export const usePartner = () => useQuery({ queryKey: qk.partner, queryFn: fetchPartner });
 
 /**
- * 순자산 요약 v2.2(06 6장, 23 F-01, 2026-11-13 N11): 평가금액 기준이 기본(net), principalNet은 ‘원금으로 보기’.
+ * 순자산 요약 v2.2(06 6장, 23 F-01, 2026-11-13 N11): 평가금액 기준(net). principalNet은 2026-11-30 ‘원금으로 보기’를 없애 화면에서 쓰지 않음.
  * core netWorthSummary에 내가 볼 수 있는 행 모두 + 파트너 ‘총액만’ 묶음 합계를 행처럼 더함(23 F-01 2번, 홈 H-04와 같은 값).
  * ‘숨기기’는 파트너에게만 안 보임(2026-11-13 H3): RLS로 받는 숨기기 행은 늘 내 것이라 내 합계에는 넣음
  */
@@ -42,16 +42,13 @@ export function netWorthOf(
 export type NetWorthNow = ReturnType<typeof netWorthOf>;
 
 /**
- * 달마다 순자산(23 F-01 4번): 월말 기록(net = 원금 기준, expected = 평가금액 기준)에서 고른 기준으로.
+ * 달마다 순자산(23 F-01 4번): 월말 기록(net = 원금 기준, expected = 평가금액 기준)의 평가금액 기준.
+ * 2026-11-30 ‘원금으로 보기’ 전환을 없애 늘 평가금액(원금 기준 값은 서버·core가 계속 주지만 화면은 쓰지 않음).
  * 이번 달은 지금 값. 지난달 대비는 지난달 말 기록이 있을 때만
  */
-export function netWorthTrend(
-  history: readonly NetWorthPoint[],
-  now: NetWorthNow,
-  principal = false,
-) {
-  const pick = (h: { net: number; expected: number }) => (principal ? h.net : h.expected);
-  const cur = principal ? now.principalNet : now.net;
+export function netWorthTrend(history: readonly NetWorthPoint[], now: NetWorthNow) {
+  const pick = (h: { net: number; expected: number }) => h.expected;
+  const cur = now.net;
   const series = netWorthSeries(
     history.map((h) => ({ month: h.month, net: pick(h), expected: pick(h) })),
     { net: cur, expected: cur },

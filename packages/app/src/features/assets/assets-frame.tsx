@@ -5,7 +5,7 @@ import { MainFrame } from '../frame';
 import { copy } from './copy';
 
 // 자산 관리 첫 화면(F-01) 틀: 화면 제목 “자산 관리”(서랍에 줄이 없어 탭 이름) + 넓은 창 ‘+ 추가’.
-// 2026-11-30 ‘A안 한 장 목록’: 하위 탭(요약/자산/부채, LineTabs)은 없앰. 종류 목록(F-02)·달마다 순자산(F-01b)은 ‹ 머리의 하위 화면
+// 2026-11-30 ‘A안 한 장 목록’: 하위 탭(요약/자산/부채, LineTabs)은 없앰. 종류 목록(F-02)은 ‹ 머리의 하위 화면
 export function AssetsFrame({ children }: { children: ReactNode }) {
   const nav = useNavigate();
   return (

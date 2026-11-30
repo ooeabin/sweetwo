@@ -33,7 +33,6 @@ const TABLE: [RegExp, string][] = [
   [new RegExp(`^/salary/money-in/${ID}$`), 'W-20a'],
   [/^\/assets$/, 'F-01'],
   [/^\/assets\/items$/, 'F-02'], // 2026-11-30 종류 목록(?grp=)
-  [/^\/assets\/trend$/, 'F-01b'],
   [/^\/assets\/new(\/[^/]+)?$/, 'F-03'],
   [/^\/assets\/rank$/, 'F-08'],
   [/^\/assets\/rank\/consent(\/[^/]+)?$/, 'F-08c'],

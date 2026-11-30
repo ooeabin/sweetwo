@@ -12,6 +12,7 @@ const REDIRECTS = new Set([
   '/salary/review',
   '/salary/bundles/:id', // 묶음 알림 링크(옮김)
   '/settings/me/salary-mode',
+  '/assets/trend', // 옛 F-01b(2026-11-30 없앰) → F-01
   '/auth/callback',
   '*',
   '/dev/ui',
