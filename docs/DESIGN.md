@@ -234,7 +234,7 @@ sweeTwo(스위투). “둘이서 만든 달콤한 자산파이.” 두 사람이
    - 주인공(화면·상자 제목, 금액·값): `ink`, 크기 단계 그대로(28/22/17, 상자·묶음 제목 15).
    - 본문·줄 이름(15/17): `ink`·`ink-2` 그대로.
    - 이름표·합계·개수(값 위 이름표, 묶음 머리 합계, 오른쪽 상태 값): 13(또는 15) `slate`.
-   - 설명·도움말·안내 문장(여러 줄이 될 수 있는 것): **13/20 `stone`**(`--text-desc`, 줄 간격을 18 → 20으로 여유). 이름표(`slate` 7.5:1)보다 한 단계 연한 회색이라 둘이 나란히 와도 구분됨. `stone`은 `surface` 5.5:1, `surface-alt` 5.0:1, `brand-soft` 5.0:1(다크 6.4·5.4·5.1)로 4.5:1을 지킨다. 그보다 연한 회색은 `surface-alt`·띠 위에서 4.5:1 아래로 떨어져(예: `#6e6f71`은 `band` 위 4.45) 새 회색 토큰을 만들지 않았다. 한 줄 보조 줄(ListRow·TransferRow 둘째 줄, 56 줄 높이)은 13/18 `stone` 그대로.
+   - 설명·도움말·안내 문장(여러 줄이 될 수 있는 것): **13/20 `stone`**(`--text-desc`, 줄 간격을 18 → 20으로 여유). 이름표(`slate` 7.5:1)보다 한 단계 연한 회색이라 둘이 나란히 와도 구분됨. `stone`은 `surface` 5.5:1, `surface-alt` 5.0:1, `brand-soft` 5.0:1(다크 6.4·5.4·5.1)로 4.5:1을 지킨다. 그보다 연한 회색은 `surface-alt`·띠 위에서 4.5:1 아래로 떨어져(예: `#6e6f71`은 `band` 위 4.45) 새 회색 토큰을 만들지 않았다. 한 줄 보조 줄(ListRow·TransferRow 둘째 줄, 56 줄 높이)과 금액 칸 아래 읽기 한 줄(`hg-amountin > .hg-help`, “350만 원”, 미리 잡은 18 높이)은 13/18 `stone` 그대로.
    - 적용(`bundle.css` 맨 아래 ‘글꼴 하나일 때 위계’ 한 묶음, 공통 클래스만 → 앱 전체로 퍼짐): 도움말 `hg-help`(Field·입력 칸·ChoiceCards 설명), 빈 상태 설명 `hg-empty__body`, 질문 도움말·안내 `hg-q__help`·`hg-q__hint`·`hg-q__note`, 월급날 안내 `hg-payday__hint`, 첨부 안내 `hg-drop__help`, 로그인 안내 `hg-auth__note`, 값 설명 `hg-kv__note`, 머리 보조 `hg-pagehead__sub`, 잠금 안내 `hg-lock__sub`, 충돌 설명 `hg-conflict__body`, 불러오기 안내 `hg-busy__sub`, 홈 타일 안내 글자 `hg-hubtile__sub--hint`(15 `ink-2` → 13/20 `stone`, 포인트 타일은 `on-accent-app-sub`). 보조 문단 `hg-text--sub`(15)은 길게 읽는 글이라 크기는 두고 색만 `stone`. 고른 선택지 안 설명(`slate`)과 오류(`danger`)는 그대로 이김. 어드민·웹사이트 제외.
    - 얇은 글자: 둥근미소에 Light가 없어 쓰지 않는다(가짜 얇게 금지).
 
