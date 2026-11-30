@@ -12,14 +12,14 @@ export const copy = {
   waitCard: (starter: string) => `${whoDid(starter)} 월급 계획을 만들면 알려 드릴게요`, // [확인 필요] 2026-11-08
   homeTitle: '홈', // 2026-11-03 넓은 창 제목 줄(다른 메뉴와 같음)
   hubLabel: '한눈에 보기', // [확인 필요] 2026-11-09 홈 상자 묶음 이름(화면 읽기용)
-  // 홈 머리 D-day 한 줄(2026-11-30 사용자 결정, 19 홈 머리, core relationDday): 보이는 글 [앞, 강조 숫자] + 화면 읽기 문장
+  // 홈 머리 D-day 한 줄(2026-11-30 사용자 결정, 19 홈 머리, core relationDday): 보이는 글 + 화면 읽기 문장
   headDday: {
-    married: (n: string) => ({ shown: ['D+', n], said: `결혼한 지 ${n}일째` }),
+    married: (n: string) => ({ shown: `D+${n}`, said: `결혼한 지 ${n}일째` }),
     wedding: (n: number) =>
       n === 0
-        ? { shown: ['', 'D-Day'], said: '오늘 결혼식이에요' } // [확인 필요]
-        : { shown: ['D-', String(n)], said: `결혼식까지 ${n}일 남았어요` }, // [확인 필요]
-    dating: (n: string) => ({ shown: ['D+', n], said: `만난 지 ${n}일째` }),
+        ? { shown: 'D-Day', said: '오늘 결혼식이에요' } // [확인 필요]
+        : { shown: `D-${n}`, said: `결혼식까지 ${n}일 남았어요` }, // [확인 필요]
+    dating: (n: string) => ({ shown: `D+${n}`, said: `만난 지 ${n}일째` }),
   },
 
   // H-10 같이 모으기 [모두 확인 필요]

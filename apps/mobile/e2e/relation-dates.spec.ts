@@ -150,8 +150,8 @@ test('S-11g → S-11h: 연애 중이에요로 바꾸면 연애를 시작한 날�
   await expect(page.getByRole('button', { name: /^결혼한 날/ })).toHaveCount(0);
 });
 
-// 2026-11-30 사용자 수정: 보이는 글은 ‘D+n’ / ‘D-n’(시작한 날 = D+1), 앞에 O-11 선택지 크레용 그림 24px(장식),
-// 화면 읽기는 뜻 문장
+// 2026-11-30 사용자 수정: 보이는 글은 ‘D+n’ / ‘D-n’(시작한 날 = D+1) 15/700 ink, 앞에 크레용 그림 24px(장식,
+// 결혼했어요·결혼식 전 = 결혼반지, 연애 중 = 하트 두 개), 화면 읽기는 뜻 문장
 const HOME: [string, Record<string, unknown>, string, string, string][] = [
   [
     'married',
@@ -165,7 +165,7 @@ const HOME: [string, Record<string, unknown>, string, string, string][] = [
     { marriage_status: 'engaged', wedding_date: '2027-01-09' },
     'D-94',
     '결혼식까지 94일 남았어요',
-    'choice-engaged',
+    'choice-married',
   ],
   [
     'dating',
@@ -188,6 +188,9 @@ for (const [name, space, shown, said, art] of HOME)
     const line = head.locator('.hg-mhead__dday');
     await expect(line.locator('[aria-hidden="true"]')).toHaveText(shown);
     await expect(line.locator('.hg-sr')).toHaveText(said);
+    // 15/700 ink 하나(오렌지 강조 없음)
+    await expect(line).toHaveCSS('font-size', '15px');
+    await expect(line.locator('.hg-mhead__dday-num')).toHaveCount(0);
     // 앞 그림: 크레용 선택지 그림 24px, 장식(alt 빈 값)
     const img = line.locator('img');
     expect(await img.getAttribute('src')).toContain(art);
