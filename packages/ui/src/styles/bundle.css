@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (1cb5393c). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (c11546c1). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2037,6 +2037,16 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
    2026-11-10 그림 파일이 들어올 때까지 같은 크기의 회색 빈 자리(hg-artslot 96px 둥근 네모). 아이콘 원(hg-auth__icon)은 없앰(사용자 결정) */
 .hg-auth__art { display: block; flex: none; width: 96px; height: 96px; object-fit: contain; }
 @media (prefers-reduced-motion: no-preference) { .hg-auth__art { animation: hg-pop .32s ease-out both; } }
+/* 다크 전용 파일이 있는 그림(Illustration이 두 장을 겹쳐 둠, 2026-11-30 hero-couple): 테마에 맞는 한 장만 보임 */
+.hg-illu { display: block; }
+.hg-illu > img { display: block; width: 100%; height: auto; }
+.hg-illu > .hg-illu__dark { display: none; }
+[data-theme="dark"] .hg-illu > .hg-illu__light { display: none; }
+[data-theme="dark"] .hg-illu > .hg-illu__dark { display: block; }
+/* A-02 로그인 히어로 그림(2026-11-30 사용자 결정: 워드마크 대신 커플 고양이 hero-couple, O-01은 워드마크 그대로): 가로 184(태블릿·넓은 창 200), 비율은 파일 그대로(600 × 357).
+   캐치프레이즈 자리는 O-01(워드마크 40)과 같게: 그림이 위로 커짐(--hg-heroart-h − 40만큼 위에서 시작) */
+.hg-auth__heroart { --hg-heroart-w: 184px; --hg-heroart-h: calc(var(--hg-heroart-w) * 357 / 600); flex: none; width: var(--hg-heroart-w); height: var(--hg-heroart-h); }
+@media (min-width: 768px) { .hg-auth__heroart { --hg-heroart-w: 200px; } }
 /* A-01 스플래시(hg-auth--splash, 2026-11-10): 워드마크는 화면 한가운데(가로·세로), 0.3초 넘으면 그 아래 진행 막대, 10초 넘으면 ‘연결이 느려요’ 띠는 화면 아래.
    막대와 띠는 자리를 차지하지 않아 워드마크가 움직이지 않음 */
 .hg-auth.hg-auth--splash { justify-content: center; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -2056,7 +2066,7 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
 .hg-auth__actions--row { flex-direction: row; }
 .hg-auth__actions--row > .hg-btn { flex: 1; min-width: 0; }
 .hg-auth__actions--row > .hg-btn--primary { flex: 2; }
-/* 히어로 배치(hg-auth--hero): 워드마크 + 캐치프레이즈(태그라인 18px). O-01 시작·A-02 로그인 공용 */
+/* 히어로 배치(hg-auth--hero): 머리(O-01 워드마크, A-02 커플 고양이 그림 2026-11-30) + 캐치프레이즈. O-01 시작·A-02 로그인 공용 */
 .hg-auth--hero .hg-auth__title { font-size: 17px; line-height: 24px; letter-spacing: -0.3px; }  /* 2026-11-30 22 → 17(한 단계 줄임) */
 .hg-auth--hero .hg-auth__help { font-size: 15px; line-height: 22px; white-space: pre-line; word-break: keep-all; }  /* 2026-11-10 15 → 14px(O-01, A-02 설명이 커 보임) */
 /* O-01 버튼 아래 한 줄(‘이미 계정이 있나요? 로그인’): 회색 글자 + 글자 링크 */
@@ -2087,7 +2097,8 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
   .hg-auth__head { margin-top: auto; }     /* 제목을 세로 가운데로 */
   .hg-auth__actions { margin-top: auto; }  /* 버튼 묶음은 아래 끝 기준 */
   /* 히어로(O-01·A-02)는 워드마크+캐치프레이즈를 묶어 함께 세로 가운데로 */
-  .hg-auth--hero > img { margin-top: max(var(--space-16), 30vh); margin-top: max(var(--space-16), 30dvh); }  /* O-01·A-02 같은 높이(버튼 수와 상관없이) */
+  .hg-auth--hero > img { margin-top: max(var(--space-16), 30vh); margin-top: max(var(--space-16), 30dvh); }  /* O-01 워드마크 */
+  .hg-auth--hero > .hg-auth__heroart { margin-top: max(var(--space-16), calc(30vh - var(--hg-heroart-h) + var(--space-10))); margin-top: max(var(--space-16), calc(30dvh - var(--hg-heroart-h) + var(--space-10))); }  /* A-02 그림(2026-11-30): 캐치프레이즈가 O-01과 같은 높이(버튼 수와 상관없이) */
   .hg-auth--hero .hg-auth__head { margin-top: 0; }
   /* 상태 화면: 그림 자리 + 제목을 묶어 세로 가운데로 */
   .hg-auth > .hg-auth__art { margin-top: auto; }
@@ -2120,7 +2131,8 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
    A-02 묶음(약 380px)이 화면 세로 가운데쯤, O-01은 같은 워드마크 높이에서 버튼이 짧게. 휴대폰(768px 미만)은 위 규칙(워드마크 30%, 버튼 아래 끝) */
 @media (min-width: 768px) {
   .hg-auth:is(.hg-auth--hero, .hg-auth--login) { justify-content: flex-start; }
-  :is(.hg-auth--hero > img, .hg-auth--login > .hg-avatar) { margin-top: max(var(--space-16), calc(50vh - var(--space-22) * 2)); margin-top: max(var(--space-16), calc(50dvh - var(--space-22) * 2)); }  /* A-02 초대(아바타)도 같은 높이 */
+  :is(.hg-auth--hero > img, .hg-auth--login > .hg-avatar) { margin-top: max(var(--space-16), calc(50vh - var(--space-22) * 2)); margin-top: max(var(--space-16), calc(50dvh - var(--space-22) * 2)); }  /* O-01 워드마크, A-02 초대(아바타)도 같은 높이 */
+  .hg-auth--hero > .hg-auth__heroart { margin-top: max(var(--space-16), calc(50vh - var(--space-22) * 2 - var(--hg-heroart-h) + var(--space-10))); margin-top: max(var(--space-16), calc(50dvh - var(--space-22) * 2 - var(--hg-heroart-h) + var(--space-10))); }  /* A-02 그림(2026-11-30): 캐치프레이즈가 O-01과 같은 높이 */
   :is(.hg-auth--hero, .hg-auth--login) .hg-auth__head { margin-top: 0; }
   :is(.hg-auth--hero, .hg-auth--login) .hg-auth__actions { margin-top: var(--space-10); }
   :is(.hg-auth--hero, .hg-auth--login) > .hg-auth__alert { margin-top: var(--space-10); }  /* 오프라인 띠도 버튼 바로 위 같은 자리 */
