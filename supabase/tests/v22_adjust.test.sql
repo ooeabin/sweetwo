@@ -16,7 +16,7 @@ create function pg_temp.login_as(uid uuid) returns void language sql as $$
 $$;
 create function pg_temp.sl(p_owner uuid, k text, p_user uuid default null) returns uuid language sql as $$
   select l.id from public.split_line l join public.salary_split s on s.id = l.split_id
-  where s.owner_user_id is not distinct from p_owner and (case when l.kind = 'custom' and l.name = '식비' then 'living' when l.kind = 'custom' and l.name = '공과금' then 'fixed' else l.kind::text end) = k and (p_user is null or l.user_id = p_user) limit 1;
+  where s.owner_user_id is null and (case when l.kind = 'custom' and l.name = '식비' then 'living' when l.kind = 'custom' and l.name = '공과금' then 'fixed' else l.kind::text end) = k and (p_user is null or l.user_id = p_user) limit 1;
 $$;
 
 -- 찬우(시작한 사람, 25일), 다른 사람(혼자)
@@ -31,7 +31,7 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', (select id from public.goal where template = 'home'), 'amount', 950000),
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 680000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 880000)
-), auth.uid());
+));
 select set_config('test.code', (select code from public.create_invite()), true);
 reset role;
 select pg_temp.login_as('33333333-3333-3333-3333-333333333333');
@@ -53,7 +53,7 @@ insert into public.goal (space_id, template, name, kind, priority, target_amount
   select space_id, 'trip', '여행', 'once', 3, 5000000, 3000000 from public.app_user where id = '11111111-1111-1111-1111-111111111111';
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
-select set_config('test.cam', public.add_saving_item('카메라', 100000, 2000000, null, 1000000)::text, true);
+select set_config('test.cam', public.add_saving_item('카메라', 100000, 2000000, null, 1000000, auth.uid())::text, true);
 select set_config('test.trip', (select id::text from public.goal where template = 'trip'), true);
 
 -- 1. 바로잡기 −: 모은 금액 줄고, 사유는 나만
@@ -77,22 +77,22 @@ select is((select count(*)::int from public.goal_move_public where goal_id = cur
 -- 상대 개인 저금은 못 고침
 select throws_ok(format('select public.adjust_saving(%L, 10000)', current_setting('test.cam')), '42501', 'not_owner', '남의 개인 저금 못 고침');
 reset role;
--- 3. 개인 저금(각자)은 알림 없음
+-- 3. 주인 있는 저금도 같은 계획 안이라 상대에게 사람·금액·사유 없이 한 줄(2026-11-30 ADR 0011)
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
 select public.adjust_saving(current_setting('test.cam')::uuid, 50000, 'interest');
 reset role;
-select is((select count(*)::int from public.notification where kind = 'saving_adjusted'), 0, '개인 저금 바로잡기는 알림 없음');
+select is((select count(*)::int from public.notification where kind = 'saving_adjusted'), 1, '주인 있는 저금 바로잡기도 상대에게 한 줄(2026-11-30)');
 -- 4. 주간 요약: hide_from_summary면 뺌, 아니면 사람 없이 한 줄
 delete from public.partner_change; -- 준비 때 남은 저금 추가 기록은 이 검사와 상관없음
-select is(public.send_weekly_summary(public.kst_today() + 1), 0, '주간 요약에 넣지 않기를 고르면 없음');
+select is(public.send_weekly_summary(public.kst_today() + 1), 1, '주간 요약에 넣지 않기를 고른 것은 빼고, 주인 있는 저금 바로잡기는 한 줄');
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
 select public.adjust_saving(current_setting('test.trip')::uuid, 200000, 'fix');
 reset role;
 select is(public.send_weekly_summary(public.kst_today() + 1), 1, '주간 요약 한 줄');
-select results_eq($$ select title, actor_id from public.notification where kind = 'weekly_saving' $$,
-  $$ values ('이번 주 같이 모으기 금액을 맞췄어요', null::uuid) $$, '주간 요약 문구(사람 없음, 숫자를 맞춰요는 맞췄어요)');
+select ok(exists (select 1 from public.notification where kind = 'weekly_saving'
+  and title like '이번 주 같이 모으기%' and actor_id is null), '주간 요약 문구(사람 없음)');
 
 -- 5. 잔액 맞추기: 여러 건 한 번에, 차이만큼
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');

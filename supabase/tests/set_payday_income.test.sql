@@ -27,19 +27,18 @@ begin
   update public.app_user set nickname = nick, monthly_income = pay, payday = 1 where id = uid;
   perform public.save_split(jsonb_build_array(
     jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 700000),
-    jsonb_build_object('kind', 'custom', 'name', '관리비', 'amount', 200000)), uid);
+    jsonb_build_object('kind', 'custom', 'name', '관리비', 'amount', 200000)));
   reset role;
 end $$;
 select pg_temp.mk('44444444-4444-4444-4444-444444444444', '혼자', 3500000);
 select pg_temp.mk('55555555-5555-5555-5555-555555555555', '남', 2000000);
-update public.salary_split set checklist_from = null where owner_user_id in
-  ('44444444-4444-4444-4444-444444444444', '55555555-5555-5555-5555-555555555555');
-select public.make_checklist((select space_id from public.app_user where id = '44444444-4444-4444-4444-444444444444'),
-  '44444444-4444-4444-4444-444444444444', public.kst_today());
-select public.make_checklist((select space_id from public.app_user where id = '55555555-5555-5555-5555-555555555555'),
-  '55555555-5555-5555-5555-555555555555', public.kst_today());
+update public.salary_split set checklist_from = null where space_id in (select space_id from public.app_user where id in
+  ('44444444-4444-4444-4444-444444444444', '55555555-5555-5555-5555-555555555555'));
+select public.make_checklist((select space_id from public.app_user where id = '44444444-4444-4444-4444-444444444444'), null, public.kst_today());
+select public.make_checklist((select space_id from public.app_user where id = '55555555-5555-5555-5555-555555555555'), null, public.kst_today());
 create function pg_temp.cl(p_owner uuid) returns uuid language sql as $$
-  select id from public.pay_checklist where owner_user_id = p_owner order by cycle_start desc limit 1;
+  select id from public.pay_checklist where owner_user_id is null
+    and space_id = (select space_id from public.app_user where id = p_owner) order by cycle_start desc limit 1;
 $$;
 create function pg_temp.autos(p_owner uuid) returns integer language sql as $$
   select count(*)::int from public.money_in where owner_user_id = p_owner and source = 'payday_auto' and deleted_at is null;
@@ -97,7 +96,7 @@ select public.complete_signup('kakao', null, false, 'v1');
 select public.ensure_my_space();
 update public.couple_space set holiday_shift = false;
 update public.app_user set nickname = '찬우', monthly_income = 3500000, payday = 1 where id = auth.uid();
-select public.save_split(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 680000)), auth.uid());
+select public.save_split(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 680000)));
 select set_config('test.code', (select code from public.create_invite()), true);
 reset role;
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
@@ -115,7 +114,8 @@ select public.split_lines_configure((select jsonb_agg(jsonb_build_object('id', l
 reset role;
 update public.salary_split set checklist_from = null where owner_user_id is null;
 select public.make_checklist((select space_id from public.app_user where id = '11111111-1111-1111-1111-111111111111'), null, public.kst_today());
-select set_config('test.jcur', (select id::text from public.pay_checklist where owner_user_id is null order by cycle_start desc limit 1), true);
+select set_config('test.jcur', (select id::text from public.pay_checklist where owner_user_id is null
+  and space_id = (select space_id from public.app_user where id = '11111111-1111-1111-1111-111111111111') order by cycle_start desc limit 1), true);
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
 select public.set_payday_income(current_setting('test.jcur')::uuid, 2500000);

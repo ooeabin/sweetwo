@@ -1,8 +1,8 @@
--- pgTAP: 실구동 고침 A(20261213090000). 묶음은 한 쌍에 하나씩(bundle_open, 따로 고르면 만듦),
--- 묶음 이번 달 +(month_gain), 바로잡기 상대 한 줄은 사유대로 + ‘주간 요약에 넣지 않기’면 없음
+-- pgTAP: 실구동 고침 A(20261213090000). (묶음 검사는 2026-11-30 ADR 0011로 뺌)
+-- 바로잡기 상대 한 줄은 사유대로 + ‘주간 요약에 넣지 않기’면 없음
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(8);
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
   ('22222222-2222-2222-2222-222222222222', 'yebin@example.com'),
@@ -16,7 +16,7 @@ create function pg_temp.login_as(uid uuid) returns void language sql as $$
 $$;
 create function pg_temp.sl(p_owner uuid, k text, p_user uuid default null) returns uuid language sql as $$
   select l.id from public.split_line l join public.salary_split s on s.id = l.split_id
-  where s.owner_user_id is not distinct from p_owner and (case when l.kind = 'custom' and l.name = '식비' then 'living' when l.kind = 'custom' and l.name = '공과금' then 'fixed' else l.kind::text end) = k and (p_user is null or l.user_id = p_user) limit 1;
+  where s.owner_user_id is null and (case when l.kind = 'custom' and l.name = '식비' then 'living' when l.kind = 'custom' and l.name = '공과금' then 'fixed' else l.kind::text end) = k and (p_user is null or l.user_id = p_user) limit 1;
 $$;
 
 -- 찬우(시작한 사람, 25일), 다른 사람(혼자)
@@ -31,7 +31,7 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', (select id from public.goal where template = 'home'), 'amount', 950000),
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 680000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 880000)
-), auth.uid());
+));
 select set_config('test.code', (select code from public.create_invite()), true);
 reset role;
 select pg_temp.login_as('33333333-3333-3333-3333-333333333333');
@@ -56,53 +56,9 @@ select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
 select set_config('test.yg', public.add_saving_item('결혼 비용', 300000, 20000000, null, 5000000)::text, true);
 reset role;
-select is((select owner_user_id from public.goal where id = current_setting('test.cg')::uuid),
-  '11111111-1111-1111-1111-111111111111'::uuid, '각자 모드 저금은 주인 있음');
-
--- 1. 묶음 하나씩(H1): 상대가 기다리는 묶음이 있으면 새로 못 만듦, 따로 고르면 만듦
-select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
-set local role authenticated;
-select set_config('test.b', public.bundle_create(current_setting('test.cg')::uuid)::text, true);
-select set_config('test.cg2', public.add_saving_item('여행', 100000, null, null, 0)::text, true);
-select throws_ok(format('select public.bundle_create(%L)', current_setting('test.cg2')), '22023', 'bundle_open',
-  '내가 만든 묶음이 상대를 기다리면 새 묶음 거절');
-reset role;
-select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
-set local role authenticated;
-select throws_ok(format('select public.bundle_create(%L)', current_setting('test.yg')), '22023', 'bundle_open',
-  '상대 묶음이 열려 있으면 새 묶음 거절(들어가기로)');
-select lives_ok(format('select public.bundle_join(%L, %L)', current_setting('test.b'), current_setting('test.yg')),
-  '들어가기는 됨');
-reset role;
-select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
-set local role authenticated;
-select lives_ok(format('select public.bundle_create(%L)', current_setting('test.cg2')),
-  '둘 다 든 묶음만 있으면 다른 저금은 묶을 수 있음');
-reset role;
-select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
-set local role authenticated;
-select set_config('test.yg2', public.add_saving_item('비상금', 100000, null, null, 0)::text, true);
-select throws_ok(format('select public.bundle_create(%L)', current_setting('test.yg2')), '22023', 'bundle_open',
-  '여행 묶음이 기다리면 또 거절');
-select lives_ok(format('select public.bundle_create(%L, null, null, null, true)', current_setting('test.yg2')),
-  '따로 모으기를 고르면 만듦');
-reset role;
-
--- 2. 이번 달 +(M1): 상대 움직임을 못 봐도 묶음 응답에 돈 들어왔어요 금액
-select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
-set local role authenticated;
-select public.distribute_money_in(public.log_money_in(1000000, null, 'bonus'),
-  jsonb_build_array(jsonb_build_object('goal_id', current_setting('test.cg'), 'amount', 1000000)));
-reset role;
-select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
-set local role authenticated;
-select is((select count(*)::int from public.goal_move_public where goal_id = current_setting('test.cg')::uuid), 0,
-  '예빈은 찬우 저금 움직임을 못 봄');
-select is((select (v->>'month_gain')::bigint from jsonb_array_elements(public.bundle_view(current_setting('test.b')::uuid)) v),
-  1000000::bigint, '묶음 이번 달 + = 돈 들어왔어요로 넣은 100만 원');
-reset role;
-select is((select title from public.notification where kind = 'saving_adjusted'
-  and user_id = '22222222-2222-2222-2222-222222222222'), '같이 모으기에 더했어요', '돈 들어왔어요로 넣으면 더했어요');
+select is((select owner_user_id from public.goal where id = current_setting('test.cg')::uuid), null::uuid,
+  '새 저금은 같이(2026-11-30 ADR 0011)');
+-- (2026-11-30: 1·2 같이 모으기 묶음 검사는 묶음을 없애 뺌)
 
 -- 3. 바로잡기 상대 한 줄(M3): 사유대로, 주간 요약에 넣지 않기면 없음
 delete from public.notification;

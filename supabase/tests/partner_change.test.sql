@@ -1,4 +1,4 @@
--- pgTAP: 파트너 변경 알림(08 4장, 14). 10분 묶기, 되돌리면 안 알림, 바로 알림과 주간 요약에만 가는 변경, 내 목표 제외, 주간 요약.
+-- pgTAP: 파트너 변경 알림(08 4장, 14). 10분 묶기, 되돌리면 안 알림, 바로 알림과 주간 요약에만 가는 변경, 주간 요약(2026-11-30 각자 계열·내 목표 예외 없음).
 -- 찬우(시작한 사람), 예빈(합류한 사람). 고친 사람은 request.jwt.claims로만 정함(권한 검사는 다른 테스트)
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -24,7 +24,7 @@ insert into public.goal (space_id, template, name, kind, priority, target_amount
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', (select id from public.goal where template = 'home'), 'amount', 950000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 880000)
-), auth.uid());
+));
 insert into public.asset (space_id, side, grp, kind, name, amount, owner)
   select space_id, 'asset', 'deposit', 'deposit_money', '전세 보증금', 200000000, 'joint' from public.app_user where id = auth.uid();
 select set_config('test.code', (select code from public.create_invite()), true);
@@ -42,10 +42,8 @@ select public.complete_join(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', current_setting('test.home')::uuid, 'amount', 1070000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 680000)
 ));
-insert into public.goal (space_id, template, name, kind, priority, owner_user_id)
-  select space_id, 'hobby', '자기계발', 'once', 2, auth.uid() from public.app_user where id = auth.uid();
 reset role;
-select is((select count(*)::int from public.partner_change), 0, '합류 전 변경과 내 목표 추가는 남기지 않음');
+select is((select count(*)::int from public.partner_change), 0, '합류 전 변경은 남기지 않음');
 delete from public.notification;
 
 -- 예빈(고친 사람)이 우리 목표 금액을 바꿈 → 10분 전에는 안 보냄, 지나면 찬우에게 하나
@@ -65,16 +63,16 @@ update public.goal set target_amount = 200000000 where template = 'home';
 update public.goal set target_amount = 150000000 where template = 'home';
 select is(public.flush_partner_changes(now() + interval '11 minutes'), 0, '되돌린 변경은 안 알림');
 
--- v2.2(B8): 각자 계열 월급 계획 금액·월급 금액은 알리지 않음, 자산 금액은 활동 기록(인앱만)
+-- 2026-11-30(ADR 0011): 월급 계획은 늘 공동이라 금액 변경은 알림, 자산 금액은 활동 기록(인앱만)
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', (select id from public.goal where template = 'home'), 'amount', 1070000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 700000)
-), '22222222-2222-2222-2222-222222222222');
+));
 update public.app_user set monthly_income = 2800000 where id = '22222222-2222-2222-2222-222222222222';
 update public.asset set amount = 220000000 where name = '전세 보증금';
-select is(public.flush_partner_changes(now() + interval '11 minutes'), 1, '활동 기록 하나(각자 계열 월급 계획·월급은 없음)');
+select is(public.flush_partner_changes(now() + interval '11 minutes'), 2, '월급 계획 변경 + 자산 활동 기록(각자 계열 예외 없음)');
 select is((select count(*)::int from public.notification where kind = 'partner_change' and body like '생활비%'), 0,
-  'v2.2 각자 계열 바로 알림 없음');
+  '생활비 문구 알림 없음(지출 줄은 이름으로)');
 select results_eq(
   $$ select title, body, topic from public.notification where kind = 'partner_activity' $$,
   $$ values ('예빈님이 자산을 바꿨어요', '전세 보증금 200,000,000원 → 220,000,000원', 'silent') $$,
@@ -82,9 +80,9 @@ select results_eq(
 select is((select count(*)::int from public.notification where user_id = '22222222-2222-2222-2222-222222222222'), 0,
   '고친 사람에게는 알림 없음');
 
--- 월요일 주간 요약: 지난주 바꾼 것(같은 항목은 하나, 되돌린 것 빼고) = 목표 금액, 자산 = 2(v2.2 각자 계열 월급 계획·월급 빼고)
+-- 월요일 주간 요약: 지난주 바꾼 것(같은 항목은 하나, 되돌린 것 빼고) = 목표 금액, 월급 계획, 월급, 자산 = 4(2026-11-30 각자 예외 없음)
 select is(public.send_weekly_summary(public.kst_today() + 1), 1, '찬우에게 요약 하나');
-select is((select title from public.notification where kind = 'weekly_summary'), '이번 주 예빈님이 2가지를 바꿨어요', '요약 문구');
+select is((select title from public.notification where kind = 'weekly_summary'), '이번 주 예빈님이 4가지를 바꿨어요', '요약 문구');
 
 -- 2026-11-09 쉬운 이름: 경조사 변경 제목
 select is(public.partner_change_title('care', null, '예빈'), '예빈님이 경조사·기념일을 바꿨어요', '경조사 변경 제목(2026-11-15 경조사·기념일)');

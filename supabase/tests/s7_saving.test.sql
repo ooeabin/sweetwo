@@ -1,9 +1,9 @@
 -- pgTAP: QA 7구간 저금(2026-11-12, 20261123090000). 찬우, 예빈
--- D1 = A: 합쳐서 모드에서는 주인이 있는 저금도 두 사람 모두 고치고 체크(각자 모드 파트너 것은 보기만),
+-- 2026-11-30 ADR 0011: 주인 있는 저금은 주인만 고침(예전 D1 ‘합쳐서면 둘 다’는 없앰),
 -- goal Realtime 발행(S7-02), 연결 해제 대기 중 바로 고치기 막기(S7-05)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -39,15 +39,17 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 880000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 880000),
   jsonb_build_object('kind', 'allowance', 'amount', 350000)
-), auth.uid());
+));
 select pg_temp.no_backdate();
-select public.start_checklist(auth.uid());
+select public.start_checklist();
 select set_config('test.code', (select code from public.create_invite()), true);
 select public.add_saving_item('여행', 500000, 1000000);
 select public.add_saving_item('비밀', 100000);
 update public.goal set visibility = 'all' where id = pg_temp.item('여행');
 update public.goal set visibility = 'amount' where id = pg_temp.item('비밀');
 reset role;
+-- 2026-11-30 줄 주인(ADR 0011): 찬우 몫 저금으로 둠(주인 있는 저금은 주인만 고침)
+update public.goal set owner_user_id = '11111111-1111-1111-1111-111111111111' where name in ('여행', '비밀');
 select set_config('test.trip', pg_temp.item('여행')::text, true);
 select set_config('test.secret', pg_temp.item('비밀')::text, true);
 
@@ -77,39 +79,37 @@ reset role;
 select is((select owner_user_id from public.goal where id = current_setting('test.trip')::uuid),
   '11111111-1111-1111-1111-111111111111'::uuid, '합쳐서: 각자일 때 만든 저금은 주인 그대로');
 
--- D1: 예빈도 고치고(이름, 목표 금액) 달성 뒤 선택·그만 모음까지
+-- 2026-11-30 ADR 0011(D1 없앰): 주인 있는 저금은 주인만 고침. 예빈은 이름·목표 금액·달성 뒤 선택·주인 모두 못 바꿈
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
-select lives_ok($$ update public.goal set name = '여름 여행', target_amount = 600000
-  where id = current_setting('test.trip')::uuid $$, '합쳐서: 파트너 저금도 바로 고침');
+update public.goal set name = '여름 여행', target_amount = 600000 where id = current_setting('test.trip')::uuid;
 reset role;
 select results_eq($$ select name, target_amount from public.goal where id = current_setting('test.trip')::uuid $$,
-  $$ values ('여름 여행'::text, 600000::bigint) $$, '바뀐 값이 저장됨');
-select is((select count(*)::int from public.partner_change where topic = 'goal'
-  and ref_id = current_setting('test.trip')::uuid), 1, '같이 쓰는 저금이라 목표 금액 변경은 활동 기록(상대 알림)');
--- 체크로 목표 금액에 닿으면(방식을 바꾼 달은 옛 체크리스트 그대로라 줄을 바로 체크한 것으로) 예빈도 달성
-update public.pay_check_line set state = 'checked', actual = 600000, checked_at = now(),
-  checked_by = '22222222-2222-2222-2222-222222222222' where goal_id = current_setting('test.trip')::uuid;
-select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
+  $$ values ('여행'::text, 1000000::bigint) $$, '주인 있는 저금은 파트너가 바로 고치지 못함(RLS)');
+-- 체크로 목표 금액에 닿으면 두 사람 모두 달성 알림(주인 있는 저금도 같은 계획 안)
+update public.pay_check_line set state = 'checked', actual = 1000000, checked_at = now(),
+  checked_by = '11111111-1111-1111-1111-111111111111' where goal_id = current_setting('test.trip')::uuid;
+select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
-select is(public.achieve_goal(current_setting('test.trip')::uuid), true, '합쳐서: 파트너 저금 달성도 축하');
+select is(public.achieve_goal(current_setting('test.trip')::uuid), true, '주인이 달성 축하');
 reset role;
 select is((select target from public.notification where kind = 'goal_achieved'
   and user_id = '11111111-1111-1111-1111-111111111111'),
   '/salary/items/' || current_setting('test.trip') || '/achieved', '주인(찬우) 알림은 W-12');
-select is((select target from public.notification where kind = 'goal_achieved'
-  and user_id = '22222222-2222-2222-2222-222222222222'),
-  '/salary/items/' || current_setting('test.trip') || '/achieved', '합쳐서 파트너(예빈) 알림도 W-12(D1)');
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
-select lives_ok($$ select public.saving_item_keep(current_setting('test.trip')::uuid) $$, '합쳐서: 파트너도 계속 모을게요');
-select lives_ok($$ select public.saving_item_stop(current_setting('test.trip')::uuid) $$, '합쳐서: 파트너도 그만할게요');
-select lives_ok($$ select public.saving_item_reopen(current_setting('test.trip')::uuid) $$, '되돌리기도');
--- 주인은 바꿀 수 없음(내 것으로 가져오기, 남에게 넘기기)
-select throws_ok($$ update public.goal set owner_user_id = auth.uid() where id = current_setting('test.trip')::uuid $$,
-  '42501', 'not_owner', '파트너 저금을 내 것으로 바꿀 수 없음');
-select throws_ok($$ update public.goal set owner_user_id = null where id = current_setting('test.trip')::uuid $$,
-  '42501', 'not_owner', '파트너 저금을 우리 둘 것으로 바꿀 수 없음');
+select throws_ok($$ select public.saving_item_keep(current_setting('test.trip')::uuid) $$, '42501', 'not_owner',
+  '파트너는 계속 모을게요 못 고름');
+select throws_ok($$ select public.saving_item_stop(current_setting('test.trip')::uuid) $$, '42501', 'not_owner',
+  '파트너는 그만할게요 못 고름');
+-- 주인은 바꿀 수 없음(내 것으로 가져오기, 같이로 돌리기): RLS가 걸러 그대로
+update public.goal set owner_user_id = auth.uid() where id = current_setting('test.trip')::uuid;
+update public.goal set owner_user_id = null where id = current_setting('test.trip')::uuid;
+reset role;
+select is((select owner_user_id from public.goal where id = current_setting('test.trip')::uuid),
+  '11111111-1111-1111-1111-111111111111'::uuid, '파트너 몫 저금 주인은 못 바꿈');
+select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
+set local role authenticated;
 -- ‘금액만 보여 주기’ 파트너 저금은 합쳐서여도 보기만(이름이 가려짐)
 select throws_ok($$ select public.saving_item_stop(current_setting('test.secret')::uuid) $$, '42501', 'not_owner',
   '금액만 보여 주기 파트너 저금은 보기만');

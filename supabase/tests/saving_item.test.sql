@@ -3,7 +3,7 @@
 -- 각자 모드는 주인 월급 계획에만, 합쳐서 → 각자는 만든 사람에게 통째로
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(31);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -32,9 +32,9 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 880000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 880000),
   jsonb_build_object('kind', 'allowance', 'amount', 350000)
-), auth.uid());
+));
 select pg_temp.no_backdate();
-select public.start_checklist(auth.uid());
+select public.start_checklist();
 select set_config('test.code', (select code from public.create_invite()), true);
 
 -- W-11: 이름 + 매달 금액 + 목표 금액 + 기한
@@ -43,8 +43,9 @@ select throws_ok($$ select public.add_saving_item('여행', 100000, null, '2030-
   '기한은 목표 금액이 있을 때만');
 select throws_ok($$ select public.add_saving_item('', 100000) $$, '22023', 'bad_name', '이름 필요');
 select lives_ok($$ select public.add_saving_item('여행', 500000, 1000000, '2030-01-15') $$, '목표 금액·기한 있는 저금 항목');
-select lives_ok($$ select public.add_saving_item('적금', 300000) $$, '목표 금액 없는 저금 항목');
-select is((select owner_user_id from public.goal where id = pg_temp.item('여행')), auth.uid(), '각자: 주인은 만든 사람');
+select lives_ok($$ select public.add_saving_item('적금', 300000, null, null, 0, auth.uid()) $$, '목표 금액 없는 저금 항목(내 몫)');
+select is((select owner_user_id from public.goal where id = pg_temp.item('여행')), null, '누구 몫 기본은 같이(2026-11-30)');
+select is((select owner_user_id from public.goal where id = pg_temp.item('적금')), auth.uid(), '내 몫으로 만들면 주인은 나');
 select is((select deadline from public.goal where id = pg_temp.item('여행')), '2030-01-01'::date, '기한은 그 달 1일');
 select results_eq(
   $$ select l.amount, l.sort from public.split_line l where l.goal_id = pg_temp.item('여행') $$,
@@ -112,33 +113,21 @@ select public.complete_join(jsonb_build_array(
 ));
 select is((select count(*)::int from public.split_line l join public.salary_split s on s.id = l.split_id
   where s.owner_user_id = auth.uid() and l.kind = 'saving'), 0, '예빈 월급 계획에는 찬우 저금 줄 없음');
-select throws_ok($$ select public.saving_item_stop(pg_temp.item('적금')) $$, '42501', 'not_owner', '파트너 저금 항목은 보기만');
+select throws_ok($$ select public.saving_item_stop(pg_temp.item('적금')) $$, '42501', 'not_owner', '주인 있는 저금은 파트너가 못 고침');
 select public.add_saving_item('적금', 200000);
 select is((select count(*)::int from public.goal where name = '적금' and deleted_at is null), 2, '같은 이름도 각자 따로');
 reset role;
 
--- 합쳐서: 새 항목은 우리 둘 것(공동 월급 계획) → 다시 각자: 만든 사람 월급 계획으로 통째로 + 그 사람이 주인
+-- 2026-11-30 ADR 0011: 관리 방식이 없어 새 항목은 늘 공동 월급 계획, 옛 set_salary_mode('separate')는 아무것도 안 함
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
-reset role; select public.set_salary_mode('joint'); set local role authenticated; -- 앱 역할은 못 부름(20261205090000)
 select public.add_saving_item('이사', 400000);
-select is((select owner_user_id from public.goal where id = pg_temp.item('이사')), null, '합쳐서: 주인 없음(우리 둘)');
-reset role; select public.set_salary_mode('separate'); set local role authenticated; -- 앱 역할은 못 부름(20261205090000)
+select is((select owner_user_id from public.goal where id = pg_temp.item('이사')), null, '새 항목은 같이(주인 없음)');
+reset role; select public.set_salary_mode('separate'); set local role authenticated;
 select results_eq(
   $$ select s.owner_user_id, l.amount from public.split_line l join public.salary_split s on s.id = l.split_id
      where l.goal_id = pg_temp.item('이사') $$,
-  $$ values ('22222222-2222-2222-2222-222222222222'::uuid, 400000::bigint) $$, '각자로: 만든 사람 월급 계획에 통째로');
-select is((select owner_user_id from public.goal where id = pg_temp.item('이사')),
-  '22222222-2222-2222-2222-222222222222'::uuid, '만든 사람이 주인');
-reset role;
-
--- ‘금액만 보여 주기’ 저금 항목은 파트너에게 “개인 저축·투자”
-update public.goal set visibility = 'amount' where id = pg_temp.item('이사');
-select set_config('test.move', pg_temp.item('이사')::text, true);
-select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
-set local role authenticated;
-select is((select name from public.space_goals() where id = current_setting('test.move')::uuid), '개인 저축·투자',
-  '파트너에게는 이름 가림');
+  $$ values (null::uuid, 400000::bigint) $$, '옛 각자 바꾸기는 무시, 공동 월급 계획 그대로');
 reset role;
 
 select * from finish();

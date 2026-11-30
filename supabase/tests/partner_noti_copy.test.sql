@@ -43,7 +43,7 @@ select public.complete_signup('kakao', null, false, 'v1');
 select public.join_space(current_setting('test.code'));
 select public.finish_join();
 reset role;
-select is(pg_temp.last('partner_joined'), '파트너가 합류했어요 / 이제 저축·투자를 같이 봐요', '합류(14, 저축·투자만 공개)');
+select is(pg_temp.last('partner_joined'), '파트너가 합류했어요 / 이제 월급 계획과 저축·투자를 같이 봐요', '합류(14 v3, 공개 단계 없음)');
 
 -- 예빈 해제 요청 → 취소 → 다시 요청 → 찬우 확인
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');

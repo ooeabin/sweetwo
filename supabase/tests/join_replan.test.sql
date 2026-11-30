@@ -1,7 +1,7 @@
 -- pgTAP: 파트너 합류 재기획(18). 관리 방식 바꾸기(P-04), 합류 완료(P-06, 대기), 첫 월급 계획 알림. 찬우, 예빈
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(12);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -33,9 +33,9 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', (select id from public.goal where template = 'home'), 'amount', 950000),
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 880000),
   jsonb_build_object('kind', 'allowance', 'amount', 350000)
-), auth.uid());
+));
 select pg_temp.no_backdate();
-select public.start_checklist(auth.uid());
+select public.start_checklist();
 select set_config('test.code', (select code from public.create_invite()), true);
 select throws_ok($$ select public.complete_join() $$, '42501', 'not_joining', '합류 중이 아니면 못 함');
 reset role;
@@ -50,7 +50,6 @@ select public.set_join_salary_mode('joint');
 reset role;
 select is((select count(*) from public.salary_split where owner_user_id is null), 1::bigint, '찬우 월급 계획이 공동 월급 계획으로');
 select is((select count(*) from public.pay_checklist where owner_user_id is null), 1::bigint, '찬우 체크리스트가 공동 체크리스트로');
-select is((select title from public.notification where kind = 'salary_mode'), '예빈님이 월급 관리 방식을 바꿨어요', '찬우에게 알림');
 
 -- P-06: 연 뒤에 월급 계획이 바뀌었으면 거절, 맞으면 저장 + 연결
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');

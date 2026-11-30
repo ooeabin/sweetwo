@@ -16,7 +16,8 @@ create function pg_temp.login_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
 $$;
 create function pg_temp.cl(p_owner uuid, p_start date) returns uuid language sql as $$
-  select id from public.pay_checklist where owner_user_id is not distinct from p_owner and cycle_start = p_start;
+  select id from public.pay_checklist where owner_user_id is null and cycle_start = p_start
+    and space_id = (select space_id from public.app_user where id = p_owner);
 $$;
 create function pg_temp.line(list uuid, k text, g text default null) returns uuid language sql as $$
   select l.id from public.pay_check_line l left join public.goal x on x.id = l.goal_id
@@ -38,13 +39,11 @@ insert into public.goal (space_id, template, name, kind, priority, target_amount
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', (select id from public.goal where template = 'trip'), 'amount', 500000),
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 700000),
-  jsonb_build_object('kind', 'custom', 'name', '관리비', 'amount', 200000)), auth.uid());
+  jsonb_build_object('kind', 'custom', 'name', '관리비', 'amount', 200000)));
 reset role;
-update public.salary_split set checklist_from = null where owner_user_id = '44444444-4444-4444-4444-444444444444';
-select public.make_checklist((select space_id from public.app_user where id = '44444444-4444-4444-4444-444444444444'),
-  '44444444-4444-4444-4444-444444444444', (date_trunc('month', public.kst_today()) - interval '1 month')::date);
-select public.make_checklist((select space_id from public.app_user where id = '44444444-4444-4444-4444-444444444444'),
-  '44444444-4444-4444-4444-444444444444', public.kst_today());
+update public.salary_split set checklist_from = null where owner_user_id is null;
+select public.make_checklist((select space_id from public.app_user where id = '44444444-4444-4444-4444-444444444444'), null, (date_trunc('month', public.kst_today()) - interval '1 month')::date);
+select public.make_checklist((select space_id from public.app_user where id = '44444444-4444-4444-4444-444444444444'), null, public.kst_today());
 select set_config('test.prev', pg_temp.cl('44444444-4444-4444-4444-444444444444',
   (date_trunc('month', public.kst_today()) - interval '1 month')::date)::text, true);
 select set_config('test.cur', pg_temp.cl('44444444-4444-4444-4444-444444444444',
@@ -111,8 +110,7 @@ select is((select late from public.pay_check_line where id = pg_temp.line(curren
 reset role;
 
 -- 자동 줄의 자동 확인만으로는 안 넣음(2027년 목록)
-select public.make_checklist((select space_id from public.app_user where id = '44444444-4444-4444-4444-444444444444'),
-  '44444444-4444-4444-4444-444444444444', '2027-03-01');
+select public.make_checklist((select space_id from public.app_user where id = '44444444-4444-4444-4444-444444444444'), null, '2027-03-01');
 update public.pay_check_line set auto = true, auto_due = '2027-03-26', state = 'wait'
   where checklist_id = pg_temp.cl('44444444-4444-4444-4444-444444444444', '2027-03-01') and (kind = 'custom' and name = '공과금');
 select is(public.auto_confirm_due_lines('2027-03-26'), 1, '자동 줄이 나가는 날 자동 확인');
@@ -127,7 +125,7 @@ select public.ensure_my_space();
 update public.couple_space set holiday_shift = false;
 update public.app_user set nickname = '찬우', monthly_income = 3500000, payday = 1 where id = auth.uid();
 select public.save_split(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 680000),
-  jsonb_build_object('kind', 'custom', 'name', '관리비', 'amount', 200000)), auth.uid());
+  jsonb_build_object('kind', 'custom', 'name', '관리비', 'amount', 200000)));
 select set_config('test.code', (select code from public.create_invite()), true);
 reset role;
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
@@ -148,9 +146,9 @@ select public.make_checklist((select space_id from public.app_user where id = '1
   null, (date_trunc('month', public.kst_today()) - interval '1 month')::date);
 select public.make_checklist((select space_id from public.app_user where id = '11111111-1111-1111-1111-111111111111'),
   null, public.kst_today());
-select set_config('test.jprev', (select id::text from public.pay_checklist where owner_user_id is null
+select set_config('test.jprev', (select id::text from public.pay_checklist where owner_user_id is null and space_id = (select space_id from public.app_user where id = '11111111-1111-1111-1111-111111111111')
   and cycle_start < public.kst_today() order by cycle_start limit 1), true);
-select set_config('test.jcur', (select id::text from public.pay_checklist where owner_user_id is null
+select set_config('test.jcur', (select id::text from public.pay_checklist where owner_user_id is null and space_id = (select space_id from public.app_user where id = '11111111-1111-1111-1111-111111111111')
   order by cycle_start desc limit 1), true);
 select isnt(current_setting('test.jprev'), current_setting('test.jcur'), '공동 목록 둘(지난 달, 이번 달)');
 

@@ -2,11 +2,10 @@
 -- 1 서버 이벤트(auto_line_confirmed, progress_news_sent, salary_change_applied, unlink_resolved timeout, 분석 끔)
 -- 2 북극성 metric_couple_month(확인 끝 + 모음, 손 줄 없음, 날짜 없는 사람 돈 들어왔어요, 바로잡기는 셈에서 뺌)
 -- 3 admin_metrics(관리자 aal2만, 사람·커플 ID 없음, 가드레일 넷 + 경보)
--- 4 save_split: 각자 계열 보내기 줄은 맨 뒤, 옛 설정 이어받기
 -- 찬우(시작, 25일), 예빈(합류, 10일, P-04 보내요), 혼자 쓰는 사람(3333, 날짜 없음)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(24);
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
   ('22222222-2222-2222-2222-222222222222', 'yebin@example.com'),
@@ -34,7 +33,7 @@ insert into public.goal (space_id, template, name, kind, priority, target_amount
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', (select id from public.goal where template = 'home'), 'amount', 950000),
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 680000)
-), auth.uid());
+));
 select set_config('test.code', (select code from public.create_invite()), true);
 reset role;
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
@@ -59,45 +58,25 @@ select set_config('test.m0', date_trunc('month', public.kst_today())::date::text
 delete from public.pay_checklist;
 delete from public.server_event;
 
--- ── 4. save_split: 보내기 줄은 맨 뒤, 설정 이어받기 ──
-create function pg_temp.yorder() returns text language sql as $$
-  select string_agg(l.kind::text, ',' order by l.sort) from public.split_line l join public.salary_split s on s.id = l.split_id
-  where s.owner_user_id = '22222222-2222-2222-2222-222222222222';
-$$;
-select is(pg_temp.yorder(), 'allowance,send', '보내요: 보내기 줄은 뒤');
-update public.split_line set auto_day = 15 where kind = 'send';
-select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
-set local role authenticated;
-select public.save_split('[{"kind":"allowance","amount":350000},{"kind":"custom","name":"공과금","category":"housing","amount":100000},{"kind":"custom","name":"식비","category":"living","in_checklist":false,"amount":50000}]'::jsonb,
-  auth.uid());
-reset role;
-select is(pg_temp.yorder(), 'allowance,custom,custom,send', '각자 save_split 뒤에도 보내기 줄은 맨 뒤(예전 sort 0으로 맨 위)');
-select is((select count(distinct sort)::int from public.split_line l join public.salary_split s on s.id = l.split_id
-  where s.owner_user_id = '22222222-2222-2222-2222-222222222222'), 4, '순서 번호가 겹치지 않음');
-select results_eq($$ select amount, auto_day, in_checklist, auto_pay from public.split_line where kind = 'send' $$,
-  $$ values (2350000::bigint, 15::smallint, true, true) $$, '금액은 다시 계산, 나가는 날 설정은 이어받음');
+-- (2026-11-30 ADR 0011: 4. 보내기 줄 순서 검사는 보내기 줄(kind send)을 없애 뺌)
 
 -- ── 1. 서버 이벤트 ──
--- 찬우 이번 달 확인 목록: 저금(손), 고정지출(자동, 나가는 날 오늘)
+-- 공동 이번 달 확인 목록(2026-11-30 늘 하나): 저금(손), 고정지출(자동, 나가는 날 오늘), 예빈 몫 손 줄
 insert into public.pay_checklist (id, space_id, split_id, owner_user_id, cycle_start, cycle_end, label) values
   ('c0000000-0000-0000-0000-000000000001', current_setting('test.sp')::uuid,
-   (select id from public.salary_split where owner_user_id = '11111111-1111-1111-1111-111111111111'),
-   '11111111-1111-1111-1111-111111111111', current_setting('test.m0')::date,
-   (current_setting('test.m0')::date + interval '1 month' - interval '1 day')::date, '이번 달 월급'),
-  ('c0000000-0000-0000-0000-000000000002', current_setting('test.sp')::uuid,
-   (select id from public.salary_split where owner_user_id = '22222222-2222-2222-2222-222222222222'),
-   '22222222-2222-2222-2222-222222222222', current_setting('test.m0')::date + 9,
-   (current_setting('test.m0')::date + interval '1 month' + interval '8 day')::date, '이번 달 월급');
-insert into public.pay_check_line (id, checklist_id, space_id, kind, goal_id, planned, sort, auto, auto_due, state) values
+   (select id from public.salary_split where owner_user_id is null),
+   null, current_setting('test.m0')::date,
+   (current_setting('test.m0')::date + interval '1 month' - interval '1 day')::date, '이번 달 월급');
+insert into public.pay_check_line (id, checklist_id, space_id, kind, goal_id, planned, sort, auto, auto_due, state, user_id) values
   ('d0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', current_setting('test.sp')::uuid,
-   'saving', (select id from public.goal where template = 'home'), 950000, 0, false, null, 'wait'),
+   'saving', (select id from public.goal where template = 'home'), 950000, 0, false, null, 'wait', null),
   ('d0000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000001', current_setting('test.sp')::uuid,
-   'custom', null, 680000, 1, true, public.kst_today(), 'wait'),
-  ('d0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000002', current_setting('test.sp')::uuid,
-   'custom', null, 100000, 0, false, null, 'wait');
+   'custom', null, 680000, 1, true, public.kst_today(), 'wait', null),
+  ('d0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000001', current_setting('test.sp')::uuid,
+   'custom', null, 100000, 2, false, null, 'wait', '22222222-2222-2222-2222-222222222222');
 select ok(public.auto_confirm_due_lines(public.kst_today()) >= 1, '자동 줄 나가는 날 확인');
 select results_eq($$ select user_id, props from public.server_event where name = 'auto_line_confirmed' $$,
-  $$ values ('11111111-1111-1111-1111-111111111111'::uuid, '{"kind": "custom"}'::jsonb) $$, 'auto_line_confirmed {kind}');
+  $$ values (null::uuid, '{"kind": "custom"}'::jsonb) $$, 'auto_line_confirmed {kind}(공동 목록은 사람 없음)');
 -- 사람이 다시 확인한 줄은 이벤트 없음
 update public.pay_check_line set state = 'wait' where id = 'd0000000-0000-0000-0000-000000000002';
 update public.pay_check_line set state = 'checked', checked_by = '11111111-1111-1111-1111-111111111111', actual = 700000

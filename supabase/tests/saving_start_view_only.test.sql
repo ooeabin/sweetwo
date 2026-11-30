@@ -32,9 +32,9 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 880000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'in_checklist', true, 'amount', 880000),
   jsonb_build_object('kind', 'allowance', 'amount', 350000)
-), auth.uid());
+));
 select pg_temp.no_backdate();
-select public.start_checklist(auth.uid());
+select public.start_checklist();
 select set_config('test.code', (select code from public.create_invite()), true);
 
 -- 1) 시작할 때 모은 금액
@@ -56,47 +56,34 @@ select throws_ok($$ update public.goal set start_saved = 0 where id = pg_temp.it
   '시작값은 만들 때만(앱이 바로 못 고침)');
 reset role;
 
--- 예빈 합류(각자) + 예빈 월급 계획·저금
+-- 예빈 합류 + 예빈 몫 줄·저금(2026-11-30 ADR 0011: 공동 월급 계획 안의 ‘예빈’ 몫)
 reset role;
--- v2.2 공개 단계(20261202090000): 이 테스트는 상대 월급 계획 전체를 보므로 ‘모두 보여 주기’
-update public.app_user set plan_share = 'all';
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
 select public.complete_signup('kakao', null, false, 'v1');
 select public.join_space(current_setting('test.code'));
 select public.finish_join();
 update public.app_user set nickname = '예빈', monthly_income = 2700000, payday = 10 where id = auth.uid();
-select public.save_split(jsonb_build_array(
-  jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'in_checklist', true, 'amount', 680000)
-), auth.uid());
-select pg_temp.no_backdate();
-select public.start_checklist(auth.uid());
-select public.add_saving_item('카메라', 100000, 1000000);
+select public.split_line_add((select id from public.salary_split where owner_user_id is null), 'custom', 680000, '용품', auth.uid());
+select public.add_saving_item('카메라', 100000, 1000000, null, 0, auth.uid());
 reset role;
 
-update public.app_user set plan_share = 'all';
-
--- 2) 찬우가 예빈 것을 고치려 함: 모두 보기만
+-- 2) 찬우가 예빈 몫을 고치려 함: 보기만
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
+select throws_ok($$ select public.split_line_set((select id from public.split_line where kind = 'custom' and name = '용품'), 500000) $$,
+  '42501', 'not_owner', '파트너 몫 지출 줄은 못 고침');
 select throws_ok($$ select public.save_split(jsonb_build_array(
-  jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 500000)), '22222222-2222-2222-2222-222222222222') $$,
-  '42501', 'not_owner', '파트너 월급 계획 지출 줄은 못 고침');
-select throws_ok($$ select public.check_pay_line((select l.id from public.pay_check_line l
-    join public.pay_checklist c on c.id = l.checklist_id
-    where c.owner_user_id = '22222222-2222-2222-2222-222222222222' and (l.kind = 'custom' and l.name = '식비')), 'checked') $$,
-  '42501', 'not_owner', '파트너 체크리스트는 체크 못 함');
+  jsonb_build_object('kind', 'custom', 'name', '용품', 'amount', 500000))) $$,
+  '42501', 'not_owner', '통째 저장으로도 파트너 몫 금액은 못 바꿈');
 update public.goal set name = '찬우가 바꿈' where id = (select id from public.goal where name = '카메라');
 select is((select count(*)::int from public.goal where name = '카메라'), 1, '파트너 저금 이름은 그대로(RLS)');
 select throws_ok($$ select public.saving_item_stop((select id from public.goal where name = '카메라')) $$,
   '42501', 'not_owner', '파트너 저금 그만 모으기 못 함');
-select lives_ok($$ select public.save_split(jsonb_build_array(
-  jsonb_build_object('kind', 'saving', 'goal_id', pg_temp.item('내 집 마련'), 'amount', 950000),
-  jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 900000)), auth.uid()) $$, '내 월급 계획은 고침');
+select lives_ok($$ select public.split_line_set((select id from public.split_line where kind = 'custom' and name = '식비'), 900000) $$,
+  '같이 줄은 고침');
 reset role;
-select is((select amount from public.split_line l join public.salary_split s on s.id = l.split_id
-  where s.owner_user_id = '22222222-2222-2222-2222-222222222222' and (l.kind = 'custom' and l.name = '식비')), 680000::bigint,
-  '예빈 생활비 그대로');
+select is((select amount from public.split_line where kind = 'custom' and name = '용품'), 680000::bigint, '예빈 몫 그대로');
 
 -- 파트너 변경 알림 문구: ‘저축·투자’
 select is(public.partner_change_title('goal', '카메라', '예빈'), '예빈님이 카메라 저축·투자를 바꿨어요', '알림 제목은 ‘저축·투자’');

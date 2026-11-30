@@ -3,7 +3,7 @@
 -- 미래 날짜(2027)는 make_checklist(p_today)로, 늦은 확인은 실제 오늘 기준 지난 달·지지난 달로
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(52);
+select plan(51);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -21,10 +21,11 @@ $$;
 create function pg_temp.sl(p_owner uuid, k text, g text default null) returns uuid language sql as $$
   select l.id from public.split_line l join public.salary_split s on s.id = l.split_id
   left join public.goal x on x.id = l.goal_id
-  where s.owner_user_id is not distinct from p_owner and (case when l.kind = 'custom' and l.name = '식비' then 'living' when l.kind = 'custom' and l.name = '공과금' then 'fixed' else l.kind::text end) = k and (g is null or x.name = g) limit 1;
+  where s.owner_user_id is null and (case when l.kind = 'custom' and l.name = '식비' then 'living' when l.kind = 'custom' and l.name = '공과금' then 'fixed' else l.kind::text end) = k and (g is null or x.name = g) limit 1;
 $$;
 create function pg_temp.cl(p_owner uuid, p_start date) returns uuid language sql as $$
-  select id from public.pay_checklist where owner_user_id is not distinct from p_owner and cycle_start = p_start;
+  select id from public.pay_checklist where owner_user_id is null and cycle_start = p_start
+    and space_id = (select space_id from public.app_user where id = p_owner);
 $$;
 create function pg_temp.line(list uuid, k text, g text default null) returns uuid language sql as $$
   select l.id from public.pay_check_line l left join public.goal x on x.id = l.goal_id
@@ -48,14 +49,14 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 680000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 880000),
   jsonb_build_object('kind', 'allowance', 'amount', 350000)
-), auth.uid());
+));
 
 -- ① 새 줄 기본값: 생활비·용돈은 확인 목록에서 빠짐, 자동 줄 아님
 select is((select string_agg(kind::text || ':' || in_checklist || ':' || auto_pay, ',' order by sort) from public.split_line),
   'saving:true:false,saving:true:false,custom:true:false,custom:false:false,allowance:false:false', '① 줄 기본값(D2, 2026-11-28 kind living은 직접 추가 줄 생활비로, 목록 기본 끔은 그대로)');
 
 -- ⑧ 온보딩(첫 월급 계획)에서는 이미 시작한 사이클 목록을 만들지 않음(D1). 오늘이 1일이면 오늘 시작이라 만듦
-select is(public.start_checklist(auth.uid()) is null, public.kst_today() <> date_trunc('month', public.kst_today())::date,
+select is(public.start_checklist() is null, public.kst_today() <> date_trunc('month', public.kst_today())::date,
   '⑧ 첫 사이클 소급 없음');
 select is((select checklist_from from public.salary_split), public.kst_today(), '⑧ 월급 계획 시작일 = 만든 날');
 
@@ -73,15 +74,14 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 700000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 880000),
   jsonb_build_object('kind', 'allowance', 'amount', 350000)
-), auth.uid());
+));
 select is((select auto_pay || ':' || auto_day from public.split_line where id = pg_temp.sl(auth.uid(), 'fixed')), 'true:26',
   'save_split 뒤에도 자동 26일');
 select is((select auto_pay from public.split_line where id = pg_temp.sl(auth.uid(), 'saving', '여행')), true, '여행 자동 그대로');
 reset role;
 
 -- ① 생성(2027년 3월 1일): 생활비·용돈 빼고 3줄, 자동 줄은 나가는 날
-select isnt(public.make_checklist((select space_id from public.app_user where id = '11111111-1111-1111-1111-111111111111'),
-  '11111111-1111-1111-1111-111111111111', '2027-03-01'), null, '① 3월 목록');
+select isnt(public.make_checklist((select space_id from public.app_user where id = '11111111-1111-1111-1111-111111111111'), null, '2027-03-01'), null, '① 3월 목록');
 select set_config('test.mar', pg_temp.cl('11111111-1111-1111-1111-111111111111', '2027-03-01')::text, true);
 select results_eq(
   $$ select l.kind::text, l.auto, l.auto_due, l.state from public.pay_check_line l
@@ -119,8 +119,7 @@ set local role authenticated;
 select public.split_lines_configure(jsonb_build_array(
   jsonb_build_object('id', pg_temp.sl(auth.uid(), 'saving', '내 집 마련'), 'auto_pay', true)));
 reset role;
-select public.make_checklist((select space_id from public.app_user where id = '11111111-1111-1111-1111-111111111111'),
-  '11111111-1111-1111-1111-111111111111', '2027-04-01');
+select public.make_checklist((select space_id from public.app_user where id = '11111111-1111-1111-1111-111111111111'), null, '2027-04-01');
 delete from public.notification;
 select is(public.send_morning_notifications('2027-04-01'), 0, '⑥ 손 줄 0 → 월급날 알림 없음');
 select is(public.send_progress_news('2027-04-01'), 1, '⑥ 진행 소식 1건');
@@ -148,8 +147,6 @@ select public.complete_signup('kakao', null, false, 'v1');
 select public.join_space(current_setting('test.code'));
 update public.app_user set nickname = '예빈', monthly_income = 2700000, payday = 10 where id = auth.uid();
 select public.complete_join(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 680000)));
-select throws_ok(format('select public.confirm_payday(%L)', pg_temp.cl('11111111-1111-1111-1111-111111111111', '2027-04-01')),
-  '42501', 'not_owner', '④ 각자: 파트너 목록은 한 번 확인 못 함');
 reset role;
 
 -- ④ 합쳐서: 누구나 한 번 확인, 남의 용돈 줄은 건너뜀
@@ -161,7 +158,8 @@ select public.split_lines_configure((select jsonb_agg(jsonb_build_object('id', l
 reset role;
 select isnt(public.make_checklist((select space_id from public.app_user where id = '11111111-1111-1111-1111-111111111111'),
   null, '2027-06-10'), null, '④ 공동 목록');
-select set_config('test.jl', (select id::text from public.pay_checklist where owner_user_id is null), true);
+select set_config('test.jl', (select id::text from public.pay_checklist where owner_user_id is null
+  and space_id = (select space_id from public.app_user where id = '11111111-1111-1111-1111-111111111111') order by cycle_start desc limit 1), true);
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
 select throws_ok(format('select public.check_pay_line(%L, %L)', (select l.id from public.pay_check_line l
@@ -189,8 +187,8 @@ insert into public.goal (space_id, template, name, kind, priority, target_amount
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', (select id from public.goal where template = 'rainy'), 'amount', 500000,
     'auto_pay', true),
-  jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 1000000)), auth.uid());
-select is(public.start_checklist(auth.uid()), null, '⑦ 날짜 없음 → 확인 목록 없음');
+  jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 1000000)));
+select is(public.start_checklist(), null, '⑦ 날짜 없음 → 확인 목록 없음');
 reset role;
 select is(public.cycle_day((select space_id from public.app_user where id = '33333333-3333-3333-3333-333333333333'),
   '33333333-3333-3333-3333-333333333333'), null, '⑦ 기준일 없음');
@@ -212,13 +210,11 @@ select public.ensure_my_space();
 update public.couple_space set holiday_shift = false; -- 앞당기기(20261214090000 계약 3)와 상관없이 원래 날로 봄
 update public.app_user set monthly_income = 3000000, payday = 1 where id = auth.uid();
 select public.save_split(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 500000),
-  jsonb_build_object('kind', 'custom', 'name', '관리비', 'amount', 200000)), auth.uid());
+  jsonb_build_object('kind', 'custom', 'name', '관리비', 'amount', 200000)));
 reset role;
-update public.salary_split set checklist_from = null where owner_user_id = '44444444-4444-4444-4444-444444444444';
-select public.make_checklist((select space_id from public.app_user where id = '44444444-4444-4444-4444-444444444444'),
-  '44444444-4444-4444-4444-444444444444', (date_trunc('month', public.kst_today()) - interval '2 months')::date);
-select public.make_checklist((select space_id from public.app_user where id = '44444444-4444-4444-4444-444444444444'),
-  '44444444-4444-4444-4444-444444444444', (date_trunc('month', public.kst_today()) - interval '1 month')::date);
+update public.salary_split set checklist_from = null where owner_user_id is null;
+select public.make_checklist((select space_id from public.app_user where id = '44444444-4444-4444-4444-444444444444'), null, (date_trunc('month', public.kst_today()) - interval '2 months')::date);
+select public.make_checklist((select space_id from public.app_user where id = '44444444-4444-4444-4444-444444444444'), null, (date_trunc('month', public.kst_today()) - interval '1 month')::date);
 select set_config('test.a', pg_temp.cl('44444444-4444-4444-4444-444444444444',
   (date_trunc('month', public.kst_today()) - interval '2 months')::date)::text, true);
 select set_config('test.b', pg_temp.cl('44444444-4444-4444-4444-444444444444',
