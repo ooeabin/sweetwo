@@ -173,11 +173,6 @@ export type AnalyticsEvent =
       props: { side: 'asset' | 'debt'; grp: string };
     }
   | {
-      // F-01 ‘달마다 순자산 보기’ → F-01b(2026-11-30). principal = ‘원금으로 보기’를 켠 채로 엶
-      name: 'networth_trend_opened';
-      props: { principal: boolean };
-    }
-  | {
       name: 'rank_ad_result';
       // platform: 브리지 플랫폼, 없으면 web(개발 브라우저, 2026-11-12 S8-07)
       props: {

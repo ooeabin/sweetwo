@@ -130,7 +130,13 @@ test('바탕: 홈만 회색(surface-alt) + 흰 상자, 그 밖은 흰 바탕(sur
   await page.goto('/salary'); // 흰 바탕 기준(W-02, 다크는 canvas)
   await expect(page.locator('.hg-frame')).toBeVisible();
   const white = await color('.hg-frame');
-  for (const path of ['/salary/plan', '/assets', '/assets/trend', '/settings', '/settings/me']) {
+  for (const path of [
+    '/salary/plan',
+    '/assets',
+    '/assets/items?grp=cash',
+    '/settings',
+    '/settings/me',
+  ]) {
     await page.goto(path);
     await expect(page.locator('.hg-frame')).toBeVisible();
     await expect(page.locator('.hg-frame')).not.toHaveClass(/hg-frame--alt/);
@@ -200,7 +206,6 @@ const HEAD_CASES: [string, string][] = [
   ['/salary/plan', '.hg-plansum'],
   ['/salary', '.hg-w02hero'],
   ['/salary/items/goal-h', '.hg-fdhero'],
-  ['/assets/trend', '.hg-mbars'],
   ['/calendar/gifts', '.hg-linetabs'],
   ['/calendar/add', '.hg-form__sec'],
   ['/salary/items/new', '.hg-form__hero'],

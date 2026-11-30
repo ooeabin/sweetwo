@@ -17,9 +17,8 @@ export const copy = {
   lastMonth: '지난달보다',
   grew: '늘었어요',
   shrank: '줄었어요',
-  monthly: '달마다 순자산', // F-01b 머리 제목(2026-11-30 F-01에서 옮김)
+  monthly: '달마다 순자산', // F-01 막대 화면 읽기 이름
   // 2026-11-30 ‘A안 한 장 목록’(23 F-01) [확인 필요]
-  trendNav: '달마다 순자산 보기', // F-01 이동 줄 → F-01b
   groupCount: (n: number) => `${n}개`, // 종류 줄 이름 뒤 개수 꼬리표
   gainIncl: (amount: string) => `안 판 수익 ${amount} 포함`,
   assetsLabel: '자산',
@@ -231,9 +230,6 @@ export const copy = {
   rankAskBirth: '출생연도 알려 주기', // [확인 필요]
   rankAskBirthSub: '또래와 비교해 드려요', // [확인 필요]
   // F-01 v2.2(2026-11-13): 평가금액 기준 + 전환
-  principalView: '원금으로 보기', // [확인 필요]
-  valueView: '평가금액으로 보기', // [확인 필요] 2026-11-30 F-01 순자산 이름표 줄 글자 버튼(원금 기준일 때)
-  principalViewHelp: '원금은 처음 넣은 금액이에요. 투자와 부동산도 넣은 금액으로 셈해요',
   // F-03q 빠르게 입력하기(2026-11-13)
   quickEntry: '큰 항목만 빠르게 입력하기', // [확인 필요] F-03a 맨 위(줄 끝 ›)
   quickTitle: '큰 항목만 빠르게 입력해 볼까요?', // [확인 필요]

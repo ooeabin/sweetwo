@@ -4,7 +4,7 @@ import { fakeBridge, fb } from './fake-bridge';
 import { type MemDb, mockOnboarding, YEBIN } from './mocks';
 import { fillAmount, pickAssetKind } from './form';
 
-// 자산 관리 v2.2(23 ‘자산 관리 v2.2’, 06 7-8, ADR 0009 결정 11·13): F-01 평가금액 + 원금으로 보기, F-03q 빠르게 입력하기,
+// 자산 관리 v2.2(23 ‘자산 관리 v2.2’, 06 7-8, ADR 0009 결정 11·13): F-01 평가금액(2026-11-30 원금 전환 없앰), F-03q 빠르게 입력하기,
 // F-03e 첫 공개 선택(미리 고른 값 없음, ‘총액만 보여 주기’), F-08 두 상태(pair / 또래 중간값), 첫 결과 광고 없음,
 // ‘새로 확인하기’ 보상형 광고(흉내 브리지: 끝까지 봄, 닫음, 못 불러옴, 브리지 없음), F-08c 동의 요청·답. 찬우, 예빈.
 
@@ -122,9 +122,7 @@ const start = async (
   return db;
 };
 
-test('F-01: 순자산은 평가금액 기준, ‘원금으로 보기’를 켜면 원금 기준(예상 순자산 줄 없음)', async ({
-  page,
-}) => {
+test('F-01: 순자산은 늘 평가금액 기준, 원금 전환 없음(예상 순자산 줄 없음)', async ({ page }) => {
   await start(page);
   await page.goto('/assets');
   const nw = page.getByRole('region', { name: '순자산', exact: true });
@@ -133,9 +131,9 @@ test('F-01: 순자산은 평가금액 기준, ‘원금으로 보기’를 켜�
   await expect(nw).toContainText('지난달보다 1,000,000원 늘었어요');
   await expect(page.getByText('예상 순자산')).toHaveCount(0);
   await axe(page);
-  await page.getByRole('button', { name: '원금으로 보기', exact: true }).click();
-  // 원금: 300 + 800 − 100 = 1,000만, 지난달(원금 900만)보다 100만
-  await expect(nw).toContainText('10,000,000원');
+  // 2026-11-30 ‘원금으로 보기’ 전환은 없앰(늘 평가금액)
+  await expect(page.getByRole('button', { name: /원금으로 보기/ })).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: /원금으로 보기/ })).toHaveCount(0);
 });
 
 test('F-01·F-02·홈 H-04: 내 ‘숨기기’ 항목은 파트너에게만 안 보이고 내 합계에는 더함(H3)', async ({

@@ -36,7 +36,7 @@ export function useAssetsData() {
   const all = [me, space, partner, assets, sums, history];
   const c = me.data && space.data ? coupleOf(me.data, space.data, partner.data ?? null) : null;
   const items = assets.data ?? [];
-  // 2026-11-13 v2.2 평가금액 기준(net) + ‘원금으로 보기’(principalNet). 그래프·지난달 대비는 화면이 기준을 골라 netWorthTrend로
+  // 2026-11-13 v2.2 평가금액 기준(net). 2026-11-30 ‘원금으로 보기’ 전환은 없앰(늘 평가금액)
   const nw = netWorthOf(items, sums.data ?? []);
   return {
     loading: all.some((q) => q.isLoading),

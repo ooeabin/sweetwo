@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { cx } from './cx';
 
 // 달마다 값 막대(docs/design/components/MonthBars.md). F-01 순자산 6달. 0에서 위로(음수가 있으면 0선 + 아래로), 이번 달만 진하게 + 값.
@@ -21,7 +20,6 @@ export function MonthBars({
   label,
   nowText,
   tone = 'invest',
-  onClick,
 }: {
   bars: MonthBar[];
   /** 그림 이름(화면 읽기), 예: “달마다 순자산, 10월 1,600만 원” */
@@ -29,19 +27,7 @@ export function MonthBars({
   /** 이번 달 막대 위 값(“1,600만”) */
   nowText?: string;
   tone?: 'invest' | 'safety' | 'goal' | 'family' | 'together';
-  /** 그림 전체를 한 버튼으로(2026-11-30 F-01 순자산 아래 → F-01b). 화면 읽기 이름은 label */
-  onClick?: () => void;
 }) {
-  const root = (cls: string, children: ReactNode) =>
-    onClick ? (
-      <button type="button" className={cls} aria-label={label} onClick={onClick}>
-        {children}
-      </button>
-    ) : (
-      <div className={cls} role="img" aria-label={label}>
-        {children}
-      </div>
-    );
   const shown = bars.slice(-COLS);
   const empty = COLS - shown.length;
   const neg = Math.max(...shown.map((b) => -b.value), 0);
@@ -66,9 +52,12 @@ export function MonthBars({
         )}
       </span>
     );
-    return root(
-      cx('hg-mbars', 'hg-mbars--neg', `hg-mbars--${tone}`),
-      <>
+    return (
+      <div
+        className={cx('hg-mbars', 'hg-mbars--neg', `hg-mbars--${tone}`)}
+        role="img"
+        aria-label={label}
+      >
         {Array.from({ length: empty }, (_, i) => (
           <span key={`e${i}`} className="hg-mbars__col" aria-hidden="true">
             <span className="hg-mbars__v" />
@@ -83,13 +72,12 @@ export function MonthBars({
             <small>{b.label}</small>
           </span>
         ))}
-      </>,
+      </div>
     );
   }
   const max = Math.max(...shown.map((b) => b.value), 1);
-  return root(
-    cx('hg-mbars', `hg-mbars--${tone}`),
-    <>
+  return (
+    <div className={cx('hg-mbars', `hg-mbars--${tone}`)} role="img" aria-label={label}>
       {Array.from({ length: empty }, (_, i) => (
         <span key={`e${i}`} className="hg-mbars__col" aria-hidden="true" />
       ))}
@@ -102,6 +90,6 @@ export function MonthBars({
           <small>{b.label}</small>
         </span>
       ))}
-    </>,
+    </div>
   );
 }

@@ -18,7 +18,6 @@ import {
 import {
   F03AssetAdd,
   F01Summary,
-  F01bTrend,
   F02Items,
   F03qQuick,
   F03eShareConnect,
@@ -215,16 +214,8 @@ export const routes: RouteObject[] = [
           </RequireAccount>
         ),
       }, // F-02 종류 목록 ?grp=(2026-11-30). 옛 주소(?side=, grp 없음)는 F-01로
-      {
-        path: '/assets/trend',
-        element: (
-          <RequireAccount>
-            <OnboardingGate>
-              <F01bTrend />
-            </OnboardingGate>
-          </RequireAccount>
-        ),
-      }, // F-01b 달마다 순자산(2026-11-30 F-01에서 옮김)
+      // 2026-11-30 F-01b 달마다 순자산 없앰(막대는 F-01 순자산 아래): 옛 주소는 F-01로
+      { path: '/assets/trend', element: <Navigate to="/assets" replace /> },
       {
         path: '/calendar',
         element: (
