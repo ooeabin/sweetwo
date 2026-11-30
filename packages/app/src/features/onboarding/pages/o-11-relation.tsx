@@ -40,7 +40,6 @@ export function O11Relation() {
                     marriage_status: v,
                     wedding_date: null,
                     wedding_month: null,
-                    dating_start_date: null,
                   },
             ),
           )

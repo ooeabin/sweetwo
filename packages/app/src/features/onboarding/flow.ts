@@ -1,3 +1,4 @@
+import { relationWeddingAsk } from '@sweetwo/core';
 import type { Me, Space } from './data';
 
 // 온보딩 화면 순서(docs/spec/16-onboarding-1.md 흐름 요약 v2.2, 17 ‘온보딩 ② v2.2’, ADR 0009). 답에 따라 목록이 바뀐다.
@@ -22,6 +23,7 @@ export const ORDER = [
   'o-03',
   'o-11',
   'o-12',
+  'o-12b',
   'o-30',
   'o-30b',
   'o-30c',
@@ -53,12 +55,13 @@ export function current(id: string): string {
 }
 
 /**
- * O-03 → O-11 → O-12(두 사람 날짜, 2026-11-30) → O-30 → O-30b → (O-30c: 생활비 ‘네’일 때만) → O-31 → (O-32: 월급이 있을 때) → O-55 → O-60.
+ * O-03 → O-11 → O-12(연애를 시작한 날, 2026-11-30) → (O-12b 결혼한 날·결혼식: 결혼했어요·준비 중일 때만) → O-30 → O-30b → (O-30c: 생활비 ‘네’일 때만) → O-31 → (O-32: 월급이 있을 때) → O-55 → O-60.
  * 연결 해제 뒤 다시(16 흐름 요약, S-12h): O-30부터(이름·두 사람 사이는 건너뜀)
  */
 export function screens(s: FlowState): string[] {
   const afterUnlink = !!s.space?.unlinked_from;
   const list: string[] = afterUnlink ? [] : ['o-03', 'o-11', 'o-12'];
+  if (!afterUnlink && relationWeddingAsk(s.space?.marriage_status)) list.push('o-12b');
   list.push('o-30', 'o-30b');
   if (s.space?.shared_living === true) list.push('o-30c');
   list.push('o-31');

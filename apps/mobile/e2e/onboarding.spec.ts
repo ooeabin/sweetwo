@@ -4,6 +4,7 @@ import { axe as runAxe } from './axe';
 import { fakeBridge, fb } from './fake-bridge';
 import { chanwoo, type MemDb, mockOnboarding, SB } from './mocks';
 import { events } from './analytics';
+import { pickDate } from './wheel';
 
 // 온보딩 v2.2(docs/spec/16·17 ‘온보딩 ② v2.2’, ADR 0009, 2026-11-13):
 // O-03 → O-11(4지선다) → O-30 → O-30b → (O-30c) → O-31(공개 고지) → O-32(날짜 없음) → O-55 알림 → O-60 ‘첫 저금 만들기’
@@ -29,16 +30,20 @@ const back = (page: Page) =>
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 const lines = (db: MemDb) => db.splits.map((s) => s.split_line.map((l) => [l.kind, l.amount]));
 
-/** O-12 두 사람 날짜(2026-11-30): 사이마다 묻는 날짜 */
-const DATE_Q: Record<string, string> = {
-  결혼했어요: '결혼한 날은 언제예요?',
-  '결혼 준비 중이에요': '결혼식은 언제예요?',
-  '연애 중이에요': '연애를 시작한 날은 언제예요?',
-};
-/** O-12 ‘나중에 입력할게요’ */
+/**
+ * O-12 연애를 시작한 날(2026-11-30, 꼭 입력) → (O-12b 결혼했어요 ‘나중에 입력할게요’ / 준비 중 ‘아직 안 정했어요’)
+ */
 async function skipDate(page: Page, relation = '결혼했어요') {
-  await heading(page, DATE_Q[relation] ?? '');
-  await page.getByRole('button', { name: '나중에 입력할게요' }).click();
+  await heading(page, '연애를 시작한 날은 언제예요?');
+  await pickDate(page, '연애를 시작한 날은 언제예요?', '2024-03-02');
+  await next(page);
+  if (relation === '결혼했어요') {
+    await heading(page, '결혼한 날은 언제예요?');
+    await page.getByRole('button', { name: '나중에 입력할게요' }).click();
+  } else if (relation === '결혼 준비 중이에요') {
+    await heading(page, '결혼식은 언제예요?');
+    await page.getByRole('button', { name: '아직 안 정했어요' }).click();
+  }
 }
 
 /** O-03 → O-11(두 사람 사이) → O-12(날짜 건너뜀) → O-30 */
@@ -101,10 +106,12 @@ test('결혼했어요 + 각자 따로: 이름부터 준비 끝까지(O-06 없음
   await expect(page.getByRole('heading', { name: '같이 쓸 사람을 초대할까요?' })).toHaveCount(0);
   await axe(page);
   await radio(page, '결혼했어요');
-  // O-12 두 사람 날짜(2026-11-30): 결혼했어요 = 결혼한 날, 건너뛸 수 있음
-  await heading(page, '결혼한 날은 언제예요?');
+  // O-12 연애를 시작한 날(2026-11-30, 꼭 입력) → O-12b 결혼한 날(건너뛸 수 있음)
+  await heading(page, '연애를 시작한 날은 언제예요?');
+  await expect(page.getByRole('button', { name: '다음' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '나중에 입력할게요' })).toHaveCount(0);
   await axe(page);
-  await page.getByRole('button', { name: '나중에 입력할게요' }).click();
+  await skipDate(page);
   await heading(page, '같이 쓰는 생활비가 있어요?');
   await expect(
     page.getByText('월세, 장보기, 데이트비처럼 둘이 같이 내는 생활비예요'),
@@ -611,8 +618,7 @@ test('Enter 키 = 주 버튼(S2-08): 선택 화면은 숫자 키, 휠·O-55·O-6
   await page.keyboard.press('Enter');
   await heading(page, '두 사람은 어떤 사이예요?');
   await page.keyboard.press('3');
-  await heading(page, '연애를 시작한 날은 언제예요?');
-  await page.getByRole('button', { name: '나중에 입력할게요' }).click();
+  await skipDate(page, '연애 중이에요');
   await heading(page, '같이 쓰는 생활비가 있어요?');
   await page.keyboard.press('2');
   await heading(page, '같이 모으는 저축·투자가 있어요?');
@@ -981,6 +987,8 @@ test('질문 선택지 카드(O-11 등): 안 고르면 빈 원, 고르면 흰 �
   // 뒤로 와서 보면 고른 카드: 오렌지 체크 원 + 700
   await back(page);
   await heading(page, '결혼한 날은 언제예요?');
+  await back(page);
+  await heading(page, '연애를 시작한 날은 언제예요?');
   await back(page);
   await heading(page, '두 사람은 어떤 사이예요?');
   const on = page.getByRole('radio', { name: '결혼했어요' });

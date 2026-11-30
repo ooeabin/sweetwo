@@ -51,7 +51,7 @@ export const copy = {
     dating: '연애 중이에요',
   },
   weddingDay: { married: '결혼한 날', engaged: '결혼식' }, // [확인 필요] 2026-11-30 ‘결혼 예정일’ → ‘결혼식’(O-12와 같은 말)
-  datingStart: '연애를 시작한 날', // 2026-11-30 연애 중·결혼식 미정이면 줄 보임
+  datingStart: '연애를 시작한 날', // 2026-11-30 모든 사이에서 줄 보임
   weddingPlannedMonth: (y: number, m: number) => `${y}년 ${m}월 예정`, // [확인 필요]
   undecidedValue: '미정', // [확인 필요] 결혼 준비 중이고 예정이 없을 때
   weddingDateNone: '날짜 정하기', // [확인 필요] 2026-11-24 결혼했어요인데 날짜가 비어 있을 때 줄 값(글자 버튼 모양 아님, 줄 누르면 S-11h)

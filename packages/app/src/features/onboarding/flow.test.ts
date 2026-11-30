@@ -19,7 +19,7 @@ const st = (
 });
 
 describe('screens', () => {
-  it('처음(생활비 아직 모름): O-03 → O-11 → O-12 → O-30 → O-30b → O-31 → O-32 → O-55 → O-60', () => {
+  it('처음(생활비 아직 모름): O-03 → O-11 → O-12 → O-30 → O-30b(사이를 아직 안 골랐으면 O-12b 없음) → O-31 → O-32 → O-55 → O-60', () => {
     expect(screens(st())).toEqual([
       'o-03',
       'o-11',
@@ -45,6 +45,15 @@ describe('screens', () => {
       'o-55',
       'o-60',
     ]);
+  });
+  it('결혼했어요·준비 중이면 O-12 다음 O-12b(결혼한 날·결혼식), 연애 중이면 없음(2026-11-30)', () => {
+    expect(screens(st({ space: { marriage_status: 'married' } })).slice(1, 4)).toEqual([
+      'o-11',
+      'o-12',
+      'o-12b',
+    ]);
+    expect(screens(st({ space: { marriage_status: 'engaged' } }))).toContain('o-12b');
+    expect(screens(st({ space: { marriage_status: 'dating' } }))).not.toContain('o-12b');
   });
   it('생활비 ‘아니요’면 O-30c 없음', () => {
     expect(screens(st({ space: { shared_living: false } }))).not.toContain('o-30c');

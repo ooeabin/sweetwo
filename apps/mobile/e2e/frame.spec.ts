@@ -129,7 +129,7 @@ test('좁은 창 머리(2026-11-09 홈 허브): 홈은 워드마크 + 알림 + �
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  // 두 사람 날짜가 없으면 워드마크(날짜가 있으면 D-day 한 줄, relation-dates.spec)
+  // 연애를 시작한 날이 없으면 워드마크(있으면 D-day 한 줄, relation-dates.spec)
   Object.assign(db.space ?? {}, { wedding_date: null });
   await page.goto('/');
   const head = page.locator('.hg-frame__mhead');

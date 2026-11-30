@@ -35,7 +35,7 @@ export const copy = {
     dating_start: '연애를 시작한 날은 언제예요?',
   },
   weddingUndecided: '아직 안 정했어요',
-  relationDateLater: '나중에 입력할게요',
+  relationDateLater: '나중에 입력할게요', // O-12b 결혼한 날만(연애를 시작한 날은 꼭 입력)
   pastOnly: '오늘까지의 날짜를 넣어 주세요', // [확인 필요] S-11h와 같음
   futureOnly: '내일부터의 날짜를 넣어 주세요', // [확인 필요] S-11h와 같음
 

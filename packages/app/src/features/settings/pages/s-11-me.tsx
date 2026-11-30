@@ -213,8 +213,8 @@ export function S11Me() {
             onClick={() => nav('/settings/me/wedding')}
           />
         )}
-        {/* 2026-11-30 연애를 시작한 날: 연애 중이에요, 결혼 준비 중 + 결혼식 미정이면 줄 보임(S-11h ?ask=dating) */}
-        {(relation === 'dating' || (relation === 'engaged' && !sp.wedding_date)) && (
+        {/* 2026-11-30 사용자 수정: 연애를 시작한 날 줄은 모든 사이에서 늘 보임(S-11h ?ask=dating) */}
+        {sp.marriage_status && (
           <ListRow
             label={copy.datingStart}
             value={

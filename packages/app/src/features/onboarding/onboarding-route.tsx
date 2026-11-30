@@ -10,6 +10,7 @@ import { justFinishedTo } from './step';
 import { O03MyNickname } from './pages/o-03-my-nickname';
 import { O11Relation } from './pages/o-11-relation';
 import { O12RelationDate } from './pages/o-12-relation-date';
+import { O12bWeddingDate } from './pages/o-12b-wedding-date';
 import { O30SharedLiving } from './pages/o-30-shared-living';
 import { O30bSharedSaving } from './pages/o-30b-shared-saving';
 import { O30cManager } from './pages/o-30c-manager';
@@ -25,6 +26,7 @@ const SCREENS: Record<string, () => ReactNode> = {
   'o-03': () => <O03MyNickname />,
   'o-11': () => <O11Relation />,
   'o-12': () => <O12RelationDate />,
+  'o-12b': () => <O12bWeddingDate />,
   'o-30': () => <O30SharedLiving />,
   'o-30b': () => <O30bSharedSaving />,
   'o-30c': () => <O30cManager />,
