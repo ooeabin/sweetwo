@@ -5,6 +5,8 @@
 - 이 문서의 이름과 필드는 기획 수준. 테이블·열 이름, 타입, 나누는 방식은 구현에서 정함(→ 기술·운영). DB 타입은 `supabase gen types` 결과만 씀
 - 없앤 기능의 테이블은 스키마 규칙(추가만, 지우기는 2단계)대로 정리
 
+> 2026-11-30(ADR 0011): 월급 계획·체크리스트는 늘 우리 둘 공간 하나(‘각자 모드’ 주인 없음). 줄·저금 ‘주인’ = ‘누구 몫’(빈 값 = 같이, 사람 = 그 사람 몫, 주인만 고침). 묶음(`saving_bundle`, `goal.bundle_id`), 같이 쓰는 통장 분담(`shared_account`), 관리 형태 요청(`mode_change_request`), 보내기 줄(kind `send`), 관리 형태 열(`salary_mode`, `manager_user_id`, `shared_living`, `shared_saving`, `manager_pending_partner`), 공개 단계(`plan_share`, `default_visibility`, `goal.visibility`)는 없앰(2단계 마이그레이션에서 지움). 해제 확정 = 공동 계획·‘같이’ 줄·‘같이’ 저금 지움 + 각자 혼자 계획을 내 몫 줄·내 저금으로 만듦(08 7장). 아래 표의 그 자리는 기록.
+
 ## 1. 엔티티
 
 | 엔티티 | 설명 | 주요 필드 | 관계 |
