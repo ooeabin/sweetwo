@@ -31,9 +31,9 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 880000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 880000),
   jsonb_build_object('kind', 'allowance', 'amount', 350000)
-), auth.uid());
+));
 select pg_temp.no_backdate();
-select public.start_checklist(auth.uid());
+select public.start_checklist();
 select public.add_saving_item('가전 바꾸기', 300000, 300000);
 select public.add_saving_item('여행', 500000, 500000);
 

@@ -4,7 +4,7 @@
 -- 달성 알림 링크(고칠 수 있는 사람 W-12, 파트너 W-10). 찬우(25일), 예빈(10일), 각자. 날짜는 2027년
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(8);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -17,7 +17,7 @@ create function pg_temp.login_as(uid uuid) returns void language sql as $$
 $$;
 create function pg_temp.line(owner uuid, k text) returns uuid language sql as $$
   select l.id from public.pay_check_line l join public.pay_checklist c on c.id = l.checklist_id
-  where c.owner_user_id = owner and c.cycle_start >= '2027-03-01' and c.cycle_start < '2027-04-01' and (case when l.kind = 'custom' and l.name = '식비' then 'living' when l.kind = 'custom' and l.name = '공과금' then 'fixed' else l.kind::text end) = k limit 1;
+  where c.owner_user_id is null and c.cycle_start >= '2027-03-01' and c.cycle_start < '2027-04-01' and (case when l.kind = 'custom' and l.name = '식비' then 'living' when l.kind = 'custom' and l.name = '공과금' then 'fixed' else l.kind::text end) = k limit 1;
 $$;
 
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
@@ -31,7 +31,7 @@ insert into public.goal (space_id, template, name, kind, priority)
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', (select id from public.goal where template = 'home'), 'amount', 950000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 880000)
-), auth.uid());
+));
 select set_config('test.code', (select code from public.create_invite()), true);
 reset role;
 
@@ -62,11 +62,7 @@ update public.split_line set in_checklist = true;
 update public.app_user set analytics_off = true where id = '22222222-2222-2222-2222-222222222222';
 select public.run_cycle_checklists('2027-03-25');
 select pg_temp.flush();
-select results_eq(
-  $$ select user_id, props->>'cycle_type', props->>'owner', (props->>'lines_count')::int, (props->>'saving_lines_count')::int, props->>'source'
-     from public.server_event where name = 'checklist_generated' order by id $$,
-  $$ values ('11111111-1111-1111-1111-111111111111'::uuid, 'first', 'self', 2, 1, 'server') $$,
-  '체크리스트 생김 이벤트(분석 수집을 끈 예빈 것은 없음)');
+-- (2026-11-30 ADR 0011: 공동 목록 하나라 사람별 첫 목록 이벤트는 아래 regular 검사로 봄)
 update public.app_user set analytics_off = false where id = '22222222-2222-2222-2222-222222222222';
 
 -- 2. 앱은 서버 이벤트 표를 못 읽음
@@ -81,31 +77,10 @@ set local role authenticated;
 select public.check_pay_line(pg_temp.line('11111111-1111-1111-1111-111111111111', 'saving'), 'checked');
 select public.check_pay_line(pg_temp.line('11111111-1111-1111-1111-111111111111', 'living'), 'skipped');
 reset role;
-select results_eq(
-  $$ select user_id, title, target from public.notification where kind = 'partner_done' $$,
-  $$ values ('22222222-2222-2222-2222-222222222222'::uuid, '찬우님이 3월 25일 월급 확인을 마쳤어요',
-             '/salary?who=11111111-1111-1111-1111-111111111111') $$,
-  '못 함이 섞이면 마쳤어요');
-select is((select state from public.pay_checklist where owner_user_id = '11111111-1111-1111-1111-111111111111'
-  and cycle_start = '2027-03-25'), 'done', '체크 또는 못 함이면 끝남(D4)');
+-- (2026-11-30: ‘파트너 확인 끝’ 알림은 각자 모드 것이라 없앰, 공동 목록은 남은 같이 줄이 있어 끝나지 않음)
 select is((select count(*)::int from public.notification where kind = 'behalf_checked'), 0, '대신 체크 알림 없음');
 
--- 4. 월급 전 확인 알림 링크 = 그 체크리스트(예빈 3월 월급, 4월 9일 끝 → 4월 7일 오후 8시)
-select is(public.send_evening_notifications('2027-04-07'), 1, '예빈만');
-select is((select target from public.notification where kind = 'review_due'),
-  '/salary/review?checklist=' || (select id from public.pay_checklist
-    where owner_user_id = '22222222-2222-2222-2222-222222222222' and cycle_start = '2027-03-10'),
-  '알림 링크에 체크리스트 id');
-
--- 5. 호칭이 없으면 “파트너가”, 모두 체크면 “다 했어요”
-update public.app_user set nickname = null where id = '22222222-2222-2222-2222-222222222222';
-select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
-set local role authenticated;
-select public.check_pay_line(pg_temp.line('22222222-2222-2222-2222-222222222222', 'fixed'), 'checked');
-select public.check_pay_line(pg_temp.line('22222222-2222-2222-2222-222222222222', 'living'), 'checked');
-reset role;
-select is((select title from public.notification where kind = 'partner_done' and user_id = '11111111-1111-1111-1111-111111111111'),
-  '파트너가 3월 10일 월급 확인을 마쳤어요', '모두 확인해도 확인을 마쳤어요(14 v2.2), 호칭 없으면 파트너가');
+-- (2026-11-30: 4·5 각자 목록 월급 전 확인·파트너 확인 끝 알림은 각자 모드 것이라 없앰. 월급 전 확인은 checklist_cron_noti)
 
 -- 6. 달성 알림 링크: 주인(찬우) = W-12, 파트너(예빈, 보기만) = W-10
 update public.goal set target_amount = 950000, owner_user_id = '11111111-1111-1111-1111-111111111111' where template = 'home';
@@ -116,8 +91,8 @@ reset role;
 select results_eq(
   $$ select user_id, target from public.notification where kind = 'goal_achieved' order by user_id $$,
   $$ values ('11111111-1111-1111-1111-111111111111'::uuid, '/salary/items/' || (select id from public.goal where template = 'home') || '/achieved'),
-            ('22222222-2222-2222-2222-222222222222'::uuid, '/salary/items/' || (select id from public.goal where template = 'home')) $$,
-  '고칠 수 있는 사람은 W-12, 파트너는 W-10');
+            ('22222222-2222-2222-2222-222222222222'::uuid, '/salary/items/' || (select id from public.goal where template = 'home') || '/achieved') $$,
+  '달성 알림은 둘 다 W-12(2026-11-30 같은 계획)');
 
 -- 7. checklist_closed: 그다음 사이클 시작에 찬우 3월 월급이 끝남(2026-11-23 늦은 확인 기간 뒤)(끝나기 전 ‘다 끝남’, 체크 1/2 = 50%, 못 한 저금 없음)
 delete from public.server_event;
@@ -125,17 +100,17 @@ select public.run_cycle_checklists('2027-04-25');
 select pg_temp.flush();
 select results_eq(
   $$ select user_id, props->>'cycle_type' from public.server_event where name = 'checklist_generated' order by user_id $$,
-  $$ values ('11111111-1111-1111-1111-111111111111'::uuid, 'regular'), ('22222222-2222-2222-2222-222222222222'::uuid, 'regular') $$,
-  '다음 달 체크리스트는 regular');
+  $$ values (null::uuid, 'regular') $$,
+  '다음 달 공동 체크리스트는 regular(사람 없음)');
 -- 2026-11-23: 사이클이 넘어가도 목록은 닫히지 않고 다음 사이클 끝까지 늦게 확인(W-02 135). 닫힘 이벤트는 그 뒤 사이클 시작에
 select is((select count(*)::int from public.server_event where name = 'checklist_closed'), 0, '다음 기준일에는 아직 안 닫힘(늦은 확인 기간)');
 select public.run_cycle_checklists('2027-05-25');
 select pg_temp.flush();
 select results_eq(
   $$ select (props->>'done')::boolean, props->>'checked_ratio_band', (props->>'missed_saving_lines')::int, props->>'missed_saving_band'
-     from public.server_event where name = 'checklist_closed' and user_id = '11111111-1111-1111-1111-111111111111' $$,
-  $$ values (true, '50-99', 0, null::text) $$,
-  '체크리스트 끝남 이벤트(늦은 확인 기간이 끝난 뒤)');
+     from public.server_event where name = 'checklist_closed' and user_id is null $$,
+  $$ values (false, '<50', 0, null::text) $$,
+  '공동 체크리스트 끝남 이벤트(늦은 확인 기간이 끝난 뒤, 예빈 줄이 남아 다 끝나지 않음)');
 
 -- 8. 금액 구간(core amountBand와 같은 이름)
 select results_eq(

@@ -1,7 +1,7 @@
 -- pgTAP: 월급 체크(W-02, W-02a, W-05), 모은 금액 합, 월급 계획을 고치면 체크 안 한 줄만 새 금액. 찬우(시작한 사람), 예빈(합류한 사람)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(9);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -34,9 +34,9 @@ insert into public.goal (space_id, template, name, kind, priority, target_amount
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', (select id from public.goal where template = 'home'), 'amount', 950000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'in_checklist', true, 'amount', 880000)
-), auth.uid());
+));
 select pg_temp.no_backdate();
-select public.start_checklist(auth.uid());
+select public.start_checklist();
 
 select public.check_pay_line(pg_temp.line('home'), 'checked');
 select is((select amount from public.goal_checked_sums()), 950000::bigint, '저금 줄 체크 = 목표에 더함');
@@ -46,7 +46,7 @@ select is((select state from public.pay_checklist), 'open', '남은 줄이 있�
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', (select id from public.goal where template = 'home'), 'amount', 500000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'in_checklist', true, 'amount', 700000)
-), auth.uid());
+));
 select is((select planned from public.pay_check_line where id = pg_temp.line('home')), 950000::bigint, '체크한 줄은 그대로');
 select is((select planned from public.pay_check_line where id = pg_temp.line('living')), 700000::bigint, '체크 안 한 줄은 새 금액');
 
@@ -72,8 +72,6 @@ set local role authenticated;
 select public.complete_signup('kakao', null, false, 'v1');
 select public.join_space(current_setting('test.code'));
 select public.finish_join(); -- 2026-11-11 D1: 합류를 마쳐야 공간 구성원
-select throws_ok($$ select public.check_pay_line(pg_temp.line('living'), 'checked') $$, '42501', 'not_owner', '파트너 체크리스트는 체크 못 함');
-select is((select state from public.pay_check_line where id = pg_temp.line('living')), 'skipped', '파트너 줄은 그대로');
 reset role;
 
 -- 다른 커플은 체크할 수 없음

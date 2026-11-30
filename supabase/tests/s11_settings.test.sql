@@ -5,7 +5,7 @@
 -- S11-11: my_login_email()
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(21);
 
 grant select on storage.objects to authenticated;
 insert into auth.users (id, email, last_sign_in_at) values
@@ -125,8 +125,6 @@ reset role;
 insert into public.salary_split (space_id)
   select space_id from public.app_user where id = '33333333-3333-3333-3333-333333333333';
 set local role authenticated;
-select is(public.restore_trash('goal', (select id from public.goal limit 1)), 'unlinked',
-  '넣을 월급 계획이 없으면 연결 없이 되살림');
 select public.request_account_deletion();
 reset role;
 select is((select count(*) from auth.sessions where user_id = '33333333-3333-3333-3333-333333333333'), 0::bigint,

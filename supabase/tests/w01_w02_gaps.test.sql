@@ -1,4 +1,4 @@
--- pgTAP: 각자 모드 파트너 월급 계획은 보기만(20 W-01 1번, 2026-11-09), 월급날 바꾸면 이번 사이클 끝 = 새 기준일 전날(07 3장).
+-- pgTAP: 파트너 몫 줄은 보기만(2026-11-30 ADR 0011, 예전 각자 모드 파트너 월급 계획 보기만), 월급날 바꾸면 이번 사이클 끝 = 새 기준일 전날(07 3장).
 -- 찬우(시작), 예빈(합류), 각자
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -33,39 +33,42 @@ insert into public.goal (space_id, template, name, kind, priority, owner_user_id
 select set_config('test.g', (select id::text from public.goal where name = '예빈 카메라'), true);
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', current_setting('test.g'), 'amount', 100000),
-  jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 680000)
-), auth.uid());
+  jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 680000,
+    'user_id', auth.uid())
+));
 reset role;
 
--- 찬우가 예빈 월급 계획을 고침: 각자 모드 파트너 월급 계획은 보기만(2026-11-09, 지출 줄도)
+-- 찬우가 예빈 몫 줄을 고침: 주인 있는 줄은 주인만(2026-11-30 ADR 0011)
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
 select throws_ok(format($$ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', %L, 'amount', 200000),
-  jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 680000)), '22222222-2222-2222-2222-222222222222') $$,
+  jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 680000))) $$,
   current_setting('test.g')), '42501', 'not_owner', '파트너 저금 줄 금액은 못 바꿈');
 select throws_ok(format($$ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', %L, 'amount', 100000),
-  jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 700000)), '22222222-2222-2222-2222-222222222222') $$,
-  current_setting('test.g')), '42501', 'not_owner', '파트너 지출 줄도 못 바꿈(보기만)');
+  jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 700000))) $$,
+  current_setting('test.g')), '42501', 'not_owner', '파트너 몫 지출 줄도 못 바꿈(보기만)');
 reset role;
 select is((select amount from public.split_line l join public.salary_split s on s.id = l.split_id
-  where s.owner_user_id = '22222222-2222-2222-2222-222222222222' and (l.kind = 'custom' and l.name = '식비')), 680000::bigint,
+  where l.user_id = '22222222-2222-2222-2222-222222222222' and (l.kind = 'custom' and l.name = '식비')), 680000::bigint,
   '예빈 생활비는 그대로');
 
 -- 월급날 바꾸기: 찬우 이번 사이클 끝이 새 기준일 전날로
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
-select public.save_split(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 880000)), auth.uid());
+select public.save_split(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '외식', 'category', 'living', 'in_checklist', false, 'amount', 880000)));
 reset role;
 insert into public.pay_checklist (space_id, owner_user_id, cycle_start, cycle_end, label)
-  select space_id, id, public.kst_today() - 5, public.kst_today() + 25, '이번 달' from public.app_user
+  select space_id, null, public.kst_today() - 5, public.kst_today() + 25, '이번 달' from public.app_user
   where id = '11111111-1111-1111-1111-111111111111';
+-- 공동 기준일 = 늦은 월급날이라 예빈도 같은 날로 둠
+update public.app_user set payday = extract(day from public.kst_today() + 3)::smallint where id = '22222222-2222-2222-2222-222222222222';
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
 update public.app_user set payday = extract(day from public.kst_today() + 3)::smallint where id = auth.uid();
 reset role;
-select is((select cycle_end from public.pay_checklist where owner_user_id = '11111111-1111-1111-1111-111111111111'),
+select is((select cycle_end from public.pay_checklist where owner_user_id is null),
   public.kst_today() + 2, '이번 사이클 끝 = 새 월급날 전날');
 select * from finish();
 rollback;

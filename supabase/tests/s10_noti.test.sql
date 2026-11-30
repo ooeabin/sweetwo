@@ -3,7 +3,7 @@
 -- S10-04 12시간 넘는 방해 금지 뒤에도 푸시, S10-06 메일 반송 → S-11b, S10-08 D3 관리 방식 변경 본문·링크
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -32,8 +32,8 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 880000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 880000),
   jsonb_build_object('kind', 'allowance', 'amount', 350000)
-), auth.uid());
-select public.start_checklist(auth.uid());
+));
+select public.start_checklist();
 select set_config('test.code', (select code from public.create_invite()), true);
 select public.add_saving_item('여행', 100000, 300000);
 select public.add_saving_item('비밀', 100000, 300000);
@@ -64,14 +64,14 @@ select is(public.achieve_goal(current_setting('test.secret')::uuid), true, '금�
 select is(public.achieve_goal(current_setting('test.trip')::uuid), true, '모두 보여 주기 저금 달성');
 reset role;
 select is(pg_temp.noti('22222222-2222-2222-2222-222222222222', 'goal_achieved', current_setting('test.secret')),
-  '개인 저축·투자 목표 금액을 다 모았어요 | /salary?who=11111111-1111-1111-1111-111111111111',
-  '금액만: 파트너에게는 이름 없이 “개인 저축·투자 …” + W-02 그 사람 탭(D1)');
+  '비밀 목표 금액을 다 모았어요 | /salary/items/' || current_setting('test.secret') || '/achieved',
+  '파트너에게도 이름 그대로 + W-12(2026-11-30 공개 단계 없음)');
 select is(pg_temp.noti('11111111-1111-1111-1111-111111111111', 'goal_achieved', current_setting('test.secret')),
   '비밀 목표 금액을 다 모았어요 | /salary/items/' || current_setting('test.secret') || '/achieved',
   '금액만: 주인 알림은 그대로(W-12)');
 select is(pg_temp.noti('22222222-2222-2222-2222-222222222222', 'goal_achieved', current_setting('test.trip')),
-  '여행 목표 금액을 다 모았어요 | /salary/items/' || current_setting('test.trip'),
-  '모두 보여 주기: 파트너는 이름 + W-10 그대로');
+  '여행 목표 금액을 다 모았어요 | /salary/items/' || current_setting('test.trip') || '/achieved',
+  '파트너도 W-12(늘 같은 계획)');
 
 -- S10-03 notification_sent(inapp): 알림 행마다 하나, type = kind
 select is((select count(*)::int from public.server_event where name = 'notification_sent'
@@ -117,18 +117,10 @@ select is((select count(*)::int from public.server_event where name = 'notificat
 select public.note_mail_event('yebin@example.com', 'bounce');
 select is((select target from public.notification where kind = 'mail_bounced'), '/settings/me/email', '반송 알림은 S-11b');
 
--- S10-08 D3: 관리 방식 변경 본문, 합류 중 링크
+-- S10-08 D3 → 2026-11-30 ADR 0011: 관리 방식이 없어 옛 바꾸기 호출은 아무것도 안 하고 알림도 없음
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
-set local role authenticated;
-reset role; select public.set_salary_mode('joint'); set local role authenticated; -- 앱 역할은 못 부름(20261205090000)
-reset role;
-select is((select title || ' / ' || body || ' | ' || target from public.notification where kind = 'salary_mode'
-  and user_id = '22222222-2222-2222-2222-222222222222'),
-  '찬우님이 월급 관리 방식을 바꿨어요 / 다음 월급날부터 월급을 합쳐서 써요 | /salary?view=plan', '관리 방식 변경(D3)');
-select is((select count(*)::int from pg_proc where proname = 'set_join_salary_mode'
-  and pg_get_functiondef(oid) like '%다음 월급날부터 월급은 각자 써요%'
-  and pg_get_functiondef(oid) like '%/salary?view=plan%'
-  and pg_get_functiondef(oid) not like '%/salary/split%'), 1, '합류 중 관리 방식: 본문(D3), 링크 W-01');
+reset role; select public.set_salary_mode('separate');
+select is((select count(*)::int from public.notification where kind = 'salary_mode'), 0, '관리 방식 바꾸기 알림 없음');
 
 select * from finish();
 rollback;

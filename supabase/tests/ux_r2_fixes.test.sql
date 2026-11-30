@@ -21,7 +21,7 @@ update public.app_user set nickname = '찬우', monthly_income = 3500000, payday
 select is(public.request_mode_change(true, true, 'me'), 'applied', '혼자면 바로');
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 1000000),
-  jsonb_build_object('kind', 'allowance', 'amount', 300000, 'user_id', '11111111-1111-1111-1111-111111111111')), null);
+  jsonb_build_object('kind', 'allowance', 'amount', 300000, 'user_id', '11111111-1111-1111-1111-111111111111')));
 select set_config('test.code', (select code from public.create_invite()), true);
 reset role;
 
@@ -31,7 +31,7 @@ set local role authenticated;
 select public.complete_signup('kakao', null, false, 'v1');
 select public.join_space(current_setting('test.code'));
 update public.app_user set nickname = '예빈', monthly_income = 2700000, payday = 10 where id = auth.uid();
-select is(public.join_context()->>'manager', 'starter', '시작한 사람이 관리');
+select is(public.join_context()->>'manager', null, '관리하는 사람 없음(2026-11-30 ADR 0011)');
 select set_config('test.v', public.join_context()->'joint'->>'version', true);
 -- 옛 version이면 다시(SQLSTATE는 P0001: 40001이면 PostgREST가 끝없이 다시 돌림)
 select throws_ok(format($$ select public.complete_join(%L::jsonb, %s) $$,
@@ -45,8 +45,7 @@ select lives_ok(format($$ select public.complete_join(%L::jsonb || jsonb_build_a
 reset role;
 select is((select couple_state::text from public.couple_space where created_by = '11111111-1111-1111-1111-111111111111'),
   'connected', '연결됨');
-select results_eq($$ select l.user_id, l.amount from public.split_line l where l.kind = 'send' $$,
-  $$ values ('22222222-2222-2222-2222-222222222222'::uuid, 2300000::bigint) $$, '예빈 보내기 = 월급 − 용돈');
+select is((select count(*)::int from public.split_line l where l.kind = 'send'), 0, '보내기 줄 없음(2026-11-30 ADR 0011)');
 
 -- ── 40001을 쓰는 함수가 남지 않음 ──
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace

@@ -1,7 +1,7 @@
 -- pgTAP: 지출 묶음(split_line.category, 2026-11-27 사용자 결정 ‘대분류 안 소분류’) + 직접 추가 줄 한도 20. 찬우, 예빈
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(17);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -16,7 +16,7 @@ create function pg_temp.cat(n text) returns text language sql as $$
   select category from public.split_line where kind = 'custom' and name = n order by sort limit 1;
 $$;
 create function pg_temp.split(p uuid) returns uuid language sql as $$
-  select id from public.salary_split where owner_user_id is not distinct from p;
+  select id from public.salary_split where owner_user_id is null;
 $$;
 
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
@@ -30,7 +30,7 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '식비', 'amount', 600000, 'category', 'living'),
   jsonb_build_object('kind', 'custom', 'name', '월세', 'amount', 700000, 'category', 'housing'),
   jsonb_build_object('kind', 'custom', 'name', '헬스장', 'amount', 50000)
-), auth.uid());
+));
 
 -- 2026-11-28: 옛 앱이 보낸 kind living은 무시(줄을 만들지 않음)
 select is((select count(*)::int from public.split_line where kind = 'living'), 0, 'kind living 줄은 만들어지지 않음');
@@ -46,7 +46,7 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '식비', 'amount', 650000),
   jsonb_build_object('kind', 'custom', 'name', '월세', 'amount', 700000),
   jsonb_build_object('kind', 'custom', 'name', '헬스장', 'amount', 50000)
-), auth.uid());
+));
 select is(pg_temp.cat('식비'), 'living', 'save_split 다시 저장: 묶음 보존');
 select is(pg_temp.cat('월세'), 'housing', 'save_split 다시 저장: 주거 묶음 보존');
 
@@ -77,26 +77,17 @@ select throws_ok(
 select set_config('test.code', (select code from public.create_invite()), true);
 reset role;
 
--- 관리 형태 각자 → 합쳐서: 직접 추가 줄 묶음 보존(같은 이름은 바꾼 사람 것 먼저)
+-- 합류(2026-11-30 늘 공동 계획): 합류한 사람 줄을 더해도 있던 줄의 묶음은 그대로
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
 select public.complete_signup('kakao', null, false, 'v1');
 select public.join_space(current_setting('test.code'));
 update public.app_user set nickname = '예빈', monthly_income = 3000000, payday = 10 where id = auth.uid();
-select public.complete_join(jsonb_build_array(
-  jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 300000),
-  jsonb_build_object('kind', 'allowance', 'amount', 300000),
-  jsonb_build_object('kind', 'custom', 'name', '카페', 'amount', 50000)
-));
+select public.complete_join(jsonb_build_array(jsonb_build_object('kind', 'allowance', 'amount', 300000)));
 reset role;
-select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
-select public.set_salary_mode('joint');
 select is((select category from public.split_line l join public.salary_split s on s.id = l.split_id
-  where s.owner_user_id is null and l.kind = 'custom' and l.name = '월세'), 'housing', '합쳐서로 옮겨도 묶음 보존');
-select is((select category from public.split_line l join public.salary_split s on s.id = l.split_id
-  where s.owner_user_id is null and l.kind = 'custom' and l.name = '식비'), 'living', '합친 식비 줄(같은 이름끼리 더함)은 living');
-select is((select amount from public.split_line l join public.salary_split s on s.id = l.split_id
-  where s.owner_user_id is null and l.kind = 'custom' and l.name = '식비'), 1000000::bigint, '식비 70만(찬우) + 30만(예빈)');
+  where s.owner_user_id is null and l.kind = 'custom' and l.name = '월세'), 'housing', '합류 뒤에도 묶음 보존');
+select is((select count(*)::int from public.split_line where kind = 'allowance'), 2, '용돈은 사람마다 1줄');
 
 select * from finish();
 rollback;

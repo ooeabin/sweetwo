@@ -3397,6 +3397,7 @@ export type Database = {
           p_deadline?: string
           p_monthly: number
           p_name: string
+          p_owner?: string
           p_start?: number
           p_target?: number
         }
@@ -4214,6 +4215,8 @@ export type Database = {
       }
       join_space: { Args: { p_code: string }; Returns: string }
       joining_space: { Args: Record<PropertyKey, never>; Returns: string }
+      joint_merge_space: { Args: { p_space: string }; Returns: undefined }
+      joint_only_convert: { Args: Record<PropertyKey, never>; Returns: undefined }
       jwt_aal: { Args: Record<PropertyKey, never>; Returns: string }
       jwt_email_link_login: { Args: Record<PropertyKey, never>; Returns: boolean }
       kick_holidays: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -4227,6 +4230,7 @@ export type Database = {
       kst_today: { Args: Record<PropertyKey, never>; Returns: string }
       last_unlinked_partner: { Args: { p_user: string }; Returns: string }
       late_check_until: { Args: { p_checklist: string }; Returns: string }
+      line_owner_ok: { Args: { p_owner: string }; Returns: boolean }
       lock_idle_admins: { Args: Record<PropertyKey, never>; Returns: number }
       log_money_in: {
         Args: {
@@ -4809,6 +4813,7 @@ export type Database = {
         Args: { p_amount?: number; p_category?: string; p_line: string; p_name?: string }
         Returns: undefined
       }
+      split_line_set_owner: { Args: { p_line: string; p_owner: string }; Returns: undefined }
       split_line_visible: {
         Args: {
           p_kind: Database["public"]["Enums"]["split_line_kind"]

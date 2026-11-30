@@ -16,7 +16,7 @@ create function pg_temp.login_as(uid uuid) returns void language sql as $$
 $$;
 create function pg_temp.sl(p_owner uuid, k text, p_user uuid default null) returns uuid language sql as $$
   select l.id from public.split_line l join public.salary_split s on s.id = l.split_id
-  where s.owner_user_id is not distinct from p_owner and (case when l.kind = 'custom' and l.name = '식비' then 'living' when l.kind = 'custom' and l.name = '공과금' then 'fixed' else l.kind::text end) = k and (p_user is null or l.user_id = p_user) limit 1;
+  where s.owner_user_id is null and (case when l.kind = 'custom' and l.name = '식비' then 'living' when l.kind = 'custom' and l.name = '공과금' then 'fixed' else l.kind::text end) = k and (p_user is null or l.user_id = p_user) limit 1;
 $$;
 
 -- 찬우(시작한 사람, 25일), 다른 사람(혼자)
@@ -31,7 +31,7 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', (select id from public.goal where template = 'home'), 'amount', 950000),
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 680000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 880000)
-), auth.uid());
+));
 select set_config('test.code', (select code from public.create_invite()), true);
 reset role;
 select pg_temp.login_as('33333333-3333-3333-3333-333333333333');
@@ -55,7 +55,7 @@ set local role authenticated;
 update public.app_user set monthly_income = 3000000, payday_none = true where id = auth.uid();
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 1000000),
-  jsonb_build_object('kind', 'allowance', 'amount', 300000)), auth.uid());
+  jsonb_build_object('kind', 'allowance', 'amount', 300000)));
 select set_config('test.g', public.add_saving_item('비상금', 500000, null, null, 0)::text, true);
 select is(pg_temp.p('2026-07-31')->>'status', 'none', '돈이 들어오기 전엔 기간 없음');
 select set_config('test.m1', public.log_money_in(2000000, '2026-08-01', 'work')::text, true);
@@ -104,7 +104,7 @@ reset role;
 -- 읽기: 주인만, 공개 ‘모두’면 상대도
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
-select is((select count(*)::int from public.money_in), 0, '상대 돈 들어왔어요는 기본으로 못 봄');
+select is((select count(*)::int from public.money_in), 1, '상대 수입 기록도 봄(2026-11-30 공개 단계 없음)');
 reset role;
 update public.app_user set plan_share = 'all' where id = '22222222-2222-2222-2222-222222222222';
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
