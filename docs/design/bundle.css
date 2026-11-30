@@ -2056,7 +2056,7 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
 .hg-auth__actions--row > .hg-btn { flex: 1; min-width: 0; }
 .hg-auth__actions--row > .hg-btn--primary { flex: 2; }
 /* 히어로 배치(hg-auth--hero): 워드마크 + 캐치프레이즈(태그라인 18px). O-01 시작·A-02 로그인 공용 */
-.hg-auth--hero .hg-auth__title { font-size: 22px; line-height: 30px; letter-spacing: -0.3px; }
+.hg-auth--hero .hg-auth__title { font-size: 17px; line-height: 24px; letter-spacing: -0.3px; }  /* 2026-11-30 22 → 17(한 단계 줄임) */
 .hg-auth--hero .hg-auth__help { font-size: 15px; line-height: 22px; white-space: pre-line; word-break: keep-all; }  /* 2026-11-10 15 → 14px(O-01, A-02 설명이 커 보임) */
 /* O-01 버튼 아래 한 줄(‘이미 계정이 있나요? 로그인’): 회색 글자 + 글자 링크 */
 .hg-auth__alt { margin: var(--space-1) 0 0; text-align: center; font: var(--text-body-sm); color: var(--slate); }
