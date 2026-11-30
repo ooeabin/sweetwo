@@ -1051,6 +1051,7 @@ export type Database = {
           couple_state: Database["public"]["Enums"]["couple_state"]
           created_at: string
           created_by: string | null
+          dating_start_date: string | null
           deleted_at: string | null
           deleted_by: string | null
           family_support: number | null
@@ -1103,6 +1104,7 @@ export type Database = {
           couple_state?: Database["public"]["Enums"]["couple_state"]
           created_at?: string
           created_by?: string | null
+          dating_start_date?: string | null
           deleted_at?: string | null
           deleted_by?: string | null
           family_support?: number | null
@@ -1154,6 +1156,7 @@ export type Database = {
           couple_state?: Database["public"]["Enums"]["couple_state"]
           created_at?: string
           created_by?: string | null
+          dating_start_date?: string | null
           deleted_at?: string | null
           deleted_by?: string | null
           family_support?: number | null
@@ -4834,6 +4837,7 @@ export type Database = {
       start_new_invite: { Args: Record<PropertyKey, never>; Returns: undefined }
       stop_access: { Args: { p_id: string }; Returns: undefined }
       sync_checklist: { Args: { p_split: string }; Returns: undefined }
+      sync_dating_care: { Args: { p_space: string }; Returns: undefined }
       sync_wedding_care: { Args: { p_space: string }; Returns: undefined }
       touch_app: { Args: Record<PropertyKey, never>; Returns: undefined }
       track_noti_sent: {

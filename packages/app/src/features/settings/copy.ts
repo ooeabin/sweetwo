@@ -50,7 +50,8 @@ export const copy = {
     // O-11 3지선다(2026-11-30, 옛 ‘같이 살아요’는 연애 중이에요로 봄). 예전 값 undecided는 보이지 않음(2026-11-16 문구 리뷰)
     dating: '연애 중이에요',
   },
-  weddingDay: { married: '결혼한 날', engaged: '결혼 예정일' }, // [확인 필요]
+  weddingDay: { married: '결혼한 날', engaged: '결혼식' }, // [확인 필요] 2026-11-30 ‘결혼 예정일’ → ‘결혼식’(O-12와 같은 말)
+  datingStart: '연애를 시작한 날', // 2026-11-30 모든 사이에서 줄 보임
   weddingPlannedMonth: (y: number, m: number) => `${y}년 ${m}월 예정`, // [확인 필요]
   undecidedValue: '미정', // [확인 필요] 결혼 준비 중이고 예정이 없을 때
   weddingDateNone: '날짜 정하기', // [확인 필요] 2026-11-24 결혼했어요인데 날짜가 비어 있을 때 줄 값(글자 버튼 모양 아님, 줄 누르면 S-11h)
@@ -114,10 +115,14 @@ export const copy = {
 
   // S-11g·h·i
   marriageQ: '두 사람은 어떤 사이예요?',
-  weddingDoneQ: '결혼한 날은 언제예요?',
-  weddingPlannedQ: '결혼 예정일은 언제예요?',
-  whenPlanned: '언제쯤 예정이에요?',
-  undecided: '아직 미정이에요',
+  // 2026-11-30 O-12와 같은 날짜 질문(core relationDateAsk)
+  relationDateQ: {
+    wedding_done: '결혼한 날은 언제예요?',
+    wedding_planned: '결혼식은 언제예요?',
+    dating_start: '연애를 시작한 날은 언제예요?',
+  },
+  weddingUndecided: '아직 안 정했어요',
+  relationDateLater: '나중에 입력할게요',
   pastOnly: '오늘까지의 날짜를 넣어 주세요', // [확인 필요] O-12와 같음
   futureOnly: '내일부터의 날짜를 넣어 주세요', // [확인 필요] O-12와 같음
   birthYearQ: (me: string) => `${me}님은 몇 년생이에요?`, // [확인 필요]

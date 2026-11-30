@@ -129,6 +129,8 @@ test('좁은 창 머리(2026-11-09 홈 허브): 홈은 워드마크 + 알림 + �
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
+  // 연애를 시작한 날이 없으면 워드마크(있으면 D-day 한 줄, relation-dates.spec)
+  Object.assign(db.space ?? {}, { wedding_date: null });
   await page.goto('/');
   const head = page.locator('.hg-frame__mhead');
   // 홈: 워드마크, h1은 화면 읽기용 “홈” 하나, 바탕은 회색(hg-frame--alt)

@@ -36,7 +36,11 @@ export function O11Relation() {
             saveSpace(
               v === saved
                 ? { marriage_status: v }
-                : { marriage_status: v, wedding_date: null, wedding_month: null },
+                : {
+                    marriage_status: v,
+                    wedding_date: null,
+                    wedding_month: null,
+                  },
             ),
           )
         }

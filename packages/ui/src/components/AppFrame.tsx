@@ -106,6 +106,11 @@ export interface AppFrameProps {
   sub?: boolean;
   /** 바탕(2026-11-09): alt = 회색(surface-alt) 바탕 + 테두리·그림자 없는 흰 상자(홈, 자산 관리). 기본은 흰 바탕 */
   tone?: 'alt';
+  /**
+   * 좁은 창 홈 머리 워드마크 자리에 넣을 한 줄(2026-11-30 홈 머리 D-day, `hg-mhead__dday`). 없으면 워드마크.
+   * 넓은 창 사이드바 워드마크는 그대로
+   */
+  homeHead?: ReactNode;
 }
 
 function Person({ p }: { p: AppFramePerson }) {
@@ -237,9 +242,11 @@ export function AppFrame(p: AppFrameProps) {
           <div className="hg-mhead__place">
             {home ? (
               <>
-                <span className="hg-mhead__logo">
-                  <Wordmark height={24} />
-                </span>
+                {p.homeHead ?? (
+                  <span className="hg-mhead__logo">
+                    <Wordmark height={24} />
+                  </span>
+                )}
                 {/* 홈 제목은 제목 줄(today)이 h1. 그것이 없는 홈(합류 대기, 불러오는 중)만 여기서 화면 읽기용 h1 */}
                 {!p.today && <h1 className="hg-sr">{p.narrowTitle}</h1>}
               </>

@@ -79,7 +79,10 @@ function useHardwareBack(fn: (() => boolean) | null) {
  * 홈은 제목 줄(today), 다른 메뉴는 화면 제목 줄(page).
  */
 export function MainFrame(
-  p: Pick<AppFrameProps, 'current' | 'today' | 'page' | 'columns' | 'banner' | 'tone'> & {
+  p: Pick<
+    AppFrameProps,
+    'current' | 'today' | 'page' | 'columns' | 'banner' | 'tone' | 'homeHead'
+  > & {
     /**
      * 메뉴 첫 화면이 아닌 화면. detail = 저금 항목 상세, 항목 상세 같은 안쪽 화면. settings = 설정 하위·알림 화면.
      * 둘 다 좁은 창은 앱 머리 없이 ‘‹ 제목’ 한 줄(2026-11-04)
@@ -283,6 +286,7 @@ export function MainFrame(
         columns={p.columns}
         sub={!!p.sub}
         tone={p.tone}
+        homeHead={p.homeHead}
         banner={offline || p.banner || undefined}
         onSearch={() => setPalette(true)}
         // 2026-11-09 좁은 창 + 버튼(FAB)과 하단 탭 막대 없앰: 추가는 화면 안 ‘+ … 추가’ 줄, 메뉴는 홈 머리 ☰ 서랍

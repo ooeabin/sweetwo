@@ -97,7 +97,7 @@ export const copy = {
   chips: {
     birthday: '생일',
     anniversary: '결혼기념일',
-    dating_anniversary: '사귄 날', // [확인 필요] 2026-11-13 v2.2(24 이름 칩), 연애 중에서 맨 앞(2026-11-30 같이 살아요는 연애 중으로 합침)
+    dating_anniversary: '연애를 시작한 날', // [확인 필요] 2026-11-13 v2.2(24 이름 칩), 연애 중에서 맨 앞. 2026-11-30 ‘사귄 날’ → ‘연애를 시작한 날’(O-12와 같은 말)
     seollal: '설날',
     chuseok: '추석',
     parents_day: '어버이날',

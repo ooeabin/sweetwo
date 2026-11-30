@@ -12,6 +12,8 @@ export const copy = {
   waitCard: (starter: string) => `${whoDid(starter)} 월급 계획을 만들면 알려 드릴게요`, // [확인 필요] 2026-11-08
   homeTitle: '홈', // 2026-11-03 넓은 창 제목 줄(다른 메뉴와 같음)
   hubLabel: '한눈에 보기', // [확인 필요] 2026-11-09 홈 상자 묶음 이름(화면 읽기용)
+  // 홈 머리 D-day 한 줄(2026-11-30 사용자 결정·수정, 19 홈 머리, core relationDday): 연애를 시작한 날 기준 D+n 하나 + 화면 읽기 문장
+  headDday: (n: string) => ({ shown: `D+${n}`, said: `만난 지 ${n}일째` }),
 
   // H-10 같이 모으기 [모두 확인 필요]
   together: '같이 모으기',

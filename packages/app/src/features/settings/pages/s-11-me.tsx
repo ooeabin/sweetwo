@@ -213,6 +213,17 @@ export function S11Me() {
             onClick={() => nav('/settings/me/wedding')}
           />
         )}
+        {/* 2026-11-30 사용자 수정: 연애를 시작한 날 줄은 모든 사이에서 늘 보임(S-11h ?ask=dating) */}
+        {sp.marriage_status && (
+          <ListRow
+            label={copy.datingStart}
+            value={
+              sp.dating_start_date ? formatDateFull(sp.dating_start_date) : copy.weddingDateNone
+            }
+            soft
+            onClick={() => nav('/settings/me/wedding?ask=dating')}
+          />
+        )}
         <ListRow
           label={copy.birthYearRow}
           value={me.birth_year ? copy.birthYearValue(me.birth_year) : ''}
