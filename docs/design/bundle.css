@@ -3580,3 +3580,4 @@ button.hg-plansum__sal { cursor: pointer; }
 :is(.hg-text--sub):where(:not(:is(.hg-admin, .hg-adminauth, .hg-site) *)) { color: var(--stone); }  /* 보조 문단(15)은 길게 읽는 글이라 크기는 그대로, 색만 설명 단계 */
 .hg-hubtile__sub--hint { font: var(--text-desc); color: var(--stone); }  /* 홈 타일 안내 글자(값이 없을 때, “기념일을 입력해 보세요”): 15 ink-2 → 설명 단계. 같은 15 타일 제목과 나란히 같은 굵기로 보이지 않게 */
 .hg-hubtile--point .hg-hubtile__sub--hint { color: var(--on-accent-app-sub); }
+.hg-amountin > .hg-help { font: var(--text-note); }  /* 금액 칸 아래 읽기 한 줄(“350만 원”)은 설명이 아니라 한 줄 보조라 13/18 그대로(자리를 미리 잡은 18 높이와 같게, 칩이 안 밀림) */
