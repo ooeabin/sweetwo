@@ -859,16 +859,27 @@ export function H01Home() {
 
   // 홈 머리 D-day 한 줄(2026-11-30 사용자 결정, 19 홈 머리): 좁은 창 워드마크 자리. 날짜가 없으면 워드마크 그대로
   const dd = relationDday(sp, today);
-  const ddParts = !dd
+  // 앞 그림은 O-11 선택지 크레용 그림을 작게(장식, alt 빈 값): 결혼했어요 부케, 결혼식 전 반지 상자, 연애 중 하트 두 개
+  const ddText = !dd
     ? null
     : dd.kind === 'wedding'
       ? copy.headDday.wedding(dd.days)
       : copy.headDday[dd.kind](dd.days.toLocaleString('ko-KR'));
-  const homeHead = ddParts ? (
+  const ddArt = !dd
+    ? ''
+    : dd.kind === 'married'
+      ? 'choice-married'
+      : dd.kind === 'wedding'
+        ? 'choice-engaged'
+        : 'choice-dating';
+  const homeHead = ddText ? (
     <p className="hg-mhead__dday">
-      {ddParts[0]}
-      <span className="hg-mhead__dday-num">{ddParts[1]}</span>
-      {ddParts[2]}
+      <Illustration name={ddArt} className="hg-mhead__dday-art" />
+      <span aria-hidden="true">
+        {ddText.shown[0]}
+        <span className="hg-mhead__dday-num">{ddText.shown[1]}</span>
+      </span>
+      <span className="hg-sr">{ddText.said}</span>
     </p>
   ) : undefined;
 

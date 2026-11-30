@@ -4,7 +4,7 @@ import { emptyV22, type MemDb, mockOnboarding, mockV22Settings, seed } from './m
 import { pickDate } from './wheel';
 
 // 두 사람 날짜(2026-11-30 사용자 결정): O-12(O-11 다음 한 화면), S-11g → S-11h 같은 규칙, 홈 머리 D-day 한 줄.
-// 결혼했어요 = 결혼한 날(오늘까지), 결혼 준비 중이에요 = 결혼식(내일부터) + ‘아직 안 정했어요’ → 연애를 시작한 날,
+// 홈 머리는 그림 + ‘D+n’ / ‘D-n’. 결혼했어요 = 결혼한 날(오늘까지), 결혼 준비 중이에요 = 결혼식(내일부터) + ‘아직 안 정했어요’ → 연애를 시작한 날,
 // 연애 중이에요 = 연애를 시작한 날. ‘나중에 입력할게요’로 건너뜀. 오늘 2026-10-07.
 // 캡처: SHOTS=/tmp/shots 이면 dday-o-date.png, dday-home-{married,engaged,dating}.png(좁은 창)
 
@@ -150,17 +150,33 @@ test('S-11g → S-11h: 연애 중이에요로 바꾸면 연애를 시작한 날�
   await expect(page.getByRole('button', { name: /^결혼한 날/ })).toHaveCount(0);
 });
 
-const HOME: [string, Record<string, unknown>, string][] = [
-  ['married', { marriage_status: 'married', wedding_date: '2025-05-17' }, '결혼한 지 509일째'],
-  ['engaged', { marriage_status: 'engaged', wedding_date: '2027-01-09' }, '결혼식까지 D-94'],
+// 2026-11-30 사용자 수정: 보이는 글은 ‘D+n’ / ‘D-n’(시작한 날 = D+1), 앞에 O-11 선택지 크레용 그림 24px(장식),
+// 화면 읽기는 뜻 문장
+const HOME: [string, Record<string, unknown>, string, string, string][] = [
+  [
+    'married',
+    { marriage_status: 'married', wedding_date: '2025-05-17' },
+    'D+509',
+    '결혼한 지 509일째',
+    'choice-married',
+  ],
+  [
+    'engaged',
+    { marriage_status: 'engaged', wedding_date: '2027-01-09' },
+    'D-94',
+    '결혼식까지 94일 남았어요',
+    'choice-engaged',
+  ],
   [
     'dating',
     { marriage_status: 'dating', wedding_date: null, dating_start_date: '2026-01-01' },
+    'D+280',
     '만난 지 280일째',
+    'choice-dating',
   ],
 ];
-for (const [name, space, text] of HOME)
-  test(`홈 머리 D-day(좁은 창 워드마크 자리): ${text}`, async ({ page }, info) => {
+for (const [name, space, shown, said, art] of HOME)
+  test(`홈 머리 D-day(좁은 창 워드마크 자리): ${shown} = ${said}`, async ({ page }, info) => {
     test.skip(info.project.name !== 'narrow');
     await page.clock.setFixedTime(NOW);
     const db = await mockOnboarding(page, { now: NOW });
@@ -169,7 +185,17 @@ for (const [name, space, text] of HOME)
     Object.assign(db.space ?? {}, space);
     await page.goto('/');
     const head = page.locator('.hg-frame__mhead');
-    await expect(head.locator('.hg-mhead__dday')).toHaveText(text);
+    const line = head.locator('.hg-mhead__dday');
+    await expect(line.locator('[aria-hidden="true"]')).toHaveText(shown);
+    await expect(line.locator('.hg-sr')).toHaveText(said);
+    // 앞 그림: 크레용 선택지 그림 24px, 장식(alt 빈 값)
+    const img = line.locator('img');
+    expect(await img.getAttribute('src')).toContain(art);
+    expect(await img.getAttribute('alt')).toBe('');
+    await expect
+      .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
+      .toBeGreaterThan(0);
+    expect(Math.round((await img.boundingBox())?.width ?? 0)).toBe(24);
     await expect(head.getByRole('img', { name: 'sweeTwo' })).toHaveCount(0);
     await axe(page);
     await shot(page, `dday-home-${name}`);
