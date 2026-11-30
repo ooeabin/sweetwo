@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { fakeBridge } from './fake-bridge';
-import { type MemDb, mockOnboarding, mockV22Settings, seed, YEBIN } from './mocks';
+import { mockOnboarding, mockV22Settings, seed, YEBIN } from './mocks';
 import { fillAmount } from './form';
 
 // v2.2 PR 11 공개·관계·설정(25 ‘설정 v2.2’, 20 W-01b·W-01c, 08 2·4·6장). 찬우(시작한 사람, 이 기기)와 합류한 예빈.
@@ -44,92 +44,6 @@ async function connected(page: Page) {
   const v = await mockV22Settings(page, db, NOW);
   return { db, v };
 }
-const modeRequest = (db: MemDb, o: Record<string, unknown>) => ({
-  id: 'mr-1',
-  space_id: db.space?.id,
-  from_user: YEBIN,
-  to_mode: 'joint',
-  to_manager: null,
-  to_shared_living: true,
-  to_shared_saving: true,
-  phrase: 's11f_combine',
-  status: 'open',
-  created_at: '2026-10-06T01:00:00Z',
-  expires_at: '2026-10-13T01:00:00Z',
-  answered_at: null,
-  ...o,
-});
-
-test('관리 형태 요청 받음(S-11j): P-04 ‘보내요’ 문구 그대로 → 좋아요 → 한 사람 관리형 → W-01', async ({
-  page,
-}) => {
-  const { db, v } = await connected(page);
-  v.modeRequests.push(modeRequest(db, { phrase: 'p04_send', to_manager: db.me.id }));
-  await page.goto('/settings/couple/style/request/mr-1');
-  await expect(
-    page.getByRole('heading', { name: '예빈님이 월급은 대부분 찬우님에게 보낸다고 했어요' }),
-  ).toBeVisible();
-  await expect(page.getByText('찬우님이 관리하는 걸로 바꿀까요?')).toBeVisible();
-  await expect(page.getByText('월급 계획이 하나로 합쳐져요')).toBeVisible();
-  await expect(page.getByText('예빈님 항목은 보내기와 용돈이 돼요')).toBeVisible();
-  await expect(page.getByText('같이 모으기는 공동 저축·투자가 돼요')).toBeVisible();
-  await axe(page);
-  await page.getByRole('button', { name: '좋아요' }).click();
-  await expect(page).toHaveURL(/\/salary\/plan$/);
-  expect(v.modeRequests[0]?.status).toBe('accepted');
-  expect(db.space).toMatchObject({ salary_mode: 'joint', manager_user_id: db.me.id });
-});
-
-test('관리 형태 요청 받음(S-11j): 지금처럼 할게요 → 각자 그대로, 7일 지난 요청은 그대로', async ({
-  page,
-}) => {
-  const { db, v } = await connected(page);
-  v.modeRequests.push(modeRequest(db, {}));
-  await page.goto('/settings/couple/style/request/mr-1');
-  await expect(
-    page.getByRole('heading', { name: '예빈님이 월급을 합쳐서 쓰자고 해요' }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: '지금처럼 할게요' }).click();
-  await expect(page).toHaveURL(/\/$/);
-  expect(v.modeRequests[0]?.status).toBe('declined');
-  expect(db.space?.salary_mode).toBe('separate');
-
-  // 만료된 요청: 답 없이 안내만
-  v.modeRequests.push(
-    modeRequest(db, {
-      id: 'mr-2',
-      expires_at: '2026-10-01T01:00:00Z',
-      created_at: '2026-09-24T01:00:00Z',
-    }),
-  );
-  await page.goto('/settings/couple/style/request/mr-2');
-  await expect(page.getByRole('heading', { name: '요청 기한이 지났어요' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '좋아요' })).toHaveCount(0);
-  await axe(page);
-});
-
-test('관리 형태(S-11f): 진행 중인 내 요청 표시와 요청 취소, 합쳐서 → 각자는 바로 적용', async ({
-  page,
-}) => {
-  const { db, v } = await connected(page);
-  v.modeRequests.push(modeRequest(db, { from_user: db.me.id }));
-  await page.goto('/settings/couple/style');
-  await expect(page.getByText('예빈님 답을 기다려요')).toBeVisible();
-  await page.getByRole('button', { name: '요청 취소' }).click();
-  await expect(page.getByText('요청을 취소했어요')).toBeVisible();
-  expect(v.modeRequests[0]?.status).toBe('cancelled');
-
-  // 합쳐서(둘이 같이)에서 각자로: 상대 답 없이 바로
-  Object.assign(db.space ?? {}, { salary_mode: 'joint', shared_living: true, shared_saving: null });
-  await page.reload();
-  await page.getByRole('button', { name: '다음' }).click();
-  await page.getByRole('button', { name: '다음' }).click();
-  await page.getByRole('radio', { name: '각자 자기 월급으로 해요' }).click();
-  await expect(page.getByText(/‘좋아요’를 누르면/)).toHaveCount(0);
-  await page.getByRole('button', { name: '저장하기' }).click();
-  await expect(page).toHaveURL(/\/salary\/plan$/);
-  expect(db.space?.salary_mode).toBe('separate');
-});
 
 test('분담 도우미(W-01b): 생활비 통장 → 1,000,000원 → 반반 → 예빈님께 알리기, 월급 비율은 흐린 선택지', async ({
   page,
@@ -220,88 +134,12 @@ test('분담 제안 받음(W-01c): 좋아요 → 내 월급 계획에 같이 쓰
   expect(v.shared[1]?.status).toBe('declined');
 });
 
-test('상대에게 보이는 모습(S-13p): 저금만이면 저금 줄 금액, 했어요만이면 “개인 저금” + 이번 달 확인 여부만', async ({
-  page,
-}) => {
-  const { db, v } = await connected(page);
-  db.assets.push({
-    id: 'a-1',
-    side: 'asset',
-    grp: 'deposit',
-    kind: 'saving',
-    name: '청년 적금',
-    amount: 3_000_000,
-    principal: null,
-    owner: 'person',
-    owner_user_id: db.me.id,
-    visibility: 'sum',
-    status: 'held',
-    deleted_at: null,
-    created_at: '2026-09-01T00:00:00Z',
-  });
-  await page.goto('/settings/visibility');
-  await page.getByRole('button', { name: '예빈님에게 보이는 모습 보기' }).click();
-  await expect(page).toHaveURL(/\/settings\/visibility\/preview$/);
-  await expect(page.getByRole('heading', { name: '예빈님에게 보이는 모습' })).toBeVisible();
-  // 서버 필터를 ‘상대로서’ 부름
-  expect(v.calls.find((c) => c.fn === 'partner_plan_view')?.body).toMatchObject({
-    p_viewer: YEBIN,
-  });
-  await expect(page.getByText('찬우님은 저축·투자만 보여 줘요')).toBeVisible();
-  // 저금만: 저금 줄 금액은 보이고, 월급·고정지출은 안 보임
-  await expect(page.getByText('950,000원', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('고정지출')).toHaveCount(0);
-  await expect(page.getByText(/월급 350만/)).toHaveCount(0);
-  // 상대 홈 H-10과 같게(2026-11-13 실구동): 묶이지 않은 내 개인 저금은 ‘같이 모으기’가 아니라 ‘저금’(상대 W-10·H-09)에
-  const together = page.getByRole('region', { name: '같이 모으기' });
-  await expect(together.getByText('보이는 게 없어요')).toBeVisible();
-  await expect(together.getByText('950,000원 / 150,000,000원')).toHaveCount(0);
-  const mySaving = page.getByRole('region', { name: '저축·투자', exact: true });
-  await expect(mySaving.getByText('950,000원 / 150,000,000원')).toBeVisible();
-  // 같이 모으기 묶음: 합계 / 목표 금액, 둘 다 ‘각자 모은 금액 보여 주기’면 내 몫 한 줄(상대 H-10 카드와 같은 값)
-  v.bundles.push({
-    id: 'b-1',
-    name: '신혼여행',
-    status: 'active',
-    deadline: null,
-    paused: false,
-    percent_only: false,
-    show_each: true,
-    my_show_each: true,
-    my_percent_only: false,
-    pct: 30,
-    total: 1_500_000,
-    target: 5_000_000,
-    mine: 900_000,
-    partner: 600_000,
-    goals: [],
-  });
-  await page.reload();
-  await expect(together.getByText('신혼여행')).toBeVisible();
-  await expect(together.getByText('1,500,000원 / 5,000,000원')).toBeVisible();
-  await expect(together.getByText('찬우님 몫 900,000원')).toBeVisible();
-  // 자산 총액만: 종류별 합계만
-  await expect(page.getByText('예금·적금 1개')).toBeVisible();
-  await expect(page.getByText('청년 적금')).toHaveCount(0);
-  await axe(page);
-
-  // 했어요만(2026-11-13 P1 = A): 서버가 저금 이름·목표 금액·모은 금액을 주지 않아 “개인 저금” + 이번 달 확인 여부만
-  (db.me as Record<string, unknown>).plan_share = 'done_only';
-  await page.reload();
-  await expect(page.getByText('찬우님은 이번 달 했는지만 보여 줘요')).toBeVisible();
-  await expect(page.getByText('이번 달 했어요').first()).toBeVisible();
-  await expect(page.getByText('개인 저축·투자').first()).toBeVisible();
-  await expect(mySaving.getByText('개인 저축·투자').first()).toBeVisible();
-  await expect(page.getByText('950,000원 / 150,000,000원')).toHaveCount(0);
-  await expect(page.getByText('내 집 마련')).toHaveCount(0);
-  await axe(page);
-});
-
 test('내 월급(S-11c): 다음 달부터 + 언제까지 → 예약 표시(S-11) → 취소', async ({ page }) => {
   const { db, v } = await connected(page);
   await page.goto('/settings/me/salary');
-  // 공개 고지 한 줄(O-31과 같음)
-  await expect(page.getByText('파트너에게는 저축·투자만 보여요')).toBeVisible();
+  // 공개 고지 고정 한 줄(O-31과 같음, 2026-11-30), ‘바꾸기’ 없음
+  await expect(page.getByText('월급은 파트너와 같이 봐요')).toBeVisible();
+  await expect(page.getByRole('button', { name: '바꾸기' })).toHaveCount(0);
   await fillAmount(page, '한 달 실수령액은 얼마예요?', 1_600_000);
   await page.getByRole('button', { name: '다음 달부터' }).click();
   await page.getByRole('switch', { name: '언제까지예요?' }).click();
@@ -359,27 +197,17 @@ test('내 월급(S-11c) 월급날 고르기(A안): 저장된 25일은 칩, 직�
   expect(db.me.payday_last).toBe(true);
 });
 
-test('알림 종류(S-14): 한 사람 관리형 관리하지 않는 쪽은 ‘같이 쓰는 걸 바꿨을 때’ 기본 끔, ‘내 용돈’ 줄', async ({
+test('알림 종류(S-14): 연결되면 ‘같이 쓰는 걸 바꿨을 때’·‘매달 우리 둘 소식’ 켬, ‘내 용돈’ 줄 없음(18 P-11 v3)', async ({
   page,
 }) => {
-  const { db } = await connected(page);
-  Object.assign(db.space ?? {}, {
-    salary_mode: 'joint',
-    shared_living: true,
-    manager_user_id: YEBIN,
-  });
+  await connected(page);
   await page.goto('/settings/notifications');
   const card = page.getByRole('region', { name: '알림 종류' });
-  await expect(card.getByRole('switch', { name: '내 용돈이 바뀌었을 때' })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
-  await expect
-    .poll(() => (db.me.push_kinds as Record<string, boolean> | undefined)?.shared_change)
-    .toBe(false);
+  await expect(card.getByRole('switch', { name: '내 용돈이 바뀌었을 때' })).toHaveCount(0);
   await expect(
     card.getByRole('switch', { name: '예빈님이 같이 쓰는 걸 바꿨을 때' }),
-  ).toHaveAttribute('aria-checked', 'false');
+  ).toHaveAttribute('aria-checked', 'true');
+  await expect(card.getByRole('switch', { name: '매달 우리 둘 소식' })).toBeVisible();
   await axe(page);
 });
 
@@ -442,24 +270,13 @@ test('W-01 파트너 탭(3b): 예빈이 ‘저금만’이면 저금 줄만, ‘
   await axe(page);
 });
 
-test('S-11 월급 관리 방식 값: 관리자가 나면 “내가 관리해요”, 상대면 “{이름}님이 관리해요”(2026-11-24)', async ({
+test('S-11 월급 관리 방식 줄 없음, 체크리스트 만드는 날은 연결됐을 때(25 S-11 v3)', async ({
   page,
 }) => {
-  const { db } = await connected(page);
-  Object.assign(db.space ?? {}, {
-    salary_mode: 'joint',
-    shared_living: true,
-    manager_user_id: db.me.id,
-  });
+  await connected(page);
   await page.goto('/settings/me');
-  const row = page.getByRole('button', { name: /월급 관리 방식/ });
-  await expect(row).toContainText('내가 관리해요');
-  await expect(row).not.toContainText('찬우님이 관리해요');
-  Object.assign(db.space ?? {}, { manager_user_id: YEBIN });
-  await page.reload();
-  await expect(page.getByRole('button', { name: /월급 관리 방식/ })).toContainText(
-    '예빈님이 관리해요',
-  );
+  await expect(page.getByText('월급 관리 방식')).toHaveCount(0);
+  await expect(page.getByText('월급날 확인 목록 만드는 날')).toBeVisible();
 });
 
 test('빠른 금액 칩(S-11c): 3,500,000에서 +100만은 4,500,000(지금 값에 더함, 2026-11-24)', async ({

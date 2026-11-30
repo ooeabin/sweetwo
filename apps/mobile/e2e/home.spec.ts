@@ -819,7 +819,7 @@ test('Realtime(S4-02): 파트너가 합류하면 초대 띠가 사라지고 H-10
   await expect(together(page).locator('.hg-together__owners .hg-avatar')).toHaveCount(1);
 });
 
-test('Realtime(S4-02): P-WAIT 대기 중 시작한 사람이 월급 계획을 만들면 바로 다음 화면', async ({
+test('Realtime(S4-02): P-WAIT 대기 중 시작한 사람이 월급 계획을 만들면 바로 대기를 끝내고 홈(18 v3)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -841,7 +841,9 @@ test('Realtime(S4-02): P-WAIT 대기 중 시작한 사람이 월급 계획을 �
   await expect.poll(() => rt.subscribed('salary_split')).toBeGreaterThan(0);
   db.splits.push(...splits);
   rt.emit('salary_split', 'INSERT', { id: 'split-new', space_id: 'space-1' });
-  await expect(page).toHaveURL(/\/join\/p-04/);
+  await expect.poll(() => db.me.onboarding_step).toBe('P-06');
+  await expect(page.getByText('찬우님이 시작하고 있어요')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('두 계정(찬우·예빈, 합쳐서): 예빈이 “모두 계획대로 됐어요”를 누르면 찬우 홈 H-11이 Realtime으로 바로 “계획대로 됐어요”', async ({

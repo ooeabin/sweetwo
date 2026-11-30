@@ -469,9 +469,9 @@ test('각자 모드 파트너 저금 항목: 보기만, ‘금액만 보여 주�
   await expect(page.getByRole('button', { name: '고치기' })).toHaveCount(0);
   await expect(page.getByText('예빈 카메라')).toHaveCount(0);
 
-  // 2026-11-13 v2.2: 저금마다 공개는 없앰(S-13 ① 내 월급 계획 한 곳)
+  // 저금마다 공개는 없앰(2026-11-13), S-13 ① 내 월급 계획 공개도 없앰(2026-11-30 ADR 0011)
   await page.goto('/settings/visibility');
-  await expect(page.getByRole('button', { name: /^보이는 범위/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^보이는 범위/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /찬우 자전거/ })).toHaveCount(0);
   await axe(page);
 });

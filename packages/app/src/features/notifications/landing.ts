@@ -21,10 +21,10 @@ const RULES: [RegExp, string][] = [
   [/^\/settings\/notifications/, 'S-14'],
   [/^\/settings\/me\/email/, 'S-11b'],
   [/^\/settings\/me\/salary/, 'S-11c'],
-  [/^\/settings\/couple\/style\/request\//, 'S-11j'],
-  [/^\/settings\/couple\/style/, 'S-11f'],
-  [/^\/settings\/visibility\/preview/, 'S-13p'],
   [/^\/settings\/visibility/, 'S-13'],
+  // 옛 관리 형태 링크(S-11f·S-11j, 2026-11-30 없앰): 요청 확인은 홈, 관리 형태는 S-11로 옮겨 감
+  [/^\/settings\/couple\/style\/request\//, 'H-01'],
+  [/^\/settings\/couple\/style/, 'S-11'],
   [/^\/settings\/couple\/unlink\/review/, 'S-12d'],
   [/^\/settings\/couple\/reconnect/, 'S-12g'],
   [/^\/settings\/couple\/unlinked/, 'S-12h'],
@@ -34,7 +34,6 @@ const RULES: [RegExp, string][] = [
   [/^\/settings\/help/, 'S-20'],
   [/^\/settings\/guides/, 'S-02'],
   [/^\/new-device\//, 'A-08'],
-  [/^\/join\/p-04/, 'P-04'],
 ];
 
 export function landingScreen(target: string): string {

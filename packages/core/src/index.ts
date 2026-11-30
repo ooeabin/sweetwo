@@ -19,7 +19,6 @@ export * from './rules/month-progress';
 export * from './rules/month-archive';
 export * from './rules/home';
 export * from './rules/review-window';
-export * from './rules/manage-style';
 export * from './rules/pay-confirm';
 export * from './rules/money-in-period';
 export * from './rules/saving-bundle';

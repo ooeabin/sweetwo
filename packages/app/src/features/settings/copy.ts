@@ -64,7 +64,6 @@ export const copy = {
   variable: '매달 달라요',
   // 파트너 월급 줄(내 월급 줄 아래 보기만, 2026-11-15 3차 검토: 내 것 먼저) [확인 필요]
   partnerSalaryRow: (name: string) => `${name}님 월급`,
-  salaryMode: '월급 관리 방식',
   salaryModeValue: { separate: '월급은 각자 써요', joint: '월급을 합쳐서 써요' }, // [확인 필요]
   planDay: '월급날 확인 목록 만드는 날',
   lastDay: '말일',
@@ -98,19 +97,6 @@ export const copy = {
   paydayOf: (name: string, d: string) => `${name} 월급날 ${d}`,
   planDaySaved: '월급날 확인 목록 만드는 날을 바꿨어요', // [확인 필요]
 
-  // S-11f 월급 관리 방식
-  salaryModeQ: '월급을 어떻게 써요?',
-  salaryModeHelp: '바꾸면 두 분 모두에게 적용돼요. 월급날 확인 목록은 다음 월급날부터 바뀌어요',
-  salaryModes: {
-    separate: '월급은 각자 써요',
-    joint: '월급을 합쳐서 써요',
-  },
-  salaryModeSaved: '월급 관리 방식을 바꿨어요', // [확인 필요]
-  // S-11f 저장 전 미리보기 한 줄(2026-11-09 round 3) [확인 필요]. when = “11월 25일” 또는 “다음 월급날”
-  salaryModePreview: {
-    joint: (when: string) => `${when}부터 월급날 확인 목록이 하나가 돼요`,
-    separate: (when: string) => `${when}부터 월급날 확인 목록이 사람마다 생겨요`,
-  },
   nextPayday: '다음 월급날',
 
   // S-11g·h·i
@@ -170,7 +156,7 @@ export const copy = {
   unlinkQ: '연결을 해제할까요?', // [확인 필요]
   // 2026-11-13 v2.2(08 7장): 내 것은 남기고 같이 쓰던 것만 지움 [확인 필요]
   unlinkKeepTitle: '남는 것',
-  unlinkKeep: '내 명의 자산과 대출, 내 저축·투자와 모은 내역',
+  unlinkKeep: '내 명의 자산과 대출, 내 몫 월급 계획과 저축·투자, 모은 내역', // [확인 필요] 2026-11-30 v3(25 S-12a)
   unlinkGoneTitle: '지워지는 것',
   unlinkGone: '같이 쓰던 월급 계획과 저축·투자, 공동 명의, 경조사',
   unlinkWhen: (name: string) => `${name}님이 확인하거나 14일이 지나면 해제돼요`, // [확인 필요]
@@ -187,7 +173,7 @@ export const copy = {
   /** 13 공통 상태 9번(오프라인에서 막힌 동작, 버튼 위 한 줄) */
   needOnline: '인터넷에 연결되면 할 수 있어요',
   unlinkedTitle: '연결이 해제됐어요', // [확인 필요]
-  unlinkedHelp: '같이 쓰던 것만 지웠어요. 내 저축·투자와 자산은 그대로예요', // [확인 필요] 2026-11-13 v2.2
+  unlinkedHelp: '같이 쓰던 것만 지웠어요. 내 몫 월급 계획과 저축·투자, 자산은 그대로예요', // [확인 필요] 2026-11-30 v3(08 7장)
   startSolo: '시작하기', // [확인 필요]
   reconnectWhere: '설정 › 우리 둘 정보에서 다시 연결할 수 있어요', // [확인 필요] 2026-11-11 S3-16 S-12h
   ok: '확인', // [확인 필요]
@@ -480,7 +466,7 @@ export const copy = {
     goal: '저축·투자', // [확인 필요]
     invite: '파트너 초대', // [확인 필요]
   },
-  partnerChangeSub: '월급 계획, 관리 방식, 저축·투자 변경은 바로, 나머지는 월요일에 모아서 알려요', // [확인 필요]
+  partnerChangeSub: '월급 계획, 저축·투자 변경은 바로, 나머지는 월요일에 모아서 알려요', // [확인 필요] 2026-11-30 ‘관리 방식’ 없앰(25 S-14 v3)
   carePoints: { care_30: '30일 전', care_14: '14일 전', care_7: '7일 전', care_0: '당일' },
   careAlerts: '경조사·기념일 미리 알림',
   cancel: '취소',
@@ -557,44 +543,11 @@ export const copy = {
   photoSaved: '사진을 바꿨어요',
 
   // ───────── v2.2(2026-11-13, ADR 0009, 25 ‘설정 v2.2’) ─────────
-  // S-11·S-11f 관리 형태 이름(08 2장 표) [확인 필요]
-  styleNames: {
-    one_manager: '한 사람이 관리해요',
-    together: '월급을 합쳐서 써요',
-    living_saving: '생활비와 저축·투자를 같이 해요',
-    living_only: '생활비만 같이 해요',
-    saving_only: '저축·투자만 같이 해요',
-    separate: '월급은 각자 써요',
-  } as Record<string, string>,
-  // S-11 ‘월급 관리 방식’ 줄 값(짧게, 2026-11-23 사용자 결정, 엔진 값만 봄) [확인 필요]
-  // 관리자가 나면 “내가 관리해요”(2026-11-24 사용자 결정, 예전 내 이름 + ‘님이’) [확인 필요]
-  styleRowValue: (
-    mode: 'joint' | 'separate',
-    managerName: string | null | undefined,
-    managerIsMe = false,
-  ) =>
-    mode === 'separate'
-      ? '각자 써요'
-      : managerIsMe
-        ? '내가 관리해요'
-        : managerName === undefined
-          ? '같이 써요'
-          : managerName
-            ? `${managerName}님이 관리해요`
-            : '파트너가 관리해요',
   // S-11c 예약 표시(S-11 월급 줄 아래 회색) [확인 필요]
   salaryScheduled: (y: number, m: number, amount: string) => `${y}년 ${m}월부터 ${amount}`,
   salaryScheduledUntil: (y: number, m: number) => `${y}년 ${m}월까지`,
   cancelChange: '취소',
   salaryChangeCancelled: '월급 변경을 취소했어요', // [확인 필요]
-  // S-11c 1 공개 고지(O-31과 같음, 17 O-31 5번) + ‘바꾸기’. 저금만 말고 두 단계 문구는 [확인 필요]
-  shareNote: {
-    saving_only: '파트너에게는 저축·투자만 보여요',
-    all: '파트너에게는 월급 계획이 모두 보여요', // [확인 필요]
-    done_only: '파트너에게는 이번 달 했는지만 보여요',
-    joint: '월급을 합쳐서 쓰면 파트너도 이 금액을 봐요',
-  },
-  change: '바꾸기',
   // S-11c 2·3·5 [확인 필요]
   fromQ: '언제부터 이 금액이에요?',
   fromThis: '이번 달부터',
@@ -604,68 +557,16 @@ export const copy = {
   untilLabel: '언제까지',
   fromPast: '이번 달부터 고를 수 있어요', // [확인 필요]
   untilBefore: '시작하는 달부터 고를 수 있어요', // [확인 필요]
-  sendRecalc: '보내기도 같이 다시 계산해요',
   salaryScheduledToast: (y: number, m: number) => `${y}년 ${m}월부터 바꿀게요`, // [확인 필요]
 
-  // S-11f 관리 형태(O-30·30b·30c와 같은 세 질문, 17·08 2장) [확인 필요]
-  doneLiving: '같이 쓰는 생활비', // [확인 필요] 스테퍼 앞 답 줄 이름
-  doneSaving: '같이 모으는 저축·투자', // [확인 필요]
-  livingQ: '같이 쓰는 생활비가 있어요?',
-  livingHelp: '월세, 장보기, 데이트비처럼 둘이 같이 내는 생활비예요',
-  savingQ: '같이 모으는 저축·투자가 있어요?',
-  managerQ: '누가 주로 관리해요?',
-  yes: '네',
-  no: '아니요',
-  notYet: '아직 없어요',
-  managerMe: '제가 주로 해요',
-  managerPartner: (name: string) => (name ? `${name}님이 주로 해요` : '파트너가 주로 해요'),
-  managerTogether: '둘이 같이 해요',
-  managerEach: '각자 자기 월급으로 해요',
-  styleWaiting: (name: string) => `${name}님 답을 기다려요`,
-  styleCancel: '요청 취소',
-  styleCancelled: '요청을 취소했어요', // [확인 필요]
-  styleAsked: (name: string) => `${name}님에게 물어봤어요`, // [확인 필요]
-  styleSaved: '월급 관리 방식을 바꿨어요', // [확인 필요]
-  styleReceived: (name: string) => `${name}님이 보낸 요청이 있어요`, // [확인 필요]
-  styleSame: '지금과 같아요', // [확인 필요] 저장 버튼 위(바뀐 게 없을 때)
-  styleAskNote: (name: string) => `${name}님이 ‘좋아요’를 누르면 바뀌어요`, // [확인 필요]
-
-  // S-11j 관리 형태 요청 확인(상대) [확인 필요]
-  styleReqSend: (name: string, me: string) =>
-    `${name}님이 월급은 대부분 ${me}님에게 보낸다고 했어요`,
-  styleReqSendSub: (me: string) => `${me}님이 관리하는 걸로 바꿀까요?`,
-  styleReqCombine: (name: string) => `${name}님이 월급을 합쳐서 쓰자고 해요`,
-  styleReqManager: (name: string, me: string) =>
-    `${name}님이 월급 관리를 ${me}님에게 맡기고 싶어 해요`, // [확인 필요] 기획서에 없는 경우
-  styleChangesTitle: '이렇게 바뀌어요',
-  styleChangeOne: '월급 계획이 하나로 합쳐져요',
-  styleChangeSend: (name: string) => `${name}님 항목은 보내기와 용돈이 돼요`,
-  styleChangeMine: (me: string) => `${me}님이 월급 계획을 관리해요`, // [확인 필요]
-  styleChangeAllowance: '용돈은 사람마다 한 항목씩 남아요', // [확인 필요]
-  styleChangeBundle: '같이 모으기는 공동 저축·투자가 돼요',
-  styleYes: '좋아요',
-  styleNo: '지금처럼 할게요',
-  styleExpired: '요청 기한이 지났어요', // [확인 필요]
-  styleGone: '지금은 받은 요청이 없어요', // [확인 필요]
-
-  // S-13 공개 범위(한 목록 ①~④) [확인 필요]
-  previewLink: (name: string) => `${name}님에게 보이는 모습 보기 ›`,
-  planShareTitle: '내 월급 계획',
-  planShareRow: '보이는 범위', // [확인 필요] 2026-11-24 구역 5: 섹션 제목 “내 월급 계획”과 줄 이름이 같아 줄 쪽을 줄임
-  planShares: {
-    all: '모두 보여 주기',
-    saving_only: '저축·투자만 보여 주기',
-    done_only: '했어요만 보여 주기',
-  } as Record<string, string>,
-  planShareJoint: '월급을 합쳐서 쓰고 있어 모두 보여요',
-  planShareJointRow: '모두', // 설정 홈 줄 값(이름표와 붙던 긴 글을 줄임, 2026-11-16)
-  bundlesTitle: '같이 모으기',
-  bundleShowEach: '각자 모은 금액 보여 주기',
+  // S-13 공개 범위(③ 자산·부채, ④ 순위, 2026-11-30 ①·② 없앰) [확인 필요]
   assetsTitle: '자산·부채',
   assetVis: { all: '모두 보여 주기', sum: '총액만 보여 주기', private: '숨기기' } as Record<
     string,
     string
   >,
+  /** 설정 홈(S-10) 공개 범위 줄 값(25 S-10 v3) [확인 필요] */
+  assetVisShort: { all: '모두', sum: '총액만', private: '숨기기' } as Record<string, string>,
   assetVisHelp: {
     sum: '항목은 안 보이고 총액에만 더해요',
     private: '파트너에게는 총액에도 안 더해요', // 2026-11-13 H3 [확인 필요]
@@ -675,26 +576,8 @@ export const copy = {
   rankToggle: '같이 보기', // [확인 필요] 2026-11-24 구역 5: 섹션 제목과 같던 줄 이름을 줄임
   rankHelp: '두 분 모두 켜면 둘의 합으로 순위를 봐요', // [확인 필요]
   rankWaiting: (name: string) => `${name}님 답을 기다려요`, // [확인 필요]
-  alwaysShared: '경조사, 공동 명의, 합쳐서 쓰는 월급 계획과 저축·투자는 늘 같이 봐요',
+  alwaysShared: '월급, 월급 계획, 저축·투자, 경조사, 공동 명의는 늘 같이 봐요', // [확인 필요] 2026-11-30 v3(25 S-13)
 
-  // S-13p 상대에게 보이는 모습 [확인 필요]
-  previewTitle: (name: string) => `${name ? `${name}님` : '파트너'}에게 보이는 모습`, // 합류 전은 ‘파트너’(2026-11-16)
-  previewSaving: '같이 모으기',
-  previewMySaving: '저축·투자', // [확인 필요] 각자 계열 내 개인 저금(상대 W-10 파트너 저금과 같게, 2026-11-13)
-  previewBundleMine: (me: string, amount: string) => `${me}님 몫 ${amount}`, // [확인 필요] 묶음 각자 금액
-  previewPlan: '월급 계획',
-  previewAssets: '자산 관리',
-  previewNothing: '보이는 게 없어요', // [확인 필요]
-  previewHidden: '연결 해제 대기 중이라 지금은 아무것도 보이지 않아요', // [확인 필요]
-  previewSavingOnly: (me: string) => `${me}님은 저축·투자만 보여 줘요`, // 20 W-01 3b
-  previewDoneOnly: (me: string) => `${me}님은 이번 달 했는지만 보여 줘요`,
-  previewIncome: (amount: string, day: string) => `월급 ${amount}, ${day}`,
-  previewDone: '이번 달 했어요',
-  previewNotYet: '아직이에요', // [확인 필요]
-  previewPrivate: '개인 저축·투자', // [확인 필요] 했어요만이면 상대에게 저금 이름 대신(서버 space_goals와 같은 말)
-  previewOf: (saved: string, target: string) => `${saved} / ${target}`,
-  previewSum: (group: string, n: number) => `${group} ${n}개`, // [확인 필요] 총액만 보여 주기 묶음
-  previewJoint: '공동', // [확인 필요]
   previewNoPartner: '파트너가 합류하면 볼 수 있어요', // [확인 필요]
   lineNames: {
     fixed: '고정지출',

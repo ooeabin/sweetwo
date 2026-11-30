@@ -33,7 +33,7 @@ function seed(db: MemDb) {
     id: 'space-1',
     created_by: db.me.id,
     couple_state: 'connected',
-    salary_mode: 'separate',
+    salary_mode: 'joint',
     joint_cycle_day: null,
     partner_nickname: '예빈',
     marriage_status: 'married',
@@ -141,19 +141,18 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   await expect(page).toHaveURL(/\/settings\/me$/);
   await expect(page.getByRole('button', { name: /이름/ })).toContainText('찬우');
   await expect(page.getByRole('button', { name: /두 사람 사이/ })).toContainText('했어요');
-  // 내 월급이 먼저, 아래 예빈 월급 줄은 보기만(2026-11-15 3차 검토), 관리 방식(각자면 체크리스트 만드는 날 없음)
+  // 내 월급이 먼저, 아래 예빈 월급 줄은 보기만(2026-11-15 3차 검토). 관리 방식 줄은 없음(2026-11-30), 연결되면 체크리스트 만드는 날
   const salary = page.getByRole('button', { name: /내 월급/ });
   await expect(salary).toContainText('3,500,000원, 25일');
   await expect(salary).not.toContainText('예빈');
   const partnerRow = page.locator('.hg-listrow', { hasText: '예빈님 월급' });
   await expect(partnerRow).toContainText('2,500,000원, 10일');
   await expect(partnerRow.getByRole('button')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /월급 관리 방식/ })).toContainText('각자 써요');
-  await expect(page.getByRole('button', { name: /월급날 확인 목록 만드는 날/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /월급 관리 방식/ })).toHaveCount(0);
+  const planDay = page.getByRole('button', { name: /월급날 확인 목록 만드는 날/ });
+  await expect(planDay).toBeVisible();
   // 상태 글자 값은 15/400(2026-11-27), 금액 값(내 월급)은 17/700 그대로, 묶음 제목 ‘월급’ 15/700
-  await expect(
-    page.getByRole('button', { name: /월급 관리 방식/ }).locator('.hg-listrow__value'),
-  ).toHaveCSS('font-weight', '400');
+  await expect(planDay.locator('.hg-listrow__value')).toHaveCSS('font-weight', '400');
   await expect(salary.locator('.hg-listrow__value')).toHaveCSS('font-size', '17px');
   await expect(salary.locator('.hg-listrow__value')).toHaveCSS('font-weight', '700');
   const salaryHead = page.getByRole('heading', { name: '월급', exact: true });
@@ -217,12 +216,13 @@ test('알림 설정(S-14, S-14a): 푸시 하나, 묶음 토글, 경조사 체크
         (db.me.noti_prefs as { topics?: { care_14?: { push?: boolean } } })?.topics?.care_14?.push,
     )
     .toBe(true);
-  // v2.2: P-11과 같은 종류 목록(push_kinds). 각자 계열이면 ‘같이 쓰는 걸 바꿨을 때’ 없음, 손 줄이 없으면 월급날 줄 없음
+  // P-11과 같은 종류 목록(push_kinds, 18 P-11 v3). 연결되면 ‘같이 쓰는 걸 바꿨을 때’, 손 줄이 없으면 월급날 줄 없음
   await expect(card.getByRole('switch', { name: '경조사가 다가올 때' })).toBeVisible();
   await expect(card.getByRole('switch', { name: '진행 소식' })).toBeVisible();
-  await expect(card.getByRole('switch', { name: /같이 쓰는 걸 바꿨을 때/ })).toHaveCount(0);
+  await expect(card.getByRole('switch', { name: /같이 쓰는 걸 바꿨을 때/ })).toBeVisible();
+  await expect(card.getByRole('switch', { name: '내 용돈이 바뀌었을 때' })).toHaveCount(0);
   await expect(card.getByRole('switch', { name: '월급날 확인할 게 있을 때' })).toHaveCount(0);
-  // 이번 달 우리 둘(3차 검토 D3): 연결된 각자 계열이면 보임
+  // 이번 달 우리 둘(3차 검토 D3): 연결되면 보임
   await expect(card.getByRole('switch', { name: '매달 우리 둘 소식' })).toBeVisible();
   await expect(card).toContainText('잠금 화면에서는 금액을 늘 가려요');
   await card.getByRole('switch', { name: '진행 소식' }).click();
@@ -273,7 +273,7 @@ test('알림 설정(S-14, S-14a): 푸시 하나, 묶음 토글, 경조사 체크
   expect(db.me).toMatchObject({ quiet_start: 23 });
 });
 
-test('월급(S-11c 언제부터), 관리 형태(S-11f 세 질문 → 요청), 체크리스트 만드는 날(S-11d), 결혼 상태·날짜(S-11g·h), 출생연도(S-11i)', async ({
+test('월급(S-11c 언제부터), 옛 관리 형태 주소는 S-11로, 체크리스트 만드는 날(S-11d), 결혼 상태·날짜(S-11g·h), 출생연도(S-11i)', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
@@ -302,46 +302,16 @@ test('월급(S-11c 언제부터), 관리 형태(S-11f 세 질문 → 요청), �
   });
   await expect(page.getByText(/2026년 10월부터 3,800,000원/)).toHaveCount(0);
 
-  // 관리 형태(S-11f): 세 질문, 각자 → 합쳐서는 예빈 ‘좋아요’가 필요(요청)
-  await expect(page.getByRole('button', { name: /월급 관리 방식/ })).toContainText('각자 써요');
-  await page.getByRole('button', { name: /월급 관리 방식/ }).click();
-  await expect(page).toHaveURL(/\/settings\/couple\/style$/);
-  await expect(page.getByRole('heading', { name: '같이 쓰는 생활비가 있어요?' })).toBeVisible();
-  await page.getByRole('radio', { name: '네' }).click();
-  await axe(page);
-  await page.getByRole('button', { name: '다음' }).click();
-  // 스테퍼(2026-11-24): “2/3” + 앞에서 답한 줄이 위에 쌓임, 진행 막대 없음
-  await expect(page.getByText('2/3', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /같이 쓰는 생활비\s*네/ })).toBeVisible();
-  await expect(page.locator('.hg-steps')).toHaveCount(0);
-  await axe(page);
-  await expect(
-    page.getByRole('heading', { name: '같이 모으는 저축·투자가 있어요?' }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: '다음' }).click();
-  await expect(page.getByRole('heading', { name: '누가 주로 관리해요?' })).toBeVisible();
-  await page.getByRole('radio', { name: '둘이 같이 해요' }).click();
-  await expect(page.getByText('예빈님이 ‘좋아요’를 누르면 바뀌어요')).toBeVisible();
-  await axe(page);
-  await page.getByRole('button', { name: '저장하기' }).click();
+  // 관리 형태(S-11f)·요청 확인(S-11j)은 없앰(2026-11-30 ADR 0011): 줄이 없고 옛 주소는 S-11, 요청 확인은 홈
+  await expect(page.getByRole('button', { name: /월급 관리 방식/ })).toHaveCount(0);
+  await page.goto('/settings/couple/style');
   await expect(page).toHaveURL(/\/settings\/me$/);
-  // 앞 Toast(월급 변경)가 끝난 뒤에 보일 수 있어 넉넉히
-  await expect(page.getByText('예빈님에게 물어봤어요')).toBeVisible({ timeout: 15_000 });
-  expect(v.modeRequests[0]).toMatchObject({
-    status: 'open',
-    to_mode: 'joint',
-    phrase: 's11f_combine',
-  });
-  expect(db.space?.salary_mode).toBe('separate');
-  // 예빈이 ‘좋아요’ 했다고 치고 합쳐서로(아래 체크리스트 만드는 날)
-  Object.assign(db.space ?? {}, {
-    salary_mode: 'joint',
-    shared_living: true,
-    manager_user_id: null,
-  });
-  await page.reload();
+  await page.goto('/settings/me/salary-mode');
+  await expect(page).toHaveURL(/\/settings\/me$/);
+  await page.goto('/settings/couple/style/request/mr-1');
+  await expect(page).toHaveURL(/\/$/);
 
-  // 체크리스트 만드는 날(합쳐서 + 합류): 늦은 월급날이 기본
+  // 체크리스트 만드는 날(파트너 합류): 늦은 월급날이 기본
   await page.goto('/settings/me');
   await expect(page.getByRole('button', { name: /월급날 확인 목록 만드는 날/ })).toContainText(
     '늦은 월급날',
@@ -495,7 +465,9 @@ test('연결 해제 요청(S-12a·c): 지워지는 것, “연결 해제” 입�
 
   // S-12a 안내(v2.2): 남는 것 / 지워지는 것, 30일 복구 안내 없음
   await expect(page.getByRole('heading', { name: '연결을 해제할까요?' })).toBeVisible();
-  await expect(page.getByText('내 명의 자산과 대출, 내 저축·투자와 모은 내역')).toBeVisible();
+  await expect(
+    page.getByText('내 명의 자산과 대출, 내 몫 월급 계획과 저축·투자, 모은 내역'),
+  ).toBeVisible();
   await expect(page.getByText('같이 쓰던 월급 계획과 저축·투자, 공동 명의, 경조사')).toBeVisible();
   await expect(page.getByText('예빈님이 확인하거나 14일이 지나면 해제돼요')).toBeVisible();
   await expect(page.getByText(/30일 안에는 다시 연결/)).toHaveCount(0);
@@ -538,13 +510,13 @@ test('연결 해제 요청(S-12a·c): 지워지는 것, “연결 해제” 입�
   expect(db.unlinks[0]?.status).toBe('cancelled');
 });
 
-test('연결 해제 요청 받음(S-12, S-12d) → 해제할게요 → 해제 안내(S-12h) → 시작하기(O-30)', async ({
+test('연결 해제 요청 받음(S-12, S-12d) → 해제할게요 → 해제 안내(S-12h) → 시작하기(홈)', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  // 합쳐서 엔진: 해제하면 같이 쓰던 월급 계획·저금이 모두 지워져 S-12h ‘시작하기’ = O-30(각자 엔진은 main-loop.spec)
+  // 해제하면 같이 쓰던 것만 지우고 서버가 혼자 월급 계획을 만듦(2026-11-30 ADR 0011): S-12h ‘시작하기’ = 홈
   Object.assign(db.space ?? {}, { couple_state: 'unlink_pending', salary_mode: 'joint' });
   db.unlinks.push({
     id: 'u1',
@@ -572,7 +544,9 @@ test('연결 해제 요청 받음(S-12, S-12d) → 해제할게요 → 해제 �
     page.getByRole('heading', { name: '예빈님이 연결 해제를 요청했어요' }),
   ).toBeVisible();
   await expect(page.getByText('10월 19일에 해제돼요')).toBeVisible();
-  await expect(page.getByText('내 명의 자산과 대출, 내 저축·투자와 모은 내역')).toBeVisible();
+  await expect(
+    page.getByText('내 명의 자산과 대출, 내 몫 월급 계획과 저축·투자, 모은 내역'),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: '다르게 정리하기' })).toHaveCount(0);
   // v2.2(R-09): 주 버튼 ‘먼저 내보내기’, 보조 ‘해제할게요’
   await expect(page.getByRole('button', { name: '먼저 내보내기' })).toBeVisible();
@@ -589,16 +563,17 @@ test('연결 해제 요청 받음(S-12, S-12d) → 해제할게요 → 해제 �
   await expect(page).toHaveURL(/\/settings\/couple\/unlinked$/);
   await expect(page.getByRole('heading', { name: '연결이 해제됐어요' })).toBeVisible();
   await expect(
-    page.getByText('같이 쓰던 것만 지웠어요. 내 저축·투자와 자산은 그대로예요'),
+    page.getByText('같이 쓰던 것만 지웠어요. 내 몫 월급 계획과 저축·투자, 자산은 그대로예요'),
   ).toBeVisible();
   await expect(page.getByText(/30일 안에/)).toHaveCount(0);
   await expect(page.getByText('설정 › 우리 둘 정보에서 다시 연결할 수 있어요')).toBeVisible();
   expect(db.unlinks[0]?.status).toBe('confirmed');
   expect(db.goals).toHaveLength(0);
   await axe(page);
-  // 내 월급 계획이 남지 않았으면(합쳐서 엔진은 같이 쓰던 것을 모두 지움) 온보딩 O-30부터
+  // 서버가 만든 혼자 월급 계획을 이어 씀(예전 ‘O-30부터’ 없음)
   await page.getByRole('button', { name: '시작하기' }).click();
-  await expect(page).toHaveURL(/\/onboarding\/o-30$/);
+  await expect(page).toHaveURL(/\/$/);
+  expect(db.rpc).not.toContain('start_after_unlink');
 });
 
 const soloAfterUnlink = (db: MemDb) => {
@@ -719,7 +694,7 @@ const myStock = (db: MemDb, extra: Record<string, unknown> = {}) =>
     ...extra,
   });
 
-test('공개 범위(S-13 한 목록): 내 월급 계획 단계, 새 항목 기본값, 이미 있는 항목도 바꾸기, 항목별, 순위 같이 보기', async ({
+test('공개 범위(S-13, 2026-11-30 v3): 월급 계획 공개 없음, 새 항목 기본값, 이미 있는 항목도 바꾸기, 항목별, 순위 같이 보기', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
@@ -730,21 +705,20 @@ test('공개 범위(S-13 한 목록): 내 월급 계획 단계, 새 항목 기�
   (db.me as Record<string, unknown>).asset_share_default = 'sum';
   await open(page, info.project.name === 'narrow');
   const row = page.getByRole('button', { name: /공개 범위/ });
-  await expect(row).toContainText('저축·투자만 보여 주기');
+  // 설정 홈 줄 값 = 자산·부채 새 항목 기본값 이름(25 S-10 v3)
+  await expect(row).toContainText('총액만');
   await row.click();
   await expect(page).toHaveURL(/\/settings\/visibility$/);
-  await expect(page.getByRole('button', { name: '예빈님에게 보이는 모습 보기' })).toBeVisible();
-  // 저금마다 공개는 없앰
+  // 0번 보이는 모습 보기·① 내 월급 계획·② 같이 모으기 묶음 공개는 없음
+  await expect(page.getByRole('button', { name: '예빈님에게 보이는 모습 보기' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^보이는 범위/ })).toHaveCount(0);
   await expect(page.getByText('개인 저축·투자')).toHaveCount(0);
+  await expect(
+    page.getByText('월급, 월급 계획, 저축·투자, 경조사, 공동 명의는 늘 같이 봐요'),
+  ).toBeVisible();
+  await page.goto('/settings/visibility/preview');
+  await expect(page).toHaveURL(/\/settings\/visibility$/);
   await axe(page);
-
-  // ① 내 월급 계획: 했어요만으로 좁힘
-  await page.getByRole('button', { name: /^보이는 범위/ }).click();
-  await page
-    .getByRole('dialog', { name: '내 월급 계획' })
-    .getByRole('radio', { name: '했어요만 보여 주기' })
-    .click();
-  await expect.poll(() => (db.me as Record<string, unknown>).plan_share).toBe('done_only');
 
   // ③ 새 항목 기본값: 줄 + 시트(2026-11-03 기본 드롭다운 대신)
   await page.getByRole('button', { name: /^새 항목 기본값/ }).click();

@@ -7,7 +7,7 @@ import { track } from '../../../shared/analytics';
 import { askPush, markPushAsked } from '../../../shared/push-ask';
 import { afterSetupPath } from '../../auth';
 import { copy } from '../copy';
-import { useJoinData, useJoinSend } from '../data';
+import { useJoinData } from '../data';
 import { pushKindRows } from '../push-kinds';
 import { clearJoinAfter } from '../join-after';
 
@@ -18,16 +18,12 @@ export function P11PushKinds() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const d = useJoinData();
-  const setSend = useJoinSend((x) => x.setSend);
   const [busy, setBusy] = useState(false);
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   if (!d.ready || !d.me) return <QuestionSkeleton onBack={null} fields={0} />;
   const me = d.me;
-  const rows = pushKindRows({
-    joint: d.salaryMode === 'joint',
-    nonManager: d.nonManager,
-    hasPlan: (me.monthly_income ?? 0) > 0,
-  });
+  // 합류를 마친 뒤라 늘 연결됨
+  const rows = pushKindRows({ connected: true, hasPlan: (me.monthly_income ?? 0) > 0 });
   const value = (k: string, on: boolean) => picked[k] ?? on;
   const kinds = Object.fromEntries(rows.map((r) => [r.kind, value(r.kind, r.on)]));
   const leave = async (allow: boolean) => {
@@ -45,8 +41,6 @@ export function P11PushKinds() {
       result,
       kinds_on: Object.keys(kinds).filter((k) => kinds[k]),
     });
-    // P-04 ‘보내요’ 흐름은 여기까지(요청은 이미 보냄)
-    setSend(null);
     clearJoinAfter();
     nav(await afterSetupPath(), { replace: true });
   };

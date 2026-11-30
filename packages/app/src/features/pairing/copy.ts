@@ -1,5 +1,4 @@
 import { sharedCopy } from '../../shared/copy';
-import { withAnd } from '@sweetwo/core';
 
 // 파트너 합류 문구(docs/spec/18-partner-join.md, 15 A-07). 기획서 “ ” 안 문장을 그대로.
 // [확인 필요] 표시는 기획서에 문구가 없어 임시로 둔 것.
@@ -9,20 +8,16 @@ const who = (name: string) => (name ? `${name}님이` : '파트너가');
 export const copy = {
   // P-10 합류 축하(2026-11-11 D7) [확인 필요] 문구
   joinedTitle: (starter: string) => (starter ? `${starter}님과 연결됐어요` : '파트너와 연결됐어요'),
-  joinedHelp: '이제 같이 모으는 저축·투자를 둘이 봐요', // 2026-11-13 v2.2(예전 “이제 월급과 저금을 같이 봐요”)
+  joinedHelp: '이제 월급과 저축·투자를 같이 봐요', // [확인 필요] 2026-11-30 v3(18 P-10, ADR 0011)
   joinedWaitHelp: (starter: string) => `${who(starter)} 월급 계획을 만들면 알려 드릴게요`, // [확인 필요] 홈 대기 카드와 같음
   toHomeAfter: '홈으로 가기',
-  // P-09 합류 때 모은 금액(3차 검토 D2, 2026-11-15) [확인 필요]
+  // P-09 합류 때 모은 금액(18 ‘P-09 v3’, 2026-11-30: 상대가 만든 첫 공동 저금에 더함) [확인 필요]
   savedTitle: '지금까지 모은 금액을 알려 주세요',
   savedHelp: (starter: string, name: string) =>
-    `${starter ? `${starter}님` : '파트너'}의 ‘${name}’${withAnd(name).slice(name.length)} 묶어서 둘이 모은 금액을 바로 보여 드려요`,
+    `${starter ? `${starter}님과` : '파트너와'} 같이 모으는 ‘${name}’에 더해서 둘이 모은 금액을 바로 보여 드려요`,
   savedLabel: '지금까지 모은 금액',
-  // 2026-11-16 r5 A2: 새 저금 매달 금액은 0원이라 ‘월급날 확인하면 더해져요’가 사실이 아니었음. 월급 계획이 있으면 거기서 정함
-  savedNote: (hasPlan: boolean) =>
-    hasPlan
-      ? '이 금액은 처음 한 번만 넣어요. 매달 모을 금액은 월급 계획에서 정해요'
-      : '이 금액은 처음 한 번만 넣어요',
-  savedStart: '같이 모으기',
+  savedNote: '이 금액은 처음 한 번만 넣어요',
+  savedStart: '더하기',
   // 합류가 끝난 초대(취소, 잡아 둔 24시간 지남, 2026-11-11 D1) [확인 필요]
   endedTitle: '초대가 취소됐거나 기한이 지났어요',
   endedHelp: '받은 코드를 다시 넣거나 혼자 시작할 수 있어요',
@@ -107,42 +102,12 @@ export const copy = {
   namePlaceholder: '이름이나 애칭',
   nameRequired: '이름을 넣어 주세요',
 
-  // P-04 형태 확인(2026-11-13 v2.2, 18 ‘P-04 형태 확인’, 형태 이름 08 2장) [확인 필요]
-  styleTitle: (starter: string) => `${who(starter)} 이렇게 골랐어요`,
-  styleNames: {
-    one_manager: '한 사람이 관리해요',
-    together: '월급을 합쳐서 써요',
-    living_saving: '생활비와 저축·투자를 같이 해요',
-    living_only: '생활비만 같이 해요',
-    saving_only: '저축·투자만 같이 해요',
-    separate: '월급은 각자 써요',
-  },
-  /**
-   * P-04 각자 계열 덧붙임(2026-11-16 4차 검토 R4-9: 각자 엔진인데 “생활비와 저금을 같이 해요”만 보여 월급도 합치는 줄 알았음).
-   * 형태 이름 뒤에 엔진(월급은 각자, 월급 계획은 사람마다)을 한 줄로 [확인 필요]
-   */
-  styleEach: (plain: boolean) =>
-    plain
-      ? '월급 계획도 사람마다 따로 만들어요'
-      : '월급은 각자 쓰고 월급 계획도 사람마다 따로 만들어요',
-  /** P-04 한 사람 관리형: 누가 관리하는지 한 줄(2026-11-13 UX B) [확인 필요] */
-  managedBy: (starter: string, me: boolean) =>
-    me ? '관리는 내가 해요' : `관리는 ${starter ? `${starter}님이` : '파트너가'} 해요`,
-  styleOk: '좋아요',
-  styleSend: (starter: string) => `월급은 대부분 ${starter ? `${starter}님` : '파트너'}에게 보내요`,
-  // P-05c 용돈(관리하지 않는 쪽, 18 v2.2) [확인 필요]
-  allowanceTitle: '용돈은 얼마로 할까요?',
-  allowanceHelp: (manager: string) => `나머지는 ${manager ? `${manager}님` : '파트너'}에게 보내요`,
-  allowanceNote: (manager: string) =>
-    `${manager ? `${manager}님` : '파트너'}도 용돈을 고칠 수 있어요. 고치면 알려 드려요`,
-  allowanceOver: '용돈은 월급보다 많이 정할 수 없어요', // 0 ≤ 용돈 ≤ 월급
   // P-05 내 월급(O-31과 같음)
   salary: '한 달 실수령액은 얼마예요?',
   salaryHelp: '세금 떼고 통장에 들어오는 금액이에요', // [확인 필요] 2026-11-09 ‘들어오는 돈’ 대신
   salaryVariable: '매달 금액이 달라요',
   salaryVariableHelp: '보통 들어오는 금액을 입력해 주세요. 더 들어온 달은 그때 입력하면 돼요', // O-31과 같음(2026-11-13)
   noSalary: '지금은 월급이 없어요',
-  noSalaryJoin: '월급 없이 합류할게요', // [확인 필요] 각자 계열만(2026-11-13)
   payday: '월급날',
   paydayTitle: '월급날은 며칠이에요?',
   paydayLast: '말일',

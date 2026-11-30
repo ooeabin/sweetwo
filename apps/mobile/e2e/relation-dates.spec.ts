@@ -57,7 +57,7 @@ test('O-12 연애를 시작한 날은 꼭 입력(건너뛰기 없음, 오늘까�
   await expect(page.getByRole('alert')).toHaveText('내일부터의 날짜를 넣어 주세요');
   await axe(page);
   await page.getByRole('button', { name: '아직 안 정했어요' }).click();
-  await heading(page, '같이 쓰는 생활비가 있어요?');
+  await heading(page, '한 달 실수령액은 얼마예요?');
   expect(db.space).toMatchObject({
     marriage_status: 'engaged',
     wedding_date: null,
@@ -79,7 +79,7 @@ test('O-12b 결혼했어요: 결혼한 날은 오늘까지, 고르면 저장(연
   await expect(page.getByRole('button', { name: '나중에 입력할게요' })).toBeVisible();
   await pickDate(page, '결혼한 날은 언제예요?', '2025-05-17');
   await next(page);
-  await heading(page, '같이 쓰는 생활비가 있어요?');
+  await heading(page, '한 달 실수령액은 얼마예요?');
   expect(db.space).toMatchObject({
     marriage_status: 'married',
     wedding_date: '2025-05-17',
@@ -87,14 +87,14 @@ test('O-12b 결혼했어요: 결혼한 날은 오늘까지, 고르면 저장(연
   });
 });
 
-test('O-12 연애 중: 연애를 시작한 날 다음 바로 O-30(O-12b 없음)', async ({ page }) => {
+test('O-12 연애 중: 연애를 시작한 날 다음 바로 O-31(O-12b 없음, O-30계 없음)', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   await toRelation(page);
   await page.getByRole('radio', { name: '연애 중이에요' }).click();
   await pickDate(page, '연애를 시작한 날은 언제예요?', '2026-01-01');
   await next(page);
-  await heading(page, '같이 쓰는 생활비가 있어요?');
+  await heading(page, '한 달 실수령액은 얼마예요?');
   expect(db.space).toMatchObject({ marriage_status: 'dating', dating_start_date: '2026-01-01' });
 });
 

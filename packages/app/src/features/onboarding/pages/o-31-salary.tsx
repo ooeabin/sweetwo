@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useConfirmOnce } from '../confirm';
 import { copy } from '../copy';
 import { saveRecommendedSplit } from '../auto-split';
-import { usePlanShareNote } from '../../../shared/plan-share-note';
+import { sharedCopy } from '../../../shared/copy';
 import { saveMe } from '../data';
 import { useStep } from '../step';
 
@@ -13,7 +13,7 @@ const LOW = 100_000;
 const HIGH = 100_000_000;
 
 // O-31 월급 금액(17 온보딩 ② v2.2) → O-32 월급날. ‘매달 금액이 달라요’면 보통 들어오는 금액(더 들어오면 W-20).
-// 주 버튼 위 공개 고지 한 줄(5번): 각자 계열은 내 공개 단계 + ‘바꾸기’(S-13 ① 시트), 같이 계열은 한 줄.
+// 주 버튼 위 공개 고지 한 줄(5번): 고정 “월급은 파트너와 같이 봐요”(2026-11-30 ADR 0011, 공개 단계 없음).
 // ‘지금은 월급이 없어요’ = 확인 대화상자(S2-02) → 금액 0, 월급날 없음 → 0원 월급 계획을 만들고 O-55.
 // 금액 칸에 처음 포커스(S2-12, 기기 숫자 자판), 999억 넘으면 다음 비활성(S2-06)
 export function O31Salary() {
@@ -23,12 +23,6 @@ export function O31Salary() {
   const [variable, setVariable] = useState<boolean | undefined>(undefined);
   const [asking, setAsking] = useState(false);
   const ok = useConfirmOnce();
-  const share = usePlanShareNote({
-    joint: s.state.space?.salary_mode === 'joint',
-    userId: me?.id ?? '',
-    share: me?.plan_share ?? 'saving_only',
-    screenId: 'O-31',
-  });
   if (!s.ready)
     return <QuestionSkeleton title={copy.salary} chapter={s.chapter} onBack={s.onBack ?? null} />;
   // 월급 없음(0원)으로 저장했다가 돌아오면 빈 칸(0과 오류를 바로 보이지 않게)
@@ -74,7 +68,7 @@ export function O31Salary() {
       help={isVariable ? copy.salaryVariableHelp : copy.salaryHelp}
       onBack={s.onBack}
       primary={{ label: copy.next, disabled: !valid, loading: s.saving }}
-      note={me ? share.note : undefined}
+      note={sharedCopy.salaryShared}
       onSubmit={() =>
         valid &&
         ok.check(value < LOW || value > HIGH, copy.checkSalary(formatWon(value))) &&
@@ -96,7 +90,6 @@ export function O31Salary() {
         extra={<Checkbox label={copy.salaryVariable} checked={isVariable} onChange={setVariable} />}
       />
       {ok.banner}
-      {share.sheet}
       {asking && (
         <Modal
           tone="primary"

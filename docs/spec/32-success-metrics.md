@@ -113,8 +113,8 @@
 | 이벤트(0-4) | 어디서 | 상태 |
 | --- | --- | --- |
 | `push_permission_asked` / `_answered` | O-55, P-11, H-06 띠 10번 | 됨. H-06 result unavailable·kinds_on 목록 맞춤(PR 14) |
-| `manage_answers_saved` | O-30c 끝(온보딩), S-11f | 됨. salary_mode `combined`로 맞춤(PR 14) |
-| `plan_share_changed`, `share_preview_viewed` | S-13, S-13p | 됨 |
+| ~~`manage_answers_saved`~~ | O-30c 끝(온보딩), S-11f | 없앰(2026-11-30 ADR 0011, PR 3) |
+| ~~`plan_share_changed`, `share_preview_viewed`~~ | S-13, S-13p | 없앰(2026-11-30 ADR 0011, PR 3). `onboarding_completed`·`partner_joined`의 salary_mode 속성도 뺌 |
 | `split_line_setting_changed`, `auto_pay_asked` | W-01 줄 설정, W-01d, W-11 | 됨 |
 | `auto_line_confirmed` | 서버: 자동 줄 나가는 날 자동 확인(`pay_check_line` 트리거), 날짜 없는 자동 저금(`goal_move` auto 트리거) | 됨(PR 14) |
 | `payday_confirmed`, `pay_line_late_checked`, `auto_line_changed` | W-02 | 됨 |

@@ -23,7 +23,7 @@ const radio = (page: Page, name: string | RegExp) => page.getByRole('radio', { n
 const finish = (db: MemDb) =>
   Object.assign(db.me, { onboarding_done_at: NOW.toISOString(), onboarding_step: 'O-60' });
 
-/** 이름 → 관계 → 생활비 ‘아니요’ → 저축·투자 ‘아직 없어요’ → O-31 */
+/** 이름 → 관계 → O-12·O-12b → O-31(O-30계 없음, 2026-11-30) */
 async function toSalary(page: Page) {
   await page.goto('/');
   await heading(page, '내 이름이나 애칭을 알려 주세요');
@@ -34,8 +34,6 @@ async function toSalary(page: Page) {
   await pickDate(page, '연애를 시작한 날은 언제예요?', '2024-03-02');
   await next(page);
   await page.getByRole('button', { name: '나중에 입력할게요' }).click();
-  await radio(page, '아니요');
-  await radio(page, '아직 없어요');
   await heading(page, '한 달 실수령액은 얼마예요?');
 }
 

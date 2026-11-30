@@ -1,6 +1,6 @@
-import { fetchSplits, qk, startAfterUnlink, updateMe } from '@sweetwo/api';
+import { updateMe } from '@sweetwo/api';
 import { Illustration, QuestionLayout } from '@sweetwo/ui';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '../../../shared/toast';
@@ -8,12 +8,11 @@ import { copy } from '../copy';
 
 // S-12h 혼자 쓰기 전환(25 ‘S-12 계열 문구’, 08 7장 v2.2): 96px 상태 그림 자리(그림이 들어올 때까지 회색 빈 자리)
 // + “연결이 해제됐어요” / “같이 쓰던 것만 지웠어요. 내 저금과 자산은 그대로예요” + 다시 연결 위치 안내 한 줄.
-// ‘시작하기’ → 내 월급 계획이 남았으면(각자 계열) 홈으로 이어 씀, 없으면(같이 계열이라 공동 계획만 있었음) 온보딩 O-30.
+// ‘시작하기’ → 홈(서버가 만든 혼자 월급 계획을 이어 씀, 2026-11-30 ADR 0011. 예전 ‘같이 계열이면 O-30’은 없앰).
 // 확정 뒤 처음 열 때 1회(홈이 onboarding_step 'S-12H'면 여기로).
 export function S12hUnlinked() {
   const nav = useNavigate();
   const qc = useQueryClient();
-  const splits = useQuery({ queryKey: qk.splits, queryFn: fetchSplits });
   const [busy, setBusy] = useState(false);
   return (
     <QuestionLayout
@@ -21,22 +20,14 @@ export function S12hUnlinked() {
       title={copy.unlinkedTitle}
       help={copy.unlinkedHelp}
       center
-      primary={{ label: copy.startSolo, loading: busy || splits.isLoading }}
+      primary={{ label: copy.startSolo, loading: busy }}
       onSubmit={async () => {
-        if (busy || splits.isLoading) return;
+        if (busy) return;
         setBusy(true);
         try {
-          if (splits.data?.length) {
-            // 각자 계열: 내 월급 계획·저금이 혼자 공간으로 옮겨 옴 → 그대로 홈
-            await updateMe({ onboarding_step: 'O-60' });
-            await qc.invalidateQueries();
-            nav('/', { replace: true });
-          } else {
-            // 서버가 O-30부터로 둠(20261208090000 계약 7)
-            await startAfterUnlink();
-            await qc.invalidateQueries({ queryKey: qk.me });
-            nav('/onboarding/o-30', { replace: true });
-          }
+          await updateMe({ onboarding_step: 'O-60' });
+          await qc.invalidateQueries();
+          nav('/', { replace: true });
         } catch {
           toast(copy.failed);
           setBusy(false);

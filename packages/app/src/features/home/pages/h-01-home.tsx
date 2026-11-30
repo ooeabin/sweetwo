@@ -48,7 +48,7 @@ import { PersonDot } from '../../../shared/person';
 import { toast } from '../../../shared/toast';
 import { sharedCopy } from '../../../shared/copy';
 import { upcomingSchedules, useCalendarData } from '../../calendar';
-import { WaitNudge } from '../../pairing';
+import { useJoinWaitDone, WaitNudge } from '../../pairing';
 import {
   AddMenu,
   LineBand,
@@ -117,6 +117,10 @@ export function H01Home() {
   const goals = useGoals();
   const lists = useChecklists();
   const splits = useSplits();
+  // 합류 대기(P-WAIT) 중 시작한 사람이 월급 계획을 만들면 대기 없이 홈(18 v3)
+  const waitDone =
+    me.data?.onboarding_step === 'P-WAIT' && !!splits.data?.some((x) => x.split_line.length);
+  useJoinWaitDone(waitDone);
   const saving = useSavingItems();
   const nw = useNetWorth(true);
   const { masked } = useMask();
@@ -248,11 +252,9 @@ export function H01Home() {
   // 연결 해제 확정 뒤 처음 열면 해제 안내(25 S-12h)
   if (me.data.onboarding_step === 'S-12H')
     return <Navigate to="/settings/couple/unlinked" replace />;
-  // 합류했는데 시작한 사람이 아직 온보딩 중(18, 상태 변형 v2.2 ‘시작한 사람을 기다림’): 월급 계획이 생기면 P-04, 그 전엔 대기
+  // 합류했는데 시작한 사람이 아직 온보딩 중(18, 상태 변형 ‘시작한 사람을 기다림’): 월급 계획이 생기면 대기를 끝내고 홈(v3), 그 전엔 대기
   if (me.data.onboarding_step === 'P-WAIT') {
-    if (splits.isLoading) return <LoadingFrame current="month" />;
-    // 줄이 있는 월급 계획만(관리 형태를 고를 때 생긴 빈 공동 월급 계획은 아직 없는 것, 2026-11-13 PR 8)
-    if (splits.data?.some((x) => x.split_line.length)) return <Navigate to="/join/p-04" replace />;
+    if (splits.isLoading || waitDone) return <LoadingFrame current="month" />;
     const starter = partner.data?.nickname ?? sp.partner_nickname ?? '';
     return (
       <MainFrame

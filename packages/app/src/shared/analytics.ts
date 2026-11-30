@@ -4,11 +4,6 @@ import type { SavingTogetherEvent } from './analytics-saving';
 // 분석 이벤트(docs/spec/32-success-metrics.md 이벤트 표). 이름과 속성은 표 그대로. 이벤트 하나 = 정의 하나(2026-11-13 PR 14,
 // 같은 이름을 두 번 적지 않음). 구현 상태 표는 32 ‘0-5 구현 상태’.
 
-/** 월급 관리 방식 코드(32 4-1 선택지 값, 4-2 salary_mode). 엔진 값 joint는 combined로 보냄(salaryModeCode) */
-export type SalaryModeCode = 'separate' | 'combined';
-export const salaryModeCode = (m: 'separate' | 'joint'): SalaryModeCode =>
-  m === 'joint' ? 'combined' : 'separate';
-
 // 모바일 앱은 브리지로 GA4(Firebase Analytics)에 보낸다(ADR 0010, analytics-ga.ts startAnalytics). 브리지가 없으면(브라우저 개발·e2e)
 // 개발 중에만 콘솔에 남긴다. (서버) 표시 이벤트는 서버가 server_event에 쌓는다.
 export type AnalyticsEvent =
@@ -82,7 +77,6 @@ export type AnalyticsEvent =
       name: 'onboarding_completed';
       props: {
         duration_sec: number;
-        salary_mode: 'separate' | 'combined';
         income_band: AmountBand | 'none';
         split_left_band: AmountBand | 'short';
         no_income: boolean;
@@ -121,7 +115,6 @@ export type AnalyticsEvent =
       props: {
         hours_since_invite: number | null;
         mid_cycle: boolean;
-        salary_mode: 'separate' | 'combined';
         moved_records: boolean;
       };
     }
@@ -491,44 +484,7 @@ export type AnalyticsEvent =
       name: 'reconnect_blocked';
       props: { reason: 'too_soon' | 'reconnect_closed' };
     }
-  | {
-      name: 'mode_change_requested';
-      props: {
-        phrase: 'p04_send' | 's11f_combine' | 's11f_manager';
-        to_mode: SalaryModeCode;
-        result: 'applied' | 'requested';
-      };
-    }
-  | {
-      name: 'mode_change_answered';
-      props: {
-        phrase: 'p04_send' | 's11f_combine' | 's11f_manager';
-        to_mode: SalaryModeCode;
-        result: 'accepted' | 'declined' | 'expired';
-      };
-    }
-  | {
-      name: 'mode_change_cancelled';
-      props: {
-        phrase: 'p04_send' | 's11f_combine' | 's11f_manager';
-        to_mode: SalaryModeCode;
-      };
-    }
-  | {
-      name: 'manage_answers_saved';
-      props: {
-        shared_living: boolean;
-        shared_saving: boolean | null;
-        manager: 'self' | 'partner' | 'both' | 'each' | null;
-        salary_mode: SalaryModeCode;
-        screen_id: string;
-      };
-    }
-  | {
-      name: 'plan_share_changed';
-      props: { from: string; to: string; screen_id: string };
-    }
-  | { name: 'share_preview_viewed'; props: Record<string, never> }
+  // 관리 형태(mode_change_*, manage_answers_saved)·공개 단계(plan_share_changed, share_preview_viewed)는 2026-11-30 없앰(ADR 0011, 32)
   | {
       // name_code: 칩 ‘생활비 통장’ living, ‘데이트 통장’ date, 직접 쓴 이름 custom(이름은 보내지 않음)
       name: 'split_proposed';

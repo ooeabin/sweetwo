@@ -39,22 +39,7 @@ export const copy = {
   pastOnly: '오늘까지의 날짜를 넣어 주세요', // [확인 필요] S-11h와 같음
   futureOnly: '내일부터의 날짜를 넣어 주세요', // [확인 필요] S-11h와 같음
 
-  // O-30·O-30b·O-30c 관리 형태 세 질문(17 v2.2, 08 2장) [확인 필요]
-  sharedLiving: '같이 쓰는 생활비가 있어요?',
-  sharedLivingHelp: '월세, 장보기, 데이트비처럼 둘이 같이 내는 생활비예요',
-  sharedLivingChoices: { yes: '네', no: '아니요' },
-  sharedSaving: '같이 모으는 저축·투자가 있어요?',
-  sharedSavingChoices: { yes: '네', no: '아직 없어요' },
-  manager: '누가 주로 관리해요?',
-  managerChoices: {
-    me: '제가 주로 해요',
-    /** 합류 전 ‘파트너가 주로 해요’, 합류 뒤 “{파트너}님이 주로 해요” */
-    partner: (partner: string) => `${partner ? `${partner}님이` : '파트너가'} 주로 해요`,
-    together: '둘이 같이 해요',
-    each: '각자 자기 월급으로 해요',
-  },
-
-  // O-31 월급(17 O-31) + 공개 고지(5번, 08 6장)
+  // O-31 월급(17 O-31) + 공개 고지(5번, shared copy salaryShared)
   salary: '한 달 실수령액은 얼마예요?',
   salaryHelp: '세금 떼고 통장에 들어오는 금액이에요', // [확인 필요] 2026-11-09 ‘들어오는 돈’ 대신
   salaryVariable: '매달 금액이 달라요',

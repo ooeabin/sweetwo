@@ -6,7 +6,6 @@ import {
   updateMe,
 } from '@sweetwo/api';
 import {
-  isNonManager,
   quickChips,
   salaryChangeImmediate,
   salaryChangeInput,
@@ -14,7 +13,6 @@ import {
   todayKst,
 } from '@sweetwo/core';
 import {
-  Button,
   Chip,
   FormAmount,
   FormScreen,
@@ -31,7 +29,7 @@ import { changeBand, track } from '../../../shared/analytics';
 import { carryToast, quietly, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
-import { PlanShareSheet, shareNoteOf } from '../share-sheet';
+import { sharedCopy } from '../../../shared/copy';
 
 type Day = number | 'last';
 
@@ -59,11 +57,9 @@ export function S11cSalary() {
   const [from, setFrom] = useState(thisMonth);
   const [hasUntil, setHasUntil] = useState(false);
   const [until, setUntil] = useState<string | null>(null);
-  const [sheet, setSheet] = useState(false);
   const [saving, setSaving] = useState(false);
   if (d.loading || !d.me || !d.space) return <QuestionSkeleton />;
   const me = d.me;
-  const sp = d.space;
   const value = amount === undefined ? (me.monthly_income ?? null) : amount;
   const isVariable = variable ?? me.income_variable ?? false;
   const savedDay: Day | null = me.payday_last ? 'last' : (me.payday ?? null);
@@ -71,8 +67,6 @@ export function S11cSalary() {
   const valid = value !== null && value >= 0 && (value === 0 || payday !== null);
   const amountChanged = value !== null && value !== (me.monthly_income ?? 0);
   const joined = !!d.c?.joined;
-  const joint = sp.salary_mode === 'joint';
-  const nonManager = isNonManager(sp, me.id);
   const back = () => nav('/settings/me');
   const refresh = () =>
     Promise.all(salaryChangeKeys.map((k) => qc.invalidateQueries({ queryKey: k })));
@@ -280,22 +274,9 @@ export function S11cSalary() {
             )}
           </FormSection>
         )}
-        {nonManager && <p className="hg-form__hint">{copy.sendRecalc}</p>}
-        {/* 1번 공개 고지(O-31과 같음). 합류 전이면 볼 사람이 없어 숨김 */}
-        {joined && (
-          <div className="hg-row" style={{ gap: 'var(--space-2)', alignItems: 'center' }}>
-            <p className="hg-form__hint" style={{ flex: 1 }}>
-              {shareNoteOf(joint, me.plan_share)}
-            </p>
-            {!joint && (
-              <Button variant="link" onClick={() => setSheet(true)}>
-                {copy.change}
-              </Button>
-            )}
-          </div>
-        )}
+        {/* 1번 공개 고지(O-31과 같은 고정 한 줄, 2026-11-30 ADR 0011). 합류 전이면 볼 사람이 없어 숨김 */}
+        {joined && <p className="hg-form__hint">{sharedCopy.salaryShared}</p>}
       </FormScreen>
-      {sheet && <PlanShareSheet me={me} screenId="S-11c" onClose={() => setSheet(false)} />}
     </>
   );
 }
