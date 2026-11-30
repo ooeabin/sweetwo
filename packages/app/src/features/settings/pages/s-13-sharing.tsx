@@ -143,7 +143,9 @@ export function S13Sharing() {
           </div>
         )}
         {mine.length === 0 ? (
-          <p className="hg-q__help">{copy.visNone}</p>
+          <p className="hg-help" style={{ margin: 0 }}>
+            {copy.visNone}
+          </p>
         ) : (
           <div className="hg-list">
             {mine.map((a) => (

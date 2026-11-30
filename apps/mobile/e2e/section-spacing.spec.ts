@@ -187,9 +187,10 @@ test('FormScreen 아래 고정 주 버튼: 윗변 위 32는 바탕으로 채우�
 
 // ── 간격 정리(2026-11-27 사용자 결정, DESIGN.md ‘간격 정리 2026-11-27’) ──
 
+// S-13은 2026-11-30부터 ③ 자산·부채와 ④ 순위(연결됐을 때)만이라 연결된 상태로 봄
 for (const path of ['/settings', '/salary/items/goal-h', '/settings/visibility']) {
   test(`띠 하나(${path}): 두께 8, 화면 끝까지, 보이는 위 32 · 아래 24`, async ({ page }) => {
-    await open(page, path);
+    await open(page, path, path === '/settings/visibility' ? withPartner : undefined);
     await expect(page.locator('.hg-frame')).toBeVisible();
     await expect.poll(async () => (await bandGaps(page)).length).toBeGreaterThan(0);
     const bands = await bandGaps(page);
