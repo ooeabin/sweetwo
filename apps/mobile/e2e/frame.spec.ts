@@ -138,13 +138,14 @@ test('좁은 창 머리(2026-11-09 홈 허브): 홈은 워드마크 + 알림 + �
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByRole('heading', { level: 1, name: '홈' })).toBeAttached();
   await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
-  // 오른쪽은 알림, 설정(톱니), 메뉴 차례(2026-11-16). 검색·두 사람 아바타 없음. 누르는 칸 44px 이상
-  await expect(head.getByRole('button')).toHaveCount(3);
+  // 오른쪽은 알림, 메뉴 차례(2026-12-01 설정 톱니는 서랍 줄로). 검색·두 사람 아바타 없음. 누르는 칸 44px 이상
+  await expect(head.getByRole('button')).toHaveCount(2);
   expect(
     await head
       .getByRole('button')
       .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label'))),
-  ).toEqual(['알림', '설정', '메뉴']);
+    // 2026-12-01 사용자 결정: 설정은 머리 톱니에서 서랍 맨 아래 줄로(아이콘 둘만)
+  ).toEqual(['알림', '메뉴']);
   await expect
     .poll(() =>
       head
@@ -158,11 +159,8 @@ test('좁은 창 머리(2026-11-09 홈 허브): 홈은 워드마크 + 알림 + �
         ),
     )
     .toBeGreaterThanOrEqual(44);
-  // 설정 톱니 → 설정 홈, ‹ → 홈
-  await head.getByRole('button', { name: '설정', exact: true }).click();
-  await expect(page).toHaveURL(/\/settings$/);
-  await head.getByRole('button', { name: '홈으로' }).click();
-  await expect(page).toHaveURL(/\/$/);
+  // 머리에 설정 톱니 없음(2026-12-01 서랍 줄로 옮김)
+  await expect(head.getByRole('button', { name: '설정', exact: true })).toHaveCount(0);
   await expect(head.locator('.hg-avatar')).toHaveCount(0);
   // 하단 탭 막대와 + 버튼은 없음
   await expect(page.locator('.hg-dock, .hg-fab')).toHaveCount(0);
@@ -222,7 +220,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
   const drawer = page.getByRole('dialog', { name: '메뉴' });
   await expect(drawer).toBeVisible();
   await expect(menuBtn).toHaveAttribute('aria-expanded', 'true');
-  // 2026-11-16 2단: 월급·자산 관리·캘린더 + 늘 펼친 하위 줄 / 초대하기(합류 전) / 도움말(보여 줄 공지가 없으면 ‘공지’ 줄 없음).
+  // 2026-11-16 2단: 월급·자산 관리·캘린더 + 늘 펼친 하위 줄 / 초대하기(합류 전) / 도움말·설정(보여 줄 공지가 없으면 ‘공지’ 줄 없음, 설정은 2026-12-01 머리 톱니에서 옮김).
   // ‘홈’·‘문의’·버전·알림 종은 없음. 묶음 3개
   await expect(drawer.locator('.hg-drawer__item')).toHaveText([
     '월급',
@@ -237,10 +235,12 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     '선물 기록',
     '초대하기',
     '도움말',
+    // 2026-12-01 사용자 결정: 설정은 머리 톱니에서 서랍 맨 아래 줄로(도움말 아래)
+    '설정',
   ]);
   await expect(drawer.locator('.hg-drawer__sub')).toHaveCount(6);
   // 강약 기준 적용 1차 ‘공통’(2026-11-27): 맨 위 층 줄(묶음 이름·초대하기·도움말) 15/700 ink, 하위 줄 15/400 ink-2
-  for (const name of ['월급', '초대하기', '도움말']) {
+  for (const name of ['월급', '초대하기', '도움말', '설정']) {
     const top = drawer.getByRole('button', { name, exact: true });
     await expect(top).toHaveCSS('font-size', '15px');
     await expect(top).toHaveCSS('font-weight', '700');
@@ -250,7 +250,9 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
   await expect(firstSub).toHaveCSS('font-weight', '400');
   await expect(drawer.locator('.hg-drawer__group')).toHaveCount(3);
   // 2026-11-18: ‘저축·투자’ 줄은 W-01 월급 계획 템플릿 안 묶음으로 합쳐 없앰
-  for (const name of ['홈', '문의', '공지', '우리 둘', '내 정보', '설정', '알림', '저축·투자'])
+  // 2026-12-01: ‘설정’은 서랍 맨 아래 줄로 들어옴(머리 톱니에서 옮김)
+  await expect(drawer.getByRole('button', { name: '설정', exact: true })).toHaveCount(1);
+  for (const name of ['홈', '문의', '우리 둘', '내 정보', '알림', '저축·투자'])
     await expect(drawer.getByRole('button', { name, exact: true })).toHaveCount(0);
   await expect(drawer.locator('.hg-drawer__foot')).toHaveCount(0);
   // 홈에서 열어 지금 화면 줄 없음
@@ -341,6 +343,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
   await expect(drawer.locator('.hg-drawer__group').last().locator('.hg-drawer__item')).toHaveText([
     '공지 새 공지',
     '도움말',
+    '설정', // 2026-12-01 머리 톱니에서 옮김
   ]);
   await expect(drawer.locator('.hg-drawer__dot')).toHaveCount(1);
   // 누르면 앱 안 공지 화면 N-04(웹사이트 릴리스 노트가 아님)

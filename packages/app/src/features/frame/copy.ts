@@ -31,6 +31,7 @@ export const copy = {
     notice: '공지',
     noticeNew: '새 공지', // [확인 필요] 서랍 ‘공지’ 줄 새 알림 점의 화면 읽기 글자
     help: '도움말',
+    settings: '설정',
   },
   me: '설정 열기', // [확인 필요] 아바타 버튼 이름(화면 읽기용)
   saved: '모두 저장됨',

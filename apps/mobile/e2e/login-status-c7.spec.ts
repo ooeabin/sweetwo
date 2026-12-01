@@ -98,7 +98,9 @@ test('Toast는 아래에 붙은 로그인 버튼 위로 뜸(로그아웃 뒤 A-0
   await page.setViewportSize({ width: 390, height: 844 });
   await home(page);
   await page.goto('/');
-  await page.locator('.hg-frame__mhead').getByRole('button', { name: '설정', exact: true }).click();
+  // 2026-12-01: 설정은 ☰ 서랍 맨 아래 줄
+  await page.locator('.hg-frame__mhead').getByRole('button', { name: '메뉴' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '설정', exact: true }).click();
   await page.getByRole('button', { name: /^내 정보/ }).click();
   await page.getByRole('button', { name: '로그아웃' }).click();
   await expect(page).toHaveURL(/\/login$/);
