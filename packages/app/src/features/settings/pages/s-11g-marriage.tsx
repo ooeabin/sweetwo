@@ -4,6 +4,7 @@ import { ChoiceCards, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { carryToast, quietly, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
@@ -15,12 +16,13 @@ import { useSettingsData } from '../data';
 // 예전 값 ‘아직 안 정했어요’(undecided)는 DB에 그대로 두고(옮기지 않음) 여기서는 고른 것 없이 보여 다시 고르게 함.
 export function S11gMarriage() {
   const nav = useNavigate();
+  const goBack = useBackOr('/settings/me');
   const qc = useQueryClient();
   const d = useSettingsData();
   const [saving, setSaving] = useState(false);
   if (d.loading || !d.space)
     return (
-      <QuestionSkeleton title={copy.marriageQ} onBack={() => nav('/settings/me')} fields={3} />
+      <QuestionSkeleton title={copy.marriageQ} onBack={goBack} fields={3} />
     );
   const sp = d.space;
   const current = normalizeMarriage(sp.marriage_status);
@@ -57,7 +59,7 @@ export function S11gMarriage() {
     }
   };
   return (
-    <QuestionLayout title={copy.marriageQ} onBack={() => nav('/settings/me')}>
+    <QuestionLayout title={copy.marriageQ} onBack={goBack}>
       <ChoiceCards<Relation>
         label={copy.marriageQ}
         value={saved}

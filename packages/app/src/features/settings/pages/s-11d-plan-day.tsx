@@ -4,6 +4,7 @@ import { ChoiceCards, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
@@ -15,6 +16,7 @@ const label = (d: BaseDay) => (d === 'last' ? copy.lastDay : copy.dayN(d));
 // 바로 적용 + 상대 알림(서버). 이번 사이클 끝 = 새 기준일 전날, 다음 체크리스트는 새 기준일에(07 3장). 해제 대기 중엔 못 바꿈.
 export function S11dPlanDay() {
   const nav = useNavigate();
+  const goBack = useBackOr('/settings/me');
   const qc = useQueryClient();
   const d = useSettingsData();
   const [v, setV] = useState<string | null>(null);
@@ -41,7 +43,7 @@ export function S11dPlanDay() {
     <QuestionLayout
       title={copy.planDayQ}
       help={locked ? copy.unlinkPendingLocked : undefined}
-      onBack={() => nav('/settings/me')}
+      onBack={goBack}
       primary={{ label: copy.save, disabled: !changed || locked, loading: saving }}
       onSubmit={async () => {
         if (!chosen || !changed || saving || locked) return;

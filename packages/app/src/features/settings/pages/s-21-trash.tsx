@@ -21,7 +21,8 @@ import {
 } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+
+import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { useOnline } from '../../../shared/online';
 import { quietly, toast } from '../../../shared/toast';
@@ -35,7 +36,7 @@ import { useSettingsData } from '../data';
 // 2026-11-12 QA 11구간: 오프라인이면 영구 삭제·비우기 비활성(S11-10), 연결 대상이 없어 따로 되살렸으면
 // “원래 함께 있던 항목이 없어 이것만 되살렸어요”, 분석 trash_restored(entry trash, S11-06).
 export function S21Trash() {
-  const nav = useNavigate();
+  const goBack = useBackOr('/settings/data');
   const qc = useQueryClient();
   const d = useSettingsData();
   const list = useQuery({ queryKey: qk.trash, queryFn: fetchTrash });
@@ -113,7 +114,7 @@ export function S21Trash() {
         title={copy.trash}
         backLabel={copy.back}
         backTo={copy.data}
-        onBack={() => nav('/settings/data')}
+        onBack={goBack}
       />
       {rows.length === 0 ? (
         <EmptyState list title={copy.trashEmpty} />

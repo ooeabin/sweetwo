@@ -18,6 +18,7 @@ import { Avatar, Badge, Button, ListRow, Modal, PageHeader, StickyBar } from '@s
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { InviteCodeBox, inviteActions, inviteCopy } from '../../../shared/invite-share';
 import { toast } from '../../../shared/toast';
@@ -38,6 +39,7 @@ import { daysPending, exportedSince } from '../unlink';
 // 받은 요청이 있으면 “{이름}님이 다시 연결하자고 해요” + ‘확인하기’(→ S-12g), 보낸 요청이 열려 있으면 “{이름}님 답을 기다리고 있어요”.
 export function S12Couple() {
   const nav = useNavigate();
+  const goBack = useBackOr('/settings');
   const qc = useQueryClient();
   const d = useSettingsData();
   const [params] = useSearchParams();
@@ -325,7 +327,7 @@ export function S12Couple() {
         title={copy.coupleTitle}
         backLabel={copy.back}
         backTo={copy.title}
-        onBack={() => nav('/settings')}
+        onBack={goBack}
       />
       <div className="hg-page hg-stack">
         <div className="hg-list">

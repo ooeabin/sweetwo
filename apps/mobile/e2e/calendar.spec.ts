@@ -1102,13 +1102,15 @@ test('달력 머리 “10월 ⌄” (2026-11-27): ‹ › 없음, ⌄ 누르는 
   await expect(month.locator('.hg-ico--chevron-down')).toHaveCount(1);
   expect(Math.round((await month.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
   // 이번 달이면 ‘오늘’ 자리째 없음, 머리 높이는 그대로
-  const h0 = (await head.boundingBox())?.height;
+  // 2026-12-01: 높이는 1px로 반올림해 견줌. 그대로 견주면 리눅스 Chromium에서 서브픽셀(44.00001525878906)이
+  // 상태에 따라 44로 떨어져 뜬금없이 실패했음(뜻은 ‘오늘’ 알약이 생겨도 머리 높이가 그대로인지)
+  const h0 = Math.round((await head.boundingBox())?.height ?? 0);
   await expect(page.getByRole('button', { name: '오늘', exact: true })).toHaveCount(0);
   await goCalMonth(page, 2026, 9);
   await expect(page.getByRole('button', { name: '2026년 9월, 달 고르기' })).toHaveText('9월');
   const today = page.getByRole('button', { name: '오늘', exact: true });
   await expect(today).toBeVisible();
-  expect((await head.boundingBox())?.height).toBe(h0);
+  expect(Math.round((await head.boundingBox())?.height ?? 0)).toBe(h0);
   // ‘오늘’ 작은 알약: 보이는 높이 28, 13/700, 누르는 칸 44, 달 이름과 세로 가운데가 같음
   const tb = await today.boundingBox();
   expect(Math.round(tb?.height ?? 0)).toBe(28);

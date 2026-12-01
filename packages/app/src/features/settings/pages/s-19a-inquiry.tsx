@@ -4,6 +4,7 @@ import { QuestionLayout, Textarea, Toggle } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { detectPlatform } from '../../../platform';
 import { SheetSelect } from '../../../shared/sheet-select';
 import { carryToast, toast } from '../../../shared/toast';
@@ -17,6 +18,7 @@ const CATS: InquiryCategory[] = ['account', 'couple', 'calc', 'sync', 'billing',
 // help@ 사본 메일은 메일 발송과 함께.
 export function S19aInquiry() {
   const nav = useNavigate();
+  const goBack = useBackOr('/settings/help');
   const qc = useQueryClient();
   const d = useSettingsData();
   const [cat, setCat] = useState<InquiryCategory>('etc');
@@ -59,7 +61,7 @@ export function S19aInquiry() {
   return (
     <QuestionLayout
       title={copy.contact}
-      onBack={() => nav('/settings/help')}
+      onBack={goBack}
       primary={{ label: copy.sendInquiry, disabled: !ok, loading: busy }}
       onSubmit={() => void send()}
     >
