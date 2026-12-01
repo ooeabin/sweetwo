@@ -464,7 +464,7 @@ test('각자 모드 파트너 저금 항목: 보기만, ‘금액만 보여 주�
   );
   await page.goto('/salary/items/goal-y');
   await expect(page.getByRole('heading', { name: '개인 저축·투자' })).toBeVisible();
-  await expect(page.getByText('예빈님이 모으고 있어요. 보기만 할 수 있어요')).toBeVisible();
+  await expect(page.getByText('예빈님 몫이에요. 보기만 할 수 있어요')).toBeVisible();
   // 보기만: ⋯ 메뉴, 고치기 버튼 없음
   await expect(page.getByRole('button', { name: '더보기' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '고치기' })).toHaveCount(0);

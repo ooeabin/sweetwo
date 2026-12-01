@@ -280,7 +280,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           split_id: sp.id,
           kind: 'saving',
           goal_id: g.id,
-          user_id: null,
+          user_id: joint ? (g.owner_user_id ?? null) : null,
           name: null,
           amount: Number((g.freed as number | undefined) ?? 0),
           sort: pos,
@@ -598,6 +598,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         fn === 'split_line_set' ||
         fn === 'split_line_add' ||
         fn === 'split_line_delete' ||
+        fn === 'split_line_set_owner' ||
         fn === 'split_reorder'
       ) {
         const b = body() as unknown as {
@@ -610,6 +611,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           p_sort?: number;
           p_ids?: string[];
           p_category?: string | null;
+          p_owner?: string | null;
         };
         const sp = b.p_split
           ? db.splits.find((x) => x.id === b.p_split)
@@ -622,8 +624,18 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         const joint = db.space?.salary_mode === 'joint';
         if ((!joint && sp.owner_user_id !== db.me.id) || (joint && sp.owner_user_id !== null))
           return err('not_owner', '42501');
+        // 줄 주인(ADR 0011 계약 3): 주인 있는 줄은 주인만 고치고 지움
+        if (line && line.user_id != null && line.user_id !== db.me.id && fn !== 'split_reorder')
+          return err('not_owner', '42501');
         const touch = () =>
           Object.assign(sp, { updated_by: db.me.id, updated_at: new Date().toISOString() });
+        if (fn === 'split_line_set_owner' && line) {
+          if (line.kind !== 'custom') return err('bad_kind');
+          line.user_id = b.p_owner ?? null;
+          touch();
+          resync(sp);
+          return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
+        }
         const dupe = (name: string, except?: unknown) =>
           sp.split_line.some((l) => l.kind === 'custom' && l.name === name && l.id !== except);
         if (fn === 'split_line_set' && line) {
@@ -651,7 +663,12 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
             split_id: sp.id,
             kind: b.p_kind,
             goal_id: null,
-            user_id: b.p_kind === 'allowance' ? (b.p_user ?? sp.owner_user_id ?? db.me.id) : null,
+            user_id:
+              b.p_kind === 'allowance'
+                ? (b.p_user ?? sp.owner_user_id ?? db.me.id)
+                : b.p_kind === 'custom'
+                  ? (b.p_user ?? null)
+                  : null,
             name: b.p_kind === 'custom' ? name : null,
             amount: b.p_amount ?? 0,
             sort: pos,
@@ -1385,6 +1402,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           p_target?: number | null;
           p_deadline?: string | null;
           p_start?: number;
+          p_owner?: string | null;
         };
         const joint = db.space?.salary_mode === 'joint';
         const start = Number(b.p_start ?? 0);
@@ -1413,7 +1431,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           after_marriage: false,
           status: 'active',
           owner: joint ? 'together' : 'me',
-          owner_user_id: joint ? null : db.me.id,
+          owner_user_id: joint ? (b.p_owner ?? null) : db.me.id,
           visibility: 'all',
           created_at: new Date().toISOString(),
           created_by: db.me.id,
@@ -2452,12 +2470,29 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         const ids = url.searchParams.get('id')?.startsWith('in.') ? inIds(url) : [eqId(url)];
         const hit: string[] = [];
         for (const g of db.goals)
-          if (ids.includes(String(g.id)) && matchesFilters(g, url)) {
+          if (
+            ids.includes(String(g.id)) &&
+            matchesFilters(g, url) &&
+            // 주인 있는 저금은 주인만(RLS, ADR 0011)
+            (g.owner_user_id == null || g.owner_user_id === db.me.id)
+          ) {
+            const ownerBefore = g.owner_user_id ?? null;
             Object.assign(g, body(), {
               updated_at: new Date().toISOString(),
               updated_by: db.me.id,
             });
             goalLinesSync(g);
+            // 저금 줄·확인 안 한 줄 주인은 저금 항목 주인을 따름(서버 goal_owner_lines)
+            if ((g.owner_user_id ?? null) !== ownerBefore) {
+              for (const sp of db.splits)
+                for (const l of sp.split_line)
+                  if (l.goal_id === g.id && l.kind === 'saving')
+                    l.user_id = g.owner_user_id ?? null;
+              for (const c of db.checklists)
+                for (const pl of c.pay_check_line as Record<string, unknown>[])
+                  if (pl.goal_id === g.id && pl.kind === 'saving' && pl.state === 'wait')
+                    pl.user_id = g.owner_user_id ?? null;
+            }
             hit.push(String(g.id));
           }
         if (url.searchParams.get('select'))

@@ -1,0 +1,137 @@
+import { test, expect, type Page } from '@playwright/test';
+import { axe as runAxe } from './axe';
+import { fillAmount } from './form';
+import { chanwoo, mockOnboarding, seed, type MemDb } from './mocks';
+
+// 줄 주인 ‘누구 몫’(20 ‘월급 탭 v3’ 줄 주인 1~7번, 2026-11-30 ADR 0011): 같이 / 나 / {이름}.
+// 꼬리표, 남의 몫 줄 자물쇠 + Toast, W-02 남의 몫 손 줄 보기만, W-01 시트·W-01e·W-11 고르기, 미합류면 숨김
+const NOW = new Date('2026-10-07T10:00:00+09:00');
+const axe = async (page: Page) => {
+  const r = await runAxe(page);
+  expect(
+    r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+  ).toEqual([]);
+};
+
+type Row = { name?: string | null; goal_id?: string | null; user_id?: string | null };
+
+/** 예빈 합류(공동 계획 하나): 공과금 = 예빈 몫, 식비 = 내 몫, 내 집 마련 = 예빈 몫 저금 */
+async function open(page: Page, connected = true) {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  Object.assign(db.me, { monthly_income: 5_000_000 });
+  if (!connected) return db;
+  Object.assign(db.space ?? {}, {
+    couple_state: 'connected',
+    partner_nickname: '예빈',
+    joint_cycle_day: 25,
+  });
+  db.partner = {
+    id: 'yebin',
+    nickname: '예빈',
+    side: 'bride',
+    employment: 'regular',
+    monthly_income: 3_000_000,
+    payday: 10,
+    payday_last: false,
+    allowance: 0,
+  };
+  const owners: Record<string, string> = { 공과금: 'yebin', 식비: chanwoo.id };
+  const mark = (l: Row) => {
+    if (l.name && owners[l.name]) l.user_id = owners[l.name];
+    if (l.goal_id === 'goal-h') l.user_id = 'yebin';
+  };
+  for (const sp of db.splits) for (const l of sp.split_line as Row[]) mark(l);
+  for (const c of db.checklists) for (const l of c.pay_check_line as Row[]) mark(l);
+  const g = db.goals.find((x) => x.id === 'goal-h');
+  if (g) g.owner_user_id = 'yebin';
+  return db;
+}
+const lineOf = (db: MemDb, name: string) =>
+  (db.splits[0]?.split_line as Row[]).find((l) => l.name === name);
+
+test('W-01 꼬리표·남의 몫 자물쇠 Toast, 금액 시트에서 누구 몫 바꾸기 + 되돌리기', async ({
+  page,
+}) => {
+  const db = await open(page);
+  await page.goto('/salary/plan');
+  const spend = page.getByRole('region', { name: '지출', exact: true });
+  // 꼬리표: 내 몫 “나”, 예빈 몫 “예빈”, ‘같이’ 줄은 없음
+  await expect(spend.getByRole('button', { name: /^내 몫, 식비/ })).toBeVisible();
+  await expect(spend.locator('.hg-receipt__owner', { hasText: '나' })).toHaveCount(1);
+  await expect(page.locator('.hg-receipt__owner', { hasText: '예빈' })).toHaveCount(2);
+  await axe(page);
+  // 남의 몫 줄: 시트 대신 Toast
+  await spend.getByRole('button', { name: /^예빈 몫, 공과금/ }).click();
+  await expect(page.getByText('예빈님 몫이라 예빈님만 고칠 수 있어요')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // 내 몫 줄 시트: 누구 몫이에요? 처음 값 ‘나’ → ‘같이’로
+  await spend.getByRole('button', { name: /^내 몫, 식비/ }).click();
+  const who = page.getByRole('radiogroup', { name: '누구 몫이에요?' });
+  await expect(who.getByRole('radio', { name: '나' })).toHaveAttribute('aria-checked', 'true');
+  await expect(who.getByRole('radio', { name: '예빈' })).toBeVisible();
+  await who.getByRole('radio', { name: '같이' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '확인', exact: true }).click();
+  await expect(page.getByText('식비 몫을 바꿨어요')).toBeVisible();
+  await expect.poll(() => lineOf(db, '식비')?.user_id ?? null).toBeNull();
+  await expect(spend.getByRole('button', { name: /^식비/ })).toBeVisible();
+  // 되돌리기 → 다시 내 몫
+  await page.getByRole('button', { name: '되돌리기' }).click();
+  await expect.poll(() => lineOf(db, '식비')?.user_id).toBe(chanwoo.id);
+});
+
+test('W-01e 지출 추가에서 누구 몫 고르기', async ({ page }) => {
+  const db = await open(page);
+  await page.goto('/salary/plan');
+  await page.getByRole('button', { name: '+ 지출 추가' }).click();
+  await expect(page.getByRole('heading', { name: '지출 추가', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
+  await page.getByLabel('항목 이름', { exact: true }).fill('운동');
+  await fillAmount(page, '매달 얼마씩?', 100000);
+  const who = page.getByRole('radiogroup', { name: '누구 몫이에요?' });
+  await expect(who.getByRole('radio', { name: '같이' })).toHaveAttribute('aria-checked', 'true');
+  await who.getByRole('radio', { name: '나' }).click();
+  await page.getByRole('button', { name: '추가하기' }).click();
+  await expect(page.getByText('운동을 추가했어요')).toBeVisible();
+  await expect.poll(() => lineOf(db, '운동')?.user_id).toBe(chanwoo.id);
+});
+
+test('미합류: W-01 시트·W-11에 누구 몫 고르기 없음', async ({ page }) => {
+  await open(page, false);
+  await page.goto('/salary/plan');
+  await page.getByRole('button', { name: /^식비/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: '누구 몫이에요?' })).toHaveCount(0);
+  await page.goto('/salary/items/new');
+  await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: '누구 몫이에요?' })).toHaveCount(0);
+});
+
+test('W-11 저축·투자 추가에서 누구 몫 = 예빈', async ({ page }) => {
+  const db = await open(page);
+  await page.goto('/salary/items/new');
+  await page.getByRole('button', { name: '여행', exact: true }).click();
+  await fillAmount(page, '매달 얼마씩?', 100000);
+  await page
+    .getByRole('radiogroup', { name: '누구 몫이에요?' })
+    .getByRole('radio', { name: '예빈' })
+    .click();
+  await page.getByRole('button', { name: '추가하기' }).click();
+  await expect(page).toHaveURL(/\/salary\/plan/);
+  await expect.poll(() => db.goals.find((g) => g.name === '여행')?.owner_user_id).toBe('yebin');
+});
+
+test('W-02 남의 몫 손 줄은 보기만(대기), 칩 숫자는 내가 확인할 줄만', async ({ page }) => {
+  await open(page);
+  await page.goto('/salary');
+  // 5줄 중 예빈 몫 2줄(공과금, 내 집 마련)은 셈에서 빠짐
+  await expect(page.getByRole('tab', { name: /전체/ })).toContainText('3');
+  const view = page.locator('.hg-transfer.is-view');
+  await expect(view).toHaveCount(2);
+  await expect(view.first()).toContainText('대기');
+  await expect(
+    page.locator('.hg-transfer__owner, .hg-receipt__owner', { hasText: '나' }),
+  ).toHaveCount(1);
+  await axe(page);
+});

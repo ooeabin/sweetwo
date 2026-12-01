@@ -12,7 +12,7 @@ import { toast } from '../../../shared/toast';
 import { goalLineName } from '../check-line';
 import { copy } from '../copy';
 import { autoPickable, baseDayOf, nextDayOf } from '../cycle';
-import { useGoals, useMe, usePartner, useSpace, useSplits, useSplitWrite } from '../data';
+import { useGoals, useMe, useSpace, useSplits, useSplitWrite } from '../data';
 import { salaryPaths } from '../paths';
 import { AutoDayPick } from '../receipt-parts';
 import { W01Receipt } from './w-01-receipt';
@@ -30,7 +30,6 @@ export function W01dAutoLines() {
   const qc = useQueryClient();
   const me = useMe();
   const space = useSpace();
-  const partner = usePartner();
   const goals = useGoals();
   const splits = useSplits();
   const write = useSplitWrite();
@@ -46,9 +45,7 @@ export function W01dAutoLines() {
   const lines = [...(split?.split_line ?? [])].filter(autoPickable).sort((a, b) => a.sort - b.sort);
   const base = m && sp ? baseDayOf(m, sp) : null;
   const pickOf = (l: SplitLine): AutoPick => picks[l.id] ?? { on: l.auto_pay, day: l.auto_day };
-  const personName = (id: string | null) =>
-    id === m?.id ? (m?.nickname ?? '') : (partner.data?.nickname ?? null);
-  const goalName = goalLineName(goals.data ?? [], personName);
+  const goalName = goalLineName(goals.data ?? []);
   const nameOf = (l: SplitLine) =>
     l.kind === 'saving' ? goalName(l.goal_id) : (l.name ?? copy.lineNames.fixed);
 

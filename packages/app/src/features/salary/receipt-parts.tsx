@@ -1,4 +1,4 @@
-import { planInputCheck, formatWon, type BaseDay } from '@sweetwo/core';
+import { planInputCheck, formatWon, type BaseDay, type LineOwnerSide } from '@sweetwo/core';
 import {
   AmountInput,
   BottomSheet,
@@ -17,6 +17,44 @@ import { nextDayOf } from './cycle';
 import { lineMode, modeSettings, type LineMode } from './form-logic';
 
 const NAME_MAX = 20;
+
+/**
+ * 줄 주인 ‘누구 몫이에요?’(20 ‘월급 탭 v3’ 줄 주인 1번, 2026-11-30 ADR 0011): SegChoice 세 칸 ‘같이’ / ‘나’ / ‘{이름}’.
+ * 보일지는 부르는 쪽이 core ownerChoiceShown(연결된 두 사람만)·ownerChangeable(주인만)로 정함. partnerName = 애칭, 없으면 ‘파트너’
+ */
+export function OwnerChoice({
+  value,
+  onChange,
+  partnerName,
+  title = true,
+}: {
+  value: LineOwnerSide;
+  onChange: (v: LineOwnerSide) => void;
+  partnerName: string;
+  /** 작은 제목 “누구 몫이에요?”(금액 시트). FormSection 안에서는 섹션 제목이 대신함 */
+  title?: boolean;
+}) {
+  const choice = (
+    <SegChoice
+      label={copy.ownerQ}
+      variant="buttons"
+      items={[
+        { value: 'together' as const, label: copy.ownerTogether },
+        { value: 'me' as const, label: copy.ownerMe },
+        { value: 'partner' as const, label: partnerName || copy.partnerFallback },
+      ]}
+      value={value}
+      onChange={onChange}
+    />
+  );
+  if (!title) return choice;
+  return (
+    <div className="hg-stack" style={{ gap: 'var(--space-3)' }}>
+      <p className="hg-form__qtitle">{copy.ownerQ}</p>
+      {choice}
+    </div>
+  );
+}
 
 /** 줄 설정(20 W-01 7a, 2026-11-13): 체크리스트에 넣기, 은행에서 자동으로 나가요, 나가는 날(null = 월급날, 31 = 말일) */
 export interface LineSettings {
@@ -203,8 +241,8 @@ export function PlanSheet({
   onItem,
   masked,
   settings,
-  notify,
   onFixIncome,
+  owner,
 }: {
   title: string;
   amount: number;
@@ -213,7 +251,7 @@ export function PlanSheet({
   left0: number;
   confirmLabel: string;
   busy?: boolean;
-  onConfirm: (amount: number, name: string, settings?: LineSettings) => void;
+  onConfirm: (amount: number, name: string, settings?: LineSettings, owner?: LineOwnerSide) => void;
   onClose: () => void;
   onDelete?: () => void;
   /** ‘지우기’ 화면 읽기 이름(좁은 창 키패드 ‘지우기’와 구분: “생활비 지우기”) */
@@ -222,13 +260,14 @@ export function PlanSheet({
   masked?: boolean;
   /** 줄 설정(W-01 7a). 없으면 설정 칸 없음(줄 추가) */
   settings?: { value: LineSettings; showInChecklist: boolean; payday: BaseDay | null };
-  /** 시트 아래 회색 한 줄(5f 관리하는 사람의 상대 용돈 “{이름}님께 알려 드려요”) */
-  notify?: string;
   /** 월급을 넘을 때 ‘월급 고치기’(W-01 3b 월급 금액 시트). 없으면 문구만 */
   onFixIncome?: () => void;
+  /** ‘누구 몫이에요?’(줄 주인 1·7번, 바꿀 수 있는 줄만). 없으면 섹션 없음 */
+  owner?: { value: LineOwnerSide; partnerName: string };
 }) {
   const [v, setV] = useState<number | null>(initial);
   const [set, setSet] = useState<LineSettings | null>(settings?.value ?? null);
+  const [who, setWho] = useState<LineOwnerSide | null>(owner?.value ?? null);
   const [name, setName] = useState(initialName ?? '');
   const check = planInputCheck({ left0, before: initial, after: v });
   const unit = v !== null && v % 10_000 !== 0;
@@ -246,7 +285,9 @@ export function PlanSheet({
             variant="primary"
             disabled={!valid}
             loading={busy}
-            onClick={() => v !== null && onConfirm(v, name.trim(), set ?? undefined)}
+            onClick={() =>
+              v !== null && onConfirm(v, name.trim(), set ?? undefined, who ?? undefined)
+            }
           >
             {confirmLabel}
           </Button>
@@ -290,6 +331,9 @@ export function PlanSheet({
             <>
               {unit && <p className="hg-help is-error">{copy.tenThousandUnit}</p>}
               <PlanLeftHint left={check.left} text={won} onFixIncome={onFixIncome} />
+              {owner && who && (
+                <OwnerChoice value={who} onChange={setWho} partnerName={owner.partnerName} />
+              )}
               {settings && set && (
                 <LineSettingsFields
                   value={set}
@@ -298,7 +342,6 @@ export function PlanSheet({
                   payday={settings.payday}
                 />
               )}
-              {notify && <p className="hg-help">{notify}</p>}
             </>
           }
         />

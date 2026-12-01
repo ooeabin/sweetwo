@@ -12,19 +12,12 @@ const LINE_NAMES = { fixed: '고정지출', living: '생활비', allowance: '용
 // 줄 앞 칸(LineLead: 종류 그림·저금 진행 원)은 2026-11-15 3차 검토에서 없앰: W-02 한 줄에 원은 체크 원 하나(진행은 보조 줄 글자)
 
 /**
- * 저금 줄 이름 = 저금 항목 이름. 주인 있는 저금 줄은 앞에 주인 이름(“찬우 적금”, 20 W-01 3번,
- * 2026-11-30 늘 공동 월급 계획. 4b에서 이름 앞 작은 “나”/“{이름}” 표시로 바꿈)
+ * 저금 줄 이름 = 저금 항목 이름. 주인은 이름에 붙이지 않고 이름 앞 작은 꼬리표 “나” / “{이름}”으로(20 ‘월급 탭 v3’ 줄 주인 2번,
+ * 2026-11-30 ADR 0011. 예전 합쳐서 “찬우 적금”)
  */
 export const goalLineName =
-  (
-    goals: { id: string; name: string; owner_user_id: string | null }[],
-    personName: (id: string | null) => string | null,
-  ) =>
-  (id: string | null | undefined) => {
-    const g = goals.find((x) => x.id === id);
-    if (!g) return '';
-    return g.owner_user_id ? `${personName(g.owner_user_id) ?? ''} ${g.name}`.trim() : g.name;
-  };
+  (goals: { id: string; name: string }[]) => (id: string | null | undefined) =>
+    goals.find((x) => x.id === id)?.name ?? '';
 
 /** 줄 이름: 저금은 저금 항목 이름, 용돈은 “{이름} 용돈”, 직접 추가 줄은 그 이름 */
 export function lineName(
@@ -96,6 +89,7 @@ export function CheckLine({
   changed = false,
   auto,
   sub,
+  owner,
 }: {
   line: PayCheckLine;
   name: string;
@@ -128,8 +122,15 @@ export function CheckLine({
    * 줄 전체가 버튼이고 누르면 늘 줄 시트(계획대로 했어요 / 다른 금액으로 했어요 / 건너뛸게요, 끝남은 체크 풀기 포함)
    */
   sub?: string;
+  /**
+   * 줄 주인 꼬리표(20 ‘월급 탭 v3’ 줄 주인 2번): tag = 이름 앞 작은 회색 “나” / “{이름}”, spoken = 화면 읽기 “{spoken} 몫, …”.
+   * ‘같이’ 줄은 없음
+   */
+  owner?: { tag: string; spoken: string };
 }) {
   const { masked } = useMask();
+  // 화면 읽기 이름: 주인 있는 줄은 “예빈 몫, 공과금”
+  const said = owner ? copy.ownerSpoken(owner.spoken, name) : name;
   const check = useCheck(entry);
   const [sheet, setSheet] = useState(false);
   // 저장하는 동안(2026-11-06): 누른 쪽 모양을 바로 보여 주고 두 번 누르기를 막음. 실패하면 원래대로
@@ -186,11 +187,12 @@ export function CheckLine({
   const autoNote = early
     ? copy.waitAuto(copy.payday(Number((line.auto_due ?? '').slice(8, 10))))
     : undefined;
+  // 보기만 줄(남의 몫 손 줄, 줄 주인 4번): 상태 글자 “대기” / “완료”
   const statusMeta = viewOnly
     ? skipped
       ? copy.skippedMeta
       : shownDone
-        ? sub
+        ? copy.viewDoneText
         : copy.waitText
     : skipped
       ? copy.skippedMeta
@@ -204,14 +206,14 @@ export function CheckLine({
   const unlockable = button && done && !readOnly && !viewOnly;
   const canSheet = !!((open && (onOther || onSkip || button)) || onItem || unlockable);
   const stateLabel = viewOnly
-    ? copy.viewLabel(name, amount, line.state)
+    ? copy.viewLabel(said, amount, line.state)
     : tone === 'done'
-      ? copy.doneLabel(name, amount, canSheet)
+      ? copy.doneLabel(said, amount, canSheet)
       : tone === 'skipped'
-        ? copy.skippedRowLabel(name, amount, canSheet)
+        ? copy.skippedRowLabel(said, amount, canSheet)
         : tone === 'wait' && autoNote
-          ? copy.waitLabel(name, amount, autoNote)
-          : copy.goLabel(name, amount);
+          ? copy.waitLabel(said, amount, autoNote)
+          : copy.goLabel(said, amount);
   const pick = (f: () => void) => () => {
     setSheet(false);
     f();
@@ -219,16 +221,25 @@ export function CheckLine({
   return (
     <>
       <TransferRow
-        label={name}
+        label={
+          owner ? (
+            <>
+              <span className="hg-receipt__owner">{owner.tag}</span>
+              {name}
+            </>
+          ) : (
+            name
+          )
+        }
         amount={amount}
         done={shownDone}
         busy={!!pending}
         checkLabel={
           viewOnly
-            ? copy.viewLabel(name, amount, line.state)
+            ? copy.viewLabel(said, amount, line.state)
             : skipped && !pending
-              ? copy.skippedLabel(name)
-              : copy.checkLabel(name)
+              ? copy.skippedLabel(said)
+              : copy.checkLabel(said)
         }
         onToggle={readOnly || viewOnly ? undefined : () => void toggle()}
         status={button ? { tone, ariaLabel: stateLabel, busy: !!pending } : undefined}

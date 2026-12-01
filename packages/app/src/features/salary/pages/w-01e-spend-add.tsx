@@ -1,12 +1,12 @@
 import { planInputCheck } from '@sweetwo/core';
-import type { BaseDay } from '@sweetwo/core';
+import type { BaseDay, LineOwnerSide } from '@sweetwo/core';
 import { Chip, FormAmount, FormHero, FormScreen, FormSection, ShortText } from '@sweetwo/ui';
 import { useState } from 'react';
 import { money } from '../../../shared/mask';
 import { copy } from '../copy';
 import { formHero } from '../form-logic';
 import { NameChipGroups } from '../../../shared/name-chips';
-import { LineModeBody, PlanLeftHint, type LineSettings } from '../receipt-parts';
+import { LineModeBody, OwnerChoice, PlanLeftHint, type LineSettings } from '../receipt-parts';
 
 const NAME_MAX = 20;
 
@@ -26,6 +26,7 @@ export function W01eSpendAdd({
   onBack,
   onFixIncome,
   onConfirm,
+  owner,
 }: {
   /** 이미 있는 지출 이름(칩에서 뺌) */
   taken: string[];
@@ -45,8 +46,13 @@ export function W01eSpendAdd({
     chip: string | null;
     amount: number;
     settings: LineSettings;
+    /** 누구 몫(owner를 줄 때만, 없으면 같이) */
+    owner: LineOwnerSide;
   }) => void;
+  /** ‘누구 몫이에요?’ 섹션(20 ‘월급 탭 v3’ 줄 주인 1번, 연결된 두 사람만). 없으면 숨기고 ‘같이’ */
+  owner?: { partnerName: string };
 }) {
+  const [who, setWho] = useState<LineOwnerSide>('together');
   const [name, setName] = useState(initial.name);
   const [chip, setChip] = useState<string | null>(initial.chip);
   const [custom, setCustom] = useState(initial.custom);
@@ -105,7 +111,14 @@ export function W01eSpendAdd({
       }
       primary={{ label: copy.addDone, disabled: !ready, loading: busy }}
       onSubmit={() =>
-        amount !== null && onConfirm({ name: name.trim(), chip, amount, settings: set })
+        amount !== null &&
+        onConfirm({
+          name: name.trim(),
+          chip,
+          amount,
+          settings: set,
+          owner: owner ? who : 'together',
+        })
       }
     >
       <FormSection title={copy.formSpendNameQ}>
@@ -173,6 +186,16 @@ export function W01eSpendAdd({
           }
         />
       </FormSection>
+      {owner && (
+        <FormSection title={copy.ownerQ}>
+          <OwnerChoice
+            value={who}
+            onChange={setWho}
+            partnerName={owner.partnerName}
+            title={false}
+          />
+        </FormSection>
+      )}
       <FormSection title={copy.formHowQ}>
         <LineModeBody value={set} onChange={setSet} allowOff={baseDay !== null} payday={baseDay} />
       </FormSection>

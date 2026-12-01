@@ -20,6 +20,8 @@ import {
   savingNeed,
   thisMonth,
   ymToDate,
+  ownerChoiceShown,
+  type LineOwnerSide,
   type SavingChip,
   type YearMonth,
 } from '@sweetwo/core';
@@ -52,7 +54,7 @@ import { readDraft, writeDraft, type SavingDraft } from '../saving-draft';
 import { baseDayOf } from '../cycle';
 import { formHero, savingFormReady } from '../form-logic';
 import { NameChipGroups } from '../../../shared/name-chips';
-import { LineModeBody, PlanLeftHint } from '../receipt-parts';
+import { LineModeBody, OwnerChoice, PlanLeftHint } from '../receipt-parts';
 import { trackSharedGoal, useSavingItems } from '../saving';
 import { useHardwareBack } from '../../auth';
 import {
@@ -108,6 +110,8 @@ export function W11SavingAdd() {
   const [draft, setDraftState] = useState<Draft>(readDraft);
   const [saving, setSaving] = useState(false);
   const [fold, setFold] = useState<Fold | null>(null);
+  // 누구 몫(20 ‘월급 탭 v3’ 줄 주인 1번): 처음 값 ‘같이’, 연결된 두 사람만 고름
+  const [who, setWho] = useState<LineOwnerSide>('together');
   const { masked } = useMask();
   const setDraft = (d: Draft) => {
     setDraftState(d);
@@ -148,6 +152,14 @@ export function W11SavingAdd() {
     .filter((l) => l.kind === 'allowance')
     .reduce((t, l) => t + l.amount, 0);
 
+  const showOwner = ownerChoiceShown(space.data.couple_state) && !!partner.data;
+  const ownerId =
+    !showOwner || who === 'together'
+      ? null
+      : who === 'me'
+        ? me.data.id
+        : (partner.data?.id ?? null);
+
   const save = async (d: Draft) => {
     if (saving) return;
     const input = savingItemInput().safeParse({
@@ -167,6 +179,7 @@ export function W11SavingAdd() {
         target: v.target,
         deadline: v.deadline ? ymToDate(v.deadline) : null,
         start: v.start,
+        owner: ownerId,
       });
       // ‘자동으로 나가요’: 새 저금 줄에 자동 줄 설정(나가는 날, null = 월급날)
       if (d.auto) {
@@ -344,6 +357,16 @@ export function W11SavingAdd() {
             }
           />
         </FormSection>
+        {showOwner && (
+          <FormSection title={copy.ownerQ}>
+            <OwnerChoice
+              value={who}
+              onChange={setWho}
+              partnerName={partner.data?.nickname || copy.partnerFallback}
+              title={false}
+            />
+          </FormSection>
+        )}
         <FormSection title={copy.formHowQ}>
           <LineModeBody
             value={{
