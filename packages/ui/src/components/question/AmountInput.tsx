@@ -2,7 +2,7 @@ import { addQuickAmount, MAX_WON, readWon } from '@sweetwo/core';
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Chip } from '../Chip';
 import { Icon } from '../Icon';
-import { useNarrow } from './useNarrow';
+import { useTouch } from './useNarrow';
 
 // Q3 금액 입력(docs/spec/12-question-pattern.md Q3, 디자인 AmountInput).
 // 값은 정수 원(null = 빈 값). 좁은 창은 앱 숫자 키패드.
@@ -192,7 +192,9 @@ export function AmountInput({
   autoFocus?: boolean;
 }) {
   const id = useId();
-  const narrow = useNarrow() && !embedded;
+  // 앱 키패드는 터치 기기에서만(2026-12-01 사용자 결정). 예전 기준은 창 너비 768이라
+  // 태블릿은 터치인데 OS 키보드가 뜨고, 데스크톱에서 창만 줄여도 앱 키패드가 떴음
+  const narrow = useTouch() && !embedded;
   const ref = useRef<HTMLInputElement>(null);
   const secondRef = useRef<HTMLInputElement>(null);
   const [showBands, setShowBands] = useState(false);
