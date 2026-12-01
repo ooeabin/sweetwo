@@ -214,8 +214,10 @@ export function AmountInput({
   useEffect(() => {
     if (!narrow) return;
     const amount = (el: HTMLElement | null) => el === ref.current || el === secondRef.current;
-    // 누른 곳으로 판단: 금액 칸이나 키 말고 아무 데나 누르면 내린다(버튼·선택지는 물론 빈 곳도)
-    const onDown = (e: PointerEvent) => {
+    // 누른 곳으로 판단: 금액 칸이나 키 말고 아무 데나 누르면 내린다(버튼·선택지는 물론 빈 곳도).
+    // pointerdown이 아니라 click(= pointerup까지 끝난 뒤)에서 내린다: pointerdown에서 키패드를 지우면
+    // 누르는 도중에 시트가 짧아지며(바닥 기준이라) 버튼이 내려가 pointerup이 빗나가 눌리지 않았음
+    const onClick = (e: MouseEvent) => {
       const el = e.target instanceof HTMLElement ? e.target : null;
       if (!el || el.closest('.hg-keypad') || amount(el)) return;
       setPadOpen(false);
@@ -224,10 +226,10 @@ export function AmountInput({
     const onFocusIn = (e: FocusEvent) => {
       if (amount(e.target instanceof HTMLElement ? e.target : null)) setPadOpen(true);
     };
-    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('click', onClick, true);
     document.addEventListener('focusin', onFocusIn);
     return () => {
-      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('click', onClick, true);
       document.removeEventListener('focusin', onFocusIn);
     };
   }, [narrow]);

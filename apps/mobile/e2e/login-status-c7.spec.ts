@@ -58,7 +58,9 @@ test('서버 오류(CS-07): 못 받으면 뼈대에 머물지 않고 오류 카�
   await page.goto('/');
   const card = page.getByRole('status').filter({ hasText: '잠시 문제가 생겼어요' });
   await expect(card).toBeVisible({ timeout: 45_000 });
-  await expect(card).toContainText('다시 시도해 주세요');
+  // 2026-12-01: 오류 상태는 제목 한 줄 + 행동 하나(보조 문구 “다시 시도해 주세요” 없앰)
+  await expect(card).not.toContainText('다시 시도해 주세요');
+  await expect(card.getByRole('button', { name: '다시 시도' })).toBeVisible();
   await expect(page.locator('.hg-skel')).toHaveCount(0);
   await axe(page);
   broken = false;
