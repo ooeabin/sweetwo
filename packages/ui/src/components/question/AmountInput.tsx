@@ -199,10 +199,40 @@ export function AmountInput({
   // 키패드가 쓰는 칸: 0 = 첫 칸, 1 = 두 번째 칸
   const [active, setActive] = useState<0 | 1>(0);
   const hasSecond = !!second;
+  /**
+   * 좁은 창 앱 키패드는 만지는 곳을 따라감(2026-12-01 사용자 결정 A안, 기획서 12 Q3 7번).
+   * 열면 바로 펼침(포커스는 주지 않음 — 커서가 깜빡이지 않게)은 그대로이고,
+   * 금액 칸이 아닌 곳을 누르면(이름 칸·선택지는 물론 빈 곳도) 내려가 본문이 넓어진다. 금액 칸을 다시 누르면 올라옴.
+   * 예전에는 좁은 창이면 늘 떠 있어 다른 것을 만질 때도 시트 아래를 계속 차지했음
+   */
+  const [padOpen, setPadOpen] = useState(true);
 
   useEffect(() => {
     if (autoFocus ?? (!narrow && !embedded)) ref.current?.focus();
   }, [narrow, embedded, autoFocus]);
+  // 키패드 올리고 내리기. 금액 칸의 blur로는 못 본다(시트가 열리며 상자에 포커스를 주면 blur가 먼저 남)
+  useEffect(() => {
+    if (!narrow) return;
+    const amount = (el: HTMLElement | null) => el === ref.current || el === secondRef.current;
+    // 누른 곳으로 판단: 금액 칸이나 키 말고 아무 데나 누르면 내린다(버튼·선택지는 물론 빈 곳도).
+    // pointerdown이 아니라 click(= pointerup까지 끝난 뒤)에서 내린다: pointerdown에서 키패드를 지우면
+    // 누르는 도중에 시트가 짧아지며(바닥 기준이라) 버튼이 내려가 pointerup이 빗나가 눌리지 않았음
+    const onClick = (e: MouseEvent) => {
+      const el = e.target instanceof HTMLElement ? e.target : null;
+      if (!el || el.closest('.hg-keypad') || amount(el)) return;
+      setPadOpen(false);
+    };
+    // 키보드로 금액 칸에 와도 올라오게(누르기 말고 포커스로 오는 길)
+    const onFocusIn = (e: FocusEvent) => {
+      if (amount(e.target instanceof HTMLElement ? e.target : null)) setPadOpen(true);
+    };
+    document.addEventListener('click', onClick, true);
+    document.addEventListener('focusin', onFocusIn);
+    return () => {
+      document.removeEventListener('click', onClick, true);
+      document.removeEventListener('focusin', onFocusIn);
+    };
+  }, [narrow]);
   // 두 번째 칸이 생기면 그 칸으로, 없어지면 첫 칸으로
   const prevSecond = useRef(hasSecond);
   useEffect(() => {
@@ -349,8 +379,9 @@ export function AmountInput({
           onFocus={() => setActive(1)}
         />
       )}
-      {narrow && (
-        <div className="hg-keypad" aria-label="숫자 키패드">
+      {narrow && padOpen && (
+        // 키를 눌러도 금액 칸의 포커스를 뺏지 않음(pointerdown 기본 동작 막기): 눌렀다고 키패드가 내려가지 않게
+        <div className="hg-keypad" aria-label="숫자 키패드" onPointerDown={(e) => e.preventDefault()}>
           {['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0'].map((k) => (
             <button key={k} type="button" className="hg-key" onClick={() => append(k)}>
               {k}

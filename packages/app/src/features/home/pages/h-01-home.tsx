@@ -43,21 +43,21 @@ import { track, type AnalyticsEvent } from '../../../shared/analytics';
 import { money, moneyShort, useMask } from '../../../shared/mask';
 import { speakMasked } from '../../../shared/masked-text';
 import { PersonDot } from '../../../shared/person';
-import { sharedCopy } from '../../../shared/copy';
 import { upcomingSchedules, useCalendarData } from '../../calendar';
 import { useJoinWaitDone, WaitNudge } from '../../pairing';
 import {
   AddMenu,
   LineBand,
+  LoadErrorCard,
   LoadingFrame,
   MainFrame,
   homeText,
   queryFailed,
-  useRank,
   useAssetRealtime,
   useHomeInput,
   useNetWorth,
   useNoticeBand,
+  useRank,
 } from '../../frame';
 import {
   AchieveWatch,
@@ -595,21 +595,13 @@ export function H01Home() {
   // 같이 모으기 항목이 하나도 없으면 H-10을 안 그림(2026-11-18, 첫 저축·투자는 띠 7번 → W-01 빈 묶음)
   const heroNone = !heroFailed && heroes.length === 0;
   const hero = heroNone ? null : heroFailed ? (
-    <section className="hg-card hg-card--fill hg-stack hg-hub__wide" role="status">
-      <p className="hg-card__title">{sharedCopy.errorTitle}</p>
-      <p className="hg-card__meta">{sharedCopy.errorBody}</p>
-      <button
-        type="button"
-        className="hg-btn hg-btn--link"
-        style={{ alignSelf: 'flex-start' }}
-        onClick={() => {
-          track('home_box_tapped', { box: 'retry' });
-          void qc.invalidateQueries({ queryKey: qk.goals });
-        }}
-      >
-        {sharedCopy.retry}
-      </button>
-    </section>
+    <LoadErrorCard
+      className="hg-hub__wide"
+      onRetry={() => {
+        track('home_box_tapped', { box: 'retry' });
+        void qc.invalidateQueries({ queryKey: qk.goals });
+      }}
+    />
   ) : (
     <H10SaveTogether
       heroes={heroes}

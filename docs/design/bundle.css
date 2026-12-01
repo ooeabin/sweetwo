@@ -128,6 +128,9 @@ a.hg-btn { box-sizing: border-box; max-width: 100%; text-decoration: none; }
 .hg-resultcard__val { font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
 .hg-card__value { font: var(--text-number-lg); font-weight: var(--weight-semibold); letter-spacing: -0.4px; margin: 0; }
 .hg-card__meta { font: var(--text-caption); color: var(--stone); margin: 0; }
+/* 2026-12-01 사용자 결정: 못 불러옴 카드(LoadErrorCard)는 제목 한 줄 + 작은 주 버튼 ‘다시 시도’
+   (글자 버튼이라 버튼으로 안 보였음, 설명 줄은 없앰). 글자 길이만큼 왼쪽 정렬(인라인 style 대신 클래스) */
+.hg-card__retry { align-self: flex-start; }
 
 /* Input */
 .hg-field { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; max-width: 480px; min-width: 0; }
