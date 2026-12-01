@@ -61,7 +61,6 @@ function seed(db: MemDb) {
     account_mode: 'roles',
     base_day: 25,
     base_day_last: false,
-    salary_mode: 'joint',
     joint_cycle_day: null,
   };
   db.partner = {

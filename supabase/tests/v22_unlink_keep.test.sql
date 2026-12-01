@@ -95,8 +95,8 @@ select results_eq($$ select name from public.asset where space_id = current_sett
   $$ values ('찬우 주식') $$, '찬우: 내 명의 자산만');
 select is((select count(*)::int from public.asset_history h join public.asset a on a.id = h.asset_id
   where a.name = '찬우 주식' and h.space_id = current_setting('test.cs')::uuid), 1, '자산 이력도 함께');
-select results_eq($$ select name, bundle_id from public.goal where space_id = current_setting('test.cs')::uuid $$,
-  $$ values ('결혼 비용', null::uuid) $$, '찬우: 내 저금(묶음에서 빠짐)');
+select results_eq($$ select name from public.goal where space_id = current_setting('test.cs')::uuid $$,
+  $$ values ('결혼 비용') $$, '찬우: 내 저금');
 select is(public.goal_saved(current_setting('test.cg')::uuid), 10500000::bigint, '모은 금액 그대로(시작 1,000만 + 확인 50만)');
 select is((select count(*)::int from public.pay_check_line where goal_id = current_setting('test.cg')::uuid
   and state = 'checked' and space_id = current_setting('test.cs')::uuid), 1, '확인 기록도 새 공간으로');

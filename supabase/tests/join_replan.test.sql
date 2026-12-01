@@ -46,7 +46,7 @@ set local role authenticated;
 select public.complete_signup('kakao', null, false, 'v1');
 select is(public.join_space(current_setting('test.code')), 'joined', '코드로 합류 시작');
 update public.app_user set nickname = '예빈', monthly_income = 2700000, payday = 10 where id = auth.uid();
-select public.set_join_salary_mode('joint');
+
 reset role;
 select is((select count(*) from public.salary_split where owner_user_id is null), 1::bigint, '찬우 월급 계획이 공동 월급 계획으로');
 select is((select count(*) from public.pay_checklist where owner_user_id is null), 1::bigint, '찬우 체크리스트가 공동 체크리스트로');

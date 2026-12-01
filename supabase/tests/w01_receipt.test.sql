@@ -23,7 +23,7 @@ $$;
 create function pg_temp.sl(o uuid, k text, n text default null) returns uuid language sql as $$
   select l.id from public.split_line l join public.salary_split s on s.id = l.split_id
   left join public.goal g on g.id = l.goal_id
-  where s.owner_user_id is null and (case when l.kind = 'custom' and l.name = '식비' then 'living' when l.kind = 'custom' and l.name = '공과금' then 'fixed' else l.kind::text end) = k
+  where s.owner_user_id is null and (case when l.kind = 'custom' and l.name = '식비' then 'living' when l.kind = 'custom' and l.name = '공과금' then 'fixed' when l.kind = 'custom' and l.name = '용돈' then 'allowance' else l.kind::text end) = k
     and (n is null or l.name = n or g.name = n) limit 1;
 $$;
 create function pg_temp.split(o uuid) returns uuid language sql as $$
@@ -43,7 +43,7 @@ create function pg_temp.order_of(o uuid) returns text language sql as $$
   where s.owner_user_id is null;
 $$;
 
--- 찬우(350만, 25일): 고정지출 88만, 생활비 88만, 용돈 35만 + 저금 청약 44만, 내 집 마련 95만
+-- 찬우(350만, 25일): 고정지출 88만, 생활비 88만, 찬우 몫 ‘용돈’ 35만(2026-12-01 용돈 줄은 없앰, 직접 추가 줄) + 저금 청약 44만, 내 집 마련 95만
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
 select public.complete_signup('kakao', null, false, 'v1');
@@ -52,14 +52,15 @@ update public.app_user set nickname = '찬우', monthly_income = 3500000, payday
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 880000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'in_checklist', true, 'amount', 880000),
-  jsonb_build_object('kind', 'allowance', 'in_checklist', true, 'amount', 350000)
+  jsonb_build_object('kind', 'custom', 'name', '용돈', 'user_id', auth.uid(), 'in_checklist', true, 'amount', 350000),
+  jsonb_build_object('kind', 'allowance', 'amount', 100000)
 ));
 select pg_temp.no_backdate();
 select public.start_checklist();
 select public.add_saving_item('청약', 440000);
 select public.add_saving_item('내 집 마련', 950000);
 select set_config('test.code', (select code from public.create_invite()), true);
-select is(pg_temp.order_of(auth.uid()), '청약,내 집 마련,공과금,식비,allowance', '저금 줄(만든 순서) → 지출 줄');
+select is(pg_temp.order_of(auth.uid()), '청약,내 집 마련,공과금,식비,용돈', '저금 줄(만든 순서) → 지출 줄, 옛 용돈 줄은 무시(2026-12-01)');
 
 -- 줄 하나 금액(생활비 88만 → 80만): 월급 계획 + 이번 달 체크 안 한 줄
 select set_config('test.v', (select version::text from public.salary_split where id = pg_temp.split(auth.uid())), true);
@@ -71,8 +72,8 @@ select ok((select version > current_setting('test.v')::int and updated_by = auth
   from public.salary_split where id = pg_temp.split(auth.uid())), '고친 사람·버전(Realtime 신호)');
 select throws_ok(format('select public.split_line_set(%L, 15000)', pg_temp.sl(auth.uid(), 'living')), '22023', 'bad_amount',
   '1만 원 단위');
-select throws_ok(format('select public.split_line_set(%L, null, %L)', pg_temp.sl(auth.uid(), 'allowance'), '집세'), '22023', 'bad_name',
-  '기본 줄(용돈) 이름은 그대로');
+select throws_ok(format('select public.split_line_add(%L, %L, 0)', pg_temp.split(auth.uid()), 'allowance'), '22023', 'bad_kind',
+  '용돈 기본 줄은 없음(2026-12-01)');
 
 -- 체크한 줄은 그대로(고정지출 체크 → 90만으로 바꿈)
 select public.check_pay_line((select x.id from public.pay_check_line x where (x.kind = 'custom' and x.name = '공과금')
@@ -84,7 +85,7 @@ select results_eq($$ select * from pg_temp.cl(auth.uid(), 'fixed') $$, $$ values
 -- 지출 줄 추가(관리비 10만): 지출 묶음 맨 아래 + 이번 달 체크 안 한 줄
 select lives_ok(format('select public.split_line_add(%L, %L, 100000, %L)', pg_temp.split(auth.uid()), 'custom', '관리비'),
   '직접 추가 줄');
-select is(pg_temp.order_of(auth.uid()), '청약,내 집 마련,공과금,식비,allowance,관리비', '지출 묶음 맨 아래');
+select is(pg_temp.order_of(auth.uid()), '청약,내 집 마련,공과금,식비,용돈,관리비', '지출 묶음 맨 아래');
 select results_eq($$ select * from pg_temp.cl(auth.uid(), 'custom', '관리비') $$, $$ values ('wait', 100000::bigint) $$,
   '이번 달 체크리스트에도');
 select throws_ok(format('select public.split_line_add(%L, %L, 0, %L)', pg_temp.split(auth.uid()), 'custom', '관리비'),
@@ -102,17 +103,17 @@ select lives_ok(format('select public.split_line_set(%L, null, %L)', pg_temp.sl(
   '직접 추가 줄 이름 바꾸기');
 select is((select name from public.split_line where id = pg_temp.sl(auth.uid(), 'custom', '아파트 관리비')), '아파트 관리비',
   '월급 계획 이름');
-select is((select count(*)::int from pg_temp.cl(auth.uid(), 'custom')), 1, '이번 달 줄은 하나(체크한 예전 줄)');
+select is((select count(*)::int from pg_temp.cl(auth.uid(), 'custom')), 2, '이번 달 직접 추가 줄은 용돈 + 체크한 예전 관리비 하나');
 
 -- 순서 바꾸기(편집 ‘완료’): 지출 묶음 안에서 용돈을 맨 위로. 체크한 줄도 같은 순서
 select lives_ok(format('select public.split_reorder(%L, %L::uuid[])', pg_temp.split(auth.uid()), array[
   pg_temp.sl(auth.uid(), 'saving', '내 집 마련'), pg_temp.sl(auth.uid(), 'saving', '청약'),
   pg_temp.sl(auth.uid(), 'allowance'), pg_temp.sl(auth.uid(), 'fixed'), pg_temp.sl(auth.uid(), 'living'),
   pg_temp.sl(auth.uid(), 'custom', '아파트 관리비')]), '순서 바꾸기');
-select is(pg_temp.order_of(auth.uid()), '내 집 마련,청약,allowance,공과금,식비,아파트 관리비', '새 순서');
+select is(pg_temp.order_of(auth.uid()), '내 집 마련,청약,용돈,공과금,식비,아파트 관리비', '새 순서');
 select is((select string_agg(coalesce(g.name, x.name, x.kind::text), ',' order by x.sort)
   from public.pay_check_line x join public.pay_checklist c on c.id = x.checklist_id left join public.goal g on g.id = x.goal_id
-  where c.owner_user_id is null), '내 집 마련,청약,allowance,공과금,식비,관리비', '이번 달 체크리스트도(체크한 줄 포함)');
+  where c.owner_user_id is null), '내 집 마련,청약,용돈,공과금,식비,관리비', '이번 달 체크리스트도(체크한 줄 포함)');
 select throws_ok(format('select public.split_reorder(%L, %L::uuid[])', pg_temp.split(auth.uid()), array[
   pg_temp.sl(auth.uid(), 'saving', '청약')]), '22023', 'bad_lines', '모든 줄이 있어야 함');
 select throws_ok(format('select public.split_reorder(%L, %L::uuid[])', pg_temp.split(auth.uid()), array[
@@ -130,7 +131,7 @@ select is((select count(*)::int from pg_temp.cl(auth.uid(), 'living')), 0, '체�
 -- 되돌리기: 같은 자리(2)에 같은 금액
 select lives_ok(format('select public.split_line_add(%L, %L, 800000, %L, null, 3, %L)', pg_temp.split(auth.uid()), 'custom', '식비', 'living'),
   '지운 생활비 되돌리기');
-select is(pg_temp.order_of(auth.uid()), '내 집 마련,청약,allowance,식비,아파트 관리비', '같은 자리로');
+select is(pg_temp.order_of(auth.uid()), '내 집 마련,청약,용돈,식비,아파트 관리비', '같은 자리로');
 
 -- 저금 줄 지우기 = 그만 모음(기록은 남음)
 select lives_ok(format('select public.split_line_delete(%L)', pg_temp.sl(auth.uid(), 'saving', '청약')), '저금 줄 지우기');
@@ -146,10 +147,10 @@ select public.join_space(current_setting('test.code'));
 update public.app_user set nickname = '예빈', monthly_income = 2700000, payday = 10 where id = auth.uid();
 select public.complete_join(jsonb_build_array(jsonb_build_object('kind', 'allowance', 'amount', 270000)));
 select throws_ok(format('select public.split_line_set(%L, 0)',
-  (select id from public.split_line where kind = 'allowance' and user_id = '11111111-1111-1111-1111-111111111111')),
+  pg_temp.sl(null, 'allowance')),
   '42501', 'not_owner', '파트너 몫(용돈) 금액 막음');
 select throws_ok(format('select public.split_line_delete(%L)',
-  (select id from public.split_line where kind = 'allowance' and user_id = '11111111-1111-1111-1111-111111111111')),
+  pg_temp.sl(null, 'allowance')),
   '42501', 'not_owner', '파트너 몫 줄 지우기 막음');
 select lives_ok(format('select public.split_line_set(%L, 700000)', pg_temp.sl(null, 'living')), '같이 줄은 예빈도 고침');
 select lives_ok(format('select public.split_line_add(%L, %L, 30000, %L, %L)', pg_temp.split(null), 'custom', '운동', auth.uid()),
@@ -175,7 +176,7 @@ update public.couple_space set couple_state = 'unlink_pending'
   where id = (select space_id from public.app_user where id = '11111111-1111-1111-1111-111111111111');
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
-select throws_ok(format('select public.split_line_set(%L, 0)', (select id from public.split_line where kind = 'allowance' and user_id = auth.uid())), '42501', 'unlink_pending',
+select throws_ok(format('select public.split_line_set(%L, 0)', pg_temp.sl(null, 'allowance')), '42501', 'unlink_pending',
   '대기 중 금액 막음');
 select throws_ok(format('select public.split_line_add(%L, %L, 0, %L)', pg_temp.split(auth.uid()), 'custom', '구독료'),
   '42501', 'unlink_pending', '대기 중 추가 막음');

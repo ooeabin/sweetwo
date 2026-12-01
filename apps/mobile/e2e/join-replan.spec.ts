@@ -41,11 +41,6 @@ function joining(db: MemDb, starterReady = true) {
     couple_state: 'not_joined',
     partner_nickname: '예빈',
     created_by: STARTER,
-    salary_mode: 'joint',
-    shared_living: null,
-    shared_saving: null,
-    manager_user_id: null,
-    manager_pending_partner: false,
   });
   db.partner = {
     id: STARTER,
@@ -301,7 +296,7 @@ test('시작한 사람이 아직 온보딩 중: 합류만 하고 홈 대기 + �
     payday: 25,
     payday_last: false,
   };
-  Object.assign(db.space ?? {}, { salary_mode: 'joint', created_by: STARTER });
+  Object.assign(db.space ?? {}, { created_by: STARTER });
   await page.reload();
   await expect.poll(() => db.me.onboarding_step).toBe('P-06');
   await expect(page).toHaveURL(/\/$/);

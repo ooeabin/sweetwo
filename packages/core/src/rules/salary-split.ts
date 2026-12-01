@@ -48,11 +48,6 @@ export interface RecommendInput {
   /** 금액을 그대로 두는 저금 줄(남의 몫 저축·투자 줄, core refillLocks, ADR 0011 결정 4) */
   keep?: Record<string, Won>;
   /**
-   * 이미 있는 용돈 줄(사람 id와 지금 금액). 금액 그대로 돌려줌. 용돈 줄은 새로 만들지 않음(2026-12-01 사용자 결정).
-   * 저금은 이 줄들도 뺀 남은 금액에서
-   */
-  allowance?: { userId: string; amount: Won }[];
-  /**
    * 직접 추가한 지출 줄(W-01 ‘추천값으로 다시 채우기’, 2026-11-12 QA 5구간 D1). 금액 그대로 두고 지출 줄 맨 뒤에 그대로 돌려줌.
    * 저금은 수입에서 이 줄들을 뺀 남은 금액에서(06 3-2, 2026-11-28 고정지출·생활비 기본 줄 없앰: 지출은 모두 직접 추가 줄)
    */
@@ -62,8 +57,8 @@ export interface RecommendInput {
 
 /**
  * 처음 채우는 값(O-50, W-01 ‘추천값으로 다시 채우기’).
- * 이미 있는 용돈 줄과 직접 추가한 지출 줄(custom)은 금액 그대로 두고 먼저 뗌(2026-11-28 고정지출·생활비 기본 줄은 없음,
- * 2026-12-01 용돈 줄도 새로 만들지 않음). 그대로 두는 저금 줄(keep, 월 필요액이 없는 항목의 지금 금액)을
+ * 직접 추가한 지출 줄(custom)은 금액 그대로 두고 먼저 뗌(2026-11-28 고정지출·생활비 기본 줄은 없음,
+ * 2026-12-01 용돈 줄도 없앰: 서버가 지우고 받지 않음). 그대로 두는 저금 줄(keep, 월 필요액이 없는 항목의 지금 금액)을
  * 먼저 떼고, 남은 금액을 저금 묶음 순서대로 월 필요액만큼(모자라면 남은 만큼, 그다음은 0원). 저금 항목이 없으면 줄 없음(모두 미계획 금액).
  */
 export function recommendSplit(o: RecommendInput): SplitLineDraft[] {
@@ -74,18 +69,13 @@ export function recommendSplit(o: RecommendInput): SplitLineDraft[] {
     amount: Math.max(c.amount, 0),
   }));
   const customSum = custom.reduce((t, c) => t + c.amount, 0);
-  const allowances = (o.allowance ?? []).map((a) => ({
-    kind: 'allowance' as const,
-    userId: a.userId,
-    amount: Math.max(a.amount, 0),
-  }));
   const plan = o.items.map((it) => {
     const need = savingNeed(it, o.now);
     const fixedAmount = o.keep?.[it.id] ?? (need === null ? (o.current?.[it.id] ?? 0) : undefined);
     return { it, need, fixedAmount };
   });
   const kept = plan.reduce((t, p) => t + (p.fixedAmount ?? 0), 0);
-  let left = income - customSum - allowances.reduce((s, a) => s + a.amount, 0) - kept;
+  let left = income - customSum - kept;
   const savings: SplitLineDraft[] = plan.map(({ it, need, fixedAmount }) => {
     if (fixedAmount !== undefined)
       return { kind: 'saving', goalId: it.id, amount: fixedAmount, need };
@@ -93,7 +83,7 @@ export function recommendSplit(o: RecommendInput): SplitLineDraft[] {
     left -= amount;
     return { kind: 'saving', goalId: it.id, amount, need };
   });
-  return [...savings, ...allowances, ...custom];
+  return [...savings, ...custom];
 }
 
 /** 미계획 금액 = 수입 − 모든 줄 합계. 음수면 모자람(2026-11-30 ADR 0011: 보내기 줄 없음) */

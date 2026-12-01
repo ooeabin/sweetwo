@@ -57,7 +57,7 @@ select is((select count(*)::int from public.admin_list_users(1)), 1, '목록 한
 select is((select count(*)::int from public.admin_list_users(1, (select created_at from public.admin_list_users(1)), (select user_id from public.admin_list_users(1)))), 0, '커서 다음 쪽(한 명뿐이라 비어 있음)');
 select is(public.admin_user_detail('11111111-1111-1111-1111-111111111111')->>'email_masked', 'cha***@example.com', '상세 L0');
 select ok(not (public.admin_user_detail('11111111-1111-1111-1111-111111111111') ? 'monthly_income'), '상세에 금액 없음');
-select is(public.admin_user_detail('11111111-1111-1111-1111-111111111111')->>'salary_mode', 'joint', '상세에 월급 관리 방식(늘 joint, 2026-11-30)');
+select ok(not (public.admin_user_detail('11111111-1111-1111-1111-111111111111') ? 'salary_mode'), '상세에 월급 관리 방식 없음(20270117090000, 늘 하나)');
 select is(jsonb_typeof(public.admin_user_detail('11111111-1111-1111-1111-111111111111')->'devices'), 'array', '상세에 기기 목록');
 select throws_ok($$ select public.admin_reveal('11111111-1111-1111-1111-111111111111', '', 'A-1', array['email']) $$,
   '22023', 'reason_required', 'L1은 사유와 문의 번호');

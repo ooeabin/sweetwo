@@ -159,7 +159,7 @@ export async function fetchGoalLines(
   return (data ?? []) as never;
 }
 
-// 옛 set_salary_mode는 앱 역할 권한을 회수함(20261205090000). 관리 형태 바꾸기는 couple.ts requestModeChange만
+// 관리 형태(set_salary_mode·request_mode_change)는 20270117090000에서 지움(ADR 0011, 늘 하나)
 
 /** S-11d 체크리스트 만드는 날(합쳐서 + 합류): 두 사람 월급날 중 하나(말일 = 31) */
 export async function setJointCycleDay(day: number) {
@@ -170,14 +170,9 @@ export async function setJointCycleDay(day: number) {
 // ── W-01 영수증: 줄마다 바로 저장(2026-11-09, docs/spec/20-salary-plan.md W-01) ─────────────
 // 서버 split_line_set / split_line_add / split_line_delete / split_reorder. 이번 달 체크 안 한 줄은 서버가 맞춤.
 
-/** 고칠 수 없음: 같은 이름, 남의 몫 줄(ADR 0011), 해제 대기, 합쳐서 용돈 줄, 직접 추가 줄 20개(2026-11-27, 예전 10), 보내기 줄(v2.2 서버 계산) */
+/** 고칠 수 없음: 같은 이름, 남의 몫 줄(ADR 0011), 해제 대기, 직접 추가 줄 20개(2026-11-27, 예전 10), 보내기 줄(v2.2 서버 계산) */
 export type SplitBlockReason =
-  | 'duplicate_line'
-  | 'not_owner'
-  | 'unlink_pending'
-  | 'keep_allowance'
-  | 'too_many_custom'
-  | 'send_locked';
+  'duplicate_line' | 'not_owner' | 'unlink_pending' | 'too_many_custom' | 'send_locked';
 export class SplitBlocked extends Error {
   constructor(readonly reason: SplitBlockReason) {
     super(reason);
@@ -187,7 +182,6 @@ const REASONS: SplitBlockReason[] = [
   'duplicate_line',
   'not_owner',
   'unlink_pending',
-  'keep_allowance',
   'too_many_custom',
   'send_locked',
 ];

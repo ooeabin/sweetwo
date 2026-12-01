@@ -45,9 +45,6 @@ export function recommendedDraft(
   const current: Record<string, number> = {};
   for (const l of o.current ?? [])
     if (l.kind === 'saving' && l.goalId) current[l.goalId] = (current[l.goalId] ?? 0) + l.amount;
-  const allowance = (o.current ?? [])
-    .filter((l) => l.kind === 'allowance' && l.userId)
-    .map((l) => ({ userId: l.userId ?? '', amount: l.amount }));
   const custom = (o.current ?? [])
     .filter((l) => l.kind === 'custom')
     .map((l) => ({ name: l.name ?? '', amount: l.amount }));
@@ -56,7 +53,6 @@ export function recommendedDraft(
     items: savingGoals(goals, null).map((g) => toPlanItem(g, o.saved)),
     current,
     keep: o.keep,
-    allowance,
     custom,
   });
 }

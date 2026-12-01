@@ -265,8 +265,8 @@ export async function handleV22Pay(
     for (const l of c.pay_check_line as Record<string, unknown>[]) {
       if (l.auto) continue;
       if (!(l.state === 'wait' || (late && l.state === 'skipped' && !l.checked_by))) continue;
-      if (c.owner_user_id === null && l.kind === 'allowance' && l.user_id && l.user_id !== meId)
-        continue;
+      // 남의 몫 줄은 건너뜀(서버 pay_line_mine, 2026-11-30 ADR 0011)
+      if (l.user_id && l.user_id !== meId) continue;
       Object.assign(l, {
         state: 'checked',
         actual: null,

@@ -18,8 +18,8 @@ set local role authenticated;
 select public.complete_signup('kakao', null, false, 'v1');
 select public.ensure_my_space();
 update public.app_user set nickname = '찬우';
-select is((select default_visibility::text from public.app_user), 'sum', '새 항목 기본값은 합계만');
-select lives_ok($$ update public.app_user set default_visibility = 'private' $$, '기본값 바꾸기');
+select hasnt_column('public', 'app_user', 'default_visibility', '새 항목 공개 기본값 열 없음(20270117090000)');
+select hasnt_column('public', 'app_user', 'plan_share', '공개 단계 열 없음(20270117090000)');
 insert into public.goal (space_id, template, name, kind, priority) select space_id, 'travel', '여행', 'once', 1 from public.app_user;
 insert into public.care_day (space_id, category, kind, name, side, date_rule, month, day, carer)
   select space_id, 'family', 'birthday', '어머니 생신', 'groom', 'solar_yearly', 5, 1, 'groom' from public.app_user;

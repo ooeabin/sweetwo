@@ -23,21 +23,6 @@ describe('recommendSplit: 온보딩 직후(저금 항목 없음)', () => {
   it('연결된 두 사람(수입 620만)이어도 용돈 줄 없음', () => {
     expect(recommendSplit({ income: 6_200_000, items: [], now })).toEqual([]);
   });
-  it('이미 있는 용돈 줄은 금액 그대로 돌려줌(새로 만들거나 바꾸지 않음)', () => {
-    const kept = recommendSplit({
-      income: 6_200_000,
-      items: [],
-      allowance: [
-        { userId: 'chanwoo', amount: 350_000 },
-        { userId: 'yebin', amount: 0 },
-      ],
-      now,
-    });
-    expect(kept.map((l) => [l.kind, l.userId, l.amount])).toEqual([
-      ['allowance', 'chanwoo', 350_000],
-      ['allowance', 'yebin', 0],
-    ]);
-  });
 });
 
 describe('recommendSplit: 추천값으로 다시 채우기(06 3-2 두 번째 예시)', () => {
@@ -157,13 +142,12 @@ describe('recommendSplit: 직접 추가한 지출 줄은 금액 그대로(06 3-2
 });
 
 describe('합류 P-06 합쳐서: jointRefill', () => {
-  it('620만: 있던 줄(이미 있던 고정지출·생활비·찬우 용돈 포함)은 그대로, 예빈 용돈 줄은 만들지 않음(2026-12-01), 내 집 95 → 246, 적금 30 그대로, 미계획 금액 133', () => {
+  it('620만: 있던 줄(이미 있던 고정지출·생활비 포함)은 그대로, 용돈 줄은 만들지 않음(2026-12-01), 내 집 95 → 246, 적금 30 그대로, 미계획 금액 168', () => {
     const lines = [
       { kind: 'saving' as const, goalId: 'h', amount: 950_000 },
       { kind: 'saving' as const, goalId: 's', amount: 300_000 },
       { kind: 'fixed' as const, amount: 880_000 },
       { kind: 'living' as const, amount: 880_000 },
-      { kind: 'allowance' as const, userId: 'chanwoo', amount: 350_000 },
     ];
     const r = jointRefill({
       lines,
@@ -171,9 +155,9 @@ describe('합류 P-06 합쳐서: jointRefill', () => {
       items: [home, savings],
       now,
     });
-    expect(r.map((l) => l.amount)).toEqual([2_460_000, 300_000, 880_000, 880_000, 350_000]);
-    expect(r.some((l) => l.kind === 'allowance' && l.userId === 'yebin')).toBe(false);
-    expect(leftover(6_200_000, r)).toBe(1_330_000);
+    expect(r.map((l) => l.amount)).toEqual([2_460_000, 300_000, 880_000, 880_000]);
+    expect(r.some((l) => l.kind === 'allowance')).toBe(false);
+    expect(leftover(6_200_000, r)).toBe(1_680_000);
   });
 });
 
@@ -201,26 +185,20 @@ describe('v2.2 미계획 금액·줄 설정(06 3-1, 3-2)', () => {
 });
 
 describe('추천값으로 다시 채우기: 남의 몫 줄 금액은 그대로(ADR 0011 결정 4, core refillLocks)', () => {
-  it('상대 몫 저축·투자 줄은 지금 금액, 있던 용돈 줄은 누구 것이든 금액 그대로(2026-12-01)', () => {
+  it('상대 몫 저축·투자 줄은 지금 금액 그대로', () => {
     const lines = recommendSplit({
       income: 6_300_000,
       items: [home],
       keep: { h: 100_000 },
-      allowance: [
-        { userId: 'c', amount: 300_000 },
-        { userId: 'y', amount: 500_000 },
-      ],
       now,
     });
-    expect(lines.find((l) => l.kind === 'allowance' && l.userId === 'y')?.amount).toBe(500_000);
-    expect(lines.find((l) => l.kind === 'allowance' && l.userId === 'c')?.amount).toBe(300_000);
     expect(lines.find((l) => l.goalId === 'h')?.amount).toBe(100_000);
   });
-  it('있던 용돈 줄도 뺀 남은 금액에서 저금을 채움', () => {
+  it('직접 추가한 지출 줄도 뺀 남은 금액에서 저금을 채움', () => {
     const lines = recommendSplit({
       income: 3_500_000,
       items: [home],
-      allowance: [{ userId: 'c', amount: 1_500_000 }],
+      custom: [{ name: '월세', amount: 1_500_000 }],
       now,
     });
     expect(lines.find((l) => l.goalId === 'h')?.amount).toBe(2_000_000);

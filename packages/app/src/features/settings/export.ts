@@ -94,9 +94,7 @@ export function buildExport(
       ? goalName(l.goal_id)
       : l.kind === 'custom'
         ? (l.name ?? '')
-        : l.kind === 'allowance' && l.user_id
-          ? `${copy.ex.lineKinds.allowance}(${whoName(l.user_id)})`
-          : (copy.ex.lineKinds[l.kind] ?? l.kind);
+        : (copy.ex.lineKinds[l.kind] ?? l.kind);
   const mine = (owner: string | null) => scope === 'joint' || owner === n.myId;
   const splitRows = d.splits
     .filter((x) => mine(x.owner_user_id))

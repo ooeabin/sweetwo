@@ -8,45 +8,9 @@ const nullableWon = won.nullable().default(null);
 const nullableText = z.string().nullable().default(null);
 const ts = z.string();
 
-// ───────── 관리 형태(PR 3) ─────────
-export const ManageStyleCode = z.enum([
-  'one_manager',
-  'together',
-  'living_saving',
-  'living_only',
-  'saving_only',
-  'separate',
-]);
-/** my_manage_style() 행 */
-export const MyManageStyleSchema = z.object({
-  salary_mode: z.enum(['separate', 'joint']),
-  manager_user_id: nullableText,
-  shared_living: z.boolean().nullable().default(null),
-  shared_saving: z.boolean().nullable().default(null),
-  style: ManageStyleCode,
-});
-export type MyManageStyle = z.infer<typeof MyManageStyleSchema>;
-/** request_mode_change 응답 */
-export const ModeChangeResult = z.enum(['applied', 'requested']);
-/** answer_mode_change·answer_split·answer_rank_consent 응답 */
+/** answer_rank_consent 응답 */
 export const AnswerResult = z.enum(['accepted', 'declined', 'expired']);
 export type AnswerResult = z.infer<typeof AnswerResult>;
-
-export const ModeChangeRequestRowSchema = z.object({
-  id: z.string(),
-  space_id: z.string(),
-  from_user: z.string(),
-  to_mode: z.enum(['separate', 'joint']),
-  to_manager: nullableText,
-  to_shared_living: z.boolean(),
-  to_shared_saving: z.boolean().nullable().default(null),
-  phrase: z.enum(['p04_send', 's11f_combine', 's11f_manager']),
-  status: z.enum(['open', 'accepted', 'declined', 'cancelled', 'expired']),
-  created_at: ts,
-  expires_at: ts,
-  answered_at: nullableText,
-});
-export type ModeChangeRequestRow = z.infer<typeof ModeChangeRequestRowSchema>;
 
 // ───────── 공개 단계(PR 3) ─────────
 export const PlanShareSchema = z.enum(['all', 'saving_only', 'done_only']);
@@ -179,7 +143,6 @@ export const SavingNoteRowSchema = z.object({
   id: z.string(),
   space_id: z.string(),
   goal_id: nullableText,
-  bundle_id: nullableText,
   name: z.string(),
   amount: nullableWon,
   due_on: nullableText,
@@ -301,21 +264,19 @@ export const RevertibleNotisSchema = z.array(z.string());
 export const RevertCountSchema = z.number().int().min(1);
 
 /**
- * 합류 때 모은 금액(18 P-09, 서버 join_saving_offer): 상대 같이 모으기(bundle_id) 또는 묶음을 만들 상대 저금(goal_id).
- * 없으면 null(합쳐서 엔진, 상대 저금 없음, 이미 묶임)
+ * 합류 때 모은 금액(18 P-09 v3, 서버 join_saving_offer): 모은 금액을 더할 상대의 첫 공동 저금(goal_id).
+ * 없으면 null(상대 공동 저금 없음). 묶음(bundle_id)은 20270117090000에서 지움
  */
 export const JoinSavingOfferSchema = z
   .object({
-    bundle_id: z.string().nullable().default(null),
     goal_id: z.string().nullable().default(null),
     name: z.string(),
   })
   .nullable();
 export type JoinSavingOffer = z.infer<typeof JoinSavingOfferSchema>;
 /** join_saving_start 응답 */
-/** 2026-11-30부터 묶음 없이 저금에 더함(bundle_id는 늘 null, PR 5에서 뺌) */
+/** 2026-11-30부터 묶음 없이 저금에 더함(20270117090000 bundle_id 뺌) */
 export const JoinSavingStartSchema = z.object({
-  bundle_id: z.string().nullable().default(null),
   goal_id: z.string(),
 });
 

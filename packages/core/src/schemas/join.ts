@@ -13,16 +13,7 @@ export const JoinContextSchema = z
     reserved_until: z.string().nullable(),
     starter_id: z.string().nullable(),
     starter_nickname: z.string().nullable(),
-    salary_mode: z.enum(['separate', 'joint']),
-    // v2.2(20261206090000): 관리 형태(P-04 형태 이름 확인). 옛 서버 응답에는 없어서 기본값
-    shared_living: z.boolean().nullable().default(null),
-    shared_saving: z.boolean().nullable().default(null),
-    /** 한 사람 관리형의 관리하는 사람: 시작한 사람 / 합류한 사람(합류 전 ‘파트너가 주로 해요’) */
-    manager: z.enum(['starter', 'joiner']).nullable().default(null),
-    style: z
-      .enum(['one_manager', 'together', 'living_saving', 'living_only', 'saving_only', 'separate'])
-      .nullable()
-      .default(null),
+    // 관리 형태(salary_mode·shared_living·shared_saving·manager·style)는 20270117090000에서 뺌(ADR 0011, 늘 하나)
     has_plan: z.boolean(),
     prefill: z.array(
       z.object({ id: z.string(), name: z.string(), amount: z.number(), estimated: z.boolean() }),

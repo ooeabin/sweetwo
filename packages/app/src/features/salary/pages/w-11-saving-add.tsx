@@ -147,10 +147,6 @@ export function W11SavingAdd() {
     income,
     mine.split_line.map((l) => ({ amount: l.amount, kind: l.kind })),
   );
-  // 용돈은 이미 빠진 돈(2026-11-16 r6)
-  const allowance = mine.split_line
-    .filter((l) => l.kind === 'allowance')
-    .reduce((t, l) => t + l.amount, 0);
 
   const showOwner = ownerChoiceShown(space.data.couple_state) && !!partner.data;
   const ownerId =
@@ -344,11 +340,7 @@ export function W11SavingAdd() {
                 ) : (
                   left <= 0 && (
                     <p className="hg-help">
-                      {copy.addMonthlyHelp(
-                        shown(Math.max(left, 0)),
-                        allowance > 0 ? shown(allowance) : undefined,
-                        false,
-                      )}
+                      {copy.addMonthlyHelp(shown(Math.max(left, 0)), false)}
                     </p>
                   )
                 )}

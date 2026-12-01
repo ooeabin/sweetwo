@@ -107,7 +107,7 @@ export function useCalendarData() {
   const goalName = (id: string | null) => (goals.data ?? []).find((g) => g.id === id)?.name ?? '';
   const autoLines = (autoSplit?.split_line ?? [])
     .filter((l) => l.auto_pay && l.amount > 0)
-    .map((l) => ({ name: lineName(l, goalName, () => null), day: l.auto_day ?? 1 }));
+    .map((l) => ({ name: lineName(l, goalName), day: l.auto_day ?? 1 }));
 
   const mine = pickMyChecklist(lists.data ?? [], me.data?.id ?? '');
   const reviewFor =

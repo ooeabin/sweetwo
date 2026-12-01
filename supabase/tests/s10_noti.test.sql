@@ -37,7 +37,6 @@ select public.start_checklist();
 select set_config('test.code', (select code from public.create_invite()), true);
 select public.add_saving_item('여행', 100000, 300000);
 select public.add_saving_item('비밀', 100000, 300000);
-update public.goal set visibility = 'amount' where id = pg_temp.item('비밀');
 reset role;
 select set_config('test.trip', pg_temp.item('여행')::text, true);
 select set_config('test.secret', pg_temp.item('비밀')::text, true);
@@ -119,7 +118,7 @@ select is((select target from public.notification where kind = 'mail_bounced'), 
 
 -- S10-08 D3 → 2026-11-30 ADR 0011: 관리 방식이 없어 옛 바꾸기 호출은 아무것도 안 하고 알림도 없음
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
-reset role; select public.set_salary_mode('separate');
+reset role;
 select is((select count(*)::int from public.notification where kind = 'salary_mode'), 0, '관리 방식 바꾸기 알림 없음');
 
 select * from finish();

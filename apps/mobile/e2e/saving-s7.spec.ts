@@ -39,7 +39,6 @@ function joint(db: MemDb) {
   Object.assign(db.space ?? {}, {
     couple_state: 'connected',
     partner_nickname: '예빈',
-    salary_mode: 'joint',
     joint_cycle_day: 25,
   });
   db.partner = { ...YEBIN_PROFILE };

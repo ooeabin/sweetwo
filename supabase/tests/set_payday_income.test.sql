@@ -106,7 +106,7 @@ select public.join_space(current_setting('test.code'));
 update public.app_user set nickname = '예빈', monthly_income = 2800000, payday = 1 where id = auth.uid();
 select public.complete_join(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 680000)));
 reset role;
-select public.set_salary_mode('joint');
+
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
 select public.split_lines_configure((select jsonb_agg(jsonb_build_object('id', l.id, 'in_checklist', true, 'auto_pay', false))

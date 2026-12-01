@@ -55,7 +55,7 @@ set local role authenticated;
 update public.app_user set monthly_income = 3000000, payday_none = true where id = auth.uid();
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 1000000),
-  jsonb_build_object('kind', 'allowance', 'amount', 300000)));
+  jsonb_build_object('kind', 'custom', 'name', '용돈', 'amount', 300000)));
 select set_config('test.g', public.add_saving_item('비상금', 500000, null, null, 0)::text, true);
 select is(pg_temp.p('2026-07-31')->>'status', 'none', '돈이 들어오기 전엔 기간 없음');
 select set_config('test.m1', public.log_money_in(2000000, '2026-08-01', 'work')::text, true);
@@ -106,7 +106,6 @@ select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
 select is((select count(*)::int from public.money_in), 1, '상대 수입 기록도 봄(2026-11-30 공개 단계 없음)');
 reset role;
-update public.app_user set plan_share = 'all' where id = '22222222-2222-2222-2222-222222222222';
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
 select is((select count(*)::int from public.money_in), 1, '상대가 모두 보여 주기면 봄');

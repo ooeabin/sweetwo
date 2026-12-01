@@ -4,6 +4,9 @@ import { chanwoo, fakeJwt, SB } from './supabase';
 import { handleV22Pay, type V22PayDb } from './v22-pay';
 
 // 온보딩용 가짜 Supabase: 로그인된 찬우 + 메모리 DB(app_user, couple_space, goal, fixed_expense, account, 첫 플랜). 테스트가 db를 들여다본다.
+/** 서버가 받지 않는 옛 기본 줄 종류(2026-11-28 생활비·고정지출, 2026-12-01 용돈) */
+const DROPPED_KINDS = ['allowance', 'living', 'fixed'];
+
 export interface MemDb {
   me: Record<string, unknown>;
   space: Record<string, unknown> | null;
@@ -257,13 +260,12 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
   // 서버 goal_lines_sync 흉내(ADR 0007): 지우지 않고 그만 모으지 않은 저금 항목만 월급 계획 저금 줄.
   // 합쳐서 = 공동 월급 계획, 각자 = 주인(없으면 만든 사람) 월급 계획 하나
   const goalLinesSync = (g: Record<string, unknown>) => {
-    const joint = db.space?.salary_mode === 'joint';
-    const owner = g.owner_user_id ?? g.created_by ?? null;
+    // 월급 계획은 늘 하나(20270117090000 salary_mode 열 지움): 공동 월급 계획
     const want = (sp: (typeof db.splits)[number]) =>
       !g.deleted_at &&
       !g.closed_at &&
       ['active', 'delayed', 'achieved'].includes(String(g.status ?? 'active')) &&
-      (joint ? sp.owner_user_id == null : sp.owner_user_id === owner);
+      sp.owner_user_id == null;
     for (const sp of db.splits) {
       const has = sp.split_line.some((l) => l.goal_id === g.id);
       if (want(sp) && !has) {
@@ -280,7 +282,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           split_id: sp.id,
           kind: 'saving',
           goal_id: g.id,
-          user_id: joint ? (g.owner_user_id ?? null) : null,
+          user_id: g.owner_user_id ?? null,
           name: null,
           amount: Number((g.freed as number | undefined) ?? 0),
           sort: pos,
@@ -329,8 +331,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
       lineOf(a) === c ||
       (a.kind === c.kind &&
         (a.goal_id ?? null) === (c.goal_id ?? null) &&
-        (a.name ?? null) === (c.name ?? null) &&
-        (a.kind !== 'allowance' || (a.user_id ?? null) === (c.user_id ?? null)));
+        (a.name ?? null) === (c.name ?? null));
     for (const k of kept) {
       const l = lineOf(k);
       if (l) k.sort = l.sort;
@@ -519,11 +520,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
             split_deferred: false,
             account_mode: null,
             // 2026-11-30 ADR 0011: 월급 계획은 늘 둘이 하나(서버 기본 joint). 아래 관리 형태 열은 2단계에서 지움
-            salary_mode: 'joint',
-            shared_living: null,
-            shared_saving: null,
-            manager_user_id: null,
-            manager_pending_partner: false,
             joint_cycle_day: null,
             base_day: null,
             base_day_last: false,
@@ -537,37 +533,40 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         // 서버 흉내: 주인의 월급 계획 줄을 통째로 교체
         const b = body() as unknown as { p_lines: Record<string, unknown>[]; p_owner?: string };
         const owner = b.p_owner ?? null;
-        // 각자 모드 파트너 월급 계획은 보기만(2026-11-09 서버 not_owner)
-        if (db.space?.salary_mode !== 'joint' && owner && owner !== db.me.id)
-          return json(route, { message: 'not_owner', code: '42501' }, 403);
+        // 공동 월급 계획만(서버 joint_split_has_no_owner)
+        if (owner) return json(route, { message: 'joint_split_has_no_owner', code: '22023' }, 400);
         let sp = db.splits.find((x) => x.owner_user_id === owner);
         if (!sp) {
           sp = { id: `split-${db.splits.length + 1}`, owner_user_id: owner, split_line: [] };
           db.splits.push(sp);
         }
         const prev = sp.split_line;
-        sp.split_line = b.p_lines.map((l, i) => ({
-          id: `${sp.id}-line-${i}`,
-          split_id: sp.id,
-          kind: l.kind,
-          goal_id: l.goal_id ?? null,
-          user_id: l.kind === 'allowance' ? (l.user_id ?? owner ?? db.me.id) : null,
-          name: l.name ?? null,
-          amount: l.amount,
-          sort: i,
-          in_checklist: l.in_checklist ?? !['living', 'allowance'].includes(String(l.kind)),
-          auto_pay: l.auto_pay ?? false,
-          auto_day: l.auto_day ?? null,
-          // 지출 묶음(2026-11-27 서버 흉내): 넘긴 값, 없으면 같은 줄의 옛 값, 생활비 기본 줄은 늘 living
-          category:
-            l.kind === 'living'
-              ? 'living'
-              : l.kind !== 'custom'
-                ? null
-                : 'category' in l
-                  ? (l.category ?? null)
-                  : (prev.find((x) => x.kind === 'custom' && x.name === l.name)?.category ?? null),
-        }));
+        // 2026-12-01 용돈 줄 없앰: 서버는 kind allowance·living·fixed 줄을 받지 않음(20270116090000)
+        sp.split_line = b.p_lines
+          .filter((l) => !DROPPED_KINDS.includes(String(l.kind)))
+          .map((l, i) => ({
+            id: `${sp.id}-line-${i}`,
+            split_id: sp.id,
+            kind: l.kind,
+            goal_id: l.goal_id ?? null,
+            user_id: l.kind === 'custom' ? ((l.user_id as string | undefined) ?? null) : null,
+            name: l.name ?? null,
+            amount: l.amount,
+            sort: i,
+            in_checklist: l.in_checklist ?? true,
+            auto_pay: l.auto_pay ?? false,
+            auto_day: l.auto_day ?? null,
+            // 지출 묶음(2026-11-27 서버 흉내): 넘긴 값, 없으면 같은 줄의 옛 값, 생활비 기본 줄은 늘 living
+            category:
+              l.kind === 'living'
+                ? 'living'
+                : l.kind !== 'custom'
+                  ? null
+                  : 'category' in l
+                    ? (l.category ?? null)
+                    : (prev.find((x) => x.kind === 'custom' && x.name === l.name)?.category ??
+                      null),
+          }));
         // 이번 사이클 체크 안 한 줄만 새 금액(sync_checklist 흉내)
         const cl = db.checklists.find((c) => c.owner_user_id === owner);
         if (cl) {
@@ -621,9 +620,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           json(route, { message, code }, code === '42501' ? 403 : 400);
         if (!sp || (b.p_line && !line)) return err('no_split', '42501');
         if (db.space?.couple_state === 'unlink_pending') return err('unlink_pending', '42501');
-        const joint = db.space?.salary_mode === 'joint';
-        if ((!joint && sp.owner_user_id !== db.me.id) || (joint && sp.owner_user_id !== null))
-          return err('not_owner', '42501');
+        if (sp.owner_user_id !== null) return err('not_owner', '42501');
         // 줄 주인(ADR 0011 계약 3): 주인 있는 줄은 주인만 고치고 지움
         if (line && line.user_id != null && line.user_id !== db.me.id && fn !== 'split_reorder')
           return err('not_owner', '42501');
@@ -646,6 +643,8 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           if (b.p_category) line.category = b.p_category;
         }
         if (fn === 'split_line_add') {
+          // 직접 추가 줄만(2026-12-01 용돈 줄 없앰, 서버 bad_kind)
+          if (b.p_kind !== 'custom') return err('bad_kind');
           const name = b.p_name?.trim() ?? null;
           if (b.p_kind === 'custom' && name && dupe(name)) return err('duplicate_line');
           if (
@@ -663,21 +662,11 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
             split_id: sp.id,
             kind: b.p_kind,
             goal_id: null,
-            user_id:
-              b.p_kind === 'allowance'
-                ? (b.p_user ?? sp.owner_user_id ?? db.me.id)
-                : b.p_kind === 'custom'
-                  ? (b.p_user ?? null)
-                  : null,
-            name: b.p_kind === 'custom' ? name : null,
+            user_id: b.p_user ?? null,
+            name,
             amount: b.p_amount ?? 0,
             sort: pos,
-            category:
-              b.p_kind === 'living'
-                ? 'living'
-                : b.p_kind === 'custom'
-                  ? (b.p_category ?? null)
-                  : null,
+            category: b.p_category ?? null,
           });
           sp.split_line.sort((a, c) => Number(a.sort) - Number(c.sort));
           touch();
@@ -692,8 +681,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
               goalLinesSync(g);
             }
           } else {
-            if (line.kind === 'allowance' && sp.owner_user_id === null)
-              return err('keep_allowance');
             sp.split_line = sp.split_line.filter((l) => l !== line);
           }
         }
@@ -882,10 +869,8 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
       // 합류 흐름에 필요한 것만(2026-11-11 D1): 합류를 마치기 전에는 공간을 직접 못 읽음
       if (fn === 'join_context') {
         if (db.joinEnded) return json(route, null);
-        const sp = db.space ?? {};
         const meId = String(db.me.id);
-        const jointSplit =
-          sp.salary_mode === 'joint' ? db.splits.find((x) => x.owner_user_id === null) : undefined;
+        const jointSplit = db.splits.find((x) => x.owner_user_id === null);
         const lines = (jointSplit?.split_line ?? []) as Record<string, unknown>[];
         return json(route, {
           space_id: 'space-1',
@@ -893,12 +878,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           reserved_until: '2026-10-09T00:00:00Z',
           starter_id: (db.partner?.id as string | undefined) ?? null,
           starter_nickname: (db.partner?.nickname as string | undefined) ?? '찬우',
-          salary_mode: sp.salary_mode ?? 'separate',
-          shared_living: sp.shared_living ?? null,
-          shared_saving: sp.shared_saving ?? null,
-          // 관리하는 사람은 2026-11-30 없앰(ADR 0011): 늘 null, 둘이 같이
-          manager: null,
-          style: sp.salary_mode === 'joint' ? 'together' : 'separate',
+          // 관리 형태(salary_mode·manager·style)는 20270117090000에서 뺌(ADR 0011)
           // 흉내: 합류하는 사람의 월급 계획은 합류를 마칠 때 생기므로 그 전 월급 계획은 모두 시작한 사람 것.
           // 줄이 있는 월급 계획만(관리 형태를 고를 때 생긴 빈 공동 월급 계획은 없는 것, 20261206090000)
           has_plan: db.splits.some((x) => x.split_line.length > 0),
@@ -1067,10 +1047,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         return json(route, (db.partner as { birth_year?: number } | null)?.birth_year ?? null);
       // 합류 재기획(18): P-04 관리 방식 바꾸기, 합류 완료(P-06 월급 계획 또는 대기), 사전 입력 지우기
       // 설정 S-11f·S-11d(서버가 월급 계획을 합치거나 나눔: 여기서는 방식만)
-      if (fn === 'set_salary_mode') {
-        if (db.space) db.space.salary_mode = body().p_mode;
-        return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
-      }
       if (fn === 'set_joint_cycle_day') {
         if (db.space) db.space.joint_cycle_day = body().p_day;
         return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
@@ -1083,16 +1059,10 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         const joint0 = db.splits.find((x) => x.owner_user_id === null) as
           (Record<string, unknown> & { version?: number }) | undefined;
         const seen = joint0 ? (joint0.version ?? 1) : null;
-        if (
-          lines &&
-          db.space?.salary_mode === 'joint' &&
-          b.p_version != null &&
-          seen !== null &&
-          b.p_version !== seen
-        )
+        if (lines && b.p_version != null && seen !== null && b.p_version !== seen)
           return json(route, { message: 'split_changed', code: 'P0001' }, 400);
         if (lines) {
-          const owner = db.space?.salary_mode === 'joint' ? null : String(db.me.id);
+          const owner = null;
           const found = db.splits.find((x) => x.owner_user_id === owner);
           const sp = found ?? {
             id: `split-${db.splits.length + 1}`,
@@ -1102,16 +1072,12 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           if (!found) db.splits.push(sp);
           // 서버 v3(20270112090000): 넘긴 줄만 같은 줄(용돈 = 사람, 저금 = 저금, 지출 = 이름)을 덮거나 더함
           const cur = sp.split_line as Record<string, unknown>[];
-          for (const l of lines) {
-            const user = l.kind === 'allowance' ? (l.user_id ?? db.me.id) : (l.user_id ?? null);
+          for (const l of lines.filter((x) => !DROPPED_KINDS.includes(String(x.kind)))) {
+            const user = l.user_id ?? null;
             const same = cur.find(
               (x) =>
                 x.kind === l.kind &&
-                (l.kind === 'allowance'
-                  ? x.user_id === user
-                  : l.kind === 'saving'
-                    ? x.goal_id === l.goal_id
-                    : x.name === l.name),
+                (l.kind === 'saving' ? x.goal_id === l.goal_id : x.name === l.name),
             );
             if (same) Object.assign(same, { amount: l.amount });
             else
@@ -1124,15 +1090,14 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
                 name: l.name ?? null,
                 amount: l.amount,
                 sort: cur.length,
-                in_checklist: l.in_checklist ?? !['living', 'allowance'].includes(String(l.kind)),
+                in_checklist: l.in_checklist ?? true,
                 auto_pay: l.auto_pay ?? false,
                 auto_day: l.auto_day ?? null,
               });
           }
         }
         if (db.space) db.space.couple_state = 'connected';
-        if (lines && joint0 && db.space?.salary_mode === 'joint')
-          joint0.version = Number(joint0.version ?? 1) + 1;
+        if (lines && joint0) joint0.version = Number(joint0.version ?? 1) + 1;
         Object.assign(db.me, {
           onboarding_step: lines ? 'P-06' : 'P-WAIT',
           onboarding_done_at: new Date().toISOString(),
@@ -1404,7 +1369,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           p_start?: number;
           p_owner?: string | null;
         };
-        const joint = db.space?.salary_mode === 'joint';
+        const joint = true; // 늘 공동 월급 계획(20270117090000)
         const start = Number(b.p_start ?? 0);
         if (start < 0 || (b.p_target != null && start >= b.p_target))
           return json(route, { message: 'bad_start', code: '22023' }, 400);

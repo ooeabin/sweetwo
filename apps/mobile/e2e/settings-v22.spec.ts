@@ -23,9 +23,6 @@ async function connected(page: Page) {
   Object.assign(db.space ?? {}, {
     couple_state: 'connected',
     partner_nickname: '예빈',
-    shared_living: false,
-    shared_saving: false,
-    manager_user_id: null,
   });
   db.partner = {
     id: YEBIN,

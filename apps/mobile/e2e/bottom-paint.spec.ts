@@ -107,10 +107,7 @@ test('W-01 용돈 금액 시트(375x667): 본문은 안에서 스크롤, 버튼 
   page,
 }) => {
   await open(page, '/salary/plan');
-  await page
-    .getByRole('button', { name: /^찬우 용돈/ })
-    .first()
-    .click();
+  await page.getByRole('button', { name: /^용돈/ }).first().click();
   const dialog = page.getByRole('dialog', { name: '용돈 금액' });
   await expect(dialog).toBeVisible();
   await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));

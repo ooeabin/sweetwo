@@ -31,7 +31,6 @@ function seed(db: MemDb, names: { me: string; partner: string }) {
     id: 'space-1',
     created_by: db.me.id,
     couple_state: 'connected',
-    salary_mode: 'separate',
     joint_cycle_day: null,
     partner_nickname: names.partner,
     marriage_status: 'married',
