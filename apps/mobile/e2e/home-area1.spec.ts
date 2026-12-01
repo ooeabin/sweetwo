@@ -126,7 +126,9 @@ test('H-04 자산 관리 타일: 이름표 “순자산”, 마이너스 그대�
   });
   const tile = page.getByRole('button', { name: /^자산 관리/ });
   await expect(tile.locator('.hg-hubtile__sub')).toHaveText('순자산');
-  await expect(tile.locator('.hg-hubtile__value')).toHaveText('−20,000,000원');
+  // 2026-12-01 사용자 결정: 반 칸 타일 값만 짧은 표기(11 공통 6장 예외 표). 화면 읽기 이름은 원 단위 전체
+  await expect(tile.locator('.hg-hubtile__value')).toHaveText('−2,000만 원');
+  await expect(tile).toHaveAccessibleName(/−20,000,000원/);
   await expect(tile.locator('.hg-hubtile__foot')).toHaveCount(0);
   await expect(tile).toHaveClass(/hg-hubtile--point/);
   await axe(page);
@@ -466,13 +468,14 @@ test('H-16 다가오는 날 줄: 이름 15/400 ink + D-n 13/400 slate, 줄 높�
   expect(Math.round((await box.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
 });
 
-for (const [amount, text] of [
-  [42_000_000, '42,000,000원'],
-  [150_000_000, '150,000,000원'],
+// 2026-12-01 사용자 결정 ‘모두 24’ + ‘타일 금액 짧은 표기’(11 공통 6장 예외 표):
+// 반 칸 타일 안쪽은 어느 폭에서나 다른 상자와 같은 24(360 미만 좌우 8 예외는 없앰),
+// 값은 짧은 표기라 320(글자 칸 90px)에서도 1억 미만은 17/700 한 줄. 1억대는 말 단위로 두 줄
+for (const [amount, text, lines] of [
+  [42_000_000, '4,200만 원', 1],
+  [150_000_000, '1억 5,000만 원', 2],
 ] as const)
-  test(`320px 반 칸 타일 자산 관리 금액 “${text}”이 17/700 한 줄(안쪽 좌우 8, 2026-11-26 A안)`, async ({
-    page,
-  }) => {
+  test(`320px 반 칸 타일 자산 관리 금액 “${text}”(안쪽 24, 2026-12-01)`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await open(page, (d) => {
       d.assets.push(asset({ amount }));
@@ -484,16 +487,16 @@ for (const [amount, text] of [
       const s = getComputedStyle(el);
       return { size: s.fontSize, weight: s.fontWeight, h: el.getBoundingClientRect().height };
     });
-    expect(v).toEqual({ size: '17px', weight: '700', h: 24 });
-    expect(await tile.evaluate((el) => getComputedStyle(el).paddingLeft)).toBe('8px');
+    expect(v).toEqual({ size: '17px', weight: '700', h: 24 * lines });
+    expect(await tile.evaluate((el) => getComputedStyle(el).paddingLeft)).toBe('24px');
   });
 
-test('375px 반 칸 타일 안쪽 좌우는 그대로 20', async ({ page }) => {
+test('375px 반 칸 타일 안쪽 좌우도 같은 24(2026-12-01 ‘모두 24’)', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await open(page, (d) => {
     d.assets.push(asset({}));
   });
   const tile = page.getByRole('button', { name: /^자산 관리/ });
   await expect(tile.locator('.hg-hubtile__value')).toBeVisible();
-  expect(await tile.evaluate((el) => getComputedStyle(el).paddingLeft)).toBe('20px');
+  expect(await tile.evaluate((el) => getComputedStyle(el).paddingLeft)).toBe('24px');
 });

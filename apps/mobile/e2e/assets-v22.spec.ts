@@ -172,7 +172,8 @@ test('F-01·F-02·홈 H-04: 내 ‘숨기기’ 항목은 파트너에게만 안
   await expect(page.getByText('숨김', { exact: true })).toBeVisible();
   await expect(page.getByText('8,000,000원').first()).toBeVisible();
   await page.goto('/');
-  await expect(page.getByText('17,000,000원').first()).toBeVisible();
+  // 2026-12-01: 홈 반 칸 타일 값만 짧은 표기(11 공통 6장 예외 표). F-01 본값은 원 단위 전체 그대로
+  await expect(page.getByText('1,700만 원').first()).toBeVisible();
 });
 
 test('F-03q 빠르게 입력하기 + F-03e 처음 공개 선택: 미리 고른 값 없음, 빈 칸은 저장 안 함, 고른 값이 기본값', async ({
@@ -660,7 +661,7 @@ test('H-04 파트너가 숨기기만 입력했으면(서버가 아무것도 안 
 test('H-04 내 자산이 생기면 지금처럼 순자산 금액', async ({ page }) => {
   await start(page);
   await page.goto('/');
-  await expect(tile(page)).toContainText('12,000,000원');
+  await expect(tile(page)).toContainText('1,200만 원');  // 2026-12-01 타일 값은 짧은 표기
   await expect(tile(page)).not.toContainText('어디쯤');
 });
 
