@@ -189,7 +189,7 @@ test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 �
   await band(page).click();
   const tl = page.getByRole('dialog', { name: '할 일' });
   await expect(tl.locator('.hg-listrow').nth(0)).toContainText(/월급에서 확인할 게 \d개 남았어요/);
-  await expect(tl.locator('.hg-listrow').nth(1)).toContainText('무엇을 같이 모을지 정해 볼까요?');
+  await expect(tl.locator('.hg-listrow').nth(1)).toContainText('월급 계획 템플릿을 완성해 볼까요?');
   await expect(tl.locator('.hg-listrow').nth(2)).toContainText('같이 모을 사람을 초대해 보세요');
   await axe(page);
   await page.keyboard.press('Escape');
@@ -583,7 +583,9 @@ test('H-04 자산 관리 타일: 순자산 값, 순위 배지는 기본 끔(배�
     });
   });
   const tile = page.getByRole('button', { name: /^자산 관리/ });
-  await expect(tile).toContainText('30,000,000원');
+  // 2026-12-01 사용자 결정: 반 칸 타일 값만 짧은 표기(11 공통 6장 예외 표). 화면 읽기 이름은 원 단위 전체
+  await expect(tile).toContainText('3,000만 원');
+  await expect(tile).toHaveAccessibleName(/30,000,000원/);
   // 홈의 오렌지 포인트 상자는 자산 관리 타일 하나뿐(2026-11-17)
   await expect(page.locator('.hg-hubtile--point')).toHaveCount(1);
   await expect(tile).toHaveClass(/hg-hubtile--point/);

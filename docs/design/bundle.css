@@ -2,6 +2,10 @@
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
 .hg-root[data-platform] { font: var(--text-body); }
+/* 2026-12-01 사용자 결정 ‘최소 너비’: 사용자 앱이 받쳐 주는 가장 좁은 창은 320(DESIGN.md ‘좁은 창(320·375)’).
+   그보다 좁아지면 줄이지 않고 가로로 밀어서 본다. 요소가 서로 겹쳐 보이던 것(A-02 제공자 버튼 마크 위로 글자가 올라오던 것)을 한 곳에서 막음.
+   어드민·웹사이트(.hg-root에 data-platform 없음)는 그대로 */
+.hg-root[data-platform], body:has(.hg-root[data-platform]) { min-width: 320px; }
 /* 본문 글자 역할(2026-11-24): 클래스 없는 글자를 쓰지 않고 이 셋 중 하나. 본문 17/400, 본문 강조·작은 제목 17/700, 보조 15/400 */
 .hg-text { margin: 0; font: var(--text-name); }
 .hg-text--strong { font: var(--text-amount); }
@@ -31,6 +35,10 @@
 .hg-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: 52px; padding: 0 var(--space-6); border-radius: var(--radius-btn); border: 1px solid transparent; font: 700 17px/24px var(--font-sans); cursor: pointer; white-space: nowrap; }
 .hg-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-btn__mark { width: 20px; height: 20px; flex: none; }
+/* 2026-12-01 사용자 결정 ‘최소 너비’: 버튼 안 글자(hg-btn__label)는 줄어들 수 있게 + 낱말 중간에서 끊지 않고 줄바꿈.
+   버튼 기본은 nowrap이라, 마크·꼬리표가 자리를 차지한 버튼(A-02 제공자 버튼: 왼쪽 고정 마크 + 좌우 56 여백)에서 글자가 넘쳐 마크를 덮던 것(320에서 겹침).
+   넉넉할 때는 한 줄 그대로라 보이는 모양은 바뀌지 않음 */
+.hg-btn__label { min-width: 0; white-space: normal; word-break: keep-all; }
 .hg-btn--primary { background: var(--brand); color: var(--on-accent-app-text); }  /* 2026-11-15 3차 검토 사용자 결정: 주 버튼 글자는 진한 글자(라이트 ink 6.5:1, 다크 어두운 글자 7.6:1). 흰 글자는 오렌지 위 2.7:1이라 쓰지 않음. 어드민은 아래에서 on-brand(잉크 위 흰 글자) 그대로 */
 .hg-btn--primary:active, .hg-btn--primary.is-pressed { background: var(--brand-pressed); }
 .hg-btn--secondary { background: var(--surface-alt); color: var(--ink); border-color: transparent; }
@@ -2069,7 +2077,7 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
 .hg-auth__actions--row > .hg-btn--primary { flex: 2; }
 /* 히어로 배치(hg-auth--hero): 머리(O-01 워드마크, A-02 커플 고양이 그림 2026-11-30) + 캐치프레이즈. O-01 시작·A-02 로그인 공용 */
 .hg-auth--hero .hg-auth__title { font-size: 17px; line-height: 24px; letter-spacing: -0.3px; }  /* 2026-11-30 22 → 17(한 단계 줄임) */
-.hg-auth--hero .hg-auth__help { font-size: 15px; line-height: 22px; white-space: pre-line; word-break: keep-all; }  /* 2026-11-10 15 → 14px(O-01, A-02 설명이 커 보임) */
+.hg-auth--hero .hg-auth__help { font: var(--text-desc); white-space: pre-line; word-break: keep-all; }  /* 2026-12-01 사용자 결정: 15 → 13/20(한 단계 줄임, 설명 문장 단계 --text-desc). 색은 slate 그대로 */
 /* O-01 버튼 아래 한 줄(‘이미 계정이 있나요? 로그인’): 회색 글자 + 글자 링크 */
 .hg-auth__alt { margin: var(--space-1) 0 0; text-align: center; font: var(--text-body-sm); color: var(--slate); }
 /* A-03 로그인 중인 방법(15 A-03 1번 ‘로고 + 카카오로 로그인’): 제목 위 제공자 마크 + 이름 한 줄(2026-11-10) */
@@ -2923,7 +2931,7 @@ button.hg-datepill { cursor: pointer; }
 .hg-hubup__row + .hg-hubup__row { border-top: 0; }
 .hg-hubup__name { font: var(--text-name); }
 .hg-hubup__dday { font: var(--text-value); color: var(--slate); }
-.hg-hubtile { padding: var(--space-5); }
+.hg-hubtile { padding: var(--gap-box-in); }  /* 2026-12-01 사용자 결정 ‘모두 24’: 반 칸 타일 안쪽도 다른 상자·카드와 같은 24(예전 20) */
 /* 2026-11-26 ‘홈 A안’: 타일 제목 15/700 + 이름표 13/400 slate + 값 17/700. 값이 없으면 안내 글자 15/400 ink-2(--hint) */
 .hg-hubtile__title { font: var(--text-value); font-weight: 700; }
 .hg-hubtile__sub { margin-top: var(--space-2); font: var(--text-note); color: var(--slate); }
@@ -3063,7 +3071,7 @@ button.hg-datepill { cursor: pointer; }
 .hg-together__dots { margin-top: var(--space-3); }
 :is(.hg-hubbox__title, .hg-hubup__title) { padding-top: var(--gap-box-in); padding-bottom: 0; }
 .hg-hubbox, .hg-hubup { padding-bottom: var(--space-3); }
-.hg-hubtile { padding: var(--space-5); }
+.hg-hubtile { padding: var(--gap-box-in); }  /* 2026-12-01 사용자 결정 ‘모두 24’: 반 칸 타일 안쪽도 다른 상자·카드와 같은 24(예전 20) */
 .hg-plancard__head { padding-bottom: 0; }
 .hg-plancard > * + .hg-plan__block, .hg-plan__block--soft { margin-top: var(--space-3); }
 .hg-plancard .hg-goallist { margin-top: 0; }
@@ -3283,12 +3291,8 @@ button.hg-datepill { cursor: pointer; }
 .hg-hubup__row { min-height: 40px; padding-block: 0; }
 .hg-hubup__name { font: var(--text-value); color: var(--ink); }
 .hg-hubup__dday { font: var(--text-note); color: var(--slate); }
-/* 2026-11-26 사용자 결정 A안: 360 미만(320 휴대폰) 반 칸 타일(H-04, H-08) 안쪽 좌우만 20 → 8로 줄여 금액이 17/700 한 줄에(글자 크기 그대로).
-   320에서 타일 136, 안쪽 120: “42,000,000원”(111)·“150,000,000원”(119)은 한 줄. 16(안쪽 104)으로는 “42,000,000원”도 꺾여 8로.
-   음수 “−20,000,000원”(123)부터는 여전히 꺾임(줄바꿈은 “원” 앞, 말줄임 없음): 보고만 하고 정하지 않음 */
-@media (max-width: 359px) {
-  .hg-hub .hg-hubtile { padding-inline: var(--space-2); }
-}
+/* 2026-12-01 사용자 결정 ‘모두 24’: 360 미만에서 반 칸 타일 안쪽 좌우만 8로 줄이던 예외(2026-11-26 A안)를 없앰.
+   금액이 없는 타일(빈 상태, 캘린더)까지 좁아져 다른 상자와 달라 보였음. 좁은 창에서 금액을 어떻게 보일지는 따로 정함 */
 /* 2026-11-26 사용자 결정 ‘빈 상태 A안’ 보충: 화면 일부만 빈 상태의 다음 행동은 모두 회색 보조 버튼(hg-btn--secondary, 보통 크기, 글자 700).
    상자·줄 전체 버튼이던 자리는 버튼이 아닌 묶음(role=group)이 되고 안의 보조 버튼만 눌림: H-12 결혼 준비 상자(hg-hubtile--action “+ 쓸 곳 메모 추가”),
    H-15 ‘이번 달 월급 체크’ 줄의 날짜 없음·기간 없음(hg-hubbox__row--action “수입 입력하기”), F-04a 만기 정리 통장 없음(hg-form__emptyact “통장 추가하기”).
