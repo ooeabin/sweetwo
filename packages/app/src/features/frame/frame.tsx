@@ -145,7 +145,7 @@ export function MainFrame(
     const t = setInterval(() => void touchApp().catch(() => undefined), 5 * 60_000);
     return () => clearInterval(t);
   }, [signedIn]);
-  // 서랍 줄(19 앱 기본 틀 11번, 2026-11-16 2단): 월급·자산 관리·캘린더 + 늘 펼친 하위 줄 / 초대하기(합류 전, 혼자 쓰기) / 공지(볼 공지가 있을 때만), 도움말.
+  // 서랍 줄(19 앱 기본 틀 11번, 2026-11-16 2단): 월급·자산 관리·캘린더 + 늘 펼친 하위 줄 / 초대하기(합류 전, 혼자 쓰기) / 공지(볼 공지가 있을 때만), 도움말, 설정(2026-12-01 머리 톱니에서 옮김).
   // ‘홈’ 줄은 없음(서랍은 홈 머리에서만 엶). 문의·버전은 설정 › 도움말(S-20) 안, 알림 종은 홈 머리에 있어 서랍에 두지 않음
   const go = (to: string, replace = false, key?: string) => {
     setMenu(false);
@@ -240,6 +240,9 @@ export function MainFrame(
           ]
         : []),
       item('help', d.help, '/settings/help', path === '/settings/help'),
+      // 2026-12-01 사용자 결정: 설정은 홈 머리 톱니에서 서랍 맨 아래 줄로(도움말 아래).
+      // 머리 아이콘을 둘로 줄이고(알림·☰), 넓은 창이 사이드바 아바타 줄로 들어가는 것과 길이 같아짐
+      item('settings', d.settings, '/settings', path === '/settings'),
     ],
   ];
   // 좁은 창 홈 밖 메뉴 첫 화면(월급, 자산 관리, 캘린더, 설정 홈): ‹ = 홈으로, 안드로이드 뒤로도 홈으로(2026-11-09)
@@ -297,6 +300,7 @@ export function MainFrame(
         narrowAction={p.narrowAction}
         hasNewNoti={!!unread.data}
         onNoti={() => (narrow ? nav('/notifications') : panel.set(!panel.open))}
+        // 넓은 창 사이드바 아바타 줄이 설정 입구(좁은 창 머리 톱니는 2026-12-01 서랍 줄로 옮김)
         onSettings={() => nav('/settings')}
         tabs={keys.map((key) => ({
           key,
