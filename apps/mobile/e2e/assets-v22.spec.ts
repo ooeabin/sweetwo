@@ -57,7 +57,6 @@ function seed(db: MemDb, o: { joined?: boolean; withAssets?: boolean } = {}) {
     couple_state: joined ? 'connected' : 'not_joined',
     partner_nickname: '예빈',
     marriage_status: 'married',
-    salary_mode: 'separate',
     base_day: null,
     base_day_last: false,
   };

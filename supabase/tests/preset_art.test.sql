@@ -32,8 +32,8 @@ select set_config('test.sid', (select space_id::text from public.app_user), true
 
 insert into public.goal (space_id, template, name, kind, priority)
   select space_id, 'travel', '여행', 'once', 1 from public.app_user;
-insert into public.goal (space_id, owner_user_id, template, name, kind, priority, visibility)
-  select space_id, id, 'car', '자동차', 'once', 2, 'amount' from public.app_user;
+insert into public.goal (space_id, owner_user_id, template, name, kind, priority)
+  select space_id, id, 'car', '자동차', 'once', 2 from public.app_user;
 select set_config('test.g', (select id::text from public.goal where template = 'travel'), true);
 select set_config('test.mine', (select id::text from public.goal where template = 'car'), true);
 select public.set_goal_preset(current_setting('test.mine')::uuid, 'car-03');
@@ -53,8 +53,8 @@ set local role authenticated;
 select public.complete_signup('kakao', null, false, 'v1');
 select public.join_space(current_setting('test.code'));
 select public.finish_join(); -- 2026-11-11 D1: 합류를 마쳐야 공간 구성원
-select is((select photo_preset from public.space_goals() where id = current_setting('test.mine')::uuid), null,
-  '금액만 보여 주기면 지정 사진 이름도 숨김');
+select is((select photo_preset from public.space_goals() where id = current_setting('test.mine')::uuid), 'car-03',
+  '파트너 저금 지정 사진도 보임(20270117090000 goal.visibility 없앰)');
 select throws_ok(format($$ select public.set_goal_preset(%L, 'car-02') $$, current_setting('test.mine')),
   '42501', 'not_allowed', '파트너 내 목표는 못 바꿈');
 reset role;

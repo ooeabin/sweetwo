@@ -84,7 +84,6 @@ function seed(db: MemDb) {
     id: 'space-1',
     created_by: db.me.id,
     couple_state: 'connected',
-    salary_mode: 'separate',
     joint_cycle_day: null,
     partner_nickname: '예빈',
     marriage_status: 'married',

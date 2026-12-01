@@ -268,8 +268,8 @@ test('첫 월급날 전(소급 없음): 월급 상자 첫 줄 “10월 23일부�
   await expect(page).toHaveURL(/\/salary\/auto-lines$/);
   const sheet = page.getByRole('dialog', { name: '자동으로 나가는 걸 골라 주세요' });
   await expect(sheet).toBeVisible();
-  // 저금·직접 추가 지출 줄(2026-11-28 고정지출 기본 줄 대신, 시드 식비·공과금), 용돈은 없음
-  await expect(sheet.getByRole('checkbox')).toHaveCount(4);
+  // 저금·직접 추가 지출 줄(2026-11-28 고정지출 기본 줄 대신, 시드 식비·공과금·용돈, 2026-12-01 용돈도 직접 추가 줄)
+  await expect(sheet.getByRole('checkbox')).toHaveCount(5);
   await sheet.getByRole('checkbox', { name: /^내 집 마련/ }).click();
   await sheet.getByRole('button', { name: '다음 날' }).click();
   await axe(page);
@@ -735,14 +735,18 @@ test('두 계정(찬우·예빈, 합쳐서): 예빈이 “모두 계획대로 �
   Object.assign(db.space ?? {}, {
     couple_state: 'connected',
     partner_nickname: '예빈',
-    salary_mode: 'joint',
     joint_cycle_day: 25,
   });
   db.partner = PARTNER;
   for (const sp of db.splits) sp.owner_user_id = null;
   for (const ch of db.checklists) ch.owner_user_id = null;
   for (const g of db.goals) g.owner_user_id = null;
-  // 용돈 줄은 찬우 것(예빈은 건너뜀)
+  // 용돈 줄은 찬우 몫(예빈은 건너뜀, 2026-12-01 용돈 기본 줄 대신 찬우 몫 직접 추가 줄)
+  for (const sp of db.splits)
+    for (const l of sp.split_line) if (l.name === '용돈') l.user_id = chanwoo.id;
+  for (const ch of db.checklists)
+    for (const l of ch.pay_check_line as Record<string, unknown>[])
+      if (l.name === '용돈') l.user_id = chanwoo.id;
   const ydb = await mockOnboarding(y, { now: NOW });
   Object.assign(ydb, {
     me: {
@@ -765,11 +769,11 @@ test('두 계정(찬우·예빈, 합쳐서): 예빈이 “모두 계획대로 �
   await y.goto('/salary');
   await y.getByRole('button', { name: '모두 계획대로 됐어요' }).click();
   await expect(y.locator('.hg-toast')).toContainText('9월 25일 월급');
-  // 찬우 용돈 줄은 남음(합쳐서 용돈은 주인만, B7)
+  // 찬우 몫 용돈 줄은 남음(주인 있는 줄은 주인만, B7)
   const left = (db.checklists[0]?.pay_check_line as Record<string, unknown>[]).filter(
     (l) => l.state === 'wait',
   );
-  expect(left.map((l) => l.kind)).toEqual(['allowance']);
+  expect(left.map((l) => l.name)).toEqual(['용돈']);
   rt.emit('pay_check_line', 'UPDATE', { id: 'x', space_id: 'space-1', state: 'checked' });
   await expect(monthLine(c)).toContainText('1개 남음');
   await cCtx.close();

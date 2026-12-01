@@ -66,7 +66,6 @@ describe('WG-04 다가오는 날 글', () => {
     id: 'n1',
     space_id: 's',
     goal_id: 'g1',
-    bundle_id: null,
     name: '스드메 잔금',
     amount: 3_000_000,
     due_on: '2026-11-20',

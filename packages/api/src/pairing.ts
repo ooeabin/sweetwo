@@ -143,12 +143,6 @@ export async function nudgeStarter(): Promise<NudgeResult> {
   return NudgeResultSchema.parse(data);
 }
 
-/** P-04: 합류 중 관리 방식 바꾸기(바로 적용, 시작한 사람 알림). v2.2 P-04는 쓰지 않음(확인과 요청만) */
-export async function setJoinSalaryMode(mode: 'separate' | 'joint') {
-  const { error } = await supabase().rpc('set_join_salary_mode', { p_mode: mode });
-  fail(error);
-}
-
 /** 사전 입력 확인(P-02b) 동의 기록 */
 export async function recordPrefillConsent(userId: string) {
   const { error } = await supabase().from('consent').insert({
@@ -178,7 +172,7 @@ export async function fetchJoinContext(): Promise<JoinContext | null> {
   return JoinContextSchema.parse(data ?? null);
 }
 
-/** P-09 합류 때 모은 금액: 묶을 상대 같이 모으기(없으면 null, 서버 join_saving_offer) */
+/** P-09 합류 때 모은 금액: 더할 상대 첫 공동 저금(없으면 null, 서버 join_saving_offer) */
 export async function fetchJoinSavingOffer(): Promise<JoinSavingOffer> {
   const { data, error } = await supabase().rpc('join_saving_offer');
   fail(error);

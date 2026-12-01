@@ -31,7 +31,7 @@ insert into public.goal (space_id, template, name, kind, priority)
 insert into public.goal (space_id, template, name, kind, priority, target_amount)
   select space_id, 'home', '내 집 마련', 'once', 1, 150000000 from public.app_user where id = auth.uid();
 
-select is((select salary_mode::text from public.couple_space), 'joint', '월급 계획은 늘 하나(2026-11-30 ADR 0011)');
+select hasnt_column('public', 'couple_space', 'salary_mode', '월급 계획은 늘 하나(2026-11-30 ADR 0011, 관리 방식 열 없음)');
 select throws_ok($$ select public.save_split('[]', auth.uid()) $$, '22023', 'joint_split_has_no_owner', '각자 계획(주인 있는 계획)은 만들 수 없음');
 
 select set_config('test.split', public.save_split(jsonb_build_array(
@@ -42,10 +42,10 @@ select set_config('test.split', public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'allowance', 'amount', 350000),
   jsonb_build_object('kind', 'custom', 'name', '부모님 용돈', 'amount', 0)
 ))::text, true);
-select is((select count(*) from public.split_line), 6::bigint, '줄 6개 저장');
-select is((select user_id::text from public.split_line where kind = 'allowance'), '11111111-1111-1111-1111-111111111111', '용돈 줄 주인 = 나');
+select is((select count(*) from public.split_line), 5::bigint, '줄 5개 저장(용돈 줄은 받지 않음, 2026-12-01)');
+select is((select count(*)::int from public.split_line where kind = 'allowance'), 0, '용돈 줄 없음');
 select is((select array_agg(amount order by sort) from public.split_line),
-  array[440000, 950000, 880000, 880000, 350000, 0]::bigint[], '줄 순서 = 배열 순서');
+  array[440000, 950000, 880000, 880000, 0]::bigint[], '줄 순서 = 배열 순서');
 select throws_ok($$ select public.save_split('[{"kind":"custom","name":"공과금","category":"housing","amount":12345}]') $$, '23514', null, '1만 원 단위만');
 select throws_ok($$ insert into public.split_line (split_id, space_id, kind, amount, sort)
   select id, space_id, 'allowance', 10000, 9 from public.salary_split $$, '42501', null, '직접 쓰기는 막음');

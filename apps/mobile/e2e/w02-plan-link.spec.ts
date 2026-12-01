@@ -55,20 +55,20 @@ test('확인 버튼(2026-11-19): 누르면 줄이 아래(완료)로 가고 보�
   await expect(page.locator('.hg-checkgroup')).toHaveCount(0);
   // 청약을 확인하면 완료 쪽으로
   await checkRow(page, '청약');
-  await expect(names(page)).toHaveText(['내 집 마련', '공과금', '식비', '찬우 용돈', '청약']);
+  await expect(names(page)).toHaveText(['내 집 마련', '공과금', '식비', '용돈', '청약']);
   await expect(doneRow(page, '청약')).toBeVisible();
   await expect(page.locator('.hg-transfer--act.is-done .hg-transfer__dot.is-on')).toHaveCount(0);
   await expect(page.locator('.hg-w02hero__amt')).toHaveText('3,500,000원');
   // 되돌리기 Toast
   await page.locator('.hg-toast').getByRole('button', { name: '되돌리기' }).click();
-  await expect(names(page)).toHaveText(['청약', '내 집 마련', '공과금', '식비', '찬우 용돈']);
+  await expect(names(page)).toHaveText(['청약', '내 집 마련', '공과금', '식비', '용돈']);
   // 탭: 남음 / 완료
   await checkRow(page, '청약');
   await checkRow(page, '공과금');
   await page.getByRole('tab', { name: /^완료 2$/ }).click();
   await expect(names(page)).toHaveText(['청약', '공과금']);
   await page.getByRole('tab', { name: /^남음 3$/ }).click();
-  await expect(names(page)).toHaveText(['내 집 마련', '식비', '찬우 용돈']);
+  await expect(names(page)).toHaveText(['내 집 마련', '식비', '용돈']);
   await axe(page);
 });
 
@@ -93,10 +93,10 @@ test('줄 나머지를 누르면 줄 시트, 완료 버튼은 시트에서 체�
   await expect.poll(() => linesOf(db)[0]?.state).toBe('wait');
   await expect(goRow(page, '청약')).toBeVisible();
   // 건너뛰기 → 건너뜀 버튼(회색) + 아래로
-  await page.locator('.hg-transfer__open', { hasText: '찬우 용돈' }).click();
+  await page.locator('.hg-transfer__open', { hasText: '용돈' }).click();
   await page.getByRole('button', { name: '이번 달은 건너뛸게요' }).click();
-  await expect(skippedRow(page, '찬우 용돈')).toContainText('건너뜀');
-  await expect(names(page).last()).toHaveText('찬우 용돈');
+  await expect(skippedRow(page, '용돈')).toContainText('건너뜀');
+  await expect(names(page).last()).toHaveText('용돈');
 });
 
 test('다 확인(2026-11-19): 이동 없이 이 화면이 축하 상태로, 제목·저축·투자 합 알약·접힌 목록·주 버튼 사라짐, 되돌리기로 풀면 일반 상태', async ({
@@ -108,7 +108,7 @@ test('다 확인(2026-11-19): 이동 없이 이 화면이 축하 상태로, 제�
     .forEach((l) => mark(l, 'checked'));
   await page.goto('/salary');
   await expect(page.getByRole('button', { name: '모두 계획대로 됐어요' })).toBeVisible();
-  await checkRow(page, '찬우 용돈');
+  await checkRow(page, '용돈');
   await expect(page).toHaveURL(/\/salary$/);
   const toast = page.locator('.hg-toast');
   await expect(toast).toContainText('9월 25일 월급, 계획대로 됐어요');
@@ -170,7 +170,7 @@ test('줄은 월급 계획 순서(sort)대로(남은 줄 먼저)', async ({ page
   // 서버가 순서 없이 돌려줘도 sort로 맞춤
   linesOf(db).reverse();
   await page.goto('/salary');
-  await expect(names(page)).toHaveText(['청약', '내 집 마련', '공과금', '식비', '찬우 용돈']);
+  await expect(names(page)).toHaveText(['청약', '내 집 마련', '공과금', '식비', '용돈']);
 });
 
 test('W-01에는 머리 링크 “이번 달 월급 체크 ›”가 없음(2026-11-19), W-02에도 머리 링크·‘+ 추가’ 없음', async ({

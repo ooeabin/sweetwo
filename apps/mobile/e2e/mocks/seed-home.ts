@@ -9,7 +9,7 @@ const LINES: [string, string | null, number, string | null][] = [
   ['saving', 'goal-h', 950_000, null],
   ['custom', null, 880_000, '공과금'],
   ['custom', null, 880_000, '식비'],
-  ['allowance', null, 350_000, null],
+  ['custom', null, 350_000, '용돈'], // 2026-12-01 용돈 줄(kind allowance) 없앰: 직접 추가 줄
 ];
 
 /** 온보딩을 마친 찬우: 저금 항목(청약, 내 집 마련), 월급 계획, 9월 월급 체크리스트 */
@@ -29,7 +29,6 @@ export function seed(db: MemDb) {
     couple_state: 'not_joined',
     marriage_status: 'married',
     wedding_date: '2025-05-17',
-    salary_mode: 'joint', // 2026-11-30 늘 공동 월급 계획(ADR 0011)
     joint_cycle_day: null,
     holiday_shift: true,
     partner_nickname: null,
@@ -75,7 +74,7 @@ export function seed(db: MemDb) {
     split_id: 'split-1',
     kind,
     goal_id,
-    user_id: kind === 'allowance' ? chanwoo.id : null,
+    user_id: null,
     name,
     amount,
     sort: i,

@@ -42,7 +42,6 @@ select public.complete_signup('kakao', null, false, 'v1');
 select public.join_space(current_setting('test.code'));
 update public.app_user set nickname = '예빈', monthly_income = 2700000, payday = 10 where id = auth.uid();
 select public.complete_join(jsonb_build_array(jsonb_build_object('kind', 'allowance', 'amount', 300000)));
-select public.request_mode_change(true, true, 'partner', 'p04_send');
 reset role;
 select pg_temp.login_as('33333333-3333-3333-3333-333333333333');
 set local role authenticated;

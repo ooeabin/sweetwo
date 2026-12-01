@@ -90,14 +90,11 @@ export function FirstSavingRow({
   const { masked } = useMask();
   if (!f.show) return null;
   const left = money(f.left, masked);
-  // 미계획 금액에서 용돈은 이미 빠져 있음을 한 줄로(2026-11-16 r6)
-  const excl = f.allowance > 0 ? copy.firstSavingExcl(money(f.allowance, masked)) : undefined;
   return (
     <div className="hg-list">
       <ListRow
         icon="plus"
         label={from === 'home' ? copy.firstSaving(left) : copy.firstSavingIn(left)}
-        sub={excl}
         chevron={false}
         onClick={() => go(`${savingPaths.add}?from=${from}`)}
       />

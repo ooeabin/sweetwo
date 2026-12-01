@@ -170,8 +170,6 @@ export function useFirstSaving():
   | {
       show: true;
       left: number;
-      /** 미계획 금액에서 이미 빠진 용돈 합(0이면 안 알림, 2026-11-16 r6) */
-      allowance: number;
     } {
   const d = useSavingItems();
   const splits = useSplits();
@@ -189,8 +187,5 @@ export function useFirstSaving():
     ),
     0,
   );
-  const allowance = mine.split_line
-    .filter((l) => l.kind === 'allowance')
-    .reduce((t, l) => t + l.amount, 0);
-  return { show: true, left, allowance };
+  return { show: true, left };
 }

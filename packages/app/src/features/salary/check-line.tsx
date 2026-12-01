@@ -7,7 +7,7 @@ import { quietly, toast } from '../../shared/toast';
 import { copy } from './copy';
 import { useCheck, type CheckEntry, type CheckResult } from './data';
 
-const LINE_NAMES = { fixed: '고정지출', living: '생활비', allowance: '용돈' } as const;
+const LINE_NAMES = { fixed: '고정지출', living: '생활비' } as const;
 
 // 줄 앞 칸(LineLead: 종류 그림·저금 진행 원)은 2026-11-15 3차 검토에서 없앰: W-02 한 줄에 원은 체크 원 하나(진행은 보조 줄 글자)
 
@@ -19,15 +19,12 @@ export const goalLineName =
   (goals: { id: string; name: string }[]) => (id: string | null | undefined) =>
     goals.find((x) => x.id === id)?.name ?? '';
 
-/** 줄 이름: 저금은 저금 항목 이름, 용돈은 “{이름} 용돈”, 직접 추가 줄은 그 이름 */
+/** 줄 이름: 저금은 저금 항목 이름, 직접 추가 줄은 그 이름(용돈 줄은 2026-12-01 없앰) */
 export function lineName(
   l: Pick<PayCheckLine, 'kind' | 'goal_id' | 'user_id' | 'name'>,
   goalName: (id: string | null) => string,
-  personName: (id: string | null) => string | null,
 ) {
   if (l.kind === 'saving') return goalName(l.goal_id);
-  if (l.kind === 'allowance')
-    return `${personName(l.user_id) ?? ''} ${LINE_NAMES.allowance}`.trim();
   if (l.kind === 'fixed' || l.kind === 'living') return LINE_NAMES[l.kind];
   // 직접 추가 줄(옛 보내기·같이 쓰는 통장 줄은 2026-11-30 서버가 바꾸거나 지움, ADR 0011)
   return l.name ?? '';

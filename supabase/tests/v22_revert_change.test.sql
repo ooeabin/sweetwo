@@ -48,7 +48,7 @@ update public.app_user set nickname = '예빈', monthly_income = 2700000, payday
 select public.complete_join(jsonb_build_array(jsonb_build_object('kind', 'allowance', 'amount', 300000)));
 reset role;
 select set_config('test.sp', (select space_id::text from public.app_user where id = '11111111-1111-1111-1111-111111111111'), true);
-update public.couple_space set salary_mode = 'joint', couple_state = 'connected' where id = current_setting('test.sp')::uuid;
+update public.couple_space set couple_state = 'connected' where id = current_setting('test.sp')::uuid;
 insert into public.goal (id, space_id, template, name, kind, priority, target_amount)
   values ('a0000000-0000-0000-0000-000000000001', current_setting('test.sp')::uuid, 'home', '내 집 마련', 'once', 1, 100000000);
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');

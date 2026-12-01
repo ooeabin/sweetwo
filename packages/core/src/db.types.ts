@@ -380,7 +380,6 @@ export type Database = {
           birth_year: number | null
           card_main: boolean | null
           created_at: string
-          default_visibility: Database["public"]["Enums"]["asset_visibility"]
           deletion_requested_at: string | null
           employment: Database["public"]["Enums"]["employment"] | null
           id: string
@@ -400,7 +399,6 @@ export type Database = {
           payday: number | null
           payday_last: boolean
           payday_none: boolean
-          plan_share: Database["public"]["Enums"]["plan_share"]
           provider: Database["public"]["Enums"]["auth_provider"]
           push_kinds: NonNullable<Json>
           quiet_end: number
@@ -410,7 +408,6 @@ export type Database = {
           rank_month: string | null
           rank_net: number | null
           rank_pct: number | null
-          send_intent_space: string | null
           side: Database["public"]["Enums"]["couple_side"] | null
           space_id: string | null
           status: Database["public"]["Enums"]["account_status"]
@@ -433,7 +430,6 @@ export type Database = {
           birth_year?: number | null
           card_main?: boolean | null
           created_at?: string
-          default_visibility?: Database["public"]["Enums"]["asset_visibility"]
           deletion_requested_at?: string | null
           employment?: Database["public"]["Enums"]["employment"] | null
           id: string
@@ -453,7 +449,6 @@ export type Database = {
           payday?: number | null
           payday_last?: boolean
           payday_none?: boolean
-          plan_share?: Database["public"]["Enums"]["plan_share"]
           provider: Database["public"]["Enums"]["auth_provider"]
           push_kinds?: NonNullable<Json>
           quiet_end?: number
@@ -463,7 +458,6 @@ export type Database = {
           rank_month?: string | null
           rank_net?: number | null
           rank_pct?: number | null
-          send_intent_space?: string | null
           side?: Database["public"]["Enums"]["couple_side"] | null
           space_id?: string | null
           status?: Database["public"]["Enums"]["account_status"]
@@ -485,7 +479,6 @@ export type Database = {
           birth_year?: number | null
           card_main?: boolean | null
           created_at?: string
-          default_visibility?: Database["public"]["Enums"]["asset_visibility"]
           deletion_requested_at?: string | null
           employment?: Database["public"]["Enums"]["employment"] | null
           id?: string
@@ -505,7 +498,6 @@ export type Database = {
           payday?: number | null
           payday_last?: boolean
           payday_none?: boolean
-          plan_share?: Database["public"]["Enums"]["plan_share"]
           provider?: Database["public"]["Enums"]["auth_provider"]
           push_kinds?: NonNullable<Json>
           quiet_end?: number
@@ -515,7 +507,6 @@ export type Database = {
           rank_month?: string | null
           rank_net?: number | null
           rank_pct?: number | null
-          send_intent_space?: string | null
           side?: Database["public"]["Enums"]["couple_side"] | null
           space_id?: string | null
           status?: Database["public"]["Enums"]["account_status"]
@@ -524,13 +515,6 @@ export type Database = {
           widget_goal_id?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "app_user_send_intent_space_fkey"
-            columns: ["send_intent_space"]
-            isOneToOne: false
-            referencedRelation: "couple_space"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "app_user_space_id_fkey"
             columns: ["space_id"]
@@ -1067,8 +1051,6 @@ export type Database = {
           living_budget_estimated: boolean
           living_check: boolean
           loan_repayment: number | null
-          manager_pending_partner: boolean
-          manager_user_id: string | null
           marriage_status: Database["public"]["Enums"]["marriage_status"] | null
           newlywed_home: Database["public"]["Enums"]["newlywed_home"] | null
           newlywed_home_month: string | null
@@ -1077,9 +1059,6 @@ export type Database = {
           partner_income_unknown: boolean
           partner_nickname: string | null
           prep_money_mode: Database["public"]["Enums"]["prep_money_mode"] | null
-          salary_mode: Database["public"]["Enums"]["salary_mode"]
-          shared_living: boolean | null
-          shared_saving: boolean | null
           split_deferred: boolean
           split_mode: Database["public"]["Enums"]["split_mode"] | null
           split_ratio: number | null
@@ -1120,8 +1099,6 @@ export type Database = {
           living_budget_estimated?: boolean
           living_check?: boolean
           loan_repayment?: number | null
-          manager_pending_partner?: boolean
-          manager_user_id?: string | null
           marriage_status?: Database["public"]["Enums"]["marriage_status"] | null
           newlywed_home?: Database["public"]["Enums"]["newlywed_home"] | null
           newlywed_home_month?: string | null
@@ -1130,9 +1107,6 @@ export type Database = {
           partner_income_unknown?: boolean
           partner_nickname?: string | null
           prep_money_mode?: Database["public"]["Enums"]["prep_money_mode"] | null
-          salary_mode?: Database["public"]["Enums"]["salary_mode"]
-          shared_living?: boolean | null
-          shared_saving?: boolean | null
           split_deferred?: boolean
           split_mode?: Database["public"]["Enums"]["split_mode"] | null
           split_ratio?: number | null
@@ -1172,8 +1146,6 @@ export type Database = {
           living_budget_estimated?: boolean
           living_check?: boolean
           loan_repayment?: number | null
-          manager_pending_partner?: boolean
-          manager_user_id?: string | null
           marriage_status?: Database["public"]["Enums"]["marriage_status"] | null
           newlywed_home?: Database["public"]["Enums"]["newlywed_home"] | null
           newlywed_home_month?: string | null
@@ -1182,9 +1154,6 @@ export type Database = {
           partner_income_unknown?: boolean
           partner_nickname?: string | null
           prep_money_mode?: Database["public"]["Enums"]["prep_money_mode"] | null
-          salary_mode?: Database["public"]["Enums"]["salary_mode"]
-          shared_living?: boolean | null
-          shared_saving?: boolean | null
           split_deferred?: boolean
           split_mode?: Database["public"]["Enums"]["split_mode"] | null
           split_ratio?: number | null
@@ -1374,7 +1343,6 @@ export type Database = {
           achieved_seen: string[]
           after_marriage: boolean
           amount_estimated: boolean
-          bundle_id: string | null
           closed_at: string | null
           created_at: string
           created_by: string | null
@@ -1401,7 +1369,6 @@ export type Database = {
           updated_at: string
           updated_by: string | null
           version: number
-          visibility: string
         }
         ComputedFields: never
         Insert: {
@@ -1409,7 +1376,6 @@ export type Database = {
           achieved_seen?: string[]
           after_marriage?: boolean
           amount_estimated?: boolean
-          bundle_id?: string | null
           closed_at?: string | null
           created_at?: string
           created_by?: string | null
@@ -1436,14 +1402,12 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
           version?: number
-          visibility?: string
         }
         Update: {
           achieved_at?: string | null
           achieved_seen?: string[]
           after_marriage?: boolean
           amount_estimated?: boolean
-          bundle_id?: string | null
           closed_at?: string | null
           created_at?: string
           created_by?: string | null
@@ -1470,16 +1434,8 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
           version?: number
-          visibility?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "goal_bundle_id_fkey"
-            columns: ["bundle_id"]
-            isOneToOne: false
-            referencedRelation: "saving_bundle"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "goal_space_id_fkey"
             columns: ["space_id"]
@@ -2040,60 +1996,6 @@ export type Database = {
           last_at?: string
         }
         Relationships: []
-      }
-      mode_change_request: {
-        Row: {
-          answered_at: string | null
-          created_at: string
-          expires_at: string
-          from_user: string
-          id: string
-          phrase: string
-          space_id: string
-          status: string
-          to_manager: string | null
-          to_mode: Database["public"]["Enums"]["salary_mode"]
-          to_shared_living: boolean
-          to_shared_saving: boolean | null
-        }
-        ComputedFields: never
-        Insert: {
-          answered_at?: string | null
-          created_at?: string
-          expires_at?: string
-          from_user: string
-          id?: string
-          phrase: string
-          space_id: string
-          status?: string
-          to_manager?: string | null
-          to_mode: Database["public"]["Enums"]["salary_mode"]
-          to_shared_living: boolean
-          to_shared_saving?: boolean | null
-        }
-        Update: {
-          answered_at?: string | null
-          created_at?: string
-          expires_at?: string
-          from_user?: string
-          id?: string
-          phrase?: string
-          space_id?: string
-          status?: string
-          to_manager?: string | null
-          to_mode?: Database["public"]["Enums"]["salary_mode"]
-          to_shared_living?: boolean
-          to_shared_saving?: boolean | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "mode_change_request_space_id_fkey"
-            columns: ["space_id"]
-            isOneToOne: false
-            referencedRelation: "couple_space"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       money_in: {
         Row: {
@@ -2851,87 +2753,14 @@ export type Database = {
           },
         ]
       }
-      saving_bundle: {
-        Row: {
-          achieved_at: string | null
-          achieved_seen: string[]
-          created_at: string
-          deadline: string | null
-          deleted_at: string | null
-          id: string
-          member_a: string
-          member_b: string | null
-          name: string
-          percent_only_a: boolean
-          percent_only_b: boolean
-          show_each_a: boolean
-          show_each_b: boolean
-          space_id: string
-          status: string
-          target_amount: number | null
-          updated_at: string
-          version: number
-        }
-        ComputedFields: never
-        Insert: {
-          achieved_at?: string | null
-          achieved_seen?: string[]
-          created_at?: string
-          deadline?: string | null
-          deleted_at?: string | null
-          id?: string
-          member_a: string
-          member_b?: string | null
-          name: string
-          percent_only_a?: boolean
-          percent_only_b?: boolean
-          show_each_a?: boolean
-          show_each_b?: boolean
-          space_id: string
-          status?: string
-          target_amount?: number | null
-          updated_at?: string
-          version?: number
-        }
-        Update: {
-          achieved_at?: string | null
-          achieved_seen?: string[]
-          created_at?: string
-          deadline?: string | null
-          deleted_at?: string | null
-          id?: string
-          member_a?: string
-          member_b?: string | null
-          name?: string
-          percent_only_a?: boolean
-          percent_only_b?: boolean
-          show_each_a?: boolean
-          show_each_b?: boolean
-          space_id?: string
-          status?: string
-          target_amount?: number | null
-          updated_at?: string
-          version?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "saving_bundle_space_id_fkey"
-            columns: ["space_id"]
-            isOneToOne: false
-            referencedRelation: "couple_space"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       saving_note: {
         Row: {
           amount: number | null
-          bundle_id: string | null
           created_at: string
           created_by: string | null
           deleted_at: string | null
           due_on: string | null
-          goal_id: string | null
+          goal_id: string
           id: string
           name: string
           paid: boolean
@@ -2942,12 +2771,11 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount?: number | null
-          bundle_id?: string | null
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
           due_on?: string | null
-          goal_id?: string | null
+          goal_id: string
           id?: string
           name: string
           paid?: boolean
@@ -2957,12 +2785,11 @@ export type Database = {
         }
         Update: {
           amount?: number | null
-          bundle_id?: string | null
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
           due_on?: string | null
-          goal_id?: string | null
+          goal_id?: string
           id?: string
           name?: string
           paid?: boolean
@@ -2971,13 +2798,6 @@ export type Database = {
           space_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "saving_note_bundle_id_fkey"
-            columns: ["bundle_id"]
-            isOneToOne: false
-            referencedRelation: "saving_bundle"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "saving_note_goal_id_fkey"
             columns: ["goal_id"]
@@ -3039,69 +2859,6 @@ export type Database = {
         }
         Relationships: []
       }
-      shared_account: {
-        Row: {
-          answered_at: string | null
-          created_at: string
-          expires_at: string
-          id: string
-          member_a: string
-          member_b: string
-          monthly_total: number
-          name: string
-          proposed_by: string
-          ratio_a: number
-          rule: string
-          share_a: number
-          share_b: number
-          space_id: string
-          status: string
-        }
-        ComputedFields: never
-        Insert: {
-          answered_at?: string | null
-          created_at?: string
-          expires_at?: string
-          id?: string
-          member_a: string
-          member_b: string
-          monthly_total: number
-          name: string
-          proposed_by: string
-          ratio_a: number
-          rule: string
-          share_a: number
-          share_b: number
-          space_id: string
-          status?: string
-        }
-        Update: {
-          answered_at?: string | null
-          created_at?: string
-          expires_at?: string
-          id?: string
-          member_a?: string
-          member_b?: string
-          monthly_total?: number
-          name?: string
-          proposed_by?: string
-          ratio_a?: number
-          rule?: string
-          share_a?: number
-          share_b?: number
-          space_id?: string
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "shared_account_space_id_fkey"
-            columns: ["space_id"]
-            isOneToOne: false
-            referencedRelation: "couple_space"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       split_line: {
         Row: {
           amount: number
@@ -3113,7 +2870,6 @@ export type Database = {
           in_checklist: boolean
           kind: Database["public"]["Enums"]["split_line_kind"]
           name: string | null
-          shared_account_id: string | null
           sort: number
           space_id: string
           split_id: string
@@ -3130,7 +2886,6 @@ export type Database = {
           in_checklist: boolean
           kind: Database["public"]["Enums"]["split_line_kind"]
           name?: string | null
-          shared_account_id?: string | null
           sort: number
           space_id: string
           split_id: string
@@ -3146,7 +2901,6 @@ export type Database = {
           in_checklist?: boolean
           kind?: Database["public"]["Enums"]["split_line_kind"]
           name?: string | null
-          shared_account_id?: string | null
           sort?: number
           space_id?: string
           split_id?: string
@@ -3158,13 +2912,6 @@ export type Database = {
             columns: ["goal_id"]
             isOneToOne: false
             referencedRelation: "goal"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "split_line_shared_account_id_fkey"
-            columns: ["shared_account_id"]
-            isOneToOne: false
-            referencedRelation: "shared_account"
             referencedColumns: ["id"]
           },
           {
@@ -3388,7 +3135,6 @@ export type Database = {
         Returns: string
       }
       account_deletion_for: { Args: { uid: string }; Returns: string }
-      achieve_bundle: { Args: { p_bundle: string }; Returns: boolean }
       achieve_goal: { Args: { p_goal: string }; Returns: boolean }
       add_care_photo: {
         Args: { p_path: string; p_record: string; p_size: number }
@@ -3755,23 +3501,10 @@ export type Database = {
         Args: { p_vis: Database["public"]["Enums"]["asset_visibility"] }
         Returns: number
       }
-      answer_mode_change: { Args: { p_accept: boolean; p_request: string }; Returns: string }
       answer_rank_consent: { Args: { p_accept: boolean; p_request: string }; Returns: string }
       answer_reconnect: { Args: { p_accept: boolean; p_block?: boolean }; Returns: string }
-      answer_split: { Args: { p_accept: boolean; p_id: string }; Returns: string }
-      apply_manage_style: {
-        Args: {
-          p_living: boolean
-          p_manager: string
-          p_mode: Database["public"]["Enums"]["salary_mode"]
-          p_saving: boolean
-          p_space: string
-        }
-        Returns: undefined
-      }
       apply_salary_change_row: { Args: { p_id: string }; Returns: boolean }
       apply_salary_changes: { Args: { p_today?: string; p_user?: string }; Returns: number }
-      apply_shared_account: { Args: { p_account: string }; Returns: undefined }
       asset_editable: {
         Args: {
           a: Omit<
@@ -3802,42 +3535,10 @@ export type Database = {
       auto_confirm_due_lines: { Args: { p_today?: string }; Returns: number }
       auto_due_date: { Args: { p_day: number; p_end: string; p_start: string }; Returns: string }
       base_day_ok: { Args: { p: Json; sid: string }; Returns: boolean }
-      bundle_create: {
-        Args: {
-          p_deadline?: string
-          p_goal: string
-          p_name?: string
-          p_separate?: boolean
-          p_target?: number
-        }
-        Returns: string
-      }
-      bundle_each_open: { Args: { p_bundle: string }; Returns: boolean }
-      bundle_join: { Args: { p_bundle: string; p_goal: string }; Returns: undefined }
-      bundle_leave: { Args: { p_bundle: string }; Returns: undefined }
-      bundle_month_gain: { Args: { p_bundle: string; p_today?: string }; Returns: number }
-      bundle_refresh: { Args: { p_bundle: string }; Returns: undefined }
-      bundle_set_visibility: {
-        Args: { p_bundle: string; p_percent_only?: boolean; p_show_each?: boolean }
-        Returns: undefined
-      }
-      bundle_total: { Args: { p_bundle: string }; Returns: number }
-      bundle_update: {
-        Args: {
-          p_bundle: string
-          p_clear_deadline?: boolean
-          p_deadline?: string
-          p_name?: string
-          p_target?: number
-        }
-        Returns: undefined
-      }
-      bundle_view: { Args: { p_bundle?: string }; Returns: Json }
       business_day_on_or_before: { Args: { d: string }; Returns: string }
       can_read_photo: { Args: { p_name: string }; Returns: boolean }
       cancel_account_deletion: { Args: Record<PropertyKey, never>; Returns: undefined }
       cancel_invite: { Args: Record<PropertyKey, never>; Returns: undefined }
-      cancel_mode_change: { Args: { p_request: string }; Returns: undefined }
       cancel_salary_change: { Args: { p_id: string }; Returns: undefined }
       cancel_unlink: { Args: Record<PropertyKey, never>; Returns: undefined }
       care_date_in_year: {
@@ -3859,14 +3560,6 @@ export type Database = {
           today: string
         }
         Returns: string
-      }
-      check_line_visible: {
-        Args: {
-          p_checklist: string
-          p_kind: Database["public"]["Enums"]["split_line_kind"]
-          p_space: string
-        }
-        Returns: boolean
       }
       check_pay_line: {
         Args: { p_actual?: number; p_line: string; p_state: string }
@@ -3901,7 +3594,6 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      claim_pending_manager: { Args: { p_space: string; p_user: string }; Returns: undefined }
       claim_push: {
         Args: { p_limit?: number; p_now?: string }
         Returns: {
@@ -3953,7 +3645,6 @@ export type Database = {
           birth_year: number | null
           card_main: boolean | null
           created_at: string
-          default_visibility: Database["public"]["Enums"]["asset_visibility"]
           deletion_requested_at: string | null
           employment: Database["public"]["Enums"]["employment"] | null
           id: string
@@ -3973,7 +3664,6 @@ export type Database = {
           payday: number | null
           payday_last: boolean
           payday_none: boolean
-          plan_share: Database["public"]["Enums"]["plan_share"]
           provider: Database["public"]["Enums"]["auth_provider"]
           push_kinds: NonNullable<Json>
           quiet_end: number
@@ -3983,7 +3673,6 @@ export type Database = {
           rank_month: string | null
           rank_net: number | null
           rank_pct: number | null
-          send_intent_space: string | null
           side: Database["public"]["Enums"]["couple_side"] | null
           space_id: string | null
           status: Database["public"]["Enums"]["account_status"]
@@ -4019,7 +3708,6 @@ export type Database = {
           birth_year: number | null
           card_main: boolean | null
           created_at: string
-          default_visibility: Database["public"]["Enums"]["asset_visibility"]
           deletion_requested_at: string | null
           employment: Database["public"]["Enums"]["employment"] | null
           id: string
@@ -4039,7 +3727,6 @@ export type Database = {
           payday: number | null
           payday_last: boolean
           payday_none: boolean
-          plan_share: Database["public"]["Enums"]["plan_share"]
           provider: Database["public"]["Enums"]["auth_provider"]
           push_kinds: NonNullable<Json>
           quiet_end: number
@@ -4049,7 +3736,6 @@ export type Database = {
           rank_month: string | null
           rank_net: number | null
           rank_pct: number | null
-          send_intent_space: string | null
           side: Database["public"]["Enums"]["couple_side"] | null
           space_id: string | null
           status: Database["public"]["Enums"]["account_status"]
@@ -4218,8 +3904,6 @@ export type Database = {
       }
       join_space: { Args: { p_code: string }; Returns: string }
       joining_space: { Args: Record<PropertyKey, never>; Returns: string }
-      joint_merge_space: { Args: { p_space: string }; Returns: undefined }
-      joint_only_convert: { Args: Record<PropertyKey, never>; Returns: undefined }
       jwt_aal: { Args: Record<PropertyKey, never>; Returns: string }
       jwt_email_link_login: { Args: Record<PropertyKey, never>; Returns: boolean }
       kick_holidays: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -4337,16 +4021,6 @@ export type Database = {
       }
       my_login_email: { Args: Record<PropertyKey, never>; Returns: string }
       my_mail_bounced: { Args: Record<PropertyKey, never>; Returns: boolean }
-      my_manage_style: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          manager_user_id: string
-          salary_mode: Database["public"]["Enums"]["salary_mode"]
-          shared_living: boolean
-          shared_saving: boolean
-          style: string
-        }[]
-      }
       my_notice_history: { Args: { p_platform: string; p_version?: string }; Returns: Json }
       my_notices: { Args: { p_platform: string; p_version?: string }; Returns: Json }
       my_reconnect_ok: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -4450,7 +4124,6 @@ export type Database = {
         }
         Returns: undefined
       }
-      notify_my_allowance: { Args: { p_owner: string; p_space: string }; Returns: undefined }
       nudge_starter: { Args: Record<PropertyKey, never>; Returns: string }
       onboarding_reset_plan: { Args: Record<PropertyKey, never>; Returns: undefined }
       partner_asset_sums: {
@@ -4506,7 +4179,6 @@ export type Database = {
         Args: { p_noun: string; p_topic: string; who: string }
         Returns: string
       }
-      partner_plan_view: { Args: { p_viewer?: string }; Returns: Json }
       partner_profile: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4555,14 +4227,6 @@ export type Database = {
           version: string
         }[]
       }
-      plan_row_visible: {
-        Args: {
-          p_kind: Database["public"]["Enums"]["split_line_kind"]
-          p_owner: string
-          p_space: string
-        }
-        Returns: boolean
-      }
       progress_hero: {
         Args: { p_user: string }
         Returns: {
@@ -4570,10 +4234,6 @@ export type Database = {
           name: string
           pct: number
         }[]
-      }
-      propose_split: {
-        Args: { p_monthly_total: number; p_name: string; p_rule: string; p_share_mine?: number }
-        Returns: string
       }
       purge_abandoned_signups: { Args: { p_now?: string }; Returns: number }
       purge_app_devices: { Args: Record<PropertyKey, never>; Returns: undefined }
@@ -4592,7 +4252,6 @@ export type Database = {
       rank_top_pct: { Args: { p_net: number }; Returns: number }
       raw_of: { Args: { v: unknown }; Returns: Json }
       read_won: { Args: { v: number }; Returns: string }
-      recalc_send_line: { Args: { p_space: string }; Returns: undefined }
       recent_goal_changes: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4630,26 +4289,9 @@ export type Database = {
         }[]
       }
       request_account_deletion: { Args: Record<PropertyKey, never>; Returns: string }
-      request_mode_change: {
-        Args: {
-          p_manager: string
-          p_phrase?: string
-          p_shared_living: boolean
-          p_shared_saving: boolean
-        }
-        Returns: string
-      }
       request_rank_consent: { Args: Record<PropertyKey, never>; Returns: string }
       request_reconnect: { Args: Record<PropertyKey, never>; Returns: undefined }
       request_unlink: { Args: { p_confirm: string }; Returns: string }
-      resolve_manage_style: {
-        Args: { p_manager: string; p_shared_living: boolean; p_shared_saving: boolean }
-        Returns: {
-          manager: string
-          salary_mode: Database["public"]["Enums"]["salary_mode"]
-          style: string
-        }[]
-      }
       restore_trash: { Args: { p_id: string; p_kind: string }; Returns: string }
       revert_partner_change: { Args: { p_notification: string }; Returns: number }
       revertible_notifications: { Args: Record<PropertyKey, never>; Returns: string[] }
@@ -4674,8 +4316,8 @@ export type Database = {
         Args: { p_deadline?: string; p_goal: string; p_target: number }
         Returns: undefined
       }
-      saving_note_editable: { Args: { p_bundle: string; p_goal: string }; Returns: boolean }
-      saving_note_visible: { Args: { p_bundle: string; p_goal: string }; Returns: boolean }
+      saving_note_editable: { Args: { p_goal: string }; Returns: boolean }
+      saving_note_visible: { Args: { p_goal: string }; Returns: boolean }
       saving_owner_hidden: { Args: { p_owner: string; p_space: string }; Returns: boolean }
       saving_unachieve: { Args: { p_goal: string }; Returns: undefined }
       schedule_salary_change: {
@@ -4709,17 +4351,9 @@ export type Database = {
         Returns: undefined
       }
       set_goal_preset: { Args: { p_goal: string; p_preset: string }; Returns: undefined }
-      set_join_salary_mode: {
-        Args: { p_mode: Database["public"]["Enums"]["salary_mode"] }
-        Returns: undefined
-      }
       set_joint_cycle_day: { Args: { p_day: number }; Returns: undefined }
       set_payday_income: { Args: { p_amount: number; p_checklist: string }; Returns: string }
       set_rank_consent: { Args: { p_on: boolean }; Returns: undefined }
-      set_salary_mode: {
-        Args: { p_mode: Database["public"]["Enums"]["salary_mode"] }
-        Returns: undefined
-      }
       settle_matured: {
         Args: { p_asset: string; p_new_date?: string; p_to?: string }
         Returns: undefined
@@ -4743,7 +4377,6 @@ export type Database = {
           achieved_seen: string[]
           after_marriage: boolean
           amount_estimated: boolean
-          bundle_id: string | null
           closed_at: string | null
           created_at: string
           created_by: string | null
@@ -4770,7 +4403,6 @@ export type Database = {
           updated_at: string
           updated_by: string | null
           version: number
-          visibility: string
         }[]
         SetofOptions: {
           from: "*"
@@ -4817,14 +4449,6 @@ export type Database = {
         Returns: undefined
       }
       split_line_set_owner: { Args: { p_line: string; p_owner: string }; Returns: undefined }
-      split_line_visible: {
-        Args: {
-          p_kind: Database["public"]["Enums"]["split_line_kind"]
-          p_space: string
-          p_split: string
-        }
-        Returns: boolean
-      }
       split_lines_configure: { Args: { p_items: Json }; Returns: undefined }
       split_lines_json: {
         Args: { p_amount?: number; p_line?: string; p_split: string }

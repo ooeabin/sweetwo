@@ -187,7 +187,7 @@ export function W02PaydayConfirm() {
     return (
       <W02aOtherAmount
         line={other}
-        name={lineName(other, goalName, personName)}
+        name={lineName(other, goalName)}
         goalName={other.kind === 'saving' ? goalName(other.goal_id) : undefined}
         personName={personName}
         entry="w02"
@@ -327,11 +327,7 @@ export function W02PaydayConfirm() {
     // 월급날에 볼 줄 미리 보기(20 W-02 0a, 2026-11-15 3차 검토): 확인 목록에 들어갈 줄을 회색으로, 누를 수 없음
     const preview = (mySplit?.split_line ?? []).filter((l) => l.in_checklist && l.amount > 0);
     const previewName = (l: (typeof preview)[number]) =>
-      lineName(
-        { kind: l.kind, goal_id: l.goal_id, user_id: l.user_id, name: l.name },
-        goalName,
-        personName,
-      );
+      lineName({ kind: l.kind, goal_id: l.goal_id, user_id: l.user_id, name: l.name }, goalName);
     // 2026-11-19 확정 시안: 날짜 알약 → 큰 금액(계획 합) → “D-6, 5개” → 한 목록(상태 버튼 “25일” 비활성, 템플릿 순서) → 수입 상자
     const ordered = [...preview].sort((x, y) => x.sort - y.sort);
     // 템플릿 줄이 하나도 없으면(월급 0원 포함) 3단계 안내 + 주 버튼만(2026-11-25 사용자 확정, 날짜는 작은 태그)
@@ -428,7 +424,6 @@ export function W02PaydayConfirm() {
       ? (goals.data?.find((g) => g.id === l.goal_id)?.owner_user_id ?? l.user_id ?? null)
       : (l.user_id ?? null);
   const ownerTag = (l: PayCheckLine) => {
-    if (l.kind === 'allowance') return undefined;
     const side = lineOwnerSide(ownerOf(l), meId ?? '');
     return side === 'me'
       ? { tag: myName, spoken: myName }
@@ -491,7 +486,7 @@ export function W02PaydayConfirm() {
     .filter((x): x is NonNullable<typeof x> => !!x)
     .map((x) => ({ id: x.id, name: x.nickname ?? '', starter: x.id === sp.created_by }));
   const itemOf = (id: string | null) => (saving.ready && id ? saving.byId(id) : undefined);
-  const nameOf = (l: PayCheckLine) => lineName(l, goalName, personName);
+  const nameOf = (l: PayCheckLine) => lineName(l, goalName);
 
   // 줄 하나 건너뛰기(“이번 달은 건너뛸게요”) + Toast 되돌리기
   const skip = (l: PayCheckLine) => {

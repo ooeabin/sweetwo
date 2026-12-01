@@ -88,7 +88,6 @@ import { toDraft } from '../split-editor';
 // from: W-10 ‘매달 금액 바꾸기’(?line=)로 연 시트(분석 entry saving_detail, 주소의 line은 열자마자 지움)
 type Sheet = { line: SplitLine; from?: 'saving_detail' } | { income: true } | null;
 type Kind = SplitLine['kind'];
-const DEFAULT_KINDS: Kind[] = ['allowance']; // 2026-11-28 생활비·고정지출 기본 줄 없앰
 const MAX_CUSTOM = 20; // 직접 추가 줄 한도(2026-11-27 10 → 20, 서버 too_many_custom)
 
 // W-01 월급 계획 영수증(20 W-01, 2026-11-09). 별도 화면(/salary/plan, 2026-11-18 구간 탭 없앰).
@@ -278,8 +277,6 @@ export function W01Receipt() {
     );
   if (!m || !sp || !goals.data || !splits.data) return <SalaryLoading value="plan" />;
 
-  const personName = (id: string | null | undefined) =>
-    id === m.id ? (m.nickname ?? '') : (p?.nickname ?? '');
   // 줄 주인 ‘누구 몫’(20 ‘월급 탭 v3’ 줄 주인, 2026-11-30 ADR 0011): 저축·투자는 저금 항목 주인, 그 밖은 줄 주인(null = 같이)
   const partnerName = p?.nickname || copy.partnerFallback;
   // 내 몫 이름 = 내 닉네임(2026-12-01 사용자 결정, 예전 ‘나’), 없으면 ‘나’
@@ -291,36 +288,26 @@ export function W01Receipt() {
   const ownerIdOf = (side: LineOwnerSide) =>
     side === 'together' ? null : side === 'me' ? m.id : (p?.id ?? null);
   const showOwner = ownerChoiceShown(sp.couple_state) && !!p;
-  // 이름 앞 꼬리표: 주인 있는 지출·저축·투자 줄만(용돈 줄은 이름에 사람이 있어 없음)
+  // 이름 앞 꼬리표: 주인 있는 지출·저축·투자 줄만
   const ownerTag = (l: SplitLine) => {
-    if (l.kind === 'allowance') return undefined;
     const side = lineOwnerSide(ownerOf(l), m.id);
     return side === 'me' ? myName : side === 'partner' ? partnerName : undefined;
   };
   const ownerSpoken = (l: SplitLine, rest: string) => {
-    if (l.kind === 'allowance') return rest;
     const side = lineOwnerSide(ownerOf(l), m.id);
     return copy.ownerSpoken(side === 'me' ? myName : side === 'partner' ? partnerName : null, rest);
   };
   const goalName = goalLineName(goals.data);
   const nameOf = (l: Pick<SplitLine, 'kind' | 'goal_id' | 'user_id' | 'name'>) =>
-    l.kind === 'saving'
-      ? goalName(l.goal_id)
-      : l.kind === 'allowance'
-        ? `${personName(l.user_id)} ${copy.lineNames.allowance}`
-        : (l.name ?? '');
+    l.kind === 'saving' ? goalName(l.goal_id) : (l.name ?? '');
   const won = (v: number) => money(v, masked);
   const baseDay = baseDayOf(m, sp);
   // 보이는 금액 글자(가리기면 화면 읽기는 “가려진 금액”, 11 9장)
   const shown = (text: string) => speakMasked(text);
   const income = (m.monthly_income ?? 0) + (p?.monthly_income ?? 0);
   const savingLines = lines.filter((l) => l.kind === 'saving');
-  // 용돈 줄을 지출 묶음 맨 위에(2026-11-16 4차 검토 R4-3: 용돈도 ‘미계획 금액’에서 빠지는 계획 줄임이 보이게).
-  // 나머지 줄은 월급 계획 순서 그대로, 편집 모드 순서 바꾸기도 이 순서 안에서
-  const spendLines = [
-    ...lines.filter((l) => l.kind === 'allowance'),
-    ...lines.filter((l) => l.kind !== 'saving' && l.kind !== 'allowance'),
-  ];
+  // 지출 줄은 월급 계획 순서 그대로, 편집 모드 순서 바꾸기도 이 순서 안에서(2026-12-01 맨 위 고정 용돈 줄 없앰)
+  const spendLines = lines.filter((l) => l.kind !== 'saving');
   const sum = (ls: SplitLine[]) => ls.reduce((s, l) => s + l.amount, 0);
   const savingSum = sum(savingLines);
   const spendSum = sum(spendLines);
@@ -593,7 +580,7 @@ export function W01Receipt() {
       setOrder((o) => (o ? o.filter((x) => x !== l.id) : o));
       track('plan_line_deleted', {
         line_kind: l.kind,
-        default_line: DEFAULT_KINDS.includes(l.kind),
+        default_line: false, // 기본 줄 없음(2026-11-28 생활비·고정지출, 2026-12-01 용돈)
         entry,
         joint: true,
       });
@@ -632,16 +619,10 @@ export function W01Receipt() {
       });
     });
 
-  // 편집 모드 순서: 같은 묶음 안에서만. 지출 묶음은 용돈 줄(맨 위 고정)과 나머지를 따로 옮김(2026-11-16 R4-3)
-  const allowanceLines = spendLines.filter((l) => l.kind === 'allowance');
-  const otherSpend = spendLines.filter((l) => l.kind !== 'allowance');
+  // 편집 모드 순서: 같은 묶음 안에서만.
   // 2026-11-27 ‘대분류 안 소분류’: 지출 묶음(생활비, 주거 …) 순서대로 모으고 묶음 없는 줄은 맨 아래(core groupSpendLines)
-  const spendGrouped = groupSpendLines(otherSpend);
-  const spendBlocks = [
-    allowanceLines,
-    ...spendGrouped.groups.map((g) => g.lines),
-    spendGrouped.rest,
-  ];
+  const spendGrouped = groupSpendLines(spendLines);
+  const spendBlocks = [...spendGrouped.groups.map((g) => g.lines), spendGrouped.rest];
   const moveIn = (group: SplitLine[]) => (from: number, to: number) => {
     const ids = group.map((l) => l.id);
     const [id] = ids.splice(from, 1);
@@ -800,10 +781,10 @@ export function W01Receipt() {
   // ── 화면 ────────────────────────────────────────────────────────────
   const rowsOf = (group: SplitLine[]): ReceiptLine[] =>
     group.map((l) => {
-      // 남의 몫 줄(상대 용돈, 상대 몫 지출·저축·투자)은 보기만: 자물쇠, 누르면 Toast(20 ‘월급 탭 v3’ 줄 주인 3번).
+      // 남의 몫 줄(상대 몫 지출·저축·투자)은 보기만: 자물쇠, 누르면 Toast(20 ‘월급 탭 v3’ 줄 주인 3번).
       // 상대 몫 저축·투자 줄은 W-10(보기만, 줄 주인 5번)으로 감
       const lineLocked = !lineOwnerOk(ownerOf(l), m.id);
-      const deletable = canEdit && l.kind !== 'allowance' && !lineLocked;
+      const deletable = canEdit && !lineLocked;
       // 저축·투자 줄(2026-11-19 시안): 오른쪽 굵은 금액 + 이름 아래 보조 한 줄 “모은 금액 1,240만 원, 목표 금액의 62%”
       // + 목표 금액이 있으면 4px 진행 막대. 자동 줄은 보조 줄 끝 “자동으로 나가요”.
       // 눌러서 W-10 상세로(편집하기 중에는 금액 시트). 같이 모으기에 든 저금은 내 몫만
@@ -1175,16 +1156,6 @@ export function W01Receipt() {
               ))}
           </PlanCard>
           <PlanCard title={copy.spendGroup} sum={spendSum !== 0 ? shown(won(spendSum)) : undefined}>
-            {/* 용돈 줄 먼저(맨 위 고정, 2026-11-16 R4-3), 그 아래 나머지 지출 */}
-            {allowanceLines.length > 0 && (
-              <ReceiptRows
-                label={copy.allowanceRows}
-                lines={orderRows(allowanceLines)}
-                edit={edit}
-                onMove={edit ? moveIn(allowanceLines) : undefined}
-                labels={rowLabels}
-              />
-            )}
             {/* 2026-11-27 ‘대분류 안 소분류’: 묶음 소제목(13/400 slate) + 소계, 그 아래 그 묶음 줄 */}
             {spendGrouped.groups.map((g) => {
               const title = copy.spendCategoryNames[g.category];

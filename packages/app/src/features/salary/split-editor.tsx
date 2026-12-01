@@ -38,7 +38,6 @@ export function SplitEditor({
   income,
   payday,
   goals,
-  personName,
   title,
   help,
   primaryLabel,
@@ -65,7 +64,6 @@ export function SplitEditor({
   income: number;
   payday: number | 'last' | null;
   goals: Goal[];
-  personName: (id: string | undefined) => string;
   title: string;
   help?: string;
   primaryLabel: string;
@@ -111,11 +109,9 @@ export function SplitEditor({
       ? goalName(l.goalId)
       : l.kind === 'custom'
         ? (l.name ?? '')
-        : l.kind === 'allowance'
-          ? `${personName(l.userId)} ${copy.lineNames.allowance}`
-          : l.kind === 'fixed' || l.kind === 'living'
-            ? copy.lineNames[l.kind]
-            : (l.name ?? '');
+        : l.kind === 'fixed' || l.kind === 'living'
+          ? copy.lineNames[l.kind]
+          : (l.name ?? '');
   /** 저금 줄 보조 글: 목표 금액이 있으면 “120만 / 500만 원”, 기한도 있으면 + “기한까지 매달 246만 원이면 돼요”(06 5-2) */
   const savingSub = (l: SplitLineDraft) => {
     const g = goalOf(l.goalId);

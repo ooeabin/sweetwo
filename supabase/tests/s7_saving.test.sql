@@ -45,8 +45,6 @@ select public.start_checklist();
 select set_config('test.code', (select code from public.create_invite()), true);
 select public.add_saving_item('여행', 500000, 1000000);
 select public.add_saving_item('비밀', 100000);
-update public.goal set visibility = 'all' where id = pg_temp.item('여행');
-update public.goal set visibility = 'amount' where id = pg_temp.item('비밀');
 reset role;
 -- 2026-11-30 줄 주인(ADR 0011): 찬우 몫 저금으로 둠(주인 있는 저금은 주인만 고침)
 update public.goal set owner_user_id = '11111111-1111-1111-1111-111111111111' where name in ('여행', '비밀');
@@ -74,7 +72,7 @@ select is((select name from public.goal where id = current_setting('test.trip'):
 -- 합쳐서로 바꿈: 찬우 저금은 주인(찬우) 그대로, 공동 월급 계획 줄
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
-reset role; select public.set_salary_mode('joint'); set local role authenticated; -- 앱 역할은 못 부름(20261205090000)
+reset role; set local role authenticated; -- 앱 역할은 못 부름(20261205090000)
 reset role;
 select is((select owner_user_id from public.goal where id = current_setting('test.trip')::uuid),
   '11111111-1111-1111-1111-111111111111'::uuid, '합쳐서: 각자일 때 만든 저금은 주인 그대로');
@@ -121,7 +119,7 @@ select is((select name from public.goal where id = current_setting('test.secret'
 -- 다시 각자: 파트너 저금은 다시 보기만
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
-reset role; select public.set_salary_mode('separate'); set local role authenticated; -- 앱 역할은 못 부름(20261205090000)
+reset role; set local role authenticated; -- 앱 역할은 못 부름(20261205090000)
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 select throws_ok($$ select public.saving_item_stop(current_setting('test.trip')::uuid) $$, '42501', 'not_owner',
   '다시 각자: 파트너 저금은 보기만');
@@ -138,8 +136,7 @@ select throws_ok($$ update public.goal set target_amount = 2000000 where id = cu
   '42501', 'unlink_pending', '해제 대기 중 목표 금액 거절');
 select throws_ok($$ update public.goal set deleted_at = now() where id = current_setting('test.trip')::uuid $$,
   '42501', 'unlink_pending', '해제 대기 중 휴지통 거절');
-select lives_ok($$ update public.goal set visibility = 'amount' where id = current_setting('test.trip')::uuid $$,
-  '해제 대기 중 공개 범위는 바꿀 수 있음');
+select hasnt_column('public', 'goal', 'visibility', '저금 공개 범위 열은 없음(20270117090000)');
 select throws_ok($$ select public.saving_item_keep(current_setting('test.trip')::uuid) $$, '42501', 'unlink_pending',
   '해제 대기 중 함수도 거절(그대로)');
 reset role;
