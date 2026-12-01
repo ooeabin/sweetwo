@@ -121,11 +121,17 @@ test('바탕: 홈만 회색(surface-alt) + 흰 상자, 그 밖은 흰 바탕(sur
   test.setTimeout(90_000);
   await open(page, '/');
   await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
-  const color = (sel: string) =>
-    page.evaluate((s) => {
-      const el = document.querySelector(s) as HTMLElement;
-      return getComputedStyle(el).backgroundColor;
-    }, sel);
+  // 화면이 바뀌는 사이 틀이 다시 그려지면 떨어진 요소의 빈 값을 읽을 수 있어 locator.evaluate + poll로 다시 읽음
+  const read = (sel: string) =>
+    page
+      .locator(sel)
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+  const color = async (sel: string) => {
+    let v = '';
+    await expect.poll(async () => (v = await read(sel))).not.toBe('');
+    return v;
+  };
   const homeBg = await color('.hg-frame');
   await page.goto('/salary'); // 흰 바탕 기준(W-02, 다크는 canvas)
   await expect(page.locator('.hg-frame')).toBeVisible();
