@@ -270,7 +270,6 @@ export function A01Launch() {
       <AuthLayout
         art="status-error"
         title={copy.errorTitle}
-        help={copy.errorHelp}
         actions={
           <Button variant="primary" block onClick={() => window.location.reload()}>
             {copy.retry}

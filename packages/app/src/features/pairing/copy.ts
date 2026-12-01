@@ -56,7 +56,6 @@ export const copy = {
   offlineTitle: '연결이 끊겼어요',
   offlineHelp: '다시 연결되면 이어서 볼 수 있어요',
   errorTitle: '잠시 문제가 생겼어요',
-  errorHelp: '다시 시도해 주세요',
   cancel: '취소',
   errors: {
     expired: '초대가 만료됐어요. 새 코드를 요청해 주세요',

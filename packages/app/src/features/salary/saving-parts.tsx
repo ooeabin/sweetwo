@@ -205,7 +205,6 @@ export function SavingQuestionError({
   return (
     <QuestionLayout
       title={sharedCopy.errorTitle}
-      help={sharedCopy.errorBody}
       onBack={onBack}
       primary={{ label: sharedCopy.retry }}
       onSubmit={onRetry}

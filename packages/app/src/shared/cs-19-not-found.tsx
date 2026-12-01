@@ -14,7 +14,8 @@ function StatePage({
 }: {
   art: string;
   title: string;
-  body: string;
+  /** 보조 문구는 ‘왜’를 말할 때만(2026-12-01 사용자 결정: 못 불러옴 카드처럼 오류 상태는 제목 한 줄 + 행동 하나) */
+  body?: string;
   action: ReactNode;
 }) {
   return <AuthLayout art={art} title={title} help={body} actions={action} />;
@@ -43,7 +44,6 @@ export function RouteError() {
     <StatePage
       art="status-error"
       title={copy.errorTitle}
-      body={copy.errorBody}
       action={
         <Button variant="primary" block onClick={() => window.location.reload()}>
           {copy.retry}
