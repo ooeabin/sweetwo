@@ -283,13 +283,6 @@ export function AppFrame(p: AppFrameProps) {
                 onClick={p.onNoti}
               />
               <IconButton
-                icon="settings"
-                label={p.labels.settings}
-                ghost
-                disabled={!p.onSettings}
-                onClick={p.onSettings}
-              />
-              <IconButton
                 icon="list"
                 label={p.labels.menu}
                 ghost

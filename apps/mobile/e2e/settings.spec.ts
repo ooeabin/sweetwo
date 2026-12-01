@@ -85,15 +85,16 @@ function seed(db: MemDb) {
   });
 }
 
-// 좁은 창은 홈 머리 설정 톱니(2026-11-16 서랍에서 머리로), 넓은 창은 사이드바 아바타 줄
+// 좁은 창은 홈 머리 ☰ 서랍 맨 아래 ‘설정’ 줄(2026-12-01 머리 톱니에서 옮김), 넓은 창은 사이드바 아바타 줄
 const open = async (page: Page, narrow: boolean) => {
   if (narrow) {
     await page.goto('/');
     await expect(
       page.locator('.hg-together, .hg-hubtile, .hg-hub .hg-card--fill').first(),
     ).toBeVisible();
+    await page.locator('.hg-frame__mhead').getByRole('button', { name: '메뉴' }).click();
     await page
-      .locator('.hg-frame__mhead')
+      .getByRole('dialog')
       .getByRole('button', { name: '설정', exact: true })
       .click();
   } else {
