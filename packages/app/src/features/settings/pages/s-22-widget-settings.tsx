@@ -2,7 +2,8 @@ import { qk, updateMe } from '@sweetwo/api';
 import { formatWon } from '@sweetwo/core';
 import { PageHeader, SegChoice, SectionHeader, Toggle } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { toast } from '../../../shared/toast';
 import { useWidgetSettings, widgetSettingsAvailable } from '../../../shared/widget-settings';
@@ -15,7 +16,7 @@ import { useSettingsData } from '../data';
 // + ‘위젯에 보일 저축·투자’(계정마다 app_user.widget_goal_id, 기본 = 대표 저금). 목표 금액이 있는 저금 항목만 고름
 // (묶음에 든 항목·상대 ‘했어요만’ 저금은 목록에 없음). 모바일 앱(위젯 브리지)에서만 열림.
 export function S22WidgetSettings() {
-  const nav = useNavigate();
+  const goBack = useBackOr('/settings');
   const qc = useQueryClient();
   const d = useSettingsData();
   const saving = useSavingItems();
@@ -44,7 +45,7 @@ export function S22WidgetSettings() {
         title={copy.widgetsTitle}
         backLabel={copy.back}
         backTo={copy.title}
-        onBack={() => nav('/settings')}
+        onBack={goBack}
       />
       <section className="hg-stack" style={{ gap: 'var(--space-3)' }}>
         <Toggle

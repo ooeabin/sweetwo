@@ -13,6 +13,7 @@ import {
 } from '@sweetwo/ui';
 import { useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { money, useMask } from '../../../shared/mask';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
@@ -59,6 +60,7 @@ const saveSort = (s: Sort) => {
 // 옛 주소(/assets/items, ?side=)와 모르는 종류·빈 종류는 F-01로
 export function F02Items() {
   const nav = useNavigate();
+  const goBack = useBackOr('/assets');
   const [params] = useSearchParams();
   const grp = assetGroupOf(params.get('grp'));
   const d = useAssetsData();
@@ -127,7 +129,7 @@ export function F02Items() {
 
   const body = (
     <div key="g" className="hg-stack hg-detail">
-      <PageHeader title={grp.name} backLabel={copy.back} onBack={() => nav('/assets')} />
+      <PageHeader title={grp.name} backLabel={copy.back} onBack={goBack} />
       {/* 못 불러오면 F-01과 같은 오류 카드 + ‘다시 시도’(2026-11-12 QA 8구간 S8-04) */}
       {d.failed && (
         <div className="hg-card hg-stack">

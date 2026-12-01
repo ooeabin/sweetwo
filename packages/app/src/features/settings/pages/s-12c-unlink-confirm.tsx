@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useOnline } from '../../../shared/online';
 import { useNavigate } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
@@ -23,6 +24,7 @@ function monthsSince(at: string | undefined): number {
 // S-12c 해제 확인 입력(Q5, 2026-11-24 스테퍼 2/2): “연결 해제”라고 입력해야 ‘연결 해제 요청하기’ 활성. 보내면 해제 대기 → S-12, 상대 알림(서버)
 export function S12cUnlinkConfirm() {
   const nav = useNavigate();
+  const goBack = useBackOr('/settings/couple/unlink');
   const qc = useQueryClient();
   const d = useSettingsData();
   const [text, setText] = useState('');
@@ -53,7 +55,7 @@ export function S12cUnlinkConfirm() {
   return (
     <FormScreen
       title={copy.unlink}
-      onBack={() => nav('/settings/couple/unlink')}
+      onBack={goBack}
       step={{ index: 2, total: 2 }}
       primary={{ label: copy.send, disabled: !ok || !online, loading: busy }}
       onSubmit={() => void send()}

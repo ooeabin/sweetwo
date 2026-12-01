@@ -1,7 +1,8 @@
 import { formatDateFull, formatMonthDay, kstDateOf, todayKst } from '@sweetwo/core';
 import { Accordion, Button, EmptyState, PageHeader, SkelRows, useDelayed } from '@sweetwo/ui';
 import { useEffect, useMemo } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { markNoticeRead, MainFrame, useNoticeHistory, useReadNotices } from '../../frame';
 import { copy } from '../copy';
@@ -16,8 +17,7 @@ const dateOf = (iso: string): string => {
 };
 
 export function N04Notices() {
-  const nav = useNavigate();
-  const loc = useLocation();
+  const goBack = useBackOr('/');
   const [sp] = useSearchParams();
   const openId = sp.get('open') ?? undefined;
   const q = useNoticeHistory(true);
@@ -32,8 +32,7 @@ export function N04Notices() {
   useEffect(() => {
     if (q.isSuccess) track('notice_list_viewed', { count: list.length });
   }, [q.isSuccess, list.length]);
-  // ‹ = 온 곳으로. 앱 안에서 이 화면이 첫 기록이면(바로 열림) 홈으로
-  const goBack = () => (loc.key !== 'default' ? nav(-1) : nav('/'));
+  // ‹ = 온 곳으로. 앱 안에서 이 화면이 첫 기록이면(바로 열림) 홈으로(2026-12-01 공통 useBackOr로 모음)
   const items = list.map((n) => ({
     id: n.id,
     q: n.title,

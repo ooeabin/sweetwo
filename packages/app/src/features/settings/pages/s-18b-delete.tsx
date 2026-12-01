@@ -4,6 +4,7 @@ import { Button, Modal, QuestionLayout } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { toast } from '../../../shared/toast';
 import { paths, providerName, reauthenticate, signOut } from '../../auth';
@@ -26,6 +27,7 @@ const COUPLE_STATE = {
 // 구독 해지 안내는 구독과 함께.
 export function S18bDelete() {
   const nav = useNavigate();
+  const goBack = useBackOr('/settings/data');
   const [params, setParams] = useSearchParams();
   const d = useSettingsData();
   const assets = useQuery({ queryKey: qk.assets, queryFn: fetchAssets });
@@ -89,7 +91,7 @@ export function S18bDelete() {
     <QuestionLayout
       title={copy.deleteAccount}
       // 확인 대화상자가 열려 있으면 Esc는 대화상자만 닫음(QuestionLayout이 aria-modal을 보고 거름)
-      onBack={() => nav('/settings/data')}
+      onBack={goBack}
       primary={{ label: copy.deleteWith(provider), variant: 'danger', disabled: busy }}
       onSubmit={() => setAsk(true)}
     >

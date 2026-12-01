@@ -9,6 +9,7 @@ import { Avatar, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { useOnline } from '../../../shared/online';
 import { toast } from '../../../shared/toast';
@@ -22,6 +23,7 @@ import { useSettingsData } from '../data';
 // 받은 열린 요청이 없으면 S-12로. 오프라인이면 버튼 비활성 + 이유 한 줄.
 export function S12gReconnect() {
   const nav = useNavigate();
+  const goBack = useBackOr('/settings/couple');
   const qc = useQueryClient();
   const d = useSettingsData();
   const online = useOnline();
@@ -67,7 +69,7 @@ export function S12gReconnect() {
       hero={avatars}
       title={copy.reconnectAsked(partner)}
       help={copy.reconnectFresh}
-      onBack={() => nav('/settings/couple')}
+      onBack={goBack}
       primary={{ label: copy.reconnectYes, loading: busy === 'yes', disabled: !online }}
       note={online ? undefined : copy.needOnline}
       onSubmit={() => void answer('yes')}

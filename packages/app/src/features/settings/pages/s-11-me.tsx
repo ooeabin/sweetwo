@@ -31,6 +31,7 @@ import {
 } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { carryToast, toast } from '../../../shared/toast';
 import { signOut } from '../../auth';
@@ -45,6 +46,7 @@ import { useSettingsData } from '../data';
 // 관리 방식 줄(예전 7번)은 2026-11-30 없앰(ADR 0011). 예약한 월급 변경은 월급 줄 아래 회색 “2027년 3월부터 160만 원” + ‘취소’(S-11c 4번).
 export function S11Me() {
   const nav = useNavigate();
+  const goBack = useBackOr('/settings');
   const qc = useQueryClient();
   const d = useSettingsData();
   const avatars = useQuery({ queryKey: qk.avatars, queryFn: fetchAvatars });
@@ -121,7 +123,7 @@ export function S11Me() {
         title={copy.me}
         backLabel={copy.back}
         backTo={copy.title}
-        onBack={() => nav('/settings')}
+        onBack={goBack}
       />
       {/* 1번 프로필 사진: 사진 → 이름 첫 글자. 바꾸기 → S-11e, 지우기는 바로(이름 첫 글자로, 소셜 사진을 다시 가져오지 않음) */}
       <div className="hg-row" style={{ gap: 'var(--space-4)', alignItems: 'center' }}>
