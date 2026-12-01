@@ -1,7 +1,6 @@
 import { quickChips } from '@sweetwo/core';
 import { AmountInput, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useState } from 'react';
-import { sharedCopy } from '../../../shared/copy';
 import { useCheckOnce } from '../check-once';
 import { copy } from '../copy';
 import { saveMe } from '../data';
@@ -43,7 +42,6 @@ export function P05Salary() {
       help={isVariable ? copy.salaryVariableHelp : copy.salaryHelp}
       onBack={s.onBack}
       primary={{ label: copy.next, disabled: !valid, loading: s.saving }}
-      note={sharedCopy.salaryShared}
       onSubmit={() => {
         if (!valid) return;
         if (!once.check(odd)) return;

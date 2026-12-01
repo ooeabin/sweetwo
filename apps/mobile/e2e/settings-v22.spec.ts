@@ -48,8 +48,8 @@ async function connected(page: Page) {
 test('내 월급(S-11c): 다음 달부터 + 언제까지 → 예약 표시(S-11) → 취소', async ({ page }) => {
   const { db, v } = await connected(page);
   await page.goto('/settings/me/salary');
-  // 공개 고지 고정 한 줄(O-31과 같음, 2026-11-30), ‘바꾸기’ 없음
-  await expect(page.getByText('월급은 파트너와 같이 봐요')).toBeVisible();
+  // 공개 고지 한 줄과 ‘바꾸기’ 없음(2026-12-01)
+  await expect(page.getByText('월급은 파트너와 같이 봐요')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '바꾸기' })).toHaveCount(0);
   await fillAmount(page, '한 달 실수령액은 얼마예요?', 1_600_000);
   await page.getByRole('button', { name: '다음 달부터' }).click();

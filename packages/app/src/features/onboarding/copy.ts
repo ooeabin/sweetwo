@@ -39,7 +39,7 @@ export const copy = {
   pastOnly: '오늘까지의 날짜를 넣어 주세요', // [확인 필요] S-11h와 같음
   futureOnly: '내일부터의 날짜를 넣어 주세요', // [확인 필요] S-11h와 같음
 
-  // O-31 월급(17 O-31) + 공개 고지(5번, shared copy salaryShared)
+  // O-31 월급(17 O-31). 공개 고지 한 줄은 2026-12-01 없앰
   salary: '한 달 실수령액은 얼마예요?',
   salaryHelp: '세금 떼고 통장에 들어오는 금액이에요', // [확인 필요] 2026-11-09 ‘들어오는 돈’ 대신
   salaryVariable: '매달 금액이 달라요',
