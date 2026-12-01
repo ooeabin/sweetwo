@@ -3601,3 +3601,7 @@ button.hg-plansum__sal { cursor: pointer; }
    넓은 창 사이드바 워드마크는 그대로 */
 .hg-mhead__dday { margin: 0; min-width: 0; display: flex; align-items: center; gap: var(--space-2); color: var(--ink); font: var(--text-body-strong); letter-spacing: 0; white-space: nowrap; overflow: hidden; }
 .hg-mhead__dday-art { flex: none; width: 24px; height: 24px; object-fit: contain; }  /* 앞 그림: 크레용 선택지 그림을 24px로(장식, alt 빈 값). 하트 두 개 = choice-dating */
+
+/* 2026-12-01 줄 주인 꼬리표(ADR 0011, 20 ‘월급 탭 v3’ 줄 주인 2번, ReceiptCard.md ‘줄 주인’): 이름 바로 앞 작은 회색 “나” / “{이름}”.
+   13/400 slate, 이름과 4, 알약·바탕 없음. W-01 줄(ReceiptRows), W-02·W-10 확인 줄(TransferRow 이름 안)에서 같은 모양. ‘같이’ 줄은 없음 */
+.hg-receipt__owner { display: inline-block; margin-right: var(--space-1); font: var(--text-note); color: var(--slate); text-decoration: none; vertical-align: baseline; }

@@ -13,6 +13,8 @@ import { isOnline } from '@sweetwo/api';
 import {
   chipCounts,
   confirmableLines,
+  lineIsMine,
+  lineOwnerSide,
   doneState,
   foldText,
   heroMeta,
@@ -173,7 +175,7 @@ export function W02PaydayConfirm() {
   const sp = space.data;
   const personName = (id: string | null) =>
     id === meId ? (me.data?.nickname ?? '') : (partner.data?.nickname ?? null);
-  const goalName = goalLineName(goals.data, personName);
+  const goalName = goalLineName(goals.data);
 
   // W-02a 다른 금액(기록 상태 other). 체크 안 한 줄·건너뛴 줄, 자동 줄은 자동 확인 뒤에도(20 W-02 5번)
   const shownList = ago > 0 ? (past.data?.[ago - 1] ?? list) : list;
@@ -413,10 +415,25 @@ export function W02PaydayConfirm() {
   const readOnly = (ago > 0 || isPast(shown.cycle_end)) && !late;
   const lateIds = late ? new Set(lateLines(shown).map((l) => l.id)) : null;
   // 내가 확인할 수 있는 줄 = ‘같이’ 줄 + 내 몫 줄(core lineIsMine = 서버 pay_line_mine). 관리하는 사람 묶음은 2026-11-30 없앰.
-  // 남의 몫 손 줄 보기만 표시는 4b(20 ‘월급 탭 v3’ 줄 주인 4번)
+  // 남의 몫 손 줄은 같은 목록에 보기만(20 ‘월급 탭 v3’ 줄 주인 4번). 칩 숫자·다 확인 상태는 내 줄만 셈
   const mineOpt = { ownerId: owner, meId: meId ?? '' };
   const manual = ordered.filter(isManual);
-  const mineLines = shown.pay_check_line;
+  const mineLines = shown.pay_check_line.filter((l) => l.auto || lineIsMine(l, mineOpt));
+  // 줄 주인 꼬리표: 저축·투자는 저금 항목 주인, 그 밖은 줄 주인. 용돈 줄은 이름에 사람이 있어 없음
+  const partnerName = partner.data?.nickname || copy.partnerFallback;
+  const ownerOf = (l: PayCheckLine) =>
+    l.kind === 'saving'
+      ? (goals.data?.find((g) => g.id === l.goal_id)?.owner_user_id ?? l.user_id ?? null)
+      : (l.user_id ?? null);
+  const ownerTag = (l: PayCheckLine) => {
+    if (l.kind === 'allowance') return undefined;
+    const side = lineOwnerSide(ownerOf(l), meId ?? '');
+    return side === 'me'
+      ? { tag: copy.ownerMe, spoken: copy.ownerMine }
+      : side === 'partner'
+        ? { tag: partnerName, spoken: partnerName }
+        : undefined;
+  };
   const finished = late ? null : doneState(mineLines);
   // 제목과 기간 첫날은 같은 날(앞당기기 설정대로, 07 1장, 2026-11-13 UX B M2)
   const start = shownPayday(shown.cycle_start);
@@ -492,13 +509,17 @@ export function W02PaydayConfirm() {
   };
   const row = (l: PayCheckLine) => {
     const lineOpen = !readOnly && (!lateIds || lateIds.has(l.id));
+    // 남의 몫 손 줄: 점 없이 상태 글자만(“대기” / “완료”), 시트 없음
+    const view = !l.auto && !lineIsMine(l, mineOpt);
     return (
       <CheckLine
         key={l.id}
         line={l}
         name={nameOf(l)}
+        owner={ownerTag(l)}
         personName={personName}
         meId={meId}
+        viewOnly={view}
         readOnly={!lineOpen}
         sub={l.auto ? copy.previewAuto : ''}
         onOther={
@@ -559,7 +580,7 @@ export function W02PaydayConfirm() {
   };
   // 한 목록(2026-11-19 확정 시안): 칩 필터, 남은 줄 먼저 → 확인한 줄 아래. 줄이 자리를 옮기면 짧은 이동 애니메이션
   const counts = chipCounts(mineLines);
-  const { open: openLines, done: doneLines } = splitCheckLines(mineLines, chip);
+  const { open: openLines, done: doneLines } = splitCheckLines(shown.pay_check_line, chip);
   const cycles = [list, ...(past.data ?? [])];
   const pick = (i: number) => {
     setAgo(i);
@@ -597,7 +618,7 @@ export function W02PaydayConfirm() {
     whose: 'joint' as const,
     screen: (readOnly || ago > 0 ? 'past' : 'checklist') as 'past' | 'checklist',
   };
-  const saved = savedSum(mineLines);
+  const saved = savedSum(shown.pay_check_line);
   const filters = (
     <LineTabs
       label={copy.manualGroupLabel}
@@ -695,7 +716,7 @@ export function W02PaydayConfirm() {
             aria-expanded={foldOpen}
             onClick={() => setFoldOpen((x) => !x)}
           >
-            <span>{foldText(mineLines)}</span>
+            <span>{foldText(shown.pay_check_line)}</span>
             <Icon name={foldOpen ? 'chevron-up' : 'chevron-down'} size={16} />
           </button>
           {foldOpen && rowsList}

@@ -9,7 +9,10 @@ import {
   salaryChangeKeys,
   saveSplit,
   scheduleSalaryChange,
+  setLineOwner,
+  setSavingOwner,
   setSplitLine,
+  SavingItemBlocked,
   SplitBlocked,
   type SplitLine,
   updateMe,
@@ -23,7 +26,12 @@ import {
   planChangeTouchesMonth,
   planRatio,
   joinLineNote,
+  lineOwnerOk,
+  lineOwnerSide,
+  ownerChangeable,
+  ownerChoiceShown,
   planSummary,
+  type LineOwnerSide,
   refillLocks,
   savingLineNote,
   salaryChangedTaskOpen,
@@ -147,6 +155,7 @@ export function W01Receipt() {
   // 이번 사이클 공동 체크리스트(링크 줄, 금액 바꾸기 Toast)
   const month = lists.data?.find((c) => c.owner_user_id === null);
   const canEdit = !!split && !pending;
+  const myId = me.data?.id ?? '';
   const serverLines = [...(split?.split_line ?? [])].sort((a, b) => a.sort - b.sort);
   // 편집 모드에서 옮긴 순서(‘완료’ 전까지 화면에만). 새로 생긴 줄은 뒤에
   const lines = order
@@ -161,11 +170,12 @@ export function W01Receipt() {
   useEffect(() => {
     if (!lineParam || !split) return;
     const l = split.split_line.find((x) => x.goal_id === lineParam);
-    if (l && canEdit) setSheet({ line: l, from: 'saving_detail' });
+    // 남의 몫 저금 줄은 시트를 열지 않음(W-10도 ‘매달 금액 바꾸기’를 숨김, 줄 주인 5번)
+    if (l && canEdit && lineOwnerOk(l.user_id, myId)) setSheet({ line: l, from: 'saving_detail' });
     const next = new URLSearchParams(params);
     next.delete('line');
     setParams(next, { replace: true });
-  }, [lineParam, split, canEdit, params, setParams]);
+  }, [lineParam, split, canEdit, myId, params, setParams]);
 
   // `?income=1`: 월급 금액 시트(3b)를 열고 시작(한 번). W-11·W-10 매달 금액이 월급을 넘을 때 ‘월급 고치기’(2026-11-26)
   const incomeParam = params.get('income');
@@ -270,7 +280,30 @@ export function W01Receipt() {
 
   const personName = (id: string | null | undefined) =>
     id === m.id ? (m.nickname ?? '') : (p?.nickname ?? '');
-  const goalName = goalLineName(goals.data, (id) => personName(id));
+  // 줄 주인 ‘누구 몫’(20 ‘월급 탭 v3’ 줄 주인, 2026-11-30 ADR 0011): 저축·투자는 저금 항목 주인, 그 밖은 줄 주인(null = 같이)
+  const partnerName = p?.nickname || copy.partnerFallback;
+  const ownerOf = (l: SplitLine) =>
+    l.kind === 'saving'
+      ? (goals.data.find((g) => g.id === l.goal_id)?.owner_user_id ?? l.user_id ?? null)
+      : (l.user_id ?? null);
+  const ownerIdOf = (side: LineOwnerSide) =>
+    side === 'together' ? null : side === 'me' ? m.id : (p?.id ?? null);
+  const showOwner = ownerChoiceShown(sp.couple_state) && !!p;
+  // 이름 앞 꼬리표: 주인 있는 지출·저축·투자 줄만(용돈 줄은 이름에 사람이 있어 없음)
+  const ownerTag = (l: SplitLine) => {
+    if (l.kind === 'allowance') return undefined;
+    const side = lineOwnerSide(ownerOf(l), m.id);
+    return side === 'me' ? copy.ownerMe : side === 'partner' ? partnerName : undefined;
+  };
+  const ownerSpoken = (l: SplitLine, rest: string) => {
+    if (l.kind === 'allowance') return rest;
+    const side = lineOwnerSide(ownerOf(l), m.id);
+    return copy.ownerSpoken(
+      side === 'me' ? copy.ownerMine : side === 'partner' ? partnerName : null,
+      rest,
+    );
+  };
+  const goalName = goalLineName(goals.data);
   const nameOf = (l: Pick<SplitLine, 'kind' | 'goal_id' | 'user_id' | 'name'>) =>
     l.kind === 'saving'
       ? goalName(l.goal_id)
@@ -310,8 +343,10 @@ export function W01Receipt() {
       if (e.reason === 'duplicate_line') return toast(copy.duplicateName);
       if (e.reason === 'too_many_custom') return toast(copy.tooManyLines);
       if (e.reason === 'unlink_pending') return toast(copy.splitPending);
-      if (e.reason === 'not_owner') return toast(copy.failed);
+      if (e.reason === 'not_owner') return toast(copy.notOwner(partnerName));
     }
+    if (e instanceof SavingItemBlocked && e.reason === 'not_owner')
+      return toast(copy.notOwner(partnerName));
     toast(copy.failed);
   };
   const run = async (job: () => Promise<void>) => {
@@ -367,6 +402,7 @@ export function W01Receipt() {
     rawName: string,
     from?: 'saving_detail',
     set?: LineSettings,
+    owner?: LineOwnerSide,
   ) =>
     run(async () => {
       const renamed = l.kind === 'custom' && rawName !== '' && rawName !== l.name;
@@ -381,7 +417,36 @@ export function W01Receipt() {
         (set.inChecklist !== before.inChecklist ||
           set.autoPay !== before.autoPay ||
           (set.autoPay && set.autoDay !== before.autoDay));
-      if (!renamed && !moved && !reset) return setSheet(null);
+      // 누구 몫 바꾸기(20 ‘월급 탭 v3’ 줄 주인 7번): 다른 저장 뒤 맨 마지막(상대 몫이 되면 그 뒤로 못 고침), 되돌리기는 맨 먼저
+      const oldOwner = ownerOf(l);
+      const newOwner = owner === undefined ? oldOwner : ownerIdOf(owner);
+      const ownerMoved = newOwner !== oldOwner;
+      const setOwner = (to: string | null) =>
+        l.kind === 'saving' && l.goal_id ? setSavingOwner(l.goal_id, to) : setLineOwner(l.id, to);
+      const saveOwner = async () => {
+        if (!ownerMoved) return;
+        await write(() => setOwner(newOwner));
+        const side = lineOwnerSide(newOwner, m.id);
+        track('split_line_owner_changed', {
+          owner: side === 'together' ? 'shared' : side,
+          screen_id: 'W-01',
+        });
+      };
+      const withOwner = (job?: () => Promise<unknown>) => async () => {
+        if (ownerMoved) await write(() => setOwner(oldOwner));
+        if (job) await job();
+      };
+      // 상대 몫으로 넘기면 그 뒤로 내가 못 고쳐 되돌릴 수 없음(서버 not_owner): 그때는 Toast만
+      const undoable = !ownerMoved || lineOwnerOk(newOwner, m.id);
+      const undoBy = (job?: () => Promise<unknown>) =>
+        undoable ? undo(withOwner(job)) : undefined;
+      if (!renamed && !moved && !reset) {
+        if (!ownerMoved) return setSheet(null);
+        await saveOwner();
+        setSheet(null);
+        sharedChanged();
+        return toast(copy.ownerChanged(nameOf(l)), undoBy());
+      }
       if (set && reset) {
         // 줄 설정(20 W-01 7a): 바로 저장(split_lines_configure), 이번 사이클 체크 안 한 줄도 따라 바뀜
         await write(() =>
@@ -410,11 +475,12 @@ export function W01Receipt() {
         if (set.autoPay !== before.autoPay)
           track('auto_pay_asked', { screen_id: 'W-01', answer: set.autoPay ? 'yes' : 'no' });
         if (!renamed && !moved) {
+          await saveOwner();
           setSheet(null);
           sharedChanged();
           return toast(
             copy.lineSettingChanged(nameOf(l)),
-            undo(() =>
+            undoBy(() =>
               write(() =>
                 configureSplitLines([
                   {
@@ -437,6 +503,7 @@ export function W01Receipt() {
           name: renamed ? rawName : undefined,
         }),
       );
+      await saveOwner();
       setSheet(null);
       const name = renamed ? rawName : nameOf(l);
       track('plan_line_changed', {
@@ -454,7 +521,7 @@ export function W01Receipt() {
           : moved
             ? copy.lineChanged(name, won(amount))
             : copy.nameChanged,
-        undo(() =>
+        undoBy(() =>
           write(() =>
             setSplitLine(l.id, {
               amount: moved ? l.amount : undefined,
@@ -471,13 +538,20 @@ export function W01Receipt() {
     amount: number,
     first = false,
     set?: LineSettings,
+    owner: string | null = null,
   ) =>
     run(async () => {
       if (!split) return;
       // 직접 추가 줄(2026-11-28 생활비 기본 줄 없앰). W-01e 이름 칩으로 만든 줄은 그 묶음(category), 글자로 넣은 줄은 묶음 없음
       const category = chip ? (spendChipCategory(chip) ?? undefined) : undefined;
       const id = await write(() =>
-        addSplitLine(split.id, { kind: 'custom', name, amount, category }),
+        addSplitLine(split.id, {
+          kind: 'custom',
+          name,
+          amount,
+          category,
+          userId: owner ?? undefined,
+        }),
       );
       // ‘어떻게 챙겨요?’가 새 줄의 기본값(확인 목록 켬)과 다르면 바로 설정(split_lines_configure)
       if (set && (set.autoPay || !set.inChecklist))
@@ -728,12 +802,10 @@ export function W01Receipt() {
   // ── 화면 ────────────────────────────────────────────────────────────
   const rowsOf = (group: SplitLine[]): ReceiptLine[] =>
     group.map((l) => {
-      const g = l.goal_id ? goals.data?.find((x) => x.id === l.goal_id) : undefined;
-      const deletable =
-        canEdit &&
-        l.kind !== 'allowance' &&
-        // 주인 있는 저금 줄은 주인만 지움(= 그만 모음, 2026-11-30 ADR 0011 줄 주인)
-        !(l.kind === 'saving' && g?.owner_user_id && g.owner_user_id !== m.id);
+      // 남의 몫 줄(상대 용돈, 상대 몫 지출·저축·투자)은 보기만: 자물쇠, 누르면 Toast(20 ‘월급 탭 v3’ 줄 주인 3번).
+      // 상대 몫 저축·투자 줄은 W-10(보기만, 줄 주인 5번)으로 감
+      const lineLocked = !lineOwnerOk(ownerOf(l), m.id);
+      const deletable = canEdit && l.kind !== 'allowance' && !lineLocked;
       // 저축·투자 줄(2026-11-19 시안): 오른쪽 굵은 금액 + 이름 아래 보조 한 줄 “모은 금액 1,240만 원, 목표 금액의 62%”
       // + 목표 금액이 있으면 4px 진행 막대. 자동 줄은 보조 줄 끝 “자동으로 나가요”.
       // 눌러서 W-10 상세로(편집하기 중에는 금액 시트). 같이 모으기에 든 저금은 내 몫만
@@ -741,8 +813,6 @@ export function W01Receipt() {
         l.kind === 'saving' && l.goal_id && !edit && saving.ready
           ? saving.byId(l.goal_id)
           : undefined;
-      // 남의 용돈 줄은 주인만(4b에서 남의 몫 줄 전체로 넓힘)
-      const lineLocked = l.kind === 'allowance' && !!l.user_id && l.user_id !== m.id;
       // 보조 줄(2026-11-19 짧게): 자동 정보가 맨 앞, 모은 금액 0원은 뺌(core savingLineNote)
       const savedNote = si
         ? savingLineNote(
@@ -761,16 +831,20 @@ export function W01Receipt() {
         id: l.id,
         name: nameOf(l),
         amount: won(l.amount),
+        owner: ownerTag(l),
         label: si
           ? spoken(
-              copy.savingRowLabel(
-                nameOf(l),
-                won(l.amount),
-                won(si.saved),
-                si.target !== null ? (si.pct ?? 0) : null,
+              ownerSpoken(
+                l,
+                copy.savingRowLabel(
+                  nameOf(l),
+                  won(l.amount),
+                  won(si.saved),
+                  si.target !== null ? (si.pct ?? 0) : null,
+                ),
               ),
             )
-          : spoken(copy.rowLabel(nameOf(l), won(l.amount))),
+          : spoken(ownerSpoken(l, copy.rowLabel(nameOf(l), won(l.amount)))),
         locked: lineLocked,
         fresh: l.id === fresh,
         note,
@@ -780,15 +854,17 @@ export function W01Receipt() {
             ? { percent: si.state === 'achieved' ? 100 : si.bar }
             : undefined,
         // 2026-11-26 ‘W-01 정리 A안’: 누르면 열리는 줄은 모두 오른쪽 ›(저축·투자 → W-10, 지출 → 금액 시트), 금액 끝선을 한 줄로
-        go: !!(si && l.goal_id && !lineLocked) || (canEdit && !lineLocked),
+        go: !lineLocked && (!!(si && l.goal_id) || canEdit),
         onOpen:
-          si && l.goal_id && !lineLocked
+          si && l.goal_id
             ? () => nav(savingPaths.item(l.goal_id as string))
-            : canEdit && !lineLocked
-              ? () => {
-                  if (!offline()) setSheet({ line: l });
-                }
-              : undefined,
+            : lineLocked
+              ? () => toast(copy.notOwner(partnerName))
+              : canEdit
+                ? () => {
+                    if (!offline()) setSheet({ line: l });
+                  }
+                : undefined,
         onDelete: deletable ? () => remove(l, 'edit') : undefined,
       };
     });
@@ -876,8 +952,14 @@ export function W01Receipt() {
       confirmLabel={copy.ok}
       busy={busy}
       onClose={() => setSheet(null)}
-      onConfirm={(v, n, set) =>
-        void change(sheetLine, v, n, sheet && 'line' in sheet ? sheet.from : undefined, set)
+      onConfirm={(v, n, set, who) =>
+        void change(sheetLine, v, n, sheet && 'line' in sheet ? sheet.from : undefined, set, who)
+      }
+      // ‘누구 몫이에요?’(줄 주인 1·7번): 연결된 두 사람, 바꿀 수 있는 줄(지출·저축·투자, 주인만)
+      owner={
+        showOwner && ownerChangeable({ kind: sheetLine.kind, user_id: ownerOf(sheetLine) }, m.id)
+          ? { value: lineOwnerSide(ownerOf(sheetLine), m.id), partnerName }
+          : undefined
       }
       settings={{
         value: {
@@ -890,11 +972,6 @@ export function W01Receipt() {
         showInChecklist: sheetLine.kind !== 'saving' && baseDay !== null,
         payday: baseDay,
       }}
-      notify={
-        sheetLine.kind === 'allowance' && sheetLine.user_id && sheetLine.user_id !== m.id
-          ? copy.allowanceNotify(personName(sheetLine.user_id))
-          : undefined
-      }
       onFixIncome={openIncome}
       onDelete={rowsOf([sheetLine])[0]?.onDelete ? () => remove(sheetLine, 'sheet') : undefined}
       deleteLabel={copy.removeLineLabel(nameOf(sheetLine))}
@@ -1167,9 +1244,10 @@ export function W01Receipt() {
           closeSpendForm();
           openIncome();
         }}
+        owner={showOwner ? { partnerName } : undefined}
         onConfirm={(o) => {
           if (spendLines.some((l) => nameOf(l) === o.name)) return toast(copy.duplicateName);
-          void add(o.name, o.chip, o.amount, spendForm.first, o.settings);
+          void add(o.name, o.chip, o.amount, spendForm.first, o.settings, ownerIdOf(o.owner));
         }}
       />
     );

@@ -105,7 +105,7 @@ export function SplitEditor({
   const [name, setName] = useState('');
   const left = leftover(income, lines);
   const goalOf = (id?: string) => goals.find((g) => g.id === id);
-  const goalName = goalLineName(goals, (id) => personName(id ?? undefined));
+  const goalName = goalLineName(goals);
   const nameOf = (l: SplitLineDraft) =>
     l.kind === 'saving'
       ? goalName(l.goalId)

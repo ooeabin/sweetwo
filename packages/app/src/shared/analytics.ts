@@ -292,6 +292,11 @@ export type AnalyticsEvent =
       };
     }
   | {
+      // 줄 주인 ‘누구 몫’ 바꾸기(32, 2026-11-30 ADR 0011, 20 ‘월급 탭 v3’ 줄 주인 7번). 사람은 보는 사람 기준(나 / 상대)
+      name: 'split_line_owner_changed';
+      props: { owner: 'shared' | 'me' | 'partner'; screen_id: 'W-01' };
+    }
+  | {
       name: 'plan_line_changed';
       props: {
         line_kind: SplitKind;

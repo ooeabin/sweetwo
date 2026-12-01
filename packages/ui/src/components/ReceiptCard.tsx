@@ -15,6 +15,8 @@ export interface ReceiptLine {
   onOpen?: () => void;
   /** 보기만(자물쇠) */
   locked?: boolean;
+  /** 줄 주인 꼬리표(“나” / “{이름}”, 2026-11-30 ADR 0011). ‘같이’ 줄은 없음. 이름 바로 앞 13 slate */
+  owner?: string;
   /** 편집 모드 ‘지우기’(없으면 지울 수 없는 줄) */
   onDelete?: () => void;
   /** 화면 읽기 이름(없으면 “이름 금액”) */
@@ -114,6 +116,7 @@ export function ReceiptRows({
           const main = (
             <>
               <span className="hg-receipt__name">
+                {l.owner && <span className="hg-receipt__owner">{l.owner}</span>}
                 {l.name}
                 {l.note && <span className="hg-receipt__note">{l.note}</span>}
                 {l.progress && (
