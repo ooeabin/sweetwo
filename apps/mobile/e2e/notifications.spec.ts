@@ -201,7 +201,7 @@ test('알림 센터: 종 점, 오늘·이번 주·이전, 누르면 읽음 + 그
   if (!narrow) await bell.click();
   await panel.getByRole('button', { name: '모두 읽음' }).click();
   await expect(panel.getByRole('button', { name: '모두 읽음' })).toBeDisabled();
-  expect(db.notifications.every((n) => n.read_at)).toBe(true);
+  await expect.poll(() => db.notifications.every((n) => n.read_at)).toBe(true);
   if (!narrow) {
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);

@@ -2552,7 +2552,6 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-together__amount { font: var(--text-number-lg); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .hg-together__bar { height: 10px; margin-top: var(--space-1); border-radius: var(--radius-full); background: var(--bar-track); overflow: hidden; }
 .hg-together__bar > i { display: block; height: 100%; border-radius: inherit; background: var(--accent-app); }  /* 저금 진행이라 오렌지(CLAUDE.md 색 규칙) */
-.hg-together--paused .hg-together__bar > i { background: var(--slate); }  /* 해제 대기: 멈춤 */
 .hg-together__line { margin: 0; font: var(--weight-medium) 13px/18px var(--font-sans); color: var(--slate); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .hg-together__dots { display: flex; justify-content: center; gap: 6px; margin-top: var(--space-2); }
 .hg-together__dots > i { width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--hairline); }

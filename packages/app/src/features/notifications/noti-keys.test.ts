@@ -1,4 +1,4 @@
-import { manageKeys, qk, splitAccountKeys, splitKeys } from '@sweetwo/api';
+import { qk, splitKeys } from '@sweetwo/api';
 import { expect, it } from 'vitest';
 import { notiKeys } from './noti-keys';
 
@@ -12,13 +12,7 @@ it('합류하면 우리 둘 상태·파트너·월급 계획·체크리스트를
 });
 
 it('첫 월급 계획·체크·월급 계획 바뀜이면 월급 계획과 체크리스트(P-WAIT 대기, 합쳐서 상대 체크)', () => {
-  for (const kind of [
-    'plan_ready',
-    'behalf_checked',
-    'partner_done',
-    'partner_change',
-    'salary_mode',
-  ]) {
+  for (const kind of ['plan_ready', 'behalf_checked', 'partner_done', 'partner_change']) {
     const keys = notiKeys(kind);
     expect(keys).not.toBe('all');
     expect(keys === 'all' ? [] : keys).toContainEqual(['pay_checklist']);
@@ -35,10 +29,13 @@ it('해제 확정·다시 연결은 전부, 해제 요청은 우리 둘 상태, 
   expect(notiKeys('weekly_summary')).toEqual([]);
 });
 
-it('v2.2 관리 형태 요청·결과, 분담 제안·결과는 그 요청과 월급 계획을 다시 읽음', () => {
-  expect(notiKeys('mode_request')).toEqual(manageKeys);
-  expect(notiKeys('mode_result')).toEqual(manageKeys);
-  expect(notiKeys('split_request')).toEqual(splitAccountKeys);
-  expect(notiKeys('split_result')).toEqual(splitAccountKeys);
-  expect(notiKeys('my_allowance')).toEqual(splitKeys);
+it('없앤 관리 형태·분담·내 용돈 알림(2026-11-30 ADR 0011)은 다시 읽을 것 없음', () => {
+  for (const kind of [
+    'mode_request',
+    'mode_result',
+    'split_request',
+    'split_result',
+    'my_allowance',
+  ])
+    expect(notiKeys(kind)).toEqual([]);
 });

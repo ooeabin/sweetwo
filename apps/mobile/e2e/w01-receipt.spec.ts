@@ -42,13 +42,9 @@ const names = async (page: Page, group: string) =>
         .evaluateAll((els) => els.map((e) => e.firstChild?.textContent ?? ''))
     : listNames(page, group);
 
-/** ‘+ 지출 추가’ → 작은 선택 시트에서 “지출”(같이 쓰는 통장을 쓸 수 있을 때, 2026-11-19) */
+/** ‘+ 지출 추가’ → 바로 W-01e(선택 시트는 2026-11-30 없앰) */
 async function addSpend(page: Page) {
   await page.getByRole('button', { name: '+ 지출 추가' }).click();
-  await page
-    .getByRole('dialog', { name: '무엇을 추가할까요?' })
-    .getByRole('button', { name: '지출' })
-    .click();
   // 2026-11-23: 지출 추가는 한 화면 입력(W-01e)
   await expect(page.getByRole('heading', { name: '지출 추가', level: 1 })).toBeVisible();
 }
@@ -160,7 +156,7 @@ test('보기: 머리 제목 ‘월급 계획 템플릿’, 요약 카드(문장�
   await expect(sum.locator('.hg-plansum__pen')).toHaveCount(0);
   await expect(sum.locator('.hg-plansum__label .hg-plansum__go')).toBeVisible();
   expect(await names(page, '저축·투자')).toEqual(['청약', '내 집 마련']);
-  expect(await names(page, '지출')).toEqual(['용돈', '식비', '공과금']);
+  expect(await names(page, '지출')).toEqual(['찬우 용돈', '식비', '공과금']);
   await expect(page.locator('.hg-plancard__sum')).toHaveText(['1,390,000원', '2,110,000원']);
   await expect(page.locator('.hg-fab')).toHaveCount(0);
   // 2026-11-26 ‘W-01 정리 A안’: 동작 입구는 머리 오른쪽 ⋯(“더 보기”) 하나. 글자 ‘편집’·묶음 ⋯·맨 아래 글자 버튼은 없음
@@ -400,7 +396,7 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByText('관리비를 추가했어요')).toBeVisible();
   // 2026-11-27 ‘관리비’ 칩은 주거 묶음(시드 공과금 다음)
-  expect(await names(page, '지출')).toEqual(['용돈', '식비', '공과금', '관리비']);
+  expect(await names(page, '지출')).toEqual(['찬우 용돈', '식비', '공과금', '관리비']);
   expect(lineOf(db, 'custom', '관리비')?.amount).toBe(100_000);
   expect(waitLine(db, 'custom', '관리비')?.planned).toBe(100_000);
   // 이미 있는 이름은 칩에서 숨김, 글자로 넣으면 막음
@@ -432,14 +428,14 @@ test('기본 줄 지우기 + 되돌리기(같은 자리), 저금 줄 지우기�
     .getByRole('button', { name: '공과금 항목 지우기' })
     .click();
   await expect(page.getByText('공과금을 지웠어요')).toBeVisible();
-  expect(await names(page, '지출')).toEqual(['용돈', '식비']);
+  expect(await names(page, '지출')).toEqual(['찬우 용돈', '식비']);
   expect(lineOf(db, 'fixed')).toBeUndefined();
   expect(waitLine(db, 'fixed')).toBeUndefined();
   await expect(
     page.getByRole('img', { name: '저축·투자 40%, 지출 35%, 미계획 25%' }),
   ).toBeVisible();
   await page.getByRole('button', { name: '되돌리기' }).click();
-  await expect.poll(() => names(page, '지출')).toEqual(['용돈', '식비', '공과금']);
+  await expect.poll(() => names(page, '지출')).toEqual(['찬우 용돈', '식비', '공과금']);
   // 저금 줄: 확인 Modal → 그만 모음
   // 저축·투자 줄을 누르면 W-10 상세로 가고(2026-11-18), 줄 시트는 W-10 ‘매달 금액 바꾸기’(?line=)나 편집하기에서
   await page.goto('/salary/plan?line=goal-e');
@@ -486,7 +482,7 @@ test('순서 바꾸기(2026-11-26, 예전 편집 모드): 키보드 위·아래�
   await expect(up).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByText('관리비, 1번째')).toBeAttached();
-  expect(await names(page, '지출')).toEqual(['용돈', '식비', '관리비', '공과금']);
+  expect(await names(page, '지출')).toEqual(['찬우 용돈', '식비', '관리비', '공과금']);
   // 아직 저장 전
   expect(db.rpc.includes('split_reorder')).toBe(false);
   await page.getByRole('button', { name: '완료' }).click();
@@ -499,31 +495,10 @@ test('순서 바꾸기(2026-11-26, 예전 편집 모드): 키보드 위·아래�
   ).toEqual(['saving', 'saving', 'allowance', 'custom', 'custom', 'custom']);
   // 이번 달 체크리스트도 같은 순서
   await page.goto('/salary'); // 2026-11-19 W-01 머리 링크 없앰
-  await expect(page.locator('.hg-transfer__label').nth(2)).toHaveText('용돈');
+  await expect(page.locator('.hg-transfer__label').nth(2)).toHaveText('찬우 용돈');
   await page.goto('/salary/plan');
   await planAction(page, '순서 바꾸기');
   await page.getByRole('button', { name: '완료' }).click();
-  expect(await planItems(page)).toContain('순서 바꾸기');
-});
-
-test('파트너 탭(각자): 보기만(자물쇠), 편집·추가·추천값 없음, 공유는 있음', async ({ page }) => {
-  const { db, go } = await open(page, '/salary/plan?who=yebin');
-  joinYebin(db);
-  await go();
-  await expect(page.getByText('예빈님 월급 계획이에요. 보기만 할 수 있어요')).toBeVisible();
-  const cards = page.locator('.hg-plancard');
-  await expect(page.locator('.hg-plansum__amt')).toHaveText('2,700,000원');
-  await expect(page.locator('.hg-receipt__lock')).toHaveCount(2);
-  // 카드 안에는 누를 수 있는 것이 없음(연필·블록 버튼·⋯ 없음, 머리 이동 링크 ‘이번 달 월급 체크 ›’는 2026-11-19 없앰)
-  await expect(cards.getByRole('button')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: '이번 달 월급 체크' })).toHaveCount(0);
-  for (const n of ['+ 지출 추가', '+ 저축·투자 추가'])
-    await expect(page.getByRole('button', { name: n, exact: true })).toHaveCount(0);
-  await axe(page);
-  // 머리 ⋯에는 공유하기만(편집·추천값·통장 잔액과 맞추기·수입 기록 없음)
-  expect(await planItems(page)).toEqual(['공유하기']);
-  // 내 탭으로
-  await page.getByRole('tab', { name: '찬우' }).click();
   expect(await planItems(page)).toContain('순서 바꾸기');
 });
 
@@ -708,7 +683,7 @@ test('추천값으로 다시 채우기(D1): 직접 추가 줄과 이미 있는 �
   await expect.poll(() => lineOf(db, 'custom', '관리비')?.amount).toBe(150_000);
   expect(lineOf(db, 'fixed')?.amount).toBe(880_000);
   expect(lineOf(db, 'living')?.amount).toBe(880_000);
-  expect(await names(page, '지출')).toEqual(['용돈', '식비', '공과금', '관리비']);
+  expect(await names(page, '지출')).toEqual(['찬우 용돈', '식비', '공과금', '관리비']);
 });
 
 test('Toast ‘되돌리기’를 누르면 토스트가 닫힘(S5-03)', async ({ page }) => {
@@ -722,16 +697,6 @@ test('Toast ‘되돌리기’를 누르면 토스트가 닫힘(S5-03)', async (
   await undo.click();
   await expect(page.locator('.hg-toast')).toHaveCount(0);
   await expect.poll(() => lineOf(db, 'living')?.amount).toBe(880_000);
-});
-
-test('파트너 탭(각자)인데 파트너 월급 계획이 없으면 빈 카드(D3)', async ({ page }) => {
-  const { db, go } = await open(page, '/salary/plan?who=yebin');
-  joinYebin(db);
-  db.splits = db.splits.filter((s) => s.owner_user_id !== 'yebin');
-  await go();
-  await expect(page.getByText('예빈님은 아직 월급 계획이 없어요')).toBeVisible();
-  await expect(page.locator('.hg-plancard')).toHaveCount(0);
-  await expect(page.getByText('예빈님 월급 계획이에요. 보기만 할 수 있어요')).toHaveCount(0);
 });
 
 test('못 불러오면 오류 카드 + 다시 시도, 구간 탭은 그대로(S5-02)', async ({ page }) => {
@@ -874,7 +839,7 @@ test('빈 지출 카드(2026-11-27 A안): 칩 없이 ‘+ 지출 추가’ 한 �
   );
   await fillAmount(page, '매달 얼마씩?', 300000);
   await page.getByRole('button', { name: '추가하기' }).click();
-  await expect.poll(() => names(page, '지출')).toEqual(['용돈', '월세', '전세 대출 이자']);
+  await expect.poll(() => names(page, '지출')).toEqual(['찬우 용돈', '월세', '전세 대출 이자']);
   await page.reload();
   expect(await planItems(page)).toContain('순서 바꾸기');
 });
@@ -889,38 +854,17 @@ test('빈 지출 카드: ‘+ 지출 추가’ → “직접 정하기” → �
   await expect(page.getByRole('textbox', { name: '항목 이름' })).toHaveValue('');
 });
 
-test('지출 줄이 있으면 빈 지출 카드 없음, 같이 쓰는 생활비 ‘아니요’면 “+ 같이 쓰는 통장” 대신 칩(R4)', async ({
+test('지출 줄이 있으면 빈 지출 카드 없음, ‘+ 지출 추가’는 선택 시트 없이 바로 W-01e', async ({
   page,
 }) => {
-  const { db, go } = await open(page);
-  Object.assign(db.space ?? {}, { shared_living: false });
+  const { go } = await open(page);
   await go();
   expect(await planItems(page)).toContain('순서 바꾸기');
   await expect(page.locator('.hg-plancard .hg-chip')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '+ 같이 쓰는 통장 추가' })).toHaveCount(0);
   await page.getByRole('button', { name: '+ 지출 추가' }).click();
-  // 같이 쓰는 통장을 쓸 수 없으면 시트 없이 바로 지출 추가(칩 끝에 ‘같이 쓰는 통장’)
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page
-    .getByRole('group', { name: '지출 이름' })
-    .getByRole('button', { name: '같이 쓰는 통장' })
-    .click();
-  await expect(page).toHaveURL(/\/salary\/split\/new/);
-});
-
-test('‘+ 지출 추가’: 같이 쓰는 통장을 쓸 수 있으면 작은 선택 시트(지출 / 같이 쓰는 통장), 블록 버튼 하나', async ({
-  page,
-}) => {
-  const { go } = await open(page);
-  await go();
-  await expect(page.getByRole('button', { name: '+ 같이 쓰는 통장 추가' })).toHaveCount(0);
-  await page.getByRole('button', { name: '+ 지출 추가' }).click();
-  const sheet = page.getByRole('dialog', { name: '무엇을 추가할까요?' });
-  await expect(sheet.getByRole('button', { name: '지출' })).toBeVisible();
-  await expect(sheet.getByRole('button', { name: '같이 쓰는 통장' })).toBeVisible();
-  await axe(page);
-  await sheet.getByRole('button', { name: '같이 쓰는 통장' }).click();
-  await expect(page).toHaveURL(/\/salary\/split\/new/);
+  await expect(page.getByRole('heading', { name: '지출 추가', level: 1 })).toBeVisible();
 });
 
 test('빈 상태(저축·투자도 지출도 0줄): 머리 ‘편집’·아래 공유하기·추천값 숨김, 줄이 생기면 다시 보임', async ({
@@ -1062,7 +1006,7 @@ test('지출 묶음(2026-11-27 ‘대분류 안 소분류’): 묶음 소제목 
   ]);
   await expect(card.locator('.hg-plancard__subhead').first()).toHaveCSS('font-size', '13px');
   expect(await names(page, '지출')).toEqual([
-    '용돈',
+    '찬우 용돈',
     '식비',
     '생활용품',
     '공과금',
@@ -1092,5 +1036,5 @@ test('지출 묶음(2026-11-27 ‘대분류 안 소분류’): 묶음 소제목 
   expect(lineOf(db, 'custom', '세차')?.category ?? null).toBeNull();
   await expect
     .poll(() => names(page, '지출'))
-    .toEqual(['용돈', '식비', '생활용품', '의류', '공과금', '월세', '헬스장', '세차']);
+    .toEqual(['찬우 용돈', '식비', '생활용품', '의류', '공과금', '월세', '헬스장', '세차']);
 });

@@ -1,32 +1,23 @@
 import {
-  bundleKeys,
-  fetchBundles,
   fetchGoalMoves,
   fetchGoals,
   fetchHomeTasks,
   fetchMe,
   fetchMoneyInPeriod,
   fetchOpenRankRequest,
-  fetchOpenModeRequest,
   fetchPartner,
   fetchPastChecklists,
   fetchSalaryChanges,
-  fetchSharedAccounts,
   fetchSpace,
   fetchUpcomingNotes,
   moneyInKeys,
   qk,
   savingKeys,
-  splitAccountKeys,
-  subscribeBundles,
-  subscribeModeRequests,
   subscribeRankRequests,
   rankKeys,
   subscribeMoneyIns,
   subscribeSalaryChanges,
   subscribeSavingNotes,
-  subscribeSharedAccounts,
-  manageKeys,
   salaryChangeKeys,
 } from '@sweetwo/api';
 import { useQueries, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
@@ -38,10 +29,6 @@ export const useSpace = () => useQuery({ queryKey: qk.space, queryFn: fetchSpace
 export const usePartner = () => useQuery({ queryKey: qk.partner, queryFn: fetchPartner });
 export const useGoals = () => useQuery({ queryKey: qk.goals, queryFn: fetchGoals });
 
-/** 같이 모으기 묶음(bundle_view: 합계만·각자 금액·퍼센트만을 서버가 잘라 보냄). 합쳐서 엔진이면 없음 */
-export const useBundles = (on: boolean) =>
-  useQuery({ queryKey: qk.bundles, queryFn: () => fetchBundles(), enabled: on });
-
 /** 닫거나 끝낸 띠 키(home_task_state) */
 export const useHomeTasks = () => useQuery({ queryKey: qk.homeTasks, queryFn: fetchHomeTasks });
 
@@ -52,14 +39,6 @@ export const useMoneyInPeriod = (today: string, on: boolean) =>
     queryFn: () => fetchMoneyInPeriod(today),
     enabled: on,
   });
-
-/** 열린 관리 형태 요청(띠 3번) */
-export const useModeRequest = (on: boolean) =>
-  useQuery({ queryKey: qk.modeRequests, queryFn: fetchOpenModeRequest, enabled: on });
-
-/** 분담(띠 4번 받은 제안, 8번 정한 분담이 있나) */
-export const useSharedAccounts = (on: boolean) =>
-  useQuery({ queryKey: qk.sharedAccounts, queryFn: fetchSharedAccounts, enabled: on });
 
 /** 열린 순위 같이 보기 요청(띠 5번) */
 export const useRankRequest = (on: boolean) =>
@@ -97,7 +76,7 @@ export function useHeroMoves(goalIds: string[]) {
 }
 
 /**
- * 홈 Realtime(19 ‘갱신’): 묶음, 수입 입력하기, 쓸 곳 메모, 분담, 관리 형태 요청, 월급 변경이 바뀌면 같은 키를 다시 읽음.
+ * 홈 Realtime(19 ‘갱신’): 수입 입력하기, 쓸 곳 메모, 월급 변경, 순위 요청이 바뀌면 같은 키를 다시 읽음.
  * 확인 목록·월급 계획·저금은 salary의 useCheckRealtime·useSplitRealtime·useGoalRealtime
  */
 export function useHomeRealtime(spaceId: string | null | undefined) {
@@ -108,11 +87,8 @@ export function useHomeRealtime(spaceId: string | null | undefined) {
       for (const k of keys) void qc.invalidateQueries({ queryKey: [...k] });
     };
     const offs = [
-      subscribeBundles(spaceId, again(bundleKeys)),
       subscribeMoneyIns(spaceId, again(moneyInKeys)),
       subscribeSavingNotes(spaceId, again(savingKeys)),
-      subscribeSharedAccounts(spaceId, again(splitAccountKeys)),
-      subscribeModeRequests(spaceId, again(manageKeys)),
       subscribeSalaryChanges(spaceId, again(salaryChangeKeys)),
       subscribeRankRequests(spaceId, again(rankKeys)),
     ];

@@ -19,7 +19,7 @@ import { speakMasked } from '../../../shared/masked-text';
 import { quietly, toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
-import { refreshChecks, useChecklists, useMe, usePartner, useSpace } from '../data';
+import { refreshChecks, useChecklists, useMe, usePartner } from '../data';
 import { defaultIncomeLines, PaydayIncomeSheet } from '../money-in-rows';
 import { savingPaths, togetherPaths } from '../paths';
 import { refreshMoneyIn } from '../together';
@@ -34,7 +34,6 @@ export function W20bMoneyInList() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const me = useMe();
-  const space = useSpace();
   const partner = usePartner();
   const lists = useChecklists();
   const { masked } = useMask();
@@ -47,15 +46,12 @@ export function W20bMoneyInList() {
   const m = (v: number) => money(v, masked);
   const meId = me.data.id;
   const mine = (ins.data ?? []).filter((r) => r.owner_user_id === meId);
-  // 이번 사이클 수입 요약(2026-11-23 바탕 기준: W-02 수입 카드를 여기로 옮김). 합쳐서면 두 사람 기록 합
-  const joint = space.data?.salary_mode === 'joint';
-  const list = (lists.data ?? []).find((c) =>
-    joint ? c.owner_user_id === null : c.owner_user_id === meId,
-  );
+  // 이번 사이클 수입 요약(2026-11-23 바탕 기준: W-02 수입 카드를 여기로 옮김). 두 사람 기록 합(2026-11-30 늘 공동)
+  const list = (lists.data ?? []).find((c) => c.owner_user_id === null);
   const today = todayKst();
   const from = list?.cycle_start ?? `${today.slice(0, 8)}01`;
   const to = list?.cycle_end ?? today;
-  const owners = [meId, ...(joint && partner.data ? [partner.data.id] : [])];
+  const owners = [meId, ...(partner.data ? [partner.data.id] : [])];
   const inCycle = (ins.data ?? []).filter(
     (r) => owners.includes(r.owner_user_id) && r.received_on >= from && r.received_on <= to,
   );
@@ -69,7 +65,6 @@ export function W20bMoneyInList() {
           lines: defaultIncomeLines(
             me.data,
             partner.data,
-            joint,
             list && list.cycle_start < today ? list.cycle_start : today,
           ),
           editable: !!list && list.cycle_end >= today,

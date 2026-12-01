@@ -17,8 +17,7 @@ const leadRows = (l: AdminMetrics['leading']): LeadRow[] => [
   { key: 'auto_line', r: l.auto_line },
   { key: 'money_in_dated', r: l.money_in.dated },
   { key: 'money_in_none', r: l.money_in.none },
-  { key: 'bundle', r: l.bundle },
-  { key: 'split_accept', r: l.split_accept },
+  // 묶음률·분담 제안 수락률은 2026-11-30 없앰(ADR 0011, 32 머리 주석)
   { key: 'rank_pair', r: l.rank_pair },
 ];
 
@@ -40,7 +39,6 @@ export function MetricsCards() {
             sub={now ? copy.northConnected(now.connected) : undefined}
           />
           <Stat label={copy.northManual} value={pctOf(now?.manual)} />
-          <Stat label={copy.northBundle} value={pctOf(now?.bundle)} />
           <Stat label={copy.northSolo} value={n(now?.solo)} />
         </div>
         {m && (

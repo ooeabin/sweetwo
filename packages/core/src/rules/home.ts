@@ -14,7 +14,6 @@ import {
   reviewDue,
   type ConfirmLine,
 } from './pay-confirm';
-import type { BundleView } from './saving-bundle';
 import { salaryChangedTaskOpen } from './salary-change';
 import { nextSavingTaskOpen, type NextSavingGoal } from './next-saving';
 
@@ -62,8 +61,6 @@ export interface HomeAsset {
 export interface HomeInput {
   today: string;
   meId: string;
-  /** 각자면 내 체크리스트, 합쳐서면 공동 체크리스트 */
-  joint: boolean;
   coupleState: string;
   checklists: HomeChecklist[];
   goals: HomeGoal[];
@@ -186,16 +183,14 @@ export function checkTodo(i: HomeInput): Extract<HomeTodo, { kind: 'check' }> | 
 
 /**
  * 첫 저금 추가 할 일(19 H-06 4b): 온보딩을 마친 날부터 7일 안 + 내 월급 계획(이번 달 체크리스트)이 있고 연결 해제 대기가 아님
- * + 내 저금이 없음(각자 = 내가 주인인 저금, 합쳐서 = 공동 저금. 그만 모은 것·휴지통 빼고). 닫기 없음(2026-11-11)
+ * + 공간에 모으는 저금이 없음(그만 모은 것·휴지통 빼고, 2026-11-30 늘 공동 계획). 닫기 없음(2026-11-11)
  */
 export function firstSavingTodo(i: HomeInput): boolean {
   if (!i.onboardedOn) return false;
   const d = daysBetween(i.onboardedOn, i.today);
   if (d < 0 || d >= 7) return false;
   if (!myList(i) || i.coupleState === 'unlink_pending') return false;
-  return !i.goals.some(
-    (g) => !g.deleted_at && !g.closed_at && (i.joint || g.owner_user_id === i.meId),
-  );
+  return !i.goals.some((g) => !g.deleted_at && !g.closed_at);
 }
 
 /**
@@ -326,13 +321,12 @@ export interface HeroGoal {
   closed_at: string | null;
   deleted_at?: string | null;
   owner_user_id: string | null;
-  bundle_id?: string | null;
   target_amount: number | null;
   deadline: string | null;
   saved: number;
 }
 
-export type HeroItem = { kind: 'bundle'; bundle: BundleView } | { kind: 'goal'; goal: HeroGoal };
+export type HeroItem = { kind: 'goal'; goal: HeroGoal };
 
 /** H-10 가로 넘김 최대 칸 수(+ ‘저금 모두 보기’) */
 export const HERO_MAX = 3;
@@ -346,32 +340,19 @@ const closest = (a: HeroGoal, b: HeroGoal) =>
   a.name.localeCompare(b.name);
 
 /**
- * 대표 저금 순서(19 H-10 ‘pickHero’ [확인 필요]): 묶음(달성 전) → 같이 계열 공동 저금 중 목표 금액에 가장 가까운 것
- * → 내 저금 중 가장 가까운 것 → 목표 금액 없는 저금 중 모은 금액이 가장 큰 것. 모으는 중(닫히지 않고 달성 전)만,
- * 묶음에 든 저금은 묶음으로만. 각자 계열에서 상대 개인 저금은 대표가 되지 않음. 최대 HERO_MAX개
+ * 대표 저금 순서(19 H-10 ‘pickHero’ [확인 필요], 2026-11-30 ADR 0011: 묶음 없음, 예전 합쳐서 규칙 그대로):
+ * ‘같이’ 저금과 주인 있는 저금 모두에서 목표 금액에 가장 가까운 것 → 목표 금액 없는 저금 중 모은 금액이 가장 큰 것.
+ * 모으는 중(닫히지 않고 달성 전)만. 최대 HERO_MAX개
  */
-export function pickHeroes(
-  i: { meId: string; joint: boolean; goals: readonly HeroGoal[]; bundles: readonly BundleView[] },
-  max = HERO_MAX,
-): HeroItem[] {
-  const live = i.goals.filter(
-    (g) => !g.deleted_at && !g.closed_at && g.status !== 'achieved' && !g.bundle_id,
-  );
-  const mineOrShared = live.filter(
-    (g) => i.joint || g.owner_user_id === i.meId || g.owner_user_id === null,
-  );
-  const withTarget = mineOrShared.filter((g) => g.target_amount !== null && g.target_amount > 0);
-  const shared = withTarget.filter((g) => i.joint || g.owner_user_id === null).sort(closest);
-  const mine = withTarget.filter((g) => !shared.includes(g)).sort(closest);
-  const rest = mineOrShared
+export function pickHeroes(i: { goals: readonly HeroGoal[] }, max = HERO_MAX): HeroItem[] {
+  const live = i.goals.filter((g) => !g.deleted_at && !g.closed_at && g.status !== 'achieved');
+  const withTarget = live.filter((g) => g.target_amount !== null && g.target_amount > 0);
+  const rest = live
     .filter((g) => !withTarget.includes(g))
     .sort((a, b) => b.saved - a.saved || a.name.localeCompare(b.name));
-  return [
-    ...i.bundles
-      .filter((b) => b.status === 'active')
-      .map((b) => ({ kind: 'bundle' as const, bundle: b })),
-    ...[...shared, ...mine, ...rest].map((g) => ({ kind: 'goal' as const, goal: g })),
-  ].slice(0, max);
+  return [...[...withTarget].sort(closest), ...rest]
+    .map((g) => ({ kind: 'goal' as const, goal: g }))
+    .slice(0, max);
 }
 
 /** 대표 저금 하나(위젯 WG-01, 진행 소식도 같은 순서). 없으면 null */
@@ -391,8 +372,6 @@ export interface MonthLineInput {
   error?: boolean;
   /** 날짜 없음(O-32, payday_none): H-13 기간 */
   paydayNone: boolean;
-  /** 한 사람 관리형의 관리하지 않는 쪽 */
-  nonManager: boolean;
   /** 날짜 없는 사람의 기간(moneyInPeriod) */
   period?: MoneyInPeriod | null;
   /** 내 이번 사이클 확인 목록(pickMyChecklist) */
@@ -417,7 +396,6 @@ export type HomeMonthLine =
       full: boolean;
       to: string;
     }
-  | { kind: 'non_manager'; to: string }
   | { kind: 'first'; date: string | null; to: string }
   | { kind: 'review'; cycleStart: string; left: number; late: number; to: string }
   | { kind: 'payday'; cycleStart: string; left: number; late: number; to: string }
@@ -459,9 +437,9 @@ const SALARY_PATHS = {
 };
 
 /**
- * H-11 이번 달 한 줄(19 ‘H-11 상태’): 못 불러옴 → 날짜 없음(H-13 기간) → 관리하지 않는 쪽 →
+ * H-11 이번 달 한 줄(19 ‘H-11 상태’): 못 불러옴 → 날짜 없음(H-13 기간) →
  * 첫 월급날 전 → 월급 전 확인(손 줄 남음) → 월급날 당일(손 줄 남음) → 월급날 뒤(손 줄 남음) → 자동 줄뿐 → 지난 달 끝.
- * 손 줄 수(left)는 내가 확인을 맡은 줄만 셀 수 있게 앱이 lines를 걸러 넘김(한 사람 관리형, lineIsMine).
+ * 손 줄 수(left)는 내가 확인할 수 있는 줄만 셀 수 있게 앱이 lines를 걸러 넘김(‘같이’ 줄 + 내 몫 줄, lineIsMine).
  * 늦은 확인 수(late)는 모든 확인 목록 상태에 붙고, 있으면 이동이 지난 달
  */
 export function pickMonthLine(i: MonthLineInput): HomeMonthLine {
@@ -485,7 +463,6 @@ export function pickMonthLine(i: MonthLineInput): HomeMonthLine {
       to: SALARY_PATHS.moneyIn,
     };
   }
-  if (i.nonManager) return { kind: 'non_manager', to: SALARY_PATHS.checklist };
   const c = i.current;
   if (!c) return { kind: 'first', date: i.firstPayday ?? null, to: SALARY_PATHS.checklist };
   const late = lateLeft(i.previous, i.today, i.base, i.shift);
@@ -548,15 +525,15 @@ export function reconcileTask(o: {
   return { key: `reconcile:${due}`, due };
 }
 
-/** 첫 저금·생활비 나누기 띠가 뜨는 날 수(H-06 7·8번, 온보딩 끝부터) */
+/** 첫 저금 띠가 뜨는 날 수(H-06 7번, 온보딩 끝부터) */
 export const FIRST_TASK_DAYS = 30;
-/** 요청 띠(3·4·5번)와 파트너 저금 띠(13번)가 뜨는 날 수 */
+/** 요청 띠(5번)가 뜨는 날 수 */
 export const REQUEST_TASK_DAYS = 7;
 /** 연결할 때 자산 공개 고르기(띠 5a, 23 F-03e ‘연결할 때’) */
 export const ASSET_SHARE_PATH = '/assets/share';
 
 /** 홈 할 일 띠 키(home_task_state.task_key) */
-export const TASK_KEYS = { splitSuggest: 'split_suggest', autoPick: 'auto_pick' } as const;
+export const TASK_KEYS = { autoPick: 'auto_pick' } as const;
 
 interface OpenRequest {
   id: string;
@@ -571,13 +548,8 @@ export interface TopTaskInput {
   now?: string;
   meId: string;
   coupleState: string;
-  joint: boolean;
   unlinkRequestedBy: string | null;
   reconnectFrom: string | null;
-  /** 관리 형태 요청(mode_change_request, from = from_user) */
-  modeRequest?: (OpenRequest & { phrase: string }) | null;
-  /** 분담 제안(shared_account, from = proposed_by) */
-  splitProposal?: (OpenRequest & { name: string }) | null;
   /** 순위 같이 보기 요청(rank_consent_request) */
   rankRequest?: OpenRequest | null;
   /** 월급날 확인할 것(monthCheck, 2026-11-17 H-11을 맨 위로 올리던 규칙을 띠 5b로 바꿈) */
@@ -590,12 +562,8 @@ export interface TopTaskInput {
   salaryChanged?: { appliedDay: string | null; done: boolean } | null;
   /** 온보딩을 마친 날(KST) */
   onboardedOn?: string | null;
-  /** 내가 볼 수 있는 모으는 중 저금(각자 = 내 것과 묶음, 합쳐서 = 공동) 개수 */
+  /** 공간의 모으는 중 저금 개수 */
   savingCount: number;
-  /** 생활비 ‘네’(couple_space.shared_living) */
-  sharedLiving?: boolean | null;
-  /** 정한(accepted) 분담이 있음 */
-  hasSplit?: boolean;
   /** 닫았거나 끝낸 띠 키(home_task_state) */
   closedKeys?: readonly string[];
   /** 자동 줄 고르기 띠(autoPickTaskOpen 결과) */
@@ -607,13 +575,6 @@ export interface TopTaskInput {
   deadlineGoals?: readonly (NextSavingGoal & { id: string; name: string })[];
   /** 잔액 맞추기(reconcileTask 결과) */
   reconcile?: { key: string; due: string } | null;
-  /** 상대 개인 저금(각자 계열, 묶음에 안 든 것) */
-  partnerGoals?: readonly {
-    id: string;
-    name: string;
-    created_at: string;
-    bundle_id: string | null;
-  }[];
   /** 만기(예전 homeTodo와 같은 입력), 경조사, 쓸 곳 메모 */
   assets?: readonly HomeAsset[];
   cares?: readonly HomeCare[];
@@ -623,9 +584,8 @@ export interface TopTaskInput {
     due_on: string | null;
     paid: boolean;
     goal_id: string | null;
-    bundle_id: string | null;
   }[];
-  /** 기다리는 합류자(같이 계열 합류자가 시작한 사람을 기다림, 시작한 사람 쪽) */
+  /** 기다리는 합류자(합류자가 시작한 사람을 기다림, 시작한 사람 쪽) */
   waitingJoiner?: { name: string | null } | null;
   /** 연결할 때 숨겨 둔 내 명의 자산이 있음(asset.share_pending, 서버 20261218090000 계약 4) */
   assetSharePending?: boolean;
@@ -634,21 +594,17 @@ export interface TopTaskInput {
 export type TopTask =
   | { kind: 'unlink'; key: string; to: string }
   | { kind: 'reconnect'; key: string; to: string }
-  | { kind: 'mode_request'; id: string; phrase: string; key: string; to: string }
-  | { kind: 'split_request'; id: string; name: string; key: string; to: string }
   | { kind: 'rank_request'; id: string; key: string; to: string }
   | { kind: 'asset_share'; key: string; to: string }
   | { kind: 'month_check'; check: MonthCheck; key: string; to: string }
   | { kind: 'goal_achieved'; goalId: string; name: string; key: string; to: string }
   | { kind: 'salary_changed'; key: string; to: string }
   | { kind: 'first_saving'; key: string; to: string }
-  | { kind: 'split_suggest'; key: string; to: string }
   | { kind: 'auto_pick'; key: string; to: string }
   | { kind: 'push_reask'; paydayNone: boolean; key: string; to: null }
   | { kind: 'next_saving'; goalId: string; name: string; key: string; to: string }
   | { kind: 'next_goal'; key: string; to: string }
   | { kind: 'reconcile'; key: string; to: string }
-  | { kind: 'bundle_invite'; goalId: string; name: string; key: string; to: string }
   | { kind: 'matured'; asset: string; key: string; to: string }
   | { kind: 'care'; name: string; date: string; key: string; to: string }
   | { kind: 'note'; name: string; date: string; key: string; to: string }
@@ -698,9 +654,7 @@ function datedTask(i: TopTaskInput): TopTask | null {
   }
   for (const n of i.notes ?? []) {
     if (n.paid || !soon(n.due_on)) continue;
-    const to = n.bundle_id
-      ? `/salary/bundles/${n.bundle_id}/notes`
-      : `/salary/items/${n.goal_id ?? ''}/notes`;
+    const to = `/salary/items/${n.goal_id ?? ''}/notes`;
     dated.push({
       date: n.due_on,
       t: { kind: 'note', name: n.name, date: n.due_on, key: `note:${n.id}:${n.due_on}`, to },
@@ -717,39 +671,10 @@ function datedTask(i: TopTaskInput): TopTask | null {
   return dated[0]?.t ?? null;
 }
 
-/**
- * 파트너 저금에 같이 모으기 권유(띠 13, H-10): 각자 계열 + 연결, 상대가 만든 지 7일 안, 묶음에 안 든 상대 저금 중 가장 최근.
- * 내 저금이 0개면 H-10 빈 상태가 이 권유를 대신 보여 주고 띠는 내지 않음(2026-11-14 재테스트 R4: 한 화면에 세 번 겹침)
- */
-export function bundleInviteGoal(
-  i: Pick<TopTaskInput, 'joint' | 'coupleState' | 'partnerGoals' | 'today'>,
-  /**
-   * anyAge: 7일 제한 없이(H-10 빈 상태, 2026-11-16 4차 검토 R4-8: 상대가 저금을 만든 지 7일이 지나면 내 홈은
-   * “무엇을 같이 모을까요?”, 상대 홈은 ‘같이 모으기’로 서로 다르게 말했음). 띠 13은 그대로 7일
-   */
-  o: { anyAge?: boolean } = {},
-): { id: string; name: string; to: string } | null {
-  if (i.joint || i.coupleState !== 'connected') return null;
-  const g = (i.partnerGoals ?? [])
-    .filter((x) => !x.bundle_id)
-    .filter((x) => {
-      if (o.anyAge) return true;
-      const d = daysBetween(x.created_at.slice(0, 10), i.today);
-      return d >= 0 && d < REQUEST_TASK_DAYS;
-    })
-    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
-  return g
-    ? { id: g.id, name: g.name, to: `/salary/bundles/new?goal=${encodeURIComponent(g.id)}` }
-    : null;
-}
-
 /** 열린 할 일 띠 모두(순서대로). 닫거나 끝낸 띠는 closedKeys(home_task_state)로 거름 */
 function openTopTasks(i: TopTaskInput): TopTask[] {
-  // 내 저축·투자가 0개면 7일 제한 없이(2026-11-18: 홈에 H-10 빈 상태가 없어져 이 띠가 권유를 맡음)
-  const invite = bundleInviteGoal(i, { anyAge: i.savingCount === 0 });
   const closed = new Set(i.closedKeys ?? []);
   const ok = (t: TopTask | null): t is TopTask => !!t && !closed.has(t.key);
-  const separate = !i.joint;
   const connected = i.coupleState === 'connected';
   const inFirst = (days: number) => {
     if (!i.onboardedOn) return false;
@@ -767,32 +692,7 @@ function openTopTasks(i: TopTaskInput): TopTask[] {
       i.reconnectFrom && i.reconnectFrom !== i.meId
         ? { kind: 'reconnect', key: 'reconnect', to: '/settings/couple/reconnect' }
         : null,
-    // 3 관리 형태 바꾸기 요청 받음(7일)
-    () => {
-      const r = i.modeRequest;
-      return openReq(r, i) && r
-        ? {
-            kind: 'mode_request',
-            id: r.id,
-            phrase: r.phrase,
-            key: `mode_request:${r.id}`,
-            to: `/settings/couple/style/request/${r.id}`,
-          }
-        : null;
-    },
-    // 4 분담 제안 받음(7일)
-    () => {
-      const r = i.splitProposal;
-      return openReq(r, i) && r
-        ? {
-            kind: 'split_request',
-            id: r.id,
-            name: r.name,
-            key: `split_request:${r.id}`,
-            to: `/salary/split/${r.id}`,
-          }
-        : null;
-    },
+    // 3·4번(관리 형태 요청, 분담 제안)은 2026-11-30 없앰(ADR 0011), 번호는 다시 쓰지 않음
     // 5 순위 같이 보기 요청 받음(7일)
     () =>
       openReq(i.rankRequest, i) && i.rankRequest
@@ -835,22 +735,14 @@ function openTopTasks(i: TopTaskInput): TopTask[] {
         : null,
     // 7 첫 저금(저금 0개, 첫 30일, 해제 대기 아님). 2026-11-18: 누르면 W-01 저축·투자 묶음(빈 상태 칩)
     () =>
-      // 상대 저금 권유가 있으면 첫 저금 띠는 내지 않음(띠 13번이 권유 하나만, R4)
-      i.savingCount === 0 &&
-      !invite &&
-      inFirst(FIRST_TASK_DAYS) &&
-      i.coupleState !== 'unlink_pending'
+      i.savingCount === 0 && inFirst(FIRST_TASK_DAYS) && i.coupleState !== 'unlink_pending'
         ? {
             kind: 'first_saving',
             key: SAVING_TODO_KEY,
             to: `${SALARY_PATHS.plan}?from=home#saving`,
           }
         : null,
-    // 8 생활비 나누기(각자 계열 + 생활비 ‘네’ + 연결 + 분담 없음, 첫 30일, ‘이미 정했어요’로 영구히 닫음)
-    () =>
-      separate && connected && i.sharedLiving && !i.hasSplit && inFirst(FIRST_TASK_DAYS)
-        ? { kind: 'split_suggest', key: TASK_KEYS.splitSuggest, to: '/salary/split/new' }
-        : null,
+    // 8번(생활비 나누기)은 2026-11-30 없앰(ADR 0011)
     // 9 자동으로 나가는 것 고르기(autoPickTaskOpen)
     () =>
       i.autoPickOpen
@@ -874,10 +766,10 @@ function openTopTasks(i: TopTaskInput): TopTask[] {
           }
         : null;
     },
-    // 11a 다음엔 뭘 모을까요(2026-11-20): 모으는 저금이 하나도 없는데 그만 모은 것이 있을 때. 11번(기한 지남)·7번(첫 저금)·13번(상대 저금 권유)이
+    // 11a 다음엔 뭘 모을까요(2026-11-20): 모으는 저금이 하나도 없는데 그만 모은 것이 있을 때. 11번(기한 지남)·7번(첫 저금)이
     // 같은 말을 하니 그것들이 열려 있으면 내지 않고, 다 모았는데 아직 안 고른 저금(5c)이 있으면 W-12a·W-12b가 이어 물으니 내지 않음
     () => {
-      if (i.savingCount > 0 || !i.hasClosedSaving || i.achievedGoal || invite) return null;
+      if (i.savingCount > 0 || !i.hasClosedSaving || i.achievedGoal) return null;
       if (inFirst(FIRST_TASK_DAYS)) return null; // 7번이 같은 말을 함
       if (i.coupleState === 'unlink_pending') return null;
       if ((i.deadlineGoals ?? []).some((x) => nextSavingTaskOpen(x, i.today))) return null;
@@ -886,18 +778,7 @@ function openTopTasks(i: TopTaskInput): TopTask[] {
     // 12 실제 잔액 맞추기(90일마다 14일 동안)
     () =>
       i.reconcile ? { kind: 'reconcile', key: i.reconcile.key, to: '/salary/reconcile' } : null,
-    // 13 파트너 저금에 같이 모으기(각자 계열, 상대가 만든 지 7일 안, 묶음에 안 듦)
-    // 내 저금이 0개여도 이 띠가 보여 줌(2026-11-18, 예전엔 H-10 빈 상태가 대신, 7일 제한도 그때는 없음)
-    () =>
-      invite
-        ? {
-            kind: 'bundle_invite',
-            goalId: invite.id,
-            name: invite.name,
-            key: `bundle_invite:${invite.id}`,
-            to: invite.to,
-          }
-        : null,
+    // 13번(파트너 저금에 같이 모으기)은 2026-11-30 없앰(ADR 0011)
     // 14 만기·경조사·쓸 곳 메모 날짜
     () => datedTask(i),
     // 15 초대(미합류)
@@ -930,10 +811,7 @@ export function pickTopTask(i: TopTaskInput): TopTask | null {
 /** 사람이 보낸 요청·초대(19 ‘띠 두 칸’): 다른 할 일에 가려지면 안 되는 것 */
 const PERSON_TASKS: readonly TopTask['kind'][] = [
   'reconnect',
-  'mode_request',
-  'split_request',
   'rank_request',
-  'bundle_invite',
   'invite',
   'waiting_joiner',
 ];
@@ -942,8 +820,8 @@ export const TOP_TASK_MAX = 2;
 
 /**
  * 홈 할 일 띠 두 칸까지(19 ‘할 일 띠 순서 v2.2’, 2026-11-13 UX B M5) [확인 필요]:
- * (2026-11-17 월급날 확인 5b는 두 칸에 세지 않고 더해짐) 첫 칸 = 순서상 첫 할 일. 둘째 칸 = 남은 것 중 사람이 보낸 요청·초대(2·3·4·5·13·15·16번) 중 첫째,
- * 없으면 순서상 다음 할 일. 그래서 첫 저금·잔액 맞추기 같은 내 할 일이 상대 요청·같이 모으기 권유·초대를 가리지 않음
+ * (2026-11-17 월급날 확인 5b는 두 칸에 세지 않고 더해짐) 첫 칸 = 순서상 첫 할 일. 둘째 칸 = 남은 것 중 사람이 보낸 요청·초대(2·5·15·16번) 중 첫째,
+ * 없으면 순서상 다음 할 일. 그래서 첫 저금·잔액 맞추기 같은 내 할 일이 상대 요청·초대를 가리지 않음
  */
 export function pickTopTasks(i: TopTaskInput, max = TOP_TASK_MAX): TopTask[] {
   const all = openTopTasks(i);

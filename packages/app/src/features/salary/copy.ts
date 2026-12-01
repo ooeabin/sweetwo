@@ -4,66 +4,12 @@ import { formatMonthDay, object, type SpendCategory } from '@sweetwo/core';
 import type { MoneyInKind } from '@sweetwo/api';
 
 export const copy = {
-  // W-01 3b 파트너 탭(각자) 공개 단계(20 W-01 고친 점, 08 6장, PR 11)
-  partnerSavingOnly: (name: string) => `${name}님은 저축·투자만 보여 주기로 정했어요`,
-  partnerDoneOnly: (name: string) => `${name}님은 ‘했어요’만 보여 주기로 정했어요`,
-  doneThisMonth: '이번 달 했어요',
-  notDoneYet: '아직이에요', // [확인 필요]
-  // 상대 ‘했어요만’ 저금 이름 대신(서버 space_goals와 같은 말, 2026-11-13 P1 = A)
-  privateSaving: '개인 저축·투자', // [확인 필요]
-  // W-01b·W-01c 분담 도우미(20 ‘월급 탭 v2.2’, 06 3-7, 2026-11-13) [확인 필요]
-  splitShare: {
-    formTitle: '낼 몫 정하기', // 분담 도우미 이름(2026-11-15), 한 화면 머리 제목
-    // 첫 단계는 통장 이름을 물음(2026-11-16 문구 리뷰 결정). ‘낼 몫 정하기’는 도우미 전체 이름
-    nameQ: '같이 쓰는 통장 이름이 뭐예요?', // [확인 필요]
-    nameChips: { living: '생활비 통장', date: '데이트 통장' } as Record<string, string>,
-    nameSelf: '직접 정하기', // 2026-11-29 이름을 입력하는 끝 칩은 ‘직접 정하기’ 하나(예전 ‘직접 쓸게요’)
-    nameLabel: '통장 이름',
-    totalQ: '둘이 한 달에 얼마 넣을까요?',
-    mineQ: '내 몫은 한 달에 얼마예요?',
-    ruleQ: '어떻게 나눌까요?',
-    rules: { half: '반반', income_ratio: '월급 비율', custom: '직접' } as Record<string, string>,
-    customQ: '내 몫은 한 달에 얼마예요?',
-    result: (me: string, a: string, them: string, b: string, ra: number, rb: number) =>
-      `${me} ${a}, ${them} ${b} (${ra} : ${rb})`,
-    propose: (name: string) => `${name}님께 알리기`,
-    addMine: '내 월급 계획에 넣기',
-    proposed: (name: string) => `${name}님께 알렸어요`,
-    added: '월급 계획에 넣었어요',
-    waiting: (name: string) => `${name}님 답을 기다려요`,
-    title: (name: string, account: string) => `${name}님이 ‘${account}’ 나누기를 알렸어요`,
-    body: (total: string, me: string, a: string, them: string, b: string) =>
-      `한 달 ${total}, ${me} ${a}, ${them} ${b}`,
-    ruleLine: {
-      half: '반반으로 나눠요',
-      income_ratio: (ra: number, rb: number) => `월급 비율로 나눠요 (${ra} : ${rb})`,
-      custom: '직접 정한 금액이에요',
-    },
-    yes: '좋아요',
-    no: '지금처럼 할게요',
-    accepted: '월급 계획에 같이 쓰는 통장을 넣었어요',
-    // [확인 필요] 06 3-7 M9(2026-11-16 5차 검토 B4): ‘좋아요’로 통장 몫만큼 내 고정지출 줄이 줄었을 때
-    // (2026-11-28 생활비 기본 줄 없앰: ‘생활비를 줄였어요’ 없음)
-    expired: '답할 수 있는 기간이 지났어요',
-    gone: '지금은 답할 게 없어요',
-    notConnected: '파트너가 합류하면 알릴 수 있어요',
-    ok: '확인',
-    next: '다음',
-    tooLong: '20자까지 쓸 수 있어요',
-    unit: '1만 원 단위로 입력해 주세요',
-    overTotal: '한 달 금액보다 적게 입력해 주세요',
-  },
   // W-01 월급 계획
   splitTitle: '월급 계획',
   save: '저장하기', // 2026-11-29 맨 아래 저장 주 버튼은 ‘저장하기’ 하나
   saved: '월급 계획을 바꿨어요',
   undo: '되돌리기',
   splitPending: '연결 해제를 기다리는 동안에는 월급 계획을 고칠 수 없어요',
-  // 각자 모드 파트너 것은 보기만(2026-11-09) [확인 필요]
-  partnerSplitView: (name: string) => `${name}님 월급 계획이에요. 보기만 할 수 있어요`,
-  partnerChecklistView: (name: string) => `${name}님 월급날 확인 목록이에요. 보기만 할 수 있어요`,
-  // 파트너 탭(각자)인데 파트너 월급 계획이 없음(2026-11-12 QA 5구간 D3, 0원 영수증 대신 빈 카드) [확인 필요]
-  partnerNoPlan: (name: string) => `${name}님은 아직 월급 계획이 없어요`,
   refill: '추천값으로 다시 채우기',
   refillTitle: '추천값으로 다시 채울까요?', // [확인 필요]
   // 2026-11-12 QA 5구간 D1: 직접 추가한 지출은 그대로라 무엇이 바뀌는지 적음 [확인 필요]
@@ -215,7 +161,6 @@ export const copy = {
     other: '직접 정하기',
   },
   addMyShareHint: '내가 내는 몫만 입력해요', // [확인 필요] 2026-11-16 r6 ‘매달 나가는 지출’ 금액 시트 아래 회색 한 줄(월세를 둘이 나눠 내면 내 몫)
-  sharedAccountChip: '같이 쓰는 통장', // [확인 필요] 2026-11-16 R4-4 ‘+ 지출 추가’ 칩 끝(통장 줄을 숨겼을 때)
   ownName: '직접 입력',
   reorder: '순서 바꾸기', // [확인 필요] 2026-11-26 사용자 결정: W-01 머리 ⋯ 메뉴 항목(예전 ‘편집’ 모드를 없애고 순서만 바꿈, 지우기는 줄 금액 시트에서만)
   share: '공유하기',
@@ -380,10 +325,6 @@ export const copy = {
   // 첫 저금 빈 줄(2026-11-09, 내 저금이 없을 때) [확인 필요]. ListRow + 아이콘이 글자 앞 ‘+’를 대신
   firstSaving: (left: string) => `저축·투자 추가 (미계획 금액 ${left})`, // 묶음 밖(홈 H-01)
   firstSavingIn: (left: string) => `추가 (미계획 금액 ${left})`, // [확인 필요] 2026-11-17 묶음 안(W-02)
-  // 20 ‘첫 저금’ 3번(2026-11-13): 예전 비교 문구 “…님처럼 나도 모을 곳을…”은 없앰 [확인 필요]
-  firstSavingTogether: (partner: string, goal: string) =>
-    `${partner ? `${partner}님` : '파트너'} ‘${goal}’에 같이 모을까요?`,
-  firstSavingLeft: (left: string) => `미계획 금액 ${left}`,
   // 2026-11-16 r6: 용돈이 이미 빠진 돈이라는 걸 보임 [확인 필요]
   firstSavingExcl: (allowance: string) => `용돈 ${allowance} 빼고`,
   seeItem: '저축·투자 보기', // [확인 필요] 저금 줄 시트·금액 입력 아래(2026-11-09 ‘저금 항목’ 대신)
@@ -396,8 +337,6 @@ export const copy = {
   listTitle: '저축·투자',
   listOpen: '저축·투자 목록 보기', // 저금 묶음 머리(누르는 제목) 화면 읽기 이름
   listSaved: (amount: string) => `모은 금액 ${amount}`,
-  /** 같이 모으기에 든 저금 줄 보조 줄(W-02, 묶음 합계 ‘둘이 모은 금액’과 나눔, 2026-11-14 R4) */
-  myShare: (amount: string) => `내 몫 ${amount}`, // [확인 필요]
   listEmpty: '아직 저축·투자가 없어요',
   listAddOut: '저축·투자 추가', // [확인 필요] 2026-11-17 묶음 밖(W-10c 맞출 게 없을 때 버튼)
   // W-10 저금 항목 상세
@@ -523,7 +462,6 @@ export const copy = {
   autoPayday: '월급날',
   autoNote: '월급날 자동', // [확인 필요] 2026-11-19 W-01 줄 보조 줄(2026-11-19 짧게: 예전 “자동으로 나가요”)
   autoNoteOn: (day: string) => `${day} 자동`, // [확인 필요] 2026-11-19 W-01 줄 보조 줄(“25일 자동”, 예전 “25일에 자동으로 나가요”)
-  noteJoin: ', ', // 줄 보조 줄 조각 이음(“모은 금액 220만 원, 목표 금액의 23%, 자동으로 나가요”)
   autoWait: (day: string) => `자동 ${day}`, // W-02 2번 “자동 26일”(W-01과 같은 순서, 2026-11-16)
   autoDone: '자동 확인',
   autoLabel: (name: string, day: string) => `${name}, 자동, ${day}에 나가요`, // 화면 읽기
@@ -572,10 +510,6 @@ export const copy = {
   heroTitleMixedOf: (month: number) => `${month}월 확인 끝`,
   // 보기만 줄의 상태 글자(파트너 탭, 관리하는 사람 줄, 2026-11-23) [확인 필요]
   waitText: '대기', // 보기만 대기 줄 보조 줄
-  // 한 사람 관리형 관리하지 않는 쪽: 관리하는 사람 손 줄 묶음 머리(08 2장 문구)
-  managerGroup: (name: string) => `${name}님이 확인해요`,
-  // 파트너 탭에 보이는 줄이 하나도 없을 때(‘했어요만’ 공개 등) [확인 필요]
-  partnerNone: '아직 확인한 게 없어요',
   savedBefore: '저축·투자', // 흰 알약 “저축·투자 139만 원 모았어요”(금액만 brand-ink)
   savedAfter: '모았어요',
   manualGroupLabel: '보기 고르기', // 칩 묶음 화면 읽기 이름
@@ -591,13 +525,8 @@ export const copy = {
   chipNextDay: '다음 날',
   autoDayChips: '나가는 날 고르기',
   lineSettingChanged: (name: string) => `${name} 설정을 바꿨어요`,
-  sendName: '보내기',
-  sendNote: '월급 − 용돈',
   // 애칭이 없을 때 상대 이름(CLAUDE.md 문구 ‘없으면 파트너’)
   partnerFallback: '파트너',
-  sharedAccountName: '같이 쓰는 통장',
-  /** ‘+ 지출 추가’를 누르면 뜨는 작은 선택 시트(2026-11-19 사용자 결정: 예전 ‘+ 같이 쓰는 통장 추가’ 블록 버튼을 하나로) [확인 필요] */
-  addPick: { title: '무엇을 추가할까요?', spend: '지출', account: '같이 쓰는 통장' },
   allowanceNotify: (name: string) => (name ? `${name}님께 알려 드려요` : '파트너에게 알려 드려요'),
   noPaydayHead: '수입이 들어올 때', // W-01 머리 ‘매달 25일’ 자리(날짜 없음)
   // W-01d 자동으로 나가는 것 고르기
@@ -630,22 +559,9 @@ export const copy = {
   moneyIn: '수입 입력하기', // AddRow 글자(+ 아이콘이 ‘+’를 대신)
   menuAdjust: '모은 금액 바로잡기', // [확인 필요]
   menuNotes: '쓸 곳 메모', // [확인 필요]
-  menuBundle: '같이 모으기 시작하기',
   menuReconcile: '통장 잔액과 맞추기', // W-13 ⋯
   // 묶음 카드(W-10 0번, W-13 묶음 줄, SaveTogether.md)
   together: '같이 모으기',
-  bundleTotalOf: (target: string, pct: number) => `목표 금액 ${target}의 ${pct}%`, // [확인 필요]
-  bundleEach: (a: string, av: string, b: string, bv: string) => `${a} ${av}, ${b} ${bv}`, // [확인 필요]
-  bundlePaused: '같이 모으기를 잠시 멈췄어요', // [확인 필요]
-  bundleDone: '다 모았어요',
-  bundleEdit: '같이 모으기 고치기', // [확인 필요] 묶음 카드 ⋯ 화면 읽기
-  bundleMine: (name: string) => `내 ${name}`, // [확인 필요] W-13 펼친 줄
-  // 상대가 ‘했어요만’이면 서버가 이름을 주지 않음 → “{이름}님 저금”(2026-11-13 P1 = A)
-  bundlePartnerRow: (who: string, name: string | null) => `${who}님 ${name ?? '저축·투자'}`, // [확인 필요]
-  bundleOpen: (name: string) => `${name} 펼치기`, // [확인 필요] 화면 읽기
-  bundleLabel: (name: string, amount: string, rest: string) =>
-    [`같이 모으기`, name, amount, rest].filter(Boolean).join(', '), // 화면 읽기 한 문장
-  partnerBundleItem: (name: string) => `${name}님이 모으고 있어요. 같이 모으기 합계만 보여요`, // [확인 필요] 각자 금액을 안 켰을 때
   // W-10b 모은 금액 바로잡기
   adjustSignQ: '더할까요, 뺄까요?', // [확인 필요] 한 화면 첫 섹션 제목
   adjustQ: '모은 금액 바로잡기', // [확인 필요]
@@ -684,9 +600,6 @@ export const copy = {
   autoDayNext: '다음 날', // [확인 필요] 칩
   autoDayLabel: '나가는 날', // [확인 필요]
   autoDayOf: (d: number) => (d === 31 ? '말일' : `${d}일`),
-  // W-11 끝
-  bundleAskQ: (name: string) => `${name}님과 같이 모을까요?`, // [확인 필요]
-  bundleAskYes: '같이 모을게요', // [확인 필요]
   inviteAskQ: '같이 모을 사람을 초대할까요?', // [확인 필요]
   inviteAskYes: '초대할게요', // [확인 필요]
   laterAnswer: '나중에 할게요',
@@ -768,53 +681,6 @@ export const copy = {
   noteDelete: '메모 지우기', // [확인 필요]
   noteDue: (date: string) => date,
   notBeforeToday: '오늘부터 고를 수 있어요', // [확인 필요]
-  // W-15 같이 모으기로 묶기
-  bundleTitle: '같이 모으기', // [확인 필요] 스테퍼 머리 제목
-  bundleJoinTitle: '같이 모으기에 들어가기', // [확인 필요]
-  doneBundlePartner: '같이 모을 저축·투자', // [확인 필요] 스테퍼 앞 답 줄 이름
-  doneBundleMine: '내 저축·투자', // [확인 필요]
-  doneBundleNew: '새 저축·투자', // [확인 필요]
-  bundlePartnerQ: (name: string) => `${name}님 저축·투자 중 같이 모을 걸 골라 주세요`, // [확인 필요]
-  bundleFromMine: '내 저축·투자에서 시작할게요', // [확인 필요]
-  bundleMineQ: '어떤 저축·투자로 같이 모을까요?', // [확인 필요]
-  bundleNewSaving: '새 저축·투자 만들기', // [확인 필요]
-  bundleTargetQ: '같이 모을 목표 금액이 있나요?', // [확인 필요]
-  bundleTargetHelp: '두 저축·투자 목표 금액을 더한 금액이에요', // [확인 필요] Q11 처음 값이 있을 때
-  bundleNoTarget: '목표 금액 없이 모을게요', // [확인 필요]
-  bundleDeadlineQ: '언제까지 모을까요?',
-  bundleNoDeadline: '기한 없이 모을게요', // [확인 필요]
-  bundleNoticeQ: '같이 모으기 전에 알려 드려요', // [확인 필요] 고지 화면 제목
-  bundleNotice:
-    '합계는 둘 다 봐요. 그래서 서로 얼마 넣었는지 짐작할 수 있어요. 각자 금액은 둘 다 켜야 보여요', // G1
-  percentOnly: '퍼센트만 보여 주기', // [확인 필요]
-  percentOnlyHelp: '둘 다 금액 대신 %로 봐요', // [확인 필요]
-  percentOnlyNoTarget: '목표 금액이 있어야 고를 수 있어요', // [확인 필요]
-  bundleStart: '같이 모으기 시작하기', // [확인 필요]
-  bundleJoin: '같이 모으기 시작하기', // [확인 필요] 들어가기(2~4단계)
-  bundleStarted: '같이 모으기를 시작했어요', // [확인 필요]
-  bundleJoinQ: (who: string, name: string) => `${who}님 ‘${name}’에 같이 모을까요?`, // [확인 필요] 띠 13번과 같은 말
-  bundleNoMine: '같이 모을 내 저축·투자가 없어요', // [확인 필요]
-  bundleBlocked: '지금은 같이 모으기를 만들 수 없어요', // [확인 필요] 합쳐서·연결 전 등
-  // W-15a 묶음 고치기
-  bundleEditTitle: '같이 모으기', // [확인 필요]
-  bundleName: '이름',
-  bundleTarget: '목표 금액',
-  bundleDeadline: '기한',
-  bundleNone: '없음', // [확인 필요]
-  showEach: '각자 모은 금액 보여 주기', // [확인 필요]
-  showEachHelp: (name: string) => `${name}님도 켜야 보여요`, // [확인 필요]
-  bundleLeave: '같이 모으기 풀기', // [확인 필요]
-  bundleLeaveQ: '같이 모으기를 풀까요?', // [확인 필요]
-  bundleLeaveBody: '각자 저축·투자는 그대로 남아요', // [확인 필요]
-  bundleLeaveOk: '풀게요', // [확인 필요]
-  bundleLeft: '같이 모으기를 풀었어요', // [확인 필요]
-  bundleChanged: (field: 'name' | 'target' | 'deadline') =>
-    field === 'name'
-      ? '이름을 바꿨어요'
-      : field === 'target'
-        ? '목표 금액을 바꿨어요'
-        : '기한을 바꿨어요', // [확인 필요]
-  bundleNameQ: '이름을 뭐라고 할까요?', // [확인 필요]
   // W-20 수입 입력하기, W-20a
   moneyInQ: '얼마를 받았어요?',
   moneyInDate: '받은 날', // [확인 필요]
@@ -855,13 +721,6 @@ export const copy = {
   moneyInPutDone: (n: number, amount: string) => `저축·투자 ${n}개에 ${amount} 넣었어요`, // [확인 필요]
   amountOf: (name: string) => `${name} 금액`, // 화면 읽기
   wonUnit: '원',
-  // 2026-11-14 실구동 고침 A(20 v2.2 ‘고침 A’)
-  bundleJoinHelp: '같이 모으면 둘이 모은 합계를 하나로 봐요', // H1 들어갈 묶음이 있을 때
-  bundleSeparate: '따로 새로 모을게요', // [확인 필요]
-  bundleWaitingQ: (who: string, name: string) => `${who}님이 아직 ‘${name}’에 들어오지 않았어요`, // [확인 필요]
-  bundleWaitingHelp: '다른 저축·투자로 하나 더 같이 모을 수도 있어요',
-  bundleOpenBlocked: '들어오길 기다리는 같이 모으기가 있어요', // [확인 필요] 서버 bundle_open
-  bundleJoinCta: '같이 모으기에 들어가기', // [확인 필요] W-10 0c, W-20a
   moneyInAll: '나머지 모두 넣기', // W-20a
   moneyInAllLabel: (name: string) => `${name}에 나머지 모두 넣기`, // 화면 읽기
   moneyInList: '수입 기록', // W-20b

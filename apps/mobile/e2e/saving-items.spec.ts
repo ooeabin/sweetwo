@@ -158,7 +158,8 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   expect(g).toMatchObject({
     target_amount: 2_000_000,
     deadline: '2027-06-01',
-    owner_user_id: chanwoo.id,
+    // 2026-11-30 ADR 0011: 기본 ‘같이’(주인 없음)
+    owner_user_id: null,
   });
   const line = db.splits[0]?.split_line.find((l) => l.goal_id === g?.id);
   expect(line?.amount).toBe(200_000);
@@ -318,7 +319,7 @@ test('달성: 체크로 목표 금액에 닿으면 W-12 축하 → W-12a ‘계�
     deadline: null,
     status: 'active',
     achieved_seen: [],
-    owner_user_id: chanwoo.id,
+    owner_user_id: null,
     created_by: chanwoo.id,
     visibility: 'all',
     details: {},

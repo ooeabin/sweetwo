@@ -185,11 +185,11 @@ export async function fetchJoinSavingOffer(): Promise<JoinSavingOffer> {
   return JoinSavingOfferSchema.parse(data ?? null);
 }
 
-/** P-09 ‘같이 모으기’: 내 새 저금(시작할 때 모은 금액 = amount)을 상대 같이 모으기에 바로 묶음. 묶음 id */
+/** P-09: 지금까지 모은 금액(amount)을 상대가 만든 첫 공동 저금에 더함(2026-11-30 ADR 0011 결정 9). 그 저금 id */
 export async function startJoinSaving(amount: number): Promise<string> {
   const { data, error } = await supabase().rpc('join_saving_start', { p_amount: amount });
   fail(error);
   const r = JoinSavingStartSchema.safeParse(data);
   if (!r.success) throw new AuthCallError('unknown');
-  return r.data.bundle_id;
+  return r.data.goal_id;
 }

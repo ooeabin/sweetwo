@@ -3,7 +3,6 @@ import {
   configureSplitLines,
   deleteSplitLine,
   dismissHomeTask,
-  fetchSharedAccounts,
   qk,
   reopenSavingItem,
   reorderSplit,
@@ -18,7 +17,6 @@ import {
 import { isOnline } from '@sweetwo/api';
 import {
   amountBand,
-  coupleOf,
   groupSpendLines,
   spendCategoryOf,
   leftover,
@@ -32,7 +30,6 @@ import {
   todayKst,
 } from '@sweetwo/core';
 import {
-  BottomSheet,
   Icon,
   ListRow,
   Menu,
@@ -43,7 +40,6 @@ import {
   PlanStage,
   PlanSummary,
   ReceiptRows,
-  Tabs,
   type ReceiptLine,
 } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -53,13 +49,11 @@ import { changeBand, track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
 import { speakMasked, spoken } from '../../../shared/masked-text';
-import { PersonDot } from '../../../shared/person';
 import { quietly, toast } from '../../../shared/toast';
 import { MainFrame } from '../../frame';
 import { goalLineName } from '../check-line';
 import { copy, spendChipCategory } from '../copy';
 import {
-  useAccountNames,
   useChecklists,
   useGoalSaved,
   useGoals,
@@ -71,18 +65,15 @@ import {
 } from '../data';
 import { baseDayOf, nextDayOf as nextDay, receiptAutoNote, salaryChangedDay } from '../cycle';
 import { useQuery } from '@tanstack/react-query';
-import { fetchPartnerPlanView, fetchSalaryChanges } from '@sweetwo/api';
-import { BundleRow } from '../bundle-parts';
+import { fetchSalaryChanges } from '@sweetwo/api';
 import { savingPaths, togetherPaths } from '../paths';
 import { sharePlan, type PlanImageModel } from '../receipt-image';
 import { IncomeSheet, PlanSheet, type LineSettings } from '../receipt-parts';
 import { W01eSpendAdd } from './w-01e-spend-add';
 import { useEnsureSplit } from '../ensure-split';
 import { SalaryLoadError, SalaryLoading } from '../salary-tab';
-import { SavingAskSheet, SavingGoalRow } from '../saving-parts';
+import { SavingAskSheet } from '../saving-parts';
 import { useSavingItems } from '../saving';
-import { useBundles } from '../together';
-import { BundleAchieveWatch } from './w-12-bundle-achieved';
 import { keepOrder, recommendedDraft } from '../split-draft';
 import { toDraft } from '../split-editor';
 
@@ -94,7 +85,7 @@ const MAX_CUSTOM = 20; // 직접 추가 줄 한도(2026-11-27 10 → 20, 서버 
 
 // W-01 월급 계획 영수증(20 W-01, 2026-11-09). 별도 화면(/salary/plan, 2026-11-18 구간 탭 없앰).
 // 고칠 때마다 바로 저장(줄 RPC) + Toast ‘되돌리기’. 편집 모드: 손잡이·위아래로 순서(‘완료’에서 한 번에), 지우기.
-// 각자 + 파트너 합류면 사람 탭(?who=), 파트너 탭은 보기만(자물쇠, 서버 not_owner). 해제 대기 중 보기만.
+// 월급 계획은 늘 둘이 하나(2026-11-30 ADR 0011, 사람 탭·보내기 줄·분담 입구 없음). 해제 대기 중 보기만.
 // ?line={저금 항목 id}: 그 저금 줄 금액 시트를 열고 시작(W-10 ‘매달 금액 바꾸기’). ?income=1: 월급 금액 시트(‘월급 고치기’).
 export function W01Receipt() {
   const nav = useNavigate();
@@ -103,7 +94,6 @@ export function W01Receipt() {
   const space = useSpace();
   const goals = useGoals();
   const splits = useSplits();
-  const accountNames = useAccountNames();
   const partner = usePartner();
   const saved = useGoalSaved();
   const lists = useChecklists();
@@ -126,7 +116,6 @@ export function W01Receipt() {
       scrollAt.current = 0;
     }
   }, [spendForm]);
-  const [pick, setPick] = useState(false); // ‘+ 지출 추가’ 선택 시트(지출 / 같이 쓰는 통장)
   // 이 화면에서 빈 지출 카드를 한 번 봤으면 나갈 때까지 W-01e를 첫 달 칩(월세 … 생활비)으로 엶(이어서 생활비 등을 넣게)
   const [spendAsk, setSpendAsk] = useState(false);
   const [stop, setStop] = useState<SplitLine | null>(null);
@@ -135,49 +124,29 @@ export function W01Receipt() {
   const [busy, setBusy] = useState(false);
   // 빈 지출 카드 칩: 처음 비었다고 본 뒤에는 줄을 넣어도(생활비 칩 등 이어서 넣게) 화면을 나갈 때까지 둠
   const [sharing, setSharing] = useState(false);
-  const who = params.get('who');
   const lineParam = params.get('line');
   const loc = useLocation();
   const fromMonth = (loc.state as { from?: string } | null)?.from === 'month';
-  // 저축·투자 묶음(2026-11-18 W-13을 합침): 줄마다 모은 금액·진행, 같이 모으기 묶음, 방금 만든 줄 강조
+  // 저축·투자 묶음(2026-11-18 W-13을 합침): 줄마다 모은 금액·진행, 방금 만든 줄 강조
   const saving = useSavingItems();
-  const bundles = useBundles();
-  const [openBundle, setOpenBundle] = useState<string | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
-  const [askFor, setAskFor] = useState<{ ask: 'bundle' | 'invite'; id: string } | null>(null);
-  const [askLater, setAskLater] = useState<{ ask: 'bundle' | 'invite'; id: string } | null>(null);
+  const [askFor, setAskFor] = useState<{ ask: 'invite'; id: string } | null>(null);
+  const [askLater, setAskLater] = useState<{ ask: 'invite'; id: string } | null>(null);
   const newParam = params.get('new');
   const askParam = params.get('ask');
   const scrolled = useRef(false);
   const qc = useQueryClient();
   const changes = useQuery({ queryKey: qk.salaryChanges, queryFn: fetchSalaryChanges });
-  // 3b 파트너 탭(각자): 파트너 공개 단계대로 서버가 자른 값(partner_plan_view). ‘모두’가 아니면 영수증 대신 저금만 목록
-  const partnerView = useQuery({
-    queryKey: qk.partnerPlanView(null),
-    queryFn: () => fetchPartnerPlanView(),
-    enabled: space.data?.salary_mode === 'separate' && !!partner.data,
-  });
-  // W-01b 열린 분담 제안(내가 연 것)이 있으면 그 통장 줄 아래 회색 “{이름}님 답을 기다려요”(20 W-01b, 2026-11-13 PR 14)
-  const accounts = useQuery({
-    queryKey: qk.sharedAccounts,
-    queryFn: fetchSharedAccounts,
-    enabled: !!partner.data,
-  });
 
   const m = me.data;
   const sp = space.data;
   const p = partner.data ?? null;
-  const joint = sp?.salary_mode === 'joint';
-  const connected = sp?.couple_state === 'connected' || sp?.couple_state === 'unlink_pending';
   const pending = sp?.couple_state === 'unlink_pending';
-  const tabs = !joint && connected && !!p;
-  const ownerId = joint ? null : tabs && p && who === p.id ? p.id : (m?.id ?? null);
-  const owner = p && ownerId === p.id ? p : m;
-  const theirs = !joint && !!m && ownerId !== m.id;
-  const split = splits.data?.find((x) => x.owner_user_id === ownerId);
-  // 이번 사이클 그 사람(합쳐서면 공동) 체크리스트(링크 줄, 금액 바꾸기 Toast)
-  const month = lists.data?.find((c) => c.owner_user_id === ownerId);
-  const canEdit = !!split && !theirs && !pending;
+  // 공동 월급 계획 하나(owner_user_id null, 2026-11-30 ADR 0011)
+  const split = splits.data?.find((x) => x.owner_user_id === null);
+  // 이번 사이클 공동 체크리스트(링크 줄, 금액 바꾸기 Toast)
+  const month = lists.data?.find((c) => c.owner_user_id === null);
+  const canEdit = !!split && !pending;
   const serverLines = [...(split?.split_line ?? [])].sort((a, b) => a.sort - b.sort);
   // 편집 모드에서 옮긴 순서(‘완료’ 전까지 화면에만). 새로 생긴 줄은 뒤에
   const lines = order
@@ -202,24 +171,23 @@ export function W01Receipt() {
   const incomeParam = params.get('income');
   useEffect(() => {
     if (!incomeParam || !m) return;
-    if (!theirs && !pending) {
-      track('salary_line_edit_opened', { joint, was_zero: (m.monthly_income ?? 0) === 0 });
+    if (!pending) {
+      track('salary_line_edit_opened', { joint: true, was_zero: (m.monthly_income ?? 0) === 0 });
       setSheet({ income: true });
     }
     const next = new URLSearchParams(params);
     next.delete('income');
     setParams(next, { replace: true });
-  }, [incomeParam, m, theirs, pending, joint, params, setParams]);
+  }, [incomeParam, m, pending, params, setParams]);
 
-  // W-11로 방금 만든 저축·투자(`?new=`, 2026-11-18): 그 줄을 잠깐 강조 + 묶음으로 스크롤. `?ask=`면 같이 모을까요·초대 물음 시트
+  // W-11로 방금 만든 저축·투자(`?new=`, 2026-11-18): 그 줄을 잠깐 강조 + 묶음으로 스크롤. `?ask=invite`면 초대 물음 시트
   useEffect(() => {
     if (!newParam || !split) return;
     const l = split.split_line.find((x) => x.goal_id === newParam);
     if (!l) return;
     setFresh(l.id);
-    // 같이 모을까요·초대 물음 시트는 강조가 끝난 뒤에(2026-11-23)
-    if (askParam === 'bundle' || askParam === 'invite')
-      setAskLater({ ask: askParam, id: newParam });
+    // 초대 물음 시트는 강조가 끝난 뒤에(2026-11-23)
+    if (askParam === 'invite') setAskLater({ ask: askParam, id: newParam });
     const next = new URLSearchParams(params);
     next.delete('new');
     next.delete('ask');
@@ -245,11 +213,10 @@ export function W01Receipt() {
   const planReady = !!(me.data && space.data && goals.data && splits.data);
   // 월급 계획 템플릿이 아직 없으면(월급 0원 포함) 막는 카드 없이 그 자리에서 만듦(2026-11-19 사용자 결정)
   useEnsureSplit({
-    enabled: planReady && !split && !theirs && !pending,
+    enabled: planReady && !split && !pending,
     me: m,
     partner: p,
     goals: goals.data,
-    salaryMode: sp?.salary_mode,
   });
   // 주소 `#saving`이나 방금 만든 줄이면 저축·투자 묶음으로 스크롤(한 번)
   useEffect(() => {
@@ -274,13 +241,6 @@ export function W01Receipt() {
       items_count: saving.live.length,
     });
   }, [loc.hash, saving, viewedEntry]);
-
-  // 빈 지출 카드의 이름 칩(20 W-01 ‘빈 지출 카드’, 2026-11-19: 예전 맨 위 ‘매달 나가는 지출이 있어요?’ 카드가 옮겨 옴):
-  // 내가 고칠 수 있는 월급 계획(합쳐서면 공동)에 고정지출·생활비·직접 추가 줄이 하나도 없을 때. 한 사람 관리형의 관리하지 않는 쪽(보내기·용돈만)에게는 없음
-  const notManager =
-    space.data?.salary_mode === 'joint' &&
-    !!space.data.manager_user_id &&
-    space.data.manager_user_id !== me.data?.id;
 
   // 월급이 바뀐 달 띠(H-06 6번, 07 5장): W-01을 열면 끝냄(home_task_state done)
   const changedDay = m && sp ? salaryChangedDay(changes.data, m.id, baseDayOf(m, sp)) : null;
@@ -310,29 +270,18 @@ export function W01Receipt() {
 
   const personName = (id: string | null | undefined) =>
     id === m.id ? (m.nickname ?? '') : (p?.nickname ?? '');
-  const goalName = goalLineName(goals.data, (id) => personName(id), joint);
-  const nameOf = (
-    l: Pick<SplitLine, 'kind' | 'goal_id' | 'user_id' | 'name'> &
-      Partial<Pick<SplitLine, 'shared_account_id'>>,
-  ) =>
+  const goalName = goalLineName(goals.data, (id) => personName(id));
+  const nameOf = (l: Pick<SplitLine, 'kind' | 'goal_id' | 'user_id' | 'name'>) =>
     l.kind === 'saving'
       ? goalName(l.goal_id)
-      : l.kind === 'custom'
-        ? (l.name ?? '')
-        : l.kind === 'allowance' && joint
-          ? `${personName(l.user_id)} ${copy.lineNames.allowance}`
-          : l.kind === 'send'
-            ? copy.sendName // 5e 한 사람 관리형 ‘보내기’
-            : l.kind === 'shared_account'
-              ? (l.name ?? accountNames.ofAccount(l.shared_account_id) ?? copy.sharedAccountName) // 5d 같이 쓰는 통장(분담 이름, M7)
-              : copy.lineNames[l.kind];
+      : l.kind === 'allowance'
+        ? `${personName(l.user_id)} ${copy.lineNames.allowance}`
+        : (l.name ?? '');
   const won = (v: number) => money(v, masked);
-  const baseDay = baseDayOf(owner ?? m, sp);
+  const baseDay = baseDayOf(m, sp);
   // 보이는 금액 글자(가리기면 화면 읽기는 “가려진 금액”, 11 9장)
   const shown = (text: string) => speakMasked(text);
-  const income = joint
-    ? (m.monthly_income ?? 0) + (p?.monthly_income ?? 0)
-    : (owner?.monthly_income ?? 0);
+  const income = (m.monthly_income ?? 0) + (p?.monthly_income ?? 0);
   const savingLines = lines.filter((l) => l.kind === 'saving');
   // 용돈 줄을 지출 묶음 맨 위에(2026-11-16 4차 검토 R4-3: 용돈도 ‘미계획 금액’에서 빠지는 계획 줄임이 보이게).
   // 나머지 줄은 월급 계획 순서 그대로, 편집 모드 순서 바꾸기도 이 순서 안에서
@@ -342,15 +291,11 @@ export function W01Receipt() {
   ];
   const sum = (ls: SplitLine[]) => ls.reduce((s, l) => s + l.amount, 0);
   const savingSum = sum(savingLines);
-  // 보내기 줄(한 사람 관리형)은 공동 수입 안의 이동이라 지출 합·여유 자금에 넣지 않음(06 3-2, core leftover·홈 H-07과 같음,
-  // 2026-11-13 UX B M1: 수입과 보내기를 두 번 세던 것)
-  const spendSum = sum(spendLines.filter((l) => l.kind !== 'send'));
+  const spendSum = sum(spendLines);
   const ratio = planRatio({ income, saving: savingSum, spend: spendSum });
   const left = ratio.left;
-  const closed = goals.data.filter(
-    (g) => !g.deleted_at && !!g.closed_at && (joint || g.owner_user_id === ownerId),
-  );
-  const whose = joint ? 'joint' : theirs ? 'partner' : 'self';
+  const closed = goals.data.filter((g) => !g.deleted_at && !!g.closed_at);
+  const whose = 'joint';
 
   // ── 쓰기(줄마다 바로 저장) ─────────────────────────────────────────────
   const offline = () => {
@@ -365,7 +310,7 @@ export function W01Receipt() {
       if (e.reason === 'duplicate_line') return toast(copy.duplicateName);
       if (e.reason === 'too_many_custom') return toast(copy.tooManyLines);
       if (e.reason === 'unlink_pending') return toast(copy.splitPending);
-      if (e.reason === 'not_owner') return toast(copy.partnerSplitView(personName(ownerId)));
+      if (e.reason === 'not_owner') return toast(copy.failed);
     }
     toast(copy.failed);
   };
@@ -394,7 +339,7 @@ export function W01Receipt() {
   const closeSpendForm = () => setSpendForm(null);
   const bandOrShort = (v: number) => (v < 0 ? ('short' as const) : amountBand(v));
   // 32 4-6 둘이 같이 고치기(S5-07): 합쳐서 공동 월급 계획을 연결된 상대와 같이 쓰면(상대에게 알림이 감)
-  const shared = joint && sp.couple_state === 'connected';
+  const shared = sp.couple_state === 'connected';
   const sharedChanged = () => {
     if (shared) track('shared_item_changed', { item_type: 'split', linked: true });
   };
@@ -499,7 +444,7 @@ export function W01Receipt() {
         field: renamed && moved ? 'both' : renamed ? 'name' : 'amount',
         direction: amount > l.amount ? 'up' : amount < l.amount ? 'down' : 'same',
         left_band: bandOrShort(left + l.amount - amount),
-        joint,
+        joint: true,
         entry: edit ? 'edit' : (from ?? 'receipt'),
       });
       sharedChanged();
@@ -552,7 +497,7 @@ export function W01Receipt() {
         source: chip ? 'chip' : 'text',
         chip,
         amount_band: amountBand(amount),
-        joint,
+        joint: true,
         ...(first ? { first_ask: true } : {}),
       });
       sharedChanged();
@@ -577,7 +522,7 @@ export function W01Receipt() {
         line_kind: l.kind,
         default_line: DEFAULT_KINDS.includes(l.kind),
         entry,
-        joint,
+        joint: true,
       });
       const kind = l.kind as Exclude<Kind, 'saving'>;
       sharedChanged();
@@ -606,7 +551,7 @@ export function W01Receipt() {
         line_kind: 'saving',
         default_line: false,
         entry: edit ? 'edit' : 'sheet',
-        joint,
+        joint: true,
       });
       toast(copy.stoppedToast, {
         label: copy.undo,
@@ -652,7 +597,7 @@ export function W01Receipt() {
       track('plan_reordered', {
         sections: s && d ? 'both' : s ? 'saving' : 'spend',
         lines_count: after.length,
-        joint,
+        joint: true,
       });
       toast(copy.orderChanged, {
         label: copy.undo,
@@ -667,8 +612,7 @@ export function W01Receipt() {
       // 남의 몫 줄(상대 용돈, 상대 몫 저축·투자)은 금액 그대로(서버가 not_owner로 거절, core refillLocks)
       const locks = refillLocks(serverLines, m.id);
       const next = keepOrder(
-        recommendedDraft(owner ?? m, goals.data ?? [], {
-          joint,
+        recommendedDraft(m, goals.data ?? [], {
           partner: p,
           saved: saved.data,
           current,
@@ -677,7 +621,7 @@ export function W01Receipt() {
         }),
         current,
       );
-      await write(() => saveSplit(next, ownerId ?? undefined));
+      await write(() => saveSplit(next));
       setRefill(false);
       track('split_saved', {
         changed_lines_count: next.filter(
@@ -691,7 +635,7 @@ export function W01Receipt() {
       sharedChanged();
       toast(
         copy.saved,
-        undo(() => write(() => saveSplit(current, ownerId ?? undefined))),
+        undo(() => write(() => saveSplit(current))),
       );
     });
 
@@ -782,55 +726,14 @@ export function W01Receipt() {
   };
 
   // ── 화면 ────────────────────────────────────────────────────────────
-  const proposal = theirs
-    ? undefined
-    : accounts.data?.find(
-        (a) =>
-          a.status === 'proposed' &&
-          a.proposed_by === m.id &&
-          Date.parse(a.expires_at) > Date.now(),
-      );
-  // 그 통장 줄(내 몫을 먼저 넣어 둔 줄 또는 같은 제안 줄). 없으면 제안한 통장을 잠긴 줄로 보여 줌(편집 중에는 뺌)
-  const waitLine = proposal
-    ? lines.find(
-        (l) => l.kind === 'shared_account' && (l.shared_account_id ?? proposal.id) === proposal.id,
-      )
-    : undefined;
-  const waitNote = proposal
-    ? copy.splitShare.waiting(coupleOf(m, sp, p).partnerName || copy.partnerFallback)
-    : undefined;
-  const proposalRow: ReceiptLine | null =
-    proposal && !waitLine && !edit
-      ? {
-          id: `proposal-${proposal.id}`,
-          name: proposal.name,
-          amount: won(proposal.member_a === m.id ? proposal.share_a : proposal.share_b),
-          label: spoken(
-            copy.rowLabel(
-              proposal.name,
-              won(proposal.member_a === m.id ? proposal.share_a : proposal.share_b),
-            ),
-          ),
-          locked: true,
-          note: waitNote,
-        }
-      : null;
   const rowsOf = (group: SplitLine[]): ReceiptLine[] =>
     group.map((l) => {
       const g = l.goal_id ? goals.data?.find((x) => x.id === l.goal_id) : undefined;
       const deletable =
         canEdit &&
-        !(joint && l.kind === 'allowance') &&
-        // 합쳐서면 주인이 있는 저금 줄도 누구나 지움(= 그만 모음, 2026-11-12 D1). ‘금액만 보여 주기’ 파트너 것은 빼고
-        !(
-          l.kind === 'saving' &&
-          g?.owner_user_id &&
-          g.owner_user_id !== m.id &&
-          !(joint && g.visibility === 'all')
-        );
-      // 보내기 줄(5e)은 직접 못 고침(월급 − 용돈, 서버 send_locked). 합쳐서 남의 용돈 줄은 주인만,
-      // 한 사람 관리형이면 관리하는 사람도(5f)
-      const send = l.kind === 'send';
+        l.kind !== 'allowance' &&
+        // 주인 있는 저금 줄은 주인만 지움(= 그만 모음, 2026-11-30 ADR 0011 줄 주인)
+        !(l.kind === 'saving' && g?.owner_user_id && g.owner_user_id !== m.id);
       // 저축·투자 줄(2026-11-19 시안): 오른쪽 굵은 금액 + 이름 아래 보조 한 줄 “모은 금액 1,240만 원, 목표 금액의 62%”
       // + 목표 금액이 있으면 4px 진행 막대. 자동 줄은 보조 줄 끝 “자동으로 나가요”.
       // 눌러서 W-10 상세로(편집하기 중에는 금액 시트). 같이 모으기에 든 저금은 내 몫만
@@ -838,8 +741,8 @@ export function W01Receipt() {
         l.kind === 'saving' && l.goal_id && !edit && saving.ready
           ? saving.byId(l.goal_id)
           : undefined;
-      const othersAllowance = joint && l.kind === 'allowance' && !!l.user_id && l.user_id !== m.id;
-      const lineLocked = theirs || send || (othersAllowance && sp.manager_user_id !== m.id);
+      // 남의 용돈 줄은 주인만(4b에서 남의 몫 줄 전체로 넓힘)
+      const lineLocked = l.kind === 'allowance' && !!l.user_id && l.user_id !== m.id;
       // 보조 줄(2026-11-19 짧게): 자동 정보가 맨 앞, 모은 금액 0원은 뺌(core savingLineNote)
       const savedNote = si
         ? savingLineNote(
@@ -848,15 +751,12 @@ export function W01Receipt() {
               target: si.target,
               pct: si.pct,
               achieved: si.state === 'achieved',
-              bundled: si.bundled,
             },
             won,
           )
         : undefined;
-      const autoNote = receiptAutoNote(l, baseDay, !joint && owner === m && !!m?.payday_none);
-      const note = joinLineNote(autoNote, [
-        send ? copy.sendNote : waitLine && l.id === waitLine.id ? waitNote : savedNote,
-      ]);
+      const autoNote = receiptAutoNote(l, baseDay, false);
+      const note = joinLineNote(autoNote, [savedNote]);
       return {
         id: l.id,
         name: nameOf(l),
@@ -867,7 +767,7 @@ export function W01Receipt() {
                 nameOf(l),
                 won(l.amount),
                 won(si.saved),
-                si.target !== null && !si.bundled ? (si.pct ?? 0) : null,
+                si.target !== null ? (si.pct ?? 0) : null,
               ),
             )
           : spoken(copy.rowLabel(nameOf(l), won(l.amount))),
@@ -876,20 +776,20 @@ export function W01Receipt() {
         note,
         // 2026-11-26: 0%면 막대를 그리지 않음(끊긴 구분선처럼 보여서). 보조 줄 “목표 금액 …”은 그대로
         progress:
-          si && si.target !== null && !si.bundled && (si.state === 'achieved' || si.bar > 0)
+          si && si.target !== null && (si.state === 'achieved' || si.bar > 0)
             ? { percent: si.state === 'achieved' ? 100 : si.bar }
             : undefined,
         // 2026-11-26 ‘W-01 정리 A안’: 누르면 열리는 줄은 모두 오른쪽 ›(저축·투자 → W-10, 지출 → 금액 시트), 금액 끝선을 한 줄로
-        go: !!(si && !si.private && l.goal_id && !lineLocked) || (canEdit && !lineLocked),
+        go: !!(si && l.goal_id && !lineLocked) || (canEdit && !lineLocked),
         onOpen:
-          si && !si.private && l.goal_id && !lineLocked
+          si && l.goal_id && !lineLocked
             ? () => nav(savingPaths.item(l.goal_id as string))
             : canEdit && !lineLocked
               ? () => {
                   if (!offline()) setSheet({ line: l });
                 }
               : undefined,
-        onDelete: deletable && !send ? () => remove(l, 'edit') : undefined,
+        onDelete: deletable ? () => remove(l, 'edit') : undefined,
       };
     });
   // 순서 바꾸기 상태(2026-11-26, 예전 편집 모드)에는 줄 지우기 버튼이 없음: 지우기는 줄 금액 시트 ‘항목 지우기’에서만
@@ -904,20 +804,17 @@ export function W01Receipt() {
     locked: copy.locked,
   };
   const customs = serverLines.filter((l) => l.kind === 'custom').length;
-  // 5d 같이 쓰는 통장 입구(‘+ 지출 추가’ 선택 시트): 같이 쓰는 생활비 ‘아니요’(O-30)이고 통장 줄이 없으면 시트 없이 바로 이름 칩. 나중에는 ‘+ 지출 추가’ 칩 끝
-  // ‘같이 쓰는 통장’으로 엶(2026-11-16 4차 검토 R4-4)
-  const sharedOn = sp.shared_living !== false || lines.some((l) => l.kind === 'shared_account');
   // ── 요약 카드 월급(20 W-01 3·3b, 2026-11-19 사용자 결정): 큰 금액 + 연필을 누르면 월급 금액 시트(내 월급만, S-11과 같은 저장 길
-  // schedule_salary_change 이번 달부터). 합쳐서 + 파트너 합류면 큰 금액은 합계(누르지 않음)이고 사람마다 한 줄(내 것만 연필).
-  // 상대 줄·파트너 탭은 보기만, 상대 월급이 0원이면 “{이름}님이 입력해요”
-  const twoPeople = joint && !!p;
+  // schedule_salary_change 이번 달부터). 파트너 합류면 큰 금액은 합계(누르지 않음)이고 사람마다 한 줄(내 것만 연필).
+  // 상대 줄은 보기만, 상대 월급이 0원이면 “{이름}님이 입력해요”
+  const twoPeople = !!p;
   const myIncomeName = twoPeople ? copy.incomeRowOf(m.nickname ?? '') : copy.incomeRow;
   const openIncome = () => {
     if (offline()) return;
-    track('salary_line_edit_opened', { joint, was_zero: (m.monthly_income ?? 0) === 0 });
+    track('salary_line_edit_opened', { joint: true, was_zero: (m.monthly_income ?? 0) === 0 });
     setSheet({ income: true });
   };
-  const canEditIncome = !theirs && !edit;
+  const canEditIncome = !edit;
   const incomePeople =
     twoPeople && p
       ? [m, p].map((x) => {
@@ -994,7 +891,7 @@ export function W01Receipt() {
         payday: baseDay,
       }}
       notify={
-        joint && sheetLine.kind === 'allowance' && sheetLine.user_id && sheetLine.user_id !== m.id
+        sheetLine.kind === 'allowance' && sheetLine.user_id && sheetLine.user_id !== m.id
           ? copy.allowanceNotify(personName(sheetLine.user_id))
           : undefined
       }
@@ -1012,7 +909,7 @@ export function W01Receipt() {
       title={copy.lineAmount(myIncomeName)}
       amount={m.monthly_income ?? 0}
       planned={savingSum + spendSum}
-      others={joint ? (p?.monthly_income ?? 0) : 0}
+      others={p?.monthly_income ?? 0}
       askDay={!m.payday && !m.payday_last && !m.payday_none}
       masked={masked}
       busy={busy}
@@ -1023,18 +920,13 @@ export function W01Receipt() {
 
   // 머리 이동 링크 ‘이번 달 월급 체크 ›’는 2026-11-19 사용자 결정으로 없앰(W-02로는 홈 월급 상자·서랍)
 
-  // 같이 모으기 묶음(각자 계열 내 탭, 옛 W-13 묶음 줄)과 ⋯ 메뉴(옛 W-13 ⋯: 통장 잔액과 맞추기 W-10c, 수입 기록 W-20b)
-  const bundleList = (bundles.data ?? []).filter((b) =>
-    b.goals.some((g) => saving.ready && saving.live.some((i) => i.goal.id === g.id)),
-  );
+  // ⋯ 메뉴(옛 W-13 ⋯: 통장 잔액과 맞추기 W-10c, 수입 기록 W-20b)
   const savingMenu = [
     ...(saving.ready && saving.live.some((i) => i.canEdit)
       ? [{ label: copy.menuReconcile, onSelect: () => nav(togetherPaths.reconcile) }]
       : []),
     { label: copy.moneyInList, onSelect: () => nav(togetherPaths.moneyInList) },
   ];
-  // 파트너 탭(각자)인데 파트너 월급 계획이 없음: 0원 영수증 대신 회색 빈 카드(2026-11-12 D3)
-  const partnerNoSplit = !split && theirs;
   const summary = planSummary({
     income,
     saving: savingSum,
@@ -1053,98 +945,23 @@ export function W01Receipt() {
       : []),
   ];
   // 빈 지출 카드: 고정지출·생활비·직접 추가 줄이 하나도 없을 때(용돈·보내기 줄은 셈하지 않음). ‘+ 지출 추가’가 W-01e를 첫 달 칩(월세 …)으로 엶(spendAsk)
-  const spendEmpty =
-    !edit &&
-    canEdit &&
-    !notManager &&
-    !spendLines.some((l) => l.kind === 'custom');
+  const spendEmpty = !edit && canEdit && !spendLines.some((l) => l.kind === 'custom');
   if (spendEmpty && !spendAsk) setSpendAsk(true);
   // 줄이 하나도 없으면(저축·투자도 지출도 0개, 월급 금액과 상관없이) 맨 아래 ‘편집하기’·‘공유하기’·‘추천값으로 다시 채우기’를 숨김(2026-11-19 사용자 결정)
-  const planEmpty = savingLines.length === 0 && spendLines.length === 0 && !proposalRow;
-  const pv = partnerView.data ?? null;
-  const limited = theirs && !!pv && !pv.hidden && pv.mode === 'separate' && pv.share !== 'all';
+  const planEmpty = savingLines.length === 0 && spendLines.length === 0;
   const column = (
     <div key="l" className="hg-stack">
       {/* 2026-11-26 사용자 결정: ‘편집’ 모드 대신 ‘순서 바꾸기’ 상태. ‘완료’는 머리 오른쪽(⋯ 자리), 본문 머리 줄은 없음 */}
       {edit ? null : (
         <>
-          {tabs && p && (
-            <Tabs
-              label={copy.splitTitle}
-              value={ownerId ?? m.id}
-              onChange={(v) => {
-                const next = new URLSearchParams(params);
-                next.set('who', v);
-                setParams(next, { replace: true });
-              }}
-              items={[m, p].map((x) => ({
-                value: x.id,
-                label: x.nickname ?? '',
-                lead: (
-                  <PersonDot
-                    name={x.nickname ?? ''}
-                    starter={x.id === sp.created_by}
-                    userId={x.id}
-                  />
-                ),
-              }))}
-            />
-          )}
-          {theirs && !partnerNoSplit && (
-            <p className="hg-q__help" style={{ margin: 0 }}>
-              {copy.partnerSplitView(owner?.nickname ?? '')}
-            </p>
-          )}
-          {limited && pv && (
-            <p className="hg-q__help" style={{ margin: 0 }}>
-              {pv.share === 'saving_only'
-                ? copy.partnerSavingOnly(owner?.nickname ?? '')
-                : copy.partnerDoneOnly(owner?.nickname ?? '')}
-            </p>
-          )}
-          {pending && !theirs && (
+          {pending && (
             <p className="hg-q__help" style={{ margin: 0 }}>
               {copy.splitPending}
             </p>
           )}
         </>
       )}
-      {partnerNoSplit ? (
-        <section className="hg-card hg-card--fill hg-stack">
-          <p className="hg-card__meta">{copy.partnerNoPlan(owner?.nickname ?? '')}</p>
-        </section>
-      ) : limited && pv ? (
-        // 3b 저금만 / 했어요만: 머리 금액·지출·여유 자금 없이 서버가 준 줄만(보기만)
-        <section className="hg-card hg-stack" aria-label={copy.splitTitle}>
-          {pv.lines.length === 0 ? (
-            <p className="hg-card__meta">{copy.partnerNoPlan(owner?.nickname ?? '')}</p>
-          ) : (
-            <div className="hg-list hg-list--plain">
-              {pv.lines.map((l) => (
-                <ListRow
-                  key={l.id}
-                  label={
-                    l.kind === 'saving'
-                      ? (l.name ??
-                        (pv.share === 'done_only' ? copy.privateSaving : goalName(l.goal_id)))
-                      : l.kind === 'shared_account'
-                        ? (l.name ?? copy.sharedAccountName)
-                        : (l.name ?? copy.lineNames[l.kind as keyof typeof copy.lineNames] ?? '')
-                  }
-                  value={
-                    l.amount !== null
-                      ? shown(won(l.amount))
-                      : l.state === 'checked'
-                        ? copy.doneThisMonth
-                        : copy.notDoneYet
-                  }
-                  chevron={false}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-      ) : (
+      {
         <PlanStage label={copy.splitTitle}>
           <PlanSummary
             label={copy.incomeRow}
@@ -1247,41 +1064,6 @@ export function W01Receipt() {
               onMove={edit ? moveIn(savingLines) : undefined}
               labels={rowLabels}
             />
-            {!edit && !theirs && bundleList.length > 0 && (
-              <div className="hg-goallist" aria-label={copy.together}>
-                {bundleList.map((b) => (
-                  <div key={b.id}>
-                    <BundleRow
-                      bundle={b}
-                      masked={masked}
-                      open={openBundle === b.id}
-                      onToggle={() => setOpenBundle((x) => (x === b.id ? null : b.id))}
-                    />
-                    {openBundle === b.id &&
-                      b.goals.map((g) => {
-                        const i = saving.ready ? saving.byId(g.id) : undefined;
-                        if (!i) return null;
-                        return g.mine || (b.show_each && !b.percent_only) ? (
-                          <SavingGoalRow
-                            key={g.id}
-                            item={i}
-                            masked={masked}
-                            onClick={() => nav(savingPaths.item(g.id))}
-                          />
-                        ) : (
-                          <ListRow
-                            key={g.id}
-                            label={copy.bundlePartnerRow(
-                              saving.ready ? saving.partnerName : '',
-                              g.name,
-                            )}
-                          />
-                        );
-                      })}
-                  </div>
-                ))}
-              </div>
-            )}
             {/* 2026-11-27 ‘W-01 빈 묶음 A안’: 비어도 이름 칩을 늘어놓지 않고 같은 ‘+ 저축·투자 추가’ 한 줄. 이름 칩은 W-11 안 */}
             {canEdit && (
               <AddRow
@@ -1349,11 +1131,7 @@ export function W01Receipt() {
             })}
             <ReceiptRows
               label={copy.spendGroup}
-              lines={
-                proposalRow
-                  ? [...orderRows(spendGrouped.rest), proposalRow]
-                  : orderRows(spendGrouped.rest)
-              }
+              lines={orderRows(spendGrouped.rest)}
               edit={edit}
               onMove={edit ? moveIn(spendGrouped.rest) : undefined}
               labels={rowLabels}
@@ -1366,16 +1144,13 @@ export function W01Receipt() {
                 ariaLabel={copy.addSpend}
                 onClick={() => {
                   if (offline()) return;
-                  // 같이 쓰는 통장을 쓸 수 있으면 먼저 작은 선택 시트(지출 / 같이 쓰는 통장), 아니면 바로 지출 추가
-                  if (sharedOn) setPick(true);
-                  else openSpendForm({ name: '', chip: null, first: spendAsk });
+                  openSpendForm({ name: '', chip: null, first: spendAsk });
                 }}
               />
             )}
           </PlanCard>
         </PlanStage>
-      )}
-      <BundleAchieveWatch />
+      }
     </div>
   );
   if (spendForm)
@@ -1387,11 +1162,6 @@ export function W01Receipt() {
         masked={masked}
         baseDay={baseDay}
         busy={busy}
-        more={
-          sharedOn
-            ? undefined
-            : { label: copy.sharedAccountChip, onClick: () => nav('/salary/split/new') }
-        }
         onBack={closeSpendForm}
         onFixIncome={() => {
           closeSpendForm();
@@ -1420,7 +1190,7 @@ export function W01Receipt() {
               },
             ]
           : []),
-        ...(theirs ? [] : savingMenu),
+        ...savingMenu,
         ...(!planEmpty ? [{ label: copy.share, onSelect: () => void share() }] : []),
         ...(!planEmpty && canEdit
           ? [
@@ -1464,34 +1234,7 @@ export function W01Receipt() {
         columns={[column]}
       />
       {sheetEl}
-      {pick && (
-        <BottomSheet title={copy.addPick.title} onClose={() => setPick(false)}>
-          <div className="hg-list hg-list--plain">
-            <ListRow
-              label={copy.addPick.spend}
-              onClick={() => {
-                setPick(false);
-                openSpendForm({ name: '', chip: null, first: spendAsk });
-              }}
-            />
-            <ListRow
-              label={copy.addPick.account}
-              onClick={() => {
-                setPick(false);
-                nav('/salary/split/new');
-              }}
-            />
-          </div>
-        </BottomSheet>
-      )}
-      {askFor && (
-        <SavingAskSheet
-          ask={askFor.ask}
-          goalId={askFor.id}
-          partnerName={saving.ready ? saving.partnerName : ''}
-          onClose={() => setAskFor(null)}
-        />
-      )}
+      {askFor && <SavingAskSheet onClose={() => setAskFor(null)} />}
       {stop && (
         <Modal
           title={copy.stopQ(nameOf(stop))}

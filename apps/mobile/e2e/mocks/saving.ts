@@ -3,13 +3,13 @@ import { json } from './http';
 import type { MemDb } from './app-db';
 import { SB } from './supabase';
 
-// v2.2 같이 모으기와 돈 기록 가짜 서버(20261203090000_v22_saving_together, 20261207090000_v22_saving_undo 흉내).
+// v2.2 돈 기록 가짜 서버(20261203090000_v22_saving_together, 20261207090000_v22_saving_undo 흉내).
+// 묶음(bundle_*)은 2026-11-30 ADR 0011로 없앰: 모든 저금은 공동 월급 계획 안, 주인 있는 저금은 주인만 고침.
 // mockOnboarding 뒤에 붙여 그 메모리 DB(goals, checklists)를 같이 쓰고, 이 파일이 맡지 않은 요청은 그대로 넘김(route.fallback).
 // 두 계정(찬우·예빈)은 같은 SavingDb를 나눠 쓰고, 페이지마다 보는 사람(viewer)만 다름.
 
 type Row = Record<string, unknown>;
 export interface SavingDb {
-  bundles: Row[];
   moves: Row[];
   notes: Row[];
   moneyIns: Row[];
@@ -20,7 +20,6 @@ export interface SavingDb {
   reconciledAt: Record<string, string>;
 }
 export const newSavingDb = (): SavingDb => ({
-  bundles: [],
   moves: [],
   notes: [],
   moneyIns: [],
@@ -48,67 +47,10 @@ export async function mockSaving(page: Page, db: MemDb, s: SavingDb, viewer: str
       .filter((m) => m.goal_id === id && !m.deleted_at)
       .reduce((t, m) => t + (m.kind === 'in' ? Number(m.amount) : -Number(m.amount)), 0);
   const goalOf = (id: unknown) => db.goals.find((g) => g.id === id && !g.deleted_at);
+  // 20270112090000 goal_editable: 주인 없는(같이) 저금이나 내 저금만
   const editable = (g: Row | undefined) =>
-    !!g &&
-    (g.owner_user_id === viewer ||
-      (!g.bundle_id &&
-        (g.owner_user_id == null ||
-          (g.visibility === 'all' && db.space?.salary_mode === 'joint'))));
-  const together = (g: Row) =>
-    g.owner_user_id == null || !!g.bundle_id || db.space?.salary_mode === 'joint';
+    !!g && (g.owner_user_id == null || g.owner_user_id === viewer);
   const other = () => (viewer === db.me.id ? String(db.partner?.id ?? '') : String(db.me.id));
-  const bundleGoals = (b: Row) => db.goals.filter((g) => g.bundle_id === b.id && !g.deleted_at);
-  const total = (b: Row) => bundleGoals(b).reduce((t, g) => t + saved(String(g.id)), 0);
-  const refresh = (b: Row) => {
-    if (!b.target_amount || b.status === 'closed') return;
-    const t = total(b);
-    if (b.status === 'active' && t >= Number(b.target_amount)) {
-      Object.assign(b, { status: 'achieved', achieved_seen: [] });
-      for (const u of [b.member_a, b.member_b].filter(Boolean))
-        s.noti.push({
-          to: String(u),
-          kind: 'bundle_achieved',
-          title: `${String(b.name)} 다 모았어요!`,
-          actor: null,
-        });
-    } else if (b.status === 'achieved' && t < Number(b.target_amount)) b.status = 'active';
-  };
-  const afterChange = (gid: unknown) => {
-    const g = goalOf(gid);
-    const b = s.bundles.find((x) => x.id === g?.bundle_id);
-    if (b) refresh(b);
-  };
-  const view = (b: Row) => {
-    const isA = viewer === b.member_a;
-    const pctOnly = !!(b.percent_only_a || b.percent_only_b);
-    const each = !!(b.show_each_a && b.show_each_b);
-    const gs = bundleGoals(b);
-    const mine = gs
-      .filter((g) => g.owner_user_id === viewer)
-      .reduce((t, g) => t + saved(String(g.id)), 0);
-    const theirs = gs
-      .filter((g) => g.owner_user_id !== viewer)
-      .reduce((t, g) => t + saved(String(g.id)), 0);
-    const t = mine + theirs;
-    const target = b.target_amount == null ? null : Number(b.target_amount);
-    return {
-      id: b.id,
-      name: b.name,
-      status: b.status,
-      deadline: b.deadline ?? null,
-      paused: false,
-      percent_only: pctOnly,
-      show_each: each,
-      my_show_each: !!(isA ? b.show_each_a : b.show_each_b),
-      my_percent_only: !!(isA ? b.percent_only_a : b.percent_only_b),
-      pct: target ? Math.min(100, Math.floor((t * 100) / target)) : null,
-      total: pctOnly ? null : t,
-      target: pctOnly ? null : target,
-      mine: pctOnly ? null : mine,
-      partner: pctOnly || !each ? null : theirs,
-      goals: gs.map((g) => ({ id: g.id, mine: g.owner_user_id === viewer, name: g.name })),
-    };
-  };
   const adjust = (o: {
     goal: string;
     delta: number;
@@ -137,9 +79,9 @@ export async function mockSaving(page: Page, db: MemDb, s: SavingDb, viewer: str
       note_id: o.note ?? null,
       deleted_at: null,
     });
-    // 같이 모으는 저금이면 상대에게 사람·금액·사유 없는 한 줄(계약 3). ‘주간 요약에 넣지 않기’면 없음,
+    // 저금은 모두 같이 모으는 것(공동 계획)이라 상대에게 사람·금액·사유 없는 한 줄(계약 3). ‘주간 요약에 넣지 않기’면 없음,
     // 문구는 사유대로(20261213090000 계약 3 saving_adjust_title)
-    if (together(g) && !o.hide)
+    if (!o.hide)
       s.noti.push({
         to: other(),
         kind: `saving_adjusted:${id}`,
@@ -151,7 +93,6 @@ export async function mockSaving(page: Page, db: MemDb, s: SavingDb, viewer: str
               : '같이 모으기 금액을 맞췄어요',
         actor: null,
       });
-    afterChange(o.goal);
     return id;
   };
 
@@ -218,109 +159,8 @@ export async function mockSaving(page: Page, db: MemDb, s: SavingDb, viewer: str
         route,
         db.goals
           .filter((g) => !g.deleted_at)
-          .filter((g) => {
-            const b = s.bundles.find((x) => x.id === g.bundle_id);
-            return (
-              !b ||
-              g.owner_user_id === viewer ||
-              (b.show_each_a && b.show_each_b && !(b.percent_only_a || b.percent_only_b))
-            );
-          })
           .map((g) => ({ goal_id: g.id, saved: saved(String(g.id)) })),
       );
-    if (fn === 'bundle_view') {
-      const p = body().p_bundle;
-      return json(
-        route,
-        // 해제 확정 뒤(혼자 쓰기) 묶음은 원래 공간에 남아 보이지 않음(서버 finish_unlink, 20261204090000 계약 1)
-        db.space?.couple_state === 'solo'
-          ? []
-          : s.bundles.filter((b) => b.status !== 'closed' && (!p || b.id === p)).map(view),
-      );
-    }
-    if (fn === 'bundle_create') {
-      const b0 = body();
-      const g = goalOf(b0.p_goal);
-      if (!g || g.owner_user_id !== viewer) return fail(route, 'not_owner');
-      if (db.space?.salary_mode !== 'separate') return fail(route, 'joint_engine');
-      if (g.bundle_id) return fail(route, 'already_bundled');
-      // 아직 한 사람만 든 묶음이 열려 있으면 거절(20261213090000 계약 1), 따로 고르면 만듦
-      const half = s.bundles.some(
-        (b) =>
-          b.status !== 'closed' && new Set(bundleGoals(b).map((x) => x.owner_user_id)).size < 2,
-      );
-      if (half && !b0.p_separate) return fail(route, 'bundle_open');
-      const id = `bundle-${s.bundles.length + 1}`;
-      s.bundles.push({
-        id,
-        name: b0.p_name ?? g.name,
-        target_amount: b0.p_target ?? g.target_amount ?? null,
-        deadline: b0.p_deadline ?? null,
-        status: 'active',
-        member_a: viewer,
-        member_b: other(),
-        show_each_a: false,
-        show_each_b: false,
-        percent_only_a: false,
-        percent_only_b: false,
-        achieved_seen: [],
-      });
-      g.bundle_id = id;
-      s.noti.push({
-        to: other(),
-        kind: 'bundle_created',
-        title: `${String(g.name)}에 같이 모을까요?`,
-        actor: viewer,
-      });
-      return json(route, id);
-    }
-    if (fn === 'bundle_join') {
-      const b0 = body();
-      const b = s.bundles.find((x) => x.id === b0.p_bundle);
-      const g = goalOf(b0.p_goal);
-      if (!b) return fail(route, 'not_found');
-      if (!g || g.owner_user_id !== viewer) return fail(route, 'not_owner');
-      g.bundle_id = b.id;
-      refresh(b);
-      return json(route, null);
-    }
-    if (fn === 'bundle_set_visibility') {
-      const b0 = body();
-      const b = s.bundles.find((x) => x.id === b0.p_bundle);
-      if (!b) return fail(route, 'not_found');
-      if (b0.p_percent_only && !b.target_amount) return fail(route, 'no_target');
-      const sfx = viewer === b.member_a ? 'a' : 'b';
-      if (b0.p_show_each != null) b[`show_each_${sfx}`] = b0.p_show_each;
-      if (b0.p_percent_only != null) b[`percent_only_${sfx}`] = b0.p_percent_only;
-      return json(route, null);
-    }
-    if (fn === 'bundle_update') {
-      const b0 = body();
-      const b = s.bundles.find((x) => x.id === b0.p_bundle);
-      if (!b) return fail(route, 'not_found');
-      if (b0.p_name) b.name = b0.p_name;
-      if (b0.p_target != null) b.target_amount = b0.p_target;
-      if (b0.p_clear_deadline) b.deadline = null;
-      else if (b0.p_deadline) b.deadline = b0.p_deadline;
-      refresh(b);
-      return json(route, null);
-    }
-    if (fn === 'bundle_leave') {
-      const b = s.bundles.find((x) => x.id === body().p_bundle);
-      if (!b) return fail(route, 'not_found');
-      for (const g of db.goals) if (g.bundle_id === b.id) g.bundle_id = null;
-      b.status = 'closed';
-      return json(route, null);
-    }
-    if (fn === 'achieve_bundle') {
-      const b = s.bundles.find((x) => x.id === body().p_bundle);
-      const seen = (b?.achieved_seen as string[] | undefined) ?? [];
-      if (b?.status === 'achieved' && !seen.includes(viewer)) {
-        b.achieved_seen = [...seen, viewer];
-        return json(route, true);
-      }
-      return json(route, false);
-    }
     if (fn === 'adjust_saving') {
       const b0 = body();
       const r = adjust({
@@ -341,7 +181,6 @@ export async function mockSaving(page: Page, db: MemDb, s: SavingDb, viewer: str
       s.noti = s.noti.filter((n) => n.kind !== `saving_adjusted:${String(m.id)}`);
       const n = s.notes.find((x) => x.id === m.note_id);
       if (n) Object.assign(n, { paid: false, paid_move_id: null, paid_at: null });
-      afterChange(m.goal_id);
       return json(route, null);
     }
     if (fn === 'goal_move_reasons') {
@@ -373,12 +212,7 @@ export async function mockSaving(page: Page, db: MemDb, s: SavingDb, viewer: str
       if (n.paid) return fail(route, 'already_paid');
       let mid: string | null = null;
       if (b0.p_subtract && Number(n.amount ?? 0) > 0) {
-        const gid =
-          (n.goal_id as string | null) ??
-          String(
-            db.goals.find((g) => g.bundle_id === n.bundle_id && g.owner_user_id === viewer)?.id ??
-              '',
-          );
+        const gid = String(n.goal_id ?? '');
         const r = adjust({
           goal: gid,
           delta: -Number(n.amount),
@@ -398,7 +232,6 @@ export async function mockSaving(page: Page, db: MemDb, s: SavingDb, viewer: str
       const m = s.moves.find((x) => x.id === n.paid_move_id);
       if (m) {
         m.deleted_at = new Date().toISOString();
-        afterChange(m.goal_id);
       }
       Object.assign(n, { paid: false, paid_at: null, paid_move_id: null });
       return json(route, null);
@@ -451,7 +284,6 @@ export async function mockSaving(page: Page, db: MemDb, s: SavingDb, viewer: str
       mi.deleted_at = at;
       for (const m of s.moves.filter((x) => x.money_in_id === mi.id && !x.deleted_at)) {
         m.deleted_at = at;
-        afterChange(m.goal_id);
       }
       return json(route, null);
     }
@@ -462,7 +294,6 @@ export async function mockSaving(page: Page, db: MemDb, s: SavingDb, viewer: str
         (x) => x.money_in_id === mi.id && x.deleted_at === mi.deleted_at,
       )) {
         m.deleted_at = null;
-        afterChange(m.goal_id);
       }
       mi.deleted_at = null;
       return json(route, null);
@@ -514,14 +345,12 @@ export async function mockSaving(page: Page, db: MemDb, s: SavingDb, viewer: str
     if (path === '/rest/v1/saving_note') {
       if (method === 'GET') {
         const gid = url.searchParams.get('goal_id')?.replace(/^eq\./, '');
-        const bid = url.searchParams.get('bundle_id')?.replace(/^eq\./, '');
         return json(
           route,
           s.notes.filter(
             (n) =>
               !n.deleted_at &&
               (!gid || n.goal_id === gid) &&
-              (!bid || n.bundle_id === bid) &&
               (url.searchParams.get('paid') !== 'eq.false' || !n.paid),
           ),
         );
@@ -538,7 +367,6 @@ export async function mockSaving(page: Page, db: MemDb, s: SavingDb, viewer: str
           created_at: new Date().toISOString(),
           deleted_at: null,
           goal_id: null,
-          bundle_id: null,
           ...r,
         });
         return json(route, { id }, 201);

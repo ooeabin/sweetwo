@@ -21,60 +21,42 @@ import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
 import { quietly, toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
-import { MoneyField } from '../bundle-parts';
+import { MoneyField } from '../money-field';
 import { copy } from '../copy';
 import { salaryPaths, savingPaths, togetherPaths } from '../paths';
 import { useSavingItems } from '../saving';
 import { SavingLoadError } from '../saving-parts';
-import { refreshSaving, useBundles, useSavingNotes, useTogetherRealtime } from '../together';
+import { refreshSaving, useSavingNotes, useTogetherRealtime } from '../together';
 
-/** 메모 화면의 대상: 저금(goal) 또는 묶음(bundle) 하나 */
-export function useNoteTarget(kind: 'goal' | 'bundle', id: string) {
+/** 메모 화면의 대상: 저금 하나(묶음 메모는 2026-11-30 없앰, ADR 0011) */
+export function useNoteTarget(id: string) {
   const d = useSavingItems();
-  const bundles = useBundles();
   if (!d.ready) return { ready: false as const, d };
-  if (kind === 'goal') {
-    const i = d.byId(id);
-    return {
-      ready: true as const,
-      d,
-      found: !!i,
-      name: i?.goal.name ?? '',
-      canEdit: !!i?.canEdit,
-      goalId: id,
-      bundleId: undefined,
-      back: savingPaths.item(id),
-      noteTo: (note: string) => togetherPaths.note(id, note),
-    };
-  }
-  const b = bundles.data?.find((x) => x.id === id);
-  const mine = b?.goals.find((g) => g.mine);
+  const i = d.byId(id);
   return {
-    ready: !bundles.isLoading,
+    ready: true as const,
     d,
-    found: !!b,
-    name: b?.name ?? '',
-    // 묶음 메모는 묶음에 든 사람이 고침(saving_note_editable), 해제 대기면 막음
-    canEdit: !!mine && !d.pending,
-    goalId: undefined,
-    bundleId: id,
-    back: mine ? savingPaths.item(mine.id) : salaryPaths.checklist,
-    noteTo: (note: string) => togetherPaths.bundleNote(id, note),
+    found: !!i,
+    name: i?.goal.name ?? '',
+    canEdit: !!i?.canEdit,
+    goalId: id,
+    back: savingPaths.item(id),
+    noteTo: (note: string) => togetherPaths.note(id, note),
   };
 }
 
 /**
- * W-14 쓸 곳 메모(20 v2.2, N7·F3): 저금(또는 묶음) 이름 + 메모 줄(항목, 예상 금액, 날짜, 오른쪽 ‘냈어요’).
+ * W-14 쓸 곳 메모(20 v2.2, N7·F3): 저금 이름 + 메모 줄(항목, 예상 금액, 날짜, 오른쪽 ‘냈어요’).
  * ‘냈어요’ = 시트 “모은 금액에서 {금액} 뺄까요?”(Esc·닫기는 아무것도 안 바꿈) ‘뺄게요’ / ‘그대로 둘게요’, 금액이 없으면 금액 칸(시트).
  * ‘뺄게요’ = mark_note_paid(subtract) = 바로잡기 −(사유 “쓸 곳 메모: …”, 나만 봄). Toast ‘되돌리기’ = unpay_saving_note.
  * 날짜는 캘린더 금융 일정, D-7 알림(서버). “+ 메모 추가” → W-14a(고칠 수 있는 사람만)
  */
-export function W14Notes({ kind }: { kind: 'goal' | 'bundle' }) {
+export function W14Notes() {
   const { id = '' } = useParams();
   const nav = useNavigate();
   const qc = useQueryClient();
-  const t = useNoteTarget(kind, id);
-  const notes = useSavingNotes(kind === 'goal' ? { goalId: id } : { bundleId: id });
+  const t = useNoteTarget(id);
+  const notes = useSavingNotes({ goalId: id });
   const { masked } = useMask();
   const [paying, setPaying] = useState<SavingNoteRow | null>(null);
   const [payAmount, setPayAmount] = useState<number | null>(null);

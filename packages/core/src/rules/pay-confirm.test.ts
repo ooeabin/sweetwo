@@ -97,22 +97,27 @@ describe('손 줄과 확인 끝(07 7장)', () => {
   });
 });
 
-it('“모두 계획대로 됐어요” 권한(confirm_payday): 각자 주인만, 합쳐서 누구나, 남의 용돈 줄 건너뜀', () => {
+it('“모두 계획대로 됐어요” 권한(confirm_payday = 서버 pay_line_mine): 옛 각자 목록은 주인만, 공동 목록은 ‘같이’ 줄과 내 몫 줄', () => {
   const lines = [
     { state: 'wait', kind: 'saving', user_id: null },
     { state: 'wait', kind: 'allowance', user_id: 'y' },
     { state: 'wait', kind: 'allowance', user_id: 'c' },
-    { state: 'wait', kind: 'send', user_id: 'y', auto: true },
+    { state: 'wait', kind: 'custom', user_id: 'y' },
+    { state: 'wait', kind: 'custom', user_id: null, auto: true },
   ];
-  expect(confirmableLines(lines, { joint: false, ownerId: 'y', meId: 'c' })).toEqual([]);
-  expect(confirmableLines(lines, { joint: false, ownerId: 'c', meId: 'c' })).toHaveLength(3);
+  expect(confirmableLines(lines, { ownerId: 'y', meId: 'c' })).toEqual([]);
+  expect(confirmableLines(lines, { ownerId: 'c', meId: 'c' })).toHaveLength(4);
+  expect(confirmableLines(lines, { ownerId: null, meId: 'c' }).map((l) => l.user_id)).toEqual([
+    null,
+    'c',
+  ]);
   expect(
-    confirmableLines(lines, { joint: true, ownerId: null, meId: 'c' }).map((l) => l.user_id),
-  ).toEqual([null, 'c']);
+    lineIsMine({ state: 'wait', kind: 'custom', user_id: 'y' }, { ownerId: null, meId: 'y' }),
+  ).toBe(true);
 });
 
 it('주 버튼 기준(2026-11-19): 남은(wait) 손 줄이 있을 때만, 건너뜀(서버가 닫은 줄 포함)만 남으면 없음', () => {
-  const o = { joint: false, ownerId: 'c', meId: 'c' };
+  const o = { ownerId: 'c', meId: 'c' };
   expect(
     confirmableLines([{ state: 'skipped' }, { state: 'skipped' }, { state: 'checked' }], o),
   ).toEqual([]);
@@ -132,37 +137,4 @@ it('자동 줄 고르기 띠(H-06 9번): 첫 월급날 7일 전 ~ 전날', () =>
 it('날짜 없는 사람 자동 저금 나가는 날(기본 1일, 31 = 말일)', () => {
   expect(autoDayIn('2027-02', null)).toBe('2027-02-01');
   expect(autoDayIn('2027-02', 31)).toBe('2027-02-28');
-});
-
-describe('lineIsMine·confirmableLines 한 사람 관리형(2026-11-13 UX B H2, 서버 pay_line_mine)', () => {
-  const lines = [
-    { state: 'wait', kind: 'fixed', user_id: null },
-    { state: 'wait', kind: 'allowance', user_id: 'y' },
-    { state: 'wait', kind: 'send', user_id: 'y', auto: true },
-  ];
-  it('관리하는 사람은 상대 용돈 줄까지 모든 손 줄', () => {
-    expect(
-      confirmableLines(lines, { joint: true, ownerId: null, meId: 'c', managerId: 'c' }).map(
-        (l) => l.kind,
-      ),
-    ).toEqual(['fixed', 'allowance']);
-  });
-  it('관리하지 않는 쪽은 자기 줄만', () => {
-    expect(
-      confirmableLines(lines, { joint: true, ownerId: null, meId: 'y', managerId: 'c' }).map(
-        (l) => l.kind,
-      ),
-    ).toEqual(['allowance']);
-    expect(
-      lineIsMine(
-        { state: 'wait', kind: 'fixed', user_id: null },
-        { joint: true, ownerId: null, meId: 'y', managerId: 'c' },
-      ),
-    ).toBe(false);
-  });
-  it('둘이 같이(관리하는 사람 없음)는 남의 용돈 줄만 빼고', () => {
-    expect(
-      confirmableLines(lines, { joint: true, ownerId: null, meId: 'c' }).map((l) => l.kind),
-    ).toEqual(['fixed']);
-  });
 });

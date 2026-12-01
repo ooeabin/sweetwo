@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
 import { carryToast, toast } from '../../../shared/toast';
-import { MoneyField } from '../bundle-parts';
+import { MoneyField } from '../money-field';
 import { copy } from '../copy';
 import { salaryPaths, savingPaths } from '../paths';
 import { useSavingItems } from '../saving';

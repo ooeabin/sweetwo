@@ -6,7 +6,6 @@ import {
   pickMonthLine,
   pickTopTask,
   pickTopTasks,
-  bundleInviteGoal,
   pushReaskOpen,
   reconcileTask,
   type HeroGoal,
@@ -14,7 +13,6 @@ import {
   type MonthLineInput,
   type TopTaskInput,
 } from './home';
-import { bundleView } from './saving-bundle';
 
 // 19 ‘홈 v2.2’. 찬우(c, 시작한 사람), 예빈(y, 합류한 사람)
 const MAN = 10_000;
@@ -36,42 +34,11 @@ describe('pickHero(H-10 대표 저금)', () => {
     goal({ id: '가전', target_amount: 200 * MAN, saved: 160 * MAN }),
     goal({ id: '예빈 적금', owner_user_id: 'y', target_amount: 100 * MAN, saved: 99 * MAN }),
     goal({ id: '끝난 것', target_amount: 100 * MAN, saved: 100 * MAN, status: 'achieved' }),
-    goal({ id: '묶인 것', bundle_id: 'b', target_amount: 100 * MAN, saved: 90 * MAN }),
   ];
-  it('각자: 내 저금 중 목표 금액에 가까운 것 → 목표 없는 것 중 큰 것, 상대 개인 저금 빼고', () => {
-    expect(
-      pickHeroes({ meId: 'c', joint: false, goals, bundles: [] }).map(
-        (h) => h.kind === 'goal' && h.goal.id,
-      ),
-    ).toEqual(['가전', '여행', '비상금']);
-  });
-  it('묶음(달성 전)이 맨 앞', () => {
-    const b = bundleView(
-      {
-        id: 'b',
-        name: '결혼 비용',
-        status: 'active',
-        target_amount: 5_000 * MAN,
-        deadline: null,
-        member_a: 'c',
-        member_b: 'y',
-        show_each_a: false,
-        show_each_b: false,
-        percent_only_a: false,
-        percent_only_b: false,
-      },
-      [],
-      'c',
-    );
-    expect(pickHero({ meId: 'c', joint: false, goals, bundles: [b] })?.kind).toBe('bundle');
-    expect(
-      pickHero({ meId: 'c', joint: false, goals, bundles: [{ ...b, status: 'achieved' }] })?.kind,
-    ).toBe('goal');
-  });
-  it('합쳐서: 주인 있는 저금도 공동(공동 중 가까운 것 먼저)', () => {
-    const h = pickHeroes({ meId: 'c', joint: true, goals, bundles: [] });
-    expect(h[0]?.kind === 'goal' && h[0].goal.id).toBe('예빈 적금');
-    expect(pickHero({ meId: 'c', joint: false, goals: [], bundles: [] })).toBeNull();
+  it('‘같이’ 저금과 주인 있는 저금 모두에서 목표 금액에 가까운 것 먼저, 달성한 것 빼고(2026-11-30 늘 공동)', () => {
+    expect(pickHeroes({ goals }).map((h) => h.goal.id)).toEqual(['예빈 적금', '가전', '여행']);
+    expect(pickHero({ goals })?.goal.id).toBe('예빈 적금');
+    expect(pickHero({ goals: [] })).toBeNull();
   });
 });
 
@@ -79,7 +46,6 @@ describe('pickMonthLine(H-11 상태)', () => {
   const base: MonthLineInput = {
     today: '2026-11-13',
     paydayNone: false,
-    nonManager: false,
     base: 25,
   };
   const cur = (lines: MonthChecklist['lines']) => ({
@@ -167,7 +133,6 @@ describe('pickMonthLine(H-11 상태)', () => {
       kind: 'period',
       display: 'none',
     });
-    expect(pickMonthLine({ ...base, nonManager: true }).kind).toBe('non_manager');
     // 월급 0원도 평소 줄(2026-11-19): 막는 ‘월급 알려 주기’ 줄 없음, 확인 목록이 아직 없으면 첫 월급날 줄
     expect(pickMonthLine({ ...base })).toMatchObject({ kind: 'first', date: null });
     expect(pickMonthLine({ ...base, error: true }).kind).toBe('error');
@@ -194,7 +159,6 @@ describe('pickTopTask(H-06 16순서)', () => {
     now: '2026-11-13T03:00:00Z',
     meId: 'c',
     coupleState: 'connected',
-    joint: false,
     unlinkRequestedBy: null,
     reconnectFrom: null,
     onboardedOn: '2026-11-01',
@@ -202,13 +166,11 @@ describe('pickTopTask(H-06 16순서)', () => {
   };
   const req = { id: 'r', from: 'y', status: 'open', expires_at: '2026-11-18T00:00:00Z' };
   it('없으면 null', () => expect(pickTopTask(base)).toBeNull());
-  it('순서: 해제 > 다시 연결 > 관리 형태 > 분담 > 순위 > 월급 바뀜 > 첫 저금', () => {
+  it('순서: 해제 > 다시 연결 > 순위 > 월급 바뀜 > 첫 저금(3·4번 없앰, 2026-11-30)', () => {
     const all: TopTaskInput = {
       ...base,
       unlinkRequestedBy: 'y',
       reconnectFrom: 'y',
-      modeRequest: { ...req, phrase: 'p04_send' },
-      splitProposal: { ...req, name: '생활비 통장' },
       rankRequest: req,
       salaryChanged: { appliedDay: '2026-11-10', done: false },
       savingCount: 0,
@@ -224,8 +186,6 @@ describe('pickTopTask(H-06 16순서)', () => {
     expect(order).toEqual([
       'unlink',
       'reconnect',
-      'mode_request',
-      'split_request',
       'rank_request',
       'salary_changed',
       'first_saving',
@@ -295,14 +255,6 @@ describe('pickTopTask(H-06 16순서)', () => {
       })?.kind,
     ).toBe('asset_share');
   });
-  it('생활비 나누기: 각자 + 생활비 네 + 분담 없음 + 첫 30일, ‘이미 정했어요’면 영구히 없음', () => {
-    const o = { ...base, sharedLiving: true };
-    expect(pickTopTask(o)?.kind).toBe('split_suggest');
-    expect(pickTopTask({ ...o, closedKeys: ['split_suggest'] })).toBeNull();
-    expect(pickTopTask({ ...o, hasSplit: true })).toBeNull();
-    expect(pickTopTask({ ...o, joint: true })).toBeNull();
-    expect(pickTopTask({ ...o, today: '2026-12-01' })).toBeNull();
-  });
   it('자동 줄 고르기 → 알림 다시 묻기 → 다음 저금 → 잔액 맞추기 → 파트너 저금 → 날짜 → 초대 → 기다리는 합류자', () => {
     const o: TopTaskInput = {
       ...base,
@@ -355,17 +307,6 @@ describe('pickTopTask(H-06 16순서)', () => {
       'waiting_joiner',
     ]);
   });
-  it('파트너 저금에 같이 모으기: 각자 + 연결 + 만든 지 7일 안 + 묶음 밖', () => {
-    const partnerGoals = [
-      { id: 'py', name: '결혼 비용', created_at: '2026-11-10T01:00:00Z', bundle_id: null },
-    ];
-    expect(pickTopTask({ ...base, partnerGoals })).toMatchObject({
-      kind: 'bundle_invite',
-      goalId: 'py',
-    });
-    expect(pickTopTask({ ...base, partnerGoals, today: '2026-11-17' })).toBeNull();
-    expect(pickTopTask({ ...base, joint: true, partnerGoals })).toBeNull();
-  });
   it('쓸 곳 메모 날짜(7일 안, 안 낸 것)', () => {
     const notes = [
       {
@@ -374,9 +315,8 @@ describe('pickTopTask(H-06 16순서)', () => {
         due_on: '2026-11-20',
         paid: false,
         goal_id: 'g',
-        bundle_id: null,
       },
-      { id: 'm', name: '계약금', due_on: '2026-11-14', paid: true, goal_id: 'g', bundle_id: null },
+      { id: 'm', name: '계약금', due_on: '2026-11-14', paid: true, goal_id: 'g' },
     ];
     expect(pickTopTask({ ...base, notes })).toMatchObject({
       kind: 'note',
@@ -392,44 +332,30 @@ describe('pickTopTasks(띠 두 칸, 2026-11-13 UX B M5)', () => {
     now: '2026-11-13T03:00:00Z',
     meId: 'c',
     coupleState: 'connected',
-    joint: false,
     unlinkRequestedBy: null,
     reconnectFrom: null,
     onboardedOn: '2026-11-01',
     savingCount: 0,
   };
-  it('첫 칸은 순서대로, 둘째 칸은 사람이 보낸 요청·권유가 먼저(첫 저금이 같이 모으기 권유를 가리지 않음)', () => {
-    const partnerGoals = [
-      { id: 'g', name: '결혼 비용', created_at: '2026-11-12T00:00:00Z', bundle_id: null },
-    ];
+  it('첫 칸은 순서대로, 둘째 칸은 사람이 보낸 요청이 먼저(잔액 맞추기가 순위 요청을 가리지 않음)', () => {
+    const req = { id: 'r', from: 'y', status: 'open', expires_at: '2026-11-18T00:00:00Z' };
     const t = pickTopTasks({
       ...base,
       savingCount: 1,
+      monthCheck: null,
+      autoPickOpen: true,
       reconcile: { key: 'reconcile:2026-11-10', due: '2026-11-10' },
-      partnerGoals,
+      rankRequest: req,
     });
-    expect(t.map((x) => x.kind)).toEqual(['reconcile', 'bundle_invite']);
-    // 내 저금이 0개면 권유는 띠 13번 하나로만: 첫 저금 띠는 없음(2026-11-18, 예전 H-10 빈 상태 대신)
-    const none = pickTopTasks({ ...base, partnerGoals });
-    expect(none.map((x) => x.kind)).toEqual(['bundle_invite']);
-    expect(bundleInviteGoal({ ...base, partnerGoals })).toMatchObject({
-      id: 'g',
-      name: '결혼 비용',
+    expect(t.map((x) => x.kind)).toEqual(['rank_request', 'auto_pick']);
+    const u = pickTopTasks({
+      ...base,
+      savingCount: 1,
+      autoPickOpen: true,
+      reconcile: { key: 'reconcile:2026-11-10', due: '2026-11-10' },
+      waitingJoiner: { name: '예빈' },
     });
-    // 만든 지 7일이 지난 상대 저금: 내 저금이 있으면 띠 13은 없고, 0개면(빈 상태) 7일 제한 없이 띠가 권유(2026-11-18)
-    const old = [
-      { id: 'g', name: '결혼 비용', created_at: '2026-10-01T00:00:00Z', bundle_id: null },
-    ];
-    expect(bundleInviteGoal({ ...base, partnerGoals: old })).toBeNull();
-    expect(bundleInviteGoal({ ...base, partnerGoals: old }, { anyAge: true })).toMatchObject({
-      id: 'g',
-    });
-    expect(pickTopTasks({ ...base, savingCount: 1, partnerGoals: old }).map((x) => x.kind)).toEqual(
-      [],
-    );
-    expect(pickTopTasks({ ...base, partnerGoals: old }).map((x) => x.kind)).toEqual([
-      'bundle_invite',
-    ]);
+    expect(u.map((x) => x.kind)).toEqual(['auto_pick', 'waiting_joiner']);
   });
   it('요청이 없으면 다음 순서', () => {
     const t = pickTopTasks({ ...base, reconcile: { key: 'r', due: '2026-11-10' } });
@@ -455,7 +381,6 @@ describe('띠 5c 다 모았어요, 11a 다음엔 뭘 모을까요(2026-11-20)', 
     now: '2026-11-25T03:00:00Z',
     meId: 'c',
     coupleState: 'connected',
-    joint: false,
     unlinkRequestedBy: null,
     reconnectFrom: null,
     onboardedOn: '2026-09-01',
@@ -500,7 +425,7 @@ describe('띠 5c 다 모았어요, 11a 다음엔 뭘 모을까요(2026-11-20)', 
     expect(pickTopTask({ ...base, savingCount: 0 })).toBeNull();
     expect(pickTopTask({ ...base, savingCount: 1, hasClosedSaving: true })).toBeNull();
   });
-  it('11a: 안 고른 달성(5c)·첫 저금(7)·상대 저금 권유(13)와는 같이 안 뜸(하나로 합침)', () => {
+  it('11a: 안 고른 달성(5c)·첫 저금(7)과는 같이 안 뜸(하나로 합침)', () => {
     expect(
       pickTopTasks({ ...base, savingCount: 0, hasClosedSaving: true, achievedGoal: ach }).map(
         (x) => x.kind,
@@ -514,14 +439,6 @@ describe('띠 5c 다 모았어요, 11a 다음엔 뭘 모을까요(2026-11-20)', 
         onboardedOn: '2026-11-20',
       }).map((x) => x.kind),
     ).toEqual(['first_saving']);
-    const partnerGoals = [
-      { id: 'p', name: '결혼 비용', created_at: '2026-11-24T00:00:00Z', bundle_id: null },
-    ];
-    expect(
-      pickTopTasks({ ...base, savingCount: 0, hasClosedSaving: true, partnerGoals }).map(
-        (x) => x.kind,
-      ),
-    ).toEqual(['bundle_invite']);
   });
 });
 

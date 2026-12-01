@@ -5,8 +5,8 @@ const RULES: [RegExp, string][] = [
   [/^\/salary\/review(?:\?|$)/, 'W-02'], // 옛 W-05 링크(2026-11-15 없앰)
   [/^\/salary\/items\/[^/?]+\/achieved/, 'W-12'],
   [/^\/(?:salary\/items|goals)\/[^/?]+/, 'W-10'],
-  [/^\/salary\/split\/new/, 'W-01b'],
-  [/^\/salary\/split\/[^/?]+/, 'W-01c'],
+  // 옛 분담·묶음 링크(W-01b·W-01c·W-15 계열, 2026-11-30 없앰): W-01로 옮겨 감
+  [/^\/salary\/(?:split\/[^?]+|bundles\/)/, 'W-01'],
   [/^\/salary\/plan(?:[?#]|$)/, 'W-01'], // 2026-11-18 별도 화면
   [/^\/salary\/items(?:[?#]|$)/, 'W-01'], // 옛 W-13(2026-11-18 없앰) → W-01 저축·투자 묶음
   [/^\/salary\?(?:.*&)?view=plan/, 'W-01'], // 옛 구간 탭 주소(서버가 보낸 지난 알림)

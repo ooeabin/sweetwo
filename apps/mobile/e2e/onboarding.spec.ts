@@ -99,8 +99,8 @@ test('결혼했어요: 이름부터 준비 끝까지(O-06 없음, 첫 확인 목
   await heading(page, '한 달 실수령액은 얼마예요?');
   await expect(page.getByRole('heading', { name: '같이 쓰는 생활비가 있어요?' })).toHaveCount(0);
   await expect(amount(page)).toBeFocused();
-  // 공개 고지 고정 한 줄(‘바꾸기’ 없음)
-  await expect(page.getByText('월급은 파트너와 같이 봐요')).toBeVisible();
+  // 공개 고지 한 줄과 ‘바꾸기’ 없음(2026-12-01)
+  await expect(page.getByText('월급은 파트너와 같이 봐요')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '바꾸기' })).toHaveCount(0);
   await amount(page).fill('3500000');
   await axe(page);
@@ -289,13 +289,12 @@ async function mockSpace(db: MemDb) {
   db.me.space_id = 'space-1';
 }
 
-test('O-31 공개 고지는 고정 한 줄 “월급은 파트너와 같이 봐요”, ‘바꾸기’와 공개 시트 없음(2026-11-30 ADR 0011)', async ({
-  page,
-}) => {
+test('O-31 공개 고지 한 줄·‘바꾸기’·공개 시트 없음(2026-12-01)', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   await mockOnboarding(page, { now: NOW });
   await start(page);
-  await expect(page.getByText('월급은 파트너와 같이 봐요')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '한 달 실수령액은 얼마예요?' })).toBeVisible();
+  await expect(page.getByText('월급은 파트너와 같이 봐요')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '바꾸기' })).toHaveCount(0);
   await axe(page);
 });
@@ -738,7 +737,7 @@ test('O-60 → 첫 저금 만들기 → W-11 뒤로 → O-60, ‘나중에 할�
 });
 
 // 구역 6 온보딩·합류 화면 검토(2026-11-25) 수정 9가지
-test('O-31 오프라인에서 ‘다음’: Toast “인터넷에 연결되면 할 수 있어요”, 공개 고지 줄을 가리지 않고 주 버튼 위, 입력값 그대로', async ({
+test('O-31 오프라인에서 ‘다음’: Toast “인터넷에 연결되면 할 수 있어요”, 주 버튼을 가리지 않고 그 위, 입력값 그대로', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -753,9 +752,10 @@ test('O-31 오프라인에서 ‘다음’: Toast “인터넷에 연결되면 �
   await expect(toast).toContainText('인터넷에 연결되면 할 수 있어요');
   await expect(toast).not.toContainText('잠시 문제가 생겼어요');
   await toast.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-  const note = await page.locator('.hg-q__note').boundingBox();
+  // 공개 고지 줄은 2026-12-01 없앰: 토스트는 주 버튼을 가리지 않고 그 위
+  const btn = await page.getByRole('button', { name: '다음', exact: true }).boundingBox();
   const tb = await toast.boundingBox();
-  expect((tb?.y ?? 0) + (tb?.height ?? 0)).toBeLessThanOrEqual(note?.y ?? 0);
+  expect((tb?.y ?? 0) + (tb?.height ?? 0)).toBeLessThanOrEqual(btn?.y ?? 0);
   await expect(amount(page)).toHaveValue('3,500,000');
   await expect(page).toHaveURL(/\/onboarding\/o-31$/);
   expect(db.me.monthly_income ?? null).not.toBe(3_500_000);

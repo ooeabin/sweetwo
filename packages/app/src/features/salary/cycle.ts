@@ -14,11 +14,12 @@ import { useSpace } from './data';
 // v2.2 확인 루프 화면 값(07 1·3·5장, 20 ‘월급 탭 v2.2’). 계산은 core(pay-confirm, salary-change)만 부른다.
 
 type Person = { payday: number | null; payday_last: boolean; payday_none?: boolean };
-type SpaceLike = { salary_mode: string; joint_cycle_day: number | null };
+type SpaceLike = { joint_cycle_day?: number | null };
 
-/** 내 확인 목록 기준일(07 1장): 합쳐서 = 공간 기준일(31 = 말일), 각자 = 내 월급날. 날짜 없음·월급날 없음이면 null */
+/** 확인 목록 기준일(07 1장): 공간 기준일(31 = 말일), 아직 없으면 내 월급날(2026-11-30 늘 공동). 날짜 없음·월급날 없음이면 null */
 export function baseDayOf(me: Person, space: SpaceLike): BaseDay | null {
-  if (space.salary_mode === 'joint' && space.joint_cycle_day !== null)
+  // 옛 캐시·흉내 응답에 열이 없을 때(undefined)도 내 월급날로
+  if (space.joint_cycle_day != null)
     return space.joint_cycle_day >= 31 ? 'last' : space.joint_cycle_day;
   if (me.payday_none) return null;
   if (me.payday_last) return 'last';

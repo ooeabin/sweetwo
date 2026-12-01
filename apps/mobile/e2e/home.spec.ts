@@ -506,135 +506,6 @@ test('월급날 확인 목록 기간(v2.2, W-05 화면은 2026-11-15 없앰): �
   await expect.poll(() => lines(db).find((l) => l.goal_id === 'goal-e')?.state).toBe('skipped');
 });
 
-test('띠 8번 생활비 나누기(각자 + 생활비 ‘네’): 글자 버튼 둘, ‘이미 정했어요’ → 다시 안 뜸(home_task_state)', async ({
-  page,
-}) => {
-  const db = await open(page, (d) => {
-    Object.assign(d.space ?? {}, {
-      couple_state: 'connected',
-      partner_nickname: '예빈',
-      shared_living: true,
-    });
-    d.partner = PARTNER;
-    // 월급날 확인할 게 없게(띠 5b가 맨 앞에서 띠를 “할 일 2개”로 묶지 않게)
-    for (const l of lines(d)) Object.assign(l, { state: 'checked', checked_by: chanwoo.id });
-  });
-  const b = band(page);
-  await expect(b).toContainText('같이 쓰는 생활비를 나눠 볼까요?');
-  await expect(b).toHaveClass(/hg-hubband--two/);
-  await expect(b.getByRole('button')).toHaveCount(2);
-  await axe(page);
-  await b.getByRole('button', { name: '이미 정했어요' }).click();
-  await expect(band(page)).toHaveCount(0);
-  expect(db.v22?.tasks).toContain('split_suggest');
-  await page.reload();
-  await expect(together(page)).toBeVisible();
-  await expect(band(page)).toHaveCount(0);
-});
-
-test('각자 계열 묶음(찬우·예빈): 묶음이 맨 앞, 합계 + 문장 한 줄(각자 금액 줄은 홈 칸에 없음, 2026-11-26 C안), 멈춤 문장, 퍼센트만이면 % 하나', async ({
-  page,
-}) => {
-  const bundle = {
-    id: 'b1',
-    name: '결혼 비용',
-    status: 'active',
-    deadline: '2027-05-01',
-    paused: false,
-    percent_only: false,
-    show_each: true,
-    my_show_each: true,
-    my_percent_only: false,
-    pct: 62,
-    total: 31_000_000,
-    target: 50_000_000,
-    mine: 21_000_000,
-    partner: 10_000_000,
-    goals: [
-      { id: 'goal-h', mine: true, name: '내 집 마련' },
-      { id: 'goal-y', mine: false, name: '결혼 비용' },
-    ],
-  };
-  const db = await open(page, (d) => {
-    Object.assign(d.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
-    d.partner = PARTNER;
-    Object.assign(d.goals.find((g) => g.id === 'goal-h') ?? {}, { bundle_id: 'b1' });
-    if (d.v22) d.v22.bundles.push(bundle);
-  });
-  const first = together(page).locator('.hg-together__slide').first();
-  await expect(together(page).locator('.hg-together__owners .hg-avatar')).toHaveCount(2);
-  await expect(first).toHaveAccessibleName(
-    '같이 모으기, 결혼 비용, 31,000,000원, 목표 금액의 62%, 2027년 5월까지 19,000,000원 더 필요해요',
-  );
-  // 2026-11-26 C안: 칸 = 이름표(묶음 이름) + 합계 + 문장 한 줄. 각자 금액 줄·“둘이 모은 금액” 줄은 칸에서 뺌(각자 금액은 W-10 묶음 카드)
-  await expect(first.locator('.hg-together__name')).toHaveText('결혼 비용');
-  await expect(first.locator('.hg-together__amount')).toHaveText('31,000,000원');
-  await expect(first.locator('.hg-together__say')).toHaveText('목표까지 19,000,000원 남았어요');
-  await expect(first).not.toContainText('찬우 21,000,000원');
-  await expect(first).not.toContainText('둘이 모은 금액');
-  await axe(page);
-  // 해제 대기(멈춤): 문장은 “같이 모으기를 잠시 멈췄어요”
-  Object.assign(db.v22?.bundles[0] ?? {}, { paused: true });
-  await page.reload();
-  await expect(first.locator('.hg-together__say')).toHaveText('같이 모으기를 잠시 멈췄어요');
-  Object.assign(db.v22?.bundles[0] ?? {}, { paused: false });
-  // 퍼센트만(G1)
-  Object.assign(db.v22?.bundles[0] ?? {}, {
-    percent_only: true,
-    show_each: false,
-    total: null,
-    target: null,
-    mine: null,
-    partner: null,
-  });
-  await page.reload();
-  await expect(first.locator('.hg-together__amount')).toHaveText('62%');
-  // 퍼센트만: 금액 자리 “62%”만, 문장 없음(2026-11-26), 기한(달만)은 화면 읽기에만
-  await expect(first.locator('.hg-together__say')).toHaveCount(0);
-  await expect(first).toHaveAccessibleName('같이 모으기, 결혼 비용, 62%, 2027년 5월까지');
-  await expect(first).not.toContainText('원');
-});
-
-test('한 사람 관리형 관리하지 않는 쪽: 월급 상자 첫 줄 “자동으로 정해져요”, W-01 보내기 줄은 자물쇠 + “월급 − 용돈”', async ({
-  page,
-}) => {
-  await open(page, (d) => {
-    Object.assign(d.space ?? {}, {
-      couple_state: 'connected',
-      partner_nickname: '예빈',
-      salary_mode: 'joint',
-      joint_cycle_day: 25,
-      manager_user_id: 'yebin',
-    });
-    d.partner = PARTNER;
-    for (const sp of d.splits) {
-      sp.owner_user_id = null;
-      sp.split_line.push({
-        id: 'split-1-send',
-        split_id: sp.id,
-        kind: 'send',
-        goal_id: null,
-        user_id: chanwoo.id,
-        name: null,
-        amount: 3_150_000,
-        sort: 9,
-        auto_pay: true,
-        auto_day: null,
-      });
-    }
-    for (const c of d.checklists) c.owner_user_id = null;
-    for (const g of d.goals) g.owner_user_id = null;
-  });
-  await expect(monthLine(page)).toContainText('자동으로 정해져요');
-  await page.goto('/salary/plan');
-  const send = page.locator('.hg-receipt__row', { hasText: '보내기' });
-  await expect(send).toContainText('월급 − 용돈');
-  await expect(send).toContainText('자동');
-  await expect(send.locator('.hg-receipt__lock')).toHaveCount(1);
-  await expect(send.getByRole('button')).toHaveCount(0);
-  await axe(page);
-});
-
 test('W-01 줄 설정(7a): 체크리스트에 넣기 끄기, 은행에서 자동으로 보내요 + 나가는 날 → 바로 저장 + 되돌리기, 보조 줄 “27일 자동”', async ({
   page,
 }) => {
@@ -793,7 +664,7 @@ test('월급 상자 오류(S4-01): 확인 목록을 못 불러오면 첫 줄 “
   await expect(page.getByText('월급 0원')).toBeVisible();
 });
 
-test('Realtime(S4-02): 파트너가 합류하면 초대 띠가 사라지고 H-10 내 저금 칸은 내 Avatar 하나', async ({
+test('Realtime(S4-02): 파트너가 합류하면 초대 띠가 사라지고 H-10 ‘같이’ 저금 칸은 두 사람 Avatar', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -815,8 +686,8 @@ test('Realtime(S4-02): 파트너가 합류하면 초대 띠가 사라지고 H-10
     created_at: '2026-10-07T01:00:00Z',
   });
   await expect(page.getByText('같이 모을 사람을 초대해 보세요')).toHaveCount(0);
-  // 각자 계열의 묶이지 않은 내 저금 칸은 내 얼굴만(2026-11-14 ‘묶기 전 두 얼굴’), 묶음·공동 저금 칸이 둘
-  await expect(together(page).locator('.hg-together__owners .hg-avatar')).toHaveCount(1);
+  // 2026-11-30 ADR 0011: ‘같이’(주인 없는) 저금 칸은 두 사람, 주인 있는 저금 칸은 그 사람 원 하나
+  await expect(together(page).locator('.hg-together__owners .hg-avatar')).toHaveCount(2);
 });
 
 test('Realtime(S4-02): P-WAIT 대기 중 시작한 사람이 월급 계획을 만들면 바로 대기를 끝내고 홈(18 v3)', async ({
@@ -901,41 +772,6 @@ test('두 계정(찬우·예빈, 합쳐서): 예빈이 “모두 계획대로 �
   await expect(monthLine(c)).toContainText('1개 남음');
   await cCtx.close();
   await yCtx.close();
-});
-
-test('한 사람 관리형(찬우 관리): 예빈 홈은 자동 문장, W-02는 찬우 줄을 “찬우님이 확인해요” 묶음으로 보기만, 주 버튼 없음(UX B H2)', async ({
-  page,
-}) => {
-  test.setTimeout(90_000);
-  await page.clock.setFixedTime(NOW);
-  const cdb = await mockOnboarding(page, { now: NOW });
-  seed(cdb);
-  Object.assign(cdb.space ?? {}, {
-    couple_state: 'connected',
-    partner_nickname: '예빈',
-    salary_mode: 'joint',
-    joint_cycle_day: 25,
-    manager_user_id: chanwoo.id,
-  });
-  for (const sp of cdb.splits) sp.owner_user_id = null;
-  for (const ch of cdb.checklists) ch.owner_user_id = null;
-  for (const g of cdb.goals) g.owner_user_id = null;
-  Object.assign(cdb, {
-    me: { ...cdb.me, ...PARTNER, space_id: 'space-1', onboarding_done_at: '2026-10-02T00:00:00Z' },
-    partner: { id: chanwoo.id, nickname: '찬우', monthly_income: 3_500_000, payday: 25 },
-    v22: emptyV22(),
-  });
-  await page.goto('/');
-  await expect(monthLine(page)).toContainText('자동으로 정해져요');
-  await page.goto('/salary');
-  // 2026-11-23: 관리하는 사람(찬우)의 손 줄은 “찬우님이 확인해요” 묶음에 보기만(점·› 없이 상태만, 보조 줄 “대기”)
-  const group = page.getByRole('region', { name: '찬우님이 확인해요' });
-  await expect(group).toBeVisible();
-  await expect(group.locator('.hg-transfer', { hasText: '공과금' })).toBeVisible();
-  await expect(group.locator('.hg-transfer__dot.is-on')).toHaveCount(0);
-  await expect(group.getByText('대기').first()).toBeVisible();
-  await expect(page.getByRole('button', { name: '모두 계획대로 됐어요' })).toHaveCount(0);
-  await axe(page);
 });
 
 test('홈 화면 위젯(26 v2.2): 홈 값으로 WG-01 대표 저금 %·기한 달, WG-04 다가오는 날을 금액 없이 브리지에 넘김', async ({

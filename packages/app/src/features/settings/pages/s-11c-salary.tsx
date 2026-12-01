@@ -29,7 +29,6 @@ import { changeBand, track } from '../../../shared/analytics';
 import { carryToast, quietly, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
-import { sharedCopy } from '../../../shared/copy';
 
 type Day = number | 'last';
 
@@ -66,7 +65,6 @@ export function S11cSalary() {
   const payday = day === undefined ? savedDay : day;
   const valid = value !== null && value >= 0 && (value === 0 || payday !== null);
   const amountChanged = value !== null && value !== (me.monthly_income ?? 0);
-  const joined = !!d.c?.joined;
   const back = () => nav('/settings/me');
   const refresh = () =>
     Promise.all(salaryChangeKeys.map((k) => qc.invalidateQueries({ queryKey: k })));
@@ -274,8 +272,6 @@ export function S11cSalary() {
             )}
           </FormSection>
         )}
-        {/* 1번 공개 고지(O-31과 같은 고정 한 줄, 2026-11-30 ADR 0011). 합류 전이면 볼 사람이 없어 숨김 */}
-        {joined && <p className="hg-form__hint">{sharedCopy.salaryShared}</p>}
       </FormScreen>
     </>
   );

@@ -1,11 +1,4 @@
-import {
-  ModeChangeRequestRowSchema,
-  PartnerPlanViewSchema,
-  ReconnectRequestRowSchema,
-  type ModeChangeRequestRow,
-  type PartnerPlanViewResponse,
-  type Tables,
-} from '@sweetwo/core';
+import { ReconnectRequestRowSchema, type Tables } from '@sweetwo/core';
 import { AuthCallError } from './auth';
 import { supabase } from './client';
 
@@ -159,51 +152,4 @@ export async function fetchUnlinkPartnerName(): Promise<string> {
   const { data, error } = await supabase().rpc('unlink_partner_name');
   fail(error);
   return typeof data === 'string' ? data : '';
-}
-
-// ─────────────── v2.2 관리 형태(2026-11-30 ADR 0011로 없앰, 홈 띠가 아직 읽는 열린 요청만 PR 4까지) ───────────────
-
-/** 우리 공간의 열린 관리 형태 요청(없으면 null). 만료 판단은 core pickTopTask(expires_at) */
-export async function fetchOpenModeRequest(): Promise<ModeChangeRequestRow | null> {
-  const { data, error } = await supabase()
-    .from('mode_change_request')
-    .select('*')
-    .eq('status', 'open')
-    .order('created_at', { ascending: false })
-    .limit(1);
-  fail(error);
-  const row = (data ?? [])[0];
-  return row ? ModeChangeRequestRowSchema.parse(row) : null;
-}
-
-/** 관리 형태 요청 신호(Realtime mode_change_request). 받으면 manageKeys 무효화 */
-export function subscribeModeRequests(spaceId: string, on: () => void) {
-  const ch = supabase()
-    .channel(`mode_change_request:${spaceId}`)
-    .on(
-      'postgres_changes',
-      {
-        event: '*',
-        schema: 'public',
-        table: 'mode_change_request',
-        filter: `space_id=eq.${spaceId}`,
-      },
-      () => on(),
-    )
-    .subscribe();
-  return () => {
-    void supabase().removeChannel(ch);
-  };
-}
-
-// ─────────────── v2.2 공개 필터(2026-11-30 없앰, W-01 파트너 탭이 아직 읽음, PR 4까지) ───────────────
-
-/**
- * 상대에게 보이는 월급 계획(partner_plan_view, 서버 필터 하나). viewer 생략 = 내가 상대 것을 봄,
- * viewer = 상대 id = S-13p ‘{파트너}님에게 보이는 모습’(내 것을 상대로서). 상대가 없으면 null
- */
-export async function fetchPartnerPlanView(viewer?: string): Promise<PartnerPlanViewResponse> {
-  const { data, error } = await supabase().rpc('partner_plan_view', { p_viewer: viewer });
-  fail(error);
-  return PartnerPlanViewSchema.parse(data ?? null);
 }

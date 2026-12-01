@@ -84,7 +84,6 @@ export const copy = {
   northStar: '이번 달 같이 모은 커플', // [확인 필요]
   northConnected: (n: number) => `연결 커플 ${n.toLocaleString('ko-KR')}`, // [확인 필요]
   northManual: '사람이 직접 확인', // [확인 필요]
-  northBundle: '묶음 있는 커플', // [확인 필요]
   northSolo: '혼자 쓰는 사람', // [확인 필요]
   northCols: {
     month: '월',
@@ -102,8 +101,6 @@ export const copy = {
     auto_line: '자동 줄 설정률(지금)',
     money_in_dated: '수입 적기 사용(이번 달, 날짜 있음)',
     money_in_none: '수입 적기 사용(이번 달, 날짜 없음)',
-    bundle: '묶음률(각자 계열 연결 커플)',
-    split_accept: '분담 제안 수락률(최근 90일)',
     rank_pair: '순위 같이 보기(두 사람 모두 동의)',
   } as Record<string, string>, // [확인 필요]
   guardNames: {
@@ -165,8 +162,6 @@ export const copy = {
   checklistStates: { open: '진행 중', done: '다 했어요', closed: '끝남' } as Record<string, string>,
   checklistLine: (label: string, state: string, checked: number, total: number) =>
     `${label} ${state}, ${checked}/${total}줄 체크`, // [확인 필요]
-  salaryMode: '월급 관리 방식', // [확인 필요]
-  salaryModes: { separate: '각자', joint: '합쳐서' } as Record<string, string>,
   devices: '기기·앱 버전', // [확인 필요]
   deviceLine: (platform: string, version: string, seen: string) =>
     `${platform} ${version}, ${seen} 마지막 실행`, // [확인 필요]

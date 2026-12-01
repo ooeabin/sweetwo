@@ -244,7 +244,12 @@ test('F-03e 연결할 때(2026-11-16 B5): 숨겨 둔 내 자산이 있으면 홈
   const a2 = db.assets.find((a) => a.id === 'a2');
   Object.assign(a2 ?? {}, { visibility: 'private', share_pending: true });
   await page.goto('/');
-  await page.getByText('혼자 쓸 때 입력한 자산을 예빈님에게 어떻게 보여 줄까요?').click();
+  // 공동 월급 계획이 없어 ‘월급 계획을 마저 만들어 볼까요?’ 할 일도 있어 띠는 “할 일 2개” → 목록 시트
+  await page.getByRole('button', { name: '할 일 2개' }).click();
+  await page
+    .getByRole('dialog', { name: '할 일' })
+    .getByRole('button', { name: '혼자 쓸 때 입력한 자산을 예빈님에게 어떻게 보여 줄까요?' })
+    .click();
   await expect(page).toHaveURL(/\/assets\/share$/);
   await expect(page.getByRole('heading', { name: '파트너에게 어떻게 보여 줄까요?' })).toBeVisible();
   await expect(page.getByText('혼자 쓸 때 입력한 자산은 고르기 전까지 숨겨 뒀어요')).toBeVisible();

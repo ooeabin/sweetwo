@@ -63,8 +63,6 @@ export function monthValue(
   switch (line.kind) {
     case 'error':
       return { value: sharedCopy.errorTitle, sub: sharedCopy.retry };
-    case 'non_manager':
-      return { value: copy.nonManagerShort };
     case 'first':
       return { value: copy.firstShort(line.date) };
     case 'review':

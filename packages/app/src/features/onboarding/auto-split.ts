@@ -14,6 +14,6 @@ export async function saveRecommendedSplit() {
   if (!me) return;
   await resetOnboardingPlan();
   // 월급 계획은 늘 둘이 하나(2026-11-30 ADR 0011): 공동 월급 계획, 용돈 같은 금액(06 3-2)
-  const lines = recommendedDraft(me, goals, { partner, joint: true, equalAllowance: true });
+  const lines = recommendedDraft(me, goals, { partner, equalAllowance: true });
   await saveSplit(lines);
 }

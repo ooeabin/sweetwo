@@ -197,36 +197,6 @@ test('H-16 일정이 없으면 상자를 안 그림, 캘린더 타일은 “기�
   await expect(page.locator('.hg-hubup')).toHaveCount(0);
 });
 
-test('H-06 할 일 시트 8번 줄: 줄 사이 회색 “이미 정했어요” 대신 오른쪽 알약 “정했어요”(체크 아이콘), 누르면 띠를 닫음', async ({
-  page,
-}) => {
-  const db = await open(page, (d) => {
-    Object.assign(d.space ?? {}, {
-      couple_state: 'connected',
-      partner_nickname: '예빈',
-      shared_living: true,
-    });
-    d.partner = PARTNER;
-  });
-  await page.locator('.hg-hubband').first().click();
-  const sheet = page.getByRole('dialog', { name: '할 일' });
-  await expect(sheet).toBeVisible();
-  await expect(sheet.getByText('이미 정했어요', { exact: true })).toHaveCount(0);
-  const row = sheet.locator('.hg-tasksheet__row');
-  await expect(row).toHaveCount(1);
-  await expect(row).toContainText('같이 쓰는 생활비를 나눠 볼까요?');
-  const pill = row.locator('.hg-tasksheet__done');
-  await expect(pill).toHaveText('정했어요');
-  await expect(pill.locator('.hg-ico')).toHaveCount(1);
-  await expect(row.locator('.hg-chevron')).toHaveCount(0);
-  const box = await pill.boundingBox();
-  expect(box?.height).toBeGreaterThanOrEqual(28);
-  await axe(page);
-  await pill.click();
-  await expect.poll(() => db.v22?.tasks ?? []).toContain('split_suggest');
-  await expect(sheet).toHaveCount(0);
-});
-
 test('S-20 도움말: 기본 탭 “자주 묻는 질문” 대표 5개 + 묶음 탭 5개, 탭을 고르면 그 묶음만, 검색하면 탭을 무시', async ({
   page,
 }) => {

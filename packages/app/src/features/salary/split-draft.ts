@@ -36,7 +36,6 @@ export function recommendedDraft(
   goals: Goal[],
   o: {
     partner?: Person | null;
-    joint?: boolean;
     saved?: Record<string, number>;
     current?: SplitLineDraft[];
     keep?: Record<string, number>;
@@ -45,7 +44,8 @@ export function recommendedDraft(
     equalAllowance?: boolean;
   } = {},
 ): SplitLineDraft[] {
-  const people = o.joint && o.partner ? [owner, o.partner] : [owner];
+  // 늘 공동 월급 계획(2026-11-30 ADR 0011): 파트너가 있으면 두 사람 수입·용돈
+  const people = o.partner ? [owner, o.partner] : [owner];
   const incomes = people.map((p) => ({ userId: p.id, income: p.monthly_income ?? 0 }));
   const current: Record<string, number> = {};
   for (const l of o.current ?? [])
@@ -56,7 +56,7 @@ export function recommendedDraft(
   return recommendSplit({
     income: incomes.reduce((s, p) => s + p.income, 0),
     people: incomes,
-    items: savingGoals(goals, o.joint ? null : owner.id).map((g) => toPlanItem(g, o.saved)),
+    items: savingGoals(goals, null).map((g) => toPlanItem(g, o.saved)),
     current,
     keep: o.keep,
     lockedAllowance: o.lockedAllowance,

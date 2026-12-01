@@ -132,7 +132,7 @@ test('합류: 월급(공개 고지 고정 한 줄) → 월급날 → 공동 월�
   const ev = events(page);
   await answerBasics(page);
   await expect(page.getByRole('heading', { name: '한 달 실수령액은 얼마예요?' })).toBeVisible();
-  await expect(page.getByText('월급은 파트너와 같이 봐요')).toBeVisible();
+  await expect(page.getByText('월급은 파트너와 같이 봐요')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '바꾸기' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '월급 없이 합류할게요' })).toHaveCount(0);
   await expectStep(page, 2, 3);

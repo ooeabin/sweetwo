@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   jointRefill,
-  joinerSplit,
   equalAllowance,
   leftover,
   splitLineDefaults,
@@ -175,16 +174,6 @@ describe('recommendSplit: 직접 추가한 지출 줄은 금액 그대로(06 3-2
       now,
     });
     expect(b).toEqual(a);
-  });
-});
-
-describe('합류 P-06 각자: joinerSplit', () => {
-  it('예빈 270만: 용돈 27만만, 저금 줄 없음, 미계획 금액 243만(2026-11-15 추천 고정·생활 줄 없음)', () => {
-    const r = joinerSplit({ income: 2_700_000, userId: 'yebin' });
-    expect(r.map((l) => [l.kind, l.userId ?? '', l.amount])).toEqual([
-      ['allowance', 'yebin', 270_000],
-    ]);
-    expect(leftover(2_700_000, r)).toBe(2_430_000);
   });
 });
 

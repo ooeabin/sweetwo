@@ -2,7 +2,7 @@
 
 2026-11-13부터 핵심 지표는 ‘이번 달 같이 모은 커플 수(월)’(0장). 예전 핵심 지표는 ‘월급 체크를 한 커플 수(월)’. 단계별 지표로 온보딩(8~9화면) → 첫 체크 → 파트너 초대·합류 → 매달 체크리스트 → 저금 항목 진행 → 리텐션 → 유료 전환을 보고, 이벤트는 금액 원값 없이 구간으로만 수집함. 2026-10-25 재기획(`docs/adr/0003-replan-goal-checklist.md`)으로 월말 정리, 제안, 월급 나누기, 첫 주 할 일, 재정 진단 지표는 없앰. 목표치는 모두 출시 전 가설 [확인 필요], 첫 3개 사이클 코호트 확인 후 재설정.
 
-> 2026-11-30(ADR 0011): 대표 사이클 = 늘 공동 확인 목록. 묶음률·분담 제안 수락률·공개 좁히기·각자 금액 끄기·미리 보기 뒤 좁히기·요청 거절(관리 형태·분담)·퍼센트만 켜기·관리하는 사람의 용돈 수정 지표와 이벤트 `manage_answers_saved`, `plan_share_changed`, `share_preview_viewed`, `bundle_*`, `bundle_open_answered`, `split_proposed`/`_answered`, `mode_change_*`, `salary_mode_changed`는 없앰(앱·서버에서 지움, 어드민 AD-21 해당 줄도). 공통 속성 `salary_mode`는 보내지 않음. 새 이벤트 `split_line_owner_changed`(owner: shared/me/partner, screen_id W-01). 요청 거절 가드레일은 순위 같이 보기 요청만.
+> 2026-11-30(ADR 0011): 대표 사이클 = 늘 공동 확인 목록. 묶음률·분담 제안 수락률·공개 좁히기·각자 금액 끄기·미리 보기 뒤 좁히기·요청 거절(관리 형태·분담)·퍼센트만 켜기·관리하는 사람의 용돈 수정 지표와 이벤트 `manage_answers_saved`, `plan_share_changed`, `share_preview_viewed`, `bundle_*`, `bundle_open_answered`, `split_proposed`/`_answered`, `mode_change_*`, `salary_mode_changed`는 없앰(앱·서버에서 지움, 어드민 AD-21 해당 줄도). 공통 속성 `salary_mode`는 보내지 않음. W-01 이벤트(`plan_line_changed`·`plan_line_added`·`plan_line_deleted`·`plan_reordered`·`salary_line_edit_opened`)의 `joint`는 늘 true, `plan_shared`·`plan_link_tapped`의 whose는 늘 `joint`(속성은 DB 2단계 PR 5에서 정리). 새 이벤트 `split_line_owner_changed`(owner: shared/me/partner, screen_id W-01). 요청 거절 가드레일은 순위 같이 보기 요청만.
 
 ## 0. 지표 v2.2 (2026-11-13, ADR 0009 결정 15)
 

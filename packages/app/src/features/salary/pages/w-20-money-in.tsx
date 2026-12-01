@@ -7,28 +7,21 @@ import {
   updateMoneyIn,
   type MoneyInKind,
 } from '@sweetwo/api';
-import { amountBand, joinableBundle, todayKst } from '@sweetwo/core';
-import {
-  AmountInput,
-  Button,
-  Chip,
-  DateField,
-  QuestionLayout,
-  QuestionSkeleton,
-} from '@sweetwo/ui';
+import { amountBand, todayKst } from '@sweetwo/core';
+import { AmountInput, Chip, DateField, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
 import { carryToast, toast } from '../../../shared/toast';
-import { MoneyField } from '../bundle-parts';
+import { MoneyField } from '../money-field';
 import { copy } from '../copy';
 import { useMe } from '../data';
 import { salaryPaths, togetherPaths } from '../paths';
 import { useSavingItems } from '../saving';
 import { SavingQuestionError } from '../saving-parts';
-import { refreshMoneyIn, useBundles } from '../together';
+import { refreshMoneyIn } from '../together';
 
 type MoneyInChip = (typeof copy.moneyInChips)[number];
 
@@ -190,7 +183,6 @@ export function W20aDistribute() {
   const qc = useQueryClient();
   const d = useSavingItems();
   const me = useMe();
-  const bundles = useBundles();
   const { masked } = useMask();
   const ins = useQuery({ queryKey: qk.moneyIns, queryFn: () => fetchMoneyIns() });
   const [put, setPut] = useState<Record<string, number | null>>({});
@@ -213,9 +205,6 @@ export function W20aDistribute() {
   const total = Object.values(put).reduce<number>((t, v) => t + (v ?? 0), 0);
   const left = rec.amount - total;
   const over = left < 0;
-  // 넣을 저금이 없는데 상대가 만든 같이 모으기가 있으면 들어가기(들어간 뒤 이 화면으로, 2026-11-14 H1)
-  const join =
-    !goals.length && !d.joint && !d.pending ? joinableBundle(bundles.data ?? []) : undefined;
   /** skip: ‘저금에 안 넣을게요’ = 기록만(2026-11-16 R4-7, 0원 ‘넣기’와 같음) */
   const finish = async (skip = false) => {
     if (busy || (over && !skip)) return;
@@ -292,20 +281,6 @@ export function W20aDistribute() {
             </div>
           );
         })}
-        {join && (
-          <Button
-            variant="secondary"
-            block
-            onClick={() =>
-              nav(
-                `${togetherPaths.bundleJoin(join.id)}?then=${encodeURIComponent(togetherPaths.distribute(id))}`,
-                { replace: true },
-              )
-            }
-          >
-            {copy.bundleJoinCta}
-          </Button>
-        )}
         {over && (
           <p className="hg-help is-error" role="alert">
             {copy.moneyInOver}

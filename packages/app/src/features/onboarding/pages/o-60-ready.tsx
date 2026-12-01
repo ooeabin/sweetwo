@@ -25,7 +25,6 @@ export function O60Ready() {
   const splits = useSplits();
   if (!s.ready) return <QuestionSkeleton onBack={null} fields={0} />;
   const me = s.state.me;
-  const joint = s.state.space?.salary_mode === 'joint';
   const date = firstPaydayLabel(me, new Date(), shownPayday);
   const items = me?.monthly_income
     ? [copy.readyDone.split, date ? copy.readyDone.firstCheck(date) : copy.readyDone.noDate]
@@ -33,10 +32,8 @@ export function O60Ready() {
   const completed = () => {
     if (me?.onboarding_done_at) return; // W-11a 뒤로 다시 온 O-60(2026-11-17): 완료 이벤트는 처음 한 번
     const income = me?.monthly_income ?? 0;
-    const mine = splits.data?.find((x) =>
-      joint ? x.owner_user_id === null : x.owner_user_id === me?.id,
-    );
-    const total = joint ? income + (s.state.partner?.monthly_income ?? 0) : income;
+    const mine = splits.data?.find((x) => x.owner_user_id === null);
+    const total = income + (s.state.partner?.monthly_income ?? 0);
     const left = leftover(total, mine?.split_line ?? []);
     track('onboarding_completed', {
       duration_sec: secondsSinceStart(),

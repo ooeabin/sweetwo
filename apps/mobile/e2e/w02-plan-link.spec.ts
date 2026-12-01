@@ -24,36 +24,6 @@ async function open(page: Page) {
   return db;
 }
 
-/** 예빈 합류(각자): 예빈 월급 계획 생활비 68만 + 용돈 27만 */
-function joinYebin(db: MemDb) {
-  Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
-  db.partner = {
-    id: 'yebin',
-    nickname: '예빈',
-    side: 'bride',
-    employment: 'regular',
-    monthly_income: 2_700_000,
-    payday: 10,
-    payday_last: false,
-    allowance: 270_000,
-  };
-  const line = (id: string, kind: string, amount: number, sort: number) => ({
-    id,
-    split_id: 'split-y',
-    kind,
-    goal_id: null,
-    user_id: kind === 'allowance' ? 'yebin' : null,
-    name: null,
-    amount,
-    sort,
-  });
-  db.splits.push({
-    id: 'split-y',
-    owner_user_id: 'yebin',
-    split_line: [line('y1', 'living', 680_000, 0), line('y2', 'allowance', 270_000, 1)],
-  });
-}
-
 /** 상태 줄(2026-11-23 C안): 줄 전체가 버튼. 점·›는 그래픽이라 화면 읽기 이름이 “{이름} {금액}, 확인할 것” 등 */
 const names = (page: Page) => page.locator('.hg-transfer__label');
 
@@ -85,20 +55,20 @@ test('확인 버튼(2026-11-19): 누르면 줄이 아래(완료)로 가고 보�
   await expect(page.locator('.hg-checkgroup')).toHaveCount(0);
   // 청약을 확인하면 완료 쪽으로
   await checkRow(page, '청약');
-  await expect(names(page)).toHaveText(['내 집 마련', '공과금', '식비', '용돈', '청약']);
+  await expect(names(page)).toHaveText(['내 집 마련', '공과금', '식비', '찬우 용돈', '청약']);
   await expect(doneRow(page, '청약')).toBeVisible();
   await expect(page.locator('.hg-transfer--act.is-done .hg-transfer__dot.is-on')).toHaveCount(0);
   await expect(page.locator('.hg-w02hero__amt')).toHaveText('3,500,000원');
   // 되돌리기 Toast
   await page.locator('.hg-toast').getByRole('button', { name: '되돌리기' }).click();
-  await expect(names(page)).toHaveText(['청약', '내 집 마련', '공과금', '식비', '용돈']);
+  await expect(names(page)).toHaveText(['청약', '내 집 마련', '공과금', '식비', '찬우 용돈']);
   // 탭: 남음 / 완료
   await checkRow(page, '청약');
   await checkRow(page, '공과금');
   await page.getByRole('tab', { name: /^완료 2$/ }).click();
   await expect(names(page)).toHaveText(['청약', '공과금']);
   await page.getByRole('tab', { name: /^남음 3$/ }).click();
-  await expect(names(page)).toHaveText(['내 집 마련', '식비', '용돈']);
+  await expect(names(page)).toHaveText(['내 집 마련', '식비', '찬우 용돈']);
   await axe(page);
 });
 
@@ -123,10 +93,10 @@ test('줄 나머지를 누르면 줄 시트, 완료 버튼은 시트에서 체�
   await expect.poll(() => linesOf(db)[0]?.state).toBe('wait');
   await expect(goRow(page, '청약')).toBeVisible();
   // 건너뛰기 → 건너뜀 버튼(회색) + 아래로
-  await page.locator('.hg-transfer__open', { hasText: '용돈' }).click();
+  await page.locator('.hg-transfer__open', { hasText: '찬우 용돈' }).click();
   await page.getByRole('button', { name: '이번 달은 건너뛸게요' }).click();
-  await expect(skippedRow(page, '용돈')).toContainText('건너뜀');
-  await expect(names(page).last()).toHaveText('용돈');
+  await expect(skippedRow(page, '찬우 용돈')).toContainText('건너뜀');
+  await expect(names(page).last()).toHaveText('찬우 용돈');
 });
 
 test('다 확인(2026-11-19): 이동 없이 이 화면이 축하 상태로, 제목·저축·투자 합 알약·접힌 목록·주 버튼 사라짐, 되돌리기로 풀면 일반 상태', async ({
@@ -138,7 +108,7 @@ test('다 확인(2026-11-19): 이동 없이 이 화면이 축하 상태로, 제�
     .forEach((l) => mark(l, 'checked'));
   await page.goto('/salary');
   await expect(page.getByRole('button', { name: '모두 계획대로 됐어요' })).toBeVisible();
-  await checkRow(page, '용돈');
+  await checkRow(page, '찬우 용돈');
   await expect(page).toHaveURL(/\/salary$/);
   const toast = page.locator('.hg-toast');
   await expect(toast).toContainText('9월 25일 월급, 계획대로 됐어요');
@@ -200,7 +170,7 @@ test('줄은 월급 계획 순서(sort)대로(남은 줄 먼저)', async ({ page
   // 서버가 순서 없이 돌려줘도 sort로 맞춤
   linesOf(db).reverse();
   await page.goto('/salary');
-  await expect(names(page)).toHaveText(['청약', '내 집 마련', '공과금', '식비', '용돈']);
+  await expect(names(page)).toHaveText(['청약', '내 집 마련', '공과금', '식비', '찬우 용돈']);
 });
 
 test('W-01에는 머리 링크 “이번 달 월급 체크 ›”가 없음(2026-11-19), W-02에도 머리 링크·‘+ 추가’ 없음', async ({
@@ -269,30 +239,6 @@ test('날짜 알약(2026-11-19): 지난 사이클이 있으면 ⌄ + 시트로 �
   await page.reload();
   await expect(pill).toHaveText('9월 25일 월급');
   await expect(note).toHaveCount(0);
-});
-
-test('파트너 탭(각자): 같은 구조 보기만(버튼 비활성), 다 끝나면 같은 다 확인 상태', async ({
-  page,
-}) => {
-  const db = await open(page);
-  joinYebin(db);
-  await page.goto('/salary?who=yebin');
-  await expect(page.getByText('예빈님 월급날 확인 목록이에요. 보기만 할 수 있어요')).toBeVisible();
-  // 큰 금액 = 그 사이클 월급(2026-11-19, 예전 줄 계획 합 95만 원)
-  await expect(page.locator('.hg-w02hero__amt')).toHaveText('2,700,000원');
-  await expect(page.getByRole('tab', { name: /^남음 2$/ })).toBeVisible();
-  await expect(page.locator('.hg-transfer__dot.is-on')).toHaveCount(0);
-  await expect(page.getByRole('checkbox')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '모두 계획대로 됐어요' })).toHaveCount(0);
-  // 수입 카드: 파트너 탭에는 “수입 입력하기” 버튼이 없음(2026-11-19)
-  await expect(page.getByRole('button', { name: '수입 입력하기' })).toHaveCount(0);
-  await axe(page);
-  const yl = db.checklists.find((c) => c.owner_user_id === 'yebin')?.pay_check_line as Line[];
-  yl.forEach((l) => mark(l, 'checked', null, 'yebin'));
-  await page.reload();
-  await expect(page.getByRole('heading', { name: '이번 달도 계획대로!' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '공유하기' })).toBeVisible();
-  await expect(page).toHaveURL(/\/salary\?who=yebin$/);
 });
 
 test('W-01 금액 바꾸기 Toast: 이번 달 체크 안 한 줄이 바뀌면 “이번 달 체크 안 한 줄도 바꿨어요”, 체크한 줄이면 그대로', async ({

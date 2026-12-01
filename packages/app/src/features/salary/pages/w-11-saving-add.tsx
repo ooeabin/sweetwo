@@ -100,18 +100,10 @@ export function W11SavingAdd() {
   // 월급 계획 템플릿이 아직 없으면(월급 0원 포함) 막지 않고 그 자리에서 만듦(2026-11-19 사용자 결정)
   const pendingLink = space.data?.couple_state === 'unlink_pending';
   useEnsureSplit({
-    enabled:
-      !!splits.data &&
-      !pendingLink &&
-      !splits.data.some((x) =>
-        space.data?.salary_mode === 'joint'
-          ? x.owner_user_id === null
-          : x.owner_user_id === me.data?.id,
-      ),
+    enabled: !!splits.data && !pendingLink && !splits.data.some((x) => x.owner_user_id === null),
     me: me.data,
     partner: partner.data,
     goals: goals.data,
-    salaryMode: space.data?.salary_mode,
   });
   const [draft, setDraftState] = useState<Draft>(readDraft);
   const [saving, setSaving] = useState(false);
@@ -138,20 +130,15 @@ export function W11SavingAdd() {
   };
   useHardwareBack(back, entry === 'onboarding'); // 안드로이드 뒤로도 ‹와 같게
   if (!me.data || !space.data || !splits.data) return <QuestionSkeleton title={copy.formTitle} />;
-  const joint = space.data.salary_mode === 'joint';
-  const mine = splits.data.find((x) =>
-    joint ? x.owner_user_id === null : x.owner_user_id === me.data?.id,
-  );
+  // 공동 월급 계획 하나(2026-11-30 ADR 0011)
+  const mine = splits.data.find((x) => x.owner_user_id === null);
   // 해제 대기 중이면 추가할 수 없음(20 W-11 예외): W-02로 + Toast(2026-11-12 S7-15). W-02가 회색 한 줄을 보여 줌.
   // 월급 0원·템플릿 없음은 막지 않음(2026-11-19): 템플릿을 만드는 동안 뼈대
   if (space.data.couple_state === 'unlink_pending') return <Blocked text={copy.addBlocked} />;
   if (!mine) return <QuestionSkeleton title={copy.formTitle} />;
   // 지금 미계획 금액(보조, 0원 아래면 0원)
-  const income = joint
-    ? (me.data.monthly_income ?? 0) + (partner.data?.monthly_income ?? 0)
-    : (me.data.monthly_income ?? 0);
-  // 보내기 줄(한 사람 관리형, kind send)은 공동 수입 안의 이동이라 셈하지 않음 = W-01·홈과 같은 core leftover(2026-11-25: kind를 빼고 넘겨
-  // 합쳐서 엔진에서 W-01 585만 원이 이 머리에 315만 원으로 보이던 것)
+  const income = (me.data.monthly_income ?? 0) + (partner.data?.monthly_income ?? 0);
+  // W-01·홈과 같은 core leftover
   const left = leftover(
     income,
     mine.split_line.map((l) => ({ amount: l.amount, kind: l.kind })),
@@ -200,11 +187,8 @@ export function W11SavingAdd() {
         has_start: v.start > 0,
         ...(v.target !== null ? { target_band: amountBand(v.target) } : {}),
       });
-      // 같이 쓰는 저금(합쳐서 + 연결, 32 4-6, 2026-11-12 S7-16)
-      trackSharedGoal({
-        joint,
-        joined: space.data?.couple_state === 'connected',
-      });
+      // 같이 쓰는 저금(연결, 32 4-6, 2026-11-12 S7-16)
+      trackSharedGoal({ joined: space.data?.couple_state === 'connected' });
       writeDraft(null);
       // 저장했으면 첫 저금 흐름은 끝, 남은 건 초대 시트(O-07)라 거기부터 이어 가게(2026-11-16 r5)
       if (entry === 'onboarding') markFirstSaving(AFTER_FIRST_SAVING_PATH);
@@ -215,9 +199,8 @@ export function W11SavingAdd() {
       );
       carryToast(copy.added);
       // O-60 ‘첫 저금 만들기’로 왔으면 끝에 미합류 초대 시트(O-07) → A-06 → 홈(16 v2.2, onboarding AFTER_FIRST_SAVING_PATH)
-      // 그 밖(20 W-11 고친 점): 미합류면 초대, 각자 계열 연결이면 “{이름}님과 같이 모을까요?”(→ W-15). W-10이 시트로 물음
-      const st = space.data?.couple_state;
-      const ask = st === 'not_joined' ? 'invite' : !joint && st === 'connected' ? 'bundle' : null;
+      // 그 밖(20 W-11 고친 점): 미합류면 초대(‘같이 모을까요?’ W-15는 2026-11-30 없앰). W-01이 시트로 물음
+      const ask = space.data?.couple_state === 'not_joined' ? 'invite' : null;
       // 2026-11-18: 만든 뒤 W-01 월급 계획 템플릿의 저축·투자 묶음으로(새 줄 잠깐 강조 + Toast), 물음은 거기서
       const to = new URLSearchParams({ new: id });
       if (ask) to.set('ask', ask);
@@ -433,7 +416,7 @@ export function W11SavingAdd() {
           target={draft.target}
           saved={start}
           monthly={monthly ?? 0}
-          together={joint && space.data.couple_state === 'connected'}
+          together={space.data.couple_state === 'connected'}
           onClose={closeFold}
           onDone={(x) => setDraft({ ...draft, deadline: x })}
         />
