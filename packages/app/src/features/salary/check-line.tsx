@@ -123,7 +123,7 @@ export function CheckLine({
    */
   sub?: string;
   /**
-   * 줄 주인 꼬리표(20 ‘월급 탭 v3’ 줄 주인 2번): tag = 이름 앞 작은 회색 “나” / “{이름}”, spoken = 화면 읽기 “{spoken} 몫, …”.
+   * 줄 주인 꼬리표(20 ‘월급 탭 v3’ 줄 주인 2번): tag = 이름 앞 작은 회색 “{내 닉네임}” / “{상대 닉네임}”(2026-12-01, 예전 “나”), spoken = 화면 읽기 “{spoken} 몫, …”.
    * ‘같이’ 줄은 없음
    */
   owner?: { tag: string; spoken: string };

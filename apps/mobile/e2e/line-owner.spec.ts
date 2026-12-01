@@ -3,7 +3,7 @@ import { axe as runAxe } from './axe';
 import { fillAmount } from './form';
 import { chanwoo, mockOnboarding, seed, type MemDb } from './mocks';
 
-// 줄 주인 ‘누구 몫’(20 ‘월급 탭 v3’ 줄 주인 1~7번, 2026-11-30 ADR 0011): 같이 / 나 / {이름}.
+// 줄 주인 ‘누구 몫’(20 ‘월급 탭 v3’ 줄 주인 1~7번, 2026-11-30 ADR 0011): 반반 / {내 닉네임} / {상대 닉네임}(2026-12-01 사용자 결정, 예전 같이 / 나).
 // 꼬리표, 남의 몫 줄 자물쇠 + Toast, W-02 남의 몫 손 줄 보기만, W-01 시트·W-01e·W-11 고르기, 미합류면 숨김
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 const axe = async (page: Page) => {
@@ -57,21 +57,21 @@ test('W-01 꼬리표·남의 몫 자물쇠 Toast, 금액 시트에서 누구 몫
   const db = await open(page);
   await page.goto('/salary/plan');
   const spend = page.getByRole('region', { name: '지출', exact: true });
-  // 꼬리표: 내 몫 “나”, 예빈 몫 “예빈”, ‘같이’ 줄은 없음
-  await expect(spend.getByRole('button', { name: /^내 몫, 식비/ })).toBeVisible();
-  await expect(spend.locator('.hg-receipt__owner', { hasText: '나' })).toHaveCount(1);
+  // 꼬리표: 내 몫 “찬우”(내 닉네임, 2026-12-01 예전 “나”), 예빈 몫 “예빈”, ‘반반’ 줄은 없음
+  await expect(spend.getByRole('button', { name: /^찬우 몫, 식비/ })).toBeVisible();
+  await expect(spend.locator('.hg-receipt__owner', { hasText: '찬우' })).toHaveCount(1);
   await expect(page.locator('.hg-receipt__owner', { hasText: '예빈' })).toHaveCount(2);
   await axe(page);
   // 남의 몫 줄: 시트 대신 Toast
   await spend.getByRole('button', { name: /^예빈 몫, 공과금/ }).click();
   await expect(page.getByText('예빈님 몫이라 예빈님만 고칠 수 있어요')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  // 내 몫 줄 시트: 누구 몫이에요? 처음 값 ‘나’ → ‘같이’로
-  await spend.getByRole('button', { name: /^내 몫, 식비/ }).click();
+  // 내 몫 줄 시트: 누구 몫이에요? 처음 값 ‘찬우’ → ‘반반’으로
+  await spend.getByRole('button', { name: /^찬우 몫, 식비/ }).click();
   const who = page.getByRole('radiogroup', { name: '누구 몫이에요?' });
-  await expect(who.getByRole('radio', { name: '나' })).toHaveAttribute('aria-checked', 'true');
+  await expect(who.getByRole('radio', { name: '찬우' })).toHaveAttribute('aria-checked', 'true');
   await expect(who.getByRole('radio', { name: '예빈' })).toBeVisible();
-  await who.getByRole('radio', { name: '같이' }).click();
+  await who.getByRole('radio', { name: '반반' }).click();
   await page.getByRole('dialog').getByRole('button', { name: '확인', exact: true }).click();
   await expect(page.getByText('식비 몫을 바꿨어요')).toBeVisible();
   await expect.poll(() => lineOf(db, '식비')?.user_id ?? null).toBeNull();
@@ -90,8 +90,8 @@ test('W-01e 지출 추가에서 누구 몫 고르기', async ({ page }) => {
   await page.getByLabel('항목 이름', { exact: true }).fill('운동');
   await fillAmount(page, '매달 얼마씩?', 100000);
   const who = page.getByRole('radiogroup', { name: '누구 몫이에요?' });
-  await expect(who.getByRole('radio', { name: '같이' })).toHaveAttribute('aria-checked', 'true');
-  await who.getByRole('radio', { name: '나' }).click();
+  await expect(who.getByRole('radio', { name: '반반' })).toHaveAttribute('aria-checked', 'true');
+  await who.getByRole('radio', { name: '찬우' }).click();
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByText('운동을 추가했어요')).toBeVisible();
   await expect.poll(() => lineOf(db, '운동')?.user_id).toBe(chanwoo.id);
@@ -131,7 +131,7 @@ test('W-02 남의 몫 손 줄은 보기만(대기), 칩 숫자는 내가 확인�
   await expect(view).toHaveCount(2);
   await expect(view.first()).toContainText('대기');
   await expect(
-    page.locator('.hg-transfer__owner, .hg-receipt__owner', { hasText: '나' }),
+    page.locator('.hg-transfer__owner, .hg-receipt__owner', { hasText: '찬우' }),
   ).toHaveCount(1);
   await axe(page);
 });

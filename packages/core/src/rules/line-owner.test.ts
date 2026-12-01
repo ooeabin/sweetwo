@@ -72,7 +72,7 @@ describe('누구 몫', () => {
 });
 
 describe('추천값 다시 채우기에서 그대로 둘 줄(refillLocks)', () => {
-  it('남의 용돈·남의 몫 저금 줄만', () => {
+  it('남의 몫 저금 줄만(용돈 줄은 추천값이 늘 그대로 둠, 2026-12-01)', () => {
     const r = refillLocks(
       [
         { kind: 'allowance', amount: 300_000, user_id: C },
@@ -84,6 +84,6 @@ describe('추천값 다시 채우기에서 그대로 둘 줄(refillLocks)', () =
       ],
       C,
     );
-    expect(r).toEqual({ keep: { g1: 100_000 }, allowance: { [Y]: 500_000 } });
+    expect(r).toEqual({ keep: { g1: 100_000 } });
   });
 });

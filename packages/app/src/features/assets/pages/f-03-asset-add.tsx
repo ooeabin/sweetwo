@@ -226,7 +226,8 @@ export function F03AssetAdd() {
             : undefined;
 
   const ownerItems: { value: Owner; label: string }[] = [
-    { value: 'me', label: copy.ownerMe },
+    // 내 명의 = 내 닉네임(2026-12-01 사용자 결정, 예전 ‘나’), 공동 = ‘반반’
+    { value: 'me', label: d.couple.myName || copy.ownerMe },
     // 파트너 명의는 합류 전 대신 입력만(합류 뒤 상대 명의 새로 만들기 불가)
     ...(!joined ? [{ value: 'partner' as const, label: partnerLabel(d.couple.partnerName) }] : []),
     { value: 'joint', label: copy.joint },

@@ -422,7 +422,9 @@ export function W10SavingItem() {
           {g.created_by && (
             <div className="hg-fdinfo">
               <span>{copy.createdByLabel}</span>
-              <span>{g.created_by === d.meId ? copy.createdByMe : nameOf(g.created_by)}</span>
+              <span>
+                {g.created_by === d.meId ? d.myName || copy.createdByMe : nameOf(g.created_by)}
+              </span>
             </div>
           )}
         </section>

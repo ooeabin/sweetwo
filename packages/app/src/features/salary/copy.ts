@@ -13,7 +13,7 @@ export const copy = {
   refill: '추천값으로 다시 채우기',
   refillTitle: '추천값으로 다시 채울까요?', // [확인 필요]
   // 2026-11-12 QA 5구간 D1: 직접 추가한 지출은 그대로라 무엇이 바뀌는지 적음 [확인 필요]
-  refillBody: '용돈과 기한 있는 저축·투자가 추천값으로 바뀌어요. 이미 입력한 지출은 그대로예요', // 2026-11-15 추천 고정지출·생활비 줄 없앰
+  refillBody: '기한 있는 저축·투자가 추천값으로 바뀌어요. 이미 입력한 지출은 그대로예요', // 2026-11-15 추천 고정지출·생활비 줄 없앰, 2026-12-01 용돈 줄도 추천하지 않음 [확인 필요]
   refillOk: '다시 채우기', // [확인 필요]
   cancel: '취소',
   // W-01 영수증(2026-11-09) [확인 필요]
@@ -176,12 +176,13 @@ export const copy = {
   removeLineLabel: (name: string) => `${name} 항목 지우기`,
   locked: '보기만 할 수 있어요',
   // 줄 주인 ‘누구 몫’(2026-11-30 ADR 0011, 20 ‘월급 탭 v3’ 줄 주인 1~7번) [확인 필요]
+  // 2026-12-01 사용자 결정: 고르기·꼬리표 ‘같이’ → ‘반반’, ‘나’ → 내 닉네임(상대는 상대 닉네임, 없으면 ‘파트너’)
   ownerQ: '누구 몫이에요?',
-  ownerTogether: '같이',
-  ownerMe: '나',
-  /** 줄 화면 읽기 이름 앞(“예빈 몫, 공과금 880,000원”). 내 몫은 “내 몫” */
+  ownerTogether: '반반',
+  /** 내 닉네임이 없을 때 내 몫 이름(예전 ‘나’) */
+  ownerMeFallback: '나',
+  /** 줄 화면 읽기 이름 앞(“예빈 몫, 공과금 880,000원”, 내 몫도 “찬우 몫, …”) */
   ownerSpoken: (owner: string | null, rest: string) => (owner ? `${owner} 몫, ${rest}` : rest),
-  ownerMine: '내',
   notOwner: (name: string) => `${name}님 몫이라 ${name}님만 고칠 수 있어요`,
   ownerChanged: (name: string) => `${name} 몫을 바꿨어요`,
   lineChanged: (name: string, amount: string) => `${object(name)} ${amount}으로 바꿨어요`,
@@ -372,7 +373,7 @@ export const copy = {
   info: '정보',
   createdOnLabel: '만든 날', // [확인 필요] 2026-11-23 정보 라벨-값(값은 날짜)
   createdByLabel: '만든 사람', // [확인 필요]
-  createdByMe: '나', // [확인 필요] 만든 사람이 본인일 때(2026-11-23)
+  createdByMe: '나', // [확인 필요] 만든 사람이 본인이고 닉네임이 없을 때(2026-11-23, 2026-12-01부터 내 닉네임)
   rowDeadline: '기한', // [확인 필요] 2026-11-23 W-10 항목 줄
   rowMonthly: '매달 모으는 금액', // [확인 필요]
   rowTarget: '목표 금액', // [확인 필요]

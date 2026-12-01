@@ -74,7 +74,7 @@ export function useRefreshAssets() {
     );
 }
 
-/** 명의 이름: 공동 / 나 / 파트너. 합류 전 대신 입력은 파트너 + ‘대신 입력’ */
+/** 명의 이름: 반반(공동) / 내 닉네임 / 파트너(2026-12-01 사용자 결정, 예전 ‘공동’). 합류 전 대신 입력은 파트너 + ‘대신 입력’ */
 export function ownerOf(a: Asset, d: Pick<AssetsData, 'me' | 'couple'>) {
   if (a.owner === 'joint') return { name: copy.joint, proxy: false };
   if (a.owner_user_id === d.me?.id) return { name: d.couple?.myName ?? '', proxy: false };

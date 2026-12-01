@@ -6,7 +6,7 @@ import { pickYear } from './wheel';
 import { fakeBridge } from './fake-bridge';
 
 // 파트너 합류 v3(18 ‘파트너 합류 v3’, 2026-11-30 ADR 0011): P-03 이름 → P-05 월급(공개 고지 고정 한 줄) → P-05b 월급날
-// → 합류(공동 월급 계획에 내 용돈 줄) → (P-09 모은 금액) → P-10 축하 → P-11 알림 종류 → 홈. P-04 형태 확인·P-05c 용돈 없음.
+// → 합류(공동 월급 계획에 더함, 용돈 줄은 만들지 않음) → (P-09 모은 금액) → P-10 축하 → P-11 알림 종류 → 홈. P-04 형태 확인·P-05c 용돈 없음.
 // 2026-11-11 P-03a 출생연도를 뺌: 합류한 사람도 출생연도는 자산 순위 F-08 ‘출생연도 알려 주기’ → S-11i에서.
 // 이 테스트의 나(로그인 계정) = 합류하는 예빈, 시작한 사람 = 찬우(월급 계획 저금 항목 청약 44만, 내 집 마련 95만).
 const axe = async (page: Page) => {
@@ -120,7 +120,7 @@ async function salary(page: Page) {
   await page.getByRole('button', { name: '다음' }).click();
 }
 
-test('합류: 월급(공개 고지 고정 한 줄) → 월급날 → 공동 월급 계획에 내 용돈 줄 → P-09 공동 저금에 더하기 → 축하 → 알림 종류 → 홈', async ({
+test('합류: 월급(공개 고지 고정 한 줄) → 월급날 → 공동 월급 계획(용돈 줄 없음) → P-09 공동 저금에 더하기 → 축하 → 알림 종류 → 홈', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -172,15 +172,13 @@ test('합류: 월급(공개 고지 고정 한 줄) → 월급날 → 공동 월�
     ['매달 우리 둘 소식', true],
   ]);
   expect(await page.evaluate(() => localStorage.getItem('sweetwo.join-after'))).toBeNull();
-  // 공동 월급 계획에 합류(넘긴 줄만 덮거나 더함): 예빈 용돈 27만 원(실수령 × 10%)
+  // 공동 월급 계획에 합류(넘긴 줄만 덮거나 더함). 예빈 용돈 줄은 만들지 않음(2026-12-01 사용자 결정, 예전 실수령 × 10%)
   const call = db.joinCalls.find((c) => c.fn === 'complete_join');
   const passed = call?.p_lines as { kind: string; user_id?: string; amount: number }[];
-  expect(passed.find((l) => l.kind === 'allowance' && l.user_id === db.me.id)?.amount).toBe(
-    270_000,
-  );
+  expect(passed.some((l) => l.kind === 'allowance' && l.user_id === db.me.id)).toBe(false);
   const joint = db.splits.find((x) => x.owner_user_id === null);
   expect(joint?.split_line.some((l) => l.kind === 'allowance' && l.user_id === db.me.id)).toBe(
-    true,
+    false,
   );
   expect(db.rpc).not.toContain('request_mode_change');
   expect(db.me).toMatchObject({ birth_year: null, monthly_income: 2_700_000, payday: 10 });
@@ -292,7 +290,7 @@ test('시작한 사람이 아직 온보딩 중: 합류만 하고 홈 대기 + �
   await expect(page.locator('.hg-toast', { hasText: '내일 다시 알릴 수 있어요' })).toBeVisible();
   await axe(page);
 
-  // 찬우가 월급 계획을 만들면(예빈 용돈 줄 포함) 다음에 열 때 대기 없이 홈(18 v3, 예전 P-04 없음)
+  // 찬우가 월급 계획을 만들면 다음에 열 때 대기 없이 홈(18 v3, 예전 P-04 없음)
   seed(db);
   for (const sp of db.splits) sp.owner_user_id = null;
   Object.assign(db.me, { nickname: '예빈', onboarding_step: 'P-WAIT' });
