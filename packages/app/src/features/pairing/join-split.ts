@@ -37,8 +37,9 @@ const toItems = (rows: Joint['items']): SavingPlanItem[] =>
   }));
 
 /**
- * 합류한 사람이 넘길 줄(18 ‘파트너 합류 v3’, 06 3-2): core jointRefill(있던 줄 그대로, 내 용돈 줄 + 늘어난 수입을
- * 저금 줄 순서대로 월 필요액까지). 서버 complete_join은 넘긴 줄만 같은 줄을 덮거나 더함.
+ * 합류한 사람이 넘길 줄(18 ‘파트너 합류 v3’, 06 3-2): core jointRefill(있던 줄 그대로, 늘어난 수입을
+ * 저금 줄 순서대로 월 필요액까지. 2026-12-01 사용자 결정: 합류한 사람 용돈 줄은 만들지 않음).
+ * 서버 complete_join은 넘긴 줄만 같은 줄을 덮거나 더함.
  * 남의 몫 저축·투자 줄(시작한 사람이 주인)은 금액을 바꾸지 않음(서버가 not_owner로 거절, core lineOwnerOk)
  */
 export function joinDraft(x: Snap) {
@@ -52,7 +53,6 @@ export function joinDraft(x: Snap) {
   const refilled = jointRefill({
     lines: current,
     income: me.monthly_income ?? 0,
-    userId: me.id,
     items: items.filter((it) => lineOwnerOk(ownerOf.get(it.id), me.id)),
   });
   const lines: Line[] = refilled;

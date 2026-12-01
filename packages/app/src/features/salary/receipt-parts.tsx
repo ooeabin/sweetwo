@@ -19,18 +19,21 @@ import { lineMode, modeSettings, type LineMode } from './form-logic';
 const NAME_MAX = 20;
 
 /**
- * 줄 주인 ‘누구 몫이에요?’(20 ‘월급 탭 v3’ 줄 주인 1번, 2026-11-30 ADR 0011): SegChoice 세 칸 ‘같이’ / ‘나’ / ‘{이름}’.
+ * 줄 주인 ‘누구 몫이에요?’(20 ‘월급 탭 v3’ 줄 주인 1번, 2026-11-30 ADR 0011): SegChoice 세 칸 ‘반반’ / ‘{내 닉네임}’ / ‘{상대 닉네임}’
+ * (2026-12-01 사용자 결정, 예전 ‘같이’ / ‘나’). myName = 내 닉네임, 없으면 ‘나’.
  * 보일지는 부르는 쪽이 core ownerChoiceShown(연결된 두 사람만)·ownerChangeable(주인만)로 정함. partnerName = 애칭, 없으면 ‘파트너’
  */
 export function OwnerChoice({
   value,
   onChange,
   partnerName,
+  myName,
   title = true,
 }: {
   value: LineOwnerSide;
   onChange: (v: LineOwnerSide) => void;
   partnerName: string;
+  myName: string;
   /** 작은 제목 “누구 몫이에요?”(금액 시트). FormSection 안에서는 섹션 제목이 대신함 */
   title?: boolean;
 }) {
@@ -40,7 +43,7 @@ export function OwnerChoice({
       variant="buttons"
       items={[
         { value: 'together' as const, label: copy.ownerTogether },
-        { value: 'me' as const, label: copy.ownerMe },
+        { value: 'me' as const, label: myName || copy.ownerMeFallback },
         { value: 'partner' as const, label: partnerName || copy.partnerFallback },
       ]}
       value={value}
@@ -263,7 +266,7 @@ export function PlanSheet({
   /** 월급을 넘을 때 ‘월급 고치기’(W-01 3b 월급 금액 시트). 없으면 문구만 */
   onFixIncome?: () => void;
   /** ‘누구 몫이에요?’(줄 주인 1·7번, 바꿀 수 있는 줄만). 없으면 섹션 없음 */
-  owner?: { value: LineOwnerSide; partnerName: string };
+  owner?: { value: LineOwnerSide; partnerName: string; myName: string };
 }) {
   const [v, setV] = useState<number | null>(initial);
   const [set, setSet] = useState<LineSettings | null>(settings?.value ?? null);
@@ -332,7 +335,12 @@ export function PlanSheet({
               {unit && <p className="hg-help is-error">{copy.tenThousandUnit}</p>}
               <PlanLeftHint left={check.left} text={won} onFixIncome={onFixIncome} />
               {owner && who && (
-                <OwnerChoice value={who} onChange={setWho} partnerName={owner.partnerName} />
+                <OwnerChoice
+                  value={who}
+                  onChange={setWho}
+                  partnerName={owner.partnerName}
+                  myName={owner.myName}
+                />
               )}
               {settings && set && (
                 <LineSettingsFields

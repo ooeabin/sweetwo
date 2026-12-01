@@ -377,7 +377,8 @@ test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 공개 범�
   await expect(invest).toContainText('4,400,000원');
   await axe(page);
   await page.goto('/assets/items?grp=cash');
-  await expect(page.getByRole('button', { name: /생활비 통장/ })).toContainText('공동');
+  // 공동 명의 이름표 ‘반반’(2026-12-01 사용자 결정, 예전 ‘공동’)
+  await expect(page.getByRole('button', { name: /생활비 통장/ })).toContainText('반반');
 
   // 파트너 명의는 볼 수만
   await page.goto('/assets/items?grp=deposit');
@@ -447,7 +448,7 @@ test('추가: 유형 → 이름 → 금액 → 명의 → 공개 범위 → 적�
   await fillAmount(page, '지금 금액', 1_200_000);
   // 합류 뒤에는 파트너 명의 새로 만들기 없음
   await expect(page.getByRole('radio', { name: /예빈/ })).toHaveCount(0);
-  await page.getByRole('radio', { name: /^나/ }).click();
+  await page.getByRole('radio', { name: /^찬우/ }).click();
   // 이미 고른 내 기본값(asset_share_default)은 접힌 줄에 ‘총액만 보여 주기’
   await expect(page.getByRole('button', { name: /파트너에게 보이기.*총액만/ })).toBeVisible();
   await axe(page);
@@ -570,7 +571,7 @@ test('추가: 잘 모르겠어요 → 구간 칩 → ‘추정’으로 저장, 
   await pickAssetKind(page, '예금·적금', '적금');
   await page.getByRole('button', { name: '잘 모르겠어요' }).click();
   await page.getByRole('button', { name: '1~3천' }).click();
-  await page.getByRole('radio', { name: /^나/ }).click();
+  await page.getByRole('radio', { name: /^찬우/ }).click();
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page).toHaveURL(/\/assets$/);
   expect(db.assets.at(-1)).toMatchObject({ amount: 20_000_000, estimated: true });
@@ -889,7 +890,7 @@ test('금리는 0~30% 소수 1자리(D5, F-03g와 F-04 같음), 보증금은 팔
   await pickAssetKind(page, '신용', '신용대출');
   await fillAssetName(page, '카드 대출');
   await fillAmount(page, '남은 금액', 5_000_000);
-  await page.getByRole('radio', { name: '나' }).click();
+  await page.getByRole('radio', { name: '찬우' }).click();
   const dlg = await openFold(page, '금리');
   const rate = dlg.getByLabel('금리', { exact: true });
   await rate.fill('30.5');

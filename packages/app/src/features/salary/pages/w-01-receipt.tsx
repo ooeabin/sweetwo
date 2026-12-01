@@ -282,6 +282,8 @@ export function W01Receipt() {
     id === m.id ? (m.nickname ?? '') : (p?.nickname ?? '');
   // 줄 주인 ‘누구 몫’(20 ‘월급 탭 v3’ 줄 주인, 2026-11-30 ADR 0011): 저축·투자는 저금 항목 주인, 그 밖은 줄 주인(null = 같이)
   const partnerName = p?.nickname || copy.partnerFallback;
+  // 내 몫 이름 = 내 닉네임(2026-12-01 사용자 결정, 예전 ‘나’), 없으면 ‘나’
+  const myName = m.nickname || copy.ownerMeFallback;
   const ownerOf = (l: SplitLine) =>
     l.kind === 'saving'
       ? (goals.data.find((g) => g.id === l.goal_id)?.owner_user_id ?? l.user_id ?? null)
@@ -293,15 +295,12 @@ export function W01Receipt() {
   const ownerTag = (l: SplitLine) => {
     if (l.kind === 'allowance') return undefined;
     const side = lineOwnerSide(ownerOf(l), m.id);
-    return side === 'me' ? copy.ownerMe : side === 'partner' ? partnerName : undefined;
+    return side === 'me' ? myName : side === 'partner' ? partnerName : undefined;
   };
   const ownerSpoken = (l: SplitLine, rest: string) => {
     if (l.kind === 'allowance') return rest;
     const side = lineOwnerSide(ownerOf(l), m.id);
-    return copy.ownerSpoken(
-      side === 'me' ? copy.ownerMine : side === 'partner' ? partnerName : null,
-      rest,
-    );
+    return copy.ownerSpoken(side === 'me' ? myName : side === 'partner' ? partnerName : null, rest);
   };
   const goalName = goalLineName(goals.data);
   const nameOf = (l: Pick<SplitLine, 'kind' | 'goal_id' | 'user_id' | 'name'>) =>
@@ -683,7 +682,7 @@ export function W01Receipt() {
   const doRefill = () =>
     void run(async () => {
       const current = toDraft(serverLines);
-      // 남의 몫 줄(상대 용돈, 상대 몫 저축·투자)은 금액 그대로(서버가 not_owner로 거절, core refillLocks)
+      // 남의 몫 저축·투자 줄은 금액 그대로(서버가 not_owner로 거절, core refillLocks). 용돈·직접 추가 줄은 늘 그대로(2026-12-01)
       const locks = refillLocks(serverLines, m.id);
       const next = keepOrder(
         recommendedDraft(m, goals.data ?? [], {
@@ -691,7 +690,6 @@ export function W01Receipt() {
           saved: saved.data,
           current,
           keep: locks.keep,
-          lockedAllowance: locks.allowance,
         }),
         current,
       );
@@ -958,7 +956,7 @@ export function W01Receipt() {
       // ‘누구 몫이에요?’(줄 주인 1·7번): 연결된 두 사람, 바꿀 수 있는 줄(지출·저축·투자, 주인만)
       owner={
         showOwner && ownerChangeable({ kind: sheetLine.kind, user_id: ownerOf(sheetLine) }, m.id)
-          ? { value: lineOwnerSide(ownerOf(sheetLine), m.id), partnerName }
+          ? { value: lineOwnerSide(ownerOf(sheetLine), m.id), partnerName, myName }
           : undefined
       }
       settings={{
@@ -1244,7 +1242,7 @@ export function W01Receipt() {
           closeSpendForm();
           openIncome();
         }}
-        owner={showOwner ? { partnerName } : undefined}
+        owner={showOwner ? { partnerName, myName } : undefined}
         onConfirm={(o) => {
           if (spendLines.some((l) => nameOf(l) === o.name)) return toast(copy.duplicateName);
           void add(o.name, o.chip, o.amount, spendForm.first, o.settings, ownerIdOf(o.owner));

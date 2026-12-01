@@ -421,6 +421,8 @@ export function W02PaydayConfirm() {
   const mineLines = shown.pay_check_line.filter((l) => l.auto || lineIsMine(l, mineOpt));
   // 줄 주인 꼬리표: 저축·투자는 저금 항목 주인, 그 밖은 줄 주인. 용돈 줄은 이름에 사람이 있어 없음
   const partnerName = partner.data?.nickname || copy.partnerFallback;
+  // 내 몫 이름 = 내 닉네임(2026-12-01 사용자 결정, 예전 ‘나’), 없으면 ‘나’
+  const myName = me.data?.nickname || copy.ownerMeFallback;
   const ownerOf = (l: PayCheckLine) =>
     l.kind === 'saving'
       ? (goals.data?.find((g) => g.id === l.goal_id)?.owner_user_id ?? l.user_id ?? null)
@@ -429,7 +431,7 @@ export function W02PaydayConfirm() {
     if (l.kind === 'allowance') return undefined;
     const side = lineOwnerSide(ownerOf(l), meId ?? '');
     return side === 'me'
-      ? { tag: copy.ownerMe, spoken: copy.ownerMine }
+      ? { tag: myName, spoken: myName }
       : side === 'partner'
         ? { tag: partnerName, spoken: partnerName }
         : undefined;

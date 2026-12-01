@@ -64,8 +64,8 @@ export const ownerChoiceShown = (coupleState: string | null | undefined): boolea
 /**
  * ‘추천값으로 다시 채우기’(W-01, core recommendSplit)에서 금액을 그대로 둘 줄 = 남의 몫 줄.
  * 서버는 남의 몫 줄 금액이 바뀌면 not_owner로 거절하므로 추천값이 건드리지 않음.
- * keep = 남의 몫 저축·투자 줄(goal id → 지금 금액), allowance = 남의 용돈 줄(사람 id → 지금 금액),
- * custom = 남의 몫 지출 줄 이름(직접 추가 줄은 원래 금액 그대로라 표시만)
+ * keep = 남의 몫 저축·투자 줄(goal id → 지금 금액). 용돈 줄과 직접 추가 줄은 누구 것이든 원래 금액 그대로라 따로 없음
+ * (2026-12-01 사용자 결정: 추천값이 용돈 줄을 새로 만들거나 바꾸지 않음)
  */
 export function refillLocks(
   lines: readonly {
@@ -75,13 +75,11 @@ export function refillLocks(
     goal_id?: string | null;
   }[],
   me: string,
-): { keep: Record<string, Won>; allowance: Record<string, Won> } {
+): { keep: Record<string, Won> } {
   const keep: Record<string, Won> = {};
-  const allowance: Record<string, Won> = {};
   for (const l of lines) {
     if (lineOwnerOk(l.user_id, me)) continue;
     if (l.kind === 'saving' && l.goal_id) keep[l.goal_id] = l.amount;
-    if (l.kind === 'allowance' && l.user_id) allowance[l.user_id] = l.amount;
   }
-  return { keep, allowance };
+  return { keep };
 }

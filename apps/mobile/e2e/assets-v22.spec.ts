@@ -227,7 +227,7 @@ test('F-03e: 기본값을 이미 골랐으면 그 값이 골라진 채로, 이�
   await page.goto('/assets/new?side=asset');
   await pickAssetKind(page, '현금성', '입출금 통장');
   await fillAmount(page, '지금 금액', 1_000_000);
-  await page.getByRole('radio', { name: /^나/ }).click();
+  await page.getByRole('radio', { name: /^찬우/ }).click();
   // 이미 고른 기본값은 접힌 줄에 그 이름으로(2026-11-24 한 화면)
   await expect(page.getByRole('button', { name: /파트너에게 보이기.*숨기기/ })).toBeVisible();
   await page.getByRole('button', { name: /파트너에게 보이기/ }).click();

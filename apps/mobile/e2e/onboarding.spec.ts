@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { fillAmount, foldAmount } from './form';
 import { axe as runAxe } from './axe';
 import { fakeBridge, fb } from './fake-bridge';
-import { chanwoo, type MemDb, mockOnboarding, SB } from './mocks';
+import { type MemDb, mockOnboarding, SB } from './mocks';
 import { events } from './analytics';
 import { pickDate } from './wheel';
 
@@ -126,7 +126,8 @@ test('결혼했어요: 이름부터 준비 끝까지(O-06 없음, 첫 확인 목
   expect(db.splits).toHaveLength(1);
   expect(db.splits[0]?.owner_user_id).toBeNull();
   expect(db.rpc).not.toContain('request_mode_change');
-  expect(lines(db)[0]).toEqual([['allowance', 350_000]]);
+  // 용돈 줄도 만들지 않음(2026-12-01 사용자 결정): 저금 항목이 없으면 줄 없는 템플릿
+  expect(lines(db)[0]).toEqual([]);
   // 소급 없음: 첫 확인 목록은 만들지 않음
   expect(db.checklists).toHaveLength(0);
   expect(db.rpc).not.toContain('start_checklist');
@@ -350,7 +351,7 @@ test('‘지금은 월급이 없어요’: 확인 대화상자, O-32 없이 O-55
   await heading(page, '찬우님, 준비가 끝났어요');
   await expect(page.getByText('월급이 생기면 설정에서 넣어 주세요')).toBeVisible();
   await expect(page.getByText('월급 계획을 만들어 뒀어요')).toHaveCount(0);
-  expect(db.splits.find((s) => s.split_line.length)?.owner_user_id).toBeNull();
+  expect(db.splits.map((s) => s.owner_user_id)).toEqual([null]);
   // 뒤로(O-55 → O-31, O-32는 건너뜀)
   await page.goBack();
   await heading(page, '경조사와 금융 일정 일주일 전에 알려 드릴까요?');
@@ -362,7 +363,8 @@ test('‘지금은 월급이 없어요’: 확인 대화상자, O-32 없이 O-55
   await heading(page, '월급날은 며칠이에요?');
   await next(page);
   await heading(page, '10월 23일 월급날 아침에 알려 드릴까요?');
-  expect(lines(db).filter((l) => l.length)).toEqual([[['allowance', 350_000]]]);
+  expect(db.splits.map((s) => s.owner_user_id)).toEqual([null]);
+  expect(lines(db)).toEqual([[]]);
 });
 
 test('O-60에서 뒤로 → 월급을 바꾸면 월급 계획을 다시 만듦(S2-01), 공동 월급 계획 하나', async ({
@@ -384,10 +386,11 @@ test('O-60에서 뒤로 → 월급을 바꾸면 월급 계획을 다시 만듦(S
   await heading(page, '월급날은 며칠이에요?');
   await next(page);
   await heading(page, '10월 23일 월급날 아침에 알려 드릴까요?');
-  expect(lines(db).filter((l) => l.length)).toEqual([[['allowance', 400_000]]]);
+  expect(db.splits.map((s) => s.owner_user_id)).toEqual([null]);
+  expect(lines(db)).toEqual([[]]);
 });
 
-test('파트너가 온보딩 중에 먼저 합류: 관리 형태 질문 없이 두 사람 합으로 추천값(용돈 같은 금액)', async ({
+test('파트너가 온보딩 중에 먼저 합류: 관리 형태 질문 없이 공동 월급 계획 하나(용돈 줄은 만들지 않음)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -406,10 +409,8 @@ test('파트너가 온보딩 중에 먼저 합류: 관리 형태 질문 없이 �
     db.splits
       .find((s) => s.owner_user_id === null)
       ?.split_line.map((l) => [l.kind, l.user_id ?? null, l.amount]),
-  ).toEqual([
-    ['allowance', chanwoo.id, 310_000],
-    ['allowance', 'yebin', 310_000],
-  ]);
+  ).toEqual([]);
+  expect(db.splits.map((s) => s.owner_user_id)).toEqual([null]);
 });
 
 test('O-31 금액: 999억 넘으면 다음 비활성(S2-06), 100,000원 미만·100,000,000원 초과는 한 번 확인(S2-07), 소수점은 버림(S2-18)', async ({

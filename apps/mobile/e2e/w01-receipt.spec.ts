@@ -669,13 +669,14 @@ test('추천값으로 다시 채우기(D1): 직접 추가 줄과 이미 있는 �
     amount: 150_000,
     sort: sp.split_line.length,
   });
+  // 있던 용돈 줄도 금액 그대로(2026-12-01 사용자 결정: 추천값이 용돈을 만들거나 바꾸지 않음, 예전 실수령 × 10%)
+  const pocket = sp?.split_line.find((l) => l.kind === 'allowance');
+  if (pocket) pocket.amount = 123_000;
   await go();
   await planAction(page, '추천값으로 다시 채우기');
   const modal = page.getByRole('alertdialog', { name: '추천값으로 다시 채울까요?' });
   await expect(
-    modal.getByText(
-      '용돈과 기한 있는 저축·투자가 추천값으로 바뀌어요. 이미 입력한 지출은 그대로예요',
-    ),
+    modal.getByText('기한 있는 저축·투자가 추천값으로 바뀌어요. 이미 입력한 지출은 그대로예요'),
   ).toBeVisible();
   await modal.getByRole('button', { name: '다시 채우기' }).click();
   await expect(page.getByText('월급 계획을 바꿨어요')).toBeVisible();
@@ -683,6 +684,7 @@ test('추천값으로 다시 채우기(D1): 직접 추가 줄과 이미 있는 �
   await expect.poll(() => lineOf(db, 'custom', '관리비')?.amount).toBe(150_000);
   expect(lineOf(db, 'fixed')?.amount).toBe(880_000);
   expect(lineOf(db, 'living')?.amount).toBe(880_000);
+  expect(lineOf(db, 'allowance')?.amount).toBe(123_000);
   expect(await names(page, '지출')).toEqual(['찬우 용돈', '식비', '공과금', '관리비']);
 });
 

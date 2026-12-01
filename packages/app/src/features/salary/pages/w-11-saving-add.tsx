@@ -363,6 +363,7 @@ export function W11SavingAdd() {
               value={who}
               onChange={setWho}
               partnerName={partner.data?.nickname || copy.partnerFallback}
+              myName={me.data?.nickname || copy.ownerMeFallback}
               title={false}
             />
           </FormSection>
