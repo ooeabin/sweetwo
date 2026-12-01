@@ -3,6 +3,7 @@ import { pickGuides } from '@sweetwo/core';
 import { ListRow, PageHeader, SectionHeader } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
@@ -13,6 +14,7 @@ import { GUIDES, TOPIC_KEYS, checkPath, readPath, useChecklist } from '../guides
 // 주제별 가이드 6개(→ S-03). 대화 카드 줄은 화면이 없어 지움(2026-11-12 QA 11구간 D1). 완료는 이번 달 할 일에서만.
 export function S01Guides() {
   const nav = useNavigate();
+  const goBack = useBackOr('/settings');
   const d = useSettingsData();
   const goals = useQuery({ queryKey: qk.goals, queryFn: fetchGoals });
   const ck = useChecklist(d.space);
@@ -41,7 +43,7 @@ export function S01Guides() {
         title={copy.guidesTitle}
         backLabel={copy.back}
         backTo={copy.title}
-        onBack={() => nav('/settings')}
+        onBack={goBack}
       />
       <section className="hg-stack">
         <SectionHeader

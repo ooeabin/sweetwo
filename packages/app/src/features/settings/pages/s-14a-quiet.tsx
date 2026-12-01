@@ -3,6 +3,7 @@ import { HourField, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { toast } from '../../../shared/toast';
 import { copy, hourLabel } from '../copy';
 import { useSettingsData } from '../data';
@@ -11,17 +12,18 @@ import { useSettingsData } from '../data';
 // 2026-11-26 시작·끝 한 줄 두 개를 나란히, 누르면 시(0~23) 칸 시트(예전 휠)
 export function S14aQuiet() {
   const nav = useNavigate();
+  const goBack = useBackOr('/settings/notifications');
   const qc = useQueryClient();
   const d = useSettingsData();
   const [v, setV] = useState<{ start: number; end: number } | null>(null);
   const [saving, setSaving] = useState(false);
   if (d.loading || !d.me)
-    return <QuestionSkeleton title={copy.quietQ} onBack={() => nav('/settings/notifications')} />;
+    return <QuestionSkeleton title={copy.quietQ} onBack={goBack} />;
   const cur = v ?? { start: d.me.quiet_start ?? 22, end: d.me.quiet_end ?? 8 };
   return (
     <QuestionLayout
       title={copy.quietQ}
-      onBack={() => nav('/settings/notifications')}
+      onBack={goBack}
       primary={{ label: copy.save, loading: saving }}
       onSubmit={async () => {
         if (saving) return;

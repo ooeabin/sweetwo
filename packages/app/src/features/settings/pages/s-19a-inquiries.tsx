@@ -27,6 +27,8 @@ const scopeText = (s: string[]) => accessScopeNames(s).join(', ');
 export function S19aInquiries() {
   const nav = useNavigate();
   const goBack = useBackOr('/settings/help');
+  // 상세 ‹는 목록으로(바로 열렸으면 목록)
+  const backToList = useBackOr('/settings/help/inquiries');
   const { id } = useParams();
   const qc = useQueryClient();
   const list = useQuery({ queryKey: qk.inquiries, queryFn: fetchInquiries });
@@ -108,7 +110,7 @@ export function S19aInquiries() {
         title={copy.inquiryNo(q.no)}
         backLabel={copy.back}
         backTo={copy.myInquiries}
-        onBack={() => nav('/settings/help/inquiries')}
+        onBack={backToList}
       />
       {on && (
         <div className="hg-card hg-stack" style={{ gap: 'var(--space-2)' }} role="status">

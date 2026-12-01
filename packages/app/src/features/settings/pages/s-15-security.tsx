@@ -4,6 +4,7 @@ import { Button, Field, ListRow, Modal, PageHeader, SectionHeader, Toggle } from
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import type { LockStatus } from '../../../platform';
 import { SheetSelect } from '../../../shared/sheet-select';
 import { toast } from '../../../shared/toast';
@@ -18,6 +19,7 @@ type PinFor = 'off' | 'change';
 // “모든 기기에서 로그아웃”(이 기기도 로그아웃 → A-02). 2026-11-13 PIN은 선택: 꺼져 있으면 맨 위 권장 한 줄 + ‘켜기’.
 export function S15Security() {
   const nav = useNavigate();
+  const goBack = useBackOr('/settings');
   const qc = useQueryClient();
   const bridge = session.bridge;
   const sessions = useQuery({ queryKey: qk.sessions, queryFn: fetchSessions });
@@ -90,7 +92,7 @@ export function S15Security() {
         title={copy.security}
         backLabel={copy.back}
         backTo={copy.title}
-        onBack={() => nav('/settings')}
+        onBack={goBack}
       />
       {bridge && lock && (
         <section className="hg-stack" style={{ gap: 'var(--space-3)' }}>

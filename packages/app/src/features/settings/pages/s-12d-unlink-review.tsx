@@ -4,6 +4,7 @@ import { Modal, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { useOnline } from '../../../shared/online';
 import { PersonDot } from '../../../shared/person';
@@ -17,6 +18,7 @@ import { daysPending, exportedSince, UnlinkDeleted, type DataBack } from '../unl
 // 거절 없음, 닫으면 대기 유지. 오프라인이면 주 버튼 비활성 + 이유 한 줄(S3-08). 요청한 사람은 S-12로.
 export function S12dUnlinkReview() {
   const nav = useNavigate();
+  const goBack = useBackOr('/settings/couple');
   const qc = useQueryClient();
   const d = useSettingsData();
   const online = useOnline();
@@ -66,7 +68,7 @@ export function S12dUnlinkReview() {
         hero={avatars}
         title={copy.requestedBy(c.partnerName)}
         help={copy.unlinkOn(md)}
-        onBack={() => nav('/settings/couple')}
+        onBack={goBack}
         primary={{ label: copy.exportFirst }}
         onSubmit={() =>
           nav('/settings/data', {

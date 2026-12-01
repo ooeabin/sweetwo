@@ -4,6 +4,7 @@ import { Field, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
@@ -11,12 +12,13 @@ import { useSettingsData } from '../data';
 // S-11b 알림 이메일(Q5, 2026-11-04 S-11 줄 → 이 화면). 형식 검사만, 인증 메일 없음. 공백 제거·소문자 저장(NotifyEmail) → S-11
 export function S11bNotifyEmail() {
   const nav = useNavigate();
+  const goBack = useBackOr('/settings/me');
   const qc = useQueryClient();
   const d = useSettingsData();
   const [value, setValue] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   if (d.loading || !d.me)
-    return <QuestionSkeleton title={copy.notifyEmailQ} onBack={() => nav('/settings/me')} />;
+    return <QuestionSkeleton title={copy.notifyEmailQ} onBack={goBack} />;
   const me = d.me;
   const v = value ?? me.notify_email ?? '';
   const parsed = NotifyEmail.safeParse(v);
@@ -24,7 +26,7 @@ export function S11bNotifyEmail() {
   return (
     <QuestionLayout
       title={copy.notifyEmailQ}
-      onBack={() => nav('/settings/me')}
+      onBack={goBack}
       primary={{ label: copy.save, disabled: !ok, loading: saving }}
       onSubmit={async () => {
         if (!parsed.success || !ok || saving) return;
