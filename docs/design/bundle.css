@@ -1236,13 +1236,14 @@ input.hg-amount__value { border: 0; outline: 0; background: transparent; width: 
 :is(.hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-together__slide, .hg-together__more, .hg-hubband__main):active { transform: scale(0.98); }
 :is(.hg-listrow:is(button, a), .hg-noti__item, .hg-menu__item, .hg-person, .hg-result, .hg-goalrow, .hg-dayrow, button.hg-rankrow, .hg-cal__day, .hg-payday__chip):active { background: var(--hairline-soft); }
 :is(.hg-transfer__open, .hg-banner__main):active { transform: scale(0.99); }
-/* 들어옴: 화면 본문(앱 틀의 단, 질문 화면의 제목과 내용)은 6px 아래에서, 펼친 내용과 메뉴는 4px 위에서, 새로 넣은 입력 줄은 98%에서. dur-base, ease-out */
+/* 들어옴: 펼친 내용과 메뉴는 4px 위에서, 새로 넣은 입력 줄은 98%에서. dur-base, ease-out.
+   2026-12-01 사용자 결정: 화면 본문(앱 틀의 단, 질문 화면의 제목과 내용)이 6px 아래에서 올라오던 것(hg-enter)은 없앰.
+   본문이 화면을 꽉 채우는 화면(W-02 빈 상태처럼 flex 1 1 auto + 아래 고정 버튼)에서 그 6px 때문에 문서가 6px 길어져
+   애니메이션 동안(약 120ms) 스크롤바가 떴다 사라졌음. 6px은 체감되지 않는 양이라 모션을 없애는 쪽으로 정함 */
 @media (prefers-reduced-motion: no-preference) {
-  .hg-body__col, .hg-q > :not(.hg-q__nav, .hg-q__foot) { animation: hg-enter var(--dur-base) var(--ease-out); }
   .hg-acc__a:not([hidden]), .hg-foldrow[aria-expanded="true"] ~ *, .hg-menu--actions { animation: hg-drop var(--dur-base) var(--ease-out); }
   .hg-listin__row { animation: hg-grow var(--dur-base) var(--ease-out); transform-origin: top center; }
 }
-@keyframes hg-enter { from { transform: translateY(6px); } }
 @keyframes hg-drop { from { transform: translateY(-4px); } }
 @keyframes hg-grow { from { transform: scale(0.98); } }
 @media (prefers-reduced-motion: reduce) {
