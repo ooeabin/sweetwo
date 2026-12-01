@@ -30,5 +30,10 @@ export const MASKED = '•••';
  * (2026-11-12 QA 8구간 S8-02: 순자산·자산 합계가 999억을 넘으면 표기가 멈추던 것)
  */
 export const money = (v: Won, masked: boolean) => (masked ? MASKED : formatWonCap(v));
-/** 짧은 표기 “1,600만 원”(11 공통 6장 예외 표의 좁은 자리만: 그래프 막대 위 값). 그 밖은 money */
-export const moneyShort = (v: Won, masked: boolean) => (masked ? MASKED : readWonCap(v));
+/**
+ * 짧은 표기 “1,600만 원”(11 공통 6장 예외 표의 좁은 자리만: 그래프 막대 위 값, 위젯 금액 줄, 홈 반 칸 타일 값). 그 밖은 money.
+ * 끝의 “원”은 줄바꿈 없는 공백(NBSP)으로 앞말에 붙임(2026-12-01): 좁은 칸에서 꺾일 때 “1억 5,000만 / 원”처럼
+ * “원”만 다음 줄로 떨어지지 않고 “1억 / 5,000만 원”으로 나뉘게. 자리를 더 줄이거나 자르지는 않음
+ */
+export const moneyShort = (v: Won, masked: boolean) =>
+  masked ? MASKED : readWonCap(v).replace(/ 원$/, '\u00a0원');

@@ -41,7 +41,7 @@ export function F01Summary() {
     const series = trend ? trend.series.slice(-6) : [];
     const now = series[series.length - 1];
     // 끝 값은 폭이 좁아 짧은 표기(11 공통 6장 예외 표, 막대 위 값과 같은 자리): “8,780만”
-    const short = (v: number) => moneyShort(v, masked).replace(/ 원$/, '');
+    const short = (v: number) => moneyShort(v, masked).replace(/\u00a0원$/, '');
     const side = (s: AssetSide) => {
       const groups = assetGroupSummaries(d.items, d.sums, s);
       const total = s === 'asset' ? nw.assets : nw.debts;

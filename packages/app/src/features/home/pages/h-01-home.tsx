@@ -40,7 +40,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { track, type AnalyticsEvent } from '../../../shared/analytics';
-import { money, useMask } from '../../../shared/mask';
+import { money, moneyShort, useMask } from '../../../shared/mask';
 import { speakMasked } from '../../../shared/masked-text';
 import { PersonDot } from '../../../shared/person';
 import { sharedCopy } from '../../../shared/copy';
@@ -257,6 +257,10 @@ export function H01Home() {
 
   const myId = me.data.id;
   const m = (v: number) => money(v, masked);
+  // 2026-12-01 사용자 결정 ‘타일 금액 짧은 표기’(11 공통 6장 예외 표): 반 칸 타일은 안쪽 24를 빼면
+  // 320에서 글자 칸이 90px이라 “150,000,000원”(106)이 꺾임. 타일 값만 짧은 표기(위젯 금액 줄과 같은 readWonCap).
+  // 화면 읽기 이름(label)은 원 단위 전체 그대로
+  const ms = (v: number) => moneyShort(v, masked);
   const go = (box: Box, to: string) => {
     track('home_box_tapped', { box });
     nav(to);
@@ -699,7 +703,7 @@ export function H01Home() {
           title={copy.assetsTile}
           sub={showNet ? copy.netLabel : tileSub}
           hint={!showNet}
-          value={showNet && nw ? m(nw.nw.net) : undefined}
+          value={showNet && nw ? ms(nw.nw.net) : undefined}
           badge={rankPct === null || !showNet ? undefined : copy.rankBadge(rankPct)}
           label={
             nw && showNet
