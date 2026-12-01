@@ -70,55 +70,60 @@ for (const [label, w, h] of [
   });
 }
 
-test('W-01 용돈 금액 시트(375x667): 끝까지 스크롤해도 금액 칸과 키패드 첫 줄이 보이고 그 사이만 스크롤', async ({
-  page,
-}) => {
-  await open(page, '/salary/plan');
-  const dialog = await openAllowanceSheet(page);
-  const body = dialog.locator('.hg-sheet__body');
-  const [client, scroll] = await body.evaluate((el) => [el.clientHeight, el.scrollHeight]);
-  expect(scroll).toBeGreaterThan(client);
-  for (const to of ['end', 'top'] as const) {
-    await body.evaluate((el, t) => el.scrollTo(0, t === 'end' ? el.scrollHeight : 0), to);
-    const b = await body.boundingBox();
-    const amount = await dialog.locator('.hg-amount').boundingBox();
-    const key1 = await dialog.getByRole('button', { name: '1', exact: true }).boundingBox();
-    const bTop = b?.y ?? 0;
-    const bBottom = bTop + (b?.height ?? 0);
-    // 금액 칸은 본문 위에 붙음(가려지지 않음), 키패드 첫 줄은 본문 안
-    expect(amount?.y ?? -1).toBeGreaterThanOrEqual(bTop - 0.5);
-    expect((amount?.y ?? 0) + (amount?.height ?? 0)).toBeLessThanOrEqual(bBottom);
-    expect(key1?.y ?? -1).toBeGreaterThanOrEqual(bTop);
-    expect((key1?.y ?? 0) + (key1?.height ?? 0)).toBeLessThanOrEqual(bBottom + 0.5);
-    // 금액 칸과 ‘1’ 키 가운데를 누르면 그 칸이 잡힘(지나가는 카드가 위에 그려지지 않음)
-    for (const sel of ['.hg-amount__value', '.hg-key']) {
-      const hit = await dialog
-        .locator(sel)
-        .first()
-        .evaluate((el) => {
-          const r = el.getBoundingClientRect();
-          const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-          return !!h && (h === el || el.contains(h));
-        });
-      expect(hit).toBe(true);
+// 2026-12-01: 앱 키패드는 터치 기기에서만(pointer coarse). 키패드 시트 검사는 터치를 켜고 돈다
+test.describe('키패드 시트', () => {
+  test.use({ hasTouch: true });
+
+  test('W-01 용돈 금액 시트(375x667): 끝까지 스크롤해도 금액 칸과 키패드 첫 줄이 보이고 그 사이만 스크롤', async ({
+    page,
+  }) => {
+    await open(page, '/salary/plan');
+    const dialog = await openAllowanceSheet(page);
+    const body = dialog.locator('.hg-sheet__body');
+    const [client, scroll] = await body.evaluate((el) => [el.clientHeight, el.scrollHeight]);
+    expect(scroll).toBeGreaterThan(client);
+    for (const to of ['end', 'top'] as const) {
+      await body.evaluate((el, t) => el.scrollTo(0, t === 'end' ? el.scrollHeight : 0), to);
+      const b = await body.boundingBox();
+      const amount = await dialog.locator('.hg-amount').boundingBox();
+      const key1 = await dialog.getByRole('button', { name: '1', exact: true }).boundingBox();
+      const bTop = b?.y ?? 0;
+      const bBottom = bTop + (b?.height ?? 0);
+      // 금액 칸은 본문 위에 붙음(가려지지 않음), 키패드 첫 줄은 본문 안
+      expect(amount?.y ?? -1).toBeGreaterThanOrEqual(bTop - 0.5);
+      expect((amount?.y ?? 0) + (amount?.height ?? 0)).toBeLessThanOrEqual(bBottom);
+      expect(key1?.y ?? -1).toBeGreaterThanOrEqual(bTop);
+      expect((key1?.y ?? 0) + (key1?.height ?? 0)).toBeLessThanOrEqual(bBottom + 0.5);
+      // 금액 칸과 ‘1’ 키 가운데를 누르면 그 칸이 잡힘(지나가는 카드가 위에 그려지지 않음)
+      for (const sel of ['.hg-amount__value', '.hg-key']) {
+        const hit = await dialog
+          .locator(sel)
+          .first()
+          .evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return !!h && (h === el || el.contains(h));
+          });
+        expect(hit).toBe(true);
+      }
     }
-  }
-  // 선택지(‘어떻게 챙겨요?’)는 키패드 위 extra: 키패드가 본문 맨 아래
-  const order = await dialog.evaluate((el) => {
-    const q = [...el.querySelectorAll('p')].find((p) => p.textContent === '어떻게 챙겨요?');
-    const k = el.querySelector('.hg-keypad');
-    return !!q && !!k && !!(q.compareDocumentPosition(k) & Node.DOCUMENT_POSITION_FOLLOWING);
+    // 선택지(‘어떻게 챙겨요?’)는 키패드 위 extra: 키패드가 본문 맨 아래
+    const order = await dialog.evaluate((el) => {
+      const q = [...el.querySelectorAll('p')].find((p) => p.textContent === '어떻게 챙겨요?');
+      const k = el.querySelector('.hg-keypad');
+      return !!q && !!k && !!(q.compareDocumentPosition(k) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(order).toBe(true);
+    // 키보드로 마지막 선택지에 가도 키패드·금액 칸에 가리지 않음(scroll-padding)
+    await body.evaluate((el) => el.scrollTo(0, 0));
+    const last = dialog.getByRole('radio').last();
+    await last.focus();
+    const lb = await last.boundingBox();
+    const kb = await dialog.locator('.hg-keypad').boundingBox();
+    const ab = await dialog.locator('.hg-amount').boundingBox();
+    expect((lb?.y ?? 0) + (lb?.height ?? 0)).toBeLessThanOrEqual((kb?.y ?? 0) + 0.5);
+    expect(lb?.y ?? 0).toBeGreaterThanOrEqual((ab?.y ?? 0) + (ab?.height ?? 0) - 0.5);
   });
-  expect(order).toBe(true);
-  // 키보드로 마지막 선택지에 가도 키패드·금액 칸에 가리지 않음(scroll-padding)
-  await body.evaluate((el) => el.scrollTo(0, 0));
-  const last = dialog.getByRole('radio').last();
-  await last.focus();
-  const lb = await last.boundingBox();
-  const kb = await dialog.locator('.hg-keypad').boundingBox();
-  const ab = await dialog.locator('.hg-amount').boundingBox();
-  expect((lb?.y ?? 0) + (lb?.height ?? 0)).toBeLessThanOrEqual((kb?.y ?? 0) + 0.5);
-  expect(lb?.y ?? 0).toBeGreaterThanOrEqual((ab?.y ?? 0) + (ab?.height ?? 0) - 0.5);
 });
 
 test('칸 고르기 시트(S-11i 출생연도): 연도 스크롤 격자도 시트 끝까지, 칸은 옆 여백 24 안', async ({
