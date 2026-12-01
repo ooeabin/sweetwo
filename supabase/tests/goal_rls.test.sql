@@ -20,10 +20,10 @@ select public.ensure_my_space();
 select set_config('test.code', (select code from public.create_invite()), true);
 insert into public.goal (space_id, template, name, kind, priority, target_amount)
   select space_id, 'home', '집', 'once', 1, 100000000 from public.app_user;
-insert into public.goal (space_id, template, name, kind, priority, target_amount, owner_user_id, visibility)
-  select space_id, 'custom', '비밀 취미', 'once', 1, 3000000, id, 'amount' from public.app_user;
-insert into public.goal (space_id, template, name, kind, priority, target_amount, owner_user_id, visibility)
-  select space_id, 'custom', '자기계발', 'once', 2, 2000000, id, 'all' from public.app_user;
+insert into public.goal (space_id, template, name, kind, priority, target_amount, owner_user_id)
+  select space_id, 'custom', '비밀 취미', 'once', 1, 3000000, id from public.app_user;
+insert into public.goal (space_id, template, name, kind, priority, target_amount, owner_user_id)
+  select space_id, 'custom', '자기계발', 'once', 2, 2000000, id from public.app_user;
 reset role;
 
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
@@ -34,7 +34,7 @@ select public.finish_join();
 select results_eq($$ select name from public.goal order by name $$, $$ values ('비밀 취미'), ('자기계발'), ('집') $$,
   '파트너 저금도 모두 보임(2026-11-30 공개 단계 없앰)');
 select results_eq($$ select name from public.space_goals() where owner_user_id is not null order by name $$,
-  $$ values ('개인 저축·투자'), ('자기계발') $$, 'space_goals로는 이름 가려서 보임');
+  $$ values ('비밀 취미'), ('자기계발') $$, 'space_goals도 이름 그대로(2026-12-01 goal.visibility 없앰)');
 update public.goal set target_amount = 1 where name = '자기계발';
 select is((select target_amount from public.goal where name = '자기계발'), 2000000::bigint, '파트너 내 목표는 못 고침');
 update public.goal set name = '우리 집' where name = '집';

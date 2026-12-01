@@ -33,7 +33,6 @@ function seed(db: MemDb) {
     id: 'space-1',
     created_by: db.me.id,
     couple_state: 'connected',
-    salary_mode: 'joint',
     joint_cycle_day: null,
     partner_nickname: '예빈',
     marriage_status: 'married',
@@ -517,7 +516,7 @@ test('연결 해제 요청 받음(S-12, S-12d) → 해제할게요 → 해제 �
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   // 해제하면 같이 쓰던 것만 지우고 서버가 혼자 월급 계획을 만듦(2026-11-30 ADR 0011): S-12h ‘시작하기’ = 홈
-  Object.assign(db.space ?? {}, { couple_state: 'unlink_pending', salary_mode: 'joint' });
+  Object.assign(db.space ?? {}, { couple_state: 'unlink_pending' });
   db.unlinks.push({
     id: 'u1',
     space_id: 'space-1',

@@ -316,7 +316,6 @@ export const copy = {
       saving: '저축·투자',
       fixed: '고정지출',
       living: '생활비',
-      allowance: '용돈',
       custom: '직접 추가',
     } as Record<string, string>,
     checkState: { checked: '체크함', skipped: '못 함', wait: '체크 안 함' } as Record<
@@ -379,7 +378,7 @@ export const copy = {
   } as Record<string, string>,
   noInquiries: '보낸 문의가 없어요', // [확인 필요]
   inquiryNo: (no: string) => `문의 #${no}`,
-  me2: '나', // [확인 필요] 대화의 내 쪽 이름
+  me2: '나', // [확인 필요] 대화의 내 쪽 이름은 내 닉네임(2026-12-01), 닉네임이 없을 때만 이 말
   agent: '상담원', // [확인 필요]
   reply: '덧붙이기', // [확인 필요]
   replyLabel: '더 알려 줄 내용', // [확인 필요]
@@ -579,13 +578,6 @@ export const copy = {
   alwaysShared: '월급, 월급 계획, 저축·투자, 경조사, 공동 명의는 늘 같이 봐요', // [확인 필요] 2026-11-30 v3(25 S-13)
 
   previewNoPartner: '파트너가 합류하면 볼 수 있어요', // [확인 필요]
-  lineNames: {
-    fixed: '고정지출',
-    living: '생활비',
-    allowance: '용돈',
-    send: '보내기',
-    shared_account: '같이 쓰는 통장',
-  } as Record<string, string>,
 
   // S-14 알림 종류(18 P-11 표와 같은 목록, 2026-11-29 P-11과 한 벌: shared/copy.ts notifKinds)
   kinds: sharedCopy.notifKinds,

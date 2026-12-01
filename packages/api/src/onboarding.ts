@@ -32,10 +32,9 @@ export type Me = Pick<
   | 'rank_month'
   | 'rank_pct'
   | 'rank_net'
-  // v2.2(ADR 0009): 날짜 없음, 알림 종류, 공개 단계, 자산 공개 첫 선택, 순위 동의·홈 배지, 마지막 잔액 맞추기
+  // v2.2(ADR 0009): 날짜 없음, 알림 종류, 자산 공개 첫 선택(공개 단계 plan_share는 20270117090000에서 지움), 순위 동의·홈 배지, 마지막 잔액 맞추기
   | 'payday_none'
   | 'push_kinds'
-  | 'plan_share'
   | 'asset_share_default'
   | 'rank_consent'
   | 'rank_badge_home'
@@ -53,7 +52,7 @@ export async function fetchMe(): Promise<Me | null> {
   const { data, error } = await supabase()
     .from('app_user')
     .select(
-      'id, provider, nickname, side, birth_year, birth_month, birth_day, employment, space_id, onboarding_step, onboarding_done_at, monthly_income, income_variable, payday, payday_last, allowance, card_main, other_income, notify_email, noti_prefs, quiet_start, quiet_end, analytics_off, rank_month, rank_pct, rank_net, payday_none, push_kinds, plan_share, asset_share_default, rank_consent, rank_badge_home, last_reconciled_at, widget_goal_id',
+      'id, provider, nickname, side, birth_year, birth_month, birth_day, employment, space_id, onboarding_step, onboarding_done_at, monthly_income, income_variable, payday, payday_last, allowance, card_main, other_income, notify_email, noti_prefs, quiet_start, quiet_end, analytics_off, rank_month, rank_pct, rank_net, payday_none, push_kinds, asset_share_default, rank_consent, rank_badge_home, last_reconciled_at, widget_goal_id',
     )
     .maybeSingle();
   fail(error);
@@ -87,7 +86,6 @@ export async function updateMe(
     | 'rank_net'
     | 'payday_none'
     | 'push_kinds'
-    | 'plan_share'
     | 'asset_share_default'
     | 'rank_badge_home'
     | 'widget_goal_id'

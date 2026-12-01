@@ -37,7 +37,7 @@ select is((select count(*)::int from public.split_line where kind = 'living'), 0
 select is((select count(*)::int from public.split_line where kind = 'custom' and name = '생활비'), 0, 'kind living은 무시(생활비 줄도 없음)');
 select is(pg_temp.cat('식비'), 'living', 'save_split: 넘긴 묶음 저장');
 select is(pg_temp.cat('헬스장'), null, '묶음 없이 넣은 직접 추가 줄은 null');
-select is((select category from public.split_line where kind = 'allowance'), null, '용돈 줄은 묶음 없음');
+select is((select count(*)::int from public.split_line where kind = 'allowance'), 0, 'kind allowance도 무시(2026-12-01)');
 
 -- 다시 저장할 때 category 키가 없으면 같은 줄의 옛 묶음을 이어받음(지우고 다시 넣어도 보존)
 select public.save_split(jsonb_build_array(
@@ -57,8 +57,8 @@ select throws_ok(
   $$ select public.split_line_add(pg_temp.split(auth.uid()), 'custom', 10000, '간식', null, null, 'snack') $$,
   '23514', null, '칩 표에 없는 묶음 code는 거절');
 select throws_ok(
-  $$ select public.split_line_set((select id from public.split_line where kind = 'allowance' limit 1), null, null, 'housing') $$,
-  '22023', 'bad_category', '직접 추가 줄이 아니면 묶음을 받지 않음');
+  $$ select public.split_line_add(pg_temp.split(auth.uid()), 'allowance', 10000, null, null, null, 'living') $$,
+  '22023', 'bad_kind', '직접 추가 줄이 아니면 받지 않음(용돈 줄 없음, 2026-12-01)');
 
 -- split_line_set: null이면 그대로, 값이면 바꿈
 select public.split_line_set((select id from public.split_line where name = '식비'), 700000);
@@ -87,7 +87,7 @@ select public.complete_join(jsonb_build_array(jsonb_build_object('kind', 'allowa
 reset role;
 select is((select category from public.split_line l join public.salary_split s on s.id = l.split_id
   where s.owner_user_id is null and l.kind = 'custom' and l.name = '월세'), 'housing', '합류 뒤에도 묶음 보존');
-select is((select count(*)::int from public.split_line where kind = 'allowance'), 2, '용돈은 사람마다 1줄');
+select is((select count(*)::int from public.split_line where kind = 'allowance'), 0, '합류 때 넘긴 용돈 줄도 무시');
 
 select * from finish();
 rollback;

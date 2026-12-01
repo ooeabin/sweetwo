@@ -2,7 +2,7 @@ import { goOffline, goOnline } from './offline';
 import { test, expect, type Locator, type Page, type Route } from '@playwright/test';
 import { fillAmount } from './form';
 import { axe as runAxe } from './axe';
-import { chanwoo, type MemDb, mockOnboarding, seed } from './mocks';
+import { type MemDb, mockOnboarding, seed } from './mocks';
 import { planAction, planItems } from './plan-menu';
 
 // W-01 월급 계획 영수증(20 W-01, 2026-11-09): 별도 화면(/salary/plan, 2026-11-18 구간 탭 없앰), 줄마다 바로 저장 + 되돌리기,
@@ -156,7 +156,7 @@ test('보기: 머리 제목 ‘월급 계획 템플릿’, 요약 카드(문장�
   await expect(sum.locator('.hg-plansum__pen')).toHaveCount(0);
   await expect(sum.locator('.hg-plansum__label .hg-plansum__go')).toBeVisible();
   expect(await names(page, '저축·투자')).toEqual(['청약', '내 집 마련']);
-  expect(await names(page, '지출')).toEqual(['찬우 용돈', '식비', '공과금']);
+  expect(await names(page, '지출')).toEqual(['식비', '공과금', '용돈']);
   await expect(page.locator('.hg-plancard__sum')).toHaveText(['1,390,000원', '2,110,000원']);
   await expect(page.locator('.hg-fab')).toHaveCount(0);
   // 2026-11-26 ‘W-01 정리 A안’: 동작 입구는 머리 오른쪽 ⋯(“더 보기”) 하나. 글자 ‘편집’·묶음 ⋯·맨 아래 글자 버튼은 없음
@@ -396,7 +396,7 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByText('관리비를 추가했어요')).toBeVisible();
   // 2026-11-27 ‘관리비’ 칩은 주거 묶음(시드 공과금 다음)
-  expect(await names(page, '지출')).toEqual(['찬우 용돈', '식비', '공과금', '관리비']);
+  expect(await names(page, '지출')).toEqual(['식비', '공과금', '관리비', '용돈']);
   expect(lineOf(db, 'custom', '관리비')?.amount).toBe(100_000);
   expect(waitLine(db, 'custom', '관리비')?.planned).toBe(100_000);
   // 이미 있는 이름은 칩에서 숨김, 글자로 넣으면 막음
@@ -428,14 +428,14 @@ test('기본 줄 지우기 + 되돌리기(같은 자리), 저금 줄 지우기�
     .getByRole('button', { name: '공과금 항목 지우기' })
     .click();
   await expect(page.getByText('공과금을 지웠어요')).toBeVisible();
-  expect(await names(page, '지출')).toEqual(['찬우 용돈', '식비']);
+  expect(await names(page, '지출')).toEqual(['식비', '용돈']);
   expect(lineOf(db, 'fixed')).toBeUndefined();
   expect(waitLine(db, 'fixed')).toBeUndefined();
   await expect(
     page.getByRole('img', { name: '저축·투자 40%, 지출 35%, 미계획 25%' }),
   ).toBeVisible();
   await page.getByRole('button', { name: '되돌리기' }).click();
-  await expect.poll(() => names(page, '지출')).toEqual(['찬우 용돈', '식비', '공과금']);
+  await expect.poll(() => names(page, '지출')).toEqual(['식비', '공과금', '용돈']);
   // 저금 줄: 확인 Modal → 그만 모음
   // 저축·투자 줄을 누르면 W-10 상세로 가고(2026-11-18), 줄 시트는 W-10 ‘매달 금액 바꾸기’(?line=)나 편집하기에서
   await page.goto('/salary/plan?line=goal-e');
@@ -475,14 +475,14 @@ test('순서 바꾸기(2026-11-26, 예전 편집 모드): 키보드 위·아래�
   await expect(page.locator('.hg-receipt__del')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '고정지출 지우기' })).toHaveCount(0);
   await axe(page);
-  // 용돈 줄은 지출 맨 위에 고정(2026-11-16 R4-3), 나머지 지출끼리 순서를 바꿈
+  // 같은 묶음 안에서만 순서를 바꿈(2026-12-01 맨 위 고정 용돈 줄 없앰, ‘용돈’은 묶음 없는 직접 추가 줄)
   await expect(page.getByRole('button', { name: '용돈 위로' })).toHaveCount(0);
   const up = page.getByRole('button', { name: '관리비 위로' });
   await up.focus();
   await expect(up).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByText('관리비, 1번째')).toBeAttached();
-  expect(await names(page, '지출')).toEqual(['찬우 용돈', '식비', '관리비', '공과금']);
+  expect(await names(page, '지출')).toEqual(['식비', '관리비', '공과금', '용돈']);
   // 아직 저장 전
   expect(db.rpc.includes('split_reorder')).toBe(false);
   await page.getByRole('button', { name: '완료' }).click();
@@ -492,38 +492,37 @@ test('순서 바꾸기(2026-11-26, 예전 편집 모드): 키보드 위·아래�
     [...(db.splits[0]?.split_line ?? [])]
       .sort((a, b) => Number(a.sort) - Number(b.sort))
       .map((l) => l.kind),
-  ).toEqual(['saving', 'saving', 'allowance', 'custom', 'custom', 'custom']);
-  // 이번 달 체크리스트도 같은 순서
+  ).toEqual(['saving', 'saving', 'custom', 'custom', 'custom', 'custom']);
+  // 이번 달 체크리스트도 같은 순서(지출 묶음 순서: 생활비 식비·관리비 → 주거 공과금 → 묶음 없는 용돈)
   await page.goto('/salary'); // 2026-11-19 W-01 머리 링크 없앰
-  await expect(page.locator('.hg-transfer__label').nth(2)).toHaveText('찬우 용돈');
+  await expect(page.locator('.hg-transfer__label').nth(2)).toHaveText('식비');
   await page.goto('/salary/plan');
   await planAction(page, '순서 바꾸기');
   await page.getByRole('button', { name: '완료' }).click();
   expect(await planItems(page)).toContain('순서 바꾸기');
 });
 
-test('합쳐서: 두 사람 Avatar 겹침, 수입 합, 월급날 둘, 용돈 줄은 지울 수 없음', async ({
+test('합쳐서: 두 사람 Avatar 겹침, 수입 합, 월급날 둘, 지출 줄은 모두 지울 수 있음(2026-12-01 용돈 기본 줄 없음)', async ({
   page,
 }) => {
   const { db, go } = await open(page);
   joinYebin(db);
-  Object.assign(db.space ?? {}, { salary_mode: 'joint' });
   db.splits = [
     {
       id: 'split-j',
       owner_user_id: null,
       split_line: [
-        ['saving', 'goal-h', null, 950_000],
-        ['fixed', null, null, 1_560_000],
-        ['allowance', null, chanwoo.id, 350_000],
-        ['allowance', null, 'yebin', 270_000],
-      ].map(([kind, goal_id, user_id, amount], i) => ({
+        ['saving', 'goal-h', null, 950_000, null],
+        ['fixed', null, null, 1_560_000, null],
+        ['custom', null, null, 350_000, '찬우 용돈'],
+        ['custom', null, null, 270_000, '예빈 용돈'],
+      ].map(([kind, goal_id, user_id, amount, name], i) => ({
         id: `j${i}`,
         split_id: 'split-j',
         kind,
         goal_id,
         user_id,
-        name: null,
+        name,
         amount,
         sort: i,
       })),
@@ -539,14 +538,14 @@ test('합쳐서: 두 사람 Avatar 겹침, 수입 합, 월급날 둘, 용돈 줄
   ).toBeVisible();
   await expect(page.getByRole('button', { name: /예빈 월급/ })).toHaveCount(0);
   await expect(page.locator('.hg-plansum__person').nth(1)).toContainText('예빈 월급2,700,000원');
-  expect(await names(page, '지출')).toEqual(['찬우 용돈', '예빈 용돈', '공과금']);
-  // 합쳐서 용돈 줄은 지울 수 없음: 줄 금액 시트에 ‘항목 지우기’ 없음(2026-11-26 순서 바꾸기에는 지우기 버튼 없음)
+  expect(await names(page, '지출')).toEqual(['공과금', '찬우 용돈', '예빈 용돈']);
+  // 용돈 기본 줄(사람마다 1줄, 지울 수 없음)은 2026-12-01 없앰: 이름이 ‘용돈’인 직접 추가 줄도 지울 수 있음
   await page.getByRole('button', { name: /^공과금/ }).click();
   await expect(page.getByRole('button', { name: '공과금 항목 지우기' })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /^찬우 용돈/ }).click();
   await expect(page.getByRole('dialog', { name: '찬우 용돈 금액' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /항목 지우기/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '찬우 용돈 항목 지우기' })).toBeVisible();
   await axe(page);
 });
 
@@ -669,8 +668,8 @@ test('추천값으로 다시 채우기(D1): 직접 추가 줄과 이미 있는 �
     amount: 150_000,
     sort: sp.split_line.length,
   });
-  // 있던 용돈 줄도 금액 그대로(2026-12-01 사용자 결정: 추천값이 용돈을 만들거나 바꾸지 않음, 예전 실수령 × 10%)
-  const pocket = sp?.split_line.find((l) => l.kind === 'allowance');
+  // 직접 추가 줄 ‘용돈’도 금액 그대로(2026-12-01 용돈 기본 줄 없음)
+  const pocket = sp?.split_line.find((l) => l.name === '용돈');
   if (pocket) pocket.amount = 123_000;
   await go();
   await planAction(page, '추천값으로 다시 채우기');
@@ -684,8 +683,8 @@ test('추천값으로 다시 채우기(D1): 직접 추가 줄과 이미 있는 �
   await expect.poll(() => lineOf(db, 'custom', '관리비')?.amount).toBe(150_000);
   expect(lineOf(db, 'fixed')?.amount).toBe(880_000);
   expect(lineOf(db, 'living')?.amount).toBe(880_000);
-  expect(lineOf(db, 'allowance')?.amount).toBe(123_000);
-  expect(await names(page, '지출')).toEqual(['찬우 용돈', '식비', '공과금', '관리비']);
+  expect(lineOf(db, 'custom', '용돈')?.amount).toBe(123_000);
+  expect(await names(page, '지출')).toEqual(['식비', '공과금', '용돈', '관리비']);
 });
 
 test('Toast ‘되돌리기’를 누르면 토스트가 닫힘(S5-03)', async ({ page }) => {
@@ -775,7 +774,7 @@ function noSpend(db: MemDb) {
   const sp = db.splits[0];
   if (sp)
     sp.split_line = sp.split_line.filter(
-      (l) => !['fixed', 'living', 'custom'].includes(String(l.kind)),
+      (l) => !['fixed', 'living', 'custom'].includes(String(l.kind)), // 시드 ‘용돈’도 직접 추가 줄(2026-12-01)
     );
 }
 
@@ -786,14 +785,14 @@ test('빈 지출 카드(2026-11-27 A안): 칩 없이 ‘+ 지출 추가’ 한 �
   noSpend(db);
   await go();
   const card = page.getByRole('region', { name: '지출', exact: true });
-  // W-01 화면에는 칩이 없음(용돈 줄 + 추가 줄 하나)
+  // W-01 화면에는 칩이 없음(추가 줄 하나)
   await expect(card.locator('.hg-chip')).toHaveCount(0);
   await expect(card.getByRole('button', { name: '+ 지출 추가' })).toBeVisible();
   // 맨 위 칩 카드와 ‘다 넣었어요’ ‘건너뛸게요’는 없음
   await expect(page.getByRole('region', { name: '매달 나가는 지출이 있어요?' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '다 넣었어요' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '건너뛸게요' })).toHaveCount(0);
-  // W-01e 칩 한 벌(2026-11-27): ‘자주 쓰는 것’ 6개 + 직접 정하기, 용돈은 기본 줄이라 칩 없음, ‘생활비’는 묶음
+  // W-01e 칩 한 벌(2026-11-27): ‘자주 쓰는 것’ 6개 + 직접 정하기, ‘생활비’는 묶음
   await addSpend(page);
   const chips = page.getByRole('group', { name: '지출 이름' });
   await expect(chips.getByText('자주 쓰는 것')).toBeVisible();
@@ -841,7 +840,7 @@ test('빈 지출 카드(2026-11-27 A안): 칩 없이 ‘+ 지출 추가’ 한 �
   );
   await fillAmount(page, '매달 얼마씩?', 300000);
   await page.getByRole('button', { name: '추가하기' }).click();
-  await expect.poll(() => names(page, '지출')).toEqual(['찬우 용돈', '월세', '전세 대출 이자']);
+  await expect.poll(() => names(page, '지출')).toEqual(['월세', '전세 대출 이자']);
   await page.reload();
   expect(await planItems(page)).toContain('순서 바꾸기');
 });
@@ -908,7 +907,7 @@ test('저축·투자 0원 요약 ①(2026-11-27): 도넛·범례 대신 행동 �
   const sp0 = db.splits[0];
   if (sp0)
     sp0.split_line = sp0.split_line
-      .filter((l) => l.kind === 'allowance')
+      .filter((l) => l.name === '용돈')
       .map((l) => ({ ...l, amount: 400_000 }));
   await go();
   const sum = page.locator('.hg-plansum');
@@ -1008,11 +1007,11 @@ test('지출 묶음(2026-11-27 ‘대분류 안 소분류’): 묶음 소제목 
   ]);
   await expect(card.locator('.hg-plancard__subhead').first()).toHaveCSS('font-size', '13px');
   expect(await names(page, '지출')).toEqual([
-    '찬우 용돈',
     '식비',
     '생활용품',
     '공과금',
     '월세',
+    '용돈',
     '헬스장',
   ]);
   await expect(card.getByRole('list', { name: '생활비', exact: true })).toBeVisible();
@@ -1038,5 +1037,5 @@ test('지출 묶음(2026-11-27 ‘대분류 안 소분류’): 묶음 소제목 
   expect(lineOf(db, 'custom', '세차')?.category ?? null).toBeNull();
   await expect
     .poll(() => names(page, '지출'))
-    .toEqual(['찬우 용돈', '식비', '생활용품', '의류', '공과금', '월세', '헬스장', '세차']);
+    .toEqual(['식비', '생활용품', '의류', '공과금', '월세', '용돈', '헬스장', '세차']);
 });

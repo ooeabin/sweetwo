@@ -148,12 +148,12 @@ test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월급날 
   await c.getByRole('button', { name: '해제할게요' }).click();
   await c.getByRole('alertdialog').getByRole('button', { name: '해제할게요' }).click();
   await expect(c.getByRole('heading', { name: '연결이 해제됐어요' })).toBeVisible();
-  // 예빈 몫·‘같이’ 것은 빠지고 내 용돈 줄·내 몫 저금 줄로 혼자 계획이 남음(20270112090000 계약 5)
+  // 예빈 몫·‘같이’ 것은 빠지고 내 몫 저금 줄로 혼자 계획이 남음(20270112090000 계약 5, 2026-12-01 용돈 줄 없음)
   expect(db.goals.map((g) => g.id)).toEqual(['goal-h']);
   expect(db.splits.map((x) => x.id)).toEqual(['split-1']);
   expect(
     db.splits[0]?.split_line.map((l) => (l.kind === 'saving' ? String(l.goal_id) : String(l.kind))),
-  ).toEqual(expect.arrayContaining(['allowance', 'goal-h']));
+  ).toEqual(expect.arrayContaining(['goal-h']));
   expect(db.splits[0]?.split_line.some((l) => l.goal_id === 'goal-y')).toBe(false);
   expect(db.checklists).toHaveLength(1);
   await axe(c);

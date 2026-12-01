@@ -377,8 +377,8 @@ test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 공개 범�
   await expect(invest).toContainText('4,400,000원');
   await axe(page);
   await page.goto('/assets/items?grp=cash');
-  // 공동 명의 이름표 ‘반반’(2026-12-01 사용자 결정, 예전 ‘공동’)
-  await expect(page.getByRole('button', { name: /생활비 통장/ })).toContainText('반반');
+  // 공동 명의 이름표는 ‘공동’ 그대로(2026-12-01 사용자 결정, ‘반반’은 월급 줄 주인만)
+  await expect(page.getByRole('button', { name: /생활비 통장/ })).toContainText('공동');
 
   // 파트너 명의는 볼 수만
   await page.goto('/assets/items?grp=deposit');

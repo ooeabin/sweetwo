@@ -155,7 +155,6 @@ export const copy = {
     },
   ] as const,
   spendChipsLabel: '지출 이름',
-  allowanceRows: '용돈', // 화면 읽기: W-01 지출 묶음 맨 위 용돈 줄 목록(2026-11-16 R4-3)
   /** W-01e 칩 끝 ‘직접 정하기’(이름 칸). 2026-11-27 칩 한 벌로 합치며 예전 첫 달 칩 목록(chips)은 없앰 */
   spendEmpty: {
     other: '직접 정하기',
@@ -284,7 +283,7 @@ export const copy = {
   payday: (d: number) => `${d}일`,
   savingGroup: '저축·투자',
   spendGroup: '지출',
-  lineNames: { fixed: '고정지출', living: '생활비', allowance: '용돈' },
+  lineNames: { fixed: '고정지출', living: '생활비' },
   fixedSub: '월세·관리비·보험·통신·대출 상환처럼 매달 정해진 지출',
   livingSub: '식비·장보기처럼 그때그때 쓰는 지출', // [확인 필요]
   /**
@@ -335,8 +334,6 @@ export const copy = {
   // 첫 저금 빈 줄(2026-11-09, 내 저금이 없을 때) [확인 필요]. ListRow + 아이콘이 글자 앞 ‘+’를 대신
   firstSaving: (left: string) => `저축·투자 추가 (미계획 금액 ${left})`, // 묶음 밖(홈 H-01)
   firstSavingIn: (left: string) => `추가 (미계획 금액 ${left})`, // [확인 필요] 2026-11-17 묶음 안(W-02)
-  // 2026-11-16 r6: 용돈이 이미 빠진 돈이라는 걸 보임 [확인 필요]
-  firstSavingExcl: (allowance: string) => `용돈 ${allowance} 빼고`,
   seeItem: '저축·투자 보기', // [확인 필요] 저금 줄 시트·금액 입력 아래(2026-11-09 ‘저금 항목’ 대신)
   itemProgress: (saved: string, target: string) => `${saved} / ${target}`,
   closedFold: (n: number) => `그만 모은 것 ${n}개`, // [확인 필요]
@@ -412,11 +409,9 @@ export const copy = {
   addNameQ: '무엇을 위해 모을까요?', // [확인 필요]
   addNamePlaceholder: '예: 여행, 적금', // [확인 필요]
   addMonthlyQ: '매달 얼마씩 모을까요?', // [확인 필요]
-  // 2026-11-23: 미계획 금액이 있으면 “미계획 금액 550,000원 안에서 정해 보세요” [확인 필요], 0원 이하면 예전 문구(용돈 빼고, 2026-11-16 r6)
-  addMonthlyHelp: (left: string, allowance?: string, positive = false) =>
-    positive
-      ? `미계획 금액 ${left} 안에서 정해 보세요`
-      : `미계획 금액 ${left}${allowance ? `, 용돈 ${allowance} 빼고` : ''}`,
+  // 2026-11-23: 미계획 금액이 있으면 “미계획 금액 550,000원 안에서 정해 보세요” [확인 필요], 0원 이하면 예전 문구(2026-12-01 ‘용돈 빼고’ 없앰)
+  addMonthlyHelp: (left: string, positive = false) =>
+    positive ? `미계획 금액 ${left} 안에서 정해 보세요` : `미계획 금액 ${left}`,
   addTargetQ: '모으고 싶은 목표 금액이 있나요?', // [확인 필요]
   addTargetHelp: '정하면 얼마나 모았는지 보여 드려요', // [확인 필요]
   addNoTarget: '목표 금액 없이 모을게요', // [확인 필요]

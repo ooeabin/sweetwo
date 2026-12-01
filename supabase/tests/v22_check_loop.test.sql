@@ -48,12 +48,12 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', (select id from public.goal where template = 'trip'), 'amount', 500000),
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 680000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 880000),
-  jsonb_build_object('kind', 'allowance', 'amount', 350000)
+  jsonb_build_object('kind', 'custom', 'name', '용돈', 'user_id', auth.uid(), 'in_checklist', false, 'amount', 350000)
 ));
 
--- ① 새 줄 기본값: 생활비·용돈은 확인 목록에서 빠짐, 자동 줄 아님
+-- ① 새 줄 기본값: 생활비는 확인 목록에서 빠짐, 자동 줄 아님(용돈 줄은 2026-12-01 없앰, 찬우 몫 직접 추가 줄 ‘용돈’은 목록 끔으로 넣음)
 select is((select string_agg(kind::text || ':' || in_checklist || ':' || auto_pay, ',' order by sort) from public.split_line),
-  'saving:true:false,saving:true:false,custom:true:false,custom:false:false,allowance:false:false', '① 줄 기본값(D2, 2026-11-28 kind living은 직접 추가 줄 생활비로, 목록 기본 끔은 그대로)');
+  'saving:true:false,saving:true:false,custom:true:false,custom:false:false,custom:false:false', '① 줄 기본값(D2, 2026-11-28 kind living은 직접 추가 줄 생활비로, 목록 기본 끔은 그대로)');
 
 -- ⑧ 온보딩(첫 월급 계획)에서는 이미 시작한 사이클 목록을 만들지 않음(D1). 오늘이 1일이면 오늘 시작이라 만듦
 select is(public.start_checklist() is null, public.kst_today() <> date_trunc('month', public.kst_today())::date,
@@ -73,7 +73,7 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', (select id from public.goal where template = 'trip'), 'amount', 500000),
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 700000),
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 880000),
-  jsonb_build_object('kind', 'allowance', 'amount', 350000)
+  jsonb_build_object('kind', 'custom', 'name', '용돈', 'user_id', auth.uid(), 'in_checklist', false, 'amount', 350000)
 ));
 select is((select auto_pay || ':' || auto_day from public.split_line where id = pg_temp.sl(auth.uid(), 'fixed')), 'true:26',
   'save_split 뒤에도 자동 26일');
@@ -155,7 +155,7 @@ reset role;
 -- ④ 합쳐서: 누구나 한 번 확인, 남의 용돈 줄은 건너뜀
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
-reset role; select public.set_salary_mode('joint'); set local role authenticated; -- 앱 역할은 못 부름(20261205090000)
+reset role; set local role authenticated; -- 앱 역할은 못 부름(20261205090000)
 select public.split_lines_configure((select jsonb_agg(jsonb_build_object('id', l.id, 'in_checklist', true, 'auto_pay', false))
   from public.split_line l join public.salary_split s on s.id = l.split_id where s.owner_user_id is null));
 reset role;
@@ -166,7 +166,7 @@ select set_config('test.jl', (select id::text from public.pay_checklist where ow
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
 select throws_ok(format('select public.check_pay_line(%L, %L)', (select l.id from public.pay_check_line l
-    where l.checklist_id = current_setting('test.jl')::uuid and l.kind = 'allowance'
+    where l.checklist_id = current_setting('test.jl')::uuid and l.kind = 'custom' and l.name = '용돈'
       and l.user_id = '11111111-1111-1111-1111-111111111111'), 'checked'),
   '42501', 'not_owner', '④ 합쳐서 남의 용돈 줄은 체크 못 함(B7)');
 select cmp_ok(public.confirm_payday(current_setting('test.jl')::uuid), '>', 0, '④ 합쳐서: 파트너도 한 번 확인');
@@ -176,7 +176,7 @@ select results_eq(
        where id = current_setting('test.jl')::uuid) from public.pay_check_line where checklist_id = current_setting('test.jl')::uuid $$,
   $$ values (1, '22222222-2222-2222-2222-222222222222'::uuid) $$, '④ 찬우 용돈 줄만 남음, 확인한 사람 기록');
 select is((select state from public.pay_check_line where checklist_id = current_setting('test.jl')::uuid
-  and kind = 'allowance' and user_id = '11111111-1111-1111-1111-111111111111'), 'wait', '④ 남의 용돈 줄은 그대로');
+  and kind = 'custom' and name = '용돈' and user_id = '11111111-1111-1111-1111-111111111111'), 'wait', '④ 남의 용돈 줄은 그대로');
 
 -- ⑦ 날짜 없음: 목록 없음, 자동 저금 줄은 매달 1일 모은 금액에 더함(한 번만)
 select pg_temp.login_as('33333333-3333-3333-3333-333333333333');

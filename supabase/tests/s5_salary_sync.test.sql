@@ -50,14 +50,14 @@ select public.add_saving_item('청약', 440000);
 select public.add_saving_item('여행', 300000);
 select public.add_saving_item('적금', 200000, 1000000);
 select cmp_ok(pg_temp.ver(auth.uid()), '>', current_setting('test.v')::integer, '저금 추가: 월급 계획 version 올림');
-select is(pg_temp.order_of(auth.uid()), '청약,여행,적금,공과금,식비,allowance,관리비,통신비', '새 저금은 저금 묶음 맨 아래');
+select is(pg_temp.order_of(auth.uid()), '청약,여행,적금,공과금,식비,관리비,통신비', '새 저금은 저금 묶음 맨 아래');
 
 -- S5-09: 가운데 저금 ‘그만 모음’ → 되돌리기 = 원래 자리, 원래 금액
 select public.saving_item_stop(pg_temp.item('여행'));
-select is(pg_temp.order_of(auth.uid()), '청약,적금,공과금,식비,allowance,관리비,통신비', '그만 모으면 줄이 빠짐');
+select is(pg_temp.order_of(auth.uid()), '청약,적금,공과금,식비,관리비,통신비', '그만 모으면 줄이 빠짐');
 select set_config('test.v', pg_temp.ver(auth.uid())::text, true);
 select public.saving_item_reopen(pg_temp.item('여행'));
-select is(pg_temp.order_of(auth.uid()), '청약,여행,적금,공과금,식비,allowance,관리비,통신비', '되돌리면 원래 자리');
+select is(pg_temp.order_of(auth.uid()), '청약,여행,적금,공과금,식비,관리비,통신비', '되돌리면 원래 자리');
 select is((select amount from public.split_line where goal_id = pg_temp.item('여행')), 300000::bigint, '되돌리면 원래 금액');
 select cmp_ok(pg_temp.ver(auth.uid()), '>', current_setting('test.v')::integer, '되돌리기: version 올림');
 select is((select count(*)::int from public.split_line where split_id = (select id from public.salary_split where owner_user_id is null))
@@ -99,12 +99,12 @@ select public.complete_join(jsonb_build_array(
 ));
 
 -- 각자 → 합쳐서(예빈이 바꿈)
-reset role; select public.set_salary_mode('joint'); set local role authenticated; -- 앱 역할은 못 부름(20261205090000)
+reset role; set local role authenticated; -- 앱 역할은 못 부름(20261205090000)
 -- 2026-11-27: 직접 추가 줄 한도 10 → 20(지출 묶음). 11줄이면 더 넣을 수 있음
 select lives_ok(
   $$ select public.split_line_add((select id from public.salary_split where owner_user_id is null), 'custom', 10000, '세탁비') $$,
   '20줄 한도라 11줄이어도 더 추가할 수 있음');
-select is((select count(*)::int from public.split_line where kind = 'allowance'), 2, '용돈은 사람마다 1줄 그대로');
+select is((select count(*)::int from public.split_line where kind = 'allowance'), 0, '옛 앱이 보낸 용돈 줄은 무시(2026-12-01)');
 reset role;
 
 select * from finish();

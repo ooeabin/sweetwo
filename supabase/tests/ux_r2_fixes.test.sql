@@ -18,7 +18,7 @@ set local role authenticated;
 select public.complete_signup('kakao', null, false, 'v1');
 select public.ensure_my_space();
 update public.app_user set nickname = '찬우', monthly_income = 3500000, payday = 10 where id = auth.uid();
-select is(public.request_mode_change(true, true, 'me'), 'applied', '혼자면 바로');
+select hasnt_function('public', 'request_mode_change', '관리 형태 요청 없음(20270117090000)');
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 1000000),
   jsonb_build_object('kind', 'allowance', 'amount', 300000, 'user_id', '11111111-1111-1111-1111-111111111111')));

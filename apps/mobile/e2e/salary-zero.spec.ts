@@ -183,7 +183,6 @@ test('합쳐서: 사람마다 월급 줄, 내 줄만 고치고 상대 줄은 보
   Object.assign(db.space ?? {}, {
     couple_state: 'connected',
     partner_nickname: '예빈',
-    salary_mode: 'joint',
     joint_cycle_day: 25,
   });
   db.partner = {

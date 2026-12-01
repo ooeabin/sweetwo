@@ -1,4 +1,11 @@
-import { addInquiryMessage, fetchInquiries, qk, stopAccess, type Inquiry } from '@sweetwo/api';
+import {
+  addInquiryMessage,
+  fetchInquiries,
+  fetchMe,
+  qk,
+  stopAccess,
+  type Inquiry,
+} from '@sweetwo/api';
 import { formatDot, todayKst } from '@sweetwo/core';
 import { Badge, Button, EmptyState, ListRow, PageHeader, StickyBar } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -23,6 +30,9 @@ export function S19aInquiries() {
   const { id } = useParams();
   const qc = useQueryClient();
   const list = useQuery({ queryKey: qk.inquiries, queryFn: fetchInquiries });
+  const me = useQuery({ queryKey: qk.me, queryFn: fetchMe });
+  // 대화의 내 쪽 이름 = 내 닉네임(2026-12-01 사용자 결정), 없으면 ‘나’
+  const myName = me.data?.nickname || copy.me2;
   const [text, setText] = useState('');
   const [busy, setBusy] = useState<'stop' | 'reply' | null>(null);
   if (list.isLoading) return <LoadingFrame sub="settings" current={null} />;
@@ -135,7 +145,7 @@ export function S19aInquiries() {
         {msgs.map((m) => (
           <li key={m.id} className="hg-card hg-stack" style={{ gap: 'var(--space-1)' }}>
             <span className="hg-q__help">
-              {m.author === 'user' ? copy.me2 : copy.agent}, {day(m.created_at)}
+              {m.author === 'user' ? myName : copy.agent}, {day(m.created_at)}
             </span>
             <span style={{ whiteSpace: 'pre-wrap' }}>{m.body}</span>
           </li>

@@ -109,8 +109,7 @@ export const AdminUserDetail = z.object({
     closes: z.number(),
   }),
   plan_status: z.string().nullable(),
-  // 2026-11-06 추가(AD-03 4·5번). 예전 서버 응답에도 맞게 기본값
-  salary_mode: z.enum(['separate', 'joint']).nullable().default(null),
+  // 2026-11-06 추가(AD-03 5번). 예전 서버 응답에도 맞게 기본값. 월급 관리 방식(salary_mode)은 20270117090000에서 뺌
   checklist: z
     .object({ state: z.string(), label: z.string(), checked: z.number(), total: z.number() })
     .nullable()

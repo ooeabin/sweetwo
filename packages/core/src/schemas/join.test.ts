@@ -10,7 +10,6 @@ describe('JoinContextSchema', () => {
       reserved_until: null,
       starter_id: 'u1',
       starter_nickname: '찬우',
-      salary_mode: 'separate',
       has_plan: false,
       prefill: [],
       joint: null,
@@ -27,7 +26,6 @@ describe('JoinContextSchema', () => {
       reserved_until: '2026-11-12T09:00:00+00:00',
       starter_id: 'u1',
       starter_nickname: '찬우',
-      salary_mode: 'joint',
       has_plan: true,
       prefill: [{ id: 'a1', name: '예빈 적금', amount: 3000000, estimated: false }],
       joint: {
@@ -38,11 +36,8 @@ describe('JoinContextSchema', () => {
     });
     expect(v?.starter_nickname).toBe('찬우');
     expect(v?.joint?.lines[0]?.amount).toBe(950000);
-    // 옛 응답(관리 형태 없음)은 기본값
-    expect(v?.style).toBeNull();
-    expect(v?.manager).toBeNull();
   });
-  it('v2.2 관리 형태: 한 사람 관리형, 시작한 사람이 관리', () => {
+  it('옛 서버의 관리 형태 키(salary_mode 등, 20270117090000에서 뺌)는 무시', () => {
     const v = JoinContextSchema.parse({
       space_id: 's1',
       member: false,
@@ -50,30 +45,13 @@ describe('JoinContextSchema', () => {
       starter_id: 'u1',
       starter_nickname: '찬우',
       salary_mode: 'joint',
-      shared_living: true,
-      shared_saving: false,
       manager: 'starter',
       style: 'one_manager',
       has_plan: true,
       prefill: [],
       joint: null,
     });
-    expect(v?.manager).toBe('starter');
-    expect(v?.style).toBe('one_manager');
-  });
-  it('모르는 관리 방식은 거절', () => {
-    expect(() =>
-      JoinContextSchema.parse({
-        space_id: 's1',
-        member: false,
-        reserved_until: null,
-        starter_id: null,
-        starter_nickname: null,
-        salary_mode: 'x',
-        has_plan: false,
-        prefill: [],
-        joint: null,
-      }),
-    ).toThrow();
+    expect(v && 'salary_mode' in v).toBe(false);
+    expect(v && 'style' in v).toBe(false);
   });
 });

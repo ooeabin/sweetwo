@@ -121,7 +121,7 @@ test('결혼했어요: 이름부터 준비 끝까지(O-06 없음, 첫 확인 목
   await axe(page);
 
   expect(db.me).toMatchObject({ nickname: '찬우', monthly_income: 3_500_000, payday: 25 });
-  expect(db.space).toMatchObject({ marriage_status: 'married', salary_mode: 'joint' });
+  expect(db.space).toMatchObject({ marriage_status: 'married' });
   // 월급 계획은 늘 둘이 하나(공동 월급 계획, 미합류면 내 월급만)
   expect(db.splits).toHaveLength(1);
   expect(db.splits[0]?.owner_user_id).toBeNull();
@@ -279,11 +279,6 @@ async function mockSpace(db: MemDb) {
   db.space = {
     id: 'space-1',
     couple_state: 'not_joined',
-    salary_mode: 'separate',
-    shared_living: false,
-    shared_saving: false,
-    manager_user_id: null,
-    manager_pending_partner: false,
     marriage_status: 'married',
     version: 1,
   };
