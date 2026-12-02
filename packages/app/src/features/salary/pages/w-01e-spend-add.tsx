@@ -1,11 +1,10 @@
 import { planInputCheck } from '@sweetwo/core';
 import type { BaseDay, LineOwnerSide } from '@sweetwo/core';
-import { Chip, FormAmount, FormHero, FormScreen, FormSection, ShortText } from '@sweetwo/ui';
+import { FormAmount, FormHero, FormScreen, FormSection, ItemPick, ShortText } from '@sweetwo/ui';
 import { useState } from 'react';
 import { money } from '../../../shared/mask';
 import { copy } from '../copy';
 import { formHero } from '../form-logic';
-import { NameChipGroups } from '../../../shared/name-chips';
 import { LineModeBody, OwnerChoice, PlanLeftHint, type LineSettings } from '../receipt-parts';
 
 const NAME_MAX = 20;
@@ -22,7 +21,6 @@ export function W01eSpendAdd({
   masked,
   baseDay,
   busy,
-  more,
   onBack,
   onFixIncome,
   onConfirm,
@@ -37,7 +35,6 @@ export function W01eSpendAdd({
   baseDay: BaseDay | null;
   busy: boolean;
   /** 칩 끝 하나 더(“같이 쓰는 통장”을 숨겼을 때 나중에 켤 길) */
-  more?: { label: string; onClick: () => void };
   onBack: () => void;
   /** 월급을 넘을 때 ‘월급 고치기’(W-01 3b 월급 금액 시트) */
   onFixIncome?: () => void;
@@ -56,6 +53,9 @@ export function W01eSpendAdd({
   const [name, setName] = useState(initial.name);
   const [chip, setChip] = useState<string | null>(initial.chip);
   const [custom, setCustom] = useState(initial.custom);
+  // 2026-12-02 사용자 결정 ‘스테퍼’(W-11과 같은 구조): 1단계는 ‘무엇에 쓸까요?’만 고르고 2단계가 나머지.
+  // 늘 1단계부터 연다(추가를 눌렀는데 2/2가 뜨지 않게)
+  const [atPick, setAtPick] = useState(true);
   const [amount, setAmount] = useState<number | null>(null);
   // 확인 목록 기본 켬(서버 기본값과 같음, 2026-11-28 생활비 기본 줄 없앰)
   const [set, setSet] = useState<LineSettings>({ inChecklist: true });
@@ -94,18 +94,35 @@ export function W01eSpendAdd({
       title={copy.formSpendTitle}
       backLabel={copy.back}
       onBack={onBack}
-      hero={
-        <FormHero
-          lines={formHero({
-            name,
-            amount,
-            verb: copy.formVerbSpend,
-            what: copy.formWhat,
-            money: shown,
-          })}
-        />
+      step={
+        atPick
+          ? { index: 1, total: 2 }
+          : {
+              index: 2,
+              total: 2,
+              done: [
+                {
+                  label: copy.formSpendNameQ,
+                  value: name || copy.spendEmpty.other,
+                  onClick: () => setAtPick(true),
+                },
+              ],
+            }
       }
-      primary={{ label: copy.addDone, disabled: !ready, loading: busy }}
+      hero={
+        atPick ? undefined : (
+          <FormHero
+            lines={formHero({
+              name,
+              amount,
+              verb: copy.formVerbSpend,
+              what: copy.formWhat,
+              money: shown,
+            })}
+          />
+        )
+      }
+      primary={atPick ? undefined : { label: copy.addDone, disabled: !ready, loading: busy }}
       onSubmit={() =>
         amount !== null &&
         onConfirm({
@@ -117,85 +134,89 @@ export function W01eSpendAdd({
         })
       }
     >
-      <FormSection title={copy.formSpendNameQ}>
-        <NameChipGroups
-          label={copy.spendChipsLabel}
-          topTitle={copy.spendChipTopTitle}
-          top={top}
-          groups={groups}
-          selected={custom ? null : chip}
-          onPick={(c) => pickChip({ name: c.name, code: c.key })}
-          tail={
-            <>
-              {more && (
-                <Chip small onClick={more.onClick}>
-                  {more.label}
-                </Chip>
-              )}
-              <Chip
-                small
-                selected={customOpen}
-                onClick={() => {
-                  setCustom(true);
-                  if (chip !== null) setName('');
-                  setChip(null);
-                }}
-              >
-                {copy.spendEmpty.other}
-              </Chip>
-            </>
-          }
-        />
-        {customOpen && (
-          <ShortText
-            label={copy.newLineName}
-            value={name}
-            onChange={(v) => {
-              setName(v);
-              setChip(null);
+      {atPick ? (
+        // 1단계: 주제별 2열 타일 격자로 항목 하나 고르기(지출 칩은 그림 표가 아직 없어 글자만)
+        <FormSection title={copy.formSpendNameQ}>
+          <ItemPick
+            label={copy.spendChipsLabel}
+            groups={[{ items: top }, ...groups.map((g) => ({ title: g.title, items: g.chips }))]}
+            value={custom ? null : chip}
+            onPick={(it) => {
+              pickChip({ name: it.name, code: it.key });
+              setAtPick(false);
             }}
-            max={NAME_MAX}
-            placeholder={copy.ownName}
-          />
-        )}
-      </FormSection>
-      <FormSection
-        title={copy.formMonthlyQ}
-        aside={left0 > 0 ? `${copy.leftoverLabel} ${shown(left0)}` : undefined}
-      >
-        <FormAmount
-          label={copy.formMonthlyQ}
-          sheetTitle={copy.formMonthlyKeypad}
-          closeLabel={copy.close}
-          confirmLabel={copy.ok}
-          value={amount}
-          onChange={setAmount}
-          invalid={unit}
-          below={
-            <>
-              {unit && <p className="hg-help is-error">{copy.tenThousandUnit}</p>}
-              {amount !== null && (
-                <PlanLeftHint left={check.left} text={shown} onFixIncome={onFixIncome} />
-              )}
-              <p className="hg-help">{copy.addMyShareHint}</p>
-            </>
-          }
-        />
-      </FormSection>
-      {owner && (
-        <FormSection title={copy.ownerQ}>
-          <OwnerChoice
-            value={who}
-            onChange={setWho}
-            partnerName={owner.partnerName}
-            myName={owner.myName}
-            title={false}
+            custom={{
+              key: 'custom',
+              label: copy.spendEmpty.other,
+              onPick: () => {
+                setCustom(true);
+                if (chip !== null) setName('');
+                setChip(null);
+                setAtPick(false);
+              },
+            }}
           />
         </FormSection>
+      ) : (
+        <>
+          <FormSection title={copy.formSpendNameQ}>
+            {customOpen && (
+              <ShortText
+                label={copy.newLineName}
+                value={name}
+                onChange={(v) => {
+                  setName(v);
+                  setChip(null);
+                }}
+                max={NAME_MAX}
+                placeholder={copy.ownName}
+              />
+            )}
+          </FormSection>
+          <FormSection
+            title={copy.formMonthlyQ}
+            aside={left0 > 0 ? `${copy.leftoverLabel} ${shown(left0)}` : undefined}
+          >
+            <FormAmount
+              label={copy.formMonthlyQ}
+              sheetTitle={copy.formMonthlyKeypad}
+              closeLabel={copy.close}
+              confirmLabel={copy.ok}
+              value={amount}
+              onChange={setAmount}
+              invalid={unit}
+              below={
+                <>
+                  {unit && <p className="hg-help is-error">{copy.tenThousandUnit}</p>}
+                  {amount !== null && (
+                    <PlanLeftHint left={check.left} text={shown} onFixIncome={onFixIncome} />
+                  )}
+                  <p className="hg-help">{copy.addMyShareHint}</p>
+                </>
+              }
+            />
+          </FormSection>
+          {owner && (
+            <FormSection title={copy.ownerQ}>
+              <OwnerChoice
+                value={who}
+                onChange={setWho}
+                partnerName={owner.partnerName}
+                myName={owner.myName}
+                title={false}
+              />
+            </FormSection>
+          )}
+          <FormSection title={copy.formHowQ}>
+            <LineModeBody
+              value={set}
+              onChange={setSet}
+              allowOff={baseDay !== null}
+              payday={baseDay}
+            />
+          </FormSection>
+        </>
       )}
-      <FormSection title={copy.formHowQ}>
-        <LineModeBody value={set} onChange={setSet} allowOff={baseDay !== null} payday={baseDay} />
-      </FormSection>
     </FormScreen>
   );
 }

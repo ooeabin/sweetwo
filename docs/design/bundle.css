@@ -2188,8 +2188,13 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
 .hg-pick--tiles .hg-pick__item > .hg-lead .hg-ico { width: 24px; height: 24px; }
 
 /* GoalPick: 그림 카드로 목표 고르기(O-21). 3열(좁은 창 2열), 고른 카드는 ink 2px 테두리 + 오른쪽 위 순번 원 */
-.hg-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+/* 2026-12-02 사용자 결정 ‘그림 타일 격자’: 한 개 고르기(ItemPick, 스테퍼 1단계 ‘무엇을 모을까요?’).
+   2열(예전 3열은 쓰지 않던 GoalPick 전용이라 바꿈): 320에서도 이름이 한 줄에 들어가고 그림이 주인공 */
+.hg-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.hg-pick__head { margin: 0; font: var(--text-value); font-weight: 700; color: var(--ink); }  /* 주제 묶음 머리 15/700 */
 .hg-pick__item { position: relative; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); min-height: 128px; padding: var(--space-4) var(--space-3); border: 1px solid var(--hairline); border-radius: var(--radius-xl); background: var(--surface); color: var(--ink); font: var(--text-label); text-align: center; cursor: pointer; }
+/* 2026-12-02: 그림 파일이 아직 없으면 이름만 남아 128px 타일이 휑함 → 그림이 있는 타일만 128, 없으면 72 */
+.hg-pick__item:not(:has(.hg-pick__art)) { min-height: 72px; }
 .hg-pick__item.is-on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .hg-pick__item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-pick__art { display: grid; place-items: center; width: 64px; height: 64px; }

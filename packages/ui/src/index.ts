@@ -31,7 +31,7 @@ export * from './components/SceneMedia';
 export * from './components/LineChart';
 export * from './components/BarChart';
 export * from './components/MonthBars';
-export * from './components/GoalPick';
+export * from './components/ItemPick';
 export { goalIcon } from './components/goal-icons';
 export {
   leadOf,

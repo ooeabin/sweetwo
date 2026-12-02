@@ -6,6 +6,8 @@ import {
   leftover,
   planInputCheck,
   quickChips,
+  SAVING_ART,
+  SAVING_ART_CUSTOM,
   savingChipGroups,
   savingChips,
   savingItemInput,
@@ -23,13 +25,13 @@ import {
   AmountInput,
   BottomSheet,
   Button,
-  Chip,
   FormAmount,
   FormFold,
   FormFolds,
   FormHero,
   FormScreen,
   FormSection,
+  ItemPick,
   QuestionSkeleton,
   ShortText,
   YearMonthField,
@@ -46,7 +48,6 @@ import { useEnsureSplit } from '../ensure-split';
 import { salaryPaths, savingPaths } from '../paths';
 import { readDraft, writeDraft, type SavingDraft } from '../saving-draft';
 import { formHero, savingFormReady } from '../form-logic';
-import { NameChipGroups } from '../../../shared/name-chips';
 import { OwnerChoice, PlanLeftHint } from '../receipt-parts';
 import { trackSharedGoal, useSavingItems } from '../saving';
 import { useHardwareBack } from '../../auth';
@@ -102,6 +103,14 @@ export function W11SavingAdd() {
   });
   const [draft, setDraftState] = useState<Draft>(readDraft);
   const [saving, setSaving] = useState(false);
+  // 2026-12-02 사용자 결정 ‘스테퍼’: 1단계는 ‘무엇을 모을까요?’만(그림 타일 격자), 2단계가 나머지.
+  // 선택지가 35개라 한 화면 안 칩으로는 다른 질문이 한참 밀렸고, 항목마다 그림이 붙으면 더 그렇다.
+  //
+  // 늘 1단계부터 연다(2026-12-02 사용자 제보: ‘저축·투자 추가’를 눌렀는데 2/2가 떴음).
+  // 초안(readDraft)은 localStorage에 남아 있어 예전에 만지던 이름이 그대로 복원되는데,
+  // 그걸로 단계를 정하면 ‘추가’를 눌러도 2단계부터 보인다. 이미 고른 항목은 타일이 선택 상태라
+  // 어디까지 했는지 보이고, 그 타일을 다시 누르면 2단계로 간다(초안의 금액 등은 그대로)
+  const [atPick, setAtPick] = useState(true);
   const [fold, setFold] = useState<Fold | null>(null);
   // 누구 몫(20 ‘월급 탭 v3’ 줄 주인 1번): 처음 값 ‘같이’, 연결된 두 사람만 고름
   const [who, setWho] = useState<LineOwnerSide>('together');
@@ -250,120 +259,161 @@ export function W11SavingAdd() {
         title={copy.formTitle}
         backLabel={copy.back}
         onBack={back}
+        // 2026-12-02 스테퍼: 1단계는 ‘무엇을 모을까요?’만 묻는 자리라 요약 문장(‘매달 얼마씩’)을 두지 않음
         hero={
-          <FormHero
-            lines={formHero({
-              name,
-              amount: monthly,
-              verb: copy.formVerbSave,
-              what: copy.formWhat,
-              money: shown,
-            })}
-          />
+          atPick ? undefined : (
+            <FormHero
+              lines={formHero({
+                name,
+                amount: monthly,
+                verb: copy.formVerbSave,
+                what: copy.formWhat,
+                money: shown,
+              })}
+            />
+          )
         }
-        primary={{ label: copy.addDone, disabled: !ready, loading: saving }}
+        step={
+          atPick
+            ? { index: 1, total: 2 }
+            : {
+                index: 2,
+                total: 2,
+                // 1단계에서 답한 줄이 위에 쌓임(누르면 다시 고르기)
+                done: [
+                  {
+                    label: copy.formNameQ,
+                    value: name || copy.savingEmptyCustom,
+                    onClick: () => setAtPick(true),
+                  },
+                ],
+              }
+        }
+        primary={atPick ? undefined : { label: copy.addDone, disabled: !ready, loading: saving }}
         onSubmit={() => void save(draft)}
       >
-        <FormSection title={copy.formNameQ}>
-          <NameChipGroups
-            label={copy.addNameChips}
-            topTitle={copy.chipGroupNames.top}
-            top={chips.map((c) => ({ key: c, name: copy.chipNames[c] }))}
-            groups={groups}
-            selected={picked}
-            onPick={(c) => setDraft({ ...draft, custom: false, name: c.name })}
-            tail={
-              <Chip
-                small
-                selected={customOpen}
-                onClick={() => setDraft({ ...draft, custom: true, name: isChip ? '' : draft.name })}
-              >
-                {copy.savingEmptyCustom}
-              </Chip>
-            }
-          />
-          {customOpen && (
-            <ShortText
-              label={copy.formNameLabel}
-              value={name}
-              onChange={(v) => setDraft({ ...draft, name: v })}
-              max={20}
-              placeholder={copy.addNamePlaceholder}
-            />
-          )}
-        </FormSection>
-        <FormSection
-          title={copy.formMonthlyQ}
-          aside={left > 0 ? `${copy.leftoverLabel} ${shown(left)}` : undefined}
-        >
-          <FormAmount
-            label={copy.formMonthlyQ}
-            sheetTitle={copy.formMonthlyKeypad}
-            closeLabel={copy.close}
-            confirmLabel={copy.ok}
-            value={monthly}
-            onChange={(x) => setDraft({ ...draft, monthly: x })}
-            quick={quickChips.monthly}
-            quickSet
-            invalid={unit}
-            below={
-              <>
-                {monthly !== null && over.left < 0 ? (
-                  // 월급을 넘으면 “월급보다 300,000원 많아요”(금액만 빨강) + ‘월급 고치기’ → W-01 월급 금액 시트(입력값은 기기에 남아 이어서).
-                  // 첫 저축·투자 흐름(O-60 뒤)은 흐름을 벗어나지 않게 문구만
-                  <PlanLeftHint
-                    left={over.left}
-                    text={shown}
-                    onFixIncome={
-                      entry === 'onboarding' ? undefined : () => nav(`${salaryPaths.plan}?income=1`)
-                    }
-                  />
-                ) : (
-                  left <= 0 && (
-                    <p className="hg-help">
-                      {copy.addMonthlyHelp(shown(Math.max(left, 0)), false)}
-                    </p>
-                  )
-                )}
-                {unit && <p className="hg-help is-error">{copy.tenThousandUnit}</p>}
-              </>
-            }
-          />
-        </FormSection>
-        {showOwner && (
-          <FormSection title={copy.ownerQ}>
-            <OwnerChoice
-              value={who}
-              onChange={setWho}
-              partnerName={partner.data?.nickname || copy.partnerFallback}
-              myName={me.data?.nickname || copy.ownerMeFallback}
-              title={false}
+        {atPick ? (
+          // 1단계: 그림 타일 격자로 항목 하나 고르기. 고르면 바로 2단계(한 개 고르기라 확정 버튼 없음)
+          <FormSection title={copy.formNameQ}>
+            <ItemPick
+              label={copy.addNameChips}
+              groups={[
+                {
+                  items: chips.map((c) => ({
+                    key: c,
+                    name: copy.chipNames[c],
+                    art: SAVING_ART[c],
+                  })),
+                },
+                ...groups.map((g) => ({
+                  title: g.title,
+                  items: g.chips.map((c) => ({ ...c, art: SAVING_ART[c.key as SavingChip] })),
+                })),
+              ]}
+              value={picked}
+              onPick={(it) => {
+                setDraft({ ...draft, custom: false, name: it.name });
+                setAtPick(false);
+              }}
+              custom={{
+                key: SAVING_ART_CUSTOM,
+                label: copy.savingEmptyCustom,
+                onPick: () => {
+                  setDraft({ ...draft, custom: true, name: isChip ? '' : draft.name });
+                  setAtPick(false);
+                },
+              }}
             />
           </FormSection>
+        ) : (
+          <>
+            {customOpen && (
+              <FormSection title={copy.formNameQ}>
+                <ShortText
+                  label={copy.formNameLabel}
+                  value={name}
+                  onChange={(v) => setDraft({ ...draft, name: v })}
+                  max={20}
+                  placeholder={copy.addNamePlaceholder}
+                />
+              </FormSection>
+            )}
+            <FormSection
+              title={copy.formMonthlyQ}
+              aside={left > 0 ? `${copy.leftoverLabel} ${shown(left)}` : undefined}
+            >
+              <FormAmount
+                label={copy.formMonthlyQ}
+                sheetTitle={copy.formMonthlyKeypad}
+                closeLabel={copy.close}
+                confirmLabel={copy.ok}
+                value={monthly}
+                onChange={(x) => setDraft({ ...draft, monthly: x })}
+                quick={quickChips.monthly}
+                quickSet
+                invalid={unit}
+                below={
+                  <>
+                    {monthly !== null && over.left < 0 ? (
+                      // 월급을 넘으면 “월급보다 300,000원 많아요”(금액만 빨강) + ‘월급 고치기’ → W-01 월급 금액 시트(입력값은 기기에 남아 이어서).
+                      // 첫 저축·투자 흐름(O-60 뒤)은 흐름을 벗어나지 않게 문구만
+                      <PlanLeftHint
+                        left={over.left}
+                        text={shown}
+                        onFixIncome={
+                          entry === 'onboarding'
+                            ? undefined
+                            : () => nav(`${salaryPaths.plan}?income=1`)
+                        }
+                      />
+                    ) : (
+                      left <= 0 && (
+                        <p className="hg-help">
+                          {copy.addMonthlyHelp(shown(Math.max(left, 0)), false)}
+                        </p>
+                      )
+                    )}
+                    {unit && <p className="hg-help is-error">{copy.tenThousandUnit}</p>}
+                  </>
+                }
+              />
+            </FormSection>
+            {showOwner && (
+              <FormSection title={copy.ownerQ}>
+                <OwnerChoice
+                  value={who}
+                  onChange={setWho}
+                  partnerName={partner.data?.nickname || copy.partnerFallback}
+                  myName={me.data?.nickname || copy.ownerMeFallback}
+                  title={false}
+                />
+              </FormSection>
+            )}
+            {/* 2026-12-02 ‘어떻게 챙겨요?’는 없앰: 자동 줄을 없애 저금 줄은 고를 게 없음(늘 확인 목록) */}
+            <FormFolds>
+              <FormFold
+                label={copy.foldTarget}
+                value={draft.target !== null ? shown(draft.target) : undefined}
+                placeholder={copy.foldPick}
+                onClick={() => setFold('target')}
+              />
+              {draft.target !== null && (
+                <FormFold
+                  label={copy.foldDeadline}
+                  value={draft.deadline ? formatYm(ym) : undefined}
+                  placeholder={copy.foldPick}
+                  onClick={() => setFold('deadline')}
+                />
+              )}
+              <FormFold
+                label={copy.foldStart}
+                value={shown(start)}
+                placeholder={copy.foldPick}
+                onClick={() => setFold('start')}
+              />
+            </FormFolds>
+          </>
         )}
-        {/* 2026-12-02 ‘어떻게 챙겨요?’는 없앰: 자동 줄을 없애 저금 줄은 고를 게 없음(늘 확인 목록) */}
-        <FormFolds>
-          <FormFold
-            label={copy.foldTarget}
-            value={draft.target !== null ? shown(draft.target) : undefined}
-            placeholder={copy.foldPick}
-            onClick={() => setFold('target')}
-          />
-          {draft.target !== null && (
-            <FormFold
-              label={copy.foldDeadline}
-              value={draft.deadline ? formatYm(ym) : undefined}
-              placeholder={copy.foldPick}
-              onClick={() => setFold('deadline')}
-            />
-          )}
-          <FormFold
-            label={copy.foldStart}
-            value={shown(start)}
-            placeholder={copy.foldPick}
-            onClick={() => setFold('start')}
-          />
-        </FormFolds>
       </FormScreen>
       {fold === 'target' && (
         <AmountSheet
