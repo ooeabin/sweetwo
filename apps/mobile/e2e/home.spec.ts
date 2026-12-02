@@ -4,8 +4,7 @@ import { axe as runAxe } from './axe';
 import { chanwoo, emptyV22, type MemDb, mockOnboarding, mockRealtime, seed } from './mocks';
 import { fakeBridge } from './fake-bridge';
 import { events } from './analytics';
-import { homeTask, homeTaskTexts } from './home-tasks';
-import { doneRow } from './w02-row';
+import { homeTaskTexts } from './home-tasks';
 
 // 홈 v2.2(19 ‘홈 v2.2’, ADR 0009): H-10 같이 모으기, H-11 이번 달 한 줄(날짜 없는 사람 H-13), H-06 할 일 띠 16순서,
 // H-15 월급 상자(이번 달 월급 체크·월급 계획 템플릿, 2026-11-17, 2026-11-18 저축·투자 줄 없앰), H-04 자산 관리(H-12 결혼 준비는 2026-11-26 없앰)·H-08 캘린더 타일.
@@ -206,18 +205,11 @@ test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 �
   await axe(page);
   await sec.getByRole('button', { name: '+ 저축·투자 추가' }).click();
   await expect(page).toHaveURL(/\/salary\/items\/new\?from=split$/);
-  // 이름 칩은 W-11a 안(19 ‘이름 칩 표’, 결혼 준비 중)
+  // 이름 칩은 W-11 안(19 ‘이름 칩 표’, 결혼 준비 중): 추천 일곱 + 주제 탭(2026-12-02)
   const chips = page.getByRole('group', { name: '이름 고르기' });
-  for (const c of [
-    '결혼 비용',
-    '신혼집',
-    '신혼여행',
-    '혼수',
-    '비상금',
-    '내 집 마련',
-    '직접 정하기',
-  ])
+  for (const c of ['결혼 비용', '신혼집', '신혼여행', '혼수', '비상금', '내 집 마련', '적금'])
     await expect(chips.getByRole('button', { name: c, exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '직접 정하기' })).toBeVisible();
   await expect(chips.getByRole('button', { name: '전세 대출 갚기' })).toHaveCount(0);
   await chips.getByRole('button', { name: '신혼집' }).click();
   // 칩으로 들어오면 그 이름을 미리 고름
@@ -239,89 +231,9 @@ test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 �
   await expect(page).toHaveURL(/\/$/);
 });
 
-test('첫 월급날 전(소급 없음): 월급 상자 첫 줄 “10월 23일부터”(25일 일요일 → 앞당김), 7일 전 띠 9번 → W-01d 자동 줄 고르기 → 띠 사라짐', async ({
-  page,
-}) => {
-  test.setTimeout(60_000); // 홈·W-02·시트를 여러 번 오가서 병렬 부하에선 30초를 넘김
-  const PRE = new Date('2026-10-20T10:00:00+09:00');
-  const db = await open(
-    page,
-    (d) => {
-      d.checklists.length = 0;
-      if (d.v22) d.v22.noRetro = true;
-      Object.assign(d.splits[0] ?? {}, { checklist_from: '2026-10-15' });
-      Object.assign(d.me, { onboarding_done_at: '2026-10-15T00:00:00Z' });
-    },
-    PRE,
-  );
-  // 첫 월급날도 앞당긴 날(25일 일요일 → 23일 금요일, 서버 make_checklist와 같음, 2026-11-14 R3)
-  await expect(monthLine(page)).toContainText('10월 23일부터');
-  // 할 일이 다 올라오기 전엔 띠가 하나로 보일 수 있어, 문장이 보일 때까지 다시 읽는다
-  await expect.poll(() => homeTaskTexts(page)).toContain('자동으로 나가는 걸 골라 주세요');
-  await axe(page);
-  // W-02도 같은 문장(첫 확인 목록 전)
-  await page.goto('/salary');
-  await expect(page.locator('.hg-datepill')).toHaveText('10월 23일 월급'); // 2026-11-19 회색 한 줄 문장은 날짜 알약으로
-  await expect(page.getByRole('link', { name: '월급 계획 템플릿' })).toHaveCount(0); // 2026-11-18 머리 링크 없앰
-  await page.goto('/');
-  await (await homeTask(page, '자동으로 나가는 걸 골라 주세요')).click();
-  await expect(page).toHaveURL(/\/salary\/auto-lines$/);
-  const sheet = page.getByRole('dialog', { name: '자동으로 나가는 걸 골라 주세요' });
-  await expect(sheet).toBeVisible();
-  // 저금·직접 추가 지출 줄(2026-11-28 고정지출 기본 줄 대신, 시드 식비·공과금·용돈, 2026-12-01 용돈도 직접 추가 줄)
-  await expect(sheet.getByRole('checkbox')).toHaveCount(5);
-  await sheet.getByRole('checkbox', { name: /^내 집 마련/ }).click();
-  await sheet.getByRole('button', { name: '다음 날' }).click();
-  await axe(page);
-  await sheet.getByRole('button', { name: '저장하기' }).click();
-  await expect(page).toHaveURL(/\/salary\/plan$/);
-  expect(db.v22?.calls.find((c) => c.fn === 'split_lines_configure')?.body).toEqual({
-    p_items: [{ id: 'split-1-line-1', auto_pay: true, auto_day: 26 }],
-  });
-  expect(db.v22?.tasks).toContain('auto_pick');
-  // 줄 보조 줄 “27일 자동”(2026-11-19 짧게, 예전 알약 “자동 26일”)
-  await expect(page.locator('.hg-receipt__row', { hasText: '내 집 마련' })).toContainText(
-    '26일 자동',
-  );
-  await page.goto('/');
-  await expect(band(page)).not.toContainText('자동으로 나가는 걸 골라 주세요');
-});
+// 2026-12-02 자동 줄을 없애며 지움: ‘첫 월급날 전 … 띠 9번 → W-01d 자동 줄 고르기’ 테스트는 전제가 사라짐
 
-test('자동 줄뿐인 사람: 월급 상자 첫 줄 “자동으로 나가요”, W-02 주 버튼 없음, 자동 줄 건너뛰기', async ({
-  page,
-}) => {
-  const db = await open(page, (d) => {
-    for (const l of lines(d)) {
-      const goalH = l.goal_id === 'goal-h';
-      Object.assign(l, {
-        auto: true,
-        auto_due: goalH ? '2026-10-10' : '2026-09-25',
-        state: goalH ? 'wait' : 'checked',
-        checked_by: null,
-        checked_at: goalH ? null : '2026-09-24T15:05:00Z',
-      });
-    }
-  });
-  await expect(monthLine(page)).toContainText('자동으로 나가요');
-  await axe(page);
-  await monthLine(page).click();
-  await expect(page.getByRole('button', { name: '모두 계획대로 됐어요' })).toHaveCount(0);
-  // 자동 줄뿐이면 다 확인 상태를 만들지 않고 일반 목록(칩 + 줄), 자동 줄은 보조 줄 “자동으로 나가요”
-  await expect(page.locator('.hg-transfer', { hasText: '내 집 마련' })).toContainText(
-    '자동으로 나가요',
-  );
-  // 자동 확인된 줄은 “자동으로 나갔어요”(2026-11-23 C안)
-  await expect(page.locator('.hg-transfer', { hasText: '공과금' })).toContainText(
-    '자동으로 나갔어요',
-  );
-  await expect(doneRow(page, '공과금')).toBeVisible();
-  await axe(page);
-  // 자동 확인된 줄도 시트에서 건너뜀
-  await page.locator('.hg-transfer__open', { hasText: '공과금' }).click();
-  await page.getByRole('button', { name: '이번 달은 건너뛸게요' }).click();
-  await expect(page.locator('.hg-toast')).toContainText('공과금, 이번 달은 건너뛰었어요');
-  expect(lines(db).find((l) => l.name === '공과금')?.state).toBe('skipped');
-});
+// 2026-12-02 자동 줄을 없애며 지움: ‘자동 줄뿐인 사람…’ 테스트는 전제(자동 줄)가 사라짐
 
 test('지난 달 늦은 확인: 월급 상자 첫 줄 “지난달 2개 남음”, W-02 지난 달은 건너뜀만 남아 주 버튼 없음, 건너뜀 줄 시트로 다시 확인', async ({
   page,
@@ -478,27 +390,16 @@ test('날짜 없는 사람: 첫 수입 전 “수입 입력하기”, 빈 날 �
   await expect(monthLine(page)).toContainText('마지막 수입 41일 전');
 });
 
-test('월급날 확인 목록 기간(v2.2, W-05 화면은 2026-11-15 없앰): 월급 상자 첫 줄 “4개 남음” + 할 일 띠 5b, 누르면 월급 탭 W-02, 남은 손 줄만(자동 줄 없음), ‘이번 달은 건너뛸게요’', async ({
+test('월급날 확인 목록 기간(v2.2, W-05 화면은 2026-11-15 없앰): 월급 상자 첫 줄 “5개 남음” + 할 일 띠 5b, 누르면 월급 탭 W-02, ‘이번 달은 건너뛸게요’', async ({
   page,
 }) => {
   const REVIEW = new Date('2026-10-22T10:00:00+09:00');
-  const db = await open(
-    page,
-    (d) => {
-      for (const l of lines(d))
-        if (l.kind === 'fixed' || l.name === '공과금')
-          Object.assign(l, { auto: true, auto_due: '2026-09-25' });
-    },
-    REVIEW,
-  );
-  await expect(monthLine(page)).toContainText('4개 남음');
-  expect(await homeTaskTexts(page)).toContain('9월 25일 월급에서 확인할 게 4개 남았어요');
+  // 2026-12-02 자동 줄 없앰: 확인 목록의 모든 줄을 사람이 확인(예전에는 고정지출·공과금을 자동 줄로 두고 셈에서 뺐음)
+  const db = await open(page, undefined, REVIEW);
+  await expect(monthLine(page)).toContainText('5개 남음');
+  expect(await homeTaskTexts(page)).toContain('9월 25일 월급에서 확인할 게 5개 남았어요');
   await monthLine(page).click();
   await expect(page).toHaveURL(/\/salary$/);
-  // 2026-11-19 한 목록: 자동 줄도 같은 목록에(보조 줄 “자동으로 나가요”), 큰 숫자·보조 줄은 남은 손 줄과 별개로 전체 줄 수
-  await expect(page.locator('.hg-transfer', { hasText: '공과금' })).toContainText(
-    '자동으로 나가요',
-  );
   await axe(page);
   await page.locator('.hg-transfer__open', { hasText: '청약' }).click();
   await page.getByRole('button', { name: '이번 달은 건너뛸게요' }).click();
@@ -506,51 +407,8 @@ test('월급날 확인 목록 기간(v2.2, W-05 화면은 2026-11-15 없앰): �
   await expect.poll(() => lines(db).find((l) => l.goal_id === 'goal-e')?.state).toBe('skipped');
 });
 
-test('W-01 줄 설정(7a): 체크리스트에 넣기 끄기, 은행에서 자동으로 보내요 + 나가는 날 → 바로 저장 + 되돌리기, 보조 줄 “27일 자동”', async ({
-  page,
-}) => {
-  const db = await open(page, undefined, NOW, '/salary/plan');
-  await page.getByRole('button', { name: '공과금 880,000원' }).click();
-  const sheet = page.getByRole('dialog', { name: '공과금 금액' });
-  // 2026-11-23: 스위치 둘 대신 ‘어떻게 챙겨요?’ 구간 선택(지출 줄은 세 칸)
-  await expect(sheet.getByRole('radio')).toHaveCount(3);
-  await expect(sheet.getByRole('radio', { name: '월급날 확인' })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
-  await sheet.getByRole('radio', { name: '자동으로 나가요' }).click();
-  await sheet.getByRole('button', { name: '다음 날' }).click();
-  await axe(page);
-  // 나가는 날은 한 줄 → 1~31 + 말일 칸 시트(2026-11-26 휠에서 바꿈). 시트 위의 시트: Esc는 위 시트만 닫음
-  await page.getByRole('button', { name: '나가는 날, 매달 26일' }).click();
-  const day = page.getByRole('dialog', { name: '나가는 날' });
-  await expect(day.getByRole('radio', { name: '26', exact: true })).toBeChecked();
-  await axe(page);
-  await page.keyboard.press('Escape');
-  await expect(day).toHaveCount(0);
-  await expect(sheet).toBeVisible();
-  await page.getByRole('button', { name: '나가는 날, 매달 26일' }).click();
-  await page
-    .getByRole('dialog', { name: '나가는 날' })
-    .getByRole('radio', { name: '27', exact: true })
-    .click();
-  await page
-    .getByRole('dialog', { name: '나가는 날' })
-    .getByRole('button', { name: '매달 27일로 하기' })
-    .click();
-  await expect(sheet.getByRole('button', { name: '나가는 날, 매달 27일' })).toBeVisible();
-  await sheet.getByRole('button', { name: '확인' }).click();
-  await expect(page.locator('.hg-toast')).toContainText('공과금 설정을 바꿨어요');
-  expect(db.v22?.calls.at(-1)?.body).toEqual({
-    p_items: [{ id: 'split-1-line-2', in_checklist: true, auto_pay: true, auto_day: 27 }],
-  });
-  await expect(page.locator('.hg-receipt__row', { hasText: '공과금' })).toContainText('27일 자동');
-  // 저금 줄 시트에는 ‘확인 안 해요’가 없음(늘 목록에 넣음)
-  await page.goto('/salary/plan?line=goal-e'); // W-10 ‘매달 금액 바꾸기’로 그 저금 줄 시트를 엶
-  await expect(page.getByRole('dialog', { name: '청약 금액' })).toBeVisible();
-  await expect(page.getByRole('radio', { name: '확인 안 해요' })).toHaveCount(0);
-  await expect(page.getByRole('dialog').getByRole('radio')).toHaveCount(2);
-});
+// 2026-12-02 자동 줄을 없애며 지움: 7a ‘은행에서 자동으로 보내요 + 나가는 날’ 테스트는 전제가 사라짐
+// (체크리스트에 넣기 끄기는 w01-receipt에서 덮음)
 
 // ---- 맨 위 띠, 오류, 자산, Realtime(2026-11-11 QA 4구간, v2.2에 맞춤) ----
 

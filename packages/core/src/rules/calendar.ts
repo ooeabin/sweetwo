@@ -11,7 +11,8 @@ import { deadlineDay } from './saving-item';
  * note = 쓸 곳 메모 날짜(W-14, 2026-11-13 v2.2, 24 ‘캘린더 v2.2’).
  * auto = 날짜 없는 사람의 자동 줄 나가는 날(07 6장, 2026-11-14 R6: 확인 목록이 없어 그날 보이는 곳이 없었음)
  */
-export type MoneyKind = 'payday' | 'review' | 'deadline' | 'goal' | 'maturity' | 'note' | 'auto';
+// 2026-12-02 자동 줄을 없애며 kind 'auto'(자동으로 나가는 날)도 없앰
+export type MoneyKind = 'payday' | 'review' | 'deadline' | 'goal' | 'maturity' | 'note';
 export interface MoneyDate {
   date: string;
   kind: MoneyKind;
@@ -75,11 +76,6 @@ export interface MoneyInput {
   yearlyGoals: { id: string; name: string; month: number }[];
   /** 안 낸 쓸 곳 메모 날짜(W-14, 2026-11-13). goal = 저금 id */
   notes?: { name: string; date: string; goal: string | null }[];
-  /**
-   * 날짜 없는 사람의 자동 줄(0원 넘는 것): 매달 나가는 날(1~31, 31 = 말일, 없는 날은 말일). 서버 auto_confirm_due_lines와 같은 날,
-   * 앞당기지 않음. 지난 날은 앱이 ‘자동 확인’으로 봄
-   */
-  autoLines?: { name: string; day: number }[];
 }
 
 /** 그 달(y, m)의 금융 일정과 월급날 확인 목록 안내 띠 */
@@ -124,8 +120,6 @@ export function moneyDates(y: number, m: number, o: MoneyInput) {
       }
     }
   }
-  for (const a of o.autoLines ?? [])
-    out.push({ date: baseDateIn(y, m, a.day >= 31 ? 'last' : a.day), kind: 'auto', name: a.name });
   for (const a of o.maturities)
     if (a.date.slice(0, 7) === ym)
       out.push({ date: a.date, kind: 'maturity', name: a.name, ref: a.id });

@@ -2,7 +2,6 @@ import { dismissHomeTask, fetchMailBounced, fetchUnlinkPartnerName, qk } from '@
 import {
   addDays,
   relationDday,
-  autoPickTaskOpen,
   daysBetween,
   formatDateWeekday,
   formatMonthDay,
@@ -353,13 +352,6 @@ export function H01Home() {
         onboardedOn: h.input.onboardedOn,
         savingCount: mine.length,
         closedKeys: closed,
-        autoPickOpen: autoPickTaskOpen({
-          today,
-          firstPayday,
-          autoLines: splitLines.filter((l) => l.auto_pay).length,
-          manualLines: splitLines.filter((l) => l.in_checklist && !l.auto_pay).length,
-          done: closed.includes('auto_pick'),
-        }),
         pushReask:
           pushPrompt &&
           !!me.data.onboarding_done_at &&
@@ -427,8 +419,6 @@ export function H01Home() {
         return copy.taskSalaryChanged;
       case 'first_saving':
         return copy.taskFirstSaving;
-      case 'auto_pick':
-        return copy.taskAutoPick;
       case 'push_reask':
         return x.paydayNone ? copy.taskPushNoDate : copy.taskPush;
       case 'next_saving':

@@ -2,9 +2,6 @@ import { businessDayOnOrBefore } from './calendar';
 import { describe, expect, it } from 'vitest';
 import {
   addMonthsToDate,
-  autoDayIn,
-  autoDue,
-  autoPickTaskOpen,
   canLateCheck,
   confirmableLines,
   confirmFinish,
@@ -13,26 +10,8 @@ import {
   isConfirmed,
   lateCheckUntil,
   lineIsMine,
-  nextAutoDue,
   reviewDue,
 } from './pay-confirm';
-
-describe('자동 줄 나가는 날(서버 auto_due_date, 07 3장)', () => {
-  // 찬우 월급날 25일, 사이클 10월 25일 ~ 11월 24일
-  it('null = 월급날', () => expect(autoDue('2026-10-25', '2026-11-24', null)).toBe('2026-10-25'));
-  it('사이클 시작 뒤 그 달의 그날', () =>
-    expect(autoDue('2026-10-25', '2026-11-24', 26)).toBe('2026-10-26'));
-  it('시작보다 앞선 날이면 다음 달의 그날', () =>
-    expect(autoDue('2026-10-25', '2026-11-24', 5)).toBe('2026-11-05'));
-  it('말일(31)은 그 달 말일', () =>
-    expect(autoDue('2026-10-25', '2026-11-24', 31)).toBe('2026-10-31'));
-  it('짧은 달 말일: 2월 사이클 30일은 2월 28일', () =>
-    expect(autoDue('2027-02-01', '2027-02-28', 30)).toBe('2027-02-28'));
-  it('끝보다 뒤면 끝(25일 사이클에 24일 → 다음 달 24일 = 끝)', () =>
-    expect(autoDue('2027-01-25', '2027-02-24', 24)).toBe('2027-02-24'));
-  it('말일 월급(31) 사이클, 짧은 다음 달', () =>
-    expect(autoDue('2027-01-31', '2027-02-27', 15)).toBe('2027-02-15'));
-});
 
 it('오늘이 든 사이클과 첫 사이클(소급 없음, 07 3-1)', () => {
   expect(cycleOf('2026-11-13', 25)).toEqual({ start: '2026-10-25', end: '2026-11-24' });
@@ -73,26 +52,22 @@ it('늦은 확인(서버 late_check_until, 07 4장): 그다음 사이클 끝까�
 });
 
 describe('손 줄과 확인 끝(07 7장)', () => {
+  // 2026-12-02 자동 줄을 없앰: 확인 목록의 모든 줄을 사람이 확인한다
   const lines = [
-    { state: 'wait', auto: false, kind: 'saving' },
-    { state: 'wait', auto: true, auto_due: '2026-10-26', kind: 'fixed' },
-    { state: 'wait', auto: true, auto_due: '2026-10-26', kind: 'send' },
-    { state: 'wait', auto: true, auto_due: '2026-11-05', kind: 'fixed' },
+    { state: 'wait', kind: 'saving' },
+    { state: 'wait', kind: 'fixed' },
   ];
-  it('자동 줄은 따로 요구하지 않음', () => {
+  it('줄이 모두 끝나야 확인 끝', () => {
     expect(isConfirmed(lines)).toBe(false);
-    expect(isConfirmed(lines.slice(1))).toBe(true);
-    expect(confirmFinish([{ state: 'checked' }, { state: 'wait', auto: true }])).toBe('all');
+    expect(isConfirmed([{ state: 'checked' }])).toBe(true);
+    expect(isConfirmed([])).toBe(true);
+    expect(confirmFinish([{ state: 'checked' }, { state: 'checked' }])).toBe('all');
     expect(confirmFinish([{ state: 'checked' }, { state: 'skipped' }])).toBe('mixed');
     expect(confirmFinish(lines)).toBeNull();
   });
-  it('다음 자동 확인 “26일에 2개 나가요”', () => {
-    expect(nextAutoDue(lines)).toEqual({ date: '2026-10-26', count: 2 });
-    expect(nextAutoDue([{ state: 'checked', auto: true, auto_due: '2026-10-26' }])).toBeNull();
-  });
-  it('월급 전 확인은 손 줄이 남았을 때만', () => {
+  it('월급 전 확인은 줄이 남았을 때만', () => {
     expect(reviewDue('2026-11-22', '2026-11-24', lines)).toBe(true);
-    expect(reviewDue('2026-11-22', '2026-11-24', lines.slice(1))).toBe(false);
+    expect(reviewDue('2026-11-22', '2026-11-24', [{ state: 'checked' }])).toBe(false);
     expect(reviewDue('2026-11-21', '2026-11-24', lines)).toBe(false);
   });
 });
@@ -103,20 +78,21 @@ it('“모두 계획대로 됐어요” 권한(confirm_payday = 서버 pay_line_
     { state: 'wait', kind: 'allowance', user_id: 'y' },
     { state: 'wait', kind: 'allowance', user_id: 'c' },
     { state: 'wait', kind: 'custom', user_id: 'y' },
-    { state: 'wait', kind: 'custom', user_id: null, auto: true },
+    { state: 'wait', kind: 'custom', user_id: null },
   ];
   expect(confirmableLines(lines, { ownerId: 'y', meId: 'c' })).toEqual([]);
-  expect(confirmableLines(lines, { ownerId: 'c', meId: 'c' })).toHaveLength(4);
+  expect(confirmableLines(lines, { ownerId: 'c', meId: 'c' })).toHaveLength(5);
   expect(confirmableLines(lines, { ownerId: null, meId: 'c' }).map((l) => l.user_id)).toEqual([
     null,
     'c',
+    null,
   ]);
   expect(
     lineIsMine({ state: 'wait', kind: 'custom', user_id: 'y' }, { ownerId: null, meId: 'y' }),
   ).toBe(true);
 });
 
-it('주 버튼 기준(2026-11-19): 남은(wait) 손 줄이 있을 때만, 건너뜀(서버가 닫은 줄 포함)만 남으면 없음', () => {
+it('주 버튼 기준(2026-11-19): 남은(wait) 줄이 있을 때만, 건너뜀(서버가 닫은 줄 포함)만 남으면 없음', () => {
   const o = { ownerId: 'c', meId: 'c' };
   expect(
     confirmableLines([{ state: 'skipped' }, { state: 'skipped' }, { state: 'checked' }], o),
@@ -124,17 +100,3 @@ it('주 버튼 기준(2026-11-19): 남은(wait) 손 줄이 있을 때만, 건너
   expect(confirmableLines([{ state: 'skipped' }, { state: 'wait' }], o)).toHaveLength(1);
 });
 
-it('자동 줄 고르기 띠(H-06 9번): 첫 월급날 7일 전 ~ 전날', () => {
-  const o = { firstPayday: '2026-11-25', autoLines: 0, manualLines: 3, done: false };
-  expect(autoPickTaskOpen({ ...o, today: '2026-11-17' })).toBe(false);
-  expect(autoPickTaskOpen({ ...o, today: '2026-11-18' })).toBe(true);
-  expect(autoPickTaskOpen({ ...o, today: '2026-11-24' })).toBe(true);
-  expect(autoPickTaskOpen({ ...o, today: '2026-11-25' })).toBe(false);
-  expect(autoPickTaskOpen({ ...o, today: '2026-11-20', autoLines: 1 })).toBe(false);
-  expect(autoPickTaskOpen({ ...o, today: '2026-11-20', done: true })).toBe(false);
-});
-
-it('날짜 없는 사람 자동 저금 나가는 날(기본 1일, 31 = 말일)', () => {
-  expect(autoDayIn('2027-02', null)).toBe('2027-02-01');
-  expect(autoDayIn('2027-02', 31)).toBe('2027-02-28');
-});

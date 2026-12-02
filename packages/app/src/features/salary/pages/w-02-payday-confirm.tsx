@@ -25,7 +25,6 @@ import {
   savingLineNote,
   type CheckChip,
   confirmFinish,
-  isManual,
   splitCheckLines,
   kstDateOf,
   todayKst,
@@ -413,7 +412,8 @@ export function W02PaydayConfirm() {
   // 내가 확인할 수 있는 줄 = ‘같이’ 줄 + 내 몫 줄(core lineIsMine = 서버 pay_line_mine). 관리하는 사람 묶음은 2026-11-30 없앰.
   // 남의 몫 손 줄은 같은 목록에 보기만(20 ‘월급 탭 v3’ 줄 주인 4번). 칩 숫자·다 확인 상태는 내 줄만 셈
   const mineOpt = { ownerId: owner, meId: meId ?? '' };
-  const manual = ordered.filter(isManual);
+  // 2026-12-02 자동 줄을 없애 모든 줄이 사람이 확인하는 줄
+  const manual = ordered;
   const mineLines = shown.pay_check_line.filter((l) => l.auto || lineIsMine(l, mineOpt));
   // 줄 주인 꼬리표: 저축·투자는 저금 항목 주인, 그 밖은 줄 주인. 용돈 줄은 이름에 사람이 있어 없음
   const partnerName = partner.data?.nickname || copy.partnerFallback;

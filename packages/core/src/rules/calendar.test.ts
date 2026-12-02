@@ -144,21 +144,3 @@ it('앞당기기를 끄면 월급날 그대로', () => {
   ).toBe('2026-09-23'); // 추석 25일, 연휴 24일 → 23일
 });
 
-it('날짜 없는 사람의 자동 줄(2026-11-14 R6): 나가는 날마다, 앞당기지 않음, 31 = 말일', () => {
-  const r = moneyDates(2027, 2, {
-    paydays: [{ name: '찬우', day: null }],
-    reviewDay: null,
-    maturities: [],
-    goalDeadlines: [],
-    yearlyGoals: [],
-    holidays: new Set(['2027-02-15']),
-    autoLines: [
-      { name: '전세대출 원리금', day: 15 },
-      { name: '여행', day: 31 },
-    ],
-  });
-  expect(r.dates.map((d) => `${d.date} ${d.kind} ${d.name}`)).toEqual([
-    '2027-02-15 auto 전세대출 원리금',
-    '2027-02-28 auto 여행',
-  ]);
-});

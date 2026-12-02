@@ -1,6 +1,6 @@
 import { goOffline, goOnline } from './offline';
 import { test, expect, type Locator, type Page, type Route } from '@playwright/test';
-import { fillAmount } from './form';
+import { fillAmount, pickName } from './form';
 import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding, seed } from './mocks';
 import { planAction, planItems } from './plan-menu';
@@ -374,7 +374,8 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   await go();
   await addSpend(page);
   const chips = page.getByRole('group', { name: '지출 이름' });
-  // 2026-11-27 칩 한 벌: ‘자주 쓰는 것’ 6개 + ‘더 보기’ 주제 묶음
+  // 2026-12-02 스테퍼 1단계: 주제 밑줄 탭 + 그 주제 칩(‘자주 쓰는 것’부터)
+  await expect(page.getByText('1/2')).toBeVisible();
   for (const n of ['월세', '관리비', '휴대폰 요금', '보험료'])
     await expect(chips.getByRole('button', { name: n, exact: true })).toBeVisible();
   // 시드에 이미 있는 ‘식비’·‘공과금’ 줄은 칩에서 숨김
@@ -382,8 +383,8 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
     await expect(chips.getByRole('button', { name: n, exact: true })).toHaveCount(0);
   await chips.getByRole('button', { name: '관리비' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('관리비에 매달 얼마씩 쓸까요?');
-  // 어떻게 챙겨요?: 지출은 세 칸, 처음 값 월급날 확인
-  await expect(page.getByRole('radio')).toHaveCount(3);
+  // 2026-12-02 자동 줄 없앰: ‘어떻게 챙겨요?’는 두 칸(월급날 확인·확인 안 해요), 처음 값 월급날 확인
+  await expect(page.getByRole('radio')).toHaveCount(2);
   await expect(page.getByRole('radio', { name: '월급날 확인' })).toHaveAttribute(
     'aria-checked',
     'true',
@@ -402,11 +403,13 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   // 이미 있는 이름은 칩에서 숨김, 글자로 넣으면 막음
   await addSpend(page);
   await expect(chips.getByRole('button', { name: '관리비' })).toHaveCount(0);
-  await chips.getByRole('button', { name: '직접 정하기' }).click();
-  await page.getByRole('textbox', { name: '항목 이름' }).fill('관리비');
+  await pickName(page, '관리비');
   await fillAmount(page, '매달 얼마씩?', 0);
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByText('이미 있는 이름이에요')).toBeVisible();
+  // 2026-12-02 스테퍼: ‹는 한 겹씩(2단계 → 1단계 → 화면 닫기)
+  await page.getByRole('button', { name: '뒤로' }).click();
+  await expect(page.getByText('1/2')).toBeVisible();
   await page.getByRole('button', { name: '뒤로' }).click();
   // 직접 추가 줄: 시트에서 이름 바꾸기
   await page.getByRole('button', { name: '관리비 100,000원' }).click();
@@ -792,37 +795,37 @@ test('빈 지출 카드(2026-11-27 A안): 칩 없이 ‘+ 지출 추가’ 한 �
   await expect(page.getByRole('region', { name: '매달 나가는 지출이 있어요?' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '다 넣었어요' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '건너뛸게요' })).toHaveCount(0);
-  // W-01e 칩 한 벌(2026-11-27): ‘자주 쓰는 것’ 6개 + 직접 정하기, ‘생활비’는 묶음
+  // W-01e 1단계(2026-12-02 ‘주제 탭 + 그림 칩’): ‘자주 쓰는 것’ 탭 칩 + 질문 줄 오른쪽 ‘직접 정하기’
   await addSpend(page);
   const chips = page.getByRole('group', { name: '지출 이름' });
-  await expect(chips.getByText('자주 쓰는 것')).toBeVisible();
-  for (const n of ['식비', '월세', '관리비', '공과금', '휴대폰 요금', '보험료', '직접 정하기'])
-    await expect(chips.getByRole('button', { name: n, exact: true })).toBeVisible();
-  await expect(chips.getByRole('button', { name: '생활비', exact: true })).toHaveCount(0);
-  // 나머지 주제 묶음은 ‘더 보기’로 펼침(자주 쓰는 것과 겹치는 칩은 다시 안 보임)
-  await expect(chips.getByRole('button', { name: '반려동물', exact: true })).toHaveCount(0);
-  const more = chips.getByRole('button', { name: '더 보기' });
-  await expect(more).toHaveAttribute('aria-expanded', 'false');
-  await more.click();
-  for (const g of ['생활비', '주거', '통신', '구독', '교통', '차', '대출', '가족', '관계'])
-    await expect(chips.getByRole('group', { name: g, exact: true })).toBeVisible();
-  await expect(chips.getByRole('group', { name: '보험', exact: true })).toHaveCount(0);
-  // 생활비 묶음(2026-11-27): 칩마다 일반 지출 줄, 맨 앞 묶음
-  const living = chips.getByRole('group', { name: '생활비', exact: true });
-  await expect(living.getByRole('button')).toHaveText([
-    '외식',
-    '카페',
-    '생활용품',
-    '의류',
-    '화장품',
-    '미용',
-    '병원비',
-    '자기계발',
-    '운동',
+  const topics = page.getByRole('tablist', { name: '주제' });
+  await expect(topics.getByRole('tab')).toHaveText([
+    '자주 쓰는 것',
+    '생활비',
+    '주거',
+    '교통',
+    '가족',
+    '금융',
   ]);
-  await expect(chips.getByRole('group', { name: '나', exact: true })).toHaveCount(0);
-  await expect(chips.getByRole('button', { name: '월세', exact: true })).toHaveCount(1);
-  await expect(chips.getByRole('button', { name: '반려동물', exact: true })).toBeVisible();
+  for (const n of ['식비', '월세', '관리비', '공과금', '휴대폰 요금', '보험료'])
+    await expect(chips.getByRole('button', { name: n, exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '직접 정하기' })).toBeVisible();
+  // 다른 주제 칩은 그 탭에서만
+  await expect(chips.getByRole('button', { name: '반려동물', exact: true })).toHaveCount(0);
+  await topics.getByRole('tab', { name: '가족' }).click();
+  await expect(chips.getByRole('button')).toHaveText([
+    '부모님 용돈',
+    '자녀 교육비',
+    '육아용품',
+    '반려동물',
+    '경조사비',
+    '학원비',
+    '돌봄',
+    '산후조리',
+  ]);
+  // ‘자주 쓰는 것’에 올라온 칩도 제 주제 탭에 그대로(2026-12-02 사용자 결정)
+  await topics.getByRole('tab', { name: '주거' }).click();
+  await expect(chips.getByRole('button', { name: '월세', exact: true })).toBeVisible();
   await axe(page);
   // 가짜 추천 금액 없음: 칩만, 금액은 직접
   await chips.getByRole('button', { name: '월세', exact: true }).click();
@@ -830,10 +833,10 @@ test('빈 지출 카드(2026-11-27 A안): 칩 없이 ‘+ 지출 추가’ 한 �
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByText('월세를 추가했어요')).toBeVisible();
   expect(lineOf(db, 'custom', '월세')?.amount).toBe(500_000);
-  // 이어서: 넣은 이름은 칩에서 숨김, 펼친 묶음 칩도 고를 수 있음
+  // 이어서: 넣은 이름은 칩에서 숨김, 다른 주제 탭 칩도 고를 수 있음
   await addSpend(page);
   await expect(chips.getByRole('button', { name: '월세', exact: true })).toHaveCount(0);
-  await chips.getByRole('button', { name: '더 보기' }).click();
+  await topics.getByRole('tab', { name: '주거' }).click();
   await chips.getByRole('button', { name: '전세 대출 이자', exact: true }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
     '전세 대출 이자에 매달 얼마씩 쓸까요?',
@@ -1022,7 +1025,7 @@ test('지출 묶음(2026-11-27 ‘대분류 안 소분류’): 묶음 소제목 
   // 칩(생활비 묶음 ‘의류’)으로 넣으면 그 묶음, 글자로 넣으면 묶음 없음
   await addSpend(page);
   const chips = page.getByRole('group', { name: '지출 이름' });
-  await chips.getByRole('button', { name: '더 보기' }).click();
+  await page.getByRole('tablist', { name: '주제' }).getByRole('tab', { name: '생활비' }).click();
   await chips.getByRole('button', { name: '의류', exact: true }).click();
   await fillAmount(page, '매달 얼마씩?', 100000);
   await page.getByRole('button', { name: '추가하기' }).click();
@@ -1032,8 +1035,8 @@ test('지출 묶음(2026-11-27 ‘대분류 안 소분류’): 묶음 소제목 
     card.getByRole('list', { name: '생활비', exact: true }).getByText('의류'),
   ).toBeVisible();
   await addSpend(page);
-  await chips.getByRole('button', { name: '직접 정하기' }).click();
-  await page.getByRole('textbox', { name: '항목 이름' }).fill('세차');
+  // 2026-12-02: ‘직접 정하기’는 질문 줄 오른쪽 버튼 → 이름 시트 → ‘다음’
+  await pickName(page, '세차');
   await fillAmount(page, '매달 얼마씩?', 0);
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByText('세차를 추가했어요')).toBeVisible();

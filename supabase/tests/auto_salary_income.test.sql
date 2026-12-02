@@ -109,11 +109,9 @@ select is((select received_on from public.money_in where owner_user_id = auth.ui
 select is((select late from public.pay_check_line where id = pg_temp.line(current_setting('test.prev')::uuid, 'fixed')), true, '늦은 확인 줄');
 reset role;
 
--- 자동 줄의 자동 확인만으로는 안 넣음(2027년 목록)
+-- 2026-12-02 자동 줄 없앰: 자동 확인이 없으니 그걸로 수입 기록이 들어갈 일도 없음(2027년 목록)
 select public.make_checklist((select space_id from public.app_user where id = '44444444-4444-4444-4444-444444444444'), null, '2027-03-01');
-update public.pay_check_line set auto = true, auto_due = '2027-03-26', state = 'wait'
-  where checklist_id = pg_temp.cl('44444444-4444-4444-4444-444444444444', '2027-03-01') and (kind = 'custom' and name = '공과금');
-select is(public.auto_confirm_due_lines('2027-03-26'), 1, '자동 줄이 나가는 날 자동 확인');
+select is(public.auto_confirm_due_lines('2027-03-26'), 0, '자동 확인 없음');
 select is((select auto_income_at from public.pay_checklist where id = pg_temp.cl('44444444-4444-4444-4444-444444444444', '2027-03-01')), null,
   '자동 확인만으로는 수입 기록 안 넣음');
 

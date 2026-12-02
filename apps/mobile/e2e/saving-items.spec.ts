@@ -86,15 +86,22 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   // 2026-11-26: 월급을 넘는 매달 금액은 입력에서 막힘(06 3-3). 시드는 미계획 0원이라 월급을 늘려 둠
   Object.assign(db.me, { monthly_income: 5_000_000 });
   await page.goto('/salary/items/new');
-  // 2026-11-23 한 화면 입력: 요약 문장이 고르는 대로 바뀜
-  const hero = page.getByRole('heading', { level: 2 });
-  await expect(hero).toHaveText('무엇을 매달 얼마씩 모을까요?');
-  // 이름 칩(19 ‘이름 칩 표’): 결혼했어요 → ‘추천’ 내 집 마련, 여행, 비상금, 차, 육아, 노후 + ‘직접 정하기’(나머지는 ‘더 보기’, 2026-11-27). 누르면 이름을 고름
+  // 2026-12-02 스테퍼: 1단계는 ‘무엇을 모아요?’ 하나만(요약 문장·주 버튼 없음), 주제 밑줄 탭 + 그 주제 칩
+  await expect(page.getByText('1/2')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '추가하기' })).toHaveCount(0);
+  // 이름 칩(19 ‘이름 칩 표’): 결혼했어요 → ‘추천’ 내 집 마련, 여행, 비상금, 차, 육아, 노후, 적금 + 주제 탭
   // 이미 모으는 중인 ‘내 집 마련’은 칩에서 빠져 있음(2026-11-23)
   await expect(page.getByRole('button', { name: '내 집 마련', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: '여행', exact: true }).click();
-  await expect(hero).toHaveText('여행에 매달 얼마씩 모을까요?');
   await axe(page);
+  await page.getByRole('button', { name: '여행', exact: true }).click();
+  // 2단계: 요약 문장 + 1단계에서 고른 답이 위에 쌓임(누르면 다시 고르기)
+  const hero = page.getByRole('heading', { level: 2 });
+  await expect(hero).toHaveText('여행에 매달 얼마씩 모을까요?');
+  await expect(page.getByText('2/2')).toBeVisible();
+  await axe(page);
+  // 쌓인 답 줄 → 1단계 → ‘직접 정하기’ 시트로 이름 바꾸기
+  await page.getByRole('button', { name: '무엇을 모아요? 여행' }).click();
   await pickName(page, '제주 여행');
   await expect(hero).toHaveText('제주 여행에 매달 얼마씩 모을까요?');
   // 처음 값은 빈 칸(미계획 금액 전부를 채우지 않음, 2026-11-09), 보조는 지금 미계획 금액, 필수가 비면 ‘추가하기’ 비활성
@@ -112,13 +119,8 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   await fillAmount(page, '매달 얼마씩?', 200000);
   await expect(hero).toHaveText('제주 여행에 매달 200,000원씩 모을까요?');
   await expect(page.getByRole('button', { name: '추가하기' })).toBeEnabled();
-  // 어떻게 챙겨요?: 처음 값 월급날 확인(저축·투자는 두 칸)
-  await expect(page.getByRole('radio', { name: '월급날 확인' })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
-  await expect(page.getByRole('radio')).toHaveCount(2);
-  await expect(page.getByText('자동으로 나가면 그날 앱이 알아서 완료로 바꿔요')).toBeVisible();
+  // 2026-12-02 자동 줄 없앰: ‘어떻게 챙겨요?’ 고르기 자체가 없음(모든 줄을 사람이 확인)
+  await expect(page.getByRole('radio')).toHaveCount(0);
   // 선택 항목은 접힌 줄: 목표 금액을 정해야 기한 줄이 나타남
   await expect(page.getByRole('button', { name: /^기한,/ })).toHaveCount(0);
   await foldAmount(page, '목표 금액', 2000000);

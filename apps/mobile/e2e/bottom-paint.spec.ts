@@ -7,12 +7,26 @@ import { mockOnboarding, seed } from './mocks';
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 const LIFT = 48; // 도구 막대가 덮는 높이 흉내
 
-async function open(page: Page, path: string, income?: number) {
+async function open(page: Page, path: string, income?: number, joined = false) {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   if (income) Object.assign(db.me, { monthly_income: income });
+  // 연결된 두 사람이면 줄 시트에 ‘누구 몫이에요?’가 더 붙어 본문이 넘침(2026-12-02 자동 줄을 없애 시트가 짧아짐)
+  if (joined) {
+    Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
+    db.partner = {
+      id: 'yebin',
+      nickname: '예빈',
+      side: 'bride',
+      employment: 'regular',
+      monthly_income: 2_700_000,
+      payday: 10,
+      payday_last: false,
+      allowance: 270_000,
+    };
+  }
   await page.goto(path);
 }
 
@@ -65,6 +79,8 @@ test('W-11 스크롤한 채: 주 버튼 바가 화면 아래에 붙고 바 아�
   page,
 }) => {
   await open(page, '/salary/items/new', 5_000_000);
+  // 2026-12-02 스테퍼: 1단계는 주 버튼이 없어 2단계(매달 금액)부터 봄
+  await page.getByRole('button', { name: '여행', exact: true }).click();
   const bar = page.locator('.hg-stickybar');
   await expect(page.getByRole('button', { name: '추가하기' })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 200));
@@ -103,12 +119,16 @@ test('W-11 스크롤한 채: 주 버튼 바가 화면 아래에 붙고 바 아�
   ).toBe(0);
 });
 
-test('W-01 용돈 금액 시트(375x667): 본문은 안에서 스크롤, 버튼 묶음에 가리는 줄 없음, 시트 아래도 바탕', async ({
+// 2026-12-02 자동 줄을 없애 시트 본문이 짧아져 375x667에서는 넘치지 않음 → 더 작은 휴대폰(360x640)으로 잼
+test('W-01 지출 줄 금액 시트(375x667): 본문은 안에서 스크롤, 버튼 묶음에 가리는 줄 없음, 시트 아래도 바탕', async ({
   page,
 }) => {
-  await open(page, '/salary/plan');
-  await page.getByRole('button', { name: /^용돈/ }).first().click();
-  const dialog = page.getByRole('dialog', { name: '용돈 금액' });
+  await open(page, '/salary/plan', undefined, true);
+  await page
+    .getByRole('button', { name: /^식비 .*원/ })
+    .first()
+    .click();
+  const dialog = page.getByRole('dialog', { name: '식비 금액' });
   await expect(dialog).toBeVisible();
   await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const sheet = await dialog.boundingBox();

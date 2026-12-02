@@ -3,18 +3,15 @@ import type { HeroPart } from '@sweetwo/ui';
 // 한 화면 입력(FormScreen, 2026-11-23) 순수 규칙: 맨 위 요약 문장, ‘어떻게 챙겨요?’ 구간 값, 필수 검사
 
 /** 어떻게 챙겨요?: check = 월급날 확인 목록에 넣음, auto = 은행에서 자동으로 나가요(나가는 날 앱이 확인), off = 목록에 안 넣음(지출 줄만) */
-export type LineMode = 'check' | 'auto' | 'off';
+// 2026-12-02 사용자 결정: ‘자동으로 나가요’(auto_pay)를 없앰 — 앱은 돈을 옮기지 않는데
+// 자동 확인은 ‘돈이 나갔다’고 단정하는 것이라, 확인 목록의 모든 줄을 사람이 확인한다
+export type LineMode = 'check' | 'off';
 
-/** 줄 설정(in_checklist, auto_pay) → 구간 값. 자동 줄은 늘 목록에 들어가므로 auto가 먼저 */
-export const lineMode = (s: { inChecklist: boolean; autoPay: boolean }): LineMode =>
-  s.autoPay ? 'auto' : s.inChecklist ? 'check' : 'off';
+/** 줄 설정(in_checklist) → 구간 값 */
+export const lineMode = (s: { inChecklist: boolean }): LineMode => (s.inChecklist ? 'check' : 'off');
 
-/** 구간 값 → 줄 설정(나가는 날은 자동일 때만, null = 월급날) */
-export const modeSettings = (mode: LineMode, autoDay: number | null) => ({
-  inChecklist: mode !== 'off',
-  autoPay: mode === 'auto',
-  autoDay: mode === 'auto' ? autoDay : null,
-});
+/** 구간 값 → 줄 설정 */
+export const modeSettings = (mode: LineMode) => ({ inChecklist: mode !== 'off' });
 
 /**
  * 요약 문장: 이름 자리는 ink, 금액 자리만 accent. 아직 안 고른 자리는 자리표시.

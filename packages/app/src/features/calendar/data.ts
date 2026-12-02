@@ -9,7 +9,6 @@ import {
   fetchMe,
   fetchPartner,
   fetchSpace,
-  fetchSplits,
   qk,
   subscribeCares,
   updateCareDay,
@@ -34,7 +33,7 @@ import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-quer
 import { useEffect } from 'react';
 import { track } from '../../shared/analytics';
 import { quietly } from '../../shared/toast';
-import { baseDayOf, lineName } from '../salary';
+import { baseDayOf } from '../salary';
 import { copy } from './copy';
 
 /**
@@ -76,8 +75,6 @@ export function useCalendarData() {
     queryFn: fetchHolidays,
     staleTime: 24 * 3_600_000,
   });
-  // 날짜 없는 사람의 자동 줄 나가는 날(07 6장, 2026-11-14 R6). 못 읽어도 캘린더는 그대로
-  const splits = useQuery({ queryKey: qk.splits, queryFn: fetchSplits });
   // 월급날 확인 목록 안내(2026-11-15 W-05 없앰)는 손 줄이 남았을 때만. 못 읽으면 안내 없음(홈 H-11과 같은 재료)
   const today = todayKst();
   const lists = useQuery({
@@ -98,17 +95,6 @@ export function useCalendarData() {
   const baseDay: BaseDay | null = c && me.data && sp ? baseDayOf(me.data, sp) : null;
   const paydays: { name: string; day: BaseDay | null }[] = !c ? [] : [{ name: '', day: baseDay }];
   const reviewDay: BaseDay | null = baseDay;
-  // 확인 목록이 없는 사람(날짜 없음): 기준일이 없을 때 공동 월급 계획(서버 cycle_day null)
-  const dateLess =
-    !!me.data?.payday_none && (sp?.joint_cycle_day ?? c?.partnerPayday ?? null) === null;
-  const autoSplit = dateLess
-    ? (splits.data ?? []).find((x) => x.owner_user_id === null)
-    : undefined;
-  const goalName = (id: string | null) => (goals.data ?? []).find((g) => g.id === id)?.name ?? '';
-  const autoLines = (autoSplit?.split_line ?? [])
-    .filter((l) => l.auto_pay && l.amount > 0)
-    .map((l) => ({ name: lineName(l, goalName), day: l.auto_day ?? 1 }));
-
   const mine = pickMyChecklist(lists.data ?? [], me.data?.id ?? '');
   const reviewFor =
     mine && mine.pay_check_line.some((l) => l.state === 'wait') ? addDays(mine.cycle_end, 1) : null;
@@ -138,7 +124,6 @@ export function useCalendarData() {
         .map((a) => ({ id: a.id, name: a.name, date: a.maturity_date ?? '' })),
       goalDeadlines: openGoals.map((g) => ({ id: g.id, name: g.name, date: g.deadline ?? '' })),
       yearlyGoals: [],
-      autoLines,
       notes: (notes.data ?? [])
         .filter((n) => n.due_on)
         .map((n) => ({ name: n.name, date: n.due_on ?? '', goal: n.goal_id })),
@@ -200,11 +185,7 @@ export function moneyLine(d: MoneyDate, withWeekday = false) {
             ? copy.money.goal(d.name)
             : d.kind === 'note'
               ? copy.money.note(d.name)
-              : d.kind === 'auto'
-                ? d.date <= todayKst()
-                  ? copy.money.autoDone(d.name)
-                  : copy.money.auto(d.name)
-                : copy.money.maturity(d.name);
+              : copy.money.maturity(d.name);
   const to =
     d.kind === 'payday'
       ? '/salary'
@@ -212,9 +193,7 @@ export function moneyLine(d: MoneyDate, withWeekday = false) {
         ? '/salary'
         : d.kind === 'maturity'
           ? `/assets/${d.ref ?? ''}`
-          : d.kind === 'auto'
-            ? '/salary/plan'
-            : d.kind === 'note'
+          : d.kind === 'note'
               ? `/salary/items/${d.ref ?? ''}/notes`
               : `/salary/items/${d.ref ?? ''}`;
   // 주말·공휴일이라 앞당긴 월급날은 까닭 한마디(“25일이 토요일이라 24일로 앞당겼어요”, 2026-11-16 R4-9)
@@ -290,20 +269,8 @@ export function upcomingSchedules(
     .flatMap(([yy, mm]) => d.monthOf(yy, mm).dates)
     .filter((x) => x.kind !== 'payday' && x.kind !== 'review')
     .filter((x) => x.date >= d.today && withinDays(d.today, x.date, 60))
-    // 같은 반복 일정(자동으로 나가는 줄은 매달 있음)은 가장 가까운 회차 하나만(2026-11-20: 월세 1일이 D-11, D-42로 두 번 나왔음).
-    // 달 순서로 모았으니 앞에 온 것이 가장 가까운 회차
-    .filter(
-      (x, i, all) =>
-        x.kind !== 'auto' || all.findIndex((y) => y.kind === 'auto' && y.name === x.name) === i,
-    )
-    .map((x) => ({
-      label:
-        x.kind === 'auto'
-          ? copy.money.autoShort(x.name, Number(x.date.slice(8, 10)))
-          : moneyLine(x).label,
-      date: x.date,
-      care: false,
-    }));
+    // 2026-12-02 자동 줄을 없애 매달 되풀이되는 금융 일정이 없어짐(회차 추리기도 없앰)
+    .map((x) => ({ label: moneyLine(x).label, date: x.date, care: false }));
   const care = d.upcoming
     .filter((x) => withinDays(d.today, x.date, 60))
     .map((x) => ({ label: x.care.name, date: x.date, care: true }));

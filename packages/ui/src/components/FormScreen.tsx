@@ -37,7 +37,11 @@ export function FormScreen({
   /** 건너뛰기 같은 조용한 글자 버튼(주 버튼 위). secondary면 보조 버튼 모양으로 주 버튼과 8px 띄움(S-12a ‘먼저 내보내기’, 2026-11-24) */
   later?: { label: string; onClick: () => void; loading?: boolean; secondary?: boolean };
   children: ReactNode;
-  primary: { label: string; disabled?: boolean; loading?: boolean };
+  /**
+   * 아래 고정 주 버튼. 2026-12-02부터 선택: 스테퍼 1단계처럼 고르면 바로 다음으로 넘어가는 단계는
+   * 확정 버튼이 필요 없어 바를 아예 그리지 않는다(비활성 버튼이 떠 있지 않게)
+   */
+  primary?: { label: string; disabled?: boolean; loading?: boolean };
   onSubmit: () => void;
 }) {
   // Esc = 뒤로(시트·대화상자가 열려 있으면 그것만 닫음, QuestionLayout과 같음)
@@ -54,45 +58,47 @@ export function FormScreen({
         className="hg-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!primary.disabled && !primary.loading) onSubmit();
+          if (primary && !primary.disabled && !primary.loading) onSubmit();
         }}
       >
         <PageHeader title={title} backLabel={backLabel} backTo={backTo} onBack={onBack} />
         {step && <FormStepHead {...step} />}
         {hero}
         {children}
-        <StickyBar pair={!!later?.secondary}>
-          {later && later.secondary && (
+        {primary && (
+          <StickyBar pair={!!later?.secondary}>
+            {later && later.secondary && (
+              <Button
+                type="button"
+                variant="secondary"
+                block
+                disabled={later.loading || primary.loading}
+                onClick={later.onClick}
+              >
+                {later.label}
+              </Button>
+            )}
+            {later && !later.secondary && (
+              <button
+                type="button"
+                className="hg-btn hg-btn--link hg-btn--quiet"
+                disabled={later.loading || primary.loading}
+                onClick={later.onClick}
+              >
+                {later.label}
+              </button>
+            )}
             <Button
-              type="button"
-              variant="secondary"
+              type="submit"
+              variant="primary"
               block
-              disabled={later.loading || primary.loading}
-              onClick={later.onClick}
+              disabled={primary.disabled}
+              loading={primary.loading}
             >
-              {later.label}
+              {primary.label}
             </Button>
-          )}
-          {later && !later.secondary && (
-            <button
-              type="button"
-              className="hg-btn hg-btn--link hg-btn--quiet"
-              disabled={later.loading || primary.loading}
-              onClick={later.onClick}
-            >
-              {later.label}
-            </button>
-          )}
-          <Button
-            type="submit"
-            variant="primary"
-            block
-            disabled={primary.disabled}
-            loading={primary.loading}
-          >
-            {primary.label}
-          </Button>
-        </StickyBar>
+          </StickyBar>
+        )}
       </form>
     </main>
   );

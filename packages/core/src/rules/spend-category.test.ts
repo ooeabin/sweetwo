@@ -1,17 +1,18 @@
 import { expect, it } from 'vitest';
 import { groupSpendLines, SPEND_CATEGORIES, spendCategoryOf } from './spend-category';
 
-it('지출 묶음 code: 서버 check 제약과 같은 10개', () => {
+it('지출 묶음 code: 서버 check 제약과 같은 11개(2026-12-02 ‘대분류 한 줄’로 합친 다섯 + 옛 값 여섯)', () => {
   expect(SPEND_CATEGORIES).toEqual([
     'living',
     'housing',
+    'transport',
+    'family',
+    'finance',
     'telecom',
     'subscription',
-    'transport',
     'car',
     'insurance',
     'loan',
-    'family',
     'relation',
   ]);
 });

@@ -238,33 +238,7 @@ test('알림이 거의 없을 때: 목록 아래 “알림 종류 고르기” �
   await expect(page.getByRole('button', { name: '알림 종류 고르기' })).toHaveCount(0);
 });
 
-test('합쳐서 엔진 첫날: 손 줄이 없고 자동 줄만이면 “이번 달도 계획대로!” 다 확인 상태가 아니라 평소 목록 + “자동으로 나가는 것뿐이에요”', async ({
-  page,
-}) => {
-  await open(
-    page,
-    (db) => {
-      joint(db);
-      for (const l of (db.checklists[0]?.pay_check_line ?? []) as Record<string, unknown>[])
-        Object.assign(l, {
-          auto: true,
-          auto_due: '2026-09-25',
-          state: 'checked',
-          checked_by: null,
-          checked_at: '2026-09-24T15:05:00Z',
-        });
-    },
-    '/salary',
-  );
-  await expect(page.getByRole('heading', { name: '이번 달 월급 체크' }).first()).toBeVisible();
-  await expect(page.getByText('이번 달은 자동으로 나가는 것뿐이에요')).toBeVisible();
-  await expect(page.getByText('이번 달도 계획대로!')).toHaveCount(0);
-  await expect(page.getByText('이번 달 확인 끝')).toHaveCount(0);
-  await expect(page.getByText(/개 모두 확인했어요/)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '모두 계획대로 됐어요' })).toHaveCount(0);
-  await expect(page.locator('.hg-transfer').first()).toContainText('자동으로 나갔어요');
-  await axe(page);
-});
+// 2026-12-02 자동 줄을 없애며 지움: ‘합쳐서 엔진 첫날: 손 줄이 없고 자동 줄만이면…’ 테스트는 전제(자동 줄)가 사라짐
 
 test('손 줄을 확인해서 끝나면 다 확인 상태는 그대로(축하는 사용자가 확인했을 때만)', async ({
   page,
@@ -326,6 +300,8 @@ test('미계획 금액: 공동 월급 계획에서 저축·투자 추가 머리�
   // 수입 350 + 270 = 620만, 용돈 35 + 30 = 65만 → 555만 원(2026-11-30 보내기 줄 없음)
   await expect(page.locator('.hg-plansum')).toContainText('5,550,000원');
   await page.goto('/salary/items/new');
+  // 2026-12-02 스테퍼: 미계획 금액 보조는 2단계(매달 금액 질문) 머리에
+  await page.getByRole('button', { name: '여행', exact: true }).click();
   await expect(page.getByText('미계획 금액 5,550,000원')).toBeVisible();
   expect(db.splits.length).toBeGreaterThan(0);
   await axe(page);

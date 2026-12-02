@@ -34,20 +34,15 @@ describe('요약 문장', () => {
   });
 });
 
+// 2026-12-02 사용자 결정으로 ‘자동으로 나가요’(auto_pay)를 없앰: 선택지는 확인 / 확인 안 해요 둘
 describe('어떻게 챙겨요?', () => {
-  it('자동이 목록 끔보다 먼저', () => {
-    expect(lineMode({ inChecklist: false, autoPay: true })).toBe('auto');
-    expect(lineMode({ inChecklist: true, autoPay: false })).toBe('check');
-    expect(lineMode({ inChecklist: false, autoPay: false })).toBe('off');
+  it('확인 목록에 넣으면 check, 아니면 off', () => {
+    expect(lineMode({ inChecklist: true })).toBe('check');
+    expect(lineMode({ inChecklist: false })).toBe('off');
   });
-  it('구간 값 → 줄 설정, 나가는 날은 자동일 때만', () => {
-    expect(modeSettings('auto', 28)).toEqual({ inChecklist: true, autoPay: true, autoDay: 28 });
-    expect(modeSettings('check', 28)).toEqual({ inChecklist: true, autoPay: false, autoDay: null });
-    expect(modeSettings('off', null)).toEqual({
-      inChecklist: false,
-      autoPay: false,
-      autoDay: null,
-    });
+  it('구간 값 → 줄 설정', () => {
+    expect(modeSettings('check')).toEqual({ inChecklist: true });
+    expect(modeSettings('off')).toEqual({ inChecklist: false });
   });
 });
 

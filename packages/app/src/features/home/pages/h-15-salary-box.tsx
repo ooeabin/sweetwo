@@ -72,8 +72,6 @@ export function monthValue(
         value: line.left > 0 ? copy.leftShort(line.left) : (late ?? ''),
         sub: line.left > 0 ? late : undefined,
       };
-    case 'auto_only':
-      return { value: late ?? copy.autoShort };
     case 'done':
       return { value: late ?? copy.doneShort(line.finish) };
     case 'period':

@@ -146,9 +146,6 @@ export function useCheck(entry: CheckEntry = 'w02') {
           kind: line.kind,
           days_late: daysBetween(list.cycle_end, today),
         });
-      // 자동 줄을 사람이 바꿈(32 0-4 auto_line_changed): 건너뜀 또는 다른 금액
-      if (line.auto && (to === 'skipped' || (to === 'checked' && actual !== undefined)))
-        track('auto_line_changed', { to: to === 'skipped' ? 'skipped' : 'other_amount' });
       if (to === 'checked') {
         const sent = actual ?? line.planned;
         track('checklist_line_checked', {

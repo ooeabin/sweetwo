@@ -86,7 +86,6 @@ import {
   W20bMoneyInList,
   W21MonthArchive,
   SplitRedirect,
-  W01dAutoLines,
   W10SavingItem,
   W10aSavingEdit,
   W11SavingAdd,
@@ -147,7 +146,6 @@ export const routes: RouteObject[] = [
           ['/salary/plan', <SalaryPlanTab key="w01" />], // W-01 월급 계획 템플릿(2026-11-18 구간 탭 없앰)
           ['/salary/done', <DoneRedirect key="w02e" />], // 옛 W-02 끝(2026-11-12 없앰) → W-02
           ['/salary/review', <Navigate key="w05" to="/salary" replace />], // 옛 W-05 월급 전 확인(2026-11-15 없앰, 알림 옛 링크) → W-02
-          ['/salary/auto-lines', <W01dAutoLines key="w01d" />], // W-01d 자동으로 나가는 것 고르기(2026-11-13)
           ['/salary/items', <SavingListRedirect key="w13r" />], // 옛 W-13(2026-11-18 없앰) → W-01 저축·투자 묶음
           ['/salary/items/new/:step?', <W11SavingAdd key="w11" />], // W-11a~d 저금 항목 추가
           ['/salary/items/:id', <W10SavingItem key="w10" />], // W-10 저금 항목 상세

@@ -55,20 +55,26 @@ const noPlan = (db: MemDb) => {
   if (list) list.pay_check_line = [];
 };
 
-test('FormScreen(W-11): 섹션 사이 32, 제목과 내용 12, 띠 8 + 보이는 위 32·아래 24(2026-11-27 간격 정리)', async ({
+test('FormScreen(W-11·W-01e): 섹션 사이 32, 제목과 내용 12, 띠 8 + 보이는 위 32·아래 24(2026-11-27 간격 정리)', async ({
   page,
 }) => {
   await open(page, '/salary/items/new');
   await expect(page.locator('.hg-form__sec').first()).toBeVisible();
-  expect(await gap(page, '.hg-form__sec:nth-of-type(1)', '.hg-form__sec:nth-of-type(2)')).toBe(32);
+  // 1단계(2026-12-02 스테퍼): 질문 → 주제 탭·칩 묶음 맨 위 12
   expect(
     await gap(
       page,
       '.hg-form__sec:nth-of-type(1) .hg-form__q',
-      // 2026-11-27: 이름 칩은 묶음(‘추천’ 제목 + 칩, NameChipGroups)이라 질문 → 칩 묶음 맨 위
       '.hg-form__sec:nth-of-type(1) .hg-chipgroups',
     ),
   ).toBe(12);
+  // 2단계 섹션 사이 32는 질문이 여럿인 지출 추가(W-01e)에서 잼(W-11 2단계는 ‘매달 얼마씩?’ 하나)
+  await page.goto('/salary/plan');
+  await page.getByRole('button', { name: '+ 지출 추가' }).click();
+  await page.getByRole('button', { name: '월세', exact: true }).click();
+  expect(await gap(page, '.hg-form__sec:nth-of-type(1)', '.hg-form__sec:nth-of-type(2)')).toBe(32);
+  await page.goto('/salary/items/new');
+  await page.getByRole('button', { name: '여행', exact: true }).click();
   const folds = page.locator('.hg-form__folds');
   await expect(folds).toBeVisible();
   const band = await page.evaluate(() => {
@@ -215,7 +221,8 @@ const HEAD_CASES: [string, string][] = [
   ['/salary/items/goal-h', '.hg-fdhero'],
   ['/calendar/gifts', '.hg-linetabs'],
   ['/calendar/add', '.hg-form__sec'],
-  ['/salary/items/new', '.hg-form__hero'],
+  // 2026-12-02 스테퍼 1단계는 요약 문장 없이 “1/2”부터
+  ['/salary/items/new', '.hg-form__stephead'],
 ];
 for (const [path, first] of HEAD_CASES) {
   test(`머리 하나(${path}): 맨 위 0, 높이 56, ‹ 칸 왼쪽 8, 머리 아래 첫 상자 24`, async ({
@@ -249,24 +256,32 @@ test('묶음 머리 → 첫 줄: 머리 상자 바로 아래 줄 상자(보이�
   expect(r.text).toBe(16);
 });
 
-const BAR_CASES: [string, string, ((db: MemDb) => void) | undefined][] = [
-  ['W-02 진행 중', '/salary', undefined],
-  ['W-02 빈 상태', '/salary', noPlan],
-  ['W-11 폼', '/salary/items/new', undefined],
-  ['Y-07 폼', '/calendar/add', undefined],
-  ['F-03 폼', '/assets/new?side=asset', undefined],
-];
+// 2026-12-02: W-11은 스테퍼라 1단계에 주 버튼이 없음(고르면 바로 2단계) → 칩을 하나 고르고 잼
+const BAR_CASES: [string, string, ((db: MemDb) => void) | undefined, ((p: Page) => Promise<void>)?][] =
+  [
+    ['W-02 진행 중', '/salary', undefined],
+    ['W-02 빈 상태', '/salary', noPlan],
+    [
+      'W-11 폼',
+      '/salary/items/new',
+      undefined,
+      (p) => p.getByRole('button', { name: '여행', exact: true }).click(),
+    ],
+    ['Y-07 폼', '/calendar/add', undefined],
+    ['F-03 폼', '/assets/new?side=asset', undefined],
+  ];
 test('상태 화면(CS-19) 아래 꽉 찬 주 버튼도 아래 끝 → 화면 아래 16', async ({ page }) => {
   await open(page, '/calendar/nowhere/really');
   await expect(page.locator('.hg-auth__actions .hg-btn--primary')).toBeVisible();
   await expect.poll(() => bottomBarGap(page)).toBe(16);
 });
 
-for (const [name, path, prep] of BAR_CASES) {
+for (const [name, path, prep, step] of BAR_CASES) {
   test(`아래 고정 주 버튼(${name}): 아래 끝 → 화면 아래 16(브라우저는 안전 영역 0)`, async ({
     page,
   }) => {
     await open(page, path, prep);
+    if (step) await step(page);
     await expect(page.locator('.hg-stickybar .hg-btn--primary').first()).toBeVisible();
     await expect.poll(() => bottomBarGap(page)).toBe(16);
   });

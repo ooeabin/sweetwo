@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
-import { fillAmount } from './form';
+import { fillAmount, pickName } from './form';
 import { chanwoo, mockOnboarding, seed, type MemDb } from './mocks';
 
 // 줄 주인 ‘누구 몫’(20 ‘월급 탭 v3’ 줄 주인 1~7번, 2026-11-30 ADR 0011): 반반 / {내 닉네임} / {상대 닉네임}(2026-12-01 사용자 결정, 예전 같이 / 나).
@@ -86,8 +86,7 @@ test('W-01e 지출 추가에서 누구 몫 고르기', async ({ page }) => {
   await page.goto('/salary/plan');
   await page.getByRole('button', { name: '+ 지출 추가' }).click();
   await expect(page.getByRole('heading', { name: '지출 추가', level: 1 })).toBeVisible();
-  await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
-  await page.getByLabel('항목 이름', { exact: true }).fill('운동');
+  await pickName(page, '운동');
   await fillAmount(page, '매달 얼마씩?', 100000);
   const who = page.getByRole('radiogroup', { name: '누구 몫이에요?' });
   await expect(who.getByRole('radio', { name: '반반' })).toHaveAttribute('aria-checked', 'true');
@@ -104,6 +103,7 @@ test('미합류: W-01 시트·W-11에 누구 몫 고르기 없음', async ({ pag
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('radiogroup', { name: '누구 몫이에요?' })).toHaveCount(0);
   await page.goto('/salary/items/new');
+  await page.getByRole('button', { name: '여행', exact: true }).click();
   await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
   await expect(page.getByRole('radiogroup', { name: '누구 몫이에요?' })).toHaveCount(0);
 });

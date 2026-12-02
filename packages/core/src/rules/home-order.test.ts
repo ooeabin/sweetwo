@@ -40,15 +40,6 @@ describe('monthLineUrgent: H-11이 확인할 것을 말할 때', () => {
         to: '/salary',
       }),
     ).toBe(false);
-    expect(
-      monthLineUrgent({
-        kind: 'auto_only',
-        cycleStart: '2026-11-25',
-        next: null,
-        late: 0,
-        to: '/salary',
-      }),
-    ).toBe(false);
     expect(monthLineUrgent({ kind: 'first', date: '2026-11-25', to: '/salary' })).toBe(false);
   });
 });
@@ -86,15 +77,6 @@ describe('monthCheck: 할 일 띠 5b 재료', () => {
     });
   });
   it('확인할 것이 없으면 null', () => {
-    expect(
-      monthCheck({
-        kind: 'auto_only',
-        cycleStart: '2026-11-25',
-        next: null,
-        late: 0,
-        to: '/salary',
-      }),
-    ).toBeNull();
     expect(monthCheck({ kind: 'first', date: '2026-11-25', to: '/salary/plan' })).toBeNull();
   });
 });

@@ -120,8 +120,6 @@ export async function completeJoin(
         name: l.name ?? null,
         // v2.2 줄 설정(P-05c 용돈 자동 줄). 안 넘기면 서버 기본값
         ...(l.inChecklist !== undefined ? { in_checklist: l.inChecklist } : {}),
-        ...(l.autoPay !== undefined ? { auto_pay: l.autoPay } : {}),
-        ...(l.autoDay !== undefined ? { auto_day: l.autoDay } : {}),
       })) as unknown as Json)
     : undefined;
   const { error } = await supabase().rpc('complete_join', { p_lines, p_version: version });

@@ -54,7 +54,6 @@ describe('경조사 그림 키', () => {
     expect(moneyArtKey('goal')).toBe('flag-pennant');
     expect(moneyArtKey('note')).toBe('receipt');
     expect(moneyArtKey('review')).toBeNull();
-    expect(moneyArtKey('auto')).toBeNull();
   });
 });
 

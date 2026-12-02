@@ -71,7 +71,7 @@ import {
   useSplits,
   useSplitWrite,
 } from '../data';
-import { baseDayOf, nextDayOf as nextDay, receiptAutoNote, salaryChangedDay } from '../cycle';
+import { baseDayOf, salaryChangedDay } from '../cycle';
 import { useQuery } from '@tanstack/react-query';
 import { fetchSalaryChanges } from '@sweetwo/api';
 import { savingPaths, togetherPaths } from '../paths';
@@ -393,16 +393,8 @@ export function W01Receipt() {
     run(async () => {
       const renamed = l.kind === 'custom' && rawName !== '' && rawName !== l.name;
       const moved = amount !== l.amount;
-      const before: LineSettings = {
-        inChecklist: l.in_checklist,
-        autoPay: l.auto_pay,
-        autoDay: l.auto_day,
-      };
-      const reset =
-        !!set &&
-        (set.inChecklist !== before.inChecklist ||
-          set.autoPay !== before.autoPay ||
-          (set.autoPay && set.autoDay !== before.autoDay));
+      const before: LineSettings = { inChecklist: l.in_checklist };
+      const reset = !!set && set.inChecklist !== before.inChecklist;
       // 누구 몫 바꾸기(20 ‘월급 탭 v3’ 줄 주인 7번): 다른 저장 뒤 맨 마지막(상대 몫이 되면 그 뒤로 못 고침), 되돌리기는 맨 먼저
       const oldOwner = ownerOf(l);
       const newOwner = owner === undefined ? oldOwner : ownerIdOf(owner);
@@ -437,29 +429,11 @@ export function W01Receipt() {
         // 줄 설정(20 W-01 7a): 바로 저장(split_lines_configure), 이번 사이클 체크 안 한 줄도 따라 바뀜
         await write(() =>
           configureSplitLines([
-            {
-              id: l.id,
-              inChecklist: set.inChecklist,
-              autoPay: set.autoPay,
-              autoDay: set.autoPay ? set.autoDay : null,
-            },
+            { id: l.id, inChecklist: set.inChecklist },
           ]),
         );
-        const next = nextDay(baseDay);
-        track('split_line_setting_changed', {
-          kind: l.kind,
-          in_checklist: set.inChecklist,
-          auto_pay: set.autoPay,
-          auto_day_band: !set.autoPay
-            ? 'none'
-            : set.autoDay === null
-              ? 'payday'
-              : set.autoDay === next
-                ? 'next'
-                : 'other',
-        });
-        if (set.autoPay !== before.autoPay)
-          track('auto_pay_asked', { screen_id: 'W-01', answer: set.autoPay ? 'yes' : 'no' });
+        // 2026-12-02 자동 줄을 없애면서 auto_pay·auto_day_band 값과 auto_pay_asked 이벤트도 없앰
+        track('split_line_setting_changed', { kind: l.kind, in_checklist: set.inChecklist });
         if (!renamed && !moved) {
           await saveOwner();
           setSheet(null);
@@ -468,14 +442,7 @@ export function W01Receipt() {
             copy.lineSettingChanged(nameOf(l)),
             undoBy(() =>
               write(() =>
-                configureSplitLines([
-                  {
-                    id: l.id,
-                    inChecklist: before.inChecklist,
-                    autoPay: before.autoPay,
-                    autoDay: before.autoDay,
-                  },
-                ]),
+                configureSplitLines([{ id: l.id, inChecklist: before.inChecklist }]),
               ),
             ),
           );
@@ -540,19 +507,9 @@ export function W01Receipt() {
         }),
       );
       // ‘어떻게 챙겨요?’가 새 줄의 기본값(확인 목록 켬)과 다르면 바로 설정(split_lines_configure)
-      if (set && (set.autoPay || !set.inChecklist))
-        await write(() =>
-          configureSplitLines([
-            {
-              id,
-              inChecklist: set.inChecklist,
-              autoPay: set.autoPay,
-              autoDay: set.autoPay ? set.autoDay : null,
-            },
-          ]),
-        );
+      if (set && !set.inChecklist)
+        await write(() => configureSplitLines([{ id, inChecklist: set.inChecklist }]));
       setSpendForm(null);
-      if (set?.autoPay) track('auto_pay_asked', { screen_id: 'W-01', answer: 'yes' });
       track('plan_line_added', {
         source: chip ? 'chip' : 'text',
         chip,
@@ -804,8 +761,8 @@ export function W01Receipt() {
             won,
           )
         : undefined;
-      const autoNote = receiptAutoNote(l, baseDay, false);
-      const note = joinLineNote(autoNote, [savedNote]);
+      // 2026-12-02 ‘자동으로 나가요’ 보조 줄은 없앰(자동 줄 자체를 없앰)
+      const note = joinLineNote(undefined, [savedNote]);
       return {
         id: l.id,
         name: nameOf(l),
@@ -941,11 +898,7 @@ export function W01Receipt() {
           : undefined
       }
       settings={{
-        value: {
-          inChecklist: sheetLine.in_checklist,
-          autoPay: sheetLine.auto_pay,
-          autoDay: sheetLine.auto_day,
-        },
+        value: { inChecklist: sheetLine.in_checklist },
         // 체크리스트에 넣기는 지출 줄만(저금 줄은 늘 켬)
         // 날짜 없는 사람은 확인 목록이 없어 ‘체크리스트에 넣기’를 보이지 않음(07 6장, 2026-11-13 UX B)
         showInChecklist: sheetLine.kind !== 'saving' && baseDay !== null,
