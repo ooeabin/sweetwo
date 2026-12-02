@@ -503,14 +503,9 @@ export type AnalyticsEvent =
     }
   // ── v2.2(32 0-4, 2026-11-13) 홈·월급날 확인 ──
   | {
-      // W-01 줄 설정(7a), W-01d. auto_day_band: payday(월급날) / next(다음 날) / other / none(자동 아님)
+      // W-01 줄 설정(7a). 2026-12-02 자동 줄을 없애며 auto_pay·auto_day_band는 뺌
       name: 'split_line_setting_changed';
-      props: {
-        kind: SplitKind;
-        in_checklist: boolean;
-        auto_pay: boolean;
-        auto_day_band: 'payday' | 'next' | 'other' | 'none';
-      };
+      props: { kind: SplitKind; in_checklist: boolean };
     }
   | {
       // W-02 확인 끝: one_tap = “모두 계획대로 됐어요”, line_by_line = 줄마다 마지막 손 줄, w05 = 월급 전 확인에서
@@ -518,11 +513,6 @@ export type AnalyticsEvent =
       props: { method: 'one_tap' | 'line_by_line' | 'w05'; manual_lines: number; late: boolean };
     }
   | { name: 'pay_line_late_checked'; props: { kind: SplitKind; days_late: number } }
-  | { name: 'auto_line_changed'; props: { to: 'skipped' | 'other_amount' } }
-  | {
-      name: 'auto_pay_asked';
-      props: { screen_id: 'W-11' | 'W-01d' | 'W-01'; answer: 'yes' | 'no' };
-    }
   | { name: 'home_task_dismissed'; props: { task_key: string } }
   | {
       name: 'money_in_period_viewed';

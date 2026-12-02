@@ -49,26 +49,36 @@ export const copy = {
    */
   spendChipTop: ['food', 'rent', 'maintenance', 'utility', 'phone', 'insurance'] as const,
   spendChipTopTitle: '자주 쓰는 것', // [확인 필요]
+  /**
+   * 2026-12-02 사용자 결정 ‘주제 먼저’(W-11·W-01e 스테퍼 1단계): 항목을 한 번에 다 펼치면 스크롤이 너무 길어
+   * 주제 타일을 먼저 보여 주고 고른 주제 안 항목만 격자로 보여 준다. 머리 = 주제 타일 묶음, 라벨 = 주제 안에서 쌓이는 줄
+   */
+  chipTopicTitle: '주제별로 고르기', // [확인 필요]
+  chipTopicLabel: '주제', // [확인 필요]
   /** W-01 지출 카드 묶음 소제목(spendChipGroups 제목과 같음, core SPEND_CATEGORIES 순서) */
   spendCategoryNames: {
     living: '생활비',
     housing: '주거',
+    transport: '교통',
+    family: '가족',
+    finance: '금융',
+    // 2026-12-02 ‘대분류 한 줄’로 합치기 전 묶음(새 줄은 안 쓰지만 이미 만든 줄이 그대로 보여야 함)
     telecom: '통신',
     subscription: '구독',
-    transport: '교통',
     car: '차',
     insurance: '보험',
     loan: '대출',
-    family: '가족',
     relation: '관계',
   } satisfies Record<SpendCategory, string>,
   /** 예전 지출 칩 이름 → 칩 code(2026-11-29 이름 바꿈: 이미 그 이름으로 만든 줄이 있으면 새 이름 칩도 뺌) */
   spendChipAliases: { '차량 할부': 'car_loan', '전세대출 이자': 'jeonse_interest' } as Readonly<
     Record<string, string>
   >,
+  // 2026-12-02 사용자 결정 ‘대분류 한 줄’: 주제 탭이 한 줄에 들어가게 비슷한 개념을 합쳐 다섯으로 줄임
+  // (통신·구독 → 생활비, 차 → 교통, 보험·대출 → 금융, 경조사비 → 가족, 데이트 비용 → 생활비).
+  // 저장하는 묶음(split_line.category)도 같이 합쳐 W-01 묶음 소제목과 고른 자리가 어긋나지 않게 함.
+  // 옛 묶음 값(telecom·subscription·car·insurance·loan·relation)은 이미 만든 줄이 쓰니 code·이름을 지우지 않음
   spendChipGroups: [
-    // 2026-11-27 사용자 결정: 생활비를 묶음 하나로 두고 그 안에서 식비·의류·화장품처럼 하나씩 계획(칩마다 일반 지출 줄 하나,
-    // 기본 생활비 줄 kind living·O-30 같이 쓰는 생활비·추천 계산과는 잇지 않음)
     {
       title: '생활비',
       category: 'living',
@@ -83,6 +93,19 @@ export const copy = {
         { name: '병원비', code: 'hospital' },
         { name: '자기계발', code: 'self_dev' },
         { name: '운동', code: 'exercise' },
+        { name: '데이트 비용', code: 'date' },
+        // 2026-12-02 사용자 결정 ‘구체적인 항목’
+        { name: '배달', code: 'delivery' },
+        { name: '간식', code: 'snack' },
+        { name: '술', code: 'drink' },
+        { name: '약국', code: 'pharmacy' },
+        { name: '세탁', code: 'laundry' },
+        { name: '휴대폰 요금', code: 'phone' },
+        { name: '인터넷', code: 'internet' },
+        { name: 'TV', code: 'tv' },
+        { name: 'OTT 구독', code: 'subscription' },
+        { name: '앱 구독', code: 'app_sub' },
+        { name: '렌탈', code: 'rental' },
       ],
     },
     {
@@ -94,44 +117,26 @@ export const copy = {
         { name: '공과금', code: 'utility' },
         { name: '전세 대출 이자', code: 'jeonse_interest' }, // 2026-11-29 띄어 씀(부채 칩 ‘전세 대출’과 같게)
         { name: '주택담보대출 상환', code: 'loan' },
+        // 2026-12-02: 뭉쳐 내는 사람은 ‘공과금’, 따로 챙기는 사람은 아래 셋
+        { name: '전기요금', code: 'electric' },
+        { name: '가스비', code: 'gas' },
+        { name: '수도요금', code: 'water' },
       ],
     },
     {
-      title: '통신',
-      category: 'telecom',
+      title: '교통',
+      category: 'transport',
       chips: [
-        { name: '휴대폰 요금', code: 'phone' },
-        { name: '인터넷', code: 'internet' },
-        { name: 'TV', code: 'tv' },
-      ],
-    },
-    {
-      title: '구독',
-      category: 'subscription',
-      chips: [
-        { name: 'OTT 구독', code: 'subscription' },
-        { name: '앱 구독', code: 'app_sub' },
-        { name: '렌탈', code: 'rental' },
-      ],
-    },
-    { title: '교통', category: 'transport', chips: [{ name: '대중교통비', code: 'transport' }] },
-    {
-      title: '차',
-      category: 'car',
-      chips: [
+        { name: '대중교통비', code: 'transport' },
         { name: '주유비', code: 'fuel' },
-        { name: '자동차 보험', code: 'car_insurance' },
         { name: '주차비', code: 'parking' },
+        { name: '자동차 보험', code: 'car_insurance' },
         { name: '자동차 할부', code: 'car_loan' }, // 2026-11-29 ‘차량 할부’에서(부채 칩·종류 ‘자동차 할부’와 같게)
-      ],
-    },
-    { title: '보험', category: 'insurance', chips: [{ name: '보험료', code: 'insurance' }] },
-    {
-      title: '대출',
-      category: 'loan',
-      chips: [
-        { name: '신용대출 상환', code: 'credit_loan' },
-        { name: '학자금 상환', code: 'student_loan' },
+        // 2026-12-02 사용자 결정 ‘구체적인 항목’
+        { name: '택시', code: 'taxi' },
+        { name: '통행료', code: 'toll' },
+        { name: '자동차세', code: 'car_tax' },
+        { name: '정비', code: 'car_fix' },
       ],
     },
     {
@@ -142,14 +147,24 @@ export const copy = {
         { name: '자녀 교육비', code: 'child_edu' },
         { name: '육아용품', code: 'baby_goods' },
         { name: '반려동물', code: 'pet' },
+        { name: '경조사비', code: 'family_event' },
+        // 2026-12-02 사용자 결정 ‘구체적인 항목’
+        { name: '학원비', code: 'academy' },
+        { name: '돌봄', code: 'care' },
+        { name: '산후조리', code: 'postpartum' },
       ],
     },
     {
-      title: '관계',
-      category: 'relation',
+      title: '금융',
+      category: 'finance',
       chips: [
-        { name: '경조사비', code: 'family_event' },
-        { name: '데이트 비용', code: 'date' },
+        { name: '보험료', code: 'insurance' },
+        { name: '신용대출 상환', code: 'credit_loan' },
+        { name: '학자금 상환', code: 'student_loan' },
+        // 2026-12-02 사용자 결정 ‘구체적인 항목’
+        { name: '세금', code: 'tax' },
+        { name: '카드 할부', code: 'card_installment' },
+        { name: '이자', code: 'interest' },
       ],
     },
   ] as const,
@@ -160,6 +175,9 @@ export const copy = {
   },
   addMyShareHint: '내가 내는 몫만 입력해요', // [확인 필요] 2026-11-16 r6 ‘매달 나가는 지출’ 금액 시트 아래 회색 한 줄(월세를 둘이 나눠 내면 내 몫)
   ownName: '직접 입력',
+  // ‘직접 정하기’ 시트(2026-12-02): 제목은 그 화면 질문 그대로, 치는 동안 비슷한 이름을 칩으로
+  nameLike: '비슷한 이름', // [확인 필요]
+  nameOwnHelp: '목록에 없는 이름을 직접 입력해요', // [확인 필요]
   reorder: '순서 바꾸기', // [확인 필요] 2026-11-26 사용자 결정: W-01 머리 ⋯ 메뉴 항목(예전 ‘편집’ 모드를 없애고 순서만 바꿈, 지우기는 줄 금액 시트에서만)
   share: '공유하기',
   headMore: '더 보기', // 2026-11-26 ‘W-01 정리 A안’: W-01 머리 오른쪽 ⋯ 화면 읽기 이름(편집, 통장 잔액과 맞추기, 수입 기록, 공유하기, 추천값으로 다시 채우기)
@@ -437,7 +455,7 @@ export const copy = {
   modeAuto: '자동으로 나가요',
   modeOff: '확인 안 해요',
   modeDirect: '직접 보내요', // 월급날이 없는 사람은 확인 목록이 없어 첫 칸 이름이 이것
-  modeHint: '자동으로 나가면 그날 앱이 알아서 완료로 바꿔요',
+  modeHint: '확인 안 해요로 두면 월급날 확인 목록에 안 나와요', // [확인 필요] 2026-12-02 자동 줄을 없애며 바꿈(예전 ‘자동으로 나가면 그날 앱이 알아서 완료로 바꿔요’)
   foldTarget: '목표 금액',
   foldDeadline: '기한',
   foldStart: '이미 모은 금액',
@@ -635,26 +653,48 @@ export const copy = {
     self_dev: '자기계발',
     family_event: '경조사',
     holiday: '명절',
-    yearly: '연간 큰 지출',
     housing_sub: '주택청약',
     installment: '적금',
     invest: '투자',
     pension: '연금',
+    // 2026-12-02 사용자 결정 ‘구체적인 항목’(‘스드메’는 스튜디오·드레스·메이크업으로 풀어 씀)
+    wedding_hall: '예식장',
+    studio: '스튜디오',
+    dress: '드레스',
+    makeup: '메이크업',
+    jewelry: '예물',
+    yedan: '예단',
+    jeonse: '전세금',
+    interior: '인테리어',
+    repair: '집수리',
+    postpartum: '산후조리',
+    parents_trip: '효도 여행',
+    parents_gift: '부모님 선물',
+    pet: '반려동물',
+    hobby: '취미',
+    exercise: '운동',
+    device: '전자기기',
+    checkup: '건강검진',
+    license: '자격증',
+    language: '어학연수',
+    stock: '주식',
+    gold: '금',
+    camping: '캠핑',
+    golf: '골프',
+    instrument: '악기',
   }, // 19 ‘이름 칩 표’ [확인 필요]. 2026-11-27 칩 이름은 한 가지만: ‘출산·육아’ → ‘육아’(+ ‘출산’), ‘가전·가구’ → ‘가전’(+ ‘가구’)
   /** 예전 칩 이름 → 칩(이미 저장된 이름을 칩으로 알아봄, 2026-11-27) */
   chipAliases: { '출산·육아': 'childcare', '가전·가구': 'appliance' } as const,
   /** W-11a 칩 묶음 제목(2026-11-27 사용자 결정, 한 주제 한 단어) [확인 필요] */
+  // 2026-12-02 사용자 결정 ‘대분류 한 줄’: 주제 탭이 한 줄에 들어가게 합침(‘우리 둘’·‘큰 지출’·‘비상금’·‘노후’는 없앰)
   chipGroupNames: {
     top: '추천',
-    marriage: '결혼',
-    house: '집',
-    together: '둘이서',
-    family: '가족',
-    living: '생활',
-    emergency: '비상금',
-    big_spend: '큰 지출',
     finance: '재테크',
-    retire: '노후',
+    living: '생활',
+    house: '집',
+    family: '가족',
+    hobby: '취미',
+    marriage: '결혼',
   },
   // W-14 쓸 곳 메모, W-14a
   notesTitle: (name: string) => `쓸 곳 메모 ${name}`, // [확인 필요] 제목 “쓸 곳 메모” + 저금 이름

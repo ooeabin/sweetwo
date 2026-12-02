@@ -17,7 +17,7 @@ import {
   type SavingChip,
 } from './next-saving';
 
-it('이름 칩 표(19, 2026-11-18): 두 사람 사이마다 6개', () => {
+it('이름 칩 표(19): 두 사람 사이마다 일곱(2026-12-02 ‘적금’ 하나 더함)', () => {
   expect(savingChips('engaged')).toEqual([
     'wedding',
     'newlywed_home',
@@ -25,6 +25,7 @@ it('이름 칩 표(19, 2026-11-18): 두 사람 사이마다 6개', () => {
     'dowry',
     'emergency',
     'home',
+    'installment',
   ]);
   expect(savingChips('married')).toEqual([
     'home',
@@ -33,8 +34,9 @@ it('이름 칩 표(19, 2026-11-18): 두 사람 사이마다 6개', () => {
     'car',
     'childcare',
     'retire',
+    'installment',
   ]);
-  // 2026-11-30: ‘같이 살아요’를 합친 ‘연애 중이에요’ 6개
+  // 2026-11-30: ‘같이 살아요’를 합친 ‘연애 중이에요’
   expect(savingChips('dating')).toEqual([
     'travel',
     'emergency',
@@ -42,13 +44,14 @@ it('이름 칩 표(19, 2026-11-18): 두 사람 사이마다 6개', () => {
     'wedding',
     'moving',
     'home',
+    'installment',
   ]);
   expect(savingChips('living_together')).toEqual(savingChips('dating'));
   expect(savingChips(null)).toEqual(savingChips('dating'));
   expect(Object.keys(SAVING_CHIPS)).not.toContain('living_together');
   for (const m of Object.keys(SAVING_CHIPS) as (keyof typeof SAVING_CHIPS)[]) {
-    expect(SAVING_CHIPS[m]).toHaveLength(6);
-    expect(new Set(SAVING_CHIPS[m]).size).toBe(6);
+    expect(SAVING_CHIPS[m]).toHaveLength(7);
+    expect(new Set(SAVING_CHIPS[m]).size).toBe(7);
   }
 });
 
@@ -127,11 +130,35 @@ it('저축·투자 그림 키(2026-11-26): 이름 칩마다 하나 + 직접 정�
     self_dev: '자기계발',
     family_event: '경조사',
     holiday: '명절',
-    yearly: '연간 큰 지출',
     housing_sub: '주택청약',
     installment: '적금',
     invest: '투자',
     pension: '연금',
+    // 2026-12-02 더한 칩(앱 copy.chipNames와 같아야 함)
+    wedding_hall: '예식장',
+    studio: '스튜디오',
+    dress: '드레스',
+    makeup: '메이크업',
+    jewelry: '예물',
+    yedan: '예단',
+    jeonse: '전세금',
+    interior: '인테리어',
+    repair: '집수리',
+    postpartum: '산후조리',
+    parents_trip: '효도 여행',
+    parents_gift: '부모님 선물',
+    pet: '반려동물',
+    hobby: '취미',
+    exercise: '운동',
+    device: '전자기기',
+    checkup: '건강검진',
+    license: '자격증',
+    language: '어학연수',
+    stock: '주식',
+    gold: '금',
+    camping: '캠핑',
+    golf: '골프',
+    instrument: '악기',
   } satisfies Record<SavingChip, string>;
   // 모든 칩(네 사이 표의 칩 전부)에 키가 있고 서로 다름
   const all = new Set(Object.values(SAVING_CHIPS).flat());
@@ -149,7 +176,7 @@ it('저축·투자 그림 키(2026-11-26): 이름 칩마다 하나 + 직접 정�
   expect(savingArtKey('출산·육아', names)).toBe(SAVING_ART_CUSTOM);
 });
 
-it('칩 묶음(2026-11-27): ‘추천’ 6개는 묶음에서 빼고, 결혼 말은 결혼했어요·준비 중에만, 칩은 한 번씩', () => {
+it('칩 묶음(2026-12-02): ‘추천’ 칩도 제 주제 묶음에 그대로, 결혼 말은 결혼했어요·준비 중에만, 표 안 칩은 한 번씩', () => {
   const flat = SAVING_CHIP_GROUPS.flatMap((g) => g.chips);
   expect(new Set(flat).size).toBe(flat.length);
   // 네 사이 추천 칩은 모두 어느 묶음에 있음
@@ -157,16 +184,20 @@ it('칩 묶음(2026-11-27): ‘추천’ 6개는 묶음에서 빼고, 결혼 말
   const dating = savingChipGroups('dating');
   expect(dating.map((g) => g.group)).not.toContain('marriage');
   expect(dating.flatMap((g) => g.chips)).not.toContain('newlywed_home');
-  for (const c of savingChips('dating')) expect(dating.flatMap((g) => g.chips)).not.toContain(c);
+  // 2026-12-02: 추천에 있는 칩(여행·비상금 …)도 묶음에 그대로 있음
+  for (const c of savingChips('dating')) {
+    if (c !== 'wedding') expect(dating.flatMap((g) => g.chips)).toContain(c);
+  }
+  // 묶음 순서: ‘재테크’가 맨 위(2026-12-02 사용자 결정)
+  expect(dating[0]?.group).toBe('finance');
+  // 결혼 묶음은 결혼 준비 중에만(2026-12-02 사용자 결정: 이미 결혼한 사람에게는 안 보임)
   const engaged = savingChipGroups('engaged');
-  // 결혼 준비 중: 결혼 비용·신혼여행·혼수는 추천에 있어 결혼 묶음이 비어 없어짐, 신혼집도 추천
-  expect(engaged.map((g) => g.group)).not.toContain('marriage');
+  expect(engaged.map((g) => g.group)).toContain('marriage');
   const married = savingChipGroups('married');
-  expect(married[0]).toEqual({ group: 'marriage', chips: ['wedding', 'honeymoon', 'dowry'] });
-  expect(married.find((g) => g.group === 'house')?.chips).toEqual([
-    'newlywed_home',
-    'moving',
-    'appliance',
-    'furniture',
-  ]);
+  expect(married.map((g) => g.group)).not.toContain('marriage');
+  // 결혼했어요도 ‘신혼집’은 그대로(집 묶음), 연애 중에는 숨김
+  expect(married.find((g) => g.group === 'house')?.chips).toContain('newlywed_home');
+  expect(dating.find((g) => g.group === 'house')?.chips).not.toContain('newlywed_home');
+  // 목적이 뚜렷한 ‘주택청약’은 재테크가 아니라 집 묶음
+  expect(married.find((g) => g.group === 'house')?.chips).toContain('housing_sub');
 });

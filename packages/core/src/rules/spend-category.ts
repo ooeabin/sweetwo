@@ -2,19 +2,22 @@ import { z } from 'zod';
 
 /**
  * 지출 묶음(대분류) code(2026-11-27 사용자 결정 ‘대분류 안 소분류’, docs/spec/20 ‘W-01e 지출 칩 표’).
- * 서버 split_line.category check 제약(20270105090000_split_line_category)과 같은 값·순서(W-01 지출 카드 묶음 순서).
+ * 서버 split_line.category check 제약(20270105090000_split_line_category + 2026-12-02 ‘finance’ 추가)과 같은 값·순서(W-01 지출 카드 묶음 순서).
  * 묶음 이름과 칩은 앱 copy(spendChipGroups)가 정함
  */
 export const SPEND_CATEGORIES = [
   'living',
   'housing',
+  'transport',
+  'family',
+  'finance',
+  // 2026-12-02 사용자 결정 ‘대분류 한 줄’로 합치기 전 묶음: 새 줄은 쓰지 않지만 이미 만든 줄이 그대로 보여야 해서 남김
+  // (지우기는 2단계, CLAUDE.md ‘스키마는 추가만’). W-01 묶음 순서도 새 다섯 다음
   'telecom',
   'subscription',
-  'transport',
   'car',
   'insurance',
   'loan',
-  'family',
   'relation',
 ] as const;
 export type SpendCategory = (typeof SPEND_CATEGORIES)[number];

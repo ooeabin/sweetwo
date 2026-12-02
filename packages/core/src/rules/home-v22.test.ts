@@ -65,7 +65,6 @@ describe('pickMonthLine(H-11 상태)', () => {
     const c = cur([
       { state: 'wait' },
       { state: 'checked' },
-      { state: 'wait', auto: true, auto_due: '2026-10-26' },
     ]);
     expect(pickMonthLine({ ...base, today: '2026-10-25', current: c })).toMatchObject({
       kind: 'payday',
@@ -85,19 +84,12 @@ describe('pickMonthLine(H-11 상태)', () => {
       to: '/salary',
     });
   });
-  it('자동 줄뿐 → “26일에 3개 나가요”', () => {
-    const c = cur([
-      { state: 'wait', auto: true, auto_due: '2026-10-26' },
-      { state: 'wait', auto: true, auto_due: '2026-10-26' },
-      { state: 'wait', auto: true, auto_due: '2026-10-26' },
-    ]);
-    expect(pickMonthLine({ ...base, current: c })).toMatchObject({
-      kind: 'auto_only',
-      next: { date: '2026-10-26', count: 3 },
-    });
+  // 2026-12-02 자동 줄을 없애며 auto_only 상태도 없앰: 줄이 0개면 확인할 게 없으니 done
+  it('줄이 하나도 없으면 done', () => {
+    expect(pickMonthLine({ ...base, current: cur([]) })).toMatchObject({ kind: 'done' });
   });
   it('지난 달 끝 + 다음 월급날까지 12일 + 늦은 확인', () => {
-    const c = cur([{ state: 'checked' }, { state: 'checked', auto: true }]);
+    const c = cur([{ state: 'checked' }, { state: 'checked' }]);
     expect(pickMonthLine({ ...base, current: c })).toMatchObject({
       kind: 'done',
       finish: 'all',
@@ -261,7 +253,6 @@ describe('pickTopTask(H-06 16순서)', () => {
       today: '2027-01-02',
       now: '2027-01-02T00:00:00Z',
       coupleState: 'not_joined',
-      autoPickOpen: true,
       pushReask: true,
       paydayNone: true,
       deadlineGoals: [
@@ -298,7 +289,6 @@ describe('pickTopTask(H-06 16순서)', () => {
       i = { ...i, closedKeys: [...(i.closedKeys ?? []), t.key] };
     }
     expect(order).toEqual([
-      'auto_pick',
       'push_reask',
       'next_saving',
       'reconcile',
@@ -343,19 +333,17 @@ describe('pickTopTasks(띠 두 칸, 2026-11-13 UX B M5)', () => {
       ...base,
       savingCount: 1,
       monthCheck: null,
-      autoPickOpen: true,
       reconcile: { key: 'reconcile:2026-11-10', due: '2026-11-10' },
       rankRequest: req,
     });
-    expect(t.map((x) => x.kind)).toEqual(['rank_request', 'auto_pick']);
+    expect(t.map((x) => x.kind)).toEqual(['rank_request', 'reconcile']);
     const u = pickTopTasks({
       ...base,
       savingCount: 1,
-      autoPickOpen: true,
       reconcile: { key: 'reconcile:2026-11-10', due: '2026-11-10' },
       waitingJoiner: { name: '예빈' },
     });
-    expect(u.map((x) => x.kind)).toEqual(['auto_pick', 'waiting_joiner']);
+    expect(u.map((x) => x.kind)).toEqual(['reconcile', 'waiting_joiner']);
   });
   it('요청이 없으면 다음 순서', () => {
     const t = pickTopTasks({ ...base, reconcile: { key: 'r', due: '2026-11-10' } });

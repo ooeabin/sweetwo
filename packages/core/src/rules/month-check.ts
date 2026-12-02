@@ -77,16 +77,15 @@ export function foldText(lines: readonly ConfirmLine[]): string {
 /**
  * 다 확인 상태(손 줄을 모두 체크 또는 건너뜀, 07 7장): 손 줄을 모두 계획대로 했으면 'all'(“이번 달도 계획대로!”),
  * 건너뜀이나 다른 금액이 섞였으면 'mixed'(“이번 달 확인 끝”). 아직이면 null.
- * 손 줄이 하나도 없으면(자동 줄뿐, 2026-11-25 사용자 확정 첫 사용 화면) 자동 줄이 모두 확인됐어도 null: 아무것도 안 한 첫날에
- * 축하 화면이 뜨던 것(합쳐서 엔진) → 다 확인 축하는 사용자가 손 줄을 확인했을 때만(이 달은 평소 목록 + “자동으로 나가요” 안내).
- * 줄이 하나도 없어도 null
+ * 줄이 하나도 없으면 null(아무것도 안 한 첫날에 축하 화면이 뜨지 않게).
+ * 2026-12-02 ‘자동 줄’을 없애면서 손 줄/자동 줄 구분도 사라짐 — 모든 줄이 사람이 확인하는 줄
  */
 export function doneState(lines: readonly CheckLineLike[]): 'all' | 'mixed' | null {
-  if (!lines.some((l) => !l.auto)) return null;
+  if (lines.length === 0) return null;
   const f = confirmFinish(lines);
   if (!f) return null;
   const changed = lines.some(
-    (l) => !l.auto && l.state === 'checked' && l.actual != null && l.actual !== l.planned,
+    (l) => l.state === 'checked' && l.actual != null && l.actual !== l.planned,
   );
   return f === 'all' && !changed ? 'all' : 'mixed';
 }

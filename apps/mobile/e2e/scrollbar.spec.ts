@@ -15,9 +15,13 @@ async function open(page: Page, path: string, w = 375, h = 667) {
   await page.goto(path);
 }
 
-async function openAllowanceSheet(page: Page) {
-  await page.getByRole('button', { name: /^용돈/ }).first().click();
-  const dialog = page.getByRole('dialog', { name: '용돈 금액' });
+/** 지출 줄 금액 시트(이름 칸 + 금액 + ‘어떻게 챙겨요?’ 고르기까지 들어 있어 본문이 긺) */
+async function openSpendSheet(page: Page) {
+  await page
+    .getByRole('button', { name: /^식비 .*원/ })
+    .first()
+    .click();
+  const dialog = page.getByRole('dialog', { name: '식비 금액' });
   await expect(dialog).toBeVisible();
   await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   return dialog;
@@ -43,17 +47,18 @@ for (const [label, w, h] of [
   ['좁은 창 375x667', 375, 667],
   ['넓은 창 가운데 카드 1024x768', 1024, 768],
 ] as const) {
-  test(`W-01 용돈 금액 시트(${label}): 본문 스크롤 칸이 시트 끝까지, 내용과 막대 자리 사이 = 시트 옆 여백`, async ({
+  test(`W-01 지출 줄 금액 시트(${label}): 본문 스크롤 칸이 시트 끝까지, 내용과 막대 자리 사이 = 시트 옆 여백`, async ({
     page,
   }) => {
     await open(page, '/salary/plan', w, h);
-    const dialog = await openAllowanceSheet(page);
+    const dialog = await openSpendSheet(page);
     const g = await gutter(page, '.hg-sheet__body');
     expect(g.toSheetEdge).toBe(0);
     expect(g.sheetPad).toBe(24);
     expect(g.gap).toBe(24);
-    // 선택지 카드·금액 밑줄도 시트 옆 여백 24에서 끝남(왼쪽과 같게)
-    for (const sel of ['.hg-amount', '.hg-sheet__body [role="radiogroup"] > *']) {
+    // 고르기 판·금액 밑줄도 시트 옆 여백 24에서 끝남(왼쪽과 같게).
+    // 2026-12-02 자동 줄을 없애 ‘어떻게 챙겨요?’가 두 칸이 되면서 회색 판 안 칸(A 모양)이라 판으로 잼
+    for (const sel of ['.hg-amount', '.hg-sheet__body [role="radiogroup"]']) {
       const side = await dialog
         .locator(sel)
         .first()
@@ -78,7 +83,7 @@ test.describe('키패드 시트', () => {
     page,
   }) => {
     await open(page, '/salary/plan');
-    const dialog = await openAllowanceSheet(page);
+    const dialog = await openSpendSheet(page);
     const body = dialog.locator('.hg-sheet__body');
     const [client, scroll] = await body.evaluate((el) => [el.clientHeight, el.scrollHeight]);
     expect(scroll).toBeGreaterThan(client);

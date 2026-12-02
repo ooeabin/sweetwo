@@ -35,7 +35,6 @@ export { planPath, salaryPaths, savingListPath, savingPaths } from './paths';
 export { EMPTY_DRAFT, writeDraft } from './saving-draft';
 export { PeriodLine } from './period-line';
 export { autoDayText, baseDayOf, firstPaydayOf, salaryChangedDay, useShownPayday } from './cycle';
-export { W01dAutoLines } from './pages/w-01d-auto-lines';
 // v2.2 같이 모으기와 돈 기록(PR 10)
 export { W10bAdjust } from './pages/w-10b-adjust';
 export { W10cReconcile } from './pages/w-10c-reconcile';

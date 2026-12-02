@@ -15,14 +15,17 @@ async function openSpendSheet(page: import('@playwright/test').Page) {
   return page.getByRole('dialog');
 }
 
-test('W-11: 고르기는 F 떠 있는 흰 알약, 글자 칸은 밑줄, 빠른 금액 칩은 늘 회색', async ({
+test('고르기는 F 떠 있는 흰 알약(W-01e), 빠른 금액 칩은 늘 회색(W-11)', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'light', '색 수치는 light만');
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  await page.goto('/salary/items/new');
+  // 2026-12-02: ‘어떻게 챙겨요?’ 고르기가 남은 곳은 지출(저축·투자는 자동 줄과 함께 없앰)
+  await page.goto('/salary/plan');
+  await page.getByRole('button', { name: '+ 지출 추가' }).click();
+  await page.getByRole('group', { name: '지출 이름' }).getByRole('button', { name: '월세' }).click();
   const choice = page.locator('.hg-choice').first();
   await expect(choice).toBeVisible();
   await expect(page.locator('.hg-seg')).toHaveCount(0);
@@ -65,21 +68,9 @@ test('W-11: 고르기는 F 떠 있는 흰 알약, 글자 칸은 밑줄, 빠른 �
     onWeight: '700',
     offWeight: '400',
   });
-  // 직접 정하기 → 이름 칸은 테두리 상자가 아니라 아래 2px 밑줄
-  await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
-  const name = page.getByLabel('이름', { exact: true });
-  await expect(name).toBeVisible();
-  const u = await name.evaluate((e) => {
-    const c = getComputedStyle(e);
-    return {
-      top: c.borderTopWidth,
-      left: c.borderLeftWidth,
-      bottom: c.borderBottomWidth,
-      radius: c.borderTopLeftRadius,
-    };
-  });
-  expect(u).toEqual({ top: '0px', left: '0px', bottom: '2px', radius: '0px' });
-  // 빠른 금액 칩(10만 원)은 눌러도 고른 표시·aria-pressed 없음
+  // 빠른 금액 칩(10만 원)은 눌러도 고른 표시·aria-pressed 없음(칩이 있는 곳은 W-11 매달 금액)
+  await page.goto('/salary/items/new');
+  await page.getByRole('button', { name: '여행', exact: true }).click();
   const quick = page
     .getByRole('group', { name: /빠른 금액/ })
     .getByRole('button', { name: '10만 원' });
