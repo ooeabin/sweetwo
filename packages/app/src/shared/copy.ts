@@ -36,7 +36,6 @@ export const sharedCopy = {
   goHome: '홈으로 가기',
   /** 13 공통 상태 7번: 화면을 그리다 문제가 생겼을 때 */
   errorTitle: '잠시 문제가 생겼어요',
-  errorBody: '다시 시도해 주세요',
   /** 7번을 Toast 한 줄로(두 줄 카드가 없는 자리, 2026-11-16 문구 리뷰) */
   errorToast: '잠시 문제가 생겼어요. 다시 시도해 주세요',
   retry: '다시 시도',

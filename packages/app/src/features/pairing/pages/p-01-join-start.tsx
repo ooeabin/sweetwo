@@ -133,7 +133,7 @@ export function P01JoinStart() {
       <QuestionLayout
         hero={<StatusArt name={off ? 'status-offline' : 'status-error'} />}
         title={off ? copy.offlineTitle : copy.errorTitle}
-        help={off ? copy.offlineHelp : copy.errorHelp}
+        help={off ? copy.offlineHelp : undefined}
         primary={{ label: copy.retry }}
         secondary={loggedIn ? undefined : { label: copy.toStart, onClick: () => nav(paths.login) }}
         onSubmit={() => void preview.refetch()}

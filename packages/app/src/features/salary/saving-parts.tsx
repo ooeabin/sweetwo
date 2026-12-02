@@ -16,7 +16,7 @@ import { useNavigate } from 'react-router-dom';
 import { sharedCopy } from '../../shared/copy';
 import { money, useMask } from '../../shared/mask';
 import { hideToast } from '../../shared/toast';
-import { MainFrame } from '../frame';
+import { LoadErrorCard, MainFrame } from '../frame';
 import { copy } from './copy';
 import { savingPaths } from './paths';
 import { useFirstSaving, useSavingItems, type SavingItem } from './saving';
@@ -187,18 +187,7 @@ export function SavingLoadError({ onBack, onRetry }: { onBack: () => void; onRet
             backTo={copy.tabTitle}
             onBack={onBack}
           />
-          <section className="hg-card hg-card--fill hg-stack" role="status">
-            <p className="hg-card__title">{sharedCopy.errorTitle}</p>
-            <p className="hg-card__meta">{sharedCopy.errorBody}</p>
-            <button
-              type="button"
-              className="hg-btn hg-btn--link"
-              style={{ alignSelf: 'flex-start' }}
-              onClick={onRetry}
-            >
-              {sharedCopy.retry}
-            </button>
-          </section>
+          <LoadErrorCard onRetry={onRetry} />
         </div>,
       ]}
     />
@@ -216,7 +205,6 @@ export function SavingQuestionError({
   return (
     <QuestionLayout
       title={sharedCopy.errorTitle}
-      help={sharedCopy.errorBody}
       onBack={onBack}
       primary={{ label: sharedCopy.retry }}
       onSubmit={onRetry}
