@@ -407,10 +407,14 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   await fillAmount(page, '매달 얼마씩?', 0);
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByText('이미 있는 이름이에요')).toBeVisible();
-  // 2026-12-02 스테퍼: ‹는 한 겹씩(2단계 → 1단계 → 화면 닫기)
+  // 2026-12-02 스테퍼: ‹는 한 겹씩(2단계 → 1단계 → 화면 닫기), 닫는 겹은 입력한 게 있으면 물어봄
   await page.getByRole('button', { name: '뒤로' }).click();
   await expect(page.getByText('1/2')).toBeVisible();
   await page.getByRole('button', { name: '뒤로' }).click();
+  await page
+    .getByRole('alertdialog', { name: '그만둘까요?' })
+    .getByRole('button', { name: '그만둘게요' })
+    .click();
   // 직접 추가 줄: 시트에서 이름 바꾸기
   await page.getByRole('button', { name: '관리비 100,000원' }).click();
   const s2 = page.getByRole('dialog', { name: '관리비 금액' });
