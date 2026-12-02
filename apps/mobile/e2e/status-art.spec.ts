@@ -8,9 +8,9 @@ import { pickDate } from './wheel';
 // 숨겨 두던 96px 자리가 다시 그려짐. A-03 대기 `status-wait`(찻잔), A-06 앱 잠금 묻기·A-08 `status-lock`(자물쇠),
 // O-60 준비 끝 `done-check`(출발 깃발), O-55 알림 허용 `status-push`(종). 3배 파일 + @2x(srcset), 다크 전용 파일 없음.
 // 장식이라 alt 빈 값, 뜻은 제목.
-// 2026-12-02 두 번째 묶음 10장(같은 크기 맞춤): A-01 업데이트 `status-update`(도는 화살표)·점검 `status-maintenance`(렌치)·
+// 2026-12-02 두 번째 묶음 10장(같은 크기 맞춤): A-01 업데이트 `status-update`(민트 초록 도는 화살표)·점검 `status-maintenance`(렌치)·
 // 오프라인 `status-offline`(구름), A-07 오류 `status-error`(라바콘)·합류 불가 `status-invite-blocked`(티켓)·
-// 이미 시작한 기록 `status-has-records`(서류철), A-06 Face ID `status-faceid`(필름 카메라)·지문 `status-fingerprint`(손),
+// 이미 시작한 기록 `status-has-records`(서류철), A-06 Face ID `status-faceid`(얼굴 인식 가이드 선, 다크 전용 파일)·지문 `status-fingerprint`(손),
 // A-08 새 기기 `status-newdevice`(노트북), A-02 계정 삭제 취소 `status-restore`(열린 문).
 
 const NOW = new Date('2026-10-07T10:00:00+09:00');
@@ -228,11 +228,19 @@ async function toBio(page: Page, kind: 'face' | 'fingerprint') {
   await page.keyboard.type('258036');
 }
 
-test('A-06 Face ID: 필름 카메라 그림 status-faceid 96px, axe', async ({ page }) => {
+test('A-06 Face ID: 얼굴 인식 가이드 그림 status-faceid 96px, 다크는 밝은 회색 -dark 파일, axe', async ({
+  page,
+}) => {
   await toBio(page, 'face');
   const title = 'Face ID로도 풀까요?';
   await heading(page, title);
-  await expectArt(page, art(page), 'status-faceid', title);
+  // 다크 전용 파일이 있어 두 장을 겹쳐 두고 테마로 하나만 보임(Illustration hg-illu)
+  const dark = test.info().project.name === 'dark';
+  const box = page.locator('.hg-illu.hg-auth__art');
+  await expect(box).toHaveCount(1);
+  const shown = box.locator(dark ? 'img.hg-illu__dark' : 'img.hg-illu__light');
+  await expect(box.locator(dark ? 'img.hg-illu__light' : 'img.hg-illu__dark')).toBeHidden();
+  await expectArt(page, shown, dark ? 'status-faceid-dark' : 'status-faceid', title);
   await axe(page);
 });
 
