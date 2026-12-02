@@ -5,6 +5,16 @@ import { mockOnboarding, seed } from './mocks';
 test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 
+/** W-01 식비 줄 금액 시트 열기(키패드 확인용) */
+async function openSpendSheet(page: import('@playwright/test').Page) {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  await page.goto('/salary/plan');
+  await page.getByRole('button', { name: /^식비 .*원/ }).first().click();
+  return page.getByRole('dialog');
+}
+
 test('W-11: 고르기는 F 떠 있는 흰 알약, 글자 칸은 밑줄, 빠른 금액 칩은 늘 회색', async ({
   page,
 }, info) => {
@@ -76,4 +86,29 @@ test('W-11: 고르기는 F 떠 있는 흰 알약, 글자 칸은 밑줄, 빠른 �
   await quick.click();
   await expect(page.locator('.hg-quick .is-selected')).toHaveCount(0);
   await expect(quick).not.toHaveAttribute('aria-pressed', /.*/);
+});
+
+// 앱 숫자 키패드는 터치 기기에서만(2026-12-01 사용자 결정, 12 Q3 7번). 예전 기준은 창 너비 768이라
+// 태블릿은 터치인데 OS 키보드가 뜨고, 데스크톱에서 창만 줄여도 앱 키패드가 떴음
+test('앱 키패드는 터치에서만: 좁은 창(터치)은 앱 키패드 + inputMode none', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'narrow', '터치 기기');
+  const sheet = await openSpendSheet(page);
+  await expect(sheet.getByLabel('숫자 키패드')).toBeVisible();
+  await expect(sheet.getByRole('textbox', { name: '식비 금액' })).toHaveAttribute(
+    'inputmode',
+    'none',
+  );
+});
+
+test('앱 키패드는 터치에서만: 마우스는 창을 좁혀도 기기 숫자 자판', async ({ page }, info) => {
+  test.skip(info.project.name !== 'light', '마우스·트랙패드');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const sheet = await openSpendSheet(page);
+  await expect(sheet.getByLabel('숫자 키패드')).toHaveCount(0);
+  await expect(sheet.getByRole('textbox', { name: '식비 금액' })).toHaveAttribute(
+    'inputmode',
+    'numeric',
+  );
 });

@@ -205,7 +205,10 @@ test('W-02 h: 월급날 없는 사람은 같은 모양(제목, 기간 알약, �
   await axe(page);
 });
 
-test.describe('W-02a 키패드(좁은 창)', () => {
+test.describe('W-02a 키패드(터치)', () => {
+  // 2026-12-01: 앱 키패드는 터치 기기에서만(pointer coarse). 마우스 프로젝트에서도 돌도록 터치를 켠다
+  test.use({ hasTouch: true });
+
   test.use({ viewport: { width: 375, height: 800 } });
 
   async function openOther(page: Page) {
