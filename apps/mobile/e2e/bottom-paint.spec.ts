@@ -79,8 +79,8 @@ test('W-11 스크롤한 채: 주 버튼 바가 화면 아래에 붙고 바 아�
   page,
 }) => {
   await open(page, '/salary/items/new', 5_000_000);
-  // 2026-12-02 스테퍼: 1단계는 주 버튼이 없어 2단계(매달 금액)부터 봄
-  await page.getByRole('button', { name: '여행', exact: true }).click();
+  // 2026-12-02 스테퍼: 1단계는 주 버튼이 없어 2단계(매달 금액)부터 봄(1단계 칩은 저축·투자 종류)
+  await page.getByRole('button', { name: '적금', exact: true }).click();
   const bar = page.locator('.hg-stickybar');
   await expect(page.getByRole('button', { name: '추가하기' })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 200));

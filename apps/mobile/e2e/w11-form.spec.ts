@@ -65,9 +65,9 @@ test('진입점(2026-11-27 A안): 빈 묶음은 ‘+ 저축·투자 추가’ �
   );
   // 2026-12-02: 2단계에는 이름 칸이 없고, 쌓인 답 줄로 1단계에 돌아가 ‘직접 정하기’ 시트에서 이름을 넣음
   await expect(page.getByLabel('항목 이름', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: '무엇을 모아요? 비상금' }).click();
+  await page.getByRole('button', { name: '어떤 저축·투자예요? 비상금' }).click();
   await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
-  const sheet = page.getByRole('dialog', { name: '무엇을 모아요?' });
+  const sheet = page.getByRole('dialog', { name: '어떤 저축·투자예요?' });
   await expect(sheet.getByLabel('항목 이름', { exact: true })).toHaveValue('');
   // 비슷한 이름을 치면 이미 있는 칩을 알려 줌(같은 뜻을 다른 이름으로 또 만들지 않게)
   await sheet.getByLabel('항목 이름', { exact: true }).fill('비상금 통장');
@@ -83,7 +83,7 @@ test('선택 항목 접힌 줄: 목표 금액을 정하면 기한 줄이 생기�
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/salary/items/new');
-  await pickName(page, '여행', true);
+  await pickName(page, '적금', true);
   await foldAmount(page, '목표 금액', 3000000);
   await expect(page.getByRole('button', { name: /^목표 금액,/ })).toContainText('3,000,000원');
   await expect(page.getByRole('button', { name: /^기한,/ })).toBeVisible();
@@ -93,7 +93,7 @@ test('선택 항목 접힌 줄: 목표 금액을 정하면 기한 줄이 생기�
   await expect(page.getByRole('button', { name: /^기한,/ })).toHaveCount(0);
 });
 
-test('주제 탭 + 이름 칩(2026-12-02): 추천 일곱 + 주제 탭 다섯, 결혼 묶음은 결혼 준비 중에만, 칩 이름은 한 가지만', async ({
+test('1단계 칩(2026-12-02 ‘종류만’): 주제 탭 없이 저축·투자 종류 한 줄, 이름은 시트에서', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -103,43 +103,73 @@ test('주제 탭 + 이름 칩(2026-12-02): 추천 일곱 + 주제 탭 다섯, �
   Object.assign(db.space ?? {}, { marriage_status: 'married' });
   await page.goto('/salary/items/new');
   const chips = page.getByRole('group', { name: '이름 고르기' });
-  const topics = page.getByRole('tablist', { name: '주제' });
-  // 결혼했어요: ‘결혼’ 탭 없음(이미 결혼한 사람에게 결혼식 비용을 모으라고 하지 않음)
-  await expect(topics.getByRole('tab')).toHaveText(['추천', '재테크', '생활', '집', '가족', '취미']);
-  for (const n of ['내 집 마련', '여행', '비상금', '차', '육아', '노후', '적금'])
-    await expect(chips.getByRole('button', { name: n, exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '직접 정하기' })).toBeVisible();
-  // 주제 탭을 누르면 그 주제 칩만
-  await expect(chips.getByRole('button', { name: '주택청약', exact: true })).toHaveCount(0);
-  await topics.getByRole('tab', { name: '집' }).click();
-  for (const n of ['신혼집', '가전', '가구', '주택청약', '전세금', '인테리어'])
-    await expect(chips.getByRole('button', { name: n, exact: true })).toBeVisible();
+  // 주제 탭(결혼·집·가족 …)은 없고 종류 칩만: 무엇을 위해 모으는지는 이름으로 쓴다
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await expect(chips.getByRole('button')).toHaveText([
+    '비상금',
+    '목돈',
+    '적금',
+    '투자',
+    '주식',
+    '금',
+    '연금',
+    '노후',
+  ]);
   // ‘A·B’ 묶음 이름 칩 없음
   await expect(chips.getByRole('button', { name: /·/ })).toHaveCount(0);
-  await chips.getByRole('button', { name: '주택청약', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '주택청약에 매달 얼마씩 모을까요?',
-  );
+  await chips.getByRole('button', { name: '연금', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('연금에 매달 얼마씩 모을까요?');
   await axe(page);
 
-  // 연애 중: ‘결혼’ 탭과 ‘신혼집’ 칩은 없음(추천의 ‘결혼 비용’은 예외 그대로)
-  Object.assign(db.space ?? {}, { marriage_status: 'dating' });
+  // 직접 정하기 시트: 자리표시는 보기(“예: 여행 자금”), 이미 쓰는 이름을 치면 비슷한 이름 칩
+  await page.getByRole('button', { name: '어떤 저축·투자예요? 연금' }).click();
+  await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
+  const sheet2 = page.getByRole('dialog', { name: '어떤 저축·투자예요?' });
+  await expect(sheet2.getByLabel('항목 이름', { exact: true })).toHaveAttribute(
+    'placeholder',
+    '예: 여행 자금',
+  );
+  await sheet2.getByLabel('항목 이름', { exact: true }).fill('여행 자금');
+  await expect(sheet2.getByText('비슷한 이름')).toBeVisible();
+  await sheet2.getByRole('button', { name: '다음' }).click();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+    '여행 자금에 매달 얼마씩 모을까요?',
+  );
+});
+
+test('머리 ✕ 그만두기(2026-12-02): 입력한 게 있으면 확인, 없으면 바로 닫음', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  // 들어온 곳(W-01)으로 돌아가는지 보려고 W-01에서 엶
+  const openAdd = async () => {
+    await page.goto('/salary/plan');
+    await page.getByRole('button', { name: '+ 저축·투자 추가' }).click();
+    await expect(page).toHaveURL(/\/salary\/items\/new/);
+  };
+  await openAdd();
+  // 아무것도 안 골랐으면 바로 닫힘
+  await page.getByRole('button', { name: '그만두기' }).click();
+  await expect(page).toHaveURL(/\/salary\/plan/);
+  // 고른 뒤에는 확인 대화상자: ‘이어서 쓸게요’면 그대로, ‘그만둘게요’면 닫히고 초안도 지움
+  await openAdd();
+  await page.getByRole('button', { name: '적금', exact: true }).click();
+  await fillAmount(page, '매달 얼마씩?', 100000);
+  await page.getByRole('button', { name: '그만두기' }).click();
+  const ask = page.getByRole('alertdialog', { name: '그만둘까요?' });
+  await expect(ask).toBeVisible();
+  await ask.getByRole('button', { name: '이어서 쓸게요' }).click();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+    '적금에 매달 100,000원씩 모을까요?',
+  );
+  await page.getByRole('button', { name: '그만두기' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '그만둘게요' }).click();
+  await expect(page).toHaveURL(/\/salary\/plan/);
+  // 초안을 지웠으니 다시 열면 빈 1단계
   await page.goto('/salary/items/new');
-  // 이어 쓰는 이름(주택청약)이 있으면 그 칩이 있는 주제 탭부터 열리고 칩도 고른 상태
-  await expect(topics.getByRole('tab', { name: '집' })).toHaveAttribute('aria-selected', 'true');
-  await expect(chips.getByRole('button', { name: '주택청약', exact: true })).toHaveAttribute(
+  await expect(page.getByText('1/2')).toBeVisible();
+  await expect(page.getByRole('button', { name: '적금', exact: true })).not.toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await expect(chips.getByRole('button', { name: '신혼집', exact: true })).toHaveCount(0);
-  await expect(topics.getByRole('tab', { name: '결혼' })).toHaveCount(0);
-  await topics.getByRole('tab', { name: '추천' }).click();
-  await expect(chips.getByRole('button', { name: '결혼 비용', exact: true })).toBeVisible();
-
-  // 결혼 준비 중: ‘결혼’ 탭이 맨 뒤에 생기고 스드메까지 하나씩
-  Object.assign(db.space ?? {}, { marriage_status: 'engaged' });
-  await page.goto('/salary/items/new');
-  await topics.getByRole('tab', { name: '결혼' }).click();
-  for (const n of ['예식장', '스튜디오', '드레스', '메이크업', '예물', '예단'])
-    await expect(chips.getByRole('button', { name: n, exact: true })).toBeVisible();
 });

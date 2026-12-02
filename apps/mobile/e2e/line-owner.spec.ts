@@ -103,7 +103,7 @@ test('미합류: W-01 시트·W-11에 누구 몫 고르기 없음', async ({ pag
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('radiogroup', { name: '누구 몫이에요?' })).toHaveCount(0);
   await page.goto('/salary/items/new');
-  await page.getByRole('button', { name: '여행', exact: true }).click();
+  await page.getByRole('button', { name: '적금', exact: true }).click();
   await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
   await expect(page.getByRole('radiogroup', { name: '누구 몫이에요?' })).toHaveCount(0);
 });
@@ -111,7 +111,7 @@ test('미합류: W-01 시트·W-11에 누구 몫 고르기 없음', async ({ pag
 test('W-11 저축·투자 추가에서 누구 몫 = 예빈', async ({ page }) => {
   const db = await open(page);
   await page.goto('/salary/items/new');
-  await page.getByRole('button', { name: '여행', exact: true }).click();
+  await page.getByRole('button', { name: '적금', exact: true }).click();
   await fillAmount(page, '매달 얼마씩?', 100000);
   await page
     .getByRole('radiogroup', { name: '누구 몫이에요?' })
@@ -119,7 +119,7 @@ test('W-11 저축·투자 추가에서 누구 몫 = 예빈', async ({ page }) =>
     .click();
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page).toHaveURL(/\/salary\/plan/);
-  await expect.poll(() => db.goals.find((g) => g.name === '여행')?.owner_user_id).toBe('yebin');
+  await expect.poll(() => db.goals.find((g) => g.name === '적금')?.owner_user_id).toBe('yebin');
 });
 
 test('W-02 남의 몫 손 줄은 보기만(대기), 칩 숫자는 내가 확인할 줄만', async ({ page }) => {

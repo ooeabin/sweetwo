@@ -239,7 +239,7 @@ test('S7-13·S7-15: W-11b 미계획 금액은 금액 가리기를 따름, 해제
 }) => {
   await page.addInitScript(() => localStorage.setItem('sweetwo.masked', '1'));
   await open(page, undefined, '/salary/items/new');
-  await page.getByRole('button', { name: '여행', exact: true }).click();
+  await page.getByRole('button', { name: '적금', exact: true }).click();
   await expect(page.getByText(/미계획 금액 •••/).first()).toBeVisible();
 
   await open(

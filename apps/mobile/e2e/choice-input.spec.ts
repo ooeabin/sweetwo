@@ -70,7 +70,7 @@ test('고르기는 F 떠 있는 흰 알약(W-01e), 빠른 금액 칩은 늘 회�
   });
   // 빠른 금액 칩(10만 원)은 눌러도 고른 표시·aria-pressed 없음(칩이 있는 곳은 W-11 매달 금액)
   await page.goto('/salary/items/new');
-  await page.getByRole('button', { name: '여행', exact: true }).click();
+  await page.getByRole('button', { name: '적금', exact: true }).click();
   const quick = page
     .getByRole('group', { name: /빠른 금액/ })
     .getByRole('button', { name: '10만 원' });

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { fillAmount, foldAmount } from './form';
+import { fillAmount, foldAmount, pickName } from './form';
 import { axe as runAxe } from './axe';
 import { fakeBridge, fb } from './fake-bridge';
 import { type MemDb, mockOnboarding, SB } from './mocks';
@@ -143,18 +143,16 @@ test('결혼했어요: 이름부터 준비 끝까지(O-06 없음, 첫 확인 목
   expect(await page.evaluate(() => localStorage.getItem('sweetwo.firstSavingAt'))).toBeNull();
   await page.getByRole('button', { name: '모으기 시작하기' }).click();
   await expect(page).toHaveURL(/\/salary\/items\/new\?from=onboarding$/);
-  await page.getByRole('button', { name: '내 집 마련', exact: true }).click();
+  // 2026-12-02 ‘종류만’: 1단계 칩은 저축·투자 종류라 ‘내 집 마련’은 ‘직접 정하기’ 시트에서
+  await pickName(page, '내 집 마련');
   await fillAmount(page, '매달 얼마씩?', 950000);
   // 여기서 앱을 닫았다 다시 열면(2026-11-13 실구동) 홈이 아니라 /onboarding/resume → 같은 화면(입력값 그대로).
   // 2026-12-02 스테퍼: 늘 1단계부터 열고 이미 고른 칩은 선택 상태(입력값은 그대로라 2단계에 그대로 보임)
   await page.goto('/');
   await expect(page).toHaveURL(/\/salary\/items\/new\?from=onboarding$/);
   await expect(page.getByText('1/2')).toBeVisible();
-  await expect(page.getByRole('button', { name: '내 집 마련', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await page.getByRole('button', { name: '내 집 마련', exact: true }).click();
+  // 직접 정한 이름은 시트가 그 이름을 채워서 엶(이어 쓰기)
+  await pickName(page, '내 집 마련');
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
     '내 집 마련에 매달 950,000원씩 모을까요?',
   );
@@ -684,16 +682,16 @@ test('시작한 사람이 첫 저금·초대 시트에서 앱을 닫았다 열�
   await page.getByRole('button', { name: '나중에 할게요' }).click(); // O-55
   await heading(page, '찬우님, 준비가 끝났어요');
   await page.getByRole('button', { name: '모으기 시작하기' }).click();
-  await page.getByRole('button', { name: '내 집 마련', exact: true }).click();
   await expect(page).toHaveURL(/\/salary\/items\/new\?from=onboarding$/);
+  await pickName(page, '내 집 마련');
   expect(db.me.onboarding_done_at).toBeTruthy();
   await page.waitForTimeout(3500); // 기기에 화면 데이터를 저장하는 3초 모으기(offline-cache)가 끝난 뒤 닫는 것처럼
   // 앱을 닫았다 열기: A-06 대신 멈춘 화면(입력값 그대로)
   await page.goto('/');
   await expect(page).toHaveURL(/\/salary\/items\/new\?from=onboarding$/);
   await expect(page.getByRole('heading', { name: '앱 잠금을 켤까요?' })).toHaveCount(0);
-  // 2026-12-02 스테퍼: 1단계부터 열리니 고른 칩을 다시 눌러 2단계로
-  await page.getByRole('button', { name: '내 집 마련', exact: true }).click();
+  // 2026-12-02 스테퍼: 1단계부터 열리니 이름을 다시 넣어 2단계로(직접 정한 이름은 시트에 채워져 있음)
+  await pickName(page, '내 집 마련');
   await fillAmount(page, '매달 얼마씩?', 950000);
   await foldAmount(page, '목표 금액', 150000000);
   await page.getByRole('button', { name: '추가하기' }).click();

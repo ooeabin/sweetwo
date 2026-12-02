@@ -7,8 +7,8 @@ import {
   planInputCheck,
   quickChips,
   SAVING_ART,
-  savingChipGroups,
-  savingChips,
+  SAVING_CHIPS_ALL,
+  savingKinds,
   savingItemInput,
   savingEta,
   savingLate,
@@ -24,12 +24,16 @@ import {
   AmountInput,
   BottomSheet,
   Button,
+  Chip,
   FormAmount,
   FormFold,
   FormFolds,
   FormHero,
   FormScreen,
   FormSection,
+  IconButton,
+  Illustration,
+  Modal,
   QuestionSkeleton,
   YearMonthField,
 } from '@sweetwo/ui';
@@ -43,7 +47,6 @@ import { copy } from '../copy';
 import { useGoals, useMe, usePartner, useSpace, useSplits } from '../data';
 import { useEnsureSplit } from '../ensure-split';
 import { salaryPaths, savingPaths } from '../paths';
-import { NameChipGroups } from '../../../shared/name-chips';
 import { NameSheet } from '../name-sheet';
 import { readDraft, writeDraft, type SavingDraft } from '../saving-draft';
 import { formHero, savingFormReady } from '../form-logic';
@@ -113,6 +116,8 @@ export function W11SavingAdd() {
   const [fold, setFold] = useState<Fold | null>(null);
   // ‘직접 정하기’ 이름 시트(2026-12-02)
   const [nameSheet, setNameSheet] = useState(false);
+  // 머리 ✕ 그만두기 확인(2026-12-02 사용자 결정: 입력한 게 있을 때만)
+  const [quit, setQuit] = useState(false);
   // 누구 몫(20 ‘월급 탭 v3’ 줄 주인 1번): 처음 값 ‘같이’, 연결된 두 사람만 고름
   const [who, setWho] = useState<LineOwnerSide>('together');
   const { masked } = useMask();
@@ -137,6 +142,17 @@ export function W11SavingAdd() {
   };
   // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기(2026-12-02, 되돌아갈 곳이 있으면 닫지 않음)
   const goBack = () => (atPick ? back() : setAtPick(true));
+  // ✕ = 그만두기(2026-12-02 사용자 결정): 입력한 게 있으면 확인하고, 그만두면 기기에 둔 입력값도 지움
+  const dirty =
+    draft.name.trim() !== '' ||
+    draft.monthly !== null ||
+    draft.target !== null ||
+    draft.hasStart ||
+    draft.custom;
+  const quitNow = () => {
+    writeDraft(null);
+    back();
+  };
   useHardwareBack(goBack, entry === 'onboarding'); // 안드로이드 뒤로도 ‹와 같게
   if (!me.data || !space.data || !splits.data) return <QuestionSkeleton title={copy.formTitle} />;
   // 공동 월급 계획 하나(2026-11-30 ADR 0011)
@@ -228,20 +244,12 @@ export function W11SavingAdd() {
       : [],
   );
   const free = (c: SavingChip) => !taken.has(copy.chipNames[c]);
-  const chips = savingChips(space.data.marriage_status).filter(free);
-  // 2026-11-27 ‘추천’ 아래 주제 묶음(결혼 말 규칙). 2026-12-02: 추천에 올라온 칩도 제 주제 묶음에 그대로(core)
-  const groups = savingChipGroups(space.data.marriage_status)
-    .map((g) => ({
-      group: g.group,
-      title: copy.chipGroupNames[g.group],
-      chips: g.chips.filter(free).map((c) => ({ key: c, name: copy.chipNames[c] })),
-    }))
-    .filter((g) => g.chips.length > 0);
+  // 2026-12-02 사용자 결정: 1단계는 주제 묶음 없이 저축·투자 **종류** 칩 한 줄(core savingKinds).
+  // 무엇을 위해 모으는지(여행·내 집 마련 …)는 이름 시트에서 직접 씀(그 이름도 칩 표에 있으면 그림이 붙음)
+  const chips = savingKinds().filter(free);
   const name = draft.name;
-  const allChips = [
-    ...chips.map((c) => ({ key: c, name: copy.chipNames[c] })),
-    ...groups.flatMap((g) => g.chips),
-  ];
+  // 그림·이어 쓰기 판정은 칩 표 전체로(직접 쓴 이름이 칩 이름과 같으면 그 칩으로 봄)
+  const allChips = SAVING_CHIPS_ALL.map((c) => ({ key: c, name: copy.chipNames[c] }));
   const picked = draft.custom ? null : (allChips.find((c) => c.name === name)?.key ?? null);
   const monthly = draft.monthly;
   const unit = monthly !== null && monthly % 10_000 !== 0;
@@ -262,6 +270,14 @@ export function W11SavingAdd() {
         title={copy.formTitle}
         backLabel={copy.back}
         onBack={goBack}
+        action={
+          <IconButton
+            icon="x"
+            label={copy.quitLabel}
+            ghost
+            onClick={() => (dirty ? setQuit(true) : quitNow())}
+          />
+        }
         // 2026-12-02 스테퍼: 1단계는 ‘무엇을 모을까요?’만 묻는 자리라 요약 문장(‘매달 얼마씩’)을 두지 않음
         hero={
           atPick ? undefined : (
@@ -308,21 +324,23 @@ export function W11SavingAdd() {
               </Button>
             }
           >
-            <NameChipGroups
-              tabs
-              label={copy.addNameChips}
-              topTitle={copy.chipGroupNames.top}
-              top={chips.map((c) => ({ key: c, name: copy.chipNames[c], art: SAVING_ART[c] }))}
-              groups={groups.map((g) => ({
-                title: g.title,
-                chips: g.chips.map((c) => ({ ...c, art: SAVING_ART[c.key as SavingChip] })),
-              }))}
-              selected={picked}
-              onPick={(c) => {
-                setDraft({ ...draft, custom: false, name: c.name });
-                setAtPick(false);
-              }}
-            />
+            <div className="hg-form__chips" role="group" aria-label={copy.addNameChips}>
+              {chips.map((c) => (
+                <Chip
+                  key={c}
+                  small
+                  selected={picked === c}
+                  onClick={() => {
+                    setDraft({ ...draft, custom: false, name: copy.chipNames[c] });
+                    setAtPick(false);
+                  }}
+                >
+                  {/* 그림 파일이 없으면 Illustration이 null이라 자리째 없어짐 */}
+                  <Illustration name={SAVING_ART[c]} className="hg-chip__art" />
+                  {copy.chipNames[c]}
+                </Chip>
+              ))}
+            </div>
           </FormSection>
         ) : (
           <>
@@ -405,9 +423,22 @@ export function W11SavingAdd() {
           </>
         )}
       </FormScreen>
+      {quit && (
+        <Modal
+          title={copy.quitTitle}
+          body={copy.quitBody}
+          confirmLabel={copy.quitYes}
+          cancelLabel={copy.quitNo}
+          // 저장된 것을 지우는 게 아니라 쓰던 입력만 버리는 확인이라 빨강이 아닌 주 버튼 색(Modal.md)
+          tone="primary"
+          onConfirm={quitNow}
+          onCancel={() => setQuit(false)}
+        />
+      )}
       {nameSheet && (
         <NameSheet
           title={copy.formNameQ}
+          placeholder={copy.nameExampleSaving}
           // 칩에 없는 이름(직접 정한 이름·이어하기)이면 그 이름을 채워서 엶
           initial={picked === null ? draft.name : ''}
           chips={allChips.map((c) => ({ ...c, art: SAVING_ART[c.key as SavingChip] }))}
