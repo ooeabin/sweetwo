@@ -6,7 +6,7 @@ import { Chip } from './Chip';
 import { Icon } from './Icon';
 import { PageHeader } from './PageHeader';
 import { AmountInput } from './question/AmountInput';
-import { useNarrow } from './question/useNarrow';
+import { useTouch } from './question/useNarrow';
 import { StickyBar } from './StickyBar';
 
 // 한 화면 입력 틀(docs/design/components/FormScreen.md, 2026-11-23). 온보딩 밖에서 쓰는 단계형(진행 막대 + 한 화면 한 질문) 입력을
@@ -264,7 +264,10 @@ export function FormAmount({
   /** 칸 아래 안내·오류 */
   below?: ReactNode;
 }) {
-  const narrow = useNarrow();
+  // 2026-12-02 사용자 제보: 마우스로 쓰는 화면에서 금액 칸을 누르면 시트가 떴는데, 2026-12-01부터
+  // 앱 키패드는 터치 전용이라(useTouch) 그 시트 안에 키패드가 아예 없었다. 시트로 가를 기준도
+  // 창 너비가 아니라 입력 방식: 터치면 시트 + 앱 키패드, 마우스면 칸에 바로 침(inputMode numeric)
+  const narrow = useTouch();
   const [open, setOpen] = useState(false);
   const [temp, setTemp] = useState<number | null>(value);
   if (!narrow)

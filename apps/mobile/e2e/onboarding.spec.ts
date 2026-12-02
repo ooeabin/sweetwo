@@ -824,7 +824,9 @@ test('질문 선택지 카드(O-11 등): 안 고르면 빈 원, 고르면 흰 �
   await axe(page);
 });
 
-test('O-60 준비 끝: 축하 배경(hg-celebrate-bg, P-10과 같게)', async ({ page }) => {
+test('O-60 준비 끝: 축하 배경 없이 흰 바탕(2026-12-02 사용자 결정, P-10은 그대로)', async ({
+  page,
+}) => {
   test.setTimeout(60_000);
   await page.clock.setFixedTime(NOW);
   await mockOnboarding(page, { now: NOW });
@@ -832,7 +834,8 @@ test('O-60 준비 끝: 축하 배경(hg-celebrate-bg, P-10과 같게)', async ({
   await salary(page);
   await page.getByRole('button', { name: '나중에 할게요' }).click(); // O-55
   await heading(page, '찬우님, 준비가 끝났어요');
-  await expect(page.locator('main.hg-celebrate-bg')).toHaveCount(1);
+  await expect(page.locator('main')).toHaveCount(1);
+  await expect(page.locator('.hg-celebrate-bg')).toHaveCount(0);
   await axe(page);
 });
 

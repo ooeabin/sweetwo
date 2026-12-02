@@ -1,11 +1,13 @@
 import { expect, type Page } from '@playwright/test';
 
-// 한 화면 입력(FormScreen) 도우미(2026-11-23). 좁은 창은 금액 칸을 누르면 키패드 시트, 넓은 창은 칸에 바로 입력
-const narrow = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768;
+// 한 화면 입력(FormScreen) 도우미(2026-11-23). 터치 기기는 금액 칸을 누르면 키패드 시트, 마우스는 칸에 바로 입력
+// 2026-12-02: 창 너비가 아니라 입력 방식으로 봄(앱이 쓰는 `useTouch`와 같은 판정).
+// 지금 프로젝트는 narrow만 hasTouch라 결과가 같지만, 기준이 다르면 조용히 어긋남
+const touch = (page: Page) => page.evaluate(() => matchMedia('(pointer: coarse)').matches);
 
 /** 금액 칸(매달 금액) 채우기 */
 export async function fillAmount(page: Page, label: string, value: number | string) {
-  if (!narrow(page)) return page.getByLabel(label, { exact: true }).fill(String(value));
+  if (!(await touch(page))) return page.getByLabel(label, { exact: true }).fill(String(value));
   await page
     .getByRole('button', { name: new RegExp(`^${label.replace(/[?.*+()]/g, '\\$&')},`) })
     .click();
@@ -63,9 +65,10 @@ export async function foldText(page: Page, label: string, value: string) {
   await expect(dlg).toHaveCount(0);
 }
 
-/** 금액 칸 값 확인(예: '100,000'): 넓은 창은 칸 값, 좁은 창은 칸 버튼 이름 “라벨, 100,000원” */
+/** 금액 칸 값 확인(예: '100,000'): 마우스는 칸 값, 터치는 칸 버튼 이름 “라벨, 100,000원” */
 export async function expectAmount(page: Page, label: string, text: string) {
-  if (!narrow(page)) return expect(page.getByLabel(label, { exact: true })).toHaveValue(text);
+  if (!(await touch(page)))
+    return expect(page.getByLabel(label, { exact: true })).toHaveValue(text);
   await expect(
     page.getByRole('button', { name: `${label}, ${text}원`, exact: true }),
   ).toBeVisible();
