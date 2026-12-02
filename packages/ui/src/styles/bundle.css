@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (55e04ee8). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (15a7f7db). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3577,3 +3577,14 @@ button.hg-plansum__sal { cursor: pointer; }
 /* 2026-12-01 줄 주인 꼬리표(ADR 0011, 20 ‘월급 탭 v3’ 줄 주인 2번, ReceiptCard.md ‘줄 주인’): 이름 바로 앞 작은 회색 “나” / “{이름}”.
    13/400 slate, 이름과 4, 알약·바탕 없음. W-01 줄(ReceiptRows), W-02·W-10 확인 줄(TransferRow 이름 안)에서 같은 모양. ‘같이’ 줄은 없음 */
 .hg-receipt__owner { display: inline-block; margin-right: var(--space-1); font: var(--text-note); color: var(--slate); text-decoration: none; vertical-align: baseline; }
+
+/* ── 문장 줄바꿈 2026-12-02(사용자 결정, DESIGN.md ‘정렬’, components/Sentences.md) ──
+   가운데 정렬된 짧은 안내 문장이 “초대가 만료됐어요. 새 코드를 요청해 / 주세요”처럼 어절 중간·문장 중간에서 끊기던 것.
+   ① 문장별 줄바꿈: 가운데 정렬 안내(AuthLayout 제목·도움말·안내, QuestionLayout 가운데 배치 제목·도움말, EmptyState, 처리 중, 잠금 화면)는
+      ui `Sentences`가 문장마다 블록 조각(hg-sent)으로 그려 다음 문장이 새 줄에서 시작. 문구 원문은 그대로(나누기는 core `splitSentences`).
+   ② 가운데 정렬 안내: 어절 안에서 끊지 않음(keep-all) + 줄 길이 고르게(balance). 너무 긴 낱말(주소·이메일)만 넘치지 않게 break-word.
+   ③ 왼쪽 정렬 설명·본문(도움말, 시트·대화상자 본문, 질문 도움말): 어절만(keep-all). 문장별 줄바꿈과 balance는 쓰지 않음(긴 글이 들쭉날쭉해짐).
+   Toast는 가운데 알약이지만 한 줄에 들어가면 한 줄로 두려고 문장별 줄바꿈 없이 ②만. */
+.hg-sent { display: block; }
+:is(.hg-auth__title, .hg-auth__help, .hg-auth__note, .hg-auth__toast, .hg-q--center .hg-q__title, .hg-q--center .hg-q__help, .hg-q--center > .hg-help, .hg-empty__title, .hg-empty__body, .hg-busy__title, .hg-busy__sub, .hg-lock__title, .hg-lock__sub, .hg-hubwait, .hg-toast__msg) { word-break: keep-all; overflow-wrap: break-word; text-wrap: balance; }
+:is(.hg-help, .hg-q__help, .hg-q__hint, .hg-q__note, .hg-modal__title, .hg-modal__body, .hg-text, .hg-text--sub, .hg-payday__hint, .hg-drop__help, .hg-kv__note, .hg-pagehead__sub, .hg-conflict__body, .hg-sheet__body > p) { word-break: keep-all; overflow-wrap: break-word; }

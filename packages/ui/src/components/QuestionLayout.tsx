@@ -1,6 +1,7 @@
 import { Children, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useLoadingShown } from './Button';
 import { Icon } from './Icon';
+import { Sentences } from './Sentences';
 import { Wordmark } from './Wordmark';
 
 export interface ChapterProgress {
@@ -315,8 +316,9 @@ export function QuestionLayout({
         )}
         {hero && <div className="hg-q__hero">{hero}</div>}
         <div className="hg-q__head">
-          <h1 className="hg-q__title">{title}</h1>
-          {help && <p className="hg-q__help">{help}</p>}
+          {/* 가운데 배치(상태·안내 화면)는 문장마다 새 줄(2026-12-02 사용자 결정, Sentences.md). 왼쪽 질문 화면은 그대로 */}
+          <h1 className="hg-q__title">{centered ? <Sentences>{title}</Sentences> : title}</h1>
+          {help && <p className="hg-q__help">{centered ? <Sentences>{help}</Sentences> : help}</p>}
         </div>
         {children}
         {(primary || later || secondary || onBack) && (

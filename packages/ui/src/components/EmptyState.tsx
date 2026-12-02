@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Illustration } from './Illustration';
+import { Sentences } from './Sentences';
 import { StickyBar } from './StickyBar';
 
 // 내용이 없을 때. 무엇이 생길지와 첫 행동 1개만(docs/design/components/EmptyState.md)
@@ -33,8 +34,17 @@ export function EmptyState({
         className={`hg-empty${list ? ' hg-empty--list' : ''}${page ? ' hg-empty--page' : ''}${bottom ? ' hg-empty--fill' : ''}`}
       >
         <Illustration name="empty-plate" className="hg-empty__art" />
-        {title && <p className="hg-empty__title">{title}</p>}
-        {body && <p className="hg-empty__body">{body}</p>}
+        {/* 가운데 정렬 안내는 문장마다 새 줄(2026-12-02 사용자 결정, Sentences.md) */}
+        {title && (
+          <p className="hg-empty__title">
+            <Sentences>{title}</Sentences>
+          </p>
+        )}
+        {body && (
+          <p className="hg-empty__body">
+            <Sentences>{body}</Sentences>
+          </p>
+        )}
         {!bottom && action}
       </div>
       {bottom && <StickyBar>{action}</StickyBar>}
