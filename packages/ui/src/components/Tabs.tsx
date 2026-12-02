@@ -127,14 +127,24 @@ export function LineTabs<T extends string>({
   value,
   onChange,
   label,
+  wrap = false,
 }: {
   items: { value: T; label: string; count?: number }[];
   value: T;
   onChange: (v: T) => void;
   label: string;
+  /**
+   * 탭이 많아 한 줄에 안 들어갈 때 줄바꿈(2026-12-02 사용자 제보 “대분류 스크롤이 안 되는 듯”):
+   * 가로로 미는 줄은 좁은 창에서 밀 수 있는지 보이지 않아 뒤쪽 탭이 숨은 것과 같아진다
+   */
+  wrap?: boolean;
 }) {
   return (
-    <div className="hg-linetabs" role="tablist" aria-label={label}>
+    <div
+      className={cx('hg-linetabs', wrap && 'hg-linetabs--wrap')}
+      role="tablist"
+      aria-label={label}
+    >
       {items.map((it) => (
         <button
           key={it.value}

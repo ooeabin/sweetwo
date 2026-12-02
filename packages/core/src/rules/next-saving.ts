@@ -45,11 +45,36 @@ export type SavingChip =
   | 'self_dev'
   | 'family_event'
   | 'holiday'
-  | 'yearly'
   | 'housing_sub'
   | 'installment'
   | 'invest'
-  | 'pension';
+  | 'pension'
+  // 2026-12-02 사용자 결정 ‘구체적인 항목’: 묶음마다 그려지는 이름으로 더함(‘스드메’는 하나씩 풀어 씀)
+  | 'wedding_hall'
+  | 'studio'
+  | 'dress'
+  | 'makeup'
+  | 'jewelry'
+  | 'yedan'
+  | 'jeonse'
+  | 'interior'
+  | 'repair'
+  | 'postpartum'
+  | 'parents_trip'
+  | 'parents_gift'
+  | 'pet'
+  | 'hobby'
+  | 'exercise'
+  | 'device'
+  | 'checkup'
+  | 'license'
+  | 'language'
+  | 'stock'
+  | 'gold'
+  // 2026-12-02 사용자 결정: ‘취미’를 묶음으로 빼면서 그 안 칩도 구체적으로
+  | 'camping'
+  | 'golf'
+  | 'instrument';
 
 /**
  * 19 ‘이름 칩 표’(H-10 빈 상태, W-11a, W-12b가 같이 씀). 두 사람 사이마다 6개(2026-11-18).
@@ -57,6 +82,7 @@ export type SavingChip =
  * 연애 중의 ‘결혼 비용’은 사용자 결정(2026-11-18)이라 결혼 말 규칙의 예외로 둠.
  * 2026-11-30 ‘같이 살아요’를 ‘연애 중이에요’로 합치며 두 목록을 섞음 [확인 필요]
  */
+// 2026-12-02 사용자 제보 “추천에 재테크 항목이 하나도 없다”: 사이마다 ‘적금’을 하나 더함(여섯 → 일곱)
 const DATING_CHIPS: readonly SavingChip[] = [
   'travel',
   'emergency',
@@ -64,10 +90,11 @@ const DATING_CHIPS: readonly SavingChip[] = [
   'wedding',
   'moving',
   'home',
+  'installment',
 ];
 export const SAVING_CHIPS: Record<RelationStatus, readonly SavingChip[]> = {
-  engaged: ['wedding', 'newlywed_home', 'honeymoon', 'dowry', 'emergency', 'home'],
-  married: ['home', 'travel', 'emergency', 'car', 'childcare', 'retire'],
+  engaged: ['wedding', 'newlywed_home', 'honeymoon', 'dowry', 'emergency', 'home', 'installment'],
+  married: ['home', 'travel', 'emergency', 'car', 'childcare', 'retire', 'installment'],
   dating: DATING_CHIPS,
   // 옛 값 ‘아직 안 정했어요’(O-11 4지선다 전)와 안 고름: 연애 중과 같은 칩 [확인 필요]
   undecided: DATING_CHIPS,
@@ -76,45 +103,91 @@ export const SAVING_CHIPS: Record<RelationStatus, readonly SavingChip[]> = {
 export const savingChips = (m: MarriageStatus | null | undefined): readonly SavingChip[] =>
   SAVING_CHIPS[normalizeMarriage(m) ?? 'undecided'];
 
-/** W-11a 칩 묶음(2026-11-27 사용자 결정, 19 ‘이름 칩 표’): ‘추천’(위 두 사람 사이 6개) 다음 주제마다 한 묶음. 묶음 이름은 앱 copy */
-export type SavingChipGroup =
-  | 'marriage'
-  | 'house'
-  | 'together'
-  | 'family'
-  | 'living'
-  | 'emergency'
-  | 'big_spend'
-  | 'finance'
-  | 'retire';
+/**
+ * W-11a 칩 묶음(2026-11-27 사용자 결정, 19 ‘이름 칩 표’): ‘추천’(위 두 사람 사이 6개) 다음 주제마다 한 묶음. 묶음 이름은 앱 copy.
+ * 2026-12-02 사용자 결정 ‘대분류 한 줄’: 주제 탭이 한 줄에 들어가게 비슷한 개념을 합쳐 다섯(결혼 포함)으로 줄임.
+ * ‘우리 둘’(여행·데이트 비용·기념일 선물)은 ‘큰 지출’과 개념이 겹쳐 없애고 생활·가족으로 나눠 보냈고,
+ * ‘비상금’·‘노후’는 ‘재테크’에, ‘큰 지출’의 경조사·명절은 ‘가족’에 넣음
+ */
+export type SavingChipGroup = 'finance' | 'living' | 'house' | 'family' | 'hobby' | 'marriage';
 export const SAVING_CHIP_GROUPS: readonly {
   group: SavingChipGroup;
   chips: readonly SavingChip[];
 }[] = [
-  { group: 'marriage', chips: ['wedding', 'honeymoon', 'dowry'] },
-  { group: 'house', chips: ['newlywed_home', 'home', 'moving', 'appliance', 'furniture'] },
-  { group: 'together', chips: ['travel', 'date', 'anniv_gift'] },
-  { group: 'family', chips: ['birth', 'childcare', 'child_edu'] },
-  { group: 'living', chips: ['car', 'self_dev'] },
-  { group: 'emergency', chips: ['emergency', 'lump'] },
-  { group: 'big_spend', chips: ['family_event', 'holiday', 'yearly'] },
-  { group: 'finance', chips: ['housing_sub', 'installment', 'invest'] },
-  { group: 'retire', chips: ['pension', 'retire'] },
+  // 2026-12-02 사용자 결정 ‘대분류 한 줄’·‘순서’: 재테크 → 생활 → 집 → 가족 → 취미, 결혼은 결혼 준비 중에만이라 맨 뒤.
+  // 묶음은 ‘무엇을 위해 모으는지’(생활·집·가족·취미·결혼)로 나누고, 목적 없이 돈을 불리는 것만 ‘재테크’에 둔다
+  // (“내 집 마련을 위한 적금이나 투자”처럼 목적이 뚜렷하면 그 목적 묶음에서 고르는 게 홈·월급 계획에서 읽기 좋음.
+  //  그래서 ‘주택청약’은 재테크가 아니라 ‘집’ 묶음)
+  {
+    group: 'finance',
+    chips: ['emergency', 'lump', 'installment', 'invest', 'stock', 'gold', 'pension', 'retire'],
+  },
+  {
+    group: 'living',
+    chips: ['travel', 'date', 'anniv_gift', 'car', 'self_dev', 'license', 'language', 'checkup'],
+  },
+  {
+    group: 'house',
+    chips: [
+      'newlywed_home',
+      'home',
+      'housing_sub',
+      'jeonse',
+      'moving',
+      'interior',
+      'repair',
+      'appliance',
+      'furniture',
+    ],
+  },
+  {
+    group: 'family',
+    chips: [
+      'birth',
+      'postpartum',
+      'childcare',
+      'child_edu',
+      'family_event',
+      'holiday',
+      'parents_trip',
+      'parents_gift',
+      'pet',
+    ],
+  },
+  // 2026-12-02 사용자 결정: ‘취미’는 따로 한 묶음(생활에 섞여 있던 취미·운동·전자기기를 모으고 구체적인 칩을 더함)
+  { group: 'hobby', chips: ['hobby', 'exercise', 'camping', 'golf', 'instrument', 'device'] },
+  {
+    group: 'marriage',
+    chips: [
+      'wedding',
+      'wedding_hall',
+      'studio',
+      'dress',
+      'makeup',
+      'jewelry',
+      'yedan',
+      'honeymoon',
+      'dowry',
+    ],
+  },
 ];
 
 /**
- * 결혼 말 규칙(04, CLAUDE.md ‘결혼 말’): 결혼했어요·결혼 준비 중이 아니면 ‘결혼’ 묶음 전체와 ‘신혼집’ 칩을 숨김(2026-11-27).
- * ‘추천’ 6개(SAVING_CHIPS)는 표 그대로(연애 중 ‘결혼 비용’ 예외 포함). ‘추천’에 이미 있는 칩은 아래 묶음에서 빼고, 빈 묶음은 없앰
+ * 결혼 말 규칙(04, CLAUDE.md ‘결혼 말’): 결혼했어요·결혼 준비 중이 아니면 ‘신혼집’ 칩을 숨김(2026-11-27).
+ * ‘결혼’ 묶음(결혼 비용·신혼여행·혼수)은 2026-12-02 사용자 결정으로 **결혼 준비 중에만** 보인다
+ * (“나 결혼 했는데 결혼 대분류가 뜸” — 이미 결혼한 사람에게 결혼식 비용을 모으라고 할 일이 없음).
+ * ‘추천’ 6개(SAVING_CHIPS)는 표 그대로(연애 중 ‘결혼 비용’ 예외 포함).
+ * 2026-12-02 사용자 결정: ‘추천’에 올라온 칩도 제 주제 묶음에 그대로 둔다(예전에는 묶음에서 뺐는데,
+ * 주제로 찾는 사람에게는 ‘여행’이 ‘우리 둘’에 없는 것처럼 보였음). 빈 묶음은 없앰
  */
 export function savingChipGroups(
   m: MarriageStatus | null | undefined,
 ): { group: SavingChipGroup; chips: SavingChip[] }[] {
   const marriage = m === 'married' || m === 'engaged';
-  const top = new Set(savingChips(m));
-  return SAVING_CHIP_GROUPS.filter((g) => marriage || g.group !== 'marriage')
+  return SAVING_CHIP_GROUPS.filter((g) => g.group !== 'marriage' || m === 'engaged')
     .map((g) => ({
       group: g.group,
-      chips: g.chips.filter((c) => !top.has(c) && (marriage || c !== 'newlywed_home')),
+      chips: g.chips.filter((c) => marriage || c !== 'newlywed_home'),
     }))
     .filter((g) => g.chips.length > 0);
 }
@@ -146,11 +219,35 @@ export const SAVING_ART: Record<SavingChip, string> = {
   self_dev: 'saving-self-dev',
   family_event: 'saving-family-event',
   holiday: 'saving-holiday',
-  yearly: 'saving-yearly',
   housing_sub: 'saving-housing-sub',
   installment: 'saving-installment',
   invest: 'saving-invest',
   pension: 'saving-pension',
+  // 2026-12-02 더한 칩
+  wedding_hall: 'saving-wedding-hall',
+  studio: 'saving-studio',
+  dress: 'saving-dress',
+  makeup: 'saving-makeup',
+  jewelry: 'saving-jewelry',
+  yedan: 'saving-yedan',
+  jeonse: 'saving-jeonse',
+  interior: 'saving-interior',
+  repair: 'saving-repair',
+  postpartum: 'saving-postpartum',
+  parents_trip: 'saving-parents-trip',
+  parents_gift: 'saving-parents-gift',
+  pet: 'saving-pet',
+  hobby: 'saving-hobby',
+  exercise: 'saving-exercise',
+  device: 'saving-device',
+  checkup: 'saving-checkup',
+  license: 'saving-license',
+  language: 'saving-language',
+  stock: 'saving-stock',
+  gold: 'saving-gold',
+  camping: 'saving-camping',
+  golf: 'saving-golf',
+  instrument: 'saving-instrument',
 };
 /** 직접 정한 이름(칩 이름과 다름) */
 export const SAVING_ART_CUSTOM = 'saving-custom';

@@ -300,6 +300,8 @@ test('미계획 금액: 공동 월급 계획에서 저축·투자 추가 머리�
   // 수입 350 + 270 = 620만, 용돈 35 + 30 = 65만 → 555만 원(2026-11-30 보내기 줄 없음)
   await expect(page.locator('.hg-plansum')).toContainText('5,550,000원');
   await page.goto('/salary/items/new');
+  // 2026-12-02 스테퍼: 미계획 금액 보조는 2단계(매달 금액 질문) 머리에
+  await page.getByRole('button', { name: '여행', exact: true }).click();
   await expect(page.getByText('미계획 금액 5,550,000원')).toBeVisible();
   expect(db.splits.length).toBeGreaterThan(0);
   await axe(page);

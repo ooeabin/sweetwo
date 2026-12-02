@@ -7,7 +7,6 @@ import {
   planInputCheck,
   quickChips,
   SAVING_ART,
-  SAVING_ART_CUSTOM,
   savingChipGroups,
   savingChips,
   savingItemInput,
@@ -31,9 +30,7 @@ import {
   FormHero,
   FormScreen,
   FormSection,
-  ItemPick,
   QuestionSkeleton,
-  ShortText,
   YearMonthField,
 } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -46,6 +43,8 @@ import { copy } from '../copy';
 import { useGoals, useMe, usePartner, useSpace, useSplits } from '../data';
 import { useEnsureSplit } from '../ensure-split';
 import { salaryPaths, savingPaths } from '../paths';
+import { NameChipGroups } from '../../../shared/name-chips';
+import { NameSheet } from '../name-sheet';
 import { readDraft, writeDraft, type SavingDraft } from '../saving-draft';
 import { formHero, savingFormReady } from '../form-logic';
 import { OwnerChoice, PlanLeftHint } from '../receipt-parts';
@@ -112,6 +111,8 @@ export function W11SavingAdd() {
   // 어디까지 했는지 보이고, 그 타일을 다시 누르면 2단계로 간다(초안의 금액 등은 그대로)
   const [atPick, setAtPick] = useState(true);
   const [fold, setFold] = useState<Fold | null>(null);
+  // ‘직접 정하기’ 이름 시트(2026-12-02)
+  const [nameSheet, setNameSheet] = useState(false);
   // 누구 몫(20 ‘월급 탭 v3’ 줄 주인 1번): 처음 값 ‘같이’, 연결된 두 사람만 고름
   const [who, setWho] = useState<LineOwnerSide>('together');
   const { masked } = useMask();
@@ -134,7 +135,9 @@ export function W11SavingAdd() {
     }
     return window.history.length > 1 ? nav(-1) : nav(salaryPaths.checklist);
   };
-  useHardwareBack(back, entry === 'onboarding'); // 안드로이드 뒤로도 ‹와 같게
+  // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기(2026-12-02, 되돌아갈 곳이 있으면 닫지 않음)
+  const goBack = () => (atPick ? back() : setAtPick(true));
+  useHardwareBack(goBack, entry === 'onboarding'); // 안드로이드 뒤로도 ‹와 같게
   if (!me.data || !space.data || !splits.data) return <QuestionSkeleton title={copy.formTitle} />;
   // 공동 월급 계획 하나(2026-11-30 ADR 0011)
   const mine = splits.data.find((x) => x.owner_user_id === null);
@@ -226,20 +229,20 @@ export function W11SavingAdd() {
   );
   const free = (c: SavingChip) => !taken.has(copy.chipNames[c]);
   const chips = savingChips(space.data.marriage_status).filter(free);
-  // 2026-11-27: ‘추천’ 아래 주제 묶음(결혼 말 규칙, 추천에 있는 칩은 뺌)은 ‘더 보기’로
-  const groups = savingChipGroups(space.data.marriage_status).map((g) => ({
-    title: copy.chipGroupNames[g.group],
-    chips: g.chips.filter(free).map((c) => ({ key: c, name: copy.chipNames[c] })),
-  }));
+  // 2026-11-27 ‘추천’ 아래 주제 묶음(결혼 말 규칙). 2026-12-02: 추천에 올라온 칩도 제 주제 묶음에 그대로(core)
+  const groups = savingChipGroups(space.data.marriage_status)
+    .map((g) => ({
+      group: g.group,
+      title: copy.chipGroupNames[g.group],
+      chips: g.chips.filter(free).map((c) => ({ key: c, name: copy.chipNames[c] })),
+    }))
+    .filter((g) => g.chips.length > 0);
   const name = draft.name;
   const allChips = [
     ...chips.map((c) => ({ key: c, name: copy.chipNames[c] })),
     ...groups.flatMap((g) => g.chips),
   ];
-  const isChip = allChips.some((c) => c.name === name);
   const picked = draft.custom ? null : (allChips.find((c) => c.name === name)?.key ?? null);
-  // 이름 칸은 ‘직접 정하기’를 눌렀거나 칩에 없는 이름(이어하기·다른 화면에서 채워 온 이름)일 때
-  const customOpen = draft.custom || (name.trim() !== '' && !isChip);
   const monthly = draft.monthly;
   const unit = monthly !== null && monthly % 10_000 !== 0;
   const start = draft.hasStart ? (draft.start ?? 0) : 0;
@@ -258,7 +261,7 @@ export function W11SavingAdd() {
       <FormScreen
         title={copy.formTitle}
         backLabel={copy.back}
-        onBack={back}
+        onBack={goBack}
         // 2026-12-02 스테퍼: 1단계는 ‘무엇을 모을까요?’만 묻는 자리라 요약 문장(‘매달 얼마씩’)을 두지 않음
         hero={
           atPick ? undefined : (
@@ -293,51 +296,38 @@ export function W11SavingAdd() {
         onSubmit={() => void save(draft)}
       >
         {atPick ? (
-          // 1단계: 그림 타일 격자로 항목 하나 고르기. 고르면 바로 2단계(한 개 고르기라 확정 버튼 없음)
-          <FormSection title={copy.formNameQ}>
-            <ItemPick
+          // 1단계: 주제 밑줄 탭 + 그 주제 칩(2026-12-02 사용자 결정 ‘주제 탭 + 그림 칩’).
+          // 고르면 바로 2단계(한 개 고르기라 확정 버튼 없음)
+          <FormSection
+            title={copy.formNameQ}
+            /* 2026-12-02 사용자 결정: ‘직접 정하기’는 질문 줄 오른쪽 끝(작은 테두리 버튼),
+               누르면 이름 시트 → 바로 2단계. 칩 틈에 섞여 있어 모양도 자리도 애매하던 것을 옮김 */
+            aside={
+              <Button variant="outline" size="sm" onClick={() => setNameSheet(true)}>
+                {copy.savingEmptyCustom}
+              </Button>
+            }
+          >
+            <NameChipGroups
+              tabs
               label={copy.addNameChips}
-              groups={[
-                {
-                  items: chips.map((c) => ({
-                    key: c,
-                    name: copy.chipNames[c],
-                    art: SAVING_ART[c],
-                  })),
-                },
-                ...groups.map((g) => ({
-                  title: g.title,
-                  items: g.chips.map((c) => ({ ...c, art: SAVING_ART[c.key as SavingChip] })),
-                })),
-              ]}
-              value={picked}
-              onPick={(it) => {
-                setDraft({ ...draft, custom: false, name: it.name });
+              topTitle={copy.chipGroupNames.top}
+              top={chips.map((c) => ({ key: c, name: copy.chipNames[c], art: SAVING_ART[c] }))}
+              groups={groups.map((g) => ({
+                title: g.title,
+                chips: g.chips.map((c) => ({ ...c, art: SAVING_ART[c.key as SavingChip] })),
+              }))}
+              selected={picked}
+              onPick={(c) => {
+                setDraft({ ...draft, custom: false, name: c.name });
                 setAtPick(false);
-              }}
-              custom={{
-                key: SAVING_ART_CUSTOM,
-                label: copy.savingEmptyCustom,
-                onPick: () => {
-                  setDraft({ ...draft, custom: true, name: isChip ? '' : draft.name });
-                  setAtPick(false);
-                },
               }}
             />
           </FormSection>
         ) : (
           <>
-            {customOpen && (
-              <FormSection title={copy.formNameQ}>
-                <ShortText
-                  label={copy.formNameLabel}
-                  value={name}
-                  onChange={(v) => setDraft({ ...draft, name: v })}
-                  max={20}
-                  placeholder={copy.addNamePlaceholder}
-                />
-              </FormSection>
-            )}
+            {/* 2단계에 이름 칸을 두지 않는다(2026-12-02): 고른 이름은 위에 쌓인 줄로 보이고,
+                바꾸려면 그 줄 → 1단계 → ‘직접 정하기’ 시트(이름이 두 군데 보이지 않게) */}
             <FormSection
               title={copy.formMonthlyQ}
               aside={left > 0 ? `${copy.leftoverLabel} ${shown(left)}` : undefined}
@@ -415,6 +405,25 @@ export function W11SavingAdd() {
           </>
         )}
       </FormScreen>
+      {nameSheet && (
+        <NameSheet
+          title={copy.formNameQ}
+          // 칩에 없는 이름(직접 정한 이름·이어하기)이면 그 이름을 채워서 엶
+          initial={picked === null ? draft.name : ''}
+          chips={allChips.map((c) => ({ ...c, art: SAVING_ART[c.key as SavingChip] }))}
+          onClose={() => setNameSheet(false)}
+          onPickChip={(c) => {
+            setDraft({ ...draft, custom: false, name: c.name });
+            setNameSheet(false);
+            setAtPick(false);
+          }}
+          onConfirm={(v) => {
+            setDraft({ ...draft, custom: true, name: v });
+            setNameSheet(false);
+            setAtPick(false);
+          }}
+        />
+      )}
       {fold === 'target' && (
         <AmountSheet
           title={copy.foldTarget}

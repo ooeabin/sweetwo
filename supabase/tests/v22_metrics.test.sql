@@ -111,8 +111,9 @@ delete from public.couple_unlink;
 create function pg_temp.ns(p_space text) returns text language sql as $$
   select confirmed || ':' || saved || ':' || manual from public.metric_couple_month(p_space::uuid, current_setting('test.m0')::date);
 $$;
--- 찬우 저금 손 줄·예빈 손 줄이 남음: 확인 끝 아님. 자동 줄(고정지출)은 모음이 아님
-select is(pg_temp.ns(current_setting('test.sp')), 'false:false:false', '손 줄이 남으면 확인 끝 아님, 고정지출만으로는 모음 아님');
+-- 찬우 저금 줄·예빈 줄이 남음: 확인 끝 아님. 지출 줄만 확인해서는 모음이 아님
+-- (2026-12-02 자동 줄 없앰: 위에서 지출 줄을 사람이 확인했으니 ‘사람이 직접 확인’은 참)
+select is(pg_temp.ns(current_setting('test.sp')), 'false:false:true', '줄이 남으면 확인 끝 아님, 지출 줄만으로는 모음 아님');
 update public.pay_check_line set state = 'checked', checked_by = '11111111-1111-1111-1111-111111111111', checked_at = now()
   where id = 'd0000000-0000-0000-0000-000000000001';
 select is(pg_temp.ns(current_setting('test.sp')), 'false:true:true', '저금 확인 = 모음, 예빈 손 줄이 남아 확인 끝 아님');
@@ -132,7 +133,8 @@ select is(split_part(pg_temp.ns(current_setting('test.solo')), ':', 1), 'false',
 insert into public.money_in (id, space_id, owner_user_id, amount, received_on) values
   ('b0000000-0000-0000-0000-000000000001', current_setting('test.solo')::uuid, '33333333-3333-3333-3333-333333333333',
    2000000, current_setting('test.m0')::date - 10);
-select is(pg_temp.ns(current_setting('test.solo')), 'true:true:false', '지난 달 말 돈 들어왔어요(기간이 이 달에 걸침) + 자동 저금');
+-- 2026-12-02 자동 줄 없앰: 저금은 사람이 확인해야 모음이라 돈 들어왔어요만으로는 모음 아님
+select is(pg_temp.ns(current_setting('test.solo')), 'true:false:false', '지난 달 말 돈 들어왔어요(기간이 이 달에 걸침)');
 
 -- ── 3. admin_metrics ──
 insert into public.admin_user (email, name, roles) values ('analyst@sweetwo.kr', '분석', array['analyst']::public.admin_role[]);
@@ -155,12 +157,14 @@ reset role;
 select is(jsonb_array_length(current_setting('test.m')::jsonb->'north_star'), 3, '달 셋');
 select results_eq($$ select (x->>'couples')::int, (x->>'connected')::int, (x->>'solo')::int, (x->'manual'->>'pct')::int
     from jsonb_array_elements(current_setting('test.m')::jsonb->'north_star') x where x->>'month' = to_char(public.kst_today(), 'YYYY-MM') $$,
-  $$ values (1, 1, 1, 100) $$, '이번 달: 같이 모은 커플 1 / 연결 1, 혼자 1, 사람이 직접 확인 100%');
+  -- 혼자 쓰는 사람은 저금을 확인하지 않아 ‘모음’이 아님(2026-12-02 자동 저금 없앰)
+  $$ values (1, 1, 0, 100) $$, '이번 달: 같이 모은 커플 1 / 연결 1, 혼자 0, 사람이 직접 확인 100%');
 select is((select string_agg(x->>'kind', ',') from jsonb_array_elements(current_setting('test.m')::jsonb->'guardrails') x),
   'request_declined,unlink,auto_line_changed,reconcile_minus', '가드레일 넷');
+-- 2026-12-02 자동 줄을 없애 이 가드레일은 늘 0(옛 줄이 남은 공간을 위해 지표 자체는 그대로 둠)
 select results_eq($$ select (x->>'num')::int, (x->>'den')::int, (x->>'pct')::int, (x->>'alert')::boolean
     from jsonb_array_elements(current_setting('test.m')::jsonb->'guardrails') x where x->>'kind' = 'auto_line_changed' $$,
-  $$ values (1, 1, 100, true) $$, '자동 줄을 사람이 다른 금액으로 = 바꿈 100% > 10% 경보');
+  $$ values (0, 0, null::int, false) $$, '자동 줄 없앰: 바꿈 지표는 0, 경보 없음');
 select ok((current_setting('test.m')::jsonb - 'at')::text !~ '1111|2222|3333|chanwoo|찬우|예빈', '사람·커플 ID·이름 없음');
 select is((current_setting('test.m')::jsonb->'leading'->'rank_pair'->>'den')::int, 1, '선행: 순위 같이 보기 분모 = 연결 커플');
 

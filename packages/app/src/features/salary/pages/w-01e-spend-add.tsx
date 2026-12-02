@@ -1,13 +1,13 @@
 import { planInputCheck } from '@sweetwo/core';
 import type { BaseDay, LineOwnerSide } from '@sweetwo/core';
-import { FormAmount, FormHero, FormScreen, FormSection, ItemPick, ShortText } from '@sweetwo/ui';
+import { Button, FormAmount, FormHero, FormScreen, FormSection } from '@sweetwo/ui';
 import { useState } from 'react';
 import { money } from '../../../shared/mask';
 import { copy } from '../copy';
 import { formHero } from '../form-logic';
+import { NameChipGroups } from '../../../shared/name-chips';
+import { NameSheet } from '../name-sheet';
 import { LineModeBody, OwnerChoice, PlanLeftHint, type LineSettings } from '../receipt-parts';
-
-const NAME_MAX = 20;
 
 /**
  * W-01e 지출 추가(20 W-01 5b, 2026-11-23 한 화면 입력 FormScreen): 예전 칩 목록 + 금액 시트를 한 화면으로.
@@ -57,12 +57,16 @@ export function W01eSpendAdd({
   // 늘 1단계부터 연다(추가를 눌렀는데 2/2가 뜨지 않게)
   const [atPick, setAtPick] = useState(true);
   const [amount, setAmount] = useState<number | null>(null);
+  // ‘직접 정하기’ 이름 시트(2026-12-02)
+  const [nameSheet, setNameSheet] = useState(false);
   // 확인 목록 기본 켬(서버 기본값과 같음, 2026-11-28 생활비 기본 줄 없앰)
   const [set, setSet] = useState<LineSettings>({ inChecklist: true });
   const shown = (v: number) => money(v, masked);
-  // 2026-11-27 칩 한 벌(copy.spendChipGroups): 맨 위 ‘자주 쓰는 것’ 6개, 나머지 주제 묶음은 ‘더 보기’. 이미 있는 이름은 뺌
+  // 2026-11-27 칩 한 벌(copy.spendChipGroups): 맨 위 ‘자주 쓰는 것’ + 주제 묶음.
+  // 2026-12-02 사용자 결정: ‘자주 쓰는 것’에 올라온 칩도 제 주제 묶음에 그대로 둔다(주제로 찾는 사람에게는
+  // ‘월세’가 ‘주거’에 없는 것처럼 보였음). 이미 있는 이름은 양쪽에서 뺌
   type SpendChip = { name: string; code: string };
-  const spendGroups: readonly { title: string; chips: readonly SpendChip[] }[] =
+  const spendGroups: readonly { title: string; category: string; chips: readonly SpendChip[] }[] =
     copy.spendChipGroups;
   const all: SpendChip[] = spendGroups.flatMap((g) => [...g.chips]);
   const topCodes: readonly string[] = copy.spendChipTop;
@@ -73,17 +77,18 @@ export function W01eSpendAdd({
     .filter((c) => topCodes.includes(c.code) && free(c))
     .sort((x, y) => topCodes.indexOf(x.code) - topCodes.indexOf(y.code))
     .map((c) => ({ key: c.code, name: c.name }));
-  const groups = spendGroups.map((g) => ({
-    title: g.title,
-    chips: g.chips
-      .filter((c) => !topCodes.includes(c.code) && free(c))
-      .map((c) => ({ key: c.code, name: c.name })),
-  }));
-  const customOpen = custom || (name.trim() !== '' && chip === null);
+  const groups = spendGroups
+    .map((g) => ({
+      title: g.title,
+      chips: g.chips.filter(free).map((c) => ({ key: c.code, name: c.name })),
+    }))
+    .filter((g) => g.chips.length > 0);
   const unit = amount !== null && amount % 10_000 !== 0;
   // 새 줄이라 바꾸기 전 0원: 0원보다 커서 월급을 넘으면 ‘추가하기’를 막음(06 3-3, 2026-11-26)
   const check = planInputCheck({ left0, before: 0, after: amount });
   const ready = name.trim() !== '' && amount !== null && !unit && !check.blocked;
+  // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기(2026-12-02, 되돌아갈 곳이 있으면 닫지 않음)
+  const goBack = () => (atPick ? onBack() : setAtPick(true));
   const pickChip = (c: { name: string; code: string }) => {
     setCustom(false);
     setName(c.name);
@@ -93,7 +98,7 @@ export function W01eSpendAdd({
     <FormScreen
       title={copy.formSpendTitle}
       backLabel={copy.back}
-      onBack={onBack}
+      onBack={goBack}
       step={
         atPick
           ? { index: 1, total: 2 }
@@ -135,44 +140,35 @@ export function W01eSpendAdd({
       }
     >
       {atPick ? (
-        // 1단계: 주제별 2열 타일 격자로 항목 하나 고르기(지출 칩은 그림 표가 아직 없어 글자만)
-        <FormSection title={copy.formSpendNameQ}>
-          <ItemPick
+        // 1단계: 주제 밑줄 탭 + 그 주제 칩(2026-12-02 사용자 결정 ‘주제 탭 + 그림 칩’).
+        // 고르면 바로 2단계(한 개 고르기라 확정 버튼 없음)
+        <FormSection
+          title={copy.formSpendNameQ}
+          /* 2026-12-02 사용자 결정: ‘직접 정하기’는 질문 줄 오른쪽 끝(작은 테두리 버튼),
+             누르면 이름 시트 → 바로 2단계. 칩 틈에 섞여 있어 모양도 자리도 애매하던 것을 옮김 */
+          aside={
+            <Button variant="outline" size="sm" onClick={() => setNameSheet(true)}>
+              {copy.spendEmpty.other}
+            </Button>
+          }
+        >
+          <NameChipGroups
+            tabs
             label={copy.spendChipsLabel}
-            groups={[{ items: top }, ...groups.map((g) => ({ title: g.title, items: g.chips }))]}
-            value={custom ? null : chip}
-            onPick={(it) => {
-              pickChip({ name: it.name, code: it.key });
+            topTitle={copy.spendChipTopTitle}
+            top={top}
+            groups={groups}
+            selected={custom ? null : chip}
+            onPick={(c) => {
+              pickChip({ name: c.name, code: c.key });
               setAtPick(false);
-            }}
-            custom={{
-              key: 'custom',
-              label: copy.spendEmpty.other,
-              onPick: () => {
-                setCustom(true);
-                if (chip !== null) setName('');
-                setChip(null);
-                setAtPick(false);
-              },
             }}
           />
         </FormSection>
       ) : (
         <>
-          <FormSection title={copy.formSpendNameQ}>
-            {customOpen && (
-              <ShortText
-                label={copy.newLineName}
-                value={name}
-                onChange={(v) => {
-                  setName(v);
-                  setChip(null);
-                }}
-                max={NAME_MAX}
-                placeholder={copy.ownName}
-              />
-            )}
-          </FormSection>
+          {/* 2단계에 이름 칸을 두지 않는다(2026-12-02): 고른 이름은 위에 쌓인 줄로 보이고,
+              바꾸려면 그 줄 → 1단계 → ‘직접 정하기’ 시트(이름이 두 군데 보이지 않게) */}
           <FormSection
             title={copy.formMonthlyQ}
             aside={left0 > 0 ? `${copy.leftoverLabel} ${shown(left0)}` : undefined}
@@ -216,6 +212,27 @@ export function W01eSpendAdd({
             />
           </FormSection>
         </>
+      )}
+      {nameSheet && (
+        <NameSheet
+          title={copy.formSpendNameQ}
+          // 칩에 없는 이름(직접 정한 이름)이면 그 이름을 채워서 엶
+          initial={chip === null ? name : ''}
+          chips={all.filter(free).map((c) => ({ key: c.code, name: c.name }))}
+          onClose={() => setNameSheet(false)}
+          onPickChip={(c) => {
+            pickChip({ name: c.name, code: c.key });
+            setNameSheet(false);
+            setAtPick(false);
+          }}
+          onConfirm={(v) => {
+            setCustom(true);
+            setChip(null);
+            setName(v);
+            setNameSheet(false);
+            setAtPick(false);
+          }}
+        />
       )}
     </FormScreen>
   );

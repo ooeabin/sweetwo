@@ -3,7 +3,7 @@
 -- 미래 날짜(2027)는 make_checklist(p_today)로, 늦은 확인은 실제 오늘 기준 지난 달·지지난 달로
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(47);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -125,7 +125,8 @@ delete from public.notification;
 select is(public.send_morning_notifications('2027-04-01'), 0, '⑥ 목록에 넣은 줄 0 → 월급날 알림 없음');
 select is(public.send_progress_news('2027-04-01'), 1, '⑥ 진행 소식 1건');
 select results_eq($$ select title, body from public.notification where kind = 'progress_news' $$,
-  $$ values ('월급날이에요', '내 집 마련, 목표 금액의 31%까지 모았어요') $$, '⑥ 진행 소식 문구(대표 저금 이름 + %, 금액 없음)');
+  -- 2026-12-02 자동 줄을 없애 이 달에는 아무도 확인하지 않아 0%(예전엔 자동 확인으로 31%)
+  $$ values ('월급날이에요', '내 집 마련, 목표 금액의 0%까지 모았어요') $$, '⑥ 진행 소식 문구(대표 저금 이름 + %, 금액 없음)');
 select is(public.send_progress_news('2027-04-01'), 1, '⑥ 다시 돌려도 알림은 한 번(dedupe)');
 select is((select count(*)::int from public.notification where kind = 'progress_news'), 1, '⑥ 한 건');
 select is(public.send_evening_notifications('2027-04-28'), 0, '⑥ 손 줄 0 → 월급 전 확인 없음');

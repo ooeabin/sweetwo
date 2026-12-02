@@ -205,18 +205,11 @@ test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 �
   await axe(page);
   await sec.getByRole('button', { name: '+ 저축·투자 추가' }).click();
   await expect(page).toHaveURL(/\/salary\/items\/new\?from=split$/);
-  // 이름 칩은 W-11a 안(19 ‘이름 칩 표’, 결혼 준비 중)
+  // 이름 칩은 W-11 안(19 ‘이름 칩 표’, 결혼 준비 중): 추천 일곱 + 주제 탭(2026-12-02)
   const chips = page.getByRole('group', { name: '이름 고르기' });
-  for (const c of [
-    '결혼 비용',
-    '신혼집',
-    '신혼여행',
-    '혼수',
-    '비상금',
-    '내 집 마련',
-    '직접 정하기',
-  ])
+  for (const c of ['결혼 비용', '신혼집', '신혼여행', '혼수', '비상금', '내 집 마련', '적금'])
     await expect(chips.getByRole('button', { name: c, exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '직접 정하기' })).toBeVisible();
   await expect(chips.getByRole('button', { name: '전세 대출 갚기' })).toHaveCount(0);
   await chips.getByRole('button', { name: '신혼집' }).click();
   // 칩으로 들어오면 그 이름을 미리 고름
@@ -397,27 +390,16 @@ test('날짜 없는 사람: 첫 수입 전 “수입 입력하기”, 빈 날 �
   await expect(monthLine(page)).toContainText('마지막 수입 41일 전');
 });
 
-test('월급날 확인 목록 기간(v2.2, W-05 화면은 2026-11-15 없앰): 월급 상자 첫 줄 “4개 남음” + 할 일 띠 5b, 누르면 월급 탭 W-02, 남은 손 줄만(자동 줄 없음), ‘이번 달은 건너뛸게요’', async ({
+test('월급날 확인 목록 기간(v2.2, W-05 화면은 2026-11-15 없앰): 월급 상자 첫 줄 “5개 남음” + 할 일 띠 5b, 누르면 월급 탭 W-02, ‘이번 달은 건너뛸게요’', async ({
   page,
 }) => {
   const REVIEW = new Date('2026-10-22T10:00:00+09:00');
-  const db = await open(
-    page,
-    (d) => {
-      for (const l of lines(d))
-        if (l.kind === 'fixed' || l.name === '공과금')
-          Object.assign(l, { auto: true, auto_due: '2026-09-25' });
-    },
-    REVIEW,
-  );
-  await expect(monthLine(page)).toContainText('4개 남음');
-  expect(await homeTaskTexts(page)).toContain('9월 25일 월급에서 확인할 게 4개 남았어요');
+  // 2026-12-02 자동 줄 없앰: 확인 목록의 모든 줄을 사람이 확인(예전에는 고정지출·공과금을 자동 줄로 두고 셈에서 뺐음)
+  const db = await open(page, undefined, REVIEW);
+  await expect(monthLine(page)).toContainText('5개 남음');
+  expect(await homeTaskTexts(page)).toContain('9월 25일 월급에서 확인할 게 5개 남았어요');
   await monthLine(page).click();
   await expect(page).toHaveURL(/\/salary$/);
-  // 2026-11-19 한 목록: 자동 줄도 같은 목록에(보조 줄 “자동으로 나가요”), 큰 숫자·보조 줄은 남은 손 줄과 별개로 전체 줄 수
-  await expect(page.locator('.hg-transfer', { hasText: '공과금' })).toContainText(
-    '자동으로 나가요',
-  );
   await axe(page);
   await page.locator('.hg-transfer__open', { hasText: '청약' }).click();
   await page.getByRole('button', { name: '이번 달은 건너뛸게요' }).click();
