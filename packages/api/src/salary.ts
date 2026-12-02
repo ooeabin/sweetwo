@@ -40,16 +40,16 @@ export async function fetchChecklistsEnsured(today: string): Promise<PayChecklis
   return fetchCurrentChecklists(today);
 }
 
-/** v2.2 줄 설정(06 3-1): 체크리스트에 넣기, 은행에서 자동으로 나가요, 나가는 날(null = 월급날, 31 = 말일) */
+/**
+ * 줄 설정(06 3-1): 체크리스트에 넣기.
+ * 2026-12-02 사용자 결정으로 ‘은행에서 자동으로 보내요’(auto_pay)와 ‘나가는 날’(auto_day)은 없앰 —
+ * 앱은 돈을 옮기지 않는데 자동 확인은 ‘돈이 나갔다’고 단정하는 것이라, 확인 목록의 모든 줄을 사람이 확인한다
+ */
 export interface SplitLineSettings {
   inChecklist?: boolean;
-  autoPay?: boolean;
-  autoDay?: number | null;
 }
 const settingsJson = (l: SplitLineSettings) => ({
   ...(l.inChecklist !== undefined ? { in_checklist: l.inChecklist } : {}),
-  ...(l.autoPay !== undefined ? { auto_pay: l.autoPay } : {}),
-  ...(l.autoDay !== undefined ? { auto_day: l.autoDay } : {}),
 });
 
 /**

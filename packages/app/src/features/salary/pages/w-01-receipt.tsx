@@ -393,16 +393,8 @@ export function W01Receipt() {
     run(async () => {
       const renamed = l.kind === 'custom' && rawName !== '' && rawName !== l.name;
       const moved = amount !== l.amount;
-      const before: LineSettings = {
-        inChecklist: l.in_checklist,
-        autoPay: l.auto_pay,
-        autoDay: l.auto_day,
-      };
-      const reset =
-        !!set &&
-        (set.inChecklist !== before.inChecklist ||
-          set.autoPay !== before.autoPay ||
-          (set.autoPay && set.autoDay !== before.autoDay));
+      const before: LineSettings = { inChecklist: l.in_checklist };
+      const reset = !!set && set.inChecklist !== before.inChecklist;
       // 누구 몫 바꾸기(20 ‘월급 탭 v3’ 줄 주인 7번): 다른 저장 뒤 맨 마지막(상대 몫이 되면 그 뒤로 못 고침), 되돌리기는 맨 먼저
       const oldOwner = ownerOf(l);
       const newOwner = owner === undefined ? oldOwner : ownerIdOf(owner);
@@ -437,29 +429,11 @@ export function W01Receipt() {
         // 줄 설정(20 W-01 7a): 바로 저장(split_lines_configure), 이번 사이클 체크 안 한 줄도 따라 바뀜
         await write(() =>
           configureSplitLines([
-            {
-              id: l.id,
-              inChecklist: set.inChecklist,
-              autoPay: set.autoPay,
-              autoDay: set.autoPay ? set.autoDay : null,
-            },
+            { id: l.id, inChecklist: set.inChecklist },
           ]),
         );
-        const next = nextDay(baseDay);
-        track('split_line_setting_changed', {
-          kind: l.kind,
-          in_checklist: set.inChecklist,
-          auto_pay: set.autoPay,
-          auto_day_band: !set.autoPay
-            ? 'none'
-            : set.autoDay === null
-              ? 'payday'
-              : set.autoDay === next
-                ? 'next'
-                : 'other',
-        });
-        if (set.autoPay !== before.autoPay)
-          track('auto_pay_asked', { screen_id: 'W-01', answer: set.autoPay ? 'yes' : 'no' });
+        // 2026-12-02 자동 줄을 없애면서 auto_pay·auto_day_band 값과 auto_pay_asked 이벤트도 없앰
+        track('split_line_setting_changed', { kind: l.kind, in_checklist: set.inChecklist });
         if (!renamed && !moved) {
           await saveOwner();
           setSheet(null);
