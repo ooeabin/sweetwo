@@ -230,7 +230,7 @@ test('캘린더 첫 화면은 달력(Y-04): 아래 ‘다가오는 일정’ 60�
   await expect(page).toHaveURL(/\/assets\/a-sav$/);
 });
 
-test('달력(Y-04) 머리: 일정 추가 → Y-07(좁은 창 ‘다가오는 일정’ 머리 오른쪽, 넓은 창 제목 줄), 이번 주 띠·‘달력 ›’ 링크는 없음', async ({
+test('달력(Y-04) 머리: 일정 추가 → Y-07(좁은 창은 고른 날 줄 아래 하나, 넓은 창 제목 줄), 이번 주 띠·‘달력 ›’ 링크는 없음', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
@@ -241,11 +241,13 @@ test('달력(Y-04) 머리: 일정 추가 → Y-07(좁은 창 ‘다가오는 일
   await expect(page.getByRole('link', { name: '달력' })).toHaveCount(0);
   const add = addEntry(page, '+ 일정 추가');
   await expect(add).toBeVisible();
+  // 2026-12-01: 추가는 한 자리뿐 — ‘다가오는 일정’ 머리에는 없음(고른 날 줄 아래로 합침)
+  await expect(
+    page.getByRole('region', { name: '다가오는 일정' }).getByRole('button', { name: '일정 추가' }),
+  ).toHaveCount(0);
   if (info.project.name === 'narrow')
     await expect(
-      page
-        .getByRole('region', { name: '다가오는 일정' })
-        .getByRole('button', { name: '일정 추가' }),
+      page.locator('.hg-cal__agenda').getByRole('button', { name: '일정 추가' }),
     ).toBeVisible();
   await axe(page);
   await add.click();
@@ -383,7 +385,7 @@ test('경조사 추가(Y-07): 이름 칩, 음력 매년, 명절은 날짜 건너
 
   // 달력에서 고른 날 → 날짜 채움
   await page.getByRole('button', { name: /^10월 30일/ }).click();
-  await page.getByRole('button', { name: '이 날에 경조사 추가' }).click();
+  await page.locator('.hg-cal__agenda').getByRole('button', { name: '일정 추가' }).click();
   await page.getByLabel('어떤 날이에요?').fill('집들이');
   await expect(
     page.getByRole('button', { name: /^언제예요\?, 2026년 10월 30일 \(금\)/ }),
@@ -647,10 +649,9 @@ test('QA 9구간: 고치기 Toast ‘되돌리기’(S9-04), 월급날 → 공�
   await expect(list.getByRole('button', { name: /월급날 확인 목록/ })).toHaveCount(0);
   await expect(list.getByRole('button', { name: /^월급날(?! 확인)/ }).first()).toBeVisible();
   await expect(page.locator('.hg-banner')).toHaveCount(0);
-  // 넓은 창은 제목 줄 ‘+ 일정 추가’만, 좁은 창은 필터 줄 ‘일정 추가’만(S9-11)
-  await expect(list.locator('.hg-addrow').locator('visible=true')).toHaveCount(
-    (page.viewportSize()?.width ?? 0) >= 768 ? 0 : 1,
-  );
+  // 2026-12-01: ‘다가오는 일정’ 묶음에는 추가 버튼이 없음(넓은 창 제목 줄 ‘+ 일정 추가’,
+  // 좁은 창은 고른 날 줄 아래 하나. 예전 S9-11은 좁은 창에서 이 묶음 머리에 하나였음)
+  await expect(list.locator('.hg-addrow').locator('visible=true')).toHaveCount(0);
   // 2026-11-30 ADR 0011: 사람마다 월급날 일정·사람 탭은 없음, 공동 체크리스트 W-02로
   await list
     .getByRole('button', { name: /^월급날(?! 확인)/ })
@@ -1013,7 +1014,7 @@ test('달력 K안: 손잡이로 한 주로 접고 펴기(누르기·키보드·�
   await page.getByRole('button', { name: /^10월 9일/ }).click();
   await expect(page.locator('.hg-cal__date b')).toHaveText('10월 9일 금요일');
   // 갔다 와도 접힌 채(앱을 쓰는 동안만 기억)
-  await page.getByRole('button', { name: '이 날에 경조사 추가' }).click();
+  await page.locator('.hg-cal__agenda').getByRole('button', { name: '일정 추가' }).click();
   await expect(page.getByRole('heading', { name: '경조사 추가' })).toBeVisible();
   await page.getByRole('button', { name: '뒤로' }).first().click();
   await expect(page.getByRole('button', { name: '한 달 모두 보기' })).toBeVisible();

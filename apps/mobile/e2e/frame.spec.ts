@@ -462,7 +462,7 @@ test('메뉴 서랍(2026-11-11 QA 4구간 S4-09·S4-15·S4-20): 열린 동안 �
   ).toEqual({ inert: false, overflow: 'visible' });
 });
 
-test('+ 버튼(FAB) 없음, 화면 안 ‘+ … 추가’ 줄(2026-11-09): 월급 W-02에는 없음(W-01 저축·투자 묶음 끝), 자산·부채 목록 끝, 캘린더 일정 머리', async ({
+test('+ 버튼(FAB) 없음, 화면 안 ‘+ … 추가’ 줄(2026-11-09): 월급 W-02에는 없음(W-01 저축·투자 묶음 끝), 자산·부채 목록 끝, 캘린더 고른 날 줄 아래', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
@@ -496,16 +496,15 @@ test('+ 버튼(FAB) 없음, 화면 안 ‘+ … 추가’ 줄(2026-11-09): 월�
   await page.goto('/assets');
   await page.getByRole('button', { name: '자산 추가', exact: true }).click();
   await expect(page).toHaveURL(/\/assets\/new\?side=asset/);
-  // 캘린더 Y-04: ‘다가오는 일정’ 머리 오른쪽(좁은 창만, 넓은 창은 제목 줄 ‘+ 일정 추가’, 2026-11-17)
+  // 캘린더 Y-04: 좁은 창은 고른 날 줄 아래 ‘+ 일정 추가’ 하나(2026-12-01 사용자 결정으로
+  // ‘다가오는 일정’ 머리에서 옮김), 넓은 창은 제목 줄 ‘+ 일정 추가’
   await page.goto('/calendar');
-  const careAdd = page
-    .getByRole('region', { name: '다가오는 일정' })
-    .getByRole('button', { name: '일정 추가', exact: true });
-  if ((info.project.use.viewport?.width ?? 1280) < 768) await careAdd.click();
-  else {
-    await expect(careAdd).toBeHidden();
-    await page.getByRole('button', { name: '+ 일정 추가', exact: true }).click();
-  }
+  await expect(
+    page.getByRole('region', { name: '다가오는 일정' }).getByRole('button', { name: '일정 추가' }),
+  ).toHaveCount(0);
+  if ((info.project.use.viewport?.width ?? 1280) < 768)
+    await page.locator('.hg-cal__agenda').getByRole('button', { name: '일정 추가' }).click();
+  else await page.getByRole('button', { name: '+ 일정 추가', exact: true }).click();
   await expect(page).toHaveURL(/\/calendar\/add/);
 });
 
