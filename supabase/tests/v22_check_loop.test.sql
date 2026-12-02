@@ -90,8 +90,8 @@ select results_eq(
 
 -- ② 2026-12-02 자동 줄 없앰: 자동으로 확인되는 줄이 없으니 모은 금액은 시작 금액 그대로,
 -- 달성·달성 알림도 없고, auto_confirm_due_lines는 늘 0
-select is(public.goal_saved((select id from public.goal where template = 'trip')), 1000000::bigint,
-  '② 여행 모은 금액 = 시작 100만(자동 확인 없음)');
+select is(public.goal_saved((select id from public.goal where template = 'trip')), 500000::bigint,
+  '② 여행 모은 금액 = 시작 금액 그대로(자동 확인 없음)');
 select is((select status::text from public.goal where template = 'trip'), 'active', '② 자동 달성 없음');
 select is((select count(*)::int from public.notification where kind = 'goal_achieved'), 0, '② 달성 알림 없음');
 select is(public.auto_confirm_due_lines('2027-03-26'), 0, '② 자동 확인은 늘 0');
@@ -105,12 +105,13 @@ select is(public.auto_due_date('2027-01-31', '2027-02-27', 30::smallint), '2027-
 select is(public.auto_due_date('2027-01-25', '2027-02-24', null), '2027-01-25'::date, '③ null = 월급날');
 
 -- ⑥ 알림: 손 줄(내 집 마련)이 있으면 월급날 알림 + 진행 소식 없음
-select is(public.send_morning_notifications('2027-03-01'), 1, '⑥ 손 줄 있음 → 월급날');
+select is(public.send_morning_notifications('2027-03-01'), 1, '⑥ 확인할 줄 있음 → 월급날');
 select is((select body from public.notification where kind = 'payday'), '계획대로 됐는지 한 번만 확인해 주세요', '⑥ 월급날 문구');
-select is(public.send_progress_news('2027-03-01'), 0, '⑥ 손 줄 있으면 진행 소식 없음');
-select is(public.send_evening_notifications('2027-03-29'), 1, '⑥ 월급 전 확인(손 줄 남음)');
-select is((select title from public.notification where kind = 'review_due'), '3월 1일 월급에서 확인할 게 1개 남았어요',
-  '⑥ 월급 전 확인 문구(자동 줄은 셈하지 않음)');
+select is(public.send_progress_news('2027-03-01'), 0, '⑥ 확인할 줄 있으면 진행 소식 없음');
+select is(public.send_evening_notifications('2027-03-29'), 1, '⑥ 월급 전 확인(줄 남음)');
+-- 2026-12-02 자동 줄을 없애 모든 줄을 셈한다(예전엔 자동 줄을 뺐음)
+select is((select title from public.notification where kind = 'review_due'), '3월 1일 월급에서 확인할 게 3개 남았어요',
+  '⑥ 월급 전 확인 문구(모든 줄을 셈함)');
 
 -- ⑥ 2026-12-02 자동 줄을 없애 ‘손 줄 0’을 자동 줄로 만들 수 없음: 줄이 있으면 월급날 알림이 간다.
 -- 줄이 하나도 없는 달만 알림이 없다(목록에 들어갈 줄을 모두 빼서 확인)
