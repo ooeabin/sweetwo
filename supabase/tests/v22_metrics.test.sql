@@ -5,7 +5,7 @@
 -- 찬우(시작, 25일), 예빈(합류, 10일, P-04 보내요), 혼자 쓰는 사람(3333, 날짜 없음)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(22);
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
   ('22222222-2222-2222-2222-222222222222', 'yebin@example.com'),
@@ -70,23 +70,14 @@ insert into public.pay_check_line (id, checklist_id, space_id, kind, goal_id, pl
   ('d0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', current_setting('test.sp')::uuid,
    'saving', (select id from public.goal where template = 'home'), 950000, 0, false, null, 'wait', null),
   ('d0000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000001', current_setting('test.sp')::uuid,
-   'custom', null, 680000, 1, true, public.kst_today(), 'wait', null),
+   'custom', null, 680000, 1, false, null, 'wait', null),
   ('d0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000001', current_setting('test.sp')::uuid,
    'custom', null, 100000, 2, false, null, 'wait', '22222222-2222-2222-2222-222222222222');
-select ok(public.auto_confirm_due_lines(public.kst_today()) >= 1, '자동 줄 나가는 날 확인');
-select results_eq($$ select user_id, props from public.server_event where name = 'auto_line_confirmed' $$,
-  $$ values (null::uuid, '{"kind": "custom"}'::jsonb) $$, 'auto_line_confirmed {kind}(공동 목록은 사람 없음)');
--- 사람이 다시 확인한 줄은 이벤트 없음
-update public.pay_check_line set state = 'wait' where id = 'd0000000-0000-0000-0000-000000000002';
+-- 2026-12-02 자동 줄 없앰: 자동 확인도 auto_line_confirmed 이벤트도 없다
+select is(public.auto_confirm_due_lines(public.kst_today()), 0, '자동 확인 없음');
 update public.pay_check_line set state = 'checked', checked_by = '11111111-1111-1111-1111-111111111111', actual = 700000
   where id = 'd0000000-0000-0000-0000-000000000002';
-select is(pg_temp.ev('auto_line_confirmed'), 1::bigint, '사람이 확인하면 auto_line_confirmed 없음');
--- 날짜 없는 사람의 자동 저금(goal_move auto)
-insert into public.goal_move (space_id, goal_id, kind, amount, reason_code, auto_line_id, auto_on)
-  select current_setting('test.solo')::uuid, g.id, 'in', 100000, 'auto',
-    (select id from public.split_line where kind = 'custom' and name = '공과금' limit 1), public.kst_today()
-  from public.goal g where g.template = 'trip';
-select is(pg_temp.ev('auto_line_confirmed'), 2::bigint, '날짜 없는 자동 저금도 auto_line_confirmed {saving}');
+select is(pg_temp.ev('auto_line_confirmed'), 0::bigint, '사람이 확인해도 auto_line_confirmed 없음');
 -- 진행 소식
 select public.notify('11111111-1111-1111-1111-111111111111', current_setting('test.sp')::uuid, 'progress_news', '월급날이에요',
   '내 집 마련 1%까지 왔어요', '/', 'piggy-bank', null, 'progress:test');
