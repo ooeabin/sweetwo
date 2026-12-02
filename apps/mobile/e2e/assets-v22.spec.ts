@@ -324,6 +324,24 @@ test('F-08 (나): 출생연도가 없으면 ‘출생연도 알려 주기’, �
   await expect(page.getByRole('button', { name: /같이 순위 보기/ })).toHaveCount(0);
 });
 
+// 2026-12-02 사용자 제보: F-08 → S-11i로 갔다가 ‹를 누르면 두 화면만 무한 왕복했음.
+// S-11i의 ‹가 뒤로 가는 대신 F-08을 새로 쌓아(nav(path)) 기록이 늘어나던 것 → useBackOr로 꺼내게 고침
+test('F-08 ↔ S-11i 뒤로 무한 왕복 없음(2026-12-02)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'narrow', '좁은 창 머리 ‹');
+  const db = await start(page, { joined: false });
+  db.me.birth_year = null;
+  await page.goto('/assets');
+  await page.goto('/assets/rank');
+  await page.getByRole('button', { name: /출생연도 알려 주기/ }).click();
+  await expect(page).toHaveURL(/birth-year/);
+  const back = () => page.getByRole('button', { name: '뒤로' }).first().click();
+  await back();
+  await expect(page).toHaveURL(/\/assets\/rank$/);
+  await back();
+  // 예전엔 다시 birth-year로 돌아가 왕복했음. 이제는 그 앞 화면으로 빠져나감
+  await expect(page).not.toHaveURL(/birth-year/);
+});
+
 test('F-08c 받는 쪽(예빈 요청) ‘좋아요’ → (가) 첫 결과는 광고 없이, 전체 가구 기준, 홈 배지 기본 끔', async ({
   page,
 }) => {

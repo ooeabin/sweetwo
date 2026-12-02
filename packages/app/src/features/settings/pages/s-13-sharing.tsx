@@ -13,6 +13,7 @@ import { Button, ListRow, PageHeader, SectionHeader, Toggle } from '@sweetwo/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { SheetSelect } from '../../../shared/sheet-select';
 import { toast } from '../../../shared/toast';
@@ -34,6 +35,7 @@ export function S13Sharing() {
   const qc = useQueryClient();
   const [params] = useSearchParams();
   const next = params.get('next');
+  const goBack = useBackOr(next ?? '/settings');
   const d = useSettingsData();
   const joined = !!d.c?.joined;
   const assets = useQuery({ queryKey: qk.assets, queryFn: fetchAssets });
@@ -85,7 +87,7 @@ export function S13Sharing() {
         title={copy.visTitle}
         backLabel={copy.back}
         backTo={next ? undefined : copy.title}
-        onBack={() => nav(next ?? '/settings')}
+        onBack={goBack}
       />
       {/* ③ 자산·부채 */}
       <section className="hg-stack" style={{ gap: 'var(--space-3)' }}>

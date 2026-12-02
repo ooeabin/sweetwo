@@ -4,6 +4,7 @@ import { QuestionLayout, QuestionSkeleton, YearField } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
@@ -14,6 +15,7 @@ export function S11iBirthYear() {
   const nav = useNavigate();
   const [params] = useSearchParams();
   const backTo = params.get('from') === 'rank' ? '/assets/rank' : '/settings/me';
+  const goBack = useBackOr(backTo);
   const qc = useQueryClient();
   const d = useSettingsData();
   const [b, setB] = useState<number | null>(null);
@@ -26,7 +28,7 @@ export function S11iBirthYear() {
   return (
     <QuestionLayout
       title={title}
-      onBack={() => nav(backTo)}
+      onBack={goBack}
       primary={{ label: copy.save, disabled: y === d.me.birth_year, loading: saving }}
       onSubmit={async () => {
         if (!y || saving) return;
