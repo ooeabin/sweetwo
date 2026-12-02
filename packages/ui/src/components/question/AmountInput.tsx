@@ -317,9 +317,10 @@ export function AmountInput({
         </button>
       )}
       {quick && (
-        // 2026-12-02: 시트 쪽(FormAmount)과 같게 묶음 이름을 줌. 마우스로 쓰는 화면이 이 인라인 쪽을
-        // 쓰는데 묶음 이름이 없어 화면 읽기에서 칩이 어디에 속한 건지 알 수 없었음
-        <div className="hg-quick" role="group" aria-label={`${label} 빠른 금액`}>
+        // 2026-12-02: 묶음 이름을 줌(마우스로 쓰는 화면이 이 인라인 쪽을 쓰는데 이름이 없어
+        // 화면 읽기에서 칩이 어디에 속한 건지 알 수 없었음). 이름에 칸 이름을 넣지 않는다 —
+        // 넣으면 칸 이름으로 찾을 때 칸과 묶음이 둘 다 잡힘(칩은 칸 바로 아래라 ‘빠른 금액’으로 충분)
+        <div className="hg-quick" role="group" aria-label="빠른 금액">
           {quick.map((q) => (
             <Chip
               key={q.label}
