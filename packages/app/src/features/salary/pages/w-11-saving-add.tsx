@@ -140,9 +140,7 @@ export function W11SavingAdd() {
     }
     return window.history.length > 1 ? nav(-1) : nav(salaryPaths.checklist);
   };
-  // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기(2026-12-02, 되돌아갈 곳이 있으면 닫지 않음)
-  const goBack = () => (atPick ? back() : setAtPick(true));
-  // ✕ = 그만두기(2026-12-02 사용자 결정): 입력한 게 있으면 확인하고, 그만두면 기기에 둔 입력값도 지움
+  // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준, 2026-12-02 사용자 결정)
   const dirty =
     draft.name.trim() !== '' ||
     draft.monthly !== null ||
@@ -152,6 +150,12 @@ export function W11SavingAdd() {
   const quitNow = () => {
     writeDraft(null);
     back();
+  };
+  // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기.
+  // 2026-12-02 사용자 제보: 화면을 닫는 한 겹에서는 ✕와 같게 물어본다(‹로 나가면 아무것도 안 묻고 닫히던 것)
+  const goBack = () => {
+    if (!atPick) return setAtPick(true);
+    return dirty ? setQuit(true) : back();
   };
   useHardwareBack(goBack, entry === 'onboarding'); // 안드로이드 뒤로도 ‹와 같게
   if (!me.data || !space.data || !splits.data) return <QuestionSkeleton title={copy.formTitle} />;
@@ -357,8 +361,8 @@ export function W11SavingAdd() {
                 confirmLabel={copy.ok}
                 value={monthly}
                 onChange={(x) => setDraft({ ...draft, monthly: x })}
+                // 2026-12-02 사용자 결정: 누를 때마다 더함(예전 ‘그 금액으로 바꾸기’)
                 quick={quickChips.monthly}
-                quickSet
                 invalid={unit}
                 below={
                   <>

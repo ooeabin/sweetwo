@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (c6ffeb41). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (77661ff4). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -1136,8 +1136,17 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-amountin { display: flex; flex-direction: column; gap: var(--space-4); max-width: 360px; }
 /* 빠른 금액 칩: 한 줄 같은 폭 회색 버튼 */
 /* 2026-12-02 사용자 제보 ‘인풋과 칩 사이가 멀다’: 금액 칸 ↔ 빠른 금액 칩만 8(칩은 금액 칸에 딸린 것이라 붙여 둠).
-   칸 아래 읽기(hg-form__below)·오류 줄과는 16 그대로 */
+   칸 아래 읽기(hg-form__below)·오류 줄과는 16 그대로.
+   마우스로 쓰는 한 화면 입력은 칸 아래 읽기 줄(“350만 원”)이 칸과 칩 사이에 있어, 값이 없으면 그 빈 줄(18)을
+   접고 칩을 8로 붙인다. 값이 생기면 읽기 줄이 칸에 붙어(4) 나타난다. 질문 화면(O-31·P-05)은 늘 18 자리를 잡는 규칙 그대로 */
 .hg-amountin > .hg-amount + .hg-quick { margin-top: calc(var(--space-2) - var(--space-4)); }
+/* 2026-12-02 사용자 제보(이어서): 값이 있으면 읽기 줄이 칸과 칩 사이에 끼어 또 30이 됐다 →
+   한 화면 입력에서는 읽기 줄을 칩 **아래**로 보내 칸과 칩은 늘 8(값이 생겨도 칩이 움직이지 않음) */
+.hg-form .hg-amountin { display: flex; flex-direction: column; }
+.hg-form .hg-amountin > .hg-help { order: 2; min-height: 0; margin-top: calc(var(--space-1) - var(--space-4)); }
+.hg-form .hg-amountin > .hg-help:empty { display: none; }
+.hg-form .hg-amountin > .hg-quick { order: 1; }
+.hg-form .hg-amountin > .hg-amount + .hg-help, .hg-form .hg-amountin > .hg-help + .hg-quick { margin-top: calc(var(--space-2) - var(--space-4)); }
 .hg-amountin > .hg-quick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-2); }
 .hg-amountin > .hg-quick > .hg-chip { justify-content: center; height: 40px; border-color: transparent; background: var(--surface-alt); color: var(--ink); font: var(--text-label); border-radius: var(--radius-md); }
 .hg-amountin > .hg-quick > .hg-chip:hover { background: var(--hairline-soft); }

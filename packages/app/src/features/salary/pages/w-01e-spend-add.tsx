@@ -1,4 +1,4 @@
-import { planInputCheck } from '@sweetwo/core';
+import { planInputCheck, quickChips } from '@sweetwo/core';
 import type { BaseDay, LineOwnerSide } from '@sweetwo/core';
 import {
   Button,
@@ -97,10 +97,14 @@ export function W01eSpendAdd({
   // 새 줄이라 바꾸기 전 0원: 0원보다 커서 월급을 넘으면 ‘추가하기’를 막음(06 3-3, 2026-11-26)
   const check = planInputCheck({ left0, before: 0, after: amount });
   const ready = name.trim() !== '' && amount !== null && !unit && !check.blocked;
-  // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기(2026-12-02, 되돌아갈 곳이 있으면 닫지 않음)
-  const goBack = () => (atPick ? onBack() : setAtPick(true));
-  // ✕ = 그만두기(2026-12-02 사용자 결정): 입력한 게 있으면 확인
+  // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준, 2026-12-02 사용자 결정)
   const dirty = name.trim() !== '' || amount !== null;
+  // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기.
+  // 2026-12-02 사용자 제보: 화면을 닫는 한 겹에서는 ✕와 같게 물어본다
+  const goBack = () => {
+    if (!atPick) return setAtPick(true);
+    return dirty ? setQuit(true) : onBack();
+  };
   const pickChip = (c: { name: string; code: string }) => {
     setCustom(false);
     setName(c.name);
@@ -200,6 +204,8 @@ export function W01eSpendAdd({
               confirmLabel={copy.ok}
               value={amount}
               onChange={setAmount}
+              // 2026-12-02 사용자 결정: 지출에도 빠른 금액 칩(저축·투자보다 한 단계 아래 5·10·30만, 누를 때마다 더함)
+              quick={quickChips.spend}
               invalid={unit}
               below={
                 <>

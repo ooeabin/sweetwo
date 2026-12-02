@@ -139,7 +139,9 @@ function AmountBox({
         aria-live="polite"
         role={outerError && error === outerError ? 'alert' : undefined}
       >
-        {error ?? (value ? readWon(value) : ' ')}
+        {/* 2026-12-02: 값이 없으면 빈 글자(예전 공백 한 칸) — 한 화면 입력(FormScreen)에서 빈 줄이
+            자리를 차지해 금액 칸과 빠른 칩 사이가 벌어졌음. 질문 화면은 CSS가 18px 자리를 그대로 잡음 */}
+        {error ?? (value ? readWon(value) : '')}
       </span>
     </>
   );
