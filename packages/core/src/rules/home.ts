@@ -7,10 +7,8 @@ import { periodDisplay, periodFillPct, periodFull, type MoneyInPeriod } from './
 import {
   canLateCheck,
   confirmFinish,
-  isManual,
   manualCount,
   manualLeft,
-  nextAutoDue,
   reviewDue,
   type ConfirmLine,
 } from './pay-confirm';
@@ -402,13 +400,6 @@ export type HomeMonthLine =
   /** 월급날이 지났고 월급 전 확인 기간 전, 손 줄이 남음(“10월 25일 월급에서 확인할 게 n개 남았어요” → W-02) */
   | { kind: 'left'; cycleStart: string; left: number; late: number; to: string }
   | {
-      kind: 'auto_only';
-      cycleStart: string;
-      next: { date: string; count: number } | null;
-      late: number;
-      to: string;
-    }
-  | {
       kind: 'done';
       cycleStart: string;
       finish: 'all' | 'mixed';
@@ -426,7 +417,7 @@ export function lateLeft(
   shift?: (d: string) => string,
 ) {
   if (!prev || !canLateCheck(today, prev.cycle_end, base, shift)) return 0;
-  return prev.lines.filter((l) => isManual(l) && l.state === 'skipped').length;
+  return prev.lines.filter((l) => l.state === 'skipped').length;
 }
 
 const SALARY_PATHS = {
@@ -478,15 +469,8 @@ export function pickMonthLine(i: MonthLineInput): HomeMonthLine {
       late,
       to: SALARY_PATHS.checklist,
     };
+  // 2026-12-02 ‘자동 줄’을 없애면서 auto_only 상태도 없앰: 줄이 0개면 확인할 게 없으니 done
   const lateTo = late > 0 ? SALARY_PATHS.last : SALARY_PATHS.checklist;
-  if (manualCount(c.lines) === 0)
-    return {
-      kind: 'auto_only',
-      cycleStart: c.cycle_start,
-      next: nextAutoDue(c.lines),
-      late,
-      to: lateTo,
-    };
   const nextPayday = addDays(c.cycle_end, 1);
   return {
     kind: 'done',
@@ -533,7 +517,6 @@ export const REQUEST_TASK_DAYS = 7;
 export const ASSET_SHARE_PATH = '/assets/share';
 
 /** 홈 할 일 띠 키(home_task_state.task_key) */
-export const TASK_KEYS = { autoPick: 'auto_pick' } as const;
 
 interface OpenRequest {
   id: string;
@@ -566,8 +549,6 @@ export interface TopTaskInput {
   savingCount: number;
   /** 닫았거나 끝낸 띠 키(home_task_state) */
   closedKeys?: readonly string[];
-  /** 자동 줄 고르기 띠(autoPickTaskOpen 결과) */
-  autoPickOpen?: boolean;
   /** 알림 다시 묻기(O-55를 거절했고 아직 다시 묻지 않음) */
   pushReask?: boolean;
   paydayNone?: boolean;
@@ -600,7 +581,6 @@ export type TopTask =
   | { kind: 'goal_achieved'; goalId: string; name: string; key: string; to: string }
   | { kind: 'salary_changed'; key: string; to: string }
   | { kind: 'first_saving'; key: string; to: string }
-  | { kind: 'auto_pick'; key: string; to: string }
   | { kind: 'push_reask'; paydayNone: boolean; key: string; to: null }
   | { kind: 'next_saving'; goalId: string; name: string; key: string; to: string }
   | { kind: 'next_goal'; key: string; to: string }
@@ -743,11 +723,7 @@ function openTopTasks(i: TopTaskInput): TopTask[] {
           }
         : null,
     // 8번(생활비 나누기)은 2026-11-30 없앰(ADR 0011)
-    // 9 자동으로 나가는 것 고르기(autoPickTaskOpen)
-    () =>
-      i.autoPickOpen
-        ? { kind: 'auto_pick', key: TASK_KEYS.autoPick, to: '/salary/auto-lines' }
-        : null,
+    // 9번(자동으로 나가는 것 고르기)은 2026-12-02 없앰(자동 줄 자체를 없앰)
     // 10 알림 다시 묻기(O-55 거절, 1회)
     () =>
       i.pushReask
@@ -866,7 +842,7 @@ export function pushReaskOpen(o: {
 export function monthLineUrgent(l: HomeMonthLine): boolean {
   if (l.kind === 'review' || l.kind === 'payday' || l.kind === 'left')
     return l.left > 0 || l.late > 0;
-  if (l.kind === 'auto_only' || l.kind === 'done') return l.late > 0;
+  if (l.kind === 'done') return l.late > 0;
   return false;
 }
 
@@ -895,7 +871,7 @@ export function monthCheck(l: HomeMonthLine): MonthCheck | null {
       cycleStart: l.cycleStart,
       to: l.to,
     };
-  if (l.kind === 'auto_only' || l.kind === 'done')
+  if (l.kind === 'done')
     return { kind: 'late', left: 0, late: l.late, cycleStart: l.cycleStart, to: l.to };
   return null;
 }

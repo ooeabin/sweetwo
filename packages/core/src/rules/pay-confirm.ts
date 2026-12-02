@@ -4,8 +4,8 @@ import { payLineMine } from './line-owner';
 import { inReviewWindow } from './review-window';
 
 // 월급날 확인 v2.2(docs/spec/07 2·3·4·7장, ADR 0009 결정 2·3·3-1). 서버 마이그레이션 20261201090000_v22_check_loop
-// 계약과 같은 결과: auto_due_date, late_check_until, make_checklist(checklist_from 소급 없음), confirm_payday 권한.
-// ‘손 줄’ = 확인 목록 줄 중 auto = false(사람이 확인), ‘자동 줄’ = auto = true(나가는 날 자동 확인).
+// 계약과 같은 결과: late_check_until, make_checklist(checklist_from 소급 없음), confirm_payday 권한.
+// 2026-12-02부터 ‘자동 줄’은 없음: 확인 목록의 모든 줄을 사람이 확인한다.
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const ymdOf = (d: string) => ({ y: Number(d.slice(0, 4)), m: Number(d.slice(5, 7)) });
@@ -24,21 +24,6 @@ export function addMonthsToDate(d: string, n: number): string {
 const cycleDate = (day: number, y: number, m: number) => baseDateIn(y, m, day >= 31 ? 'last' : day);
 /** BaseDay('last' 또는 1~31) → 서버 smallint(말일 = 31) */
 export const baseDayNumber = (b: BaseDay): number => (b === 'last' ? 31 : b);
-
-/**
- * 자동 줄 나가는 날(서버 auto_due_date(s, e, day), 07 3장): day가 null이면 사이클 시작(= 월급날).
- * 아니면 시작일이 있는 달의 그날(말일 넘으면 말일)이 시작일 이상이면 그날, 아니면 다음 달의 그날. 끝보다 뒤면 끝
- */
-export function autoDue(cycleStart: string, cycleEnd: string, autoDay: number | null): string {
-  if (autoDay === null) return cycleStart;
-  const { y, m } = ymdOf(cycleStart);
-  let d = cycleDate(autoDay, y, m);
-  if (d < cycleStart) {
-    const n = shiftMonth(y, m, 1);
-    d = cycleDate(autoDay, n.y, n.m);
-  }
-  return d < cycleEnd ? d : cycleEnd;
-}
 
 /** 오늘이 든 사이클(서버 make_checklist): 이번 달 기준일이 오늘보다 뒤면 지난달 기준일부터, 끝 = 다음 기준일 전날 */
 export function cycleOf(today: string, base: BaseDay): { start: string; end: string } {
@@ -105,30 +90,28 @@ export const canLateCheck = (
 
 export interface ConfirmLine {
   state: string;
-  auto?: boolean | null;
-  auto_due?: string | null;
   kind?: string;
   user_id?: string | null;
 }
 
-/** 손 줄(사람이 확인) */
-export const isManual = (l: ConfirmLine) => !l.auto;
-/** 남은 손 줄 수(wait인 손 줄) */
-export const manualLeft = (lines: readonly ConfirmLine[]) =>
-  lines.filter((l) => isManual(l) && l.state === 'wait').length;
-/** 손 줄 수 */
-export const manualCount = (lines: readonly ConfirmLine[]) => lines.filter(isManual).length;
-
 /**
- * 확인 끝(07 7장): 손 줄이 모두 체크 또는 건너뜀. 손 줄이 없으면 처음부터 끝(자동 줄은 따로 요구하지 않음)
+ * 2026-12-02 사용자 결정: ‘자동 줄’(은행에서 자동으로 보내요 → 나가는 날 앱이 자동 확인)을 없앰.
+ * 앱은 돈을 옮기지 않는데 자동 확인은 ‘돈이 나갔다’고 단정하는 것이라(자동이체는 실패할 수 있음)
+ * 체크리스트에 ‘내가 확인한 것’과 ‘앱이 대신 체크한 것’이 섞였음. 이제 모든 줄이 손 줄이다.
  */
+/** 남은 줄 수(wait) */
+export const manualLeft = (lines: readonly ConfirmLine[]) =>
+  lines.filter((l) => l.state === 'wait').length;
+/** 줄 수 */
+export const manualCount = (lines: readonly ConfirmLine[]) => lines.length;
+
+/** 확인 끝(07 7장): 줄이 모두 체크 또는 건너뜀. 줄이 없으면 처음부터 끝 */
 export const isConfirmed = (lines: readonly ConfirmLine[]) => manualLeft(lines) === 0;
 
-/** 확인 끝 문장 종류(07 7장): 손 줄이 모두 체크면 'all'(“…계획대로 됐어요”), 건너뜀이 섞이면 'mixed'. 끝나지 않았으면 null */
+/** 확인 끝 문장 종류(07 7장): 모두 체크면 'all'(“…계획대로 됐어요”), 건너뜀이 섞이면 'mixed'. 끝나지 않았으면 null */
 export function confirmFinish(lines: readonly ConfirmLine[]): 'all' | 'mixed' | null {
-  const manual = lines.filter(isManual);
-  if (manual.some((l) => l.state === 'wait')) return null;
-  return manual.some((l) => l.state !== 'checked') ? 'mixed' : 'all';
+  if (lines.some((l) => l.state === 'wait')) return null;
+  return lines.some((l) => l.state !== 'checked') ? 'mixed' : 'all';
 }
 
 /** 월급 전 확인이 열리는가(07 4장): 기간(다음 기준일 3일 전 ~ 끝) 안 + 손 줄이 남음. 자동 줄만 남으면 없음 */
@@ -143,40 +126,12 @@ export function lineIsMine(l: ConfirmLine, o: { ownerId: string | null; meId: st
   return payLineMine(l, o.ownerId, o.meId);
 }
 
-/** “모두 계획대로 됐어요”(confirm_payday)가 체크할 줄: 남은 손 줄 중 내가 확인할 수 있는 것(lineIsMine) */
+/** “모두 계획대로 됐어요”(confirm_payday)가 체크할 줄: 남은 줄 중 내가 확인할 수 있는 것(lineIsMine) */
 export function confirmableLines<T extends ConfirmLine>(
   lines: readonly T[],
   o: { ownerId: string | null; meId: string },
 ): T[] {
-  return lines.filter((l) => isManual(l) && l.state === 'wait' && lineIsMine(l, o));
-}
-
-/**
- * 다음 자동 확인(H-11 “26일에 3개 나가요”): 아직 대기 중인 자동 줄 중 가장 이른 나가는 날과 그날 줄 수. 없으면 null
- */
-export function nextAutoDue(lines: readonly ConfirmLine[]): { date: string; count: number } | null {
-  const due = lines
-    .filter((l) => l.auto && l.state === 'wait' && l.auto_due)
-    .map((l) => l.auto_due as string)
-    .sort();
-  const first = due[0];
-  if (!first) return null;
-  return { date: first, count: due.filter((d) => d === first).length };
-}
-
-/**
- * 자동 줄 고르기 띠(H-06 9번, W-01d, G6): 첫 월급날 7일 전 ~ 전날, 자동 줄 0개, 손 줄 1개 이상, 아직 안 고름
- */
-export function autoPickTaskOpen(o: {
-  today: string;
-  firstPayday: string | null;
-  autoLines: number;
-  manualLines: number;
-  done: boolean;
-}): boolean {
-  if (!o.firstPayday || o.done || o.autoLines > 0 || o.manualLines === 0) return false;
-  const d = daysBetween(o.today, o.firstPayday);
-  return d >= 1 && d <= 7;
+  return lines.filter((l) => l.state === 'wait' && lineIsMine(l, o));
 }
 
 /** 확인 목록 이름 날짜(07 1장 ‘{월} {일}일 월급’): 사이클 시작일의 월·일 */
@@ -185,11 +140,6 @@ export const checklistMonthDay = (cycleStart: string) => ({
   day: Number(cycleStart.slice(8, 10)),
 });
 
-/** 날짜 없는 사람 자동 저금 줄의 그달 나가는 날(서버 auto_confirm_due_lines, 기본 1일, 31 = 말일) */
-export const autoDayIn = (month: string, autoDay: number | null) => {
-  const { y, m } = ymdOf(`${month.slice(0, 7)}-01`);
-  return cycleDate(autoDay ?? 1, y, m);
-};
 
 /** 테스트·표시용: 'YYYY-MM-DD'를 만듦 */
 export const ymd = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
