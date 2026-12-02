@@ -12,6 +12,7 @@ import {
 } from '@sweetwo/ui';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { money, useMask } from '../../../shared/mask';
 import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
@@ -26,6 +27,8 @@ type How = 'to' | 'date';
 export function F04aMatured() {
   const { id = '' } = useParams();
   const nav = useNavigate();
+  // 바로 열렸을 때만 쓰는 자리라 상세 id가 아닌 목록으로(그 id는 아직 못 받았을 수 있음)
+  const goBack = useBackOr('/assets');
   const d = useAssetsData();
   const refresh = useRefreshAssets();
   const { masked } = useMask();
@@ -79,7 +82,7 @@ export function F04aMatured() {
   return (
     <FormScreen
       title={copy.maturedSettle}
-      onBack={() => nav(`/assets/${a.id}`)}
+      onBack={goBack}
       hero={
         <FormHero
           lines={[

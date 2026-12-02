@@ -12,6 +12,7 @@ import { Button, DateField, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { carryToast, quietly, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
@@ -25,6 +26,9 @@ export function S11hWeddingDate() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const [params] = useSearchParams();
+  // 훅은 이른 return 앞에서만 부를 수 있어 저장된 사이와 견주지 않고 ?status= 유무로 봄
+  // (바로 열렸을 때만 쓰는 값이고, 그 값은 S-11g에서 올 때만 붙음)
+  const goBack = useBackOr(params.get('status') ? '/settings/me/marriage' : '/settings/me');
   const d = useSettingsData();
   const [date, setDate] = useState<string | null | undefined>(undefined);
   const [saving, setSaving] = useState(false);
@@ -88,7 +92,7 @@ export function S11hWeddingDate() {
   return (
     <QuestionLayout
       title={title}
-      onBack={() => nav(changedStatus ? '/settings/me/marriage' : '/settings/me')}
+      onBack={goBack}
       primary={{ label: copy.save, disabled: !dv || !!err, loading: saving }}
       onSubmit={() => dv && !err && void save(dv)}
       later={

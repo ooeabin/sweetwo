@@ -3,6 +3,7 @@ import { Badge, Button, PageHeader, SectionHeader, StickyBar } from '@sweetwo/ui
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { carryToast, toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { accessScopeNames, copy } from '../copy';
@@ -12,6 +13,8 @@ import { accessScopeNames, copy } from '../copy';
 // ‘동의해요’(24시간, 파트너에게 열람 알림) / ‘거절할게요’ → 내 문의.
 export function S19bAccess() {
   const nav = useNavigate();
+  // 바로 열렸을 때만 쓰는 자리라 문의 상세 id가 아닌 목록으로
+  const goBack = useBackOr('/settings/help/inquiries');
   const { id } = useParams();
   const qc = useQueryClient();
   const list = useQuery({ queryKey: qk.inquiries, queryFn: fetchInquiries });
@@ -42,7 +45,7 @@ export function S19bAccess() {
       <PageHeader
         title={copy.inquiryNo(q.no)}
         backLabel={copy.back}
-        onBack={() => nav(`/settings/help/inquiries/${q.id}`)}
+        onBack={goBack}
       />
       <div className="hg-page hg-stack">
         <p className="hg-text hg-text--strong">{copy.access24}</p>

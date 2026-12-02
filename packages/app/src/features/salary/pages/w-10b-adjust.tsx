@@ -13,6 +13,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
 import { carryToast, quietly, toast } from '../../../shared/toast';
@@ -34,6 +35,7 @@ const REASONS: Reason[] = ['used', 'interest', 'fix', 'custom'];
 export function W10bAdjust() {
   const { id = '' } = useParams();
   const nav = useNavigate();
+  const goBack = useBackOr(savingPaths.item(id));
   const qc = useQueryClient();
   const d = useSavingItems();
   const { masked } = useMask();
@@ -45,7 +47,7 @@ export function W10bAdjust() {
   const [busy, setBusy] = useState(false);
   const back = () => (window.history.length > 1 ? nav(-1) : nav(savingPaths.item(id)));
   if (!d.ready && d.failed)
-    return <SavingQuestionError onBack={() => nav(savingPaths.item(id))} onRetry={d.retry} />;
+    return <SavingQuestionError onBack={goBack} onRetry={d.retry} />;
   if (!d.ready) return <QuestionSkeleton title={copy.adjustQ} />;
   const i = d.byId(id);
   if (!i || !i.canEdit) return <Navigate to={savingPaths.item(id)} replace />;
