@@ -1,5 +1,6 @@
 import { Button, PageHeader } from '@sweetwo/ui';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { GUIDES, guidesPath } from '../guides';
@@ -8,6 +9,7 @@ import { GUIDES, guidesPath } from '../guides';
 export function S03Guide() {
   const { key = '' } = useParams();
   const nav = useNavigate();
+  const goBack = useBackOr(guidesPath);
   const g = GUIDES.find((x) => x.key === key);
   if (!g) return <Navigate to={guidesPath} replace />;
   const body = (
@@ -16,7 +18,7 @@ export function S03Guide() {
         title={g.title}
         backLabel={copy.back}
         backTo={copy.guidesTitle}
-        onBack={() => nav(guidesPath)}
+        onBack={goBack}
       />
       {g.paragraphs.map((p) => (
         <p key={p} className="hg-text">
