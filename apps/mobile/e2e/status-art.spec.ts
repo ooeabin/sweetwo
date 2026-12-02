@@ -6,7 +6,7 @@ import { pickDate } from './wheel';
 
 // 상태·완료 그림 4장(2026-12-02, docs/design/assets/Illustrations.md 1번 표): 크레용 질감 물건 그림이 들어와
 // 숨겨 두던 96px 자리가 다시 그려짐. A-03 대기 `status-wait`(찻잔), A-06 앱 잠금 묻기·A-08 `status-lock`(자물쇠),
-// O-60 준비 끝 `done-check`(파티 폭죽), O-55 알림 허용 `status-push`(종). 3배 파일 + @2x(srcset), 다크 전용 파일 없음.
+// O-60 준비 끝 `done-check`(출발 깃발), O-55 알림 허용 `status-push`(종). 3배 파일 + @2x(srcset), 다크 전용 파일 없음.
 // 장식이라 alt 빈 값, 뜻은 제목.
 
 const NOW = new Date('2026-10-07T10:00:00+09:00');
@@ -90,7 +90,7 @@ async function toPush(page: Page) {
   await page.getByRole('button', { name: '다음' }).click();
 }
 
-test('O-55 알림 허용 종 그림 status-push, O-60 준비 끝 폭죽 그림 done-check 96px, axe', async ({
+test('O-55 알림 허용 종 그림 status-push, O-60 준비 끝 깃발 그림 done-check 96px, axe', async ({
   page,
 }) => {
   test.setTimeout(60_000);
