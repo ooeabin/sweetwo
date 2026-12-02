@@ -7,7 +7,6 @@ import { periodDisplay, periodFillPct, periodFull, type MoneyInPeriod } from './
 import {
   canLateCheck,
   confirmFinish,
-  manualCount,
   manualLeft,
   reviewDue,
   type ConfirmLine,

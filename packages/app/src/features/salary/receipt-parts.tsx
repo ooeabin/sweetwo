@@ -59,11 +59,9 @@ export function OwnerChoice({
   );
 }
 
-/** 줄 설정(20 W-01 7a, 2026-11-13): 체크리스트에 넣기, 은행에서 자동으로 나가요, 나가는 날(null = 월급날, 31 = 말일) */
+/** 줄 설정(20 W-01 7a): 체크리스트에 넣기. 2026-12-02 ‘자동으로 나가요’·‘나가는 날’은 없앰 */
 export interface LineSettings {
   inChecklist: boolean;
-  autoPay: boolean;
-  autoDay: number | null;
 }
 
 /**
@@ -134,29 +132,23 @@ export function LineModeBody({
   /** 기준일(월급날). 없으면(날짜 없음) 1일 */
   payday: BaseDay | null;
 }) {
+  // 2026-12-02 ‘자동으로 나가요’를 없애 선택지는 둘(확인 / 확인 안 해요).
+  // ‘확인 안 해요’를 못 쓰는 줄(저금 줄)은 고를 게 하나라 질문 자체를 그리지 않는다
+  if (!allowOff) return null;
   const mode = lineMode(value);
   const items: { value: LineMode; label: string }[] = [
     { value: 'check', label: payday === null ? copy.modeDirect : copy.modeCheck },
-    { value: 'auto', label: copy.modeAuto },
-    ...(allowOff ? [{ value: 'off' as const, label: copy.modeOff }] : []),
+    { value: 'off', label: copy.modeOff },
   ];
   return (
     <>
       <SegChoice
         label={copy.formHowQ}
         items={items}
-        value={mode === 'off' && !allowOff ? 'check' : mode}
-        onChange={(m) => onChange({ ...value, ...modeSettings(m, value.autoDay) })}
+        value={mode}
+        onChange={(m) => onChange({ ...value, ...modeSettings(m) })}
       />
-      {mode === 'auto' ? (
-        <AutoDayPick
-          value={value.autoDay}
-          payday={payday}
-          onChange={(autoDay) => onChange({ ...value, autoDay })}
-        />
-      ) : (
-        <p className="hg-form__hint">{copy.modeHint}</p>
-      )}
+      <p className="hg-form__hint">{copy.modeHint}</p>
     </>
   );
 }

@@ -1,10 +1,4 @@
-import {
-  addSavingItem,
-  configureSplitLines,
-  fetchSplits,
-  qk,
-  SavingItemBlocked,
-} from '@sweetwo/api';
+import { addSavingItem, qk, SavingItemBlocked } from '@sweetwo/api';
 import {
   amountBand,
   defaultDeadline,
@@ -51,10 +45,9 @@ import { useGoals, useMe, usePartner, useSpace, useSplits } from '../data';
 import { useEnsureSplit } from '../ensure-split';
 import { salaryPaths, savingPaths } from '../paths';
 import { readDraft, writeDraft, type SavingDraft } from '../saving-draft';
-import { baseDayOf } from '../cycle';
 import { formHero, savingFormReady } from '../form-logic';
 import { NameChipGroups } from '../../../shared/name-chips';
-import { LineModeBody, OwnerChoice, PlanLeftHint } from '../receipt-parts';
+import { OwnerChoice, PlanLeftHint } from '../receipt-parts';
 import { trackSharedGoal, useSavingItems } from '../saving';
 import { useHardwareBack } from '../../auth';
 import {
@@ -177,17 +170,6 @@ export function W11SavingAdd() {
         start: v.start,
         owner: ownerId,
       });
-      // ‘자동으로 나가요’: 새 저금 줄에 자동 줄 설정(나가는 날, null = 월급날)
-      if (d.auto) {
-        const line = (await fetchSplits())
-          .flatMap((x) => x.split_line)
-          .find((l) => l.kind === 'saving' && l.goal_id === id);
-        if (line)
-          await configureSplitLines([{ id: line.id, autoPay: true, autoDay: d.autoDay }]).catch(
-            () => undefined,
-          );
-      }
-      track('auto_pay_asked', { screen_id: 'W-11', answer: d.auto ? 'yes' : 'no' });
       track('saving_item_created', {
         entry,
         monthly_band: amountBand(v.monthly),
@@ -249,7 +231,6 @@ export function W11SavingAdd() {
   const picked = draft.custom ? null : (allChips.find((c) => c.name === name)?.key ?? null);
   // 이름 칸은 ‘직접 정하기’를 눌렀거나 칩에 없는 이름(이어하기·다른 화면에서 채워 온 이름)일 때
   const customOpen = draft.custom || (name.trim() !== '' && !isChip);
-  const baseDay = baseDayOf(me.data, space.data);
   const monthly = draft.monthly;
   const unit = monthly !== null && monthly % 10_000 !== 0;
   const start = draft.hasStart ? (draft.start ?? 0) : 0;
@@ -360,18 +341,7 @@ export function W11SavingAdd() {
             />
           </FormSection>
         )}
-        <FormSection title={copy.formHowQ}>
-          <LineModeBody
-            value={{
-              inChecklist: true,
-              autoPay: !!draft.auto,
-              autoDay: draft.autoDay,
-            }}
-            onChange={(v) => setDraft({ ...draft, auto: v.autoPay, autoDay: v.autoDay })}
-            allowOff={false}
-            payday={baseDay}
-          />
-        </FormSection>
+        {/* 2026-12-02 ‘어떻게 챙겨요?’는 없앰: 자동 줄을 없애 저금 줄은 고를 게 없음(늘 확인 목록) */}
         <FormFolds>
           <FormFold
             label={copy.foldTarget}

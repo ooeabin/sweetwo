@@ -58,11 +58,7 @@ export function W01eSpendAdd({
   const [custom, setCustom] = useState(initial.custom);
   const [amount, setAmount] = useState<number | null>(null);
   // 확인 목록 기본 켬(서버 기본값과 같음, 2026-11-28 생활비 기본 줄 없앰)
-  const [set, setSet] = useState<LineSettings>({
-    inChecklist: true,
-    autoPay: false,
-    autoDay: null,
-  });
+  const [set, setSet] = useState<LineSettings>({ inChecklist: true });
   const shown = (v: number) => money(v, masked);
   // 2026-11-27 칩 한 벌(copy.spendChipGroups): 맨 위 ‘자주 쓰는 것’ 6개, 나머지 주제 묶음은 ‘더 보기’. 이미 있는 이름은 뺌
   type SpendChip = { name: string; code: string };

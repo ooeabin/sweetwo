@@ -20,8 +20,8 @@ const L = (state: string, sort: number, o: object = {}) => ({
 });
 
 describe('W-02 큰 금액과 칩 숫자', () => {
-  it('큰 금액 = 계획 합(손 줄 + 자동 줄, 건너뜀 포함)', () => {
-    expect(plannedSum([L('wait', 1), L('checked', 2), L('skipped', 3, { auto: true })])).toBe(300);
+  it('큰 금액 = 계획 합(건너뜀 포함)', () => {
+    expect(plannedSum([L('wait', 1), L('checked', 2), L('skipped', 3)])).toBe(300);
   });
   it('전체 / 남음 / 완료(건너뜀은 완료)', () => {
     expect(chipCounts([L('wait', 1), L('checked', 2), L('skipped', 3)])).toEqual({
@@ -67,24 +67,16 @@ describe('W-02 보조 한 줄', () => {
 });
 
 describe('W-02 다 확인 상태', () => {
-  it('손 줄을 모두 계획대로 했으면 all(자동 줄이 남아도)', () => {
-    expect(doneState([L('checked', 1), L('checked', 2), L('wait', 3, { auto: true })])).toBe('all');
+  it('모두 계획대로 했으면 all', () => {
+    expect(doneState([L('checked', 1), L('checked', 2)])).toBe('all');
   });
   it('건너뜀이나 다른 금액이 섞이면 mixed', () => {
     expect(doneState([L('checked', 1), L('skipped', 2)])).toBe('mixed');
     expect(doneState([L('checked', 1, { actual: 50 })])).toBe('mixed');
   });
-  it('손 줄이 남았거나 없으면 null', () => {
+  it('줄이 남았거나 하나도 없으면 null', () => {
     expect(doneState([L('checked', 1), L('wait', 2)])).toBeNull();
-    expect(doneState([L('wait', 1, { auto: true })])).toBeNull();
     expect(doneState([])).toBeNull();
-  });
-  it('자동 줄뿐인 달(손 줄 0개)은 모두 확인됐어도 다 확인 상태가 아님(2026-11-25): 첫날 축하 화면 오류', () => {
-    const a = (state: string, o: object = {}) => L(state, 1, { auto: true, ...o });
-    expect(doneState([a('checked'), a('checked')])).toBeNull();
-    expect(doneState([a('checked'), a('skipped')])).toBeNull();
-    expect(doneState([a('checked', { actual: 50 })])).toBeNull();
-    expect(doneState([a('checked'), a('wait')])).toBeNull();
   });
   it('저축·투자 합 = 확인한 저축·투자 줄(다른 금액 반영, 건너뜀 0)', () => {
     const s = (state: string, extra: object = {}) => L(state, 1, { kind: 'saving', ...extra });
