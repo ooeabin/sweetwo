@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { Illustration } from './Illustration';
+import { Sentences } from './Sentences';
 
 // 로그인, 가입 화면 틀(docs/design/components/AuthLayout.md)
 export function AuthLayout({
@@ -87,8 +88,15 @@ export function AuthLayout({
       {art && <Illustration name={art} className="hg-auth__art" />}
       {media}
       <div className="hg-auth__head">
-        <h1 className="hg-auth__title">{title}</h1>
-        {help && <p className="hg-auth__help">{help}</p>}
+        {/* 가운데 정렬 안내는 문장마다 새 줄(2026-12-02 사용자 결정, Sentences.md) */}
+        <h1 className="hg-auth__title">
+          <Sentences>{title}</Sentences>
+        </h1>
+        {help && (
+          <p className="hg-auth__help">
+            <Sentences>{help}</Sentences>
+          </p>
+        )}
       </div>
       {children}
       {alert && (
@@ -109,7 +117,7 @@ export function AuthLayout({
       )}
       {note && (
         <p className="hg-auth__note" role="status">
-          {note}
+          <Sentences>{note}</Sentences>
         </p>
       )}
     </main>

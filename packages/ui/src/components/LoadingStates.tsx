@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 import { QuestionLayout, type ChapterProgress } from './QuestionLayout';
+import { Sentences } from './Sentences';
 
 // 로딩 상태(docs/design/components/Skeleton.md, 2026-11-04: 뼈대, 처리 중).
 // 0.3초 안에 오면 뼈대를 보여 주지 않음(13 공통 상태 5번).
@@ -116,8 +117,15 @@ export function ProcessingState({
       <span className="hg-busy__art" aria-hidden="true">
         {art ?? (icon ? <Icon name={icon} size={24} /> : null)}
       </span>
-      <p className="hg-busy__title">{title}</p>
-      {sub && <p className="hg-busy__sub">{sub}</p>}
+      {/* 가운데 정렬 안내는 문장마다 새 줄(2026-12-02 사용자 결정, Sentences.md) */}
+      <p className="hg-busy__title">
+        <Sentences>{title}</Sentences>
+      </p>
+      {sub && (
+        <p className="hg-busy__sub">
+          <Sentences>{sub}</Sentences>
+        </p>
+      )}
     </div>
   );
 }

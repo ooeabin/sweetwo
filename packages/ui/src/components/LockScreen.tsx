@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
+import { Sentences } from './Sentences';
 
 // 앱 잠금 화면, PIN 정하기(docs/design/components/LockScreen.md). 숫자는 보여 주지 않는다.
 // 키보드 숫자 입력 + 키패드. 값과 검사는 소비자가 맡는다(6자리가 차면 onComplete).
@@ -56,8 +57,14 @@ export function LockScreen({
       aria-describedby={error ? errId : undefined}
     >
       <div className="hg-lock__head">
-        <h1 className="hg-lock__title">{title}</h1>
-        {sub && <p className="hg-lock__sub">{sub}</p>}
+        <h1 className="hg-lock__title">
+          <Sentences>{title}</Sentences>
+        </h1>
+        {sub && (
+          <p className="hg-lock__sub">
+            <Sentences>{sub}</Sentences>
+          </p>
+        )}
       </div>
       <div className="hg-pin" aria-label={`${value.length}자리 입력함`} role="img">
         {Array.from({ length: 6 }, (_, i) => (
@@ -70,7 +77,11 @@ export function LockScreen({
           {error}
         </p>
       )}
-      {notice && <p className="hg-lock__sub">{notice}</p>}
+      {notice && (
+        <p className="hg-lock__sub">
+          <Sentences>{notice}</Sentences>
+        </p>
+      )}
       {assist && <div className="hg-lock__assist">{assist}</div>}
       <div className="hg-keypad">
         {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
