@@ -324,17 +324,18 @@ export function Y04Calendar() {
         <div className="hg-list hg-list--plain">
           {rows.length ? rows : <p className="hg-help hg-empty__line">{copy.agendaEmpty}</p>}
         </div>
-        {selected >= d.today && (
-          // 2026-11-27 ‘버튼·색 정리’ 결정 4: ‘+ … 추가’ 한 모양(AddRow, 예전 점선 원 ListRow)
-          <AddRow
-            block
-            label={copy.addOnDay}
-            onClick={() => {
-              startCareAdd(selected);
-              nav('/calendar/add/a');
-            }}
-          />
-        )}
+        {/* 2026-12-01 사용자 결정: 달력 화면의 추가는 여기 하나(‘다가오는 일정’ 머리에 있던 것을 없앰 —
+            묶음 머리의 동작은 그 묶음에 대한 것이어야 하는데 ‘다가오는 일정’에 넣는 게 아니었음).
+            날짜를 고른 자리라 맥락이 있고, 오늘 이후면 그 날짜를 채워 연다.
+            지난 날은 날짜를 비워 연다(새로 추가하는 맥락이라). 2026-11-27 ‘+ … 추가’ 한 모양(AddRow) */}
+        <AddRow
+          block
+          label={copy.addSchedule}
+          onClick={() => {
+            startCareAdd(selected >= d.today ? selected : undefined);
+            nav('/calendar/add/a');
+          }}
+        />
       </section>
       <Band />
       <UpcomingSection d={d} filter={filter} />

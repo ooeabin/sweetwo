@@ -8,7 +8,6 @@ import {
   type MoneyDate,
 } from '@sweetwo/core';
 import {
-  AddRow,
   Button,
   Icon,
   Illustration,
@@ -23,7 +22,6 @@ import { money as won, useMask } from '../../shared/mask';
 import { copy } from './copy';
 import { moneyLine, type useCalendarData } from './data';
 import type { CalFilter } from './frame';
-import { startCareAdd } from './pages/y-07-care-add';
 
 // Y-04 달력 아래 ‘다가오는 일정’ 묶음(24 Y-04 11~14번, 2026-11-17): 예전 Y-01 일정 목록 본문을 달력으로 옮김.
 // 기록할 날 띠(→ Y-08), 다음 경조사 카드(D-day, 준비하기 → Y-05), “다가오는 일정” 한 목록(60일 안 경조사 + 금융 일정, 날짜순,
@@ -148,20 +146,9 @@ export function UpcomingSection({ d, filter }: { d: CalData; filter: CalFilter }
         </section>
       )}
       <section className="hg-stack" aria-label={copy.upcomingList}>
-        <SectionHeader
-          title={copy.upcomingList}
-          action={
-            // 좁은 창 ‘+ 일정 추가’(넓은 창은 제목 줄, 2026-11-24 K안으로 보기 필터 아래에서 옮김)
-            <AddRow
-              className="hg-narrow-only"
-              label={copy.addSchedule}
-              onClick={() => {
-                startCareAdd();
-                nav('/calendar/add/a');
-              }}
-            />
-          }
-        />
+        {/* 2026-12-01 사용자 결정: 좁은 창 ‘+ 일정 추가’는 고른 날 자리(Y-04) 하나로 모음.
+            넓은 창 제목 줄 ‘+ 일정 추가’는 그대로 */}
+        <SectionHeader title={copy.upcomingList} />
         {!rows.length ? (
           <p className="hg-help hg-empty__line" style={{ margin: 0 }}>
             {filter === 'money' ? copy.noMoney60 : copy.none60}
