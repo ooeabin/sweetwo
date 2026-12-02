@@ -107,7 +107,7 @@ test('W-11 매달 금액이 넘으면 ‘추가하기’ 막힘, ‘월급 고�
 }) => {
   await open(page);
   await page.goto('/salary/items/new?from=split');
-  await page.getByRole('button', { name: '여행', exact: true }).click();
+  await page.getByRole('button', { name: '적금', exact: true }).click();
   await fillAmount(page, '매달 얼마씩?', 300000);
   await expect(page.getByText('월급보다 300,000원 많아요')).toBeVisible();
   await expect(page.locator('.hg-over')).toHaveText('300,000원');

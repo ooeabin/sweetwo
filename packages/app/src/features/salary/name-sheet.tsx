@@ -17,14 +17,17 @@ const SUGGEST_MAX = 6;
  */
 export function NameSheet({
   title,
+  placeholder,
   initial = '',
   chips,
   onClose,
   onPickChip,
   onConfirm,
 }: {
-  /** 시트 제목 = 그 화면의 질문(“무엇을 모아요?” / “어떤 지출이에요?”) */
+  /** 시트 제목 = 그 화면의 질문(“어떤 저축·투자예요?” / “어떤 지출이에요?”) */
   title: string;
+  /** 이름 칸 자리표시(그 화면에 어울리는 보기, 2026-12-02 사용자 결정) */
+  placeholder: string;
   /** 이미 직접 정해 둔 이름(이어하기) */
   initial?: string;
   /** 고를 수 있는 칩 모두(이미 있는 이름은 부르는 쪽에서 뺌) */
@@ -60,9 +63,10 @@ export function NameSheet({
           value={v}
           onChange={setV}
           max={NAME_MAX}
-          placeholder={copy.ownName}
+          placeholder={placeholder}
         />
-        {like.length > 0 ? (
+        {/* 2026-12-02 사용자 결정: 안내 한 줄(‘목록에 없는 이름을 직접 입력해요’)은 뺌 — 자리표시가 이미 보기를 보여 줌 */}
+        {like.length > 0 && (
           <div className="hg-chipgroups">
             <p className="hg-chipgroups__title">{copy.nameLike}</p>
             <div className="hg-form__chips">
@@ -74,8 +78,6 @@ export function NameSheet({
               ))}
             </div>
           </div>
-        ) : (
-          <p className="hg-help">{copy.nameOwnHelp}</p>
         )}
       </div>
     </BottomSheet>

@@ -173,6 +173,18 @@ export const SAVING_CHIP_GROUPS: readonly {
 ];
 
 /**
+ * W-11 1단계 ‘어떤 저축·투자예요?’ 칩(2026-12-02 사용자 결정 “대분류 다 없애고 재테크 아래 항목들만 남기는게 깔끔하겠다”):
+ * 주제 묶음(결혼·집·가족·취미·생활)은 ‘무엇을 위해’라 이름을 직접 쓰는 게 자연스럽고(이름 시트 보기 “예: 여행 자금”),
+ * 고르는 자리에는 저축·투자 **종류**만 둔다. 이미 쓰는 이름(여행·내 집 마련 …)을 직접 입력해도
+ * 칩 표(SAVING_ART)에 있으면 그림은 그대로 붙는다.
+ */
+export const savingKinds = (): readonly SavingChip[] =>
+  SAVING_CHIP_GROUPS.find((g) => g.group === 'finance')?.chips ?? [];
+
+/** 칩 표 전체(묶음 순서대로 한 번씩): 직접 쓴 이름이 칩 이름과 같은지 보는 데 씀 */
+export const SAVING_CHIPS_ALL: readonly SavingChip[] = SAVING_CHIP_GROUPS.flatMap((g) => g.chips);
+
+/**
  * 결혼 말 규칙(04, CLAUDE.md ‘결혼 말’): 결혼했어요·결혼 준비 중이 아니면 ‘신혼집’ 칩을 숨김(2026-11-27).
  * ‘결혼’ 묶음(결혼 비용·신혼여행·혼수)은 2026-12-02 사용자 결정으로 **결혼 준비 중에만** 보인다
  * (“나 결혼 했는데 결혼 대분류가 뜸” — 이미 결혼한 사람에게 결혼식 비용을 모으라고 할 일이 없음).

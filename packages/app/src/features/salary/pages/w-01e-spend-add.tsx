@@ -1,6 +1,14 @@
-import { planInputCheck } from '@sweetwo/core';
+import { planInputCheck, quickChips } from '@sweetwo/core';
 import type { BaseDay, LineOwnerSide } from '@sweetwo/core';
-import { Button, FormAmount, FormHero, FormScreen, FormSection } from '@sweetwo/ui';
+import {
+  Button,
+  FormAmount,
+  FormHero,
+  FormScreen,
+  FormSection,
+  IconButton,
+  Modal,
+} from '@sweetwo/ui';
 import { useState } from 'react';
 import { money } from '../../../shared/mask';
 import { copy } from '../copy';
@@ -59,6 +67,8 @@ export function W01eSpendAdd({
   const [amount, setAmount] = useState<number | null>(null);
   // ‘직접 정하기’ 이름 시트(2026-12-02)
   const [nameSheet, setNameSheet] = useState(false);
+  // 머리 ✕ 그만두기 확인(2026-12-02 사용자 결정: 입력한 게 있을 때만)
+  const [quit, setQuit] = useState(false);
   // 확인 목록 기본 켬(서버 기본값과 같음, 2026-11-28 생활비 기본 줄 없앰)
   const [set, setSet] = useState<LineSettings>({ inChecklist: true });
   const shown = (v: number) => money(v, masked);
@@ -87,8 +97,14 @@ export function W01eSpendAdd({
   // 새 줄이라 바꾸기 전 0원: 0원보다 커서 월급을 넘으면 ‘추가하기’를 막음(06 3-3, 2026-11-26)
   const check = planInputCheck({ left0, before: 0, after: amount });
   const ready = name.trim() !== '' && amount !== null && !unit && !check.blocked;
-  // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기(2026-12-02, 되돌아갈 곳이 있으면 닫지 않음)
-  const goBack = () => (atPick ? onBack() : setAtPick(true));
+  // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준, 2026-12-02 사용자 결정)
+  const dirty = name.trim() !== '' || amount !== null;
+  // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기.
+  // 2026-12-02 사용자 제보: 화면을 닫는 한 겹에서는 ✕와 같게 물어본다
+  const goBack = () => {
+    if (!atPick) return setAtPick(true);
+    return dirty ? setQuit(true) : onBack();
+  };
   const pickChip = (c: { name: string; code: string }) => {
     setCustom(false);
     setName(c.name);
@@ -99,6 +115,14 @@ export function W01eSpendAdd({
       title={copy.formSpendTitle}
       backLabel={copy.back}
       onBack={goBack}
+      action={
+        <IconButton
+          icon="x"
+          label={copy.quitLabel}
+          ghost
+          onClick={() => (dirty ? setQuit(true) : onBack())}
+        />
+      }
       step={
         atPick
           ? { index: 1, total: 2 }
@@ -180,6 +204,8 @@ export function W01eSpendAdd({
               confirmLabel={copy.ok}
               value={amount}
               onChange={setAmount}
+              // 2026-12-02 사용자 결정: 지출에도 빠른 금액 칩(저축·투자보다 한 단계 아래 5·10·30만, 누를 때마다 더함)
+              quick={quickChips.spend}
               invalid={unit}
               below={
                 <>
@@ -213,9 +239,22 @@ export function W01eSpendAdd({
           </FormSection>
         </>
       )}
+      {quit && (
+        <Modal
+          title={copy.quitTitle}
+          body={copy.quitBody}
+          confirmLabel={copy.quitYes}
+          cancelLabel={copy.quitNo}
+          // 저장된 것을 지우는 게 아니라 쓰던 입력만 버리는 확인이라 빨강이 아닌 주 버튼 색(Modal.md)
+          tone="primary"
+          onConfirm={onBack}
+          onCancel={() => setQuit(false)}
+        />
+      )}
       {nameSheet && (
         <NameSheet
           title={copy.formSpendNameQ}
+          placeholder={copy.nameExampleSpend}
           // 칩에 없는 이름(직접 정한 이름)이면 그 이름을 채워서 엶
           initial={chip === null ? name : ''}
           chips={all.filter(free).map((c) => ({ key: c.code, name: c.name }))}

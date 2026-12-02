@@ -22,6 +22,7 @@ export function FormScreen({
   later,
   children,
   primary,
+  action,
   onSubmit,
 }: {
   /** 머리 가운데 제목(“저축·투자 추가”) */
@@ -42,6 +43,8 @@ export function FormScreen({
    * 확정 버튼이 필요 없어 바를 아예 그리지 않는다(비활성 버튼이 떠 있지 않게)
    */
   primary?: { label: string; disabled?: boolean; loading?: boolean };
+  /** 머리 오른쪽 버튼(추가 화면의 ✕ 그만두기, 2026-12-02). PageHeader action 자리 */
+  action?: ReactNode;
   onSubmit: () => void;
 }) {
   // Esc = 뒤로(시트·대화상자가 열려 있으면 그것만 닫음, QuestionLayout과 같음)
@@ -61,7 +64,13 @@ export function FormScreen({
           if (primary && !primary.disabled && !primary.loading) onSubmit();
         }}
       >
-        <PageHeader title={title} backLabel={backLabel} backTo={backTo} onBack={onBack} />
+        <PageHeader
+          title={title}
+          backLabel={backLabel}
+          backTo={backTo}
+          onBack={onBack}
+          action={action}
+        />
         {step && <FormStepHead {...step} />}
         {hero}
         {children}

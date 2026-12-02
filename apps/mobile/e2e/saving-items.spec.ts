@@ -86,32 +86,42 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   // 2026-11-26: 월급을 넘는 매달 금액은 입력에서 막힘(06 3-3). 시드는 미계획 0원이라 월급을 늘려 둠
   Object.assign(db.me, { monthly_income: 5_000_000 });
   await page.goto('/salary/items/new');
-  // 2026-12-02 스테퍼: 1단계는 ‘무엇을 모아요?’ 하나만(요약 문장·주 버튼 없음), 주제 밑줄 탭 + 그 주제 칩
+  // 2026-12-02 스테퍼: 1단계는 ‘어떤 저축·투자예요?’ 하나만(요약 문장·주 버튼 없음), 저축·투자 종류 칩
   await expect(page.getByText('1/2')).toBeVisible();
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '추가하기' })).toHaveCount(0);
-  // 이름 칩(19 ‘이름 칩 표’): 결혼했어요 → ‘추천’ 내 집 마련, 여행, 비상금, 차, 육아, 노후, 적금 + 주제 탭
-  // 이미 모으는 중인 ‘내 집 마련’은 칩에서 빠져 있음(2026-11-23)
-  await expect(page.getByRole('button', { name: '내 집 마련', exact: true })).toHaveCount(0);
+  // 2026-12-02 ‘종류만’: 주제 탭 없이 종류 칩 한 줄(무엇을 위해 모으는지는 ‘직접 정하기’ 시트에서 이름으로)
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await expect(page.getByRole('group', { name: '이름 고르기' }).getByRole('button')).toHaveText([
+    '비상금',
+    '목돈',
+    '적금',
+    '투자',
+    '주식',
+    '금',
+    '연금',
+    '노후',
+  ]);
   await axe(page);
-  await page.getByRole('button', { name: '여행', exact: true }).click();
+  await page.getByRole('button', { name: '적금', exact: true }).click();
   // 2단계: 요약 문장 + 1단계에서 고른 답이 위에 쌓임(누르면 다시 고르기)
   const hero = page.getByRole('heading', { level: 2 });
-  await expect(hero).toHaveText('여행에 매달 얼마씩 모을까요?');
+  await expect(hero).toHaveText('적금에 매달 얼마씩 모을까요?');
   await expect(page.getByText('2/2')).toBeVisible();
   await axe(page);
   // 쌓인 답 줄 → 1단계 → ‘직접 정하기’ 시트로 이름 바꾸기
-  await page.getByRole('button', { name: '무엇을 모아요? 여행' }).click();
+  await page.getByRole('button', { name: '어떤 저축·투자예요? 적금' }).click();
   await pickName(page, '제주 여행');
   await expect(hero).toHaveText('제주 여행에 매달 얼마씩 모을까요?');
   // 처음 값은 빈 칸(미계획 금액 전부를 채우지 않음, 2026-11-09), 보조는 지금 미계획 금액, 필수가 비면 ‘추가하기’ 비활성
   await expect(page.getByRole('button', { name: '추가하기' })).toBeDisabled();
   await expect(page.getByText(/^미계획 금액/).first()).toBeVisible();
-  // 빠른 칩은 그 금액으로 바꿈(더하지 않음)
-  await page.getByRole('button', { name: '30만 원' }).click();
-  await page.getByRole('button', { name: '10만 원' }).click();
-  // 2026-11-24: 빠른 금액 칩은 고른 표시·aria-pressed 없음(눌러서 값을 바꾸기만 하는 버튼)
-  await expect(page.getByRole('button', { name: '10만 원' })).not.toHaveAttribute(
+  // 2026-12-02 사용자 결정: 빠른 칩은 누를 때마다 더함(30만 + 10만 = 40만)
+  await page.getByRole('button', { name: '+30만' }).click();
+  await page.getByRole('button', { name: '+10만' }).click();
+  await expect(hero).toHaveText('제주 여행에 매달 400,000원씩 모을까요?');
+  // 2026-11-24: 빠른 금액 칩은 고른 표시·aria-pressed 없음
+  await expect(page.getByRole('button', { name: '+10만' })).not.toHaveAttribute(
     'aria-pressed',
     /.*/,
   );
@@ -181,7 +191,7 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   // 휠을 건드리지 않고 기한 시트를 ‘확인’하면 기한 = 1년 뒤(20 W-11d, 다음 달로 잡히던 것 고침)
   await page.goto('/salary/items/new');
   await pickName(page, '노트북');
-  await page.getByRole('button', { name: '50만 원' }).click();
+  await page.getByRole('button', { name: '+50만' }).click();
   await foldAmount(page, '목표 금액', 1500000);
   await page.getByRole('button', { name: /^기한,/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: '확인' }).click();
@@ -206,7 +216,7 @@ test('W-11c 이미 모은 금액(2026-11-09): 만들 때만, 목표 금액보다
   Object.assign(db.me, { monthly_income: 5_000_000 });
   await page.goto('/salary/items/new');
   await pickName(page, '결혼 비용');
-  await page.getByRole('button', { name: '30만 원' }).click();
+  await page.getByRole('button', { name: '+30만' }).click();
   await foldAmount(page, '목표 금액', 30000000);
   // 이미 모은 금액 접힌 줄: 목표 금액 이상이면 막음
   await page.getByRole('button', { name: /^이미 모은 금액,/ }).click();
@@ -244,15 +254,15 @@ test('W-11c 이미 모은 금액(2026-11-09): 만들 때만, 목표 금액보다
   await expect(page.getByText('20,300,000원', { exact: true }).first()).toBeVisible();
 });
 
-test('W-11 바꾸기 칩은 고른 표시 없음, 좁은 창은 금액 칸을 누르면 키패드 시트(2026-11-23)', async ({
+test('W-11 빠른 금액 칩은 고른 표시 없음, 좁은 창은 금액 칸을 누르면 키패드 시트(2026-11-23)', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/salary/items/new');
-  await page.getByRole('button', { name: '여행', exact: true }).click();
-  const chip = page.getByRole('button', { name: '30만 원' });
+  await page.getByRole('button', { name: '적금', exact: true }).click();
+  const chip = page.getByRole('button', { name: '+30만' });
   await chip.click();
   // 2026-11-24: 눌러도 고른 표시(오렌지 테두리·aria-pressed) 없이 늘 회색
   await expect(chip).not.toHaveAttribute('aria-pressed', /.*/);
@@ -268,7 +278,7 @@ test('W-11 바꾸기 칩은 고른 표시 없음, 좁은 창은 금액 칸을 �
   await axe(page);
   await page.getByRole('dialog').getByRole('button', { name: '확인' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '여행에 매달 50,000원씩 모을까요?',
+    '적금에 매달 50,000원씩 모을까요?',
   );
 });
 

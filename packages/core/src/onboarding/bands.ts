@@ -58,11 +58,20 @@ export const quickChips = {
     { label: '+5,000만', value: 5_000 * M },
     { label: '+1억', value: 10_000 * M },
   ],
-  /** W-11b 매달 금액(2026-11-09, 누르면 그 금액으로 바꿈) [확인 필요] */
+  /**
+   * W-11b 매달 금액(2026-11-09). 2026-12-02 사용자 결정으로 **더하기**로 바꿈
+   * (“빠른 금액칩 누를 때마다 금액이 쌓이는 게 자연스럽지 않아?”): 라벨도 다른 화면과 같은 ‘+n만’ [확인 필요]
+   */
   monthly: [
-    { label: '10만 원', value: 10 * M },
-    { label: '30만 원', value: 30 * M },
-    { label: '50만 원', value: 50 * M },
+    { label: '+10만', value: 10 * M },
+    { label: '+30만', value: 30 * M },
+    { label: '+50만', value: 50 * M },
+  ],
+  /** W-01e 지출 매달 금액(2026-12-02 사용자 결정): 저축·투자보다 금액대가 낮아 한 단계 아래 [확인 필요] */
+  spend: [
+    { label: '+5만', value: 5 * M },
+    { label: '+10만', value: 10 * M },
+    { label: '+30만', value: 30 * M },
   ],
 } as const;
 export type QuickKind = keyof typeof quickChips;

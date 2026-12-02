@@ -60,21 +60,17 @@ test('FormScreen(W-11·W-01e): 섹션 사이 32, 제목과 내용 12, 띠 8 + �
 }) => {
   await open(page, '/salary/items/new');
   await expect(page.locator('.hg-form__sec').first()).toBeVisible();
-  // 1단계(2026-12-02 스테퍼): 질문 → 주제 탭·칩 묶음 맨 위 12
+  // 1단계(2026-12-02): 질문 줄에 ‘직접 정하기’ 버튼이 있어 아래 내용과 24(글자만인 줄은 12)
   expect(
-    await gap(
-      page,
-      '.hg-form__sec:nth-of-type(1) .hg-form__q',
-      '.hg-form__sec:nth-of-type(1) .hg-chipgroups',
-    ),
-  ).toBe(12);
+    await gap(page, '.hg-form__sec:nth-of-type(1) .hg-form__q', '.hg-form__sec .hg-form__chips'),
+  ).toBe(24);
   // 2단계 섹션 사이 32는 질문이 여럿인 지출 추가(W-01e)에서 잼(W-11 2단계는 ‘매달 얼마씩?’ 하나)
   await page.goto('/salary/plan');
   await page.getByRole('button', { name: '+ 지출 추가' }).click();
   await page.getByRole('button', { name: '월세', exact: true }).click();
   expect(await gap(page, '.hg-form__sec:nth-of-type(1)', '.hg-form__sec:nth-of-type(2)')).toBe(32);
   await page.goto('/salary/items/new');
-  await page.getByRole('button', { name: '여행', exact: true }).click();
+  await page.getByRole('button', { name: '적금', exact: true }).click();
   const folds = page.locator('.hg-form__folds');
   await expect(folds).toBeVisible();
   const band = await page.evaluate(() => {
@@ -265,7 +261,7 @@ const BAR_CASES: [string, string, ((db: MemDb) => void) | undefined, ((p: Page) 
       'W-11 폼',
       '/salary/items/new',
       undefined,
-      (p) => p.getByRole('button', { name: '여행', exact: true }).click(),
+      (p) => p.getByRole('button', { name: '적금', exact: true }).click(),
     ],
     ['Y-07 폼', '/calendar/add', undefined],
     ['F-03 폼', '/assets/new?side=asset', undefined],
