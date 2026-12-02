@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (92092c28). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (ab9133ea). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2425,6 +2425,7 @@ button.hg-plansum__person { cursor: pointer; }
 .hg-plansum__pname { flex: 1; min-width: 0; color: var(--ink-2); }
 .hg-plansum__pnote { display: block; font: 400 13px/18px var(--font-sans); color: var(--slate); }
 .hg-plansum__pamt { flex: none; font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+.hg-plansum__go { flex: none; color: var(--slate); }  /* 줄 오른쪽 ›(월급 줄 등). 2026-12-02 저축·투자 0원 행동 줄은 없앴지만 다른 줄이 계속 씀 */
 .hg-plansum__title { margin: var(--space-3) 0 0; font: 700 17px/30px var(--font-sans); letter-spacing: -0.3px; }
 .hg-plansum__title--error { color: var(--danger); }  /* 2026-11-19 문장 전체 빨강. 2026-11-26부터 쓰지 않음(금액만 .hg-over) */
 .hg-over { color: var(--danger); }  /* 2026-11-26 사용자 결정: 월급을 넘은 금액만 빨강(W-01 “계획이 월급보다 250,000원 많아요”, 입력 보조 글 “월급보다 300,000원 많아요”), 나머지 글자는 평소 색 */
@@ -3333,7 +3334,6 @@ button.hg-datepill { cursor: pointer; }
    합쳐서 사람 줄도 내 줄만 ›(예전 연필) */
 button.hg-plansum__sal { cursor: pointer; }
 .hg-plansum__sal .hg-plansum__label { display: inline-flex; align-items: center; gap: 2px; font: var(--text-note); color: var(--slate); }
-.hg-plansum__go { flex: none; color: var(--slate); }
 /* ── W-01 정리 A안(2026-11-26 사용자 결정) ──
    묶음 머리: 큰 합계 22/700·묶음 ⋯ 없앰 → 한 줄 “저축·투자” 왼쪽 + 합계 오른쪽, 둘 다 13/400 slate(요약 이름표 “월급”과 같은 단계).
    간격 한 값: 보이는 간격(글자·그림 끝 기준) 16 — 회색 띠 → 묶음 머리 글자 16, 묶음 머리 → 첫 줄 글자 16(머리 아래 0 + 줄 안 12 + 글자 여백),
@@ -3409,14 +3409,7 @@ button.hg-plansum__sal { cursor: pointer; }
 /* 2026-11-27 사용자 결정 ‘저축·투자 0원 요약 ①’(W-01, PlanSummary.md): 저축·투자 합이 0원이면 도넛·범례 대신
    행동 줄 하나(왼쪽 + 칸, 두 줄 글자, 오른쪽 ›) + 작은 표 두 줄(지출 / 미계획).
    왼쪽 40 둥근 사각 칸은 AddRow의 + 와 같은 회색 판 + ink-2 Phosphor plus(UI 아이콘, 그림 칸 아님) */
-.hg-plansum__start { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 56px; margin: var(--gap-box-in) 0 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.hg-plansum__start:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.hg-plansum__starticon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--radius-lg); background: var(--surface-alt); color: var(--ink-2); }
-.hg-plansum__starttext { display: flex; flex: 1; min-width: 0; flex-direction: column; }
-.hg-plansum__starttop { font: var(--text-note); color: var(--slate); }
-.hg-plansum__startmain { font: var(--text-value); font-weight: 700; color: var(--ink); }
 .hg-plansum__table { margin: var(--gap-box-in) 0 0; padding: 0; list-style: none; }
-.hg-plansum__start + .hg-plansum__table { margin-top: var(--space-2); }
 .hg-plansum__table li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); height: 40px; font: var(--text-value); }
 .hg-plansum__tname { min-width: 0; color: var(--ink-2); }
 .hg-plansum__tval { flex: none; font-weight: 700; color: var(--ink); }

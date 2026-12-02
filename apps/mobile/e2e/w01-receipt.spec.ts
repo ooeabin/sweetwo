@@ -913,25 +913,28 @@ test('저축·투자 0원 요약 ①(2026-11-27): 도넛·범례 대신 행동 �
   const sum = page.locator('.hg-plansum');
   await expect(sum.locator('.hg-plansum__donut, .hg-plansum__legend')).toHaveCount(0);
   await expect(sum.locator('.hg-plansum__title')).toHaveCount(0);
-  const start = sum.getByRole('button', { name: '저축·투자 정하고 한 달에 얼마 모을지 확인하기' });
-  await expect(start).toBeVisible();
+  // 2026-12-02 사용자 결정: 요약 카드 안 행동 줄은 없앰(바로 아래 묶음의 ‘+ 저축·투자 추가’와 같은 곳으로 감)
+  await expect(sum.locator('.hg-plansum__start')).toHaveCount(0);
   await expect(sum.locator('.hg-plansum__table li')).toHaveText([
     '지출400,000원',
     '미계획3,600,000원',
   ]);
   await axe(page);
-  await start.click();
+  // 추가는 저축·투자 묶음의 줄 하나
+  await page.getByRole('button', { name: '+ 저축·투자 추가' }).click();
   await expect(page).toHaveURL(/\/salary\/items\/new\?from=split$/);
 });
 
-test('저축·투자 0원 + 지출 0원: 행동 줄 + 미계획 한 줄(0원인 지출 줄은 없음)', async ({ page }) => {
+test('저축·투자 0원 + 지출 0원: 미계획 한 줄만(0원인 지출 줄은 없음, 2026-12-02 행동 줄 없앰)', async ({
+  page,
+}) => {
   const { db, go } = await open(page);
   db.goals.length = 0;
   const sp0 = db.splits[0];
   if (sp0) sp0.split_line = [];
   await go();
   const sum = page.locator('.hg-plansum');
-  await expect(sum.locator('.hg-plansum__start')).toBeVisible();
+  await expect(sum.locator('.hg-plansum__start')).toHaveCount(0);
   // 미계획 = 월급 전부라 표에 미계획 한 줄
   await expect(sum.locator('.hg-plansum__table li')).toHaveText(['미계획3,500,000원']);
 });

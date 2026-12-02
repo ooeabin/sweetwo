@@ -86,7 +86,6 @@ export function PlanSummary({
   bar,
   barLabel,
   legend,
-  start,
   table,
   empty,
 }: {
@@ -123,7 +122,6 @@ export function PlanSummary({
    * 왼쪽 40 둥근 사각 칸(surface-alt + ink-2 Phosphor plus) + 두 줄(위 13/400 slate, 아래 15/700 ink) + 오른쪽 ›, 줄 전체가 버튼.
    * 화면 읽기 이름은 두 줄을 이은 문장. 주면 도넛·범례 대신 이 줄 + table
    */
-  start?: { top: string; main: string; onClick: () => void };
   /** 저축·투자 0원일 때 도넛·범례 대신 작은 표(지출 / 미계획): 이름 15/400 ink-2 + 오른쪽 값 15/700, short면 값만 danger */
   table?: { key: string; name: string; amount: ReactNode; short?: boolean }[];
   /** 월급 0원 상태 */
@@ -206,23 +204,6 @@ export function PlanSummary({
               {title}
             </p>
           )}
-          {start && (
-            <button
-              type="button"
-              className="hg-plansum__start"
-              aria-label={`${start.top} ${start.main}`}
-              onClick={start.onClick}
-            >
-              <span className="hg-plansum__starticon" aria-hidden="true">
-                <Icon name="plus" size={20} />
-              </span>
-              <span className="hg-plansum__starttext">
-                <span className="hg-plansum__starttop">{start.top}</span>
-                <span className="hg-plansum__startmain">{start.main}</span>
-              </span>
-              <Icon name="chevron-right" size={16} className="hg-plansum__go" />
-            </button>
-          )}
           {table && table.length > 0 && (
             <ul className="hg-plansum__table" role="list">
               {table.map((r) => (
@@ -233,7 +214,9 @@ export function PlanSummary({
               ))}
             </ul>
           )}
-          {!start && !table && (bar || legend) && (
+          {/* 2026-12-02 사용자 결정: 저축·투자 0원일 때 도넛 자리에 두던 행동 줄은 없앰
+              (바로 아래 저축·투자 묶음의 ‘+ 저축·투자 추가’와 같은 곳으로 가는 버튼이 한 화면에 둘이었음) */}
+          {!table && (bar || legend) && (
             <div className="hg-plansum__chart">
               {bar && <PlanDonut parts={bar} label={barLabel} />}
               {legend && legend.length > 0 && (

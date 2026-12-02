@@ -1090,19 +1090,8 @@ export function W01Receipt() {
                   ]
                 : undefined
             }
-            // 2026-11-27 ‘저축·투자 0원 요약 ①’: 도넛·범례 대신 행동 줄(내가 고칠 수 있을 때만, ‘+ 저축·투자 추가’와 같은 W-11) + 지출 / 미계획 표
-            start={
-              zeroSaving && canEdit && !edit
-                ? {
-                    top: copy.savingStart[0],
-                    main: copy.savingStart[1],
-                    onClick: () => {
-                      // 오프라인이면 W-11로 가지 않음(20 W-01 ‘오프라인’, S5-08)
-                      if (!offline()) nav(`${savingPaths.add}?from=split`);
-                    },
-                  }
-                : undefined
-            }
+            // 2026-12-02 사용자 결정: 저축·투자가 0원이면 도넛·범례 없이 지출 / 미계획 표만.
+            // 예전 행동 줄(‘저축·투자 정하고 …’, 2026-11-27)은 없앰 — 바로 아래 묶음의 ‘+ 저축·투자 추가’와 같은 곳으로 감
             table={
               zeroSaving ? zeroTable.map((r) => ({ ...r, amount: shown(won(r.value)) })) : undefined
             }
