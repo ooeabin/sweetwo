@@ -33,6 +33,8 @@ export async function bandGaps(page: Page): Promise<BandGap[]> {
       )
         continue;
       const r = e.getBoundingClientRect();
+      // 묶음 머리 안 + 버튼(2026-12-03 W-01)은 머리 줄 안 그림이라 간격 기준(띠 → 묶음 머리 글자 24)에서 뺀다
+      if (e.closest('.hg-plancard__head .hg-addrow--icon')) continue;
       if (e.matches('.hg-addrow__icon')) {
         // ‘+ … 추가’ 회색 원(32)은 원 끝을 잼
         marks.push({ t: r.top + sy, b: r.bottom + sy });

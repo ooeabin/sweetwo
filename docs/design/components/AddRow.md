@@ -12,3 +12,5 @@
 - React 래퍼 `AddRow`(packages/ui): `label`, `onClick`, `block`, `ariaLabel`, `expanded`.
 - 좁은 창만(2026-11-12 `hg-narrow-only`): 넓은 창 제목 줄 버튼과 겹치는 자리는 768px 미만에서만 보임.
 - + 아이콘 규칙(2026-11-19): 글자 앞 +는 문자가 아니라 `PlusIcon` 아이콘 하나(Button.md ‘+ 아이콘 규칙’). AddRow는 그 아이콘을 회색 원 안에 둔다. 금액 앞 +50만 원 같은 숫자 부호는 글자 그대로.
+
+- 아이콘만(`hg-addrow--icon`, 2026-12-03 사용자 결정 “+ 아이콘만 남기고 각각 제목과 space-between된 위치로”): 글자 없이 회색 원 + 16만. 묶음 머리 오른쪽 끝에 두고(W-01 `PlanCard add`), 누르는 칸 44, 화면 읽기 이름은 글자 그대로(“+ 저축·투자 추가”). 목록·묶음 끝의 한 줄짜리 추가는 그대로 `block`.
