@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formHero, lineMode, modeSettings, savingFormReady } from './form-logic';
+import { formHero, savingFormReady } from './form-logic';
 import { formatWon } from '@sweetwo/core';
 
 const money = (v: number) => formatWon(v);
@@ -35,17 +35,6 @@ describe('요약 문장', () => {
 });
 
 // 2026-12-02 사용자 결정으로 ‘자동으로 나가요’(auto_pay)를 없앰: 선택지는 확인 / 확인 안 해요 둘
-describe('어떻게 챙겨요?', () => {
-  it('확인 목록에 넣으면 check, 아니면 off', () => {
-    expect(lineMode({ inChecklist: true })).toBe('check');
-    expect(lineMode({ inChecklist: false })).toBe('off');
-  });
-  it('구간 값 → 줄 설정', () => {
-    expect(modeSettings('check')).toEqual({ inChecklist: true });
-    expect(modeSettings('off')).toEqual({ inChecklist: false });
-  });
-});
-
 describe('저축·투자 추가 필수', () => {
   it('이름과 1만 원 단위 금액이 있어야 함', () => {
     expect(savingFormReady('', 100_000)).toBe(false);

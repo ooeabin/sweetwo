@@ -503,11 +503,6 @@ export type AnalyticsEvent =
     }
   // ── v2.2(32 0-4, 2026-11-13) 홈·월급날 확인 ──
   | {
-      // W-01 줄 설정(7a). 2026-12-02 자동 줄을 없애며 auto_pay·auto_day_band는 뺌
-      name: 'split_line_setting_changed';
-      props: { kind: SplitKind; in_checklist: boolean };
-    }
-  | {
       // W-02 확인 끝: one_tap = “모두 계획대로 됐어요”, line_by_line = 줄마다 마지막 손 줄, w05 = 월급 전 확인에서
       name: 'payday_confirmed';
       props: { method: 'one_tap' | 'line_by_line' | 'w05'; manual_lines: number; late: boolean };

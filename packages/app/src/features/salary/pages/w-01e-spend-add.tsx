@@ -1,5 +1,5 @@
 import { planInputCheck, quickChips } from '@sweetwo/core';
-import type { BaseDay, LineOwnerSide } from '@sweetwo/core';
+import type { LineOwnerSide } from '@sweetwo/core';
 import {
   Button,
   FormAmount,
@@ -15,7 +15,7 @@ import { copy } from '../copy';
 import { formHero } from '../form-logic';
 import { NameChipGroups } from '../../../shared/name-chips';
 import { NameSheet } from '../name-sheet';
-import { LineModeBody, OwnerChoice, PlanLeftHint, type LineSettings } from '../receipt-parts';
+import { OwnerChoice, PlanLeftHint } from '../receipt-parts';
 
 /**
  * W-01e 지출 추가(20 W-01 5b, 2026-11-23 한 화면 입력 FormScreen): 예전 칩 목록 + 금액 시트를 한 화면으로.
@@ -27,7 +27,6 @@ export function W01eSpendAdd({
   initial,
   left0,
   masked,
-  baseDay,
   busy,
   onBack,
   onFixIncome,
@@ -40,7 +39,6 @@ export function W01eSpendAdd({
   /** 미계획 금액(이 줄을 더하기 전) */
   left0: number;
   masked: boolean;
-  baseDay: BaseDay | null;
   busy: boolean;
   /** 칩 끝 하나 더(“같이 쓰는 통장”을 숨겼을 때 나중에 켤 길) */
   onBack: () => void;
@@ -50,7 +48,6 @@ export function W01eSpendAdd({
     name: string;
     chip: string | null;
     amount: number;
-    settings: LineSettings;
     /** 누구 몫(owner를 줄 때만, 없으면 같이) */
     owner: LineOwnerSide;
   }) => void;
@@ -69,8 +66,6 @@ export function W01eSpendAdd({
   const [nameSheet, setNameSheet] = useState(false);
   // 머리 ✕ 그만두기 확인(2026-12-02 사용자 결정: 입력한 게 있을 때만)
   const [quit, setQuit] = useState(false);
-  // 확인 목록 기본 켬(서버 기본값과 같음, 2026-11-28 생활비 기본 줄 없앰)
-  const [set, setSet] = useState<LineSettings>({ inChecklist: true });
   const shown = (v: number) => money(v, masked);
   // 2026-11-27 칩 한 벌(copy.spendChipGroups): 맨 위 ‘자주 쓰는 것’ + 주제 묶음.
   // 2026-12-02 사용자 결정: ‘자주 쓰는 것’에 올라온 칩도 제 주제 묶음에 그대로 둔다(주제로 찾는 사람에게는
@@ -158,7 +153,6 @@ export function W01eSpendAdd({
           name: name.trim(),
           chip,
           amount,
-          settings: set,
           owner: owner ? who : 'together',
         })
       }
@@ -213,7 +207,6 @@ export function W01eSpendAdd({
                   {amount !== null && (
                     <PlanLeftHint left={check.left} text={shown} onFixIncome={onFixIncome} />
                   )}
-                  <p className="hg-help">{copy.addMyShareHint}</p>
                 </>
               }
             />
@@ -229,14 +222,6 @@ export function W01eSpendAdd({
               />
             </FormSection>
           )}
-          <FormSection title={copy.formHowQ}>
-            <LineModeBody
-              value={set}
-              onChange={setSet}
-              allowOff={baseDay !== null}
-              payday={baseDay}
-            />
-          </FormSection>
         </>
       )}
       {quit && (

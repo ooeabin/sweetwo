@@ -64,8 +64,21 @@ test('FormScreen(W-11·W-01e): 섹션 사이 32, 제목과 내용 12, 띠 8 + �
   expect(
     await gap(page, '.hg-form__sec:nth-of-type(1) .hg-form__q', '.hg-form__sec .hg-form__chips'),
   ).toBe(24);
-  // 2단계 섹션 사이 32는 질문이 여럿인 지출 추가(W-01e)에서 잼(W-11 2단계는 ‘매달 얼마씩?’ 하나)
-  await page.goto('/salary/plan');
+  // 2단계 섹션 사이 32는 질문이 둘인 지출 추가(W-01e: 매달 얼마씩 + 누구 몫, 연결된 두 사람)에서 잼
+  // (2026-12-03 ‘어떻게 챙겨요?’를 없애 미합류면 2단계 질문이 하나뿐)
+  await open(page, '/salary/plan', (db) => {
+    Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
+    db.partner = {
+      id: 'yebin',
+      nickname: '예빈',
+      side: 'bride',
+      employment: 'regular',
+      monthly_income: 2_700_000,
+      payday: 10,
+      payday_last: false,
+      allowance: 270_000,
+    };
+  });
   await page.getByRole('button', { name: '+ 지출 추가' }).click();
   await page.getByRole('button', { name: '월세', exact: true }).click();
   expect(await gap(page, '.hg-form__sec:nth-of-type(1)', '.hg-form__sec:nth-of-type(2)')).toBe(32);

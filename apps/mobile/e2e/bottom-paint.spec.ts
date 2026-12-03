@@ -120,41 +120,49 @@ test('W-11 스크롤한 채: 주 버튼 바가 화면 아래에 붙고 바 아�
 });
 
 // 2026-12-02 자동 줄을 없애 시트 본문이 짧아져 375x667에서는 넘치지 않음 → 더 작은 휴대폰(360x640)으로 잼
-test('W-01 지출 줄 금액 시트(375x667): 본문은 안에서 스크롤, 버튼 묶음에 가리는 줄 없음, 시트 아래도 바탕', async ({
-  page,
-}) => {
-  await open(page, '/salary/plan', undefined, true);
-  await page
-    .getByRole('button', { name: /^식비 .*원/ })
-    .first()
-    .click();
-  const dialog = page.getByRole('dialog', { name: '식비 금액' });
-  await expect(dialog).toBeVisible();
-  await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-  const sheet = await dialog.boundingBox();
-  expect(Math.round((sheet?.y ?? 0) + (sheet?.height ?? 0))).toBe(667);
-  const body = dialog.locator('.hg-sheet__body');
-  const actions = dialog.locator('.hg-sheet__actions');
-  const [client, scroll] = await body.evaluate((el) => [el.clientHeight, el.scrollHeight]);
-  expect(scroll).toBeGreaterThan(client);
-  // 본문 끝까지 스크롤하면 마지막 선택지(‘확인 안 해요’)가 버튼 묶음 위에 다 보이고, 그 자리를 누르면 그 줄이 잡힘
-  await body.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-  const row = dialog.getByText('확인 안 해요', { exact: true });
-  const r = await row.boundingBox();
-  const a = await actions.boundingBox();
-  const b = await body.boundingBox();
-  expect((r?.y ?? 0) + (r?.height ?? 0)).toBeLessThanOrEqual((b?.y ?? 0) + (b?.height ?? 0) + 0.5);
-  expect((b?.y ?? 0) + (b?.height ?? 0)).toBeLessThanOrEqual((a?.y ?? 0) + 0.5);
-  const topHit = await row.evaluate((el) => {
-    const rc = el.getBoundingClientRect();
-    const hit = document.elementFromPoint(rc.left + rc.width / 2, rc.top + rc.height / 2);
-    return !!hit && (el === hit || el.contains(hit) || hit.contains(el));
+// 2026-12-03 줄 설정을 없애 시트가 더 짧아짐: 본문이 넘치는 실제 경우는 ‘터치(앱 키패드가 시트 안)’라 터치로 돈다
+test.describe('터치', () => {
+  test.use({ hasTouch: true });
+  test('W-01 지출 줄 금액 시트(375x667): 본문은 안에서 스크롤, 버튼 묶음에 가리는 줄 없음, 시트 아래도 바탕', async ({
+    page,
+  }) => {
+    await open(page, '/salary/plan', undefined, true);
+    await page
+      .getByRole('button', { name: /^식비 .*원/ })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog', { name: '식비 금액' });
+    await expect(dialog).toBeVisible();
+    await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const sheet = await dialog.boundingBox();
+    expect(Math.round((sheet?.y ?? 0) + (sheet?.height ?? 0))).toBe(667);
+    const body = dialog.locator('.hg-sheet__body');
+    const actions = dialog.locator('.hg-sheet__actions');
+    const [client, scroll] = await body.evaluate((el) => [el.clientHeight, el.scrollHeight]);
+    expect(scroll).toBeGreaterThan(client);
+    // 본문 끝까지 스크롤하면 마지막 선택지(누구 몫 ‘예빈’)가 버튼 묶음 위에 다 보이고, 그 자리를 누르면 그 줄이 잡힘
+    await body.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    const row = dialog.getByText('예빈', { exact: true });
+    const r = await row.boundingBox();
+    const a = await actions.boundingBox();
+    const b = await body.boundingBox();
+    expect((r?.y ?? 0) + (r?.height ?? 0)).toBeLessThanOrEqual(
+      (b?.y ?? 0) + (b?.height ?? 0) + 0.5,
+    );
+    expect((b?.y ?? 0) + (b?.height ?? 0)).toBeLessThanOrEqual((a?.y ?? 0) + 0.5);
+    const topHit = await row.evaluate((el) => {
+      const rc = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(rc.left + rc.width / 2, rc.top + rc.height / 2);
+      return !!hit && (el === hit || el.contains(hit) || hit.contains(el));
+    });
+    expect(topHit).toBe(true);
+    // 버튼 묶음 뒤로 본문이 지나가지 않음(묶음은 본문 밖, 시트 바탕 위)
+    expect(await actions.evaluate((el) => !!el.closest('.hg-sheet__body'))).toBe(false);
+    // 막(scrim)을 도구 막대 높이만큼 올려도 그 아래는 시트 바탕(브라우저가 다른 색을 가져가 도구 막대를 물들이지 않게)
+    const surface = await tokenRgb(page, '--surface');
+    await page.addStyleTag({ content: `.hg-scrim--sheet { bottom: ${LIFT}px !important; }` });
+    expect(await offPixels(page, { x: 0, y: 667 - LIFT, width: 375, height: LIFT }, surface)).toBe(
+      0,
+    );
   });
-  expect(topHit).toBe(true);
-  // 버튼 묶음 뒤로 본문이 지나가지 않음(묶음은 본문 밖, 시트 바탕 위)
-  expect(await actions.evaluate((el) => !!el.closest('.hg-sheet__body'))).toBe(false);
-  // 막(scrim)을 도구 막대 높이만큼 올려도 그 아래는 시트 바탕(브라우저가 다른 색을 가져가 도구 막대를 물들이지 않게)
-  const surface = await tokenRgb(page, '--surface');
-  await page.addStyleTag({ content: `.hg-scrim--sheet { bottom: ${LIFT}px !important; }` });
-  expect(await offPixels(page, { x: 0, y: 667 - LIFT, width: 375, height: LIFT }, surface)).toBe(0);
 });

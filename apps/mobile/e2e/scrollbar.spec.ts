@@ -12,10 +12,22 @@ async function open(page: Page, path: string, w = 375, h = 667) {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
+  // 2026-12-03 줄 설정을 없애 시트가 짧아짐: 연결된 두 사람이면 ‘누구 몫이에요?’가 들어가 본문이 넘침
+  Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
+  db.partner = {
+    id: 'yebin',
+    nickname: '예빈',
+    side: 'bride',
+    employment: 'regular',
+    monthly_income: 2_700_000,
+    payday: 10,
+    payday_last: false,
+    allowance: 270_000,
+  };
   await page.goto(path);
 }
 
-/** 지출 줄 금액 시트(이름 칸 + 금액 + ‘어떻게 챙겨요?’ 고르기까지 들어 있어 본문이 긺) */
+/** 지출 줄 금액 시트(이름 칸 + 금액 + ‘누구 몫이에요?’ 고르기까지 들어 있어 본문이 긺) */
 async function openSpendSheet(page: Page) {
   await page
     .getByRole('button', { name: /^식비 .*원/ })
@@ -57,7 +69,7 @@ for (const [label, w, h] of [
     expect(g.sheetPad).toBe(24);
     expect(g.gap).toBe(24);
     // 고르기 판·금액 밑줄도 시트 옆 여백 24에서 끝남(왼쪽과 같게).
-    // 2026-12-02 자동 줄을 없애 ‘어떻게 챙겨요?’가 두 칸이 되면서 회색 판 안 칸(A 모양)이라 판으로 잼
+    // 고르기(‘누구 몫이에요?’)는 회색 판 안 칸(A 모양)이라 판으로 잼
     for (const sel of ['.hg-amount', '.hg-sheet__body [role="radiogroup"]']) {
       const side = await dialog
         .locator(sel)
@@ -112,9 +124,9 @@ test.describe('키패드 시트', () => {
         expect(hit).toBe(true);
       }
     }
-    // 선택지(‘어떻게 챙겨요?’)는 키패드 위 extra: 키패드가 본문 맨 아래
+    // 선택지(‘누구 몫이에요?’)는 키패드 위 extra: 키패드가 본문 맨 아래
     const order = await dialog.evaluate((el) => {
-      const q = [...el.querySelectorAll('p')].find((p) => p.textContent === '어떻게 챙겨요?');
+      const q = [...el.querySelectorAll('p')].find((p) => p.textContent === '누구 몫이에요?');
       const k = el.querySelector('.hg-keypad');
       return !!q && !!k && !!(q.compareDocumentPosition(k) & Node.DOCUMENT_POSITION_FOLLOWING);
     });

@@ -22,7 +22,18 @@ test('고르기는 F 떠 있는 흰 알약(W-01e), 빠른 금액 칩은 늘 회�
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  // 2026-12-02: ‘어떻게 챙겨요?’ 고르기가 남은 곳은 지출(저축·투자는 자동 줄과 함께 없앰)
+  // 2026-12-03 ‘어떻게 챙겨요?’를 없앤 뒤 입력 고르기가 남은 곳은 ‘누구 몫이에요?’(연결된 두 사람)
+  Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
+  db.partner = {
+    id: 'yebin',
+    nickname: '예빈',
+    side: 'bride',
+    employment: 'regular',
+    monthly_income: 2_700_000,
+    payday: 10,
+    payday_last: false,
+    allowance: 270_000,
+  };
   await page.goto('/salary/plan');
   await page.getByRole('button', { name: '+ 지출 추가' }).click();
   await page.getByRole('group', { name: '지출 이름' }).getByRole('button', { name: '월세' }).click();

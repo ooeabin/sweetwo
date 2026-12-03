@@ -173,7 +173,6 @@ export const copy = {
   spendEmpty: {
     other: '직접 정하기',
   },
-  addMyShareHint: '내가 내는 몫만 입력해요', // [확인 필요] 2026-11-16 r6 ‘매달 나가는 지출’ 금액 시트 아래 회색 한 줄(월세를 둘이 나눠 내면 내 몫)
   // 2026-12-02 사용자 결정: 이름 시트 자리표시를 보기로(예전 ‘직접 입력’) — 화면마다 다른 보기
   nameExampleSaving: '예: 여행 자금', // [확인 필요]
   nameExampleSpend: '예: 헬스장', // [확인 필요]
@@ -454,15 +453,10 @@ export const copy = {
   formNameLabel: '이름',
   formMonthlyQ: '매달 얼마씩?',
   formMonthlyKeypad: '매달 금액',
-  formHowQ: '어떻게 챙겨요?',
   formWhat: '무엇',
   formVerbSave: '모을까요?',
   formVerbSpend: '쓸까요?',
-  modeCheck: '월급날 확인',
   modeAuto: '자동으로 나가요',
-  modeOff: '확인 안 해요',
-  modeDirect: '직접 보내요', // 월급날이 없는 사람은 확인 목록이 없어 첫 칸 이름이 이것
-  modeHint: '확인 안 해요로 두면 월급날 확인 목록에 안 나와요', // [확인 필요] 2026-12-02 자동 줄을 없애며 바꿈(예전 ‘자동으로 나가면 그날 앱이 알아서 완료로 바꿔요’)
   foldTarget: '목표 금액',
   foldDeadline: '기한',
   foldStart: '이미 모은 금액',
@@ -548,13 +542,11 @@ export const copy = {
   chipDone: '완료',
   dayLabel: (n: string) => `월급날까지 ${n}`,
   // W-01 줄 설정(7a), 보내기(5e), 관리하는 사람의 상대 용돈(5f), 같이 쓰는 통장(5d)
-  inChecklist: '월급날 확인 목록에 넣기',
   autoPay: '은행에서 자동으로 보내요',
   autoDay: '나가는 날',
   chipPayday: '월급날',
   chipNextDay: '다음 날',
   autoDayChips: '나가는 날 고르기',
-  lineSettingChanged: (name: string) => `${name} 설정을 바꿨어요`,
   // 애칭이 없을 때 상대 이름(CLAUDE.md 문구 ‘없으면 파트너’)
   partnerFallback: '파트너',
   noPaydayHead: '수입이 들어올 때', // W-01 머리 ‘매달 25일’ 자리(날짜 없음)
@@ -705,7 +697,6 @@ export const copy = {
   },
   // W-14 쓸 곳 메모, W-14a
   notesTitle: (name: string) => `쓸 곳 메모 ${name}`, // [확인 필요] 제목 “쓸 곳 메모” + 저금 이름
-  notesHelp: '모은 금액을 어디에 쓸지 입력해 두면 캘린더에도 보여요', // [확인 필요]
   notesEmpty: '아직 메모가 없어요', // [확인 필요]
   noteAdd: '메모 추가', // [확인 필요] AddRow(+ 아이콘)
   notePaid: '냈어요', // [확인 필요]
