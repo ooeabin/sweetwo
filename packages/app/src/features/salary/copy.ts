@@ -32,6 +32,7 @@ export const copy = {
   templatePlanned: (n: number) => `계획 ${n}%`,
   templateMore: (name: string) => `${name} 더 보기`,
   templateUse: '이번 달 이 템플릿 쓰기',
+  templatePickLabel: (name: string) => `이번 달은 ${name} 쓰기`, // 줄 맨 앞 고르기 원 화면 읽기 이름
   templateRename: '이름 바꾸기',
   templateCopy: '복사해서 새 템플릿',
   templateDelete: '템플릿 지우기',

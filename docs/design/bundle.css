@@ -2444,14 +2444,32 @@ button.hg-plansum__person { cursor: pointer; }
 
 /* 월급 템플릿 줄(W-01t, 2026-12-03 ADR 0012. PlanTemplates.md): 줄 전체가 열기 버튼 + 오른쪽 ⋯만 따로.
    값이 주인공인 줄 규칙 그대로(줄 높이 64, 이름 17/400, 금액 17/700, 보조 13 stone) */
-.hg-tplrow { display: flex; align-items: center; gap: var(--space-2); }
-.hg-tplrow__main { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-3); min-height: 64px; padding: var(--space-2) 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hg-tplrow { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--hairline-soft); }  /* 카드 테두리 없음의 예외: ‘실제 화면 조각’ 미리보기(2026-12-03 사용자 결정, W-02 예시 판과 같은 성격) */
+.hg-tplrow + .hg-tplrow { margin-top: var(--space-2); }
+/* 이번 달 쓰는 템플릿(2026-12-03 사용자 결정 ‘선택된 표시’): 고르기 규칙과 같은 모양 — 오렌지 테두리 + 오른쪽 체크 원 */
+.hg-tplrow.is-current { box-shadow: 0 0 0 1.5px var(--accent-app); }
+.hg-tplrow__pick { position: relative; flex: none; display: inline-grid; place-items: center; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid var(--border-control); border-radius: var(--radius-full); background: none; color: transparent; }
+.hg-tplrow__pick.is-on { border-color: var(--accent-app); background: var(--accent-app); color: var(--on-accent-app); }  /* 고른 선택지 원(hg-choice__dot과 같은 모양) */
+button.hg-tplrow__pick { cursor: pointer; }
+button.hg-tplrow__pick::after { content: ""; position: absolute; inset: -10px; }  /* 누르는 칸 44 */
+button.hg-tplrow__pick:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hg-tplrow__main { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-3); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* 왼쪽 세로 축소판(문서 목록 레퍼런스): 흰 장 안에 작은 금액 줄 + 그 템플릿 도넛 + 줄 뼈대, 아래가 잘려 보임 */
+.hg-tplthumb { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); width: 56px; height: 72px; padding: var(--space-2) var(--space-2) 0; border-radius: var(--radius-md); background: var(--surface); box-shadow: 0 0 0 1px var(--hairline-soft); overflow: hidden; }
+.hg-tplthumb__line { flex: none; height: 5px; border-radius: var(--radius-full); background: var(--ink-2); opacity: 0.55; }
+.hg-tplthumb__line--title { align-self: flex-start; width: 26px; }
+.hg-tplthumb .hg-plansum__donut { width: 26px; }
+.hg-tplthumb__rows { align-self: stretch; display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
+.hg-tplthumb__rows > i { height: 3px; border-radius: var(--radius-full); background: var(--hairline); }
+.hg-tplthumb__rows > i:nth-child(2) { width: 72%; }
+.hg-tplthumb__rows > i:nth-child(3) { width: 86%; }
 .hg-tplrow__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .hg-tplrow__name { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; font: var(--text-name); color: var(--ink); }
+.hg-tplrow__name > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hg-tplrow__now { flex: none; font: var(--text-note); font-weight: 700; color: var(--accent-app-text); }  /* 짧은 강조 말(14 이상 규칙 밖이라 글자만, 판 없음) */
-.hg-tplrow__note { font: var(--text-note); color: var(--stone); }
-.hg-tplrow__amt { flex: none; font: var(--text-amount); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.hg-tplrow__go { flex: none; color: var(--slate); }
+.hg-tplrow__meta { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
+.hg-tplrow__note { font: var(--text-note); color: var(--stone); white-space: nowrap; }
+.hg-tplrow__amt { font: var(--text-body-strong); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hg-tplrow__main:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 /* 빈 묶음 한 줄(2026-12-03 사용자 결정 “저축·투자, 지출 영역은 비어 있으면 블러 말고 비어 있다고 표시”): 줄 자리에 13/20 stone 한 줄 */

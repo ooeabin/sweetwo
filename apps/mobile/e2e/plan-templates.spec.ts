@@ -36,7 +36,10 @@ test('보관함: 처음엔 ‘기본’ 한 벌(이번 달), 줄 수·계획 금
   await expect(page.getByRole('heading', { name: '월급 템플릿', level: 1 })).toBeVisible();
   const list = page.getByRole('list', { name: '월급 템플릿' });
   await expect(list.getByRole('listitem')).toHaveCount(1);
+  // 고른 표시(2026-12-03): 처음엔 ‘기본’ 한 벌이 골라져 있음 — 맨 앞 오렌지 체크 원 + 오렌지 테두리 + ‘이번 달’ 글자
   await expect(page.getByText('이번 달', { exact: true })).toBeVisible();
+  await expect(page.locator('.hg-tplrow.is-current')).toHaveCount(1);
+  await expect(page.locator('.hg-tplrow__pick.is-on')).toHaveCount(1);
   await expect(page.getByText('계획 100%')).toBeVisible(); // 보조 줄은 월급의 몇 %를 계획했는지(2026-12-03)
   await axe(page);
   // 줄을 누르면 영수증(머리 제목 = 템플릿 이름), ‹는 보관함으로
@@ -60,6 +63,7 @@ test('새 템플릿: 복사하면 줄 그대로, 새로 시작하면 빈 템플�
   const bonus = page.getByRole('listitem').filter({ hasText: '보너스 달' });
   await expect(bonus.getByText('계획 100%')).toBeVisible();
   await expect(bonus.getByText('이번 달')).toHaveCount(0);
+  await expect(bonus.locator('.hg-tplrow__pick.is-on')).toHaveCount(0); // 고른 표시는 한 줄에만
   // 새로 시작은 줄 없는 템플릿
   await addTemplate(page, '아낄 때', false);
   await expect(
@@ -102,6 +106,20 @@ test('이번 달 쓰기: 확인한 줄은 그대로, 안 한 줄만 새 템플�
   await page.goto('/salary');
   await expect(page.getByText('여행', { exact: true })).toBeVisible();
   await expect(page.getByText('식비', { exact: true })).toBeVisible();
+});
+
+test('맨 앞 원을 누르면 바로 이번 달 템플릿(라디오처럼 하나만 켜짐)', async ({ page }) => {
+  await open(page);
+  await addTemplate(page, '보너스 달', true);
+  await page.getByRole('button', { name: '이번 달은 보너스 달 쓰기' }).click();
+  await expect(page.getByText('이번 달은 보너스 달로 해요')).toBeVisible();
+  await expect(page.locator('.hg-tplrow__pick.is-on')).toHaveCount(1);
+  await expect(
+    page.getByRole('listitem').filter({ hasText: '보너스 달' }).locator('.hg-tplrow__pick.is-on'),
+  ).toHaveCount(1);
+  // 이번 달 템플릿의 앞 원은 버튼이 아님(이미 고른 것)
+  await expect(page.getByRole('button', { name: '이번 달은 보너스 달 쓰기' })).toHaveCount(0);
+  await axe(page);
 });
 
 test('지우기: 이번 달 템플릿은 메뉴에 없고, 다른 템플릿만 지움', async ({ page }) => {
