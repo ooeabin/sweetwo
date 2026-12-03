@@ -153,7 +153,7 @@ test('S-11: 연애를 시작한 날 줄은 늘 보이고(결혼했어요도), S-
   await expect(row).toContainText('2022년 1월 15일');
 });
 
-test('홈 머리 D-day(좁은 창 워드마크 자리): 하트 두 개 + D+n(연애를 시작한 날 기준), 화면 읽기는 뜻 문장', async ({
+test('홈 머리 D-day(설정에서 켠 기기만): 하트 두 개 + D+n(연애를 시작한 날 기준), 화면 읽기는 뜻 문장', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'narrow');
@@ -163,6 +163,14 @@ test('홈 머리 D-day(좁은 창 워드마크 자리): 하트 두 개 + D+n(연
   db.v22 = emptyV22();
   // 결혼했어요여도 결혼한 날이 아니라 연애를 시작한 날 기준(2026-11-30 사용자 수정)
   Object.assign(db.space ?? {}, { marriage_status: 'married', dating_start_date: '2026-01-01' });
+  // 2026-12-03 사용자 결정: 홈 머리는 기본이 로고(워드마크)이고 설정 ‘만난 지 보기’를 켠 기기에서만 D-day
+  await page.goto('/');
+  await expect(
+    page.locator('.hg-frame__mhead').getByRole('img', { name: 'sweeTwo' }),
+  ).toBeVisible();
+  await expect(page.locator('.hg-mhead__dday')).toHaveCount(0);
+  await page.goto('/settings');
+  await page.getByRole('switch', { name: '만난 지 보기' }).click();
   await page.goto('/');
   const head = page.locator('.hg-frame__mhead');
   const line = head.locator('.hg-mhead__dday');
@@ -190,6 +198,9 @@ test('홈 머리: 연애를 시작한 날이 없으면(예전 사용자) 결혼�
   seed(db);
   db.v22 = emptyV22();
   Object.assign(db.space ?? {}, { marriage_status: 'married', dating_start_date: null });
+  // 연애를 시작한 날이 없으면 설정에 ‘만난 지 보기’ 줄도 없음(켜도 보일 게 없어서, 2026-12-03)
+  await page.goto('/settings');
+  await expect(page.getByRole('switch', { name: '만난 지 보기' })).toHaveCount(0);
   await page.goto('/');
   const head = page.locator('.hg-frame__mhead');
   await expect(head.getByRole('img', { name: 'sweeTwo' })).toBeVisible();

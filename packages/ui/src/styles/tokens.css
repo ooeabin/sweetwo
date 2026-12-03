@@ -1,8 +1,8 @@
-/* docs/design/tokens.css에서 복사 (e61064a9). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/tokens.css에서 복사 (2fcafbf7). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo — generated from tokens.json */
 :root, [data-theme="light"] {
   --surface: #ffffff; /* 앱 바탕과 기본 카드 바탕. 모든 본문 글자는 이 위에서 읽혀야 함. */
-  --surface-alt: #f3f4f6; /* 채움: 보조 버튼, 아이콘 칸, 검색 칸, 구간 탭 바탕, 칩, 묶음 배경(W-01 영수증 뒤 회색 판), 그림 빈 자리(hg-artslot). 2026-11-09 살짝 연하게(#edeef0 → #f3f4f6, 흰색 쪽으로 약 35%, 다크 #28282a → #232325). 어드민·웹사이트는 예전 값 그대로(아래 hg-admin, hg-site 묶음). */
+  --surface-alt: #f7f4f0; /* 채움: 보조 버튼, 아이콘 칸, 검색 칸, 구간 탭 바탕, 칩, 묶음 배경(W-01 영수증 뒤 회색 판), 그림 빈 자리(hg-artslot). 2026-11-09 살짝 연하게(#edeef0 → #f3f4f6, 흰색 쪽으로 약 35%, 다크 #28282a → #232325). 어드민·웹사이트는 예전 값 그대로(아래 hg-admin, hg-site 묶음). 2026-12-03 사용자 결정(‘홈 회색 바탕을 따뜻한 쪽으로, 프라이머리와 어울리게’): 푸른 회색 #f3f4f6 → 따뜻한 회색 #f7f4f0(브랜드 오렌지와 같은 난색 계열, stone 대비 5.0:1·border-control 3.07:1 유지). 다크도 같은 방향 #232325 → #242221. */
   --canvas: #ffffff; /* 앱 틀 바탕(흰색). 카드는 흰색 + hairline-soft 테두리 + 옅은 그림자로 구분. */
   --plate: #f6f7f8; /* 회색 판: 숫자 타일, 안내·빈 상태 카드(hg-card--fill), 카드 안 요약 칸. 테두리 없음. */
   --band: #f0f1f3; /* 지금 쓰는 곳 없음(좁은 창도 둥근 흰 카드로 바꿈, 2026-10-27). */
@@ -51,7 +51,7 @@
   --on-accent-app-text: var(--ink); /* 2026-11-09 accent-app 채움 위 글자: 주 버튼(hg-btn--primary, 2026-11-15 3차 검토 사용자 결정, 흰 글자 2.7:1 대신)과 홈 ‘월급 계획’ 포인트 상자 hg-hubtile--point 제목(17px 700, 2026-11-11). 라이트는 ink(오렌지 위 6.5:1, 흰 글자는 2.7:1이라 쓰지 않음), 다크는 on-brand 어두운 글자(7.6:1). */
   --on-accent-app-sub: #482d1b; /* 2026-11-11 accent-app 채움 위 보조 글자(홈 ‘월급 계획’ 포인트 상자 hg-hubtile--point의 13px “매달 25일”). on-accent-app-text 80% + accent-app 20%를 섞은 색(라이트 4.7:1, 다크 #493222 5.3:1, 75%는 라이트 4.3:1이라 80%). */
   --accent-app-slot: rgba(255,255,255,0.35); /* 2026-11-11 accent-app 채움 위 그림 빈 자리(홈 ‘월급 계획’ 포인트 상자의 72px hg-artslot): 오렌지 위 반투명 밝은 네모, 선 없음. 다크도 같은 흰색 28%. */
-  --bar-track: #f3f4f6; /* 2026-11-15 3차 검토: 진행 막대·진행 원의 빈 바탕(W-02 확인 막대, W-10 저금 막대, 홈 같이 모으기 막대, 기간 막대, 저금 진행 원). 라이트는 surface-alt와 같은 값, 다크는 surface-alt가 바탕과 거의 같아 안 보여 한 단계 밝게. */
+  --bar-track: #f7f4f0; /* 2026-11-15 3차 검토: 진행 막대·진행 원의 빈 바탕(W-02 확인 막대, W-10 저금 막대, 홈 같이 모으기 막대, 기간 막대, 저금 진행 원). 라이트는 surface-alt와 같은 값, 다크는 surface-alt가 바탕과 거의 같아 안 보여 한 단계 밝게. */
   --band-cocoa: #3b2a22; /* 2026-11-11 사용자 결정: 홈 허브 띠(할 일 띠 + 초대 띠, hg-hubband) 바탕 코코아 갈색. 오렌지·brand-soft가 아님. 다른 띠(공지, 해제 대기, 메일 반송, 다른 화면 띠)는 그대로. 사용자 앱 전용(어드민·웹사이트는 쓰지 않음). 다크 #4a352b(다크 바탕보다 조금 밝은 코코아). */
   --on-band-cocoa: #fff3ea; /* 2026-11-11 band-cocoa 위 글자·꺾쇠·✕(15px 600). 라이트 12.5:1, 다크 #ffeee2 10.1:1. */
   --accent-app-text: var(--brand); /* 2026-11-09 오렌지 글자: 띠 안 흰 작은 버튼(‘초대하기’, ‘펼치기’), 고른 바꾸기 칩, 옅은 오렌지 판 위 버튼(보조 버튼, ‘월급 적기’, ‘확인’, 2026-11-19, 700). 14px 이상 600 이상만. 글자 버튼(hg-btn--link, 금액 정하기, RankRow)은 모두 회색 ink-2(2026-11-09). 어드민·웹사이트는 focus. */
@@ -79,7 +79,7 @@
 }
 [data-theme="dark"] {
   --surface: #121315;
-  --surface-alt: #232325;
+  --surface-alt: #242221;  /* 2026-12-03 따뜻한 회색(라이트 #f7f4f0과 같은 방향) */
   --canvas: #0a0a0b;
   --plate: #1b1c1e;
   --band: #0a0a0b;
@@ -128,7 +128,7 @@
   --on-accent-app-text: var(--on-brand);
   --on-accent-app-sub: #493222;
   --accent-app-slot: rgba(255,255,255,0.28);
-  --bar-track: #3a3b3e;
+  --bar-track: #3b3835;
   --band-cocoa: #4a352b;
   --on-band-cocoa: #ffeee2;
   --accent-app-text: var(--brand);
