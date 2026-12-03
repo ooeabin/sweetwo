@@ -68,7 +68,7 @@ test('고르기는 F 떠 있는 흰 알약(W-01e), 빠른 금액 칩은 늘 회�
   expect(m).toEqual({
     plateRadius: '16px',
     platePad: '4px',
-    plateBg: 'rgb(243, 244, 246)',
+    plateBg: 'rgb(247, 244, 240)', // 2026-12-03 따뜻한 회색(surface-alt)
     gap: 4,
     h: 44,
     radius: '12px',
