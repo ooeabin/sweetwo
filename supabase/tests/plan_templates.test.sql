@@ -3,7 +3,7 @@
 -- 이번 달 쓰기(확인한 줄은 그대로·안 한 줄만 교체), 활성 템플릿은 못 지움, 이름 1~20자
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(25);
 
 insert into auth.users (id, email) values ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com');
 insert into auth.identities (provider_id, user_id, identity_data, provider) values
@@ -18,6 +18,12 @@ $$;
 -- 활동 기록은 RLS 밖에서 센다(authenticated는 partner_change를 직접 못 읽음)
 create function pg_temp.template_changes() returns integer language sql security definer as $$
   select count(*)::int from public.partner_change where field = 'template';
+$$;
+create function pg_temp.noti_title() returns text language sql security definer as $$
+  select public.partner_change_title('split', '이번 달 템플릿', '예빈');
+$$;
+create function pg_temp.noti_line() returns text language sql security definer as $$
+  select public.partner_change_line('split', 'template', '이번 달 템플릿', '기본', '보너스 달');
 $$;
 create function pg_temp.active() returns uuid language sql as $$
   select id from public.salary_split where owner_user_id is null and is_active;
@@ -100,6 +106,11 @@ select results_eq($$ select * from pg_temp.cl() $$,
   $$ values ('식비', 'wait', 600000::bigint), ('여행', 'wait', 300000::bigint), ('월세', 'checked', 800000::bigint) $$,
   '확인한 줄은 그대로, 안 한 줄은 새 템플릿 줄로');
 select ok(pg_temp.template_changes() >= 0, '활동 기록 함수(혼자 공간은 상대가 없어 기록이 없을 수 있음)');
+-- 상대에게 보이는 문구(2026-12-03 확인): 제목은 topic, 본문은 field = template 전용 한 줄.
+-- 두 함수는 authenticated에게 권한이 없어(서버 안에서만 씀) 정의자 권한 함수로 감싸 읽는다
+select is(pg_temp.noti_title(), '예빈님이 월급 계획을 바꿨어요', '알림 제목');
+select is(pg_temp.noti_line(), '이번 달 템플릿 기본 → 보너스 달',
+  '활동 기록 한 줄(금액 줄의 ‘0원’이 끼지 않음)');
 
 -- 8) 이번 달 템플릿은 못 지움, 다른 템플릿은 지울 수 있고 확인 기록은 남음
 select throws_ok(format('select public.split_template_delete(%L)', pg_temp.active()), '42501', 'active_template',
