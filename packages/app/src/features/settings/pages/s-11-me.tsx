@@ -36,6 +36,7 @@ import { track } from '../../../shared/analytics';
 import { carryToast, toast } from '../../../shared/toast';
 import { signOut } from '../../auth';
 import { LoadingFrame, MainFrame } from '../../frame';
+import { salaryPaths } from '../../salary';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
 
@@ -309,7 +310,7 @@ export function S11Me() {
         />
         {/* 10번 월급 계획: 2026-11-04 다른 줄과 같은 목록 줄로 */}
         <div className="hg-list">
-          <ListRow label={copy.openSplit} nav onClick={() => nav('/salary/plan')} />
+          <ListRow label={copy.openSplit} nav onClick={() => nav(salaryPaths.plan)} />
         </div>
       </section>
       {/* 11번 로그아웃: 2026-11-04 맨 아래 목록 줄 */}
