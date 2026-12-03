@@ -34,7 +34,7 @@ test('필수가 비면 추가하기 비활성, 1만 원 단위, 직접 정하기
   await fillAmount(page, '매달 얼마씩?', 10000);
   await expect(add).toBeEnabled();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '운동에 매달 10,000원씩 모을까요?',
+    '운동을 매달 10,000원씩 모을까요?',
   );
   // 금액 자리만 오렌지(accent), 이름 자리는 ink
   const val = page.locator('.hg-form__val');
@@ -55,26 +55,26 @@ test('진입점(2026-11-27 A안): 빈 묶음은 ‘+ 저축·투자 추가’ �
   if (sp) sp.split_line = [];
   await page.goto('/salary/plan');
   // W-01 화면에는 이름 칩이 없음
-  await expect(page.getByRole('button', { name: '비상금', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '목돈', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '+ 저축·투자 추가' }).click();
   await expect(page).toHaveURL(/\/salary\/items\/new\?from=split$/);
   const chips = page.getByRole('group', { name: '이름 고르기' });
-  await chips.getByRole('button', { name: '비상금', exact: true }).click();
+  await chips.getByRole('button', { name: '목돈', exact: true }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '비상금에 매달 얼마씩 모을까요?',
+    '목돈을 매달 얼마씩 모을까요?',
   );
   // 2026-12-02: 2단계에는 이름 칸이 없고, 쌓인 답 줄로 1단계에 돌아가 ‘직접 정하기’ 시트에서 이름을 넣음
   await expect(page.getByLabel('항목 이름', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: '어떤 저축·투자예요? 비상금' }).click();
+  await page.getByRole('button', { name: '어떤 저축·투자예요? 목돈' }).click();
   await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: '어떤 저축·투자예요?' });
   await expect(sheet.getByLabel('항목 이름', { exact: true })).toHaveValue('');
   // 비슷한 이름을 치면 이미 있는 칩을 알려 줌(같은 뜻을 다른 이름으로 또 만들지 않게)
-  await sheet.getByLabel('항목 이름', { exact: true }).fill('비상금 통장');
+  await sheet.getByLabel('항목 이름', { exact: true }).fill('목돈 통장');
   await expect(sheet.getByText('비슷한 이름')).toBeVisible();
-  await sheet.getByRole('button', { name: '비상금', exact: true }).click();
+  await sheet.getByRole('button', { name: '목돈', exact: true }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '비상금에 매달 얼마씩 모을까요?',
+    '목돈을 매달 얼마씩 모을까요?',
   );
 });
 
@@ -106,19 +106,17 @@ test('1단계 칩(2026-12-02 ‘종류만’): 주제 탭 없이 저축·투자 
   // 주제 탭(결혼·집·가족 …)은 없고 종류 칩만: 무엇을 위해 모으는지는 이름으로 쓴다
   await expect(page.getByRole('tab')).toHaveCount(0);
   await expect(chips.getByRole('button')).toHaveText([
-    '비상금',
     '목돈',
     '적금',
     '투자',
     '주식',
     '금',
     '연금',
-    '노후',
   ]);
   // ‘A·B’ 묶음 이름 칩 없음
   await expect(chips.getByRole('button', { name: /·/ })).toHaveCount(0);
   await chips.getByRole('button', { name: '연금', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('연금에 매달 얼마씩 모을까요?');
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('연금을 매달 얼마씩 모을까요?');
   await axe(page);
 
   // 직접 정하기 시트: 자리표시는 보기(“예: 여행 자금”), 이미 쓰는 이름을 치면 비슷한 이름 칩
@@ -133,7 +131,7 @@ test('1단계 칩(2026-12-02 ‘종류만’): 주제 탭 없이 저축·투자 
   await expect(sheet2.getByText('비슷한 이름')).toBeVisible();
   await sheet2.getByRole('button', { name: '다음' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '여행 자금에 매달 얼마씩 모을까요?',
+    '여행 자금을 매달 얼마씩 모을까요?',
   );
 });
 
@@ -160,7 +158,7 @@ test('머리 ✕ 그만두기(2026-12-02): 입력한 게 있으면 확인, 없�
   await expect(ask).toBeVisible();
   await ask.getByRole('button', { name: '이어서 쓸게요' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '적금에 매달 100,000원씩 모을까요?',
+    '적금을 매달 100,000원씩 모을까요?',
   );
   await page.getByRole('button', { name: '그만두기' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: '그만둘게요' }).click();

@@ -93,33 +93,31 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   // 2026-12-02 ‘종류만’: 주제 탭 없이 종류 칩 한 줄(무엇을 위해 모으는지는 ‘직접 정하기’ 시트에서 이름으로)
   await expect(page.getByRole('tab')).toHaveCount(0);
   await expect(page.getByRole('group', { name: '이름 고르기' }).getByRole('button')).toHaveText([
-    '비상금',
     '목돈',
     '적금',
     '투자',
     '주식',
     '금',
     '연금',
-    '노후',
   ]);
   await axe(page);
   await page.getByRole('button', { name: '적금', exact: true }).click();
   // 2단계: 요약 문장 + 1단계에서 고른 답이 위에 쌓임(누르면 다시 고르기)
   const hero = page.getByRole('heading', { level: 2 });
-  await expect(hero).toHaveText('적금에 매달 얼마씩 모을까요?');
+  await expect(hero).toHaveText('적금을 매달 얼마씩 모을까요?');
   await expect(page.getByText('2/2')).toBeVisible();
   await axe(page);
   // 쌓인 답 줄 → 1단계 → ‘직접 정하기’ 시트로 이름 바꾸기
   await page.getByRole('button', { name: '어떤 저축·투자예요? 적금' }).click();
   await pickName(page, '제주 여행');
-  await expect(hero).toHaveText('제주 여행에 매달 얼마씩 모을까요?');
+  await expect(hero).toHaveText('제주 여행을 매달 얼마씩 모을까요?');
   // 처음 값은 빈 칸(미계획 금액 전부를 채우지 않음, 2026-11-09), 보조는 지금 미계획 금액, 필수가 비면 ‘추가하기’ 비활성
   await expect(page.getByRole('button', { name: '추가하기' })).toBeDisabled();
   await expect(page.getByText(/^미계획 금액/).first()).toBeVisible();
   // 2026-12-02 사용자 결정: 빠른 칩은 누를 때마다 더함(30만 + 10만 = 40만)
   await page.getByRole('button', { name: '+30만' }).click();
   await page.getByRole('button', { name: '+10만' }).click();
-  await expect(hero).toHaveText('제주 여행에 매달 400,000원씩 모을까요?');
+  await expect(hero).toHaveText('제주 여행을 매달 400,000원씩 모을까요?');
   // 2026-11-24: 빠른 금액 칩은 고른 표시·aria-pressed 없음
   await expect(page.getByRole('button', { name: '+10만' })).not.toHaveAttribute(
     'aria-pressed',
@@ -127,7 +125,7 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   );
   await expect(page.locator('.hg-quick .is-selected')).toHaveCount(0);
   await fillAmount(page, '매달 얼마씩?', 200000);
-  await expect(hero).toHaveText('제주 여행에 매달 200,000원씩 모을까요?');
+  await expect(hero).toHaveText('제주 여행을 매달 200,000원씩 모을까요?');
   await expect(page.getByRole('button', { name: '추가하기' })).toBeEnabled();
   // 2026-12-02 자동 줄 없앰: ‘어떻게 챙겨요?’ 고르기 자체가 없음(모든 줄을 사람이 확인)
   await expect(page.getByRole('radio')).toHaveCount(0);
@@ -278,7 +276,7 @@ test('W-11 빠른 금액 칩은 고른 표시 없음, 좁은 창은 금액 칸�
   await axe(page);
   await page.getByRole('dialog').getByRole('button', { name: '확인' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '적금에 매달 50,000원씩 모을까요?',
+    '적금을 매달 50,000원씩 모을까요?',
   );
 });
 

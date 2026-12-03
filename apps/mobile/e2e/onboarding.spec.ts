@@ -154,7 +154,7 @@ test('결혼했어요: 이름부터 준비 끝까지(O-06 없음, 첫 확인 목
   // 직접 정한 이름은 시트가 그 이름을 채워서 엶(이어 쓰기)
   await pickName(page, '내 집 마련');
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '내 집 마련에 매달 950,000원씩 모을까요?',
+    '내 집 마련을 매달 950,000원씩 모을까요?',
   );
   await foldAmount(page, '목표 금액', 150000000);
   await page.getByRole('button', { name: '추가하기' }).click();
