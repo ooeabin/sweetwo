@@ -27,9 +27,9 @@ export const copy = {
   templatesTitle: '월급 템플릿',
   templateNow: '이번 달',
   templateOpen: (name: string) => `${name} 열기`,
-  // 보조 줄(2026-12-03 사용자 제보 “줄 없음이 뭘 의미하는지 모르겠음”): 몇 줄인지 대신 이 템플릿이 얼마나 모으는지
-  templateShare: (n: number) => `저축·투자 ${n}%`,
-  templateEmptyLines: '아직 비어 있어요',
+  // 보조 줄(2026-12-03 사용자 결정 “계획을 몇 퍼 세웠는지 보여주자”): 월급의 몇 %를 이 템플릿에 담았는지.
+  // 처음에는 ‘줄 5개’였고(“뭘 의미하는지 모르겠음”) 그다음 저축·투자 비율이었음
+  templatePlanned: (n: number) => `계획 ${n}%`,
   templateMore: (name: string) => `${name} 더 보기`,
   templateUse: '이번 달 이 템플릿 쓰기',
   templateRename: '이름 바꾸기',

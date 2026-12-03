@@ -26,10 +26,28 @@ export interface PlanTemplateLike {
   is_active: boolean;
 }
 
+/**
+ * 화면에 보일 이름: 이름이 비어 있으면 첫 템플릿 이름(‘기본’).
+ * 서버가 이름을 비워 두지 않지만(열 기본값 + check), 마이그레이션 전 서버가 보낸 줄이나
+ * 옛 캐시에는 이름이 없을 수 있어 화면이 빈 줄로 보이지 않게 한다(2026-12-03)
+ */
+export function planTemplateLabel(t: { name?: string | null }): string {
+  return (t.name ?? '').trim() || PLAN_TEMPLATE_FIRST_NAME;
+}
+
 /** 이름 다듬기: 앞뒤 공백을 떼고, 비면 기본 이름. 20자를 넘으면 자른다 */
 export function planTemplateName(raw: string | null | undefined): string {
   const t = (raw ?? '').trim();
   return (t === '' ? PLAN_TEMPLATE_NEW_NAME : t).slice(0, PLAN_TEMPLATE_NAME_MAX);
+}
+
+/**
+ * 이 템플릿이 월급의 몇 %를 계획해 뒀는지(2026-12-03 사용자 결정 “계획을 몇 퍼 세웠는지 보여주자”).
+ * 월급이 0원이면 0%. 계획이 월급보다 많으면 100%를 넘는 값 그대로(“계획 115%”)
+ */
+export function plannedShare(income: number, planned: number): number {
+  if (income <= 0 || planned <= 0) return 0;
+  return Math.round((planned * 100) / income);
 }
 
 /** 더 만들 수 있나(상한 5벌) */

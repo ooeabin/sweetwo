@@ -5,7 +5,7 @@
 ## PlanTemplateRow
 
 - 구조: `<li class="hg-tplrow">` 안에 **줄 전체가 ‘열기’ 버튼**(`hg-tplrow__main`)이고, 오른쪽 ⋯(`Menu`)만 따로 둔다. 버튼 안에 버튼을 두지 않으려는 것(W-01 영수증 줄과 같은 방식).
-- 왼쪽: 이름 `hg-tplrow__name`(17/400 `ink`) + 이번 달 쓰는 템플릿이면 꼬리표 `hg-tplrow__now`(“이번 달”, 13/700 `accent-app-text`, 판 없이 글자만 — 짧은 강조 말 규칙) + 아래 보조 줄 `hg-tplrow__note`(13 `stone`, “저축·투자 40%” / 빈 템플릿은 “아직 비어 있어요”).
+- 왼쪽: 이름 `hg-tplrow__name`(17/400 `ink`) + 이번 달 쓰는 템플릿이면 꼬리표 `hg-tplrow__now`(“이번 달”, 13/700 `accent-app-text`, 판 없이 글자만 — 짧은 강조 말 규칙) + 아래 보조 줄 `hg-tplrow__note`(13 `stone`, “계획 100%” = 월급 대비 계획 금액, 빈 템플릿은 “계획 0%”).
 - 오른쪽: 계획 금액 `hg-tplrow__amt`(17/700 `ink`, 고정폭 숫자) + ›(`hg-tplrow__go`, `slate`).
 - 줄 높이 64(값이 주인공인 줄 규칙), 목록은 `hg-tpllist`(선 없음).
 - 화면 읽기: 여는 버튼은 “{이름} 열기”, ⋯는 “{이름} 더 보기”.

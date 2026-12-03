@@ -31,6 +31,7 @@ import {
   ownerChangeable,
   ownerChoiceShown,
   planSummary,
+  planTemplateLabel,
   type LineOwnerSide,
   refillLocks,
   savingLineNote,
@@ -1182,7 +1183,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       try {
         await write(() => pickPlanTemplate(split.id));
         track('plan_template_used', { count: joints.length, from: 'plan' });
-        toast(copy.templateUsed(split.name));
+        toast(copy.templateUsed(planTemplateLabel(split)));
       } catch {
         toast(sharedCopy.saveFailed);
       } finally {
@@ -1241,7 +1242,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         current="salary"
         page={{
           // 영수증 제목은 그 템플릿 이름(2026-12-03 ADR 0012. 보관함이 ‘월급 계획 템플릿’ 자리를 가짐)
-          title: split?.name ?? copy.planTitle,
+          title: split ? planTemplateLabel(split) : copy.planTitle,
           actions: wideHead ? <span className="hg-wide-only">{wideHead}</span> : undefined,
         }}
         narrowAction={headMenu}

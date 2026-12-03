@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   activePlanTemplate,
+  planTemplateLabel,
   canAddPlanTemplate,
   canDeletePlanTemplate,
+  plannedShare,
   planTemplateName,
   PLAN_TEMPLATE_MAX,
   sortPlanTemplates,
@@ -18,6 +20,25 @@ describe('템플릿 이름', () => {
   });
   it('20자까지', () => {
     expect(planTemplateName('가'.repeat(25))).toBe('가'.repeat(20));
+  });
+});
+
+describe('보일 이름', () => {
+  it('이름이 비면 ‘기본’(서버가 이름을 안 보낸 줄도 빈 줄로 보이지 않게)', () => {
+    expect(planTemplateLabel({ name: '보너스 달' })).toBe('보너스 달');
+    expect(planTemplateLabel({ name: '  ' })).toBe('기본');
+    expect(planTemplateLabel({})).toBe('기본');
+    expect(planTemplateLabel({ name: null })).toBe('기본');
+  });
+});
+
+describe('계획 비율', () => {
+  it('월급 대비 계획 금액(0원 월급·빈 템플릿은 0%, 넘치면 100% 위)', () => {
+    expect(plannedShare(3_500_000, 3_500_000)).toBe(100);
+    expect(plannedShare(3_500_000, 1_750_000)).toBe(50);
+    expect(plannedShare(3_500_000, 0)).toBe(0);
+    expect(plannedShare(0, 500_000)).toBe(0);
+    expect(plannedShare(3_000_000, 3_500_000)).toBe(117);
   });
 });
 

@@ -13,7 +13,8 @@ import {
   canDeletePlanTemplate,
   planTemplateName,
   PLAN_TEMPLATE_NAME_MAX,
-  planSummary,
+  plannedShare,
+  planTemplateLabel,
   sortPlanTemplates,
 } from '@sweetwo/core';
 import {
@@ -114,7 +115,7 @@ export function W01tTemplates() {
     void guard(async () => {
       await pickPlanTemplate(t.id);
       track('plan_template_used', { count: list.length, from: 'list' });
-      toast(copy.templateUsed(t.name));
+      toast(copy.templateUsed(planTemplateLabel(t)));
     });
 
   const doRename = (t: SalarySplit, name: string) =>
@@ -132,23 +133,19 @@ export function W01tTemplates() {
     });
 
   const actionsOf = (t: SalarySplit): MenuAction[] => [
-    ...(t.is_active ? [] : [{ label: copy.templateUse, onSelect: () => pick(t) }]),
+    ...(t.id === active?.id ? [] : [{ label: copy.templateUse, onSelect: () => pick(t) }]),
     { label: copy.templateRename, onSelect: () => setRename(t) },
     ...(canAddPlanTemplate(list.length)
       ? [{ label: copy.templateCopy, onSelect: () => setSheet({ copyFrom: t.id }) }]
       : []),
-    ...(canDeletePlanTemplate(t, list.length)
+    ...(canDeletePlanTemplate({ ...t, is_active: t.id === active?.id }, list.length)
       ? [{ label: copy.templateDelete, danger: true, onSelect: () => setRemove(t) }]
       : []),
   ];
 
   const sum = (t: SalarySplit) => t.split_line.reduce((a, l) => a + l.amount, 0);
-  // 보조 줄: 이 템플릿이 월급의 몇 %를 저축·투자로 두는지(W-01 요약 문장과 같은 셈, core planSummary)
-  const note = (t: SalarySplit) => {
-    if (t.split_line.length === 0) return copy.templateEmptyLines;
-    const saving = t.split_line.filter((l) => l.kind === 'saving').reduce((a, l) => a + l.amount, 0);
-    return copy.templateShare(planSummary({ income, saving, spend: sum(t) - saving }).share);
-  };
+  // 보조 줄: 월급의 몇 %를 이 템플릿에 계획해 뒀는지(빈 템플릿은 ‘계획 0%’)
+  const note = (t: SalarySplit) => copy.templatePlanned(plannedShare(income, sum(t)));
 
   return (
     <>
@@ -161,13 +158,14 @@ export function W01tTemplates() {
               {list.map((t) => (
                 <PlanTemplateRow
                   key={t.id}
-                  name={t.name}
-                  current={t.is_active}
+                  name={planTemplateLabel(t)}
+                  // 이번 달 꼬리표는 고른 한 줄에만(is_active가 비어도 첫 줄이 이번 달)
+                  current={t.id === active?.id}
                   currentLabel={copy.templateNow}
                   amount={money(sum(t), masked)}
                   note={note(t)}
-                  openLabel={copy.templateOpen(t.name)}
-                  menuLabel={copy.templateMore(t.name)}
+                  openLabel={copy.templateOpen(planTemplateLabel(t))}
+                  menuLabel={copy.templateMore(planTemplateLabel(t))}
                   actions={pending ? [] : actionsOf(t)}
                   onOpen={() => nav(salaryPaths.planOf(t.id))}
                 />
@@ -204,7 +202,7 @@ export function W01tTemplates() {
       )}
       {remove && (
         <Modal
-          title={copy.templateDeleteQ(remove.name)}
+          title={copy.templateDeleteQ(planTemplateLabel(remove))}
           body={copy.templateDeleteBody}
           confirmLabel={copy.templateDeleteOk}
           cancelLabel={copy.cancel}
@@ -242,6 +240,7 @@ function AddTemplateSheet({
   const [mode, setMode] = useState<'empty' | 'copy'>(initialCopyFrom ? 'copy' : 'empty');
   const [from, setFrom] = useState<string | null>(initialCopyFrom ?? defaultCopyFrom);
   const source = templates.find((t) => t.id === from) ?? templates[0] ?? null;
+  const sourceName = source ? planTemplateLabel(source) : '';
   return (
     <BottomSheet
       title={copy.templateAddTitle}
@@ -272,7 +271,7 @@ function AddTemplateSheet({
           onChange={setMode}
           items={[
             { value: 'empty', label: copy.templateStartEmpty },
-            { value: 'copy', label: copy.templateStartCopy(source?.name ?? '') },
+            { value: 'copy', label: copy.templateStartCopy(sourceName) },
           ]}
         />
         {mode === 'copy' && templates.length > 1 && (
@@ -281,7 +280,7 @@ function AddTemplateSheet({
             variant="rows"
             value={source?.id ?? ''}
             onChange={setFrom}
-            items={templates.map((t) => ({ value: t.id, label: t.name }))}
+            items={templates.map((t) => ({ value: t.id, label: planTemplateLabel(t) }))}
           />
         )}
       </div>
@@ -301,7 +300,7 @@ function RenameTemplateSheet({
   onClose: () => void;
   onConfirm: (name: string) => void;
 }) {
-  const [name, setName] = useState(template.name);
+  const [name, setName] = useState(planTemplateLabel(template));
   return (
     <BottomSheet
       title={copy.templateRename}
