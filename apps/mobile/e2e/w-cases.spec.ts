@@ -32,7 +32,8 @@ async function expectDockWidth(page: Page, name: string) {
   expect(Math.abs((box?.width ?? 0) - (vw - 48))).toBeLessThanOrEqual(2);
 }
 
-test('W-01 b: 줄이 하나도 없으면 도넛·범례 없음, 문장도 없음(월급이 있어도, 2026-11-26)', async ({
+// 2026-12-03 ‘W-01 빈 계획 미리보기’: 줄이 하나도 없으면 도넛·범례·문장이 임의 값으로 흐리게(예전에는 아무것도 안 그림)
+test('W-01 b: 줄이 하나도 없으면 도넛·범례·문장이 모두 흐린 임의 값(월급이 있어도)', async ({
   page,
 }) => {
   const db = await open(page);
@@ -41,8 +42,12 @@ test('W-01 b: 줄이 하나도 없으면 도넛·범례 없음, 문장도 없음
   await expect(page.getByRole('button', { name: '월급 3,500,000원, 금액 고치기' })).toBeVisible();
   // 2026-11-26 사용자 결정: 저축·투자 0원일 때 “월급을 어떻게 나눌지 정해 보세요”는 없앰
   await expect(page.getByText('월급을 어떻게 나눌지 정해 보세요')).toHaveCount(0);
-  await expect(page.locator('.hg-plansum__title')).toHaveCount(0);
-  await expect(page.locator('.hg-plansum__donut, .hg-plansum__legend')).toHaveCount(0);
+  const pv = page.locator('.hg-plansum .hg-preview');
+  await expect(pv).toHaveAttribute('aria-hidden', 'true');
+  await expect(pv.locator('.hg-plansum__title')).toHaveText('월급의 40%를 모으고 있어요');
+  await expect(pv.locator('.hg-plansum__donut, .hg-plansum__legend')).toHaveCount(2);
+  // 흐린 자리 밖에는 문장·도넛·범례가 없음
+  await expect(page.locator('.hg-plansum > .hg-plansum__title')).toHaveCount(0);
   await axe(page);
 });
 

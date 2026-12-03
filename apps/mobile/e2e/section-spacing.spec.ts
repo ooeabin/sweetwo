@@ -111,13 +111,13 @@ test('W-02: hero 아래 32, 밑줄 탭 아래 24, 수입 줄 앞 32', async ({ p
   expect(await gap(page, '.hg-checklist__list', '.hg-incomeline')).toBe(32);
 });
 
-test('W-01(흰 바탕): 영역 사이 = 8px 회색 띠, 보이는 위 32(‘+ 추가’ 원 끝) · 아래 24(묶음 머리 글자), 영역 안 위 여백 없음', async ({
+test('W-01(흰 바탕): 영역 사이 = 8px 회색 띠, 보이는 위 32(마지막 줄 글자) · 아래 24(묶음 머리 글자), 영역 안 위 여백 없음', async ({
   page,
 }) => {
   await open(page, '/salary/plan');
   await expect(page.locator('.hg-plancard').first()).toBeVisible();
-  // 상자 간격 = 위 32 − 원 안쪽 8 + 띠 8 + 아래 24(묶음 머리는 글자 줄 상자라 그대로)
-  expect(await gap(page, '.hg-plancard:nth-of-type(1)', '.hg-plancard:nth-of-type(2)')).toBe(56);
+  // 상자 간격 = 위 32 − 줄 끝 안쪽 20 + 띠 8 + 아래 24(2026-12-03: 묶음 끝이 ‘+ 추가’ 줄에서 영수증 줄로 바뀜)
+  expect(await gap(page, '.hg-plancard:nth-of-type(1)', '.hg-plancard:nth-of-type(2)')).toBe(44);
   const band = await page.evaluate(() => {
     const c = document.querySelectorAll('.hg-plancard')[1] as HTMLElement;
     const b = getComputedStyle(c, '::before');

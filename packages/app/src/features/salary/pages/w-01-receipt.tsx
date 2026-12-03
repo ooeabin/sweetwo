@@ -42,7 +42,6 @@ import {
   Menu,
   type MenuAction,
   Modal,
-  AddRow,
   PlanCard,
   PlanStage,
   PlanSummary,
@@ -929,6 +928,11 @@ export function W01Receipt() {
   if (spendEmpty && !spendAsk) setSpendAsk(true);
   // 줄이 하나도 없으면(저축·투자도 지출도 0개, 월급 금액과 상관없이) 맨 아래 ‘편집하기’·‘공유하기’·‘추천값으로 다시 채우기’를 숨김(2026-11-19 사용자 결정)
   const planEmpty = savingLines.length === 0 && spendLines.length === 0;
+  // 2026-12-03 사용자 결정 “계획이 하나도 없을 때도 있을 때와 같은 모습으로, 그래프와 비어 있는 값은 임의 값으로 블러”:
+  // 줄이 하나도 없으면 요약 문장·도넛·범례 자리에 임의 비율을 흐리게 깐다(월급 금액과 ‘월급 입력하기’는 그대로 선명)
+  const pv = planEmpty ? copy.previewRatio : null;
+  // 빈 묶음(2026-12-03 사용자 결정 “비어 있으면 블러 말고 비어 있다고 표시”): 임의 값 대신 한 줄
+  const emptyNote = <p className="hg-plancard__empty">{copy.groupEmpty}</p>;
   const column = (
     <div key="l" className="hg-stack">
       {/* 2026-11-26 사용자 결정: ‘편집’ 모드 대신 ‘순서 바꾸기’ 상태. ‘완료’는 머리 오른쪽(⋯ 자리), 본문 머리 줄은 없음 */}
@@ -969,7 +973,13 @@ export function W01Receipt() {
             // 2026-11-26 사용자 결정: 빨강은 금액만(.hg-over), 나머지는 평소 굵은 문장 색. 줄이 하나도 없으면 도넛·범례 없이 문장만
             title={
               // 2026-11-26 사용자 결정: 저축·투자가 0원일 때 “월급을 어떻게 나눌지 정해 보세요”는 없앰(막대·범례만)
-              summary.over ? (
+              pv ? (
+                <>
+                  {copy.summarySaving[0]}
+                  <em>{copy.summaryPct(pv.saving)}</em>
+                  {copy.summarySaving[1]}
+                </>
+              ) : summary.over ? (
                 <>
                   {copy.overPlan[0]}
                   <span className="hg-over">{shown(won(-summary.left))}</span>
@@ -983,41 +993,56 @@ export function W01Receipt() {
                 </>
               )
             }
+            preview={!!pv}
             bar={
-              summary.chart
+              pv
                 ? [
-                    { kind: 'saving', percent: summary.bar.saving },
-                    { kind: 'spend', percent: summary.bar.spend },
-                    { kind: 'free', percent: summary.bar.free },
+                    { kind: 'saving', percent: pv.saving },
+                    { kind: 'spend', percent: pv.spend },
+                    { kind: 'free', percent: pv.free },
                   ]
-                : undefined
+                : summary.chart
+                  ? [
+                      { kind: 'saving', percent: summary.bar.saving },
+                      { kind: 'spend', percent: summary.bar.spend },
+                      { kind: 'free', percent: summary.bar.free },
+                    ]
+                  : undefined
             }
             barLabel={spoken(copy.ratioLabel(ratio.saving, ratio.spend, legend[2]?.text ?? ''))}
             legend={
-              summary.chart
+              pv
                 ? [
-                    // 2026-11-26 ‘W-01 정리 A안’: 범례는 금액 없이 이름 + 회색 퍼센트(금액 가리기에도 그대로).
-                    // 미계획만 퍼센트 대신 금액(“0원”, 모자라면 “−300,000원” 빨강)
-                    { kind: 'saving', name: copy.savingGroup, percent: ratio.saving },
-                    { kind: 'spend', name: copy.spendGroup, percent: ratio.spend },
-                    // 2026-11-26 사용자 결정: 미계획이 0원이면 범례 줄 없음(넘치거나 남을 때만)
-                    ...(left !== 0
-                      ? [
-                          {
-                            kind: 'free' as const,
-                            name: copy.legendFreeName,
-                            amount: shown(won(left)),
-                            short: summary.over,
-                          },
-                        ]
-                      : []),
+                    { kind: 'saving', name: copy.savingGroup, percent: pv.saving },
+                    { kind: 'spend', name: copy.spendGroup, percent: pv.spend },
+                    { kind: 'free', name: copy.legendFreeName, percent: pv.free },
                   ]
-                : undefined
+                : summary.chart
+                  ? [
+                      // 2026-11-26 ‘W-01 정리 A안’: 범례는 금액 없이 이름 + 회색 퍼센트(금액 가리기에도 그대로).
+                      // 미계획만 퍼센트 대신 금액(“0원”, 모자라면 “−300,000원” 빨강)
+                      { kind: 'saving', name: copy.savingGroup, percent: ratio.saving },
+                      { kind: 'spend', name: copy.spendGroup, percent: ratio.spend },
+                      // 2026-11-26 사용자 결정: 미계획이 0원이면 범례 줄 없음(넘치거나 남을 때만)
+                      ...(left !== 0
+                        ? [
+                            {
+                              kind: 'free' as const,
+                              name: copy.legendFreeName,
+                              amount: shown(won(left)),
+                              short: summary.over,
+                            },
+                          ]
+                        : []),
+                    ]
+                  : undefined
             }
             // 2026-12-02 사용자 결정: 저축·투자가 0원이면 도넛·범례 없이 지출 / 미계획 표만.
             // 예전 행동 줄(‘저축·투자 정하고 …’, 2026-11-27)은 없앰 — 바로 아래 묶음의 ‘+ 저축·투자 추가’와 같은 곳으로 감
             table={
-              zeroSaving ? zeroTable.map((r) => ({ ...r, amount: shown(won(r.value)) })) : undefined
+              zeroSaving && !pv
+                ? zeroTable.map((r) => ({ ...r, amount: shown(won(r.value)) }))
+                : undefined
             }
           />
           {/* 2026-11-27 ‘W-01 빈 묶음 A안’: 합계가 0원이면 머리 합계를 숨김(저축·투자·지출 공통) */}
@@ -1025,6 +1050,18 @@ export function W01Receipt() {
             id="saving"
             title={copy.savingGroup}
             sum={savingSum !== 0 ? shown(won(savingSum)) : undefined}
+            // 2026-12-03 사용자 결정: ‘+ … 추가’는 묶음 머리 오른쪽 + 아이콘 하나(묶음 끝 줄은 없앰)
+            add={
+              canEdit
+                ? {
+                    label: copy.addItemInReceipt,
+                    // 오프라인이면 W-11로 가지 않음(20 W-01 ‘오프라인’, S5-08)
+                    onClick: () => {
+                      if (!offline()) nav(`${savingPaths.add}?from=split`);
+                    },
+                  }
+                : undefined
+            }
           >
             <ReceiptRows
               label={copy.savingGroup}
@@ -1033,18 +1070,8 @@ export function W01Receipt() {
               onMove={edit ? moveIn(savingLines) : undefined}
               labels={rowLabels}
             />
-            {/* 2026-11-27 ‘W-01 빈 묶음 A안’: 비어도 이름 칩을 늘어놓지 않고 같은 ‘+ 저축·투자 추가’ 한 줄. 이름 칩은 W-11 안 */}
-            {canEdit && (
-              <AddRow
-                block
-                label={copy.addItemInReceipt}
-                ariaLabel={copy.addItemInReceipt}
-                onClick={() => {
-                  // 오프라인이면 W-11로 가지 않음(20 W-01 ‘오프라인’, S5-08)
-                  if (!offline()) nav(`${savingPaths.add}?from=split`);
-                }}
-              />
-            )}
+            {/* 2026-12-03: 줄이 없으면 ‘아직 없어요’ 한 줄 */}
+            {!edit && savingLines.length === 0 && closed.length === 0 && emptyNote}
             {/* 그만 모은 저축·투자(옛 W-13 맨 아래와 같음): 접힌 줄, 펼치면 이름 + 모은 금액 → W-10 */}
             {!edit && closed.length > 0 && (
               <button
@@ -1068,7 +1095,21 @@ export function W01Receipt() {
                 />
               ))}
           </PlanCard>
-          <PlanCard title={copy.spendGroup} sum={spendSum !== 0 ? shown(won(spendSum)) : undefined}>
+          <PlanCard
+            title={copy.spendGroup}
+            sum={spendSum !== 0 ? shown(won(spendSum)) : undefined}
+            add={
+              canEdit && customs < MAX_CUSTOM
+                ? {
+                    label: copy.addSpend,
+                    onClick: () => {
+                      if (offline()) return;
+                      openSpendForm({ name: '', chip: null, first: spendAsk });
+                    },
+                  }
+                : undefined
+            }
+          >
             {/* 2026-11-27 ‘대분류 안 소분류’: 묶음 소제목(13/400 slate) + 소계, 그 아래 그 묶음 줄 */}
             {spendGrouped.groups.map((g) => {
               const title = copy.spendCategoryNames[g.category];
@@ -1095,18 +1136,7 @@ export function W01Receipt() {
               onMove={edit ? moveIn(spendGrouped.rest) : undefined}
               labels={rowLabels}
             />
-            {/* 2026-11-27 ‘W-01 빈 묶음 A안’: 지출이 없어도 칩 대신 ‘+ 지출 추가’ 한 줄. 빈 카드면 W-01e가 첫 달 칩(월세 …)으로 열림 */}
-            {canEdit && customs < MAX_CUSTOM && (
-              <AddRow
-                block
-                label={copy.addSpend}
-                ariaLabel={copy.addSpend}
-                onClick={() => {
-                  if (offline()) return;
-                  openSpendForm({ name: '', chip: null, first: spendAsk });
-                }}
-              />
-            )}
+            {!edit && spendLines.length === 0 && emptyNote}
           </PlanCard>
         </PlanStage>
       }

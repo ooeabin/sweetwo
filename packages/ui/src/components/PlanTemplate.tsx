@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { cx } from './cx';
 import { Icon } from './Icon';
+import { PlusIcon } from './AddText';
 
 // W-01 월급 계획 템플릿 틀(docs/design/components/PlanSummary.md, 2026-11-19 사용자 확정 시안).
 // 회색 바탕(PlanStage) 위 둥근 흰 카드 셋: 요약(PlanSummary) + 묶음 카드(PlanCard, 저축·투자 / 지출).
@@ -21,6 +22,7 @@ export type PlanPartKind = 'saving' | 'spend' | 'free';
 /**
  * 요약 도넛(2026-11-26 사용자 결정 ‘W-01 도넛 그린 L1 + 세로 목록’): 굵은 파이형 고리(구멍 지름 약 30%), 가운데 글자 없음,
  * 12시부터 시계 방향으로 받은 순서(저축·투자 → 지출 → 미계획), 조각 사이 틈 없음, 0%는 그리지 않음.
+ * 조각 하나 = 열린 호 하나(2026-12-03, 예전 dasharray 방식은 12시 자리에 쐐기가 겹쳐 보였음).
  * 크기는 CSS(.hg-plansum__donut, 가운데 지름 140px). 그래픽이라 뜻은 화면 읽기 이름과 범례 글자로 전함
  */
 export function PlanDonut({
@@ -30,25 +32,34 @@ export function PlanDonut({
   parts: { kind: PlanPartKind; percent: number }[];
   label?: string;
 }) {
-  let at = 0;
+  // 조각 하나 = 열린 호 하나(2026-12-03 사용자 제보 “그래프가 좀 이상해 보이는데”). 예전에는 닫힌 원 하나에
+  // stroke-dasharray로 조각을 냈는데, 굵은 선(14)에 닫힌 길의 이음(miter)이 생겨 12시 자리에 쐐기 모양이 겹쳐 보였다.
+  const R = 13;
+  const at = (pct: number) => {
+    const rad = ((pct * 3.6 - 90) * Math.PI) / 180;
+    // 소수점 세 자리(부동소수점 찌꺼기 없이 “M 21 8 …”)
+    const round = (n: number) => Number(n.toFixed(3));
+    return [round(21 + R * Math.cos(rad)), round(21 + R * Math.sin(rad))] as const;
+  };
+  let from = 0;
   return (
     <svg className="hg-plansum__donut" viewBox="0 0 42 42" role="img" aria-label={label}>
       {parts
         .filter((p) => p.percent > 0)
         .map((p) => {
-          const from = at;
-          at += p.percent;
+          const a = from;
+          from += p.percent;
+          const cls = `hg-plansum__slice hg-plansum__slice--${p.kind}`;
+          // 100%면 호로 그릴 수 없음(시작점 = 끝점): 원 하나로
+          if (p.percent >= 100)
+            return <circle key={p.kind} className={cls} cx="21" cy="21" r={R} />;
+          const [x0, y0] = at(a);
+          const [x1, y1] = at(from);
           return (
-            <circle
+            <path
               key={p.kind}
-              className={`hg-plansum__slice hg-plansum__slice--${p.kind}`}
-              cx="21"
-              cy="21"
-              r="13"
-              pathLength={100}
-              strokeDasharray={`${p.percent} ${100 - p.percent}`}
-              strokeDashoffset={-from}
-              transform="rotate(-90 21 21)"
+              className={cls}
+              d={`M ${x0} ${y0} A ${R} ${R} 0 ${p.percent > 50 ? 1 : 0} 1 ${x1} ${y1}`}
             />
           );
         })}
@@ -73,6 +84,8 @@ export interface PlanSummaryPerson {
 /**
  * 요약 카드: 이름표(누를 수 있으면 “월급 ›”) + 큰 금액 + 굵은 한 문장 + 한 줄(왼쪽 도넛 + 오른쪽 ● 범례 세 줄, 2026-11-26 도넛 + 범례).
  * empty면 도넛·범례 없이 굵은 문장 + 옅은 오렌지 블록 버튼(월급 0원, “월급 입력하기”).
+ * preview면 계획이 하나도 없어도 있을 때와 같은 모양으로: 문장·도넛·범례 자리에 부르는 쪽이 준 임의 값을
+ *   흐리게 깔고(화면 읽기·누르기 없음) 월급 금액과 행동 버튼만 선명하게(2026-12-03 사용자 결정).
  * people을 주면(합쳐서) 큰 금액은 합계(누르지 않음)이고 사람마다 한 줄이 그 아래에 붙음.
  */
 export function PlanSummary({
@@ -88,6 +101,7 @@ export function PlanSummary({
   legend,
   table,
   empty,
+  preview,
 }: {
   /** 이름표(“월급”) */
   label: string;
@@ -126,9 +140,15 @@ export function PlanSummary({
   table?: { key: string; name: string; amount: ReactNode; short?: boolean }[];
   /** 월급 0원 상태 */
   empty?: { title: ReactNode; action?: { label: string; onClick: () => void } };
+  /**
+   * 미리보기(2026-12-03 사용자 결정 “계획이 하나도 없을 때도 있을 때와 같은 모습으로, 그래프와 빈 값은 임의 값으로 블러”):
+   * title·bar·legend에 받은 임의 값을 흐리게 깔고 화면 읽기에서 숨긴다(empty.title 대신).
+   * 월급 금액과 아래 행동 버튼은 그대로 선명하고 누를 수 있다
+   */
+  preview?: boolean;
 }) {
-  return (
-    <section className="hg-plancard hg-plansum" aria-label={label}>
+  const body = (
+    <>
       {/* 2026-11-26 ‘큰 금액 ③’: 연필 없앰. 이름표 “월급 ›”(13 slate) + 큰 금액이 한 버튼(월급 금액 시트), 누르는 칸 44 이상 */}
       {onAmount ? (
         <button
@@ -184,60 +204,67 @@ export function PlanSummary({
           })}
         </ul>
       )}
-      {empty ? (
-        <>
-          <p className="hg-plansum__title">{empty.title}</p>
-          {empty.action && (
-            <button
-              type="button"
-              className="hg-plan__block hg-plan__block--soft"
-              onClick={empty.action.onClick}
-            >
-              {empty.action.label}
-            </button>
-          )}
-        </>
-      ) : (
-        <>
-          {title && (
-            <p className={cx('hg-plansum__title', titleError && 'hg-plansum__title--error')}>
-              {title}
-            </p>
-          )}
-          {table && table.length > 0 && (
-            <ul className="hg-plansum__table" role="list">
-              {table.map((r) => (
-                <li key={r.key} className={cx(r.short && 'is-short')}>
-                  <span className="hg-plansum__tname">{r.name}</span>
-                  <span className="hg-plansum__tval">{r.amount}</span>
+    </>
+  );
+  // 문장·도넛·범례 자리: 미리보기면 임의 값을 흐리게(hg-preview), 그 밖에 비었으면 안내 문장 한 줄
+  const plan = (
+    <>
+      {title && (
+        <p className={cx('hg-plansum__title', titleError && 'hg-plansum__title--error')}>{title}</p>
+      )}
+      {table && table.length > 0 && (
+        <ul className="hg-plansum__table" role="list">
+          {table.map((r) => (
+            <li key={r.key} className={cx(r.short && 'is-short')}>
+              <span className="hg-plansum__tname">{r.name}</span>
+              <span className="hg-plansum__tval">{r.amount}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {/* 2026-12-02 사용자 결정: 저축·투자 0원일 때 도넛 자리에 두던 행동 줄은 없앰
+              (바로 아래 저축·투자 묶음의 ‘+ 저축·투자 추가’와 같은 곳으로 가는 버튼이 한 화면에 둘이었음) */}
+      {!table && (bar || legend) && (
+        <div className="hg-plansum__chart">
+          {bar && <PlanDonut parts={bar} label={barLabel} />}
+          {legend && legend.length > 0 && (
+            <ul className="hg-plansum__legend" role="list">
+              {legend.map((l) => (
+                <li key={l.kind} className={cx(l.short && 'is-short')}>
+                  <i className={`hg-plansum__dot hg-plansum__seg--${l.kind}`} aria-hidden="true" />
+                  <span className="hg-plansum__lname">{l.name}</span>
+                  <span className="hg-plansum__lpct">
+                    {l.percent !== undefined ? `${l.percent}%` : l.amount}
+                  </span>
                 </li>
               ))}
             </ul>
           )}
-          {/* 2026-12-02 사용자 결정: 저축·투자 0원일 때 도넛 자리에 두던 행동 줄은 없앰
-              (바로 아래 저축·투자 묶음의 ‘+ 저축·투자 추가’와 같은 곳으로 가는 버튼이 한 화면에 둘이었음) */}
-          {!table && (bar || legend) && (
-            <div className="hg-plansum__chart">
-              {bar && <PlanDonut parts={bar} label={barLabel} />}
-              {legend && legend.length > 0 && (
-                <ul className="hg-plansum__legend" role="list">
-                  {legend.map((l) => (
-                    <li key={l.kind} className={cx(l.short && 'is-short')}>
-                      <i
-                        className={`hg-plansum__dot hg-plansum__seg--${l.kind}`}
-                        aria-hidden="true"
-                      />
-                      <span className="hg-plansum__lname">{l.name}</span>
-                      <span className="hg-plansum__lpct">
-                        {l.percent !== undefined ? `${l.percent}%` : l.amount}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-        </>
+        </div>
+      )}
+    </>
+  );
+  const lower = preview ? (
+    <div className="hg-preview" aria-hidden="true">
+      {plan}
+    </div>
+  ) : empty ? (
+    <p className="hg-plansum__title">{empty.title}</p>
+  ) : (
+    plan
+  );
+  return (
+    <section className="hg-plancard hg-plansum" aria-label={label}>
+      {body}
+      {lower}
+      {empty?.action && (
+        <button
+          type="button"
+          className="hg-plan__block hg-plan__block--soft"
+          onClick={empty.action.onClick}
+        >
+          {empty.action.label}
+        </button>
       )}
     </section>
   );
@@ -253,18 +280,39 @@ export function PlanCard({
   title,
   sum,
   id,
+  add,
   children,
 }: {
   title: string;
   sum?: ReactNode;
   id?: string;
+  /**
+   * 머리 오른쪽 ‘+’ 버튼(2026-12-03 사용자 결정 “저축·투자 추가, 지출 추가는 + 아이콘만 남기고
+   * 각각 저축·투자, 지출 제목과 space-between 자리로”). 묶음 끝 AddRow 자리를 대신한다.
+   * label은 화면 읽기 이름(“+ 저축·투자 추가”)
+   */
+  add?: { label: string; onClick: () => void };
   children: ReactNode;
 }) {
   return (
     <section id={id} className="hg-plancard" aria-label={title}>
       <div className="hg-plancard__head">
         <h3 className="hg-plancard__title">{title}</h3>
-        {sum && <span className="hg-plancard__sum">{sum}</span>}
+        <span className="hg-plancard__headr">
+          {sum && <span className="hg-plancard__sum">{sum}</span>}
+          {add && (
+            <button
+              type="button"
+              className="hg-addrow hg-addrow--icon"
+              aria-label={add.label}
+              onClick={add.onClick}
+            >
+              <span className="hg-addrow__icon" aria-hidden="true">
+                <PlusIcon />
+              </span>
+            </button>
+          )}
+        </span>
       </div>
       {children}
     </section>
