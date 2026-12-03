@@ -1,4 +1,5 @@
 import { type Won } from '../money';
+import { type SpendCategory } from './spend-category';
 import { type YearMonth } from '../onboarding/month';
 import { savingNeed } from './saving-item';
 
@@ -13,6 +14,8 @@ export type SplitKind =
 export interface SplitLineDraft {
   kind: SplitKind;
   amount: Won;
+  /** 지출 묶음(직접 추가 줄만, 2026-11-27 ‘대분류 안 소분류’) */
+  category?: SpendCategory;
   /** 저금 줄의 저금 항목 id(DB goal_id) */
   goalId?: string;
   /** 용돈 줄의 사람(있던 줄만, 2026-12-01부터 앱·서버가 새로 만들지 않음) */
@@ -28,7 +31,34 @@ export const round10k = (v: number): Won => Math.round(v / 10_000) * 10_000;
 const floor10k = (v: number): Won => Math.floor(v / 10_000) * 10_000;
 
 // 2026-11-15 3차 검토 D1: 추천 고정지출·생활비 줄은 새로 만들지 않음(가짜 숫자를 확인하게 하는 숙제가 됨).
-// 2026-12-01 사용자 결정(ADR 0011 고친 점): 용돈 줄도 새로 만들지 않음(예전 실수령 × 10%, 합류한 사람 10% 포함). 추천값은 저금 줄만.
+// 2026-12-01 사용자 결정(ADR 0011 고친 점): 용돈 줄도 새로 만들지 않음(예전 실수령 × 10%, 합류한 사람 10% 포함).
+//
+// 2026-12-03 사용자 결정 “온보딩 끝나고 들어왔을 때 기본 템플릿이 추천값으로 구성돼 있어야 함”:
+// 위 D1을 되돌려 **추천 지출 줄**을 다시 만든다. 가짜 숫자가 숙제가 되지 않게 범위를 좁힘 —
+// 누구나 내는 다섯 줄만(월세·식비·공과금·휴대폰 요금·대중교통비, 지출 이름 칩에 있는 이름 그대로),
+// 금액은 월급 비율로 1만 원 단위 내림, 월급이 없으면 줄도 없음. 남는 금액은 미계획으로 두어 저축·투자를 부른다.
+// 지출 줄이 이미 있으면(‘추천값으로 다시 채우기’) 그 줄을 그대로 두고 새로 만들지 않는다.
+
+/** 추천 지출 줄(2026-12-03): 이름은 W-01e 지출 칩과 같은 말, 묶음도 그 칩의 묶음 */
+export const RECOMMENDED_SPEND: readonly { name: string; category: SpendCategory; share: number }[] =
+  [
+    { name: '월세', category: 'housing', share: 0.2 },
+    { name: '식비', category: 'living', share: 0.15 },
+    { name: '공과금', category: 'housing', share: 0.05 },
+    { name: '휴대폰 요금', category: 'living', share: 0.03 },
+    { name: '대중교통비', category: 'transport', share: 0.05 },
+  ];
+
+/** 추천 지출 줄 만들기: 월급 비율 × 1만 원 단위 내림, 0원이면 그 줄은 없음 */
+export function recommendSpendLines(income: Won): SplitLineDraft[] {
+  if (income <= 0) return [];
+  return RECOMMENDED_SPEND.map((r) => ({
+    kind: 'custom' as const,
+    name: r.name,
+    category: r.category,
+    amount: floor10k(income * r.share),
+  })).filter((l) => l.amount > 0);
+}
 
 /** 저금 항목(추천값 재료). 목표 금액·기한이 있으면 월 필요액까지 채움 */
 export interface SavingPlanItem {
@@ -52,6 +82,12 @@ export interface RecommendInput {
    * 저금은 수입에서 이 줄들을 뺀 남은 금액에서(06 3-2, 2026-11-28 고정지출·생활비 기본 줄 없앰: 지출은 모두 직접 추가 줄)
    */
   custom?: { name: string; amount: Won }[];
+  /**
+   * 처음 만드는 템플릿이면 true: 지출 줄이 하나도 없을 때 추천 지출 줄 다섯을 넣는다
+   * (2026-12-03 사용자 결정 “온보딩 끝나고 들어왔을 때 기본 템플릿이 추천값으로 구성돼 있어야 함”).
+   * ‘추천값으로 다시 채우기’는 주지 않는다 — 이미 쓰고 있는 계획의 지출을 앱이 지어내지 않게
+   */
+  spend?: boolean;
   now?: Date;
 }
 
@@ -68,7 +104,9 @@ export function recommendSplit(o: RecommendInput): SplitLineDraft[] {
     name: c.name,
     amount: Math.max(c.amount, 0),
   }));
-  const customSum = custom.reduce((t, c) => t + c.amount, 0);
+  // 처음 만들 때(spend)만 추천 지출 줄. 지출 줄이 이미 있으면 그대로 둔다(‘추천값으로 다시 채우기’)
+  const spend = custom.length > 0 ? custom : o.spend ? recommendSpendLines(income) : [];
+  const customSum = spend.reduce((t, c) => t + c.amount, 0);
   const plan = o.items.map((it) => {
     const need = savingNeed(it, o.now);
     const fixedAmount = o.keep?.[it.id] ?? (need === null ? (o.current?.[it.id] ?? 0) : undefined);
@@ -83,7 +121,7 @@ export function recommendSplit(o: RecommendInput): SplitLineDraft[] {
     left -= amount;
     return { kind: 'saving', goalId: it.id, amount, need };
   });
-  return [...savings, ...custom];
+  return [...savings, ...spend];
 }
 
 /** 미계획 금액 = 수입 − 모든 줄 합계. 음수면 모자람(2026-11-30 ADR 0011: 보내기 줄 없음) */

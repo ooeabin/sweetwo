@@ -6,8 +6,9 @@ const ID = '[^/]+';
 const TABLE: [RegExp, string][] = [
   [/^\/$/, 'H-01'],
   [/^\/welcome$/, 'O-07'],
-  // 월급 탭: W-02(/salary), W-01(/salary/plan)
-  [/^\/salary\/plan$/, 'W-01'], // 2026-11-18 W-01은 별도 화면(옛 W-13 저금 목록 /salary/items는 W-01 저축·투자 묶음으로 넘김)
+  // 월급 탭: W-02(/salary), 월급 템플릿 W-01t(/salary/plan), 영수증 W-01(/salary/plan/:id, 2026-12-03 ADR 0012)
+  [/^\/salary\/plan$/, 'W-01t'],
+  [new RegExp(`^/salary/plan/${ID}$`), 'W-01'], // 2026-11-18 W-01은 별도 화면(옛 W-13 저금 목록 /salary/items는 W-01 저축·투자 묶음으로 넘김)
   [/^\/salary\/items\/new(\/[^/]+)?$/, 'W-11'],
   [new RegExp(`^/salary/items/${ID}/edit/${ID}$`), 'W-10a'],
   [new RegExp(`^/salary/items/${ID}/achieved$`), 'W-12'],

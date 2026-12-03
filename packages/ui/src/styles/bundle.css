@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (b87f545a). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (e61064a9). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2440,6 +2440,37 @@ button.hg-plansum__person { cursor: pointer; }
 .hg-plancard__headr { position: relative; display: flex; align-items: baseline; gap: var(--space-3); }
 .hg-plancard__headr:has(.hg-addrow--icon) { padding-right: calc(32px + var(--space-3)); }  /* + 버튼 자리(원 32 + 12) */
 .hg-plancard__sum { font: var(--weight-semibold) 15px/22px var(--font-sans); color: var(--slate); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 월급 템플릿 목록(W-01t): 줄 사이 선 없이 줄 높이만(목록 규칙 그대로) */
+.hg-tpllist { margin: 0; padding: 0; list-style: none; }
+
+/* 월급 템플릿 줄(W-01t, 2026-12-03 ADR 0012. PlanTemplates.md): 줄 전체가 열기 버튼 + 오른쪽 ⋯만 따로.
+   값이 주인공인 줄 규칙 그대로(줄 높이 64, 이름 17/400, 금액 17/700, 보조 13 stone) */
+.hg-tplrow { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--hairline-soft); }  /* 카드 테두리 없음의 예외: ‘실제 화면 조각’ 미리보기(2026-12-03 사용자 결정, W-02 예시 판과 같은 성격) */
+.hg-tplrow + .hg-tplrow { margin-top: var(--space-2); }
+/* 이번 달 쓰는 템플릿(2026-12-03 사용자 결정 ‘선택된 표시’): 고르기 규칙과 같은 모양 — 오렌지 테두리 + 오른쪽 체크 원 */
+.hg-tplrow.is-current { box-shadow: 0 0 0 1.5px var(--accent-app); }
+.hg-tplrow__pick { position: relative; flex: none; display: inline-grid; place-items: center; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid var(--border-control); border-radius: var(--radius-full); background: none; color: transparent; }
+.hg-tplrow__pick.is-on { border-color: var(--accent-app); background: var(--accent-app); color: var(--on-accent-app); }  /* 고른 선택지 원(hg-choice__dot과 같은 모양) */
+button.hg-tplrow__pick { cursor: pointer; }
+button.hg-tplrow__pick::after { content: ""; position: absolute; inset: -10px; }  /* 누르는 칸 44 */
+button.hg-tplrow__pick:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hg-tplrow__main { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-3); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* 왼쪽 세로 축소판(문서 목록 레퍼런스): 흰 장 안에 작은 금액 줄 + 그 템플릿 도넛 + 줄 뼈대, 아래가 잘려 보임 */
+.hg-tplthumb { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); width: 56px; height: 72px; padding: var(--space-2) var(--space-2) 0; border-radius: var(--radius-md); background: var(--surface); box-shadow: 0 0 0 1px var(--hairline-soft); overflow: hidden; }
+.hg-tplthumb__line { flex: none; height: 5px; border-radius: var(--radius-full); background: var(--ink-2); opacity: 0.55; }
+.hg-tplthumb__line--title { align-self: flex-start; width: 26px; }
+.hg-tplthumb .hg-plansum__donut { width: 26px; }
+.hg-tplthumb__rows { align-self: stretch; display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
+.hg-tplthumb__rows > i { height: 3px; border-radius: var(--radius-full); background: var(--hairline); }
+.hg-tplthumb__rows > i:nth-child(2) { width: 72%; }
+.hg-tplthumb__rows > i:nth-child(3) { width: 86%; }
+.hg-tplrow__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hg-tplrow__name { min-width: 0; font: var(--text-name); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hg-tplrow__meta { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
+.hg-tplrow__note { font: var(--text-note); color: var(--stone); white-space: nowrap; }
+.hg-tplrow__amt { font: var(--text-body-strong); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hg-tplrow__main:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
 /* 빈 묶음 한 줄(2026-12-03 사용자 결정 “저축·투자, 지출 영역은 비어 있으면 블러 말고 비어 있다고 표시”): 줄 자리에 13/20 stone 한 줄 */
 /* 줄이 들어올 자리라 영수증 줄과 같은 높이(64, DESIGN.md ‘간격’ 줄 높이)에 가운데 정렬 — 위아래 여백을 새로 정하지 않는다 */
 .hg-plancard__empty { display: grid; place-items: center; min-height: 64px; margin: 0; font: var(--text-desc); color: var(--stone); text-align: center; }
@@ -2736,30 +2767,30 @@ button.hg-datepill { cursor: pointer; }
 /* 빈 목록 안내(W-02 파트너 보기, 2026-11-23): 가운데 회색 글자 한 줄 */
 .hg-checklist__none { margin: 0; padding: var(--space-8) 0; text-align: center; font: var(--text-body); color: var(--slate); }
 /* W-02 월급 계획이 없을 때 3단계 안내(2026-11-25 사용자 확정 첫 사용 화면, 예전 한 문장 `hg-empty--plan` 대체): 왼쪽 정렬 날짜 태그 + 큰 제목 + 보조 + 번호 3단계 + 회색 ‘이렇게 보여요(예시)’ 판. 글자는 34/22/17/15/13 다섯 크기, 굵기 400·700, 오렌지 없음(주 버튼만). 그림 자리 없음 */
-.hg-w02guide { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--gap-area); padding-top: var(--space-4); }  /* 문장 자리가 앱 틀 본문 영역의 남는 높이를 채워 주 버튼(`hg-stickybar`)이 화면 아래에 오게 함 */
-.hg-w02guide__head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
-.hg-w02guide__head > * { margin: 0; }
-.hg-w02guide__tag { font: var(--text-note); color: var(--slate); }
-.hg-w02guide__title { font: var(--text-amount-lg); letter-spacing: -0.3px; word-break: keep-all; text-wrap: balance; }
-.hg-w02guide__steps { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.hg-w02guide__step { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: var(--space-3); align-items: baseline; }
-.hg-w02guide__num { width: 16px; font: var(--text-note); font-weight: 700; color: var(--slate); }  /* 번호 13/700 slate, 원 없음(2026-11-25 B안). 번호는 그래픽, 뜻은 순서 목록(ol)이 전함 */
-.hg-w02guide__step-title { font: var(--text-value); color: var(--ink-2); word-break: keep-all; }
-.hg-w02guide__sample { position: relative; display: flex; flex-direction: column; padding: var(--space-4) var(--space-5) var(--space-2); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-2), 0 0 0 1px var(--hairline-soft); }  /* 2026-11-25 사용자 결정 A ‘실제 화면 조각’: 흰 카드 + 그림자(바탕 기준 ‘카드 테두리 없음’의 예외, 이 예시 판 한 곳만) */
-.hg-w02guide__sample-badge { position: absolute; top: calc(var(--space-2) * -1 - 2px); right: var(--space-4); padding: 2px var(--space-2); border-radius: var(--radius-md); background: var(--ink-2); color: var(--surface); font: var(--text-note); font-weight: 700; }
-.hg-w02guide__sample-head { font: var(--text-note); color: var(--slate); padding-bottom: var(--space-2); }
-.hg-w02guide__sample-row { display: grid; grid-template-columns: 6px minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--space-3); min-height: 48px; border-top: 1px solid var(--hairline); font: var(--text-name); color: var(--ink); }  /* 실제 W-02 줄과 같은 모양: 확인할 줄 앞 작은 오렌지 점 + 이름 + 금액 + ›, 자동 줄은 점 없이 회색 */
-.hg-w02guide__sample-row > i { display: block; width: 6px; height: 6px; border-radius: var(--radius-full); }
-.hg-w02guide__sample-row > i.is-on { background: var(--brand); }
-.hg-w02guide__sample-row > b { font: var(--text-amount); }
-.hg-w02guide__sample-row > em { font-style: normal; color: var(--slate); }
-.hg-w02guide__sample-row.is-auto > span:last-child { font: var(--text-value); color: var(--slate); grid-column: 3 / 5; justify-self: end; }
-.hg-frame:has(.hg-w02guide) { align-items: stretch; }
-.hg-frame__main:has(.hg-w02guide) { display: flex; flex-direction: column; }
-.hg-frame__main:has(.hg-w02guide) > .hg-body { flex: 1 1 auto; display: flex; flex-direction: column; align-items: stretch; width: 100%; }  /* 2026-11-20 주 버튼 폭 수정: 본문(`hg-body`)의 grid용 align-items: start가 flex 열로 바뀌면 가로 줄이기가 돼 주 버튼이 내용 폭으로 좁아졌다. 가로는 stretch */
-.hg-frame__main:has(.hg-w02guide) > .hg-body > .hg-body__col { flex: 1 1 auto; }
-.hg-frame__main:has(.hg-w02guide) .hg-body__col > .hg-stack { flex: 1 1 auto; }
-@media (max-width: 767px) { .hg-frame:has(.hg-w02guide) { display: flex; flex-direction: column; } .hg-frame:has(.hg-w02guide) > .hg-frame__main { flex: 1 1 auto; } }
+.hg-guide { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--gap-area); padding-top: var(--space-4); }  /* 문장 자리가 앱 틀 본문 영역의 남는 높이를 채워 주 버튼(`hg-stickybar`)이 화면 아래에 오게 함 */
+.hg-guide__head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.hg-guide__head > * { margin: 0; }
+.hg-guide__tag { font: var(--text-note); color: var(--slate); }
+.hg-guide__title { font: var(--text-amount-lg); letter-spacing: -0.3px; word-break: keep-all; text-wrap: balance; }
+.hg-guide__steps { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.hg-guide__step { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: var(--space-3); align-items: baseline; }
+.hg-guide__num { width: 16px; font: var(--text-note); font-weight: 700; color: var(--slate); }  /* 번호 13/700 slate, 원 없음(2026-11-25 B안). 번호는 그래픽, 뜻은 순서 목록(ol)이 전함 */
+.hg-guide__step-title { font: var(--text-value); color: var(--ink-2); word-break: keep-all; }
+.hg-guide__sample { position: relative; display: flex; flex-direction: column; padding: var(--space-4) var(--space-5) var(--space-2); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-2), 0 0 0 1px var(--hairline-soft); }  /* 2026-11-25 사용자 결정 A ‘실제 화면 조각’: 흰 카드 + 그림자(바탕 기준 ‘카드 테두리 없음’의 예외, 이 예시 판 한 곳만) */
+.hg-guide__sample-badge { position: absolute; top: calc(var(--space-2) * -1 - 2px); right: var(--space-4); padding: 2px var(--space-2); border-radius: var(--radius-md); background: var(--ink-2); color: var(--surface); font: var(--text-note); font-weight: 700; }
+.hg-guide__sample-head { font: var(--text-note); color: var(--slate); padding-bottom: var(--space-2); }
+.hg-guide__sample-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--space-3); min-height: 48px; border-top: 1px solid var(--hairline); font: var(--text-name); color: var(--ink); }  /* 실제 W-02 줄과 같은 모양: 확인할 줄 앞 작은 오렌지 점 + 이름 + 금액 + ›, 자동 줄은 점 없이 회색 */
+.hg-guide__sample-row:has(> i) { grid-template-columns: 6px minmax(0, 1fr) auto auto; }  /* 확인 점이 있는 목록(W-02)만 앞 칸 */
+.hg-guide__sample-row > i { display: block; width: 6px; height: 6px; border-radius: var(--radius-full); }
+.hg-guide__sample-row > i.is-on { background: var(--brand); }
+.hg-guide__sample-row > b { font: var(--text-amount); }
+.hg-guide__sample-row > em { font-style: normal; color: var(--slate); }
+.hg-frame:has(.hg-guide) { align-items: stretch; }
+.hg-frame__main:has(.hg-guide) { display: flex; flex-direction: column; }
+.hg-frame__main:has(.hg-guide) > .hg-body { flex: 1 1 auto; display: flex; flex-direction: column; align-items: stretch; width: 100%; }  /* 2026-11-20 주 버튼 폭 수정: 본문(`hg-body`)의 grid용 align-items: start가 flex 열로 바뀌면 가로 줄이기가 돼 주 버튼이 내용 폭으로 좁아졌다. 가로는 stretch */
+.hg-frame__main:has(.hg-guide) > .hg-body > .hg-body__col { flex: 1 1 auto; }
+.hg-frame__main:has(.hg-guide) .hg-body__col > .hg-stack { flex: 1 1 auto; }
+@media (max-width: 767px) { .hg-frame:has(.hg-guide) { display: flex; flex-direction: column; } .hg-frame:has(.hg-guide) > .hg-frame__main { flex: 1 1 auto; } }
 /* 2026-11-26 사용자 결정 ‘빈 상태 A안’: 화면 전체가 빈 상태(EmptyState actionPlacement="bottom" → hg-empty--fill)는 W-02와 같이 빈 상태가 남는 높이를 채워 주 버튼(hg-stickybar)이 화면 아래에 옴(W-21, W-14, W-20b, F-08) */
 .hg-frame:has(.hg-empty--fill) { align-items: stretch; }
 .hg-frame__main:has(.hg-empty--fill) { display: flex; flex-direction: column; }
@@ -3553,7 +3584,7 @@ button.hg-plansum__sal { cursor: pointer; }
 /* 6) 로그인·상태 화면(AuthLayout, 좁은 창·터치)도 아래 버튼 묶음 아래 끝 → 화면 아래 16 + 안전 영역(PIN·잠금은 키패드라 그대로) */
 @media (max-width: 767px), (hover: none), (pointer: coarse) { .hg-auth:not(:has(> .hg-lock)) { padding-bottom: calc(var(--gap-bottom-bar) + env(safe-area-inset-bottom, 0px)); } }
 /* 3) W-02 빈 상태(첫 사용 안내)도 머리 아래 24에서 바로 시작 */
-.hg-w02guide { padding-top: 0; }
+.hg-guide { padding-top: 0; }
 
 /* 2026-11-27 사용자 결정 ‘대분류 안 소분류’(W-01 지출 카드, PlanSummary.md PlanCard): 지출 묶음마다 소제목 한 줄
    왼쪽 묶음 이름 + 오른쪽 소계, 둘 다 13/400 slate(묶음 머리 15/700보다 한 단계 아래). 소제목 위 16, 아래 줄 상자까지 0 */

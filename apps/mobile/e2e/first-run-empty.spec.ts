@@ -69,23 +69,23 @@ test('W-02 빈 상태: 날짜 태그 + 큰 제목 + 번호 3줄 + 예시 판 + �
 }) => {
   await open(page, clearPlan, '/salary');
   await expect(page.getByRole('heading', { name: '월급날 루틴, 한 번에 끝내기' })).toBeVisible();
-  await expect(page.locator('.hg-w02guide__tag')).toHaveText(/월급$/);
+  await expect(page.locator('.hg-guide__tag')).toHaveText(/월급$/);
   // 설명 문장은 없음
   await expect(page.getByText('월급 계획을 세우면 확인할 것이 생겨요')).toHaveCount(0);
-  const steps = page.locator('.hg-w02guide__step');
+  const steps = page.locator('.hg-guide__step');
   await expect(steps).toHaveCount(3);
   await expect(steps.nth(0)).toHaveText('1어디에 쓸지 미리 정해두세요');
   await expect(steps.nth(1)).toHaveText('2월급날이 되면 목록이 자동으로 떠요');
   await expect(steps.nth(2)).toHaveText('3하나씩 체크 하면 끝!');
   // 예시 판: 화면 읽기에서는 숨김, 머리 + 흐린 줄 둘
-  const sample = page.locator('.hg-w02guide__sample');
+  const sample = page.locator('.hg-guide__sample');
   await expect(sample).toHaveAttribute('aria-hidden', 'true');
-  await expect(sample.locator('.hg-w02guide__sample-head')).toContainText('확인할 것 2');
-  await expect(sample.locator('.hg-w02guide__sample-badge')).toHaveText('예시');
+  await expect(sample.locator('.hg-guide__sample-head')).toContainText('확인할 것 3');
+  await expect(sample.locator('.hg-guide__sample-badge')).toHaveText('예시');
   await expect(sample).toContainText('비상금');
   await expect(sample).toContainText('300,000원');
   await expect(sample).toContainText('월세');
-  await expect(sample).toContainText('자동으로 나가요');
+  await expect(sample).toContainText('700,000원'); // 2026-12-03: ‘자동으로 나가요’ 줄은 평범한 줄로
   // 바탕 기준: 제목 22/700, 번호 13/700, 문구 15/400, 태그 13/400
   const font = (sel: string) =>
     page
@@ -95,10 +95,10 @@ test('W-02 빈 상태: 날짜 태그 + 큰 제목 + 번호 3줄 + 예시 판 + �
         const c = getComputedStyle(el);
         return `${c.fontSize}/${c.fontWeight}`;
       });
-  expect(await font('.hg-w02guide__title')).toBe('22px/700');
-  expect(await font('.hg-w02guide__num')).toBe('13px/700');
-  expect(await font('.hg-w02guide__step-title')).toBe('15px/400');
-  expect(await font('.hg-w02guide__tag')).toBe('13px/400');
+  expect(await font('.hg-guide__title')).toBe('22px/700');
+  expect(await font('.hg-guide__num')).toBe('13px/700');
+  expect(await font('.hg-guide__step-title')).toBe('15px/400');
+  expect(await font('.hg-guide__tag')).toBe('13px/400');
   // 예전 한 문장 안내와 칩·수입 카드는 없음
   await expect(page.getByText('월급 계획 템플릿을 완성해 주세요')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^전체/ })).toHaveCount(0);
@@ -107,7 +107,8 @@ test('W-02 빈 상태: 날짜 태그 + 큰 제목 + 번호 3줄 + 예시 판 + �
   await axe(page);
   await btn.click();
   await expect(page).toHaveURL(/\/salary\/plan/);
-  await expect(page.getByRole('heading', { name: '월급 계획 템플릿' })).toBeVisible();
+  // 2026-12-03 ADR 0012: 영수증 제목은 템플릿 이름(‘기본’)
+  await expect(page.getByRole('heading', { name: '기본', level: 1 })).toBeVisible();
 });
 
 test('W-02 빈 상태: 휴대폰 크기(390x844)에서 주 버튼이 화면 아래에 보이고 제목은 줄바꿈이 어색하지 않음', async ({
@@ -121,11 +122,11 @@ test('W-02 빈 상태: 휴대폰 크기(390x844)에서 주 버튼이 화면 아�
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(844);
   // 제목은 두 줄 이내
   const h = await page
-    .locator('.hg-w02guide__title')
+    .locator('.hg-guide__title')
     .evaluate((el) => el.getBoundingClientRect().height);
   expect(h).toBeLessThanOrEqual(64);
   // 예시 판 마지막 줄이 주 버튼과 겹치지 않음
-  const sample = await page.locator('.hg-w02guide__sample').boundingBox();
+  const sample = await page.locator('.hg-guide__sample').boundingBox();
   expect((sample?.y ?? 0) + (sample?.height ?? 0)).toBeLessThanOrEqual(box?.y ?? 0);
   await axe(page);
 });
@@ -295,7 +296,7 @@ test('미계획 금액: 공동 월급 계획에서 저축·투자 추가 머리�
       Object.assign(d.me, { monthly_income: 3_500_000 });
       Object.assign(d.partner as object, { monthly_income: 2_700_000 });
     },
-    '/salary/plan',
+    '/salary/plan/current',
   );
   // 수입 350 + 270 = 620만, 용돈 35 + 30 = 65만 → 555만 원(2026-11-30 보내기 줄 없음)
   await expect(page.locator('.hg-plansum')).toContainText('5,550,000원');

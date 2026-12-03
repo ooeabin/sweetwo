@@ -2719,6 +2719,8 @@ export type Database = {
           checklist_from: string | null
           created_at: string
           id: string
+          is_active: boolean
+          name: string
           owner_user_id: string | null
           space_id: string
           updated_at: string
@@ -2730,6 +2732,8 @@ export type Database = {
           checklist_from?: string | null
           created_at?: string
           id?: string
+          is_active?: boolean
+          name?: string
           owner_user_id?: string | null
           space_id: string
           updated_at?: string
@@ -2740,6 +2744,8 @@ export type Database = {
           checklist_from?: string | null
           created_at?: string
           id?: string
+          is_active?: boolean
+          name?: string
           owner_user_id?: string | null
           space_id?: string
           updated_at?: string
@@ -4234,6 +4240,7 @@ export type Database = {
           version: string
         }[]
       }
+      plan_template_max: { Args: Record<PropertyKey, never>; Returns: number }
       progress_hero: {
         Args: { p_user: string }
         Returns: {
@@ -4426,6 +4433,8 @@ export type Database = {
           checklist_from: string | null
           created_at: string
           id: string
+          is_active: boolean
+          name: string
           owner_user_id: string | null
           space_id: string
           updated_at: string
@@ -4471,6 +4480,10 @@ export type Database = {
         Returns: Json
       }
       split_reorder: { Args: { p_ids: string[]; p_split: string }; Returns: undefined }
+      split_template_add: { Args: { p_copy_from?: string; p_name?: string }; Returns: string }
+      split_template_delete: { Args: { p_split: string }; Returns: undefined }
+      split_template_rename: { Args: { p_name: string; p_split: string }; Returns: undefined }
+      split_template_use: { Args: { p_split: string }; Returns: undefined }
       split_touch: { Args: { p_split: string }; Returns: undefined }
       start_after_unlink: { Args: Record<PropertyKey, never>; Returns: undefined }
       start_checklist: { Args: { p_owner?: string }; Returns: string }

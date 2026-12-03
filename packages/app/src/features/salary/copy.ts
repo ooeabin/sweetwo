@@ -1,6 +1,6 @@
 // 월급 탭 문구(docs/spec/20-salary-plan.md 체크리스트·저금 항목 W-10~W-12, 홈 19-this-month.md H-03). 기획서 “ ” 안 문장 그대로.
 // [확인 필요] 표시는 기획서에 문구가 없어 임시로 둔 것.
-import { formatMonthDay, object, type SpendCategory } from '@sweetwo/core';
+import { formatMonthDay, object, toward, type SpendCategory } from '@sweetwo/core';
 import type { MoneyInKind } from '@sweetwo/api';
 
 export const copy = {
@@ -19,7 +19,42 @@ export const copy = {
   // W-01 영수증(2026-11-09) [확인 필요]
   // 2026-11-18 화면 이름 = 서랍 줄 이름(구간 탭 ‘이번 달 / 계획’ 없앰) [확인 필요]
   monthTitle: '이번 달 월급 체크',
-  planTitle: '월급 계획 템플릿',
+  planTitle: '월급 템플릿', // 2026-12-03 ADR 0012: 뼈대·오류 화면 머리(영수증 제목은 그 템플릿 이름, 목록은 아래 templatesTitle과 같은 말)
+  /**
+   * 월급 템플릿(W-01t, 2026-12-03 ADR 0012 + 같은 날 사용자 결정 “템플릿 목록 화면은 템플릿 보관함으로 이름 짓자” → 같은 날 “월급 템플릿”으로 늘림).
+   * 화면 이름 = 서랍 줄 이름이라 서랍 월급 층·홈 월급 상자 줄도 이 이름
+   */
+  templatesTitle: '월급 템플릿',
+  // 2026-12-03 사용자 결정: 이름 옆 ‘이번 달’ 글자 꼬리표는 없앰(맨 앞 체크 원 + 카드 테두리로 보임).
+  // 화면 읽기만 어느 것이 이번 달인지 알 수 있게 여는 버튼 이름으로 전함
+  templateOpen: (name: string) => `${name} 열기`,
+  templateOpenCurrent: (name: string) => `이번 달 ${name} 열기`,
+  // 보조 줄(2026-12-03 사용자 결정 “계획을 몇 퍼 세웠는지 보여주자”): 월급의 몇 %를 이 템플릿에 담았는지.
+  // 처음에는 ‘줄 5개’였고(“뭘 의미하는지 모르겠음”) 그다음 저축·투자 비율이었음
+  templatePlanned: (n: number) => `계획 ${n}%`,
+  templateMore: (name: string) => `${name} 더 보기`,
+  templateUse: '이번 달 이 템플릿 쓰기',
+  templatePickLabel: (name: string) => `이번 달은 ${name} 쓰기`, // 줄 맨 앞 고르기 원 화면 읽기 이름
+  templateRename: '이름 바꾸기',
+  templateCopy: '복사해서 새 템플릿',
+  templateDelete: '템플릿 지우기',
+  templateAdd: '+ 템플릿 추가',
+  templateAddTitle: '새 템플릿',
+  templateNamePlaceholder: '예: 보너스 달',
+  templateNewName: '새 템플릿', // 새 템플릿 이름 칸 기본값(2026-12-03 사용자 결정 “기본 이름은 들어가 있게”)
+  templateNameLabel: '템플릿 이름',
+  templateAddOk: '만들기',
+  templateStartEmpty: '새로 시작하기',
+  templateStartCopy: (name: string) => `${name} 복사하기`,
+  templateCopySource: '어떤 템플릿을 복사할까요?',
+  templateUsed: (name: string) => `이번 달은 ${toward(name)} 해요`,
+  templateAdded: (name: string) => `${object(name)} 만들었어요`,
+  templateDeleted: '템플릿을 지웠어요',
+  templateFull: '템플릿은 5개까지 만들 수 있어요',
+  templateDeleteQ: (name: string) => `${object(name)} 지울까요?`,
+  templateDeleteBody: '이 템플릿의 줄만 지워요. 모은 금액과 확인한 기록은 그대로예요',
+  templateDeleteOk: '지우기',
+  templateUseNote: '이미 확인한 줄은 그대로 두고, 아직 확인 안 한 줄만 바뀌어요',
   everyMonth: (day: string) => `매달 ${day}`,
   jointPaydays: (parts: string[]) => parts.join(', '),
   personPayday: (name: string, day: string) => `${name} ${day}`,
@@ -281,17 +316,17 @@ export const copy = {
     '월급날이 되면 목록이 자동으로 떠요',
     '하나씩 체크 하면 끝!',
   ] as const,
-  guideSampleHead: '확인할 것 2개',
+  guideSampleHead: '확인할 것 3개',
   guideSampleTag: '예시',
+  // 2026-12-03: 예시 판에 남아 있던 ‘월세 — 자동으로 나가요’ 줄을 평범한 줄로(2026-12-02 자동 줄을 없애며 쓰지 않는 말)
   guideSampleSr:
-    '예시: 월급 계획을 세우면 이런 목록이 떠요. 비상금 300,000원, 여행 200,000원, 월세는 자동으로 나가요', // 흐린 예시 판은 aria-hidden, 이 한 줄로 대신 읽음
+    '예시: 월급 계획을 세우면 이런 목록이 떠요. 비상금 300,000원, 여행 200,000원, 월세 700,000원', // 흐린 예시 판은 aria-hidden, 이 한 줄로 대신 읽음
   guideSample: [
-    { name: '비상금', value: '300,000원', auto: false },
-    { name: '여행', value: '200,000원', auto: false },
-    { name: '월세', value: '자동으로 나가요', auto: true },
+    { name: '비상금', value: '300,000원' },
+    { name: '여행', value: '200,000원' },
+    { name: '월세', value: '700,000원' },
   ],
   fillPlan: '월급 계획 세우기',
-  autoOnly: '이번 달은 자동으로 나가는 것뿐이에요', // [확인 필요] 2026-11-25 손 줄 0개(자동 줄뿐) 회색 한 줄, 홈 monthAutoOnly와 같은 말
   // W-02a 다른 금액
   howMuch: '얼마를 보냈어요?',
   howMuchFor: (line: string) => `${line}, 이번 달은 얼마였어요?`, // [확인 필요] 2026-11-13 W-02a
@@ -482,7 +517,7 @@ export const copy = {
   foldStart: '이미 모은 금액',
   foldPick: '정하기',
   foldClear: (what: string) => `${what} 지우기`,
-  added: '월급 계획 템플릿에 넣었어요', // [확인 필요] 2026-11-18 W-11 끝 W-01로(예전 ‘저축·투자를 추가했어요’)
+  added: '월급 계획에 넣었어요', // [확인 필요] 2026-11-18 W-11 끝 W-01로(예전 ‘저축·투자를 추가했어요’). 2026-12-03 ADR 0012로 ‘월급 계획 템플릿’은 화면 이름이 아니라 템플릿 하나라 문구를 줄임
   addBlocked: '연결 해제를 기다리는 동안에는 저축·투자를 추가할 수 없어요',
   // W-12 달성 축하, W-12a
   storyAll: (n: number) => `${n}개월 동안 매달 둘이 같이 모았어요`,

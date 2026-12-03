@@ -1,6 +1,10 @@
-// 월급 탭 경로(20). 월급 탭 첫 화면 = W-02 ‘이번 달 월급 체크’(/salary), W-01 ‘월급 계획 템플릿’은 따로 화면(/salary/plan, 2026-11-18 구간 탭 없앰)
+// 월급 탭 경로(20). 월급 탭 첫 화면 = W-02 ‘이번 달 월급 체크’(/salary).
+// 2026-12-03(ADR 0012): /salary/plan은 월급 템플릿(W-01t), 템플릿 하나하나가 /salary/plan/:id(W-01 영수증).
+// 옛 링크와 ‘지금 쓰는 계획으로’는 /salary/plan/current가 이번 달 템플릿으로 넘긴다(쿼리·해시 그대로)
 export const salaryPaths = {
-  plan: '/salary/plan', // W-01 월급 계획 템플릿(옛 /salary/plan, /salary/split은 여기로 넘김)
+  templates: '/salary/plan', // W-01t 월급 템플릿(서랍·홈 월급 상자 줄)
+  plan: '/salary/plan/current', // W-01 이번 달 쓰는 템플릿 영수증
+  planOf: (id: string) => `/salary/plan/${id}`, // W-01 그 템플릿 영수증
   checklist: '/salary', // W-02
   archive: '/salary/archive', // W-21 지난 달 모아보기(2026-11-17)
 };
@@ -11,16 +15,16 @@ export const planPath = (o: { who?: string | null; line?: string | null } = {}) 
   if (o.who) q.set('who', o.who);
   if (o.line) q.set('line', o.line);
   const s = q.toString();
-  return `/salary/plan${s ? `?${s}` : ''}`;
+  return `${salaryPaths.plan}${s ? `?${s}` : ''}`;
 };
 
 /** W-01 ‘저축·투자’ 묶음으로 스크롤(옛 W-13 저금 목록 주소 /salary/items의 새 자리, 2026-11-18). from = 분석 entry */
 export const savingListPath = (from?: 'checklist' | 'home' | 'split' | 'direct') =>
-  `/salary/plan${from ? `?from=${from}` : ''}#saving`;
+  `${salaryPaths.plan}${from ? `?from=${from}` : ''}#saving`;
 
 // 저금 항목(20 W-10~W-12, ADR 0007)
 export const savingPaths = {
-  list: '/salary/plan#saving', // W-13 저금 목록은 없앰(2026-11-18) → W-01 저축·투자 묶음. 옛 /salary/items는 넘김
+  list: `${salaryPaths.plan}#saving`, // W-13 저금 목록은 없앰(2026-11-18) → W-01 저축·투자 묶음. 옛 /salary/items는 넘김
   add: '/salary/items/new', // W-11a~d
   item: (id: string) => `/salary/items/${id}`, // W-10
   edit: (id: string, field: 'name' | 'amount' | 'deadline' | 'monthly' | 'memo') =>

@@ -129,7 +129,7 @@ test('W-01 연결 해제 대기 중이면 보기만', async ({ page }) => {
   joinYebin(db);
   Object.assign(db.space ?? {}, { couple_state: 'unlink_pending' });
   await page.goto('/salary/split');
-  await expect(page).toHaveURL(/\/salary\/plan$/);
+  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
   await expect(
     page.getByText('연결 해제를 기다리는 동안에는 월급 계획을 고칠 수 없어요'),
   ).toBeVisible();

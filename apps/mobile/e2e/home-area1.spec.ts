@@ -360,7 +360,7 @@ test('모으는 저금이 하나도 없고 그만 모은 것이 있으면 H-10�
   await expect(page.locator('.hg-together')).toHaveCount(0);
   expect(await homeTaskTexts(page)).toContain('다음엔 뭘 모을까요?');
   await (await homeTask(page, '다음엔 뭘 모을까요?')).click();
-  await expect(page).toHaveURL(/\/salary\/plan\?from=home#saving$/);
+  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+\?from=home#saving$/);
 });
 
 test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월급 줄은 이름표 13/400 위 + 값 17/700 아래(높이 64), 타일 제목 15/700 + 값 17/700, 안내 글자 15/400', async ({

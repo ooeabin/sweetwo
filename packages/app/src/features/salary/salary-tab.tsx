@@ -1,11 +1,23 @@
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { LoadErrorCard, MainFrame, SkelBody } from '../frame';
 import { copy } from './copy';
-import { useCheckRealtime, useGoalRealtime, useSpace, useSplitRealtime } from './data';
+import {
+  useCheckRealtime,
+  useGoalRealtime,
+  useGoals,
+  useMe,
+  usePartner,
+  useSpace,
+  useSplitRealtime,
+} from './data';
+import { useEnsureSplit } from './ensure-split';
 import { useTogetherRealtime } from './together';
 import { W01Receipt } from './pages/w-01-receipt';
+import { W01tTemplates } from './pages/w-01t-templates';
 import { W02PaydayConfirm } from './pages/w-02-payday-confirm';
-import { planPath } from './paths';
+import { planPath, salaryPaths } from './paths';
+import { activePlanTemplate } from '@sweetwo/core';
+import { useSplits } from './data';
 
 /** 상대가 월급 계획·체크를 바꾸면 Realtime으로 바로 다시 읽음(W-01·W-02 같이) */
 function useSalaryRealtime() {
@@ -29,14 +41,75 @@ export function SalaryTab() {
   return <W02PaydayConfirm />;
 }
 
-/** W-01 월급 계획 템플릿(/salary/plan) */
+/**
+ * W-01 월급 계획 영수증(/salary/plan/:id, 2026-12-03 ADR 0012).
+ * 보관함에서 고른 템플릿 하나를 그린다(없는 id면 보관함으로)
+ */
 export function SalaryPlanTab() {
+  const { id } = useParams();
   useSalaryRealtime();
-  return <W01Receipt />;
+  return <W01Receipt templateId={id} />;
+}
+
+/** W-01t 월급 템플릿(/salary/plan). 옛 링크(쿼리·해시가 붙은 /salary/plan)는 이번 달 템플릿으로 넘김 */
+export function SalaryTemplatesTab() {
+  const loc = useLocation();
+  useSalaryRealtime();
+  if (loc.search || loc.hash)
+    return <Navigate to={`${salaryPaths.plan}${loc.search}${loc.hash}`} replace />;
+  return <W01tTemplates />;
 }
 
 /**
- * 머리 제목(2026-11-18): 서랍 줄 이름과 같게. W-02 = ‘이번 달 월급 체크’, W-01 = ‘월급 계획 템플릿’.
+ * /salary/plan/current → 이번 달 쓰는 템플릿 영수증(쿼리·해시 그대로, 2026-12-03 ADR 0012).
+ * 아직 템플릿이 없으면(첫 사용) 그 자리에서 추천값 한 벌을 만들고 그 템플릿으로 간다
+ */
+export function PlanCurrentRedirect() {
+  const loc = useLocation();
+  const splits = useSplits();
+  const me = useMe();
+  const space = useSpace();
+  const goals = useGoals();
+  const partner = usePartner();
+  useSalaryRealtime();
+  const joints = splits.data?.filter((x) => x.owner_user_id === null) ?? [];
+  const pending = space.data?.couple_state === 'unlink_pending';
+  useEnsureSplit({
+    enabled:
+      !!(me.data && space.data && goals.data && splits.data) && joints.length === 0 && !pending,
+    me: me.data,
+    partner: partner.data ?? null,
+    goals: goals.data,
+  });
+  const active = activePlanTemplate(joints);
+  // 못 불러오면 오류 카드 + 다시 시도(13 공통 상태 7번, S5-02)
+  const loads = [me, space, goals, splits];
+  if (loads.some((q) => q.isError && !q.data))
+    return (
+      <SalaryLoadError
+        value="plan"
+        onRetry={() => {
+          for (const q of loads) if (!q.data) void q.refetch();
+        }}
+      />
+    );
+  // 템플릿을 만드는 동안은 뼈대(만들 수 없으면 — 해제 대기 등 — 보관함으로)
+  if (!splits.data || (joints.length === 0 && !pending)) return <SalaryLoading value="plan" />;
+  return (
+    <Navigate
+      to={
+        active
+          ? `${salaryPaths.planOf(active.id)}${loc.search}${loc.hash}`
+          : `${salaryPaths.templates}`
+      }
+      replace
+    />
+  );
+}
+
+/**
+ * 머리 제목(2026-11-18): 서랍 줄 이름과 같게. W-02 = ‘이번 달 월급 체크’, 월급 계획 쪽 = ‘월급 템플릿’
+ * (2026-12-03 ADR 0012. 영수증 W-01은 그 템플릿 이름을 쓰고, 여기 제목은 뼈대·오류 화면용)
  */
 export function useSalaryTitle(view: 'month' | 'plan') {
   // 화면 이름 = 서랍 줄 이름(2026-11-18), 날짜 없는 사람 W-02도 같은 개편 모양이라 같은 제목(2026-11-19)

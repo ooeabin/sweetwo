@@ -627,7 +627,7 @@ test('F-04 금액 충돌(30 동기화 2장): 예빈님이 1분 안에 같은 금
   await expect(page.getByRole('region', { name: '금액' })).toContainText('3,500,000원');
 });
 
-test('자산 관리 빈 상태(F-01, 2026-11-30 한 장 목록 뼈대): 순위 자리는 이동 줄, ‘+ 자산 추가’ → F-03 칩 표 → 그 종류를 고름', async ({
+test('자산 관리 빈 상태(F-01, 2026-12-03 안내 판): 주 버튼 → F-03 칩 표 → 그 종류를 고름', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -639,13 +639,10 @@ test('자산 관리 빈 상태(F-01, 2026-11-30 한 장 목록 뼈대): 순위 �
   // 예전 회색 보조 버튼 ‘자산 입력하고 순위 보기’와 ‘무엇부터 입력해 볼까요?’ 칩 묶음은 없앰
   await expect(page.getByRole('button', { name: '자산 입력하고 순위 보기' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '무엇부터 입력해 볼까요?' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '또래 가구 중간값 보기' })).toBeVisible();
+  // 2026-12-03: 빈 상태는 안내 판 하나(순위 이동 줄도 없음), 아래 고정 주 버튼으로 F-03
+  await expect(page.getByRole('button', { name: '또래 가구 중간값 보기' })).toHaveCount(0);
   await axe(page);
-  // 빈 묶음은 머리 + ‘+ 자산 추가’ 한 줄, 칩 표는 F-03 안(2026-11-30)
-  await page
-    .getByRole('region', { name: '자산', exact: true })
-    .getByRole('button', { name: '자산 추가' })
-    .click();
+  await page.getByRole('button', { name: '자산 입력하기' }).click();
   await heading(page, '자산 추가');
   await page
     .getByRole('group', { name: '자산 종류' })

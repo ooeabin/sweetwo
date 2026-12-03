@@ -36,3 +36,11 @@ export function subject(word: string): string {
 export function isWord(word: string): string {
   return `${word}${hasBatchim(word) ? '이에요' : '예요'}`;
 }
+
+/** 방향·수단(으로/로). 받침이 없거나 ㄹ 받침이면 ‘로’, 그 밖에는 ‘으로’. 한글이 아니면 ‘로’ */
+export function toward(word: string): string {
+  const code = word.trim().slice(-1).charCodeAt(0) - 0xac00;
+  if (code < 0 || code > 11171) return `${word}로`;
+  const batchim = code % 28;
+  return `${word}${batchim === 0 || batchim === 8 ? '로' : '으로'}`;
+}

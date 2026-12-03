@@ -62,7 +62,7 @@ for (const [label, w, h] of [
   test(`W-01 지출 줄 금액 시트(${label}): 본문 스크롤 칸이 시트 끝까지, 내용과 막대 자리 사이 = 시트 옆 여백`, async ({
     page,
   }) => {
-    await open(page, '/salary/plan', w, h);
+    await open(page, '/salary/plan/current', w, h);
     const dialog = await openSpendSheet(page);
     const g = await gutter(page, '.hg-sheet__body');
     expect(g.toSheetEdge).toBe(0);
@@ -94,7 +94,7 @@ test.describe('키패드 시트', () => {
   test('W-01 용돈 금액 시트(375x667): 끝까지 스크롤해도 금액 칸과 키패드 첫 줄이 보이고 그 사이만 스크롤', async ({
     page,
   }) => {
-    await open(page, '/salary/plan');
+    await open(page, '/salary/plan/current');
     const dialog = await openSpendSheet(page);
     const body = dialog.locator('.hg-sheet__body');
     const [client, scroll] = await body.evaluate((el) => [el.clientHeight, el.scrollHeight]);

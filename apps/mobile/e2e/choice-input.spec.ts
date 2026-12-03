@@ -10,7 +10,7 @@ async function openSpendSheet(page: import('@playwright/test').Page) {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  await page.goto('/salary/plan');
+  await page.goto('/salary/plan/current');
   await page.getByRole('button', { name: /^식비 .*원/ }).first().click();
   return page.getByRole('dialog');
 }
@@ -34,7 +34,7 @@ test('고르기는 F 떠 있는 흰 알약(W-01e), 빠른 금액 칩은 늘 회�
     payday_last: false,
     allowance: 270_000,
   };
-  await page.goto('/salary/plan');
+  await page.goto('/salary/plan/current');
   await page.getByRole('button', { name: '+ 지출 추가' }).click();
   await page.getByRole('group', { name: '지출 이름' }).getByRole('button', { name: '월세' }).click();
   const choice = page.locator('.hg-choice').first();

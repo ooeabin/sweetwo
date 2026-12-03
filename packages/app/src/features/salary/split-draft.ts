@@ -39,6 +39,8 @@ export function recommendedDraft(
     saved?: Record<string, number>;
     current?: SplitLineDraft[];
     keep?: Record<string, number>;
+    /** 처음 만드는 템플릿(온보딩 끝·W-01 처음 열기): 추천 지출 줄도 넣음(2026-12-03) */
+    spend?: boolean;
   } = {},
 ): SplitLineDraft[] {
   const people = o.partner ? [owner, o.partner] : [owner];
@@ -54,6 +56,7 @@ export function recommendedDraft(
     current,
     keep: o.keep,
     custom,
+    spend: o.spend,
   });
 }
 

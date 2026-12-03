@@ -75,6 +75,7 @@
 | [SiteLayout](SiteLayout.md) | Layout | 웹사이트 틀(L 화면) |
 | [ListRow](ListRow.md) | Lists | 목록 한 줄 |
 | [ReorderList](ReorderList.md) | Lists | 순서 바꾸기 목록 |
+| [PlanTemplates](PlanTemplates.md) | Cards | 월급 템플릿 줄(W-01t, 2026-12-03 ADR 0012): 줄 전체가 ‘열기’ + 오른쪽 ⋯, 이름 + ‘이번 달’ 꼬리표 + 계획 금액. 새 템플릿·이름 바꾸기 시트 |
 | [PlanSummary](PlanSummary.md) | Cards | W-01 월급 계획 템플릿 틀(2026-11-19): 회색 바탕 위 둥근 흰 카드 셋, 요약 카드(큰 금액 + 연필, 굵은 문장, 알약 막대, ● 범례, 월급 0원 상태), 묶음 카드 PlanCard(묶음 끝 ‘+ … 추가’는 2026-11-27부터 AddRow) |
 | [ReceiptCard](ReceiptCard.md) | Cards | W-01 카드 안 줄 ReceiptRows(이름 + 회색 보조 줄 + 굵은 금액, 진행 막대, 편집 모드) |
 | [TransferRow](TransferRow.md) | Lists | 월급 체크리스트 줄 한 행 |

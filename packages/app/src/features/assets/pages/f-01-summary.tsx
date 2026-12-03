@@ -1,5 +1,14 @@
 import { assetOwnership, formatWon, formatYm, partnerLabel, type AssetSide } from '@sweetwo/core';
-import { AddRow, Band, Button, List, ListRow, SectionHeader, MonthBars } from '@sweetwo/ui';
+import {
+  AddRow,
+  Band,
+  Button,
+  GuideEmpty,
+  List,
+  ListRow,
+  SectionHeader,
+  MonthBars,
+} from '@sweetwo/ui';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { money, moneyShort, useMask } from '../../../shared/mask';
@@ -36,6 +45,22 @@ export function F01Summary() {
   } else {
     const nw = d.nw;
     const any = d.items.length > 0 || d.sums.length > 0;
+    // 2026-12-03 사용자 결정 “자산 관리 빈 상태일 때도 W-02 빈 상태처럼”: 자산·부채가 하나도 없으면
+    // 한 장 목록 뼈대 대신 안내 판(제목 + 번호 3줄 + 예시 판 + 아래 고정 주 버튼 ‘자산 입력하기’)
+    if (!any)
+      return (
+        <AssetsFrame>
+          <GuideEmpty
+            title={copy.guideTitle}
+            steps={copy.guideSteps}
+            sampleHead={copy.guideSampleHead}
+            sampleTag={copy.guideSampleTag}
+            sampleSr={copy.guideSampleSr}
+            rows={copy.guideSample}
+            action={{ label: copy.guideAction, onClick: () => nav('/assets/new') }}
+          />
+        </AssetsFrame>
+      );
     const trend = any ? netWorthTrend(d.history, nw) : null;
     const change = trend?.change ?? null;
     const series = trend ? trend.series.slice(-6) : [];

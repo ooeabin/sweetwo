@@ -1,5 +1,6 @@
 import { addSavingItem, qk, SavingItemBlocked } from '@sweetwo/api';
 import {
+  activePlanTemplate,
   amountBand,
   defaultDeadline,
   formatYm,
@@ -229,9 +230,11 @@ export function W11SavingAdd() {
       // 2026-11-18: 만든 뒤 W-01 월급 계획 템플릿의 저축·투자 묶음으로(새 줄 잠깐 강조 + Toast), 물음은 거기서
       const to = new URLSearchParams({ new: id });
       if (ask) to.set('ask', ask);
-      nav(entry === 'onboarding' ? AFTER_FIRST_SAVING_PATH : `${salaryPaths.plan}?${to}#saving`, {
-        replace: true,
-      });
+      // 2026-12-03 ADR 0012: 저금 줄은 이번 달 쓰는 템플릿에 생기므로 그 템플릿 영수증으로 바로
+      // (`/salary/plan/current`를 거치면 넘기는 이동이 한 번 더라 carryToast가 사라짐)
+      const active = activePlanTemplate(splits.data?.filter((x) => x.owner_user_id === null) ?? []);
+      const planTo = active ? `${salaryPaths.planOf(active.id)}?${to}#saving` : salaryPaths.plan;
+      nav(entry === 'onboarding' ? AFTER_FIRST_SAVING_PATH : planTo, { replace: true });
     } catch (e) {
       toast(
         e instanceof SavingItemBlocked && e.reason === 'unlink_pending'

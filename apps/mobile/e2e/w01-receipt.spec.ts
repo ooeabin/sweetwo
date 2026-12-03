@@ -49,7 +49,7 @@ async function addSpend(page: Page) {
   await expect(page.getByRole('heading', { name: '지출 추가', level: 1 })).toBeVisible();
 }
 
-async function open(page: Page, url = '/salary/plan') {
+async function open(page: Page, url = '/salary/plan/current') {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
@@ -91,7 +91,7 @@ test('보기: 머리 제목 ‘월급 계획 템플릿’, 요약 카드(문장�
 }) => {
   const { go } = await open(page);
   await go();
-  await expect(page.getByRole('heading', { name: '월급 계획 템플릿', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '기본', level: 1 })).toBeVisible();
   await expect(page.getByRole('tab', { name: '계획' })).toHaveCount(0); // 구간 탭 없음(2026-11-18)
   // 2026-11-24: 흰 바탕 + 영역 셋(요약, 저축·투자, 지출, 사이는 8px 회색 띠), 예전 영수증 카드·합계 줄·사람 원은 없음
   await expect(page.locator('.hg-frame--alt')).toHaveCount(0);
@@ -270,7 +270,7 @@ test('보기: 머리 제목 ‘월급 계획 템플릿’, 요약 카드(문장�
   await expect(incomeSheet).toBeVisible();
   // 옛 주소 /salary/split → 계획, ‘이번 달’ → W-02
   await page.goto('/salary/split');
-  await expect(page).toHaveURL(/\/salary\/plan$/);
+  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
   // 2026-11-19: W-01에는 ‘이번 달 월급 체크 ›’ 링크가 없음. W-02는 주소로
   await expect(page.getByRole('link', { name: '이번 달 월급 체크' })).toHaveCount(0);
   await page.goto('/salary');
@@ -513,7 +513,7 @@ test('순서 바꾸기(2026-11-26, 예전 편집 모드): 키보드 위·아래�
   // 이번 달 체크리스트도 같은 순서(지출 묶음 순서: 생활비 식비·관리비 → 주거 공과금 → 묶음 없는 용돈)
   await page.goto('/salary'); // 2026-11-19 W-01 머리 링크 없앰
   await expect(page.locator('.hg-transfer__label').nth(2)).toHaveText('식비');
-  await page.goto('/salary/plan');
+  await page.goto('/salary/plan/current');
   await planAction(page, '순서 바꾸기');
   await page.getByRole('button', { name: '완료' }).click();
   expect(await planItems(page)).toContain('순서 바꾸기');
@@ -653,7 +653,7 @@ test('W-10 ‘매달 금액 바꾸기’ 주소(?line=): 그 저금 줄 시트�
   await go();
   const sheet = page.getByRole('dialog', { name: '내 집 마련 금액' });
   await expect(sheet).toBeVisible();
-  await expect(page).toHaveURL(/\/salary\/plan$/);
+  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
   await sheet.getByRole('button', { name: '저축·투자 보기' }).click();
   await expect(page).toHaveURL(/\/salary\/items\/goal-h$/);
 });
@@ -728,7 +728,8 @@ test('못 불러오면 오류 카드 + 다시 시도, 구간 탭은 그대로(S5
   );
   await go();
   await expect(page.getByText('잠시 문제가 생겼어요')).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole('heading', { name: '월급 계획 템플릿', level: 1 })).toBeVisible();
+  // 오류 화면 머리는 구간 이름(템플릿 이름을 아직 모름, 2026-12-03)
+  await expect(page.getByRole('heading', { name: '월급 템플릿', level: 1 })).toBeVisible();
   fail = false;
   await page.getByRole('button', { name: '다시 시도' }).click();
   await expect(page.locator('.hg-plansum')).toBeVisible();
@@ -741,7 +742,7 @@ test('오프라인: ‘+ 저금 추가’도 W-11로 가지 않음(S5-08)', asyn
   await goOffline(page);
   await page.getByRole('button', { name: '+ 저축·투자 추가' }).click();
   await expect(page.getByText('인터넷에 연결되면 할 수 있어요')).toBeVisible();
-  await expect(page).toHaveURL(/\/salary\/plan$/);
+  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
   await goOnline(page);
 });
 

@@ -16,8 +16,9 @@ import {
   type SplitLine,
   updateMe,
 } from '@sweetwo/api';
-import { isOnline } from '@sweetwo/api';
+import { isOnline, pickPlanTemplate } from '@sweetwo/api';
 import {
+  activePlanTemplate,
   amountBand,
   groupSpendLines,
   spendCategoryOf,
@@ -30,6 +31,7 @@ import {
   ownerChangeable,
   ownerChoiceShown,
   planSummary,
+  planTemplateLabel,
   type LineOwnerSide,
   refillLocks,
   savingLineNote,
@@ -50,7 +52,7 @@ import {
 } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { changeBand, track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
@@ -72,7 +74,7 @@ import {
 import { baseDayOf, salaryChangedDay } from '../cycle';
 import { useQuery } from '@tanstack/react-query';
 import { fetchSalaryChanges } from '@sweetwo/api';
-import { savingPaths, togetherPaths } from '../paths';
+import { salaryPaths, savingPaths, togetherPaths } from '../paths';
 import { sharePlan, type PlanImageModel } from '../receipt-image';
 import { IncomeSheet, PlanSheet } from '../receipt-parts';
 import { W01eSpendAdd } from './w-01e-spend-add';
@@ -92,7 +94,7 @@ const MAX_CUSTOM = 20; // 직접 추가 줄 한도(2026-11-27 10 → 20, 서버 
 // 고칠 때마다 바로 저장(줄 RPC) + Toast ‘되돌리기’. 편집 모드: 손잡이·위아래로 순서(‘완료’에서 한 번에), 지우기.
 // 월급 계획은 늘 둘이 하나(2026-11-30 ADR 0011, 사람 탭·보내기 줄·분담 입구 없음). 해제 대기 중 보기만.
 // ?line={저금 항목 id}: 그 저금 줄 금액 시트를 열고 시작(W-10 ‘매달 금액 바꾸기’). ?income=1: 월급 금액 시트(‘월급 고치기’).
-export function W01Receipt() {
+export function W01Receipt({ templateId }: { templateId?: string }) {
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   const me = useMe();
@@ -147,8 +149,14 @@ export function W01Receipt() {
   const sp = space.data;
   const p = partner.data ?? null;
   const pending = sp?.couple_state === 'unlink_pending';
-  // 공동 월급 계획 하나(owner_user_id null, 2026-11-30 ADR 0011)
-  const split = splits.data?.find((x) => x.owner_user_id === null);
+  // 보관함에서 고른 템플릿(2026-12-03 ADR 0012). id가 없으면 이번 달 쓰는 템플릿
+  // (월급 계획은 늘 둘이 하나 = owner_user_id null, ADR 0011. 벌 수만 여럿)
+  const joints = splits.data?.filter((x) => x.owner_user_id === null) ?? [];
+  const split = templateId
+    ? joints.find((x) => x.id === templateId)
+    : (activePlanTemplate(joints) ?? undefined);
+  // 이번 달 쓰는 템플릿이 아니면 월급날 확인 목록·홈과 이어지지 않는다(그 템플릿만 고친다)
+  const isCurrent = !!split?.is_active;
   // 이번 사이클 공동 체크리스트(링크 줄, 금액 바꾸기 Toast)
   const month = lists.data?.find((c) => c.owner_user_id === null);
   const canEdit = !!split && !pending;
@@ -220,7 +228,8 @@ export function W01Receipt() {
   const planReady = !!(me.data && space.data && goals.data && splits.data);
   // 월급 계획 템플릿이 아직 없으면(월급 0원 포함) 막는 카드 없이 그 자리에서 만듦(2026-11-19 사용자 결정)
   useEnsureSplit({
-    enabled: planReady && !split && !pending,
+    // 템플릿이 하나도 없을 때만 만든다(없는 id로 들어오면 만들지 않고 보관함으로, 2026-12-03)
+    enabled: planReady && joints.length === 0 && !pending,
     me: m,
     partner: p,
     goals: goals.data,
@@ -274,6 +283,8 @@ export function W01Receipt() {
       />
     );
   if (!m || !sp || !goals.data || !splits.data) return <SalaryLoading value="plan" />;
+  // 없는 템플릿 id(지운 템플릿의 옛 주소·북마크)면 보관함으로(2026-12-03 ADR 0012)
+  if (templateId && joints.length > 0 && !split) return <Navigate to={salaryPaths.templates} replace />;
 
   // 줄 주인 ‘누구 몫’(20 ‘월급 탭 v3’ 줄 주인, 2026-11-30 ADR 0011): 저축·투자는 저금 항목 주인, 그 밖은 줄 주인(null = 같이)
   const partnerName = p?.nickname || copy.partnerFallback;
@@ -1164,9 +1175,25 @@ export function W01Receipt() {
     );
   // 2026-11-26 ‘W-01 정리 A안’: 흩어진 동작 입구(머리 ‘편집’, 저축·투자 묶음 ⋯, 맨 아래 ‘공유하기’·‘추천값으로 다시 채우기’)를
   // 머리 오른쪽 ⋯ 하나(화면 읽기 “더 보기”)로 모음. 좁은 창 = 앱 머리 오른쪽, 넓은 창 = 제목 줄. 편집 중에는 없음(‘완료’)
+  // 이번 달 쓰는 템플릿이 아니면 맨 위에 ‘이번 달 이 템플릿 쓰기’(2026-12-03 ADR 0012 결정 5)
+  const useThis = () =>
+    void (async () => {
+      if (offline() || busy || !split) return;
+      setBusy(true);
+      try {
+        await write(() => pickPlanTemplate(split.id));
+        track('plan_template_used', { count: joints.length, from: 'plan' });
+        toast(copy.templateUsed(planTemplateLabel(split)));
+      } catch {
+        toast(sharedCopy.saveFailed);
+      } finally {
+        setBusy(false);
+      }
+    })();
   const headActions: MenuAction[] = edit
     ? []
     : [
+        ...(!isCurrent && canEdit ? [{ label: copy.templateUse, onSelect: useThis }] : []),
         ...(!planEmpty && canEdit
           ? [
               {
@@ -1214,12 +1241,13 @@ export function W01Receipt() {
       <MainFrame
         current="salary"
         page={{
-          title: copy.planTitle,
+          // 영수증 제목은 그 템플릿 이름(2026-12-03 ADR 0012. 보관함이 ‘월급 계획 템플릿’ 자리를 가짐)
+          title: split ? planTemplateLabel(split) : copy.planTitle,
           actions: wideHead ? <span className="hg-wide-only">{wideHead}</span> : undefined,
         }}
         narrowAction={headMenu}
-        // W-02 링크로 열었으면 ‹ = W-02(2026-11-18), 서랍·홈에서 열었으면 홈
-        onBack={fromMonth ? () => nav(-1) : undefined}
+        // W-02 링크로 열었으면 ‹ = W-02(2026-11-18), 그 밖에는 월급 템플릿(2026-12-03)
+        onBack={fromMonth ? () => nav(-1) : () => nav(salaryPaths.templates)}
         columns={[column]}
       />
       {sheetEl}

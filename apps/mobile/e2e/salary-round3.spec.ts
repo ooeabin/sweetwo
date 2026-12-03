@@ -34,7 +34,7 @@ test('W-01 저축·투자 묶음(2026-11-18 옛 W-13 합침): W-02에는 저금 
   await page.goto('/salary');
   await expect(page.getByRole('button', { name: '저축·투자 목록 보기' })).toHaveCount(0);
   await page.goto('/salary/plan?from=checklist#saving');
-  await expect(page.getByRole('heading', { name: '월급 계획 템플릿', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '기본', level: 1 })).toBeVisible();
   const group = page.getByRole('region', { name: '저축·투자', exact: true });
   // 목표 금액이 없는 청약도 모은 금액과 함께
   await expect(group.getByRole('button', { name: /청약.*모은 금액 0원/ })).toBeVisible();
@@ -170,7 +170,7 @@ test('홈 H-06 띠 7번 ‘첫 저금’(첫 30일)은 초대보다 먼저(초�
   await page.goto('/');
   await expect(page.getByRole('button', { name: /상위 몇 %/ })).toHaveCount(0);
   await (await homeTask(page, '월급 계획 템플릿을 완성해 볼까요?')).click();
-  await expect(page).toHaveURL(/\/salary\/plan\?from=home#saving$/);
+  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+\?from=home#saving$/);
   // 2026-11-18: 홈 빈 상태 대신 W-01 저축·투자 묶음 빈 상태로(2026-11-27 A안: 칩 없이 추가 줄)
   await expect(
     page

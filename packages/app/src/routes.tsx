@@ -92,6 +92,8 @@ import {
   W12SavingAchieved,
   W12aSavingAfter,
   SalaryPlanTab,
+  SalaryTemplatesTab,
+  PlanCurrentRedirect,
   SavingListRedirect,
 } from './features/salary';
 import {
@@ -143,7 +145,9 @@ export const routes: RouteObject[] = [
           // W-01b·W-01c 분담 도우미는 2026-11-30 없앰(ADR 0011): 옛 알림 링크는 W-01로
           ['/salary/split/*', <Navigate key="w01b" to="/salary/plan" replace />],
           ['/salary', <SalaryTab key="w02" />], // W-02 이번 달 월급 체크(옛 ?view=plan은 /salary/plan으로 넘김)
-          ['/salary/plan', <SalaryPlanTab key="w01" />], // W-01 월급 계획 템플릿(2026-11-18 구간 탭 없앰)
+          ['/salary/plan', <SalaryTemplatesTab key="w01t" />], // W-01t 월급 템플릿(2026-12-03 ADR 0012)
+          ['/salary/plan/current', <PlanCurrentRedirect key="w01c" />], // → 이번 달 쓰는 템플릿
+          ['/salary/plan/:id', <SalaryPlanTab key="w01" />], // W-01 그 템플릿 영수증
           ['/salary/done', <DoneRedirect key="w02e" />], // 옛 W-02 끝(2026-11-12 없앰) → W-02
           ['/salary/review', <Navigate key="w05" to="/salary" replace />], // 옛 W-05 월급 전 확인(2026-11-15 없앰, 알림 옛 링크) → W-02
           ['/salary/items', <SavingListRedirect key="w13r" />], // 옛 W-13(2026-11-18 없앰) → W-01 저축·투자 묶음

@@ -181,7 +181,7 @@ export function MainFrame(
   const salarySubs = [
     ...(noCheck ? [] : [item('salary_month', d.salaryMonth, '/salary', path === '/salary')]),
     // 저축·투자 줄은 없앰(2026-11-18): W-01 월급 계획 템플릿 안 ‘저축·투자’ 묶음이 정식 자리
-    item('salary_plan', d.salaryPlan, '/salary/plan', path === '/salary/plan'),
+    item('salary_plan', d.salaryPlan, '/salary/plan', path.startsWith('/salary/plan')),
     // W-21 지난 달 모아보기(2026-11-17). ‘수입 기록’ 줄은 없앰(W-20b는 W-02 ‘수입’ 묶음에서)
     item('month_archive', d.monthArchive, '/salary/archive', path === '/salary/archive'),
   ];

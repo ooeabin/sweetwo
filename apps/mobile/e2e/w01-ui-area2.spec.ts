@@ -17,7 +17,7 @@ async function open(page: Page, url: string, h = 640) {
 
 test('줄 고치기 시트가 낮은 화면보다 길어도 ‘확인’은 화면 안(본문만 스크롤)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // 올라오는 움직임이 끝난 자리로 잼
-  await open(page, '/salary/plan', 420);
+  await open(page, '/salary/plan/current', 420);
   await page.getByRole('button', { name: /^공과금/ }).click();
   const sheet = page.getByRole('dialog', { name: '공과금 금액' });
   await expect(sheet).toBeVisible();
@@ -42,7 +42,7 @@ test('줄 고치기 시트가 낮은 화면보다 길어도 ‘확인’은 화�
 });
 
 test('머리 ⋯ 팝오버는 화면 왼쪽·오른쪽 안에 들어옴', async ({ page }) => {
-  await open(page, '/salary/plan');
+  await open(page, '/salary/plan/current');
   await page.getByRole('button', { name: '더 보기' }).click();
   const menu = page.getByRole('menu', { name: '더 보기' });
   await expect(menu).toBeVisible();
@@ -110,7 +110,7 @@ test('새 항목 강조: ‘동작 줄이기’면 전환 없이 오렌지 글�
 test('요약 문장의 퍼센트는 도넛 저축·투자와 같은 chart-save 초록(2026-11-26, 오렌지 아님)', async ({
   page,
 }) => {
-  await open(page, '/salary/plan');
+  await open(page, '/salary/plan/current');
   const r = await page.locator('.hg-plansum__title em').evaluate((el) => {
     const probe = document.createElement('i');
     document.body.append(probe);
@@ -128,7 +128,7 @@ test('요약 문장의 퍼센트는 도넛 저축·투자와 같은 chart-save �
 test('순서 바꾸기(2026-11-26): 줄 지우기 버튼 없음, 머리 오른쪽 ‘완료’는 ⋯와 같은 자리·높이·글자 모양', async ({
   page,
 }) => {
-  await open(page, '/salary/plan');
+  await open(page, '/salary/plan/current');
   const narrow = (page.viewportSize()?.width ?? 1280) < 768;
   const more = page.getByRole('button', { name: '더 보기', exact: true });
   const mb = await more.boundingBox();
@@ -164,7 +164,7 @@ test('순서 바꾸기(2026-11-26): 줄 지우기 버튼 없음, 머리 오른�
 });
 
 test('금액 시트의 빨간 버튼은 “항목 지우기”', async ({ page }) => {
-  await open(page, '/salary/plan');
+  await open(page, '/salary/plan/current');
   await page.getByRole('button', { name: /^공과금/ }).click();
   const sheet = page.getByRole('dialog', { name: '공과금 금액' });
   const del = sheet.getByRole('button', { name: '공과금 항목 지우기' });

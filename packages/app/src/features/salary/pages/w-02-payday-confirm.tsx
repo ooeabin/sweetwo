@@ -32,6 +32,7 @@ import {
 import {
   BottomSheet,
   Button,
+  GuideEmpty,
   StickyBar,
   Icon,
   IconButton,
@@ -333,7 +334,7 @@ export function W02PaydayConfirm() {
     if (ordered.length === 0)
       return frame(
         emptyPlan(
-          <span className="hg-w02guide__tag">
+          <span className="hg-guide__tag">
             {firstDay ? cycleName(firstDay) : copy.firstWaitNoDate}
           </span>,
         ),
@@ -606,8 +607,7 @@ export function W02PaydayConfirm() {
   const ownEmpty = noLines && ago === 0 && !finished;
   // 수입 카드 기본값: 내 이번 달, 아직 자동 기록 전(지금 확인하면 이 월급이 자동 기록됨)
   const incomeDefault = ago === 0 && !readOnly && !list.auto_income_at;
-  // 손 줄이 하나도 없고 자동 줄뿐인 이번 달(2026-11-25): 다 확인 축하 없이 평소 목록 + 회색 한 줄 “자동으로 나가요” 안내
-  const autoOnly = ago === 0 && !noLines && manual.length === 0;
+  // (2026-12-03: 자동 줄을 없앤 2026-12-02부터 ‘자동 줄뿐인 달’이 없어 autoOnly 안내 줄도 없앰)
   const share = {
     received: start,
     people: ownerPeople,
@@ -682,11 +682,6 @@ export function W02PaydayConfirm() {
         }
       />
       {late && <LastMonthNote />}
-      {autoOnly && (
-        <p className="hg-q__help" style={{ margin: 0 }}>
-          {copy.autoOnly}
-        </p>
-      )}
       {showMade && (
         <div className="hg-row" style={{ gap: 'var(--space-2)', alignItems: 'center' }}>
           <p className="hg-q__help" style={{ flex: 1 }}>
@@ -722,7 +717,7 @@ export function W02PaydayConfirm() {
         // 템플릿 줄이 하나도 없으면 칩·목록 없이 안내(2026-11-19 회귀 수정). 내 이번 달은 한 덩어리 안내 + 주 버튼(2026-11-20)
         ownEmpty ? (
           emptyPlan(
-            cycles.length > 1 ? datePill : <span className="hg-w02guide__tag">{dateName}</span>,
+            cycles.length > 1 ? datePill : <span className="hg-guide__tag">{dateName}</span>,
           )
         ) : (
           <section className="hg-card hg-card--fill hg-stack">
@@ -803,53 +798,21 @@ function HeroWithBurst({
 
 /**
  * 월급 계획이 없어 템플릿 줄이 하나도 없을 때(20 W-02 0b, 2026-11-25 사용자 확정 B안): 작은 날짜 태그 + 큰 제목 +
- * 번호 3줄(설명 줄 없음) + 흐려지는 예시 판(aria-hidden) + 아래 고정 주 버튼 “월급 계획 세우기”(→ W-01). 그림 자리 없음, 오렌지는 주 버튼만
+ * 번호 3줄(설명 줄 없음) + 흐려지는 예시 판(aria-hidden) + 아래 고정 주 버튼 “월급 계획 세우기”(→ W-01).
+ * 2026-12-03 사용자 결정으로 모양은 공용 `GuideEmpty`(자산 관리 F-01 빈 상태와 같은 뼈대)
  */
 function EmptyPlan({ tag, onFill }: { tag: ReactNode; onFill: () => void }) {
   return (
-    <>
-      <section className="hg-w02guide" aria-labelledby="w02-guide-title">
-        <div className="hg-w02guide__head">
-          {tag}
-          <h2 id="w02-guide-title" className="hg-w02guide__title">
-            {copy.guideTitle}
-          </h2>
-        </div>
-        <ol className="hg-w02guide__steps">
-          {copy.guideSteps.map((t, i) => (
-            <li key={t} className="hg-w02guide__step">
-              <span className="hg-w02guide__num" aria-hidden="true">
-                {i + 1}
-              </span>
-              <span className="hg-w02guide__step-title">{t}</span>
-            </li>
-          ))}
-        </ol>
-        <p className="hg-sr">{copy.guideSampleSr}</p>
-        <div className="hg-w02guide__sample" aria-hidden="true">
-          <span className="hg-w02guide__sample-badge">{copy.guideSampleTag}</span>
-          <div className="hg-w02guide__sample-head">{copy.guideSampleHead}</div>
-          {copy.guideSample.map((r) => (
-            <div key={r.name} className={`hg-w02guide__sample-row${r.auto ? ' is-auto' : ''}`}>
-              <i className={r.auto ? undefined : 'is-on'} />
-              <span>{r.name}</span>
-              {r.auto ? (
-                <span>{r.value}</span>
-              ) : (
-                <>
-                  <b>{r.value}</b>
-                  <em>›</em>
-                </>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
-      <StickyBar>
-        <Button variant="primary" block onClick={onFill}>
-          {copy.fillPlan}
-        </Button>
-      </StickyBar>
-    </>
+    <GuideEmpty
+      tag={tag}
+      title={copy.guideTitle}
+      steps={copy.guideSteps}
+      sampleHead={copy.guideSampleHead}
+      sampleTag={copy.guideSampleTag}
+      sampleSr={copy.guideSampleSr}
+      rows={copy.guideSample}
+      dots
+      action={{ label: copy.fillPlan, onClick: onFill }}
+    />
   );
 }
