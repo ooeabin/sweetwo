@@ -386,10 +386,13 @@ export function W01Receipt() {
     rawName: string,
     from?: 'saving_detail',
     owner?: LineOwnerSide,
+    memo?: string,
   ) =>
     run(async () => {
       const renamed = l.kind === 'custom' && rawName !== '' && rawName !== l.name;
       const moved = amount !== l.amount;
+      // 2026-12-03 메모(지출 줄만): 빈 글자면 지움
+      const memoed = memo !== undefined && (memo || null) !== (l.memo ?? null);
       // 누구 몫 바꾸기(20 ‘월급 탭 v3’ 줄 주인 7번): 다른 저장 뒤 맨 마지막(상대 몫이 되면 그 뒤로 못 고침), 되돌리기는 맨 먼저
       const oldOwner = ownerOf(l);
       const newOwner = owner === undefined ? oldOwner : ownerIdOf(owner);
@@ -413,7 +416,7 @@ export function W01Receipt() {
       const undoable = !ownerMoved || lineOwnerOk(newOwner, m.id);
       const undoBy = (job?: () => Promise<unknown>) =>
         undoable ? undo(withOwner(job)) : undefined;
-      if (!renamed && !moved) {
+      if (!renamed && !moved && !memoed) {
         if (!ownerMoved) return setSheet(null);
         await saveOwner();
         setSheet(null);
@@ -426,6 +429,7 @@ export function W01Receipt() {
         setSplitLine(l.id, {
           amount: moved ? amount : undefined,
           name: renamed ? rawName : undefined,
+          memo: memoed ? memo || null : undefined,
         }),
       );
       await saveOwner();
@@ -463,6 +467,7 @@ export function W01Receipt() {
     amount: number,
     first = false,
     owner: string | null = null,
+    memo?: string,
   ) =>
     run(async () => {
       if (!split) return;
@@ -475,6 +480,7 @@ export function W01Receipt() {
           amount,
           category,
           userId: owner ?? undefined,
+          memo,
         }),
       );
       setSpendForm(null);
@@ -729,8 +735,10 @@ export function W01Receipt() {
             won,
           )
         : undefined;
-      // 2026-12-02 ‘자동으로 나가요’ 보조 줄은 없앰(자동 줄 자체를 없앰)
-      const note = joinLineNote(undefined, [savedNote]);
+      // 2026-12-02 ‘자동으로 나가요’ 보조 줄은 없앰(자동 줄 자체를 없앰).
+      // 2026-12-03: 메모가 있으면 보조 줄로 보여 줌(저금은 모은 금액 줄 다음)
+      const memo = l.memo?.trim() || (si ? (si.goal.memo?.trim() ?? undefined) : undefined);
+      const note = joinLineNote(undefined, [savedNote, memo]);
       return {
         id: l.id,
         name: nameOf(l),
@@ -850,14 +858,16 @@ export function W01Receipt() {
       title={copy.lineAmount(nameOf(sheetLine))}
       amount={sheetLine.amount}
       name={sheetLine.name ?? undefined}
+      // 2026-12-03 메모: 지출 줄은 줄에, 저축·투자는 저금(goal)에 붙음(저금은 W-10a에서 고침)
+      memo={sheetLine.kind === 'custom' ? (sheetLine.memo ?? '') : undefined}
       renamable={sheetLine.kind === 'custom'}
       left0={left + sheetLine.amount}
       masked={masked}
       confirmLabel={copy.ok}
       busy={busy}
       onClose={() => setSheet(null)}
-      onConfirm={(v, n, who) =>
-        void change(sheetLine, v, n, sheet && 'line' in sheet ? sheet.from : undefined, who)
+      onConfirm={(v, n, who, memo) =>
+        void change(sheetLine, v, n, sheet && 'line' in sheet ? sheet.from : undefined, who, memo)
       }
       // ‘누구 몫이에요?’(줄 주인 1·7번): 연결된 두 사람, 바꿀 수 있는 줄(지출·저축·투자, 주인만)
       owner={
@@ -1118,7 +1128,7 @@ export function W01Receipt() {
         owner={showOwner ? { partnerName, myName } : undefined}
         onConfirm={(o) => {
           if (spendLines.some((l) => nameOf(l) === o.name)) return toast(copy.duplicateName);
-          void add(o.name, o.chip, o.amount, spendForm.first, ownerIdOf(o.owner));
+          void add(o.name, o.chip, o.amount, spendForm.first, ownerIdOf(o.owner), o.memo);
         }}
       />
     );

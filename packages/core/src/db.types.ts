@@ -1354,6 +1354,7 @@ export type Database = {
           freed_lines: NonNullable<Json>
           id: string
           kind: Database["public"]["Enums"]["goal_kind"]
+          memo: string | null
           name: string
           other_held: number
           owner: Database["public"]["Enums"]["goal_owner"]
@@ -1387,6 +1388,7 @@ export type Database = {
           freed_lines?: NonNullable<Json>
           id?: string
           kind: Database["public"]["Enums"]["goal_kind"]
+          memo?: string | null
           name: string
           other_held?: number
           owner?: Database["public"]["Enums"]["goal_owner"]
@@ -1419,6 +1421,7 @@ export type Database = {
           freed_lines?: NonNullable<Json>
           id?: string
           kind?: Database["public"]["Enums"]["goal_kind"]
+          memo?: string | null
           name?: string
           other_held?: number
           owner?: Database["public"]["Enums"]["goal_owner"]
@@ -2869,6 +2872,7 @@ export type Database = {
           id: string
           in_checklist: boolean
           kind: Database["public"]["Enums"]["split_line_kind"]
+          memo: string | null
           name: string | null
           sort: number
           space_id: string
@@ -2885,6 +2889,7 @@ export type Database = {
           id?: string
           in_checklist: boolean
           kind: Database["public"]["Enums"]["split_line_kind"]
+          memo?: string | null
           name?: string | null
           sort: number
           space_id: string
@@ -2900,6 +2905,7 @@ export type Database = {
           id?: string
           in_checklist?: boolean
           kind?: Database["public"]["Enums"]["split_line_kind"]
+          memo?: string | null
           name?: string | null
           sort?: number
           space_id?: string
@@ -3144,6 +3150,7 @@ export type Database = {
       add_saving_item: {
         Args: {
           p_deadline?: string
+          p_memo?: string
           p_monthly: number
           p_name: string
           p_owner?: string
@@ -4388,6 +4395,7 @@ export type Database = {
           freed_lines: NonNullable<Json>
           id: string
           kind: Database["public"]["Enums"]["goal_kind"]
+          memo: string | null
           name: string
           other_held: number
           owner: Database["public"]["Enums"]["goal_owner"]
@@ -4436,6 +4444,7 @@ export type Database = {
           p_amount: number
           p_category?: string
           p_kind: Database["public"]["Enums"]["split_line_kind"]
+          p_memo?: string
           p_name?: string
           p_sort?: number
           p_split: string
@@ -4445,7 +4454,14 @@ export type Database = {
       }
       split_line_delete: { Args: { p_line: string }; Returns: undefined }
       split_line_set: {
-        Args: { p_amount?: number; p_category?: string; p_line: string; p_name?: string }
+        Args: {
+          p_amount?: number
+          p_category?: string
+          p_clear_memo?: boolean
+          p_line: string
+          p_memo?: string
+          p_name?: string
+        }
         Returns: undefined
       }
       split_line_set_owner: { Args: { p_line: string; p_owner: string }; Returns: undefined }

@@ -3,6 +3,8 @@ import type { LineOwnerSide } from '@sweetwo/core';
 import {
   Button,
   FormAmount,
+  FormFold,
+  FormFolds,
   FormHero,
   FormScreen,
   FormSection,
@@ -15,7 +17,7 @@ import { copy } from '../copy';
 import { formHero } from '../form-logic';
 import { NameChipGroups } from '../../../shared/name-chips';
 import { NameSheet } from '../name-sheet';
-import { OwnerChoice, PlanLeftHint } from '../receipt-parts';
+import { MemoSheet, OwnerChoice, PlanLeftHint } from '../receipt-parts';
 
 /**
  * W-01e 지출 추가(20 W-01 5b, 2026-11-23 한 화면 입력 FormScreen): 예전 칩 목록 + 금액 시트를 한 화면으로.
@@ -48,6 +50,8 @@ export function W01eSpendAdd({
     name: string;
     chip: string | null;
     amount: number;
+    /** 메모 한 줄(2026-12-03) */
+    memo?: string;
     /** 누구 몫(owner를 줄 때만, 없으면 같이) */
     owner: LineOwnerSide;
   }) => void;
@@ -64,6 +68,9 @@ export function W01eSpendAdd({
   const [amount, setAmount] = useState<number | null>(null);
   // ‘직접 정하기’ 이름 시트(2026-12-02)
   const [nameSheet, setNameSheet] = useState(false);
+  // 메모(2026-12-03 사용자 결정): 접힌 줄 → 시트
+  const [memo, setMemo] = useState('');
+  const [memoSheet, setMemoSheet] = useState(false);
   // 머리 ✕ 그만두기 확인(2026-12-02 사용자 결정: 입력한 게 있을 때만)
   const [quit, setQuit] = useState(false);
   const shown = (v: number) => money(v, masked);
@@ -93,7 +100,7 @@ export function W01eSpendAdd({
   const check = planInputCheck({ left0, before: 0, after: amount });
   const ready = name.trim() !== '' && amount !== null && !unit && !check.blocked;
   // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준, 2026-12-02 사용자 결정)
-  const dirty = name.trim() !== '' || amount !== null;
+  const dirty = name.trim() !== '' || amount !== null || memo.trim() !== '';
   // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기.
   // 2026-12-02 사용자 제보: 화면을 닫는 한 겹에서는 ✕와 같게 물어본다
   const goBack = () => {
@@ -153,6 +160,7 @@ export function W01eSpendAdd({
           name: name.trim(),
           chip,
           amount,
+          memo: memo.trim() || undefined,
           owner: owner ? who : 'together',
         })
       }
@@ -222,7 +230,26 @@ export function W01eSpendAdd({
               />
             </FormSection>
           )}
+          {/* 2026-12-03 사용자 결정: 항목마다 메모 한 줄 */}
+          <FormFolds>
+            <FormFold
+              label={copy.foldMemo}
+              value={memo || undefined}
+              placeholder={copy.foldPick}
+              onClick={() => setMemoSheet(true)}
+            />
+          </FormFolds>
         </>
+      )}
+      {memoSheet && (
+        <MemoSheet
+          value={memo}
+          onClose={() => setMemoSheet(false)}
+          onDone={(v) => {
+            setMemo(v);
+            setMemoSheet(false);
+          }}
+        />
       )}
       {quit && (
         <Modal

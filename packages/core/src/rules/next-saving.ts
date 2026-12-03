@@ -118,13 +118,26 @@ export const SAVING_CHIP_GROUPS: readonly {
   // 묶음은 ‘무엇을 위해 모으는지’(생활·집·가족·취미·결혼)로 나누고, 목적 없이 돈을 불리는 것만 ‘재테크’에 둔다
   // (“내 집 마련을 위한 적금이나 투자”처럼 목적이 뚜렷하면 그 목적 묶음에서 고르는 게 홈·월급 계획에서 읽기 좋음.
   //  그래서 ‘주택청약’은 재테크가 아니라 ‘집’ 묶음)
+  // 2026-12-03 사용자 결정: ‘비상금’·‘노후’는 저축·투자 **종류**가 아니라 무엇을 위해 모으는지라 재테크에서 뺌
+  // (W-11 1단계 칩 = 이 묶음, savingKinds). 이름 표에는 남아 있어 직접 쓰면 그림이 그대로 붙는다
   {
     group: 'finance',
-    chips: ['emergency', 'lump', 'installment', 'invest', 'stock', 'gold', 'pension', 'retire'],
+    chips: ['lump', 'installment', 'invest', 'stock', 'gold', 'pension'],
   },
   {
     group: 'living',
-    chips: ['travel', 'date', 'anniv_gift', 'car', 'self_dev', 'license', 'language', 'checkup'],
+    chips: [
+      'travel',
+      'date',
+      'anniv_gift',
+      'car',
+      'self_dev',
+      'license',
+      'language',
+      'checkup',
+      'emergency',
+      'retire',
+    ],
   },
   {
     group: 'house',

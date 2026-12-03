@@ -457,7 +457,17 @@ export const copy = {
   formVerbSave: '모을까요?',
   formVerbSpend: '쓸까요?',
   modeAuto: '자동으로 나가요',
+  // 2026-12-03 사용자 결정: 지출 줄·저축·투자 항목마다 메모 한 줄
+  foldMemo: '메모', // [확인 필요]
+  memoLabel: '메모', // [확인 필요] 글자 칸 화면 읽기
+  memoPlaceholder: '예: 관리비 포함', // [확인 필요]
+  memoClear: '메모 지우기', // [확인 필요]
+  memoChanged: '메모를 바꿨어요', // [확인 필요]
+  memoQ: '메모를 남길까요?', // [확인 필요] W-10a 메모 고치기 제목
   foldTarget: '목표 금액',
+  // 2026-12-03 사용자 결정 ‘기능 설명 간단하게’: 이름만으로는 무엇인지 모르는 두 칸만 시트 안 한 줄
+  foldTargetHelp: '목표 금액을 정해 두면 진행률이 표시돼요', // [확인 필요]
+  foldStartHelp: '이미 모아 둔 돈이 있으면 그만큼부터 시작해요', // [확인 필요]
   foldDeadline: '기한',
   foldStart: '이미 모은 금액',
   foldPick: '정하기',

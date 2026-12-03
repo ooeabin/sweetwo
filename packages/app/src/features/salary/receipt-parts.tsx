@@ -13,6 +13,8 @@ import { speakMasked } from '../../shared/masked-text';
 import { copy } from './copy';
 
 const NAME_MAX = 20;
+/** 메모 한 줄(2026-12-03, 서버 split_line.memo·goal.memo와 같은 한도) */
+export const MEMO_MAX = 40;
 
 /**
  * 줄 주인 ‘누구 몫이에요?’(20 ‘월급 탭 v3’ 줄 주인 1번, 2026-11-30 ADR 0011): SegChoice 세 칸 ‘반반’ / ‘{내 닉네임}’ / ‘{상대 닉네임}’
@@ -106,6 +108,7 @@ export function PlanSheet({
   title,
   amount: initial,
   name: initialName,
+  memo: initialMemo,
   renamable,
   left0,
   confirmLabel,
@@ -122,11 +125,13 @@ export function PlanSheet({
   title: string;
   amount: number;
   name?: string;
+  /** 줄 메모 한 줄(2026-12-03). 주면 칸이 보이고, 비우고 저장하면 지움 */
+  memo?: string;
   renamable?: boolean;
   left0: number;
   confirmLabel: string;
   busy?: boolean;
-  onConfirm: (amount: number, name: string, owner?: LineOwnerSide) => void;
+  onConfirm: (amount: number, name: string, owner?: LineOwnerSide, memo?: string) => void;
   onClose: () => void;
   onDelete?: () => void;
   /** ‘지우기’ 화면 읽기 이름(좁은 창 키패드 ‘지우기’와 구분: “생활비 지우기”) */
@@ -141,6 +146,7 @@ export function PlanSheet({
   const [v, setV] = useState<number | null>(initial);
   const [who, setWho] = useState<LineOwnerSide | null>(owner?.value ?? null);
   const [name, setName] = useState(initialName ?? '');
+  const [memo, setMemo] = useState(initialMemo ?? '');
   const check = planInputCheck({ left0, before: initial, after: v });
   const unit = v !== null && v % 10_000 !== 0;
   const valid = v !== null && !unit && !check.blocked && (!renamable || name.trim().length > 0);
@@ -158,7 +164,7 @@ export function PlanSheet({
             disabled={!valid}
             loading={busy}
             onClick={() =>
-              v !== null && onConfirm(v, name.trim(), who ?? undefined)
+              v !== null && onConfirm(v, name.trim(), who ?? undefined, memo?.trim())
             }
           >
             {confirmLabel}
@@ -190,6 +196,16 @@ export function PlanSheet({
       <div className="hg-stack" style={{ gap: 'var(--space-3)' }}>
         {renamable && (
           <ShortText label={copy.newLineName} value={name} onChange={setName} max={NAME_MAX} />
+        )}
+        {/* 2026-12-03 사용자 결정: 줄마다 메모 한 줄(여기서 고치고 지움) */}
+        {initialMemo !== undefined && (
+          <ShortText
+            label={copy.memoLabel}
+            value={memo}
+            onChange={setMemo}
+            max={MEMO_MAX}
+            placeholder={copy.memoPlaceholder}
+          />
         )}
         <AmountInput
           label={title}
@@ -307,6 +323,42 @@ export function IncomeSheet({
           }
         />
       </div>
+    </BottomSheet>
+  );
+}
+
+/**
+ * 메모 시트(2026-12-03 사용자 결정 “모든 지출 저금 항목들에 대해서 메모가 가능하도록”): 한 줄 글자 칸(40자).
+ * 비우고 ‘확인’하면 메모를 지운다. W-01e·W-11 접힌 줄과 W-01 줄 금액 시트가 같이 씀
+ */
+export function MemoSheet({
+  value,
+  onClose,
+  onDone,
+}: {
+  value: string;
+  onClose: () => void;
+  onDone: (v: string) => void;
+}) {
+  const [v, setV] = useState(value);
+  return (
+    <BottomSheet
+      title={copy.foldMemo}
+      onClose={onClose}
+      closeLabel={copy.close}
+      actions={
+        <Button block variant="primary" onClick={() => onDone(v.trim())}>
+          {copy.ok}
+        </Button>
+      }
+    >
+      <ShortText
+        label={copy.memoLabel}
+        value={v}
+        onChange={setV}
+        max={MEMO_MAX}
+        placeholder={copy.memoPlaceholder}
+      />
     </BottomSheet>
   );
 }

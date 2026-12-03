@@ -1,3 +1,4 @@
+import { object } from '@sweetwo/core';
 import type { HeroPart } from '@sweetwo/ui';
 
 // 한 화면 입력(FormScreen, 2026-11-23) 순수 규칙: 맨 위 요약 문장, ‘어떻게 챙겨요?’ 구간 값, 필수 검사
@@ -11,7 +12,9 @@ import type { HeroPart } from '@sweetwo/ui';
 
 /**
  * 요약 문장: 이름 자리는 ink, 금액 자리만 accent. 아직 안 고른 자리는 자리표시.
- * 둘 다 비면 한 줄 “무엇을 매달 얼마씩 모을까요?”, 이름이 있으면 “여행에 / 매달 30만 원씩 모을까요?”
+ * 둘 다 비면 한 줄 “무엇을 매달 얼마씩 모을까요?”, 이름이 있으면 “적금을 / 매달 30만 원씩 모을까요?”.
+ * 조사(2026-12-03 사용자 결정 “적금을 매달 얼마씩 모을까 가 더 맞는 표현”): 저축·투자는 목적격 을/를(core josa),
+ * 지출은 ‘에’(“월세에 매달 얼마씩 쓸까요?”)
  */
 export function formHero(o: {
   name: string;
@@ -22,11 +25,14 @@ export function formHero(o: {
   what: string;
   /** 금액을 글자로(만 원 단위, 가리기면 •••) */
   money: (v: number) => string;
+  /** 이름 뒤 조사: 목적격 을/를(저축·투자). 없으면 ‘에’(지출) */
+  objectJosa?: boolean;
 }): HeroPart[][] {
   const name = o.name.trim();
   if (!name && o.amount === null)
     return [[{ text: `${o.what}을 매달 얼마씩` }], [{ text: o.verb }]];
-  const first: HeroPart[] = [{ text: `${name || o.what}에` }];
+  const word = name || o.what;
+  const first: HeroPart[] = [{ text: o.objectJosa ? object(word) : `${word}에` }];
   const second: HeroPart[] =
     o.amount === null
       ? [{ text: `매달 얼마씩 ${o.verb}` }]

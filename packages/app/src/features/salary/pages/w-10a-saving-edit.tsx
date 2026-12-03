@@ -32,6 +32,7 @@ import {
   ShortText,
   YearMonthField,
 } from '@sweetwo/ui';
+import { MEMO_MAX } from '../receipt-parts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -46,8 +47,8 @@ import { speakMasked } from '../../../shared/masked-text';
 import { SavingQuestionError } from '../saving-parts';
 import { toDraft } from '../split-editor';
 
-type Field = 'amount' | 'deadline' | 'name' | 'monthly';
-type Patch = Partial<Pick<Goal, 'name' | 'target_amount' | 'deadline'>>;
+type Field = 'amount' | 'deadline' | 'name' | 'monthly' | 'memo';
+type Patch = Partial<Pick<Goal, 'name' | 'target_amount' | 'deadline' | 'memo'>>;
 class ConflictFound extends Error {
   constructor(readonly current: Goal) {
     super('conflict');
@@ -79,6 +80,7 @@ export function W10aSavingEdit() {
   const [amount, setAmount] = useState<number | null | undefined>(undefined);
   const [ym, setYm] = useState<YearMonth | null | undefined>(undefined);
   const [name, setName] = useState<string | undefined>(undefined);
+  const [memo, setMemo] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   // 충돌 선택(30 동기화 2장): ‘내 값’을 고르면 처음 보내려던 Toast 문장 그대로(2026-11-12 S7-11)
   const [conflict, setConflict] = useState<{ patch: Patch; current: Goal; text: string } | null>(
@@ -130,6 +132,7 @@ export function W10aSavingEdit() {
       ? ((g.deadline?.slice(0, 7) as YearMonth | undefined) ?? defaultDeadline())
       : ym;
   const curName = name ?? g.name;
+  const curMemo = memo ?? g.memo ?? '';
   const err =
     f === 'deadline' && curYm && curYm < thisMonth() ? copy.notBeforeThisMonth : undefined;
   const refresh = () =>
@@ -244,7 +247,9 @@ export function W10aSavingEdit() {
   };
 
   const changed =
-    f === 'monthly'
+    f === 'memo'
+      ? curMemo.trim() !== (g.memo ?? '')
+      : f === 'monthly'
       ? curMonthly !== null && curMonthly !== item.monthly
       : f === 'amount'
         ? curAmount !== null && curAmount !== g.target_amount
@@ -262,6 +267,8 @@ export function W10aSavingEdit() {
       return after(await sendRetarget(curAmount));
     }
     if (!changed || err) return after(true);
+    if (f === 'memo')
+      return after(await send({ memo: curMemo.trim() || null }, copy.memoChanged));
     if (f === 'amount') {
       const ok = await send({ target_amount: curAmount }, copy.amountChanged);
       // 저장이 된 뒤에만(2026-11-12 S7-16)
@@ -280,7 +287,9 @@ export function W10aSavingEdit() {
         ? copy.addTargetQ
         : f === 'deadline'
           ? copy.addDeadlineQ
-          : copy.addNameQ;
+          : f === 'memo'
+            ? copy.memoQ
+            : copy.addNameQ;
   // 기한: W-11d와 같은 보조 줄 “기한까지 매달 n이면 돼요. 지금은 m씩 모아요” + 늦어지면 “지금대로면 기한보다 n개월 늦어요”(2026-11-12 S7-07)
   const plan = { target: g.target_amount, saved: item.saved, deadline: curYm };
   const need = f === 'deadline' && curYm ? savingNeed(plan) : null;
@@ -423,6 +432,16 @@ export function W10aSavingEdit() {
           onChange={setName}
           max={20}
           error={curName.trim() ? undefined : copy.nameRequired}
+        />
+      )}
+      {/* 2026-12-03 사용자 결정: 저축·투자에도 메모 한 줄(비우고 저장하면 지움) */}
+      {f === 'memo' && (
+        <ShortText
+          label={title}
+          value={curMemo}
+          onChange={setMemo}
+          max={MEMO_MAX}
+          placeholder={copy.memoPlaceholder}
         />
       )}
       {conflict && (
