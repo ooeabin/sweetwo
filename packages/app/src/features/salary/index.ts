@@ -18,6 +18,8 @@ export { W01Receipt } from './pages/w-01-receipt';
 export {
   DoneRedirect,
   SalaryPlanTab,
+  SalaryTemplatesTab,
+  PlanCurrentRedirect,
   SalaryTab,
   SavingListRedirect,
   SplitRedirect,

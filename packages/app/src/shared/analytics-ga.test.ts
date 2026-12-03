@@ -100,6 +100,8 @@ describe('startAnalytics', () => {
     });
     expect(a.screen).toHaveBeenCalledWith('W-10');
     route({ location: { pathname: '/salary/plan', search: '' } });
+    expect(a.screen).toHaveBeenLastCalledWith('W-01t'); // 템플릿 보관함(2026-12-03 ADR 0012)
+    route({ location: { pathname: '/salary/plan/s-1', search: '' } });
     expect(a.screen).toHaveBeenLastCalledWith('W-01');
     track('menu_item_tapped', { item: 'salary' });
     expect(a.log).toHaveBeenCalledWith('menu_item_tapped', { item: 'salary' });
@@ -109,7 +111,7 @@ describe('startAnalytics', () => {
     track('menu_item_tapped', { item: 'assets' });
     route({ location: { pathname: '/assets', search: '' } });
     expect(a.log).toHaveBeenCalledTimes(1);
-    expect(a.screen).toHaveBeenCalledTimes(2);
+    expect(a.screen).toHaveBeenCalledTimes(3); // W-10, W-01t, W-01(끈 뒤 /assets는 보내지 않음)
 
     resetSessionState();
     await tick();

@@ -146,8 +146,8 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   // 끝나면 미합류는 초대 시트(20 W-11 고친 점)
   // 2026-11-18: 만들면 W-01 월급 계획 템플릿 ‘저축·투자’ 묶음으로: 새 줄 강조 + Toast, 초대 물음은 거기서
   await expect(page).toHaveURL(/\/salary\/plan/);
-  await expect(page.getByRole('heading', { name: '월급 계획 템플릿', level: 1 })).toBeVisible();
-  await expect(page.getByText('월급 계획 템플릿에 넣었어요')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '기본', level: 1 })).toBeVisible();
+  await expect(page.getByText('월급 계획에 넣었어요')).toBeVisible();
   await expect(page.locator('.hg-receipt__row.is-new')).toContainText('제주 여행');
   await expect(page.locator('.hg-receipt__row.is-new')).toContainText('200,000원');
   await page.getByRole('button', { name: '나중에 할게요' }).click();
@@ -161,7 +161,7 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   await expect(page.locator('.hg-listrow', { hasText: '기한' })).toBeVisible();
   await page.getByRole('button', { name: '매달 금액 바꾸기' }).click();
   // 2026-11-09 영수증: W-01 ‘계획’에서 이 저금 줄 금액 시트를 연 채(미계획 금액을 같이 봄)
-  await expect(page).toHaveURL(/\/salary\/plan$/);
+  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
   await expect(page.getByRole('dialog', { name: '제주 여행 금액' })).toBeVisible();
   await page.goBack();
   const g = db.goals.find((x) => x.name === '제주 여행');
@@ -429,7 +429,7 @@ test('W-12a ‘그만할게요’: 월급 계획 줄이 빠지고 W-01 접힌 �
   expect(db.splits[0]?.split_line.some((l) => l.goal_id === 'goal-h')).toBe(false);
   await page.goto('/salary/items/goal-h');
   await expect(page.getByText('그만 모으기로 했어요')).toBeVisible();
-  await page.goto('/salary/plan');
+  await page.goto('/salary/plan/current');
   await expect(page.getByText('그만 모은 것 1개')).toBeVisible();
 });
 

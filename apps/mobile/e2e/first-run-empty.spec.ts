@@ -107,7 +107,8 @@ test('W-02 빈 상태: 날짜 태그 + 큰 제목 + 번호 3줄 + 예시 판 + �
   await axe(page);
   await btn.click();
   await expect(page).toHaveURL(/\/salary\/plan/);
-  await expect(page.getByRole('heading', { name: '월급 계획 템플릿' })).toBeVisible();
+  // 2026-12-03 ADR 0012: 영수증 제목은 템플릿 이름(‘기본’)
+  await expect(page.getByRole('heading', { name: '기본', level: 1 })).toBeVisible();
 });
 
 test('W-02 빈 상태: 휴대폰 크기(390x844)에서 주 버튼이 화면 아래에 보이고 제목은 줄바꿈이 어색하지 않음', async ({
@@ -295,7 +296,7 @@ test('미계획 금액: 공동 월급 계획에서 저축·투자 추가 머리�
       Object.assign(d.me, { monthly_income: 3_500_000 });
       Object.assign(d.partner as object, { monthly_income: 2_700_000 });
     },
-    '/salary/plan',
+    '/salary/plan/current',
   );
   // 수입 350 + 270 = 620만, 용돈 35 + 30 = 65만 → 555만 원(2026-11-30 보내기 줄 없음)
   await expect(page.locator('.hg-plansum')).toContainText('5,550,000원');

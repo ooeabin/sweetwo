@@ -53,7 +53,7 @@ test('진입점(2026-11-27 A안): 빈 묶음은 ‘+ 저축·투자 추가’ �
   db.goals.length = 0;
   const sp = db.splits[0];
   if (sp) sp.split_line = [];
-  await page.goto('/salary/plan');
+  await page.goto('/salary/plan/current');
   // W-01 화면에는 이름 칩이 없음
   await expect(page.getByRole('button', { name: '목돈', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '+ 저축·투자 추가' }).click();
@@ -141,7 +141,7 @@ test('머리 ✕ 그만두기(2026-12-02): 입력한 게 있으면 확인, 없�
   seed(db);
   // 들어온 곳(W-01)으로 돌아가는지 보려고 W-01에서 엶
   const openAdd = async () => {
-    await page.goto('/salary/plan');
+    await page.goto('/salary/plan/current');
     await page.getByRole('button', { name: '+ 저축·투자 추가' }).click();
     await expect(page).toHaveURL(/\/salary\/items\/new/);
   };

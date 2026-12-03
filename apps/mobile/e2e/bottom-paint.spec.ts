@@ -126,7 +126,7 @@ test.describe('터치', () => {
   test('W-01 지출 줄 금액 시트(375x667): 본문은 안에서 스크롤, 버튼 묶음에 가리는 줄 없음, 시트 아래도 바탕', async ({
     page,
   }) => {
-    await open(page, '/salary/plan', undefined, true);
+    await open(page, '/salary/plan/current', undefined, true);
     await page
       .getByRole('button', { name: /^식비 .*원/ })
       .first()

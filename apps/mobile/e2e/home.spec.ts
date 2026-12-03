@@ -87,7 +87,7 @@ test('H-10 같이 모으기 + H-15 월급 상자(이번 달 월급 체크·월�
     '같이 모을 사람을 초대해 보세요',
   ]);
   // H-15 둘째 줄: 미계획(350만 − 350만), “매달 25일”은 2026-11-23에 지움
-  await expect(planRow(page)).toContainText('월급 계획 템플릿');
+  await expect(planRow(page)).toContainText('템플릿 보관함');
   await expect(planRow(page)).not.toContainText('매달 25일');
   await expect(planRow(page)).toContainText('미계획 0원');
   // 2026-11-18: 월급 상자는 줄 둘(저축·투자 줄 없앰)
@@ -104,7 +104,7 @@ test('H-10 같이 모으기 + H-15 월급 상자(이번 달 월급 체크·월�
   await expect(page.getByText('자세히 보기')).toHaveCount(0);
   expect((await planRow(page).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   await expect(monthLine(page)).toHaveAccessibleName('이번 달 월급 체크, 5개 남음');
-  await expect(planRow(page)).toHaveAccessibleName('월급 계획 템플릿, 미계획 0원');
+  await expect(planRow(page)).toHaveAccessibleName('템플릿 보관함, 미계획 0원');
   // 이번 달 월급 체크 → W-02 “모두 계획대로 됐어요” 한 번(confirm_payday)
   await monthLine(page).click();
   await expect(page).toHaveURL(/\/salary$/);
@@ -149,7 +149,7 @@ test('홈 상자 → 화면: 월급 줄마다 W-02·W-01, 캘린더, 자산 관�
   expect(await monthLine(page).evaluate((el) => el === document.activeElement)).toBe(true);
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/salary\/plan$/);
+  await expect(page).toHaveURL(/\/salary\/plan$/); // 홈 줄 → 템플릿 보관함(2026-12-03)
 });
 
 test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 저축·투자 빈 묶음 칩 → W-11 한 화면 → 저장 → W-01 새 줄 강조 → H-10이 생기고 누를 수 없음, 결혼 준비 중이어도 H-12 없음', async ({
@@ -173,7 +173,7 @@ test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 �
   await expect(band(page)).toBeVisible();
   await expect(page.locator('.hg-hubbox__name')).toHaveText([
     '이번 달 월급 체크',
-    '월급 계획 템플릿',
+    '템플릿 보관함',
   ]);
   // 반 칸 타일 둘(2026-11-26 H-12 결혼 준비 상자는 없앰)
   await expect(page.locator('.hg-hubtile')).toHaveCount(2);
@@ -197,7 +197,7 @@ test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 �
   // 띠 → W-01 저축·투자 묶음 빈 상태
   await band(page).click();
   await page.getByRole('dialog', { name: '할 일' }).locator('.hg-listrow').nth(1).click();
-  await expect(page).toHaveURL(/\/salary\/plan\?from=home#saving$/);
+  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+\?from=home#saving$/);
   const sec = page.getByRole('region', { name: '저축·투자', exact: true });
   // 2026-11-27 ‘W-01 빈 묶음 A안’: 빈 묶음은 칩 없이 머리 + “+ 저축·투자 추가” 한 줄, 합계 0원은 숨김
   await expect(sec.locator('.hg-plancard__sum')).toHaveCount(0);
@@ -758,7 +758,7 @@ test('홈 순서(2026-11-17, 2026-11-20 고정): 같이 모으기가 0원이어�
   }
   await expect(page.locator('.hg-hubbox__name')).toHaveText([
     '이번 달 월급 체크',
-    '월급 계획 템플릿',
+    '템플릿 보관함',
   ]);
   await expect(page.locator('.hg-hubtile')).toHaveText([/^자산 관리/, /^캘린더/]);
   await expect(page.locator('.hg-hubline')).toHaveCount(0);

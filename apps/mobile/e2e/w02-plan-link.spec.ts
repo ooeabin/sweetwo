@@ -177,8 +177,8 @@ test('W-01에는 머리 링크 “이번 달 월급 체크 ›”가 없음(2026
   page,
 }) => {
   await open(page);
-  await page.goto('/salary/plan');
-  await expect(page.getByRole('heading', { name: '월급 계획 템플릿' })).toBeVisible();
+  await page.goto('/salary/plan/current');
+  await expect(page.getByRole('heading', { name: '기본', level: 1 })).toBeVisible();
   await expect(page.getByRole('link', { name: '이번 달 월급 체크' })).toHaveCount(0);
   await page.goto('/salary');
   await expect(page.getByRole('link', { name: '월급 계획 템플릿' })).toHaveCount(0);
@@ -246,7 +246,7 @@ test('W-01 금액 바꾸기 Toast: 이번 달 체크 안 한 줄이 바뀌면 �
 }) => {
   const db = await open(page);
   mark(linesOf(db)[2], 'checked'); // 고정지출은 이미 체크
-  await page.goto('/salary/plan');
+  await page.goto('/salary/plan/current');
   await page.getByRole('button', { name: '식비 880,000원' }).click();
   let sheet = page.getByRole('dialog', { name: '식비 금액' });
   await sheet.getByRole('textbox', { name: '식비 금액' }).fill('800000');

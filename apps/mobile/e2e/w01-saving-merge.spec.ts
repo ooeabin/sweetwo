@@ -24,18 +24,18 @@ test('옛 주소 넘김: /salary?view=plan(who·line 유지), /salary/split, /sa
 }) => {
   await open(page);
   await page.goto('/salary?view=plan');
-  await expect(page).toHaveURL(/\/salary\/plan$/);
+  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
   await page.goto('/salary?view=plan&who=yebin');
-  await expect(page).toHaveURL(/\/salary\/plan\?who=yebin$/);
+  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+\?who=yebin$/);
   await page.goto('/salary?view=plan&line=goal-h');
   await expect(page.getByRole('dialog', { name: '내 집 마련 금액' })).toBeVisible();
   await page.goto('/salary/split');
-  await expect(page).toHaveURL(/\/salary\/plan$/);
+  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
   await page.goto('/salary/items?from=home');
-  await expect(page).toHaveURL(/\/salary\/plan\?from=home#saving$/);
+  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+\?from=home#saving$/);
   await page.goto('/salary/items');
-  await expect(page).toHaveURL(/\/salary\/plan#saving$/);
-  await expect(page.getByRole('heading', { name: '월급 계획 템플릿', level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+#saving$/);
+  await expect(page.getByRole('heading', { name: '기본', level: 1 })).toBeVisible();
 });
 
 test('W-01 저축·투자 묶음: 줄마다 매달 금액 + 모은 금액 + 목표 금액 진행(0%면 막대 없음), 줄 › → W-10', async ({
@@ -80,7 +80,7 @@ test('W-02 ↔ W-01: W-02 머리 링크 없음, 구간 탭 없음, 저금 묶음
     await page.getByRole('button', { name: '메뉴' }).click();
     await page
       .getByRole('dialog', { name: '메뉴' })
-      .getByRole('button', { name: '월급 계획 템플릿', exact: true })
+      .getByRole('button', { name: '템플릿 보관함', exact: true })
       .click();
     await page.getByRole('button', { name: '홈으로' }).click();
     await expect(page).toHaveURL(/\/$/);
@@ -105,7 +105,7 @@ test('W-11 만들기 → W-01 저축·투자 묶음: 새 줄 강조 + Toast, 첫
   await fillAmount(page, '매달 얼마씩?', 10000);
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page).toHaveURL(/\/salary\/plan/);
-  await expect(page.getByText('월급 계획 템플릿에 넣었어요')).toBeVisible();
+  await expect(page.getByText('월급 계획에 넣었어요')).toBeVisible();
   const fresh = page.locator('.hg-receipt__row.is-new');
   await expect(fresh).toContainText('제주 여행');
   await expect(fresh).toContainText('10,000원');

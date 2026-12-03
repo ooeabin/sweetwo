@@ -1,0 +1,326 @@
+import {
+  addPlanTemplate,
+  isOnline,
+  deletePlanTemplate,
+  renamePlanTemplate,
+  TemplateBlocked,
+  pickPlanTemplate,
+  type SalarySplit,
+} from '@sweetwo/api';
+import {
+  activePlanTemplate,
+  canAddPlanTemplate,
+  canDeletePlanTemplate,
+  planTemplateName,
+  PLAN_TEMPLATE_NAME_MAX,
+  sortPlanTemplates,
+} from '@sweetwo/core';
+import {
+  AddRow,
+  BottomSheet,
+  Button,
+  Modal,
+  PlanTemplateRow,
+  SegChoice,
+  ShortText,
+  type MenuAction,
+} from '@sweetwo/ui';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { MainFrame } from '../../frame';
+import { sharedCopy } from '../../../shared/copy';
+import { money, useMask } from '../../../shared/mask';
+import { track } from '../../../shared/analytics';
+import { toast } from '../../../shared/toast';
+import { copy } from '../copy';
+import { useGoals, useMe, usePartner, useSpace, useSplits, useSplitWrite } from '../data';
+import { useEnsureSplit } from '../ensure-split';
+import { salaryPaths } from '../paths';
+import { SalaryLoading, SalaryLoadError } from '../salary-tab';
+
+/**
+ * W-01t 템플릿 보관함(2026-12-03 ADR 0012 + 같은 날 사용자 결정 “템플릿 목록 화면은 템플릿 보관함으로”).
+ * 월급 계획 템플릿을 여러 벌 두고(최대 5벌) 그중 한 벌을 이번 달 템플릿으로 쓴다.
+ * 줄을 누르면 그 템플릿 영수증(W-01), 줄 오른쪽 ⋯로 이번 달 쓰기·이름 바꾸기·복사·지우기.
+ * 템플릿이 한 벌뿐이면 ⋯에 ‘이름 바꾸기’와 ‘복사’만 남는다(지우기 없음).
+ */
+export function W01tTemplates() {
+  const nav = useNavigate();
+  const space = useSpace();
+  const splits = useSplits();
+  const me = useMe();
+  const partner = usePartner();
+  const goals = useGoals();
+  const write = useSplitWrite();
+  const { masked } = useMask();
+  const [sheet, setSheet] = useState<{ copyFrom: string | null } | null>(null);
+  const [rename, setRename] = useState<SalarySplit | null>(null);
+  const [remove, setRemove] = useState<SalarySplit | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const pending = space.data?.couple_state === 'unlink_pending';
+  // 템플릿이 하나도 없으면(첫 사용) 그 자리에서 추천값 한 벌을 만듦(2026-11-19 사용자 결정, W-01과 같은 길)
+  const ready = !!(me.data && space.data && goals.data && splits.data);
+  const list = sortPlanTemplates((splits.data ?? []).filter((x) => x.owner_user_id === null));
+  const active = activePlanTemplate(list);
+  useEnsureSplit({
+    enabled: ready && list.length === 0 && !pending,
+    me: me.data,
+    partner: partner.data ?? null,
+    goals: goals.data,
+  });
+
+  // 못 불러오면 오류 카드 + 다시 시도(13 공통 상태 7번), 불러오는 중은 뼈대
+  const loads = [me, space, goals, splits];
+  if (loads.some((q) => q.isError && !q.data))
+    return (
+      <SalaryLoadError
+        value="plan"
+        onRetry={() => {
+          for (const q of loads) if (!q.data) void q.refetch();
+        }}
+      />
+    );
+  if (!ready) return <SalaryLoading value="plan" />;
+
+  const guard = async (job: () => Promise<void>) => {
+    if (!isOnline()) return toast(sharedCopy.needOnline);
+    if (pending) return toast(copy.splitPending);
+    setBusy(true);
+    try {
+      await write(job);
+    } catch (e) {
+      if (e instanceof TemplateBlocked && e.reason === 'too_many_templates')
+        toast(copy.templateFull);
+      else toast(sharedCopy.saveFailed);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const add = (name: string, copyFrom: string | null) =>
+    void guard(async () => {
+      const nm = planTemplateName(name);
+      await addPlanTemplate(nm, copyFrom);
+      track('plan_template_added', { source: copyFrom ? 'copy' : 'empty', count: list.length + 1 });
+      setSheet(null);
+      toast(copy.templateAdded(nm));
+    });
+
+  const pick = (t: SalarySplit) =>
+    void guard(async () => {
+      await pickPlanTemplate(t.id);
+      track('plan_template_used', { count: list.length, from: 'list' });
+      toast(copy.templateUsed(t.name));
+    });
+
+  const doRename = (t: SalarySplit, name: string) =>
+    void guard(async () => {
+      await renamePlanTemplate(t.id, planTemplateName(name));
+      setRename(null);
+    });
+
+  const doDelete = (t: SalarySplit) =>
+    void guard(async () => {
+      await deletePlanTemplate(t.id);
+      track('plan_template_deleted', { count: list.length - 1 });
+      setRemove(null);
+      toast(copy.templateDeleted);
+    });
+
+  const actionsOf = (t: SalarySplit): MenuAction[] => [
+    ...(t.is_active ? [] : [{ label: copy.templateUse, onSelect: () => pick(t) }]),
+    { label: copy.templateRename, onSelect: () => setRename(t) },
+    ...(canAddPlanTemplate(list.length)
+      ? [{ label: copy.templateCopy, onSelect: () => setSheet({ copyFrom: t.id }) }]
+      : []),
+    ...(canDeletePlanTemplate(t, list.length)
+      ? [{ label: copy.templateDelete, danger: true, onSelect: () => setRemove(t) }]
+      : []),
+  ];
+
+  const sum = (t: SalarySplit) => t.split_line.reduce((a, l) => a + l.amount, 0);
+
+  return (
+    <>
+      <MainFrame
+        current="salary"
+        page={{ title: copy.templatesTitle }}
+        columns={[
+          <div key="l" className="hg-stack">
+            <ul className="hg-tpllist" aria-label={copy.templatesTitle}>
+              {list.map((t) => (
+                <PlanTemplateRow
+                  key={t.id}
+                  name={t.name}
+                  current={t.is_active}
+                  currentLabel={copy.templateNow}
+                  amount={money(sum(t), masked)}
+                  note={
+                    t.split_line.length > 0
+                      ? copy.templateLines(t.split_line.length)
+                      : copy.templateEmptyLines
+                  }
+                  openLabel={copy.templateOpen(t.name)}
+                  menuLabel={copy.templateMore(t.name)}
+                  actions={pending ? [] : actionsOf(t)}
+                  onOpen={() => nav(salaryPaths.planOf(t.id))}
+                />
+              ))}
+            </ul>
+            {!pending && canAddPlanTemplate(list.length) && (
+              <AddRow
+                block
+                label={copy.templateAdd}
+                ariaLabel={copy.templateAdd}
+                onClick={() => setSheet({ copyFrom: null })}
+              />
+            )}
+          </div>,
+        ]}
+      />
+      {sheet && (
+        <AddTemplateSheet
+          templates={list}
+          initialCopyFrom={sheet.copyFrom}
+          defaultCopyFrom={active?.id ?? null}
+          busy={busy}
+          onClose={() => setSheet(null)}
+          onConfirm={add}
+        />
+      )}
+      {rename && (
+        <RenameTemplateSheet
+          template={rename}
+          busy={busy}
+          onClose={() => setRename(null)}
+          onConfirm={(name) => doRename(rename, name)}
+        />
+      )}
+      {remove && (
+        <Modal
+          title={copy.templateDeleteQ(remove.name)}
+          body={copy.templateDeleteBody}
+          confirmLabel={copy.templateDeleteOk}
+          cancelLabel={copy.cancel}
+          busy={busy}
+          onCancel={() => setRemove(null)}
+          onConfirm={() => doDelete(remove)}
+        />
+      )}
+    </>
+  );
+}
+
+/**
+ * 새 템플릿 시트(2026-12-03 사용자 결정 “아예 새로 시작도 가능하고 복사도 가능하도록”):
+ * 이름 + ‘새로 시작하기 / 복사하기’ 두 칸(SegChoice). 복사를 고르면 어떤 템플릿을 복사할지 고른다.
+ */
+function AddTemplateSheet({
+  templates,
+  initialCopyFrom,
+  defaultCopyFrom,
+  busy,
+  onClose,
+  onConfirm,
+}: {
+  templates: SalarySplit[];
+  /** ⋯ ‘복사해서 새 템플릿’으로 열었으면 그 템플릿 */
+  initialCopyFrom: string | null;
+  /** ‘복사하기’를 골랐을 때 기본값(이번 달 템플릿) */
+  defaultCopyFrom: string | null;
+  busy: boolean;
+  onClose: () => void;
+  onConfirm: (name: string, copyFrom: string | null) => void;
+}) {
+  const [name, setName] = useState('');
+  const [mode, setMode] = useState<'empty' | 'copy'>(initialCopyFrom ? 'copy' : 'empty');
+  const [from, setFrom] = useState<string | null>(initialCopyFrom ?? defaultCopyFrom);
+  const source = templates.find((t) => t.id === from) ?? templates[0] ?? null;
+  return (
+    <BottomSheet
+      title={copy.templateAddTitle}
+      onClose={onClose}
+      closeLabel={copy.close}
+      actions={
+        <Button
+          block
+          variant="primary"
+          loading={busy}
+          onClick={() => onConfirm(name, mode === 'copy' ? (source?.id ?? null) : null)}
+        >
+          {copy.templateAddOk}
+        </Button>
+      }
+    >
+      <div className="hg-stack">
+        <ShortText
+          label={copy.templateNameLabel}
+          value={name}
+          onChange={setName}
+          max={PLAN_TEMPLATE_NAME_MAX}
+          placeholder={copy.templateNamePlaceholder}
+        />
+        <SegChoice
+          label={copy.templateAddTitle}
+          value={mode}
+          onChange={setMode}
+          items={[
+            { value: 'empty', label: copy.templateStartEmpty },
+            { value: 'copy', label: copy.templateStartCopy(source?.name ?? '') },
+          ]}
+        />
+        {mode === 'copy' && templates.length > 1 && (
+          <SegChoice
+            label={copy.templateCopySource}
+            variant="rows"
+            value={source?.id ?? ''}
+            onChange={setFrom}
+            items={templates.map((t) => ({ value: t.id, label: t.name }))}
+          />
+        )}
+      </div>
+    </BottomSheet>
+  );
+}
+
+/** 이름 바꾸기 시트 */
+function RenameTemplateSheet({
+  template,
+  busy,
+  onClose,
+  onConfirm,
+}: {
+  template: SalarySplit;
+  busy: boolean;
+  onClose: () => void;
+  onConfirm: (name: string) => void;
+}) {
+  const [name, setName] = useState(template.name);
+  return (
+    <BottomSheet
+      title={copy.templateRename}
+      onClose={onClose}
+      closeLabel={copy.close}
+      actions={
+        <Button
+          block
+          variant="primary"
+          loading={busy}
+          disabled={name.trim() === ''}
+          onClick={() => onConfirm(name)}
+        >
+          {copy.save}
+        </Button>
+      }
+    >
+      <ShortText
+        label={copy.templateNameLabel}
+        value={name}
+        onChange={setName}
+        max={PLAN_TEMPLATE_NAME_MAX}
+        placeholder={copy.templateNamePlaceholder}
+      />
+    </BottomSheet>
+  );
+}

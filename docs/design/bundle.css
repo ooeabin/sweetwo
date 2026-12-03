@@ -2439,6 +2439,21 @@ button.hg-plansum__person { cursor: pointer; }
 .hg-plancard__headr { position: relative; display: flex; align-items: baseline; gap: var(--space-3); }
 .hg-plancard__headr:has(.hg-addrow--icon) { padding-right: calc(32px + var(--space-3)); }  /* + 버튼 자리(원 32 + 12) */
 .hg-plancard__sum { font: var(--weight-semibold) 15px/22px var(--font-sans); color: var(--slate); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 템플릿 보관함 목록(W-01t): 줄 사이 선 없이 줄 높이만(목록 규칙 그대로) */
+.hg-tpllist { margin: 0; padding: 0; list-style: none; }
+
+/* 템플릿 보관함 줄(W-01t, 2026-12-03 ADR 0012. PlanTemplates.md): 줄 전체가 열기 버튼 + 오른쪽 ⋯만 따로.
+   값이 주인공인 줄 규칙 그대로(줄 높이 64, 이름 17/400, 금액 17/700, 보조 13 stone) */
+.hg-tplrow { display: flex; align-items: center; gap: var(--space-2); }
+.hg-tplrow__main { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-3); min-height: 64px; padding: var(--space-2) 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hg-tplrow__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hg-tplrow__name { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; font: var(--text-name); color: var(--ink); }
+.hg-tplrow__now { flex: none; font: var(--text-note); font-weight: 700; color: var(--accent-app-text); }  /* 짧은 강조 말(14 이상 규칙 밖이라 글자만, 판 없음) */
+.hg-tplrow__note { font: var(--text-note); color: var(--stone); }
+.hg-tplrow__amt { flex: none; font: var(--text-amount); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hg-tplrow__go { flex: none; color: var(--slate); }
+.hg-tplrow__main:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
 /* 빈 묶음 한 줄(2026-12-03 사용자 결정 “저축·투자, 지출 영역은 비어 있으면 블러 말고 비어 있다고 표시”): 줄 자리에 13/20 stone 한 줄 */
 /* 줄이 들어올 자리라 영수증 줄과 같은 높이(64, DESIGN.md ‘간격’ 줄 높이)에 가운데 정렬 — 위아래 여백을 새로 정하지 않는다 */
 .hg-plancard__empty { display: grid; place-items: center; min-height: 64px; margin: 0; font: var(--text-desc); color: var(--stone); text-align: center; }

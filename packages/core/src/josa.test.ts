@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isWord, object, subject, topic, withAnd } from './josa';
+import { isWord, object, subject, topic, toward, withAnd } from './josa';
 
 it('받침에 따라 은/는', () => {
   expect(topic('내 집 마련')).toBe('내 집 마련은');
@@ -32,4 +32,12 @@ it('주격과 서술(서버 ko_subj, ko_is와 같음)', () => {
   expect(isWord('어머니 생신')).toBe('어머니 생신이에요');
   expect(isWord('설날')).toBe('설날이에요');
   expect(isWord('추석 연휴')).toBe('추석 연휴예요');
+});
+
+it('방향·수단(으로/로): 받침 없거나 ㄹ 받침이면 ‘로’', () => {
+  expect(toward('기본')).toBe('기본으로');
+  expect(toward('보너스 달')).toBe('보너스 달로');
+  expect(toward('적금')).toBe('적금으로');
+  expect(toward('여행')).toBe('여행으로');
+  expect(toward('Plan B')).toBe('Plan B로');
 });

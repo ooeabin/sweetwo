@@ -72,6 +72,9 @@
 | `plan_share_changed` | from, to, screen_id |
 | `share_preview_viewed` | — |
 | `split_line_setting_changed` | kind, in_checklist, auto_pay, auto_day_band |
+| `plan_template_added` | source(`empty` 새로 시작 / `copy` 복사), count(만든 뒤 벌 수), screen_id W-01t(2026-12-03 ADR 0012) |
+| `plan_template_used` | count(벌 수), from(`list` 보관함 ⋯ / `plan` 영수증 머리 ⋯), screen_id |
+| `plan_template_deleted` | count(지운 뒤 벌 수), screen_id W-01t |
 | `auto_line_confirmed`(서버) | kind |
 | `payday_confirmed` | method(one_tap/line_by_line/w05), manual_lines, late |
 | `pay_line_late_checked` | kind, days_late |

@@ -15,6 +15,7 @@ export * from './components/Chip';
 export * from './components/Field';
 export * from './components/CodeCells';
 export * from './components/ListRow';
+export * from './components/PlanTemplateRow';
 export * from './components/SectionHeader';
 export * from './components/Status';
 export * from './components/Ring';

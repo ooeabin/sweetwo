@@ -1,0 +1,127 @@
+import { test, expect, type Page } from '@playwright/test';
+import { axe } from './axe';
+import { fillAmount } from './form';
+import { type MemDb, mockOnboarding, seed } from './mocks';
+
+// 템플릿 보관함(W-01t, 2026-12-03 ADR 0012): 여러 벌 + 이번 달 쓰는 템플릿 하나.
+// 목록 → 열기, 새 템플릿(새로 시작 / 복사), 이름 바꾸기, 이번 달 쓰기, 지우기, 확인 목록과의 관계
+const NOW = new Date('2026-10-07T10:00:00+09:00');
+
+async function open(page: Page, url = '/salary/plan', prep?: (db: MemDb) => void) {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  prep?.(db);
+  await page.goto(url);
+  return db;
+}
+
+const row = (page: Page, name: string) => page.getByRole('button', { name: `${name} 열기` });
+
+async function addTemplate(page: Page, name: string, copy: boolean) {
+  await page.getByRole('button', { name: '+ 템플릿 추가' }).click();
+  await expect(page.getByRole('dialog', { name: '새 템플릿' })).toBeVisible();
+  await page.getByRole('textbox', { name: '템플릿 이름' }).fill(name);
+  if (copy) await page.getByRole('radio', { name: /복사하기$/ }).click();
+  await page.getByRole('button', { name: '만들기' }).click();
+  await expect(row(page, name)).toBeVisible();
+}
+
+test('보관함: 처음엔 ‘기본’ 한 벌(이번 달), 줄 수·계획 금액 + 누르면 그 템플릿 영수증', async ({
+  page,
+}) => {
+  await open(page);
+  await expect(page.getByRole('heading', { name: '템플릿 보관함', level: 1 })).toBeVisible();
+  const list = page.getByRole('list', { name: '템플릿 보관함' });
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByText('이번 달', { exact: true })).toBeVisible();
+  await expect(page.getByText('줄 5개')).toBeVisible();
+  await axe(page);
+  // 줄을 누르면 영수증(머리 제목 = 템플릿 이름), ‹는 보관함으로
+  await row(page, '기본').click();
+  await expect(page).toHaveURL(/\/salary\/plan\/[^/]+$/);
+  await expect(page.getByRole('heading', { name: '기본', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: '홈으로' }).click();
+  await expect(page.getByRole('heading', { name: '템플릿 보관함', level: 1 })).toBeVisible();
+});
+
+test('새 템플릿: 복사하면 줄 그대로, 새로 시작하면 빈 템플릿. 이름은 내가 정함', async ({
+  page,
+}) => {
+  await open(page);
+  await addTemplate(page, '보너스 달', true);
+  await expect(page.getByRole('list', { name: '템플릿 보관함' }).getByRole('listitem')).toHaveCount(
+    2,
+  );
+  // 복사본은 줄 수가 같고, 이번 달 템플릿은 그대로 ‘기본’
+  const bonus = page.getByRole('listitem').filter({ hasText: '보너스 달' });
+  await expect(bonus.getByText('줄 5개')).toBeVisible();
+  await expect(bonus.getByText('이번 달')).toHaveCount(0);
+  // 새로 시작은 줄 없는 템플릿
+  await addTemplate(page, '아낄 때', false);
+  await expect(
+    page.getByRole('listitem').filter({ hasText: '아낄 때' }).getByText('줄 없음'),
+  ).toBeVisible();
+  // 이름 바꾸기
+  await page.getByRole('button', { name: '아낄 때 더 보기' }).click();
+  await page.getByRole('menuitem', { name: '이름 바꾸기' }).click();
+  await page.getByRole('textbox', { name: '템플릿 이름' }).fill('설날 달');
+  await page.getByRole('button', { name: '저장하기' }).click();
+  await expect(row(page, '설날 달')).toBeVisible();
+  await axe(page);
+});
+
+test('이번 달 쓰기: 확인한 줄은 그대로, 안 한 줄만 새 템플릿 줄로', async ({ page }) => {
+  // 줄을 더할 여유가 있게 월급을 올리고(월급 넘김 막기에 걸리지 않게), 확인 목록 한 줄은 확인해 둠
+  await open(page, '/salary/plan', (db) => {
+    Object.assign(db.me, { monthly_income: 5_000_000 });
+    const cl = db.checklists[0] as unknown as { pay_check_line: Record<string, unknown>[] };
+    const checked = cl.pay_check_line.find((x) => x.name === '식비');
+    if (checked) checked.state = 'checked';
+  });
+  await addTemplate(page, '보너스 달', true);
+  // 복사본에 줄 하나 더(여행)
+  await row(page, '보너스 달').click();
+  await page.getByRole('button', { name: '+ 지출 추가' }).click();
+  await page.getByRole('button', { name: '직접 정하기' }).click();
+  await page.getByRole('textbox', { name: '이름' }).fill('여행');
+  await page.getByRole('button', { name: '다음' }).click();
+  await fillAmount(page, '매달 얼마씩?', 300000);
+  await page.getByRole('button', { name: '추가하기' }).click();
+  await expect(
+    page.getByRole('region', { name: '지출', exact: true }).getByText('여행', { exact: true }),
+  ).toBeVisible();
+  // 안내 문장 없이 머리 ⋯에 ‘이번 달 이 템플릿 쓰기’(2026-12-03 사용자 결정)
+  await page.getByRole('button', { name: '더 보기' }).click();
+  await page.getByRole('menuitem', { name: '이번 달 이 템플릿 쓰기' }).click();
+  await expect(page.getByText('이번 달은 보너스 달로 해요')).toBeVisible();
+  // W-02 확인 목록: 확인한 ‘식비’는 그대로, 새 템플릿의 ‘여행’이 들어옴
+  await page.goto('/salary');
+  await expect(page.getByText('여행', { exact: true })).toBeVisible();
+  await expect(page.getByText('식비', { exact: true })).toBeVisible();
+});
+
+test('지우기: 이번 달 템플릿은 메뉴에 없고, 다른 템플릿만 지움', async ({ page }) => {
+  await open(page);
+  await addTemplate(page, '보너스 달', true);
+  // 이번 달 템플릿(기본)은 ‘이번 달 이 템플릿 쓰기’·‘템플릿 지우기’가 없음
+  await page.getByRole('button', { name: '기본 더 보기' }).click();
+  await expect(page.getByRole('menuitem', { name: '템플릿 지우기' })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: '이번 달 이 템플릿 쓰기' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // 다른 템플릿은 확인 대화상자 뒤 지움
+  await page.getByRole('button', { name: '보너스 달 더 보기' }).click();
+  await page.getByRole('menuitem', { name: '템플릿 지우기' }).click();
+  await expect(page.getByRole('alertdialog', { name: '보너스 달을 지울까요?' })).toBeVisible();
+  await page.getByRole('button', { name: '지우기' }).click();
+  await expect(page.getByText('템플릿을 지웠어요')).toBeVisible();
+  await expect(page.getByRole('list', { name: '템플릿 보관함' }).getByRole('listitem')).toHaveCount(
+    1,
+  );
+});
+
+test('옛 링크: 쿼리·해시가 붙은 /salary/plan은 이번 달 템플릿 영수증으로', async ({ page }) => {
+  await open(page, '/salary/plan?from=home#saving');
+  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+\?from=home#saving$/);
+  await expect(page.getByRole('heading', { name: '기본', level: 1 })).toBeVisible();
+});

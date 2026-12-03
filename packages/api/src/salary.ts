@@ -1,6 +1,7 @@
 import {
   SalaryChangeRowSchema,
   savingItemId,
+  splitId,
   splitLineId,
   type Json,
   type SalaryChangeRowResponse,
@@ -169,6 +170,56 @@ export async function setJointCycleDay(day: number) {
 
 // ── W-01 영수증: 줄마다 바로 저장(2026-11-09, docs/spec/20-salary-plan.md W-01) ─────────────
 // 서버 split_line_set / split_line_add / split_line_delete / split_reorder. 이번 달 체크 안 한 줄은 서버가 맞춤.
+
+// ── 월급 계획 템플릿(2026-12-03 ADR 0012, 20 ‘템플릿 보관함 W-01t’) ──
+// 공간마다 최대 5벌, 그중 한 벌만 ‘이번 달 쓰는 템플릿’(salary_split.is_active). 확인 목록·홈은 활성 템플릿만 본다.
+
+/** 템플릿을 더 만들 수 없음(5벌), 이번 달 템플릿은 못 지움, 이름 1~20자 */
+export type TemplateBlockReason = 'too_many_templates' | 'active_template' | 'bad_name';
+export class TemplateBlocked extends Error {
+  constructor(readonly reason: TemplateBlockReason) {
+    super(reason);
+  }
+}
+const TEMPLATE_REASONS: TemplateBlockReason[] = ['too_many_templates', 'active_template', 'bad_name'];
+const failTemplate = (e: { message?: string } | null) => {
+  const r = TEMPLATE_REASONS.find((x) => e?.message?.includes(x));
+  if (r) throw new TemplateBlocked(r);
+  fail(e);
+};
+
+/** 새 템플릿. copyFrom을 주면 그 템플릿 줄을 그대로 베끼고, 없으면 줄 없는 빈 템플릿. 새 템플릿 id */
+export async function addPlanTemplate(name: string, copyFrom?: string | null): Promise<string> {
+  const { data, error } = await supabase().rpc('split_template_add', {
+    p_name: name,
+    p_copy_from: copyFrom ?? undefined,
+  });
+  failTemplate(error);
+  const id = splitId.safeParse(data);
+  if (!id.success) throw new AuthCallError('unknown');
+  return id.data;
+}
+
+/** 템플릿 이름 바꾸기(1~20자) */
+export async function renamePlanTemplate(split: string, name: string) {
+  const { error } = await supabase().rpc('split_template_rename', { p_split: split, p_name: name });
+  failTemplate(error);
+}
+
+/** 템플릿 지우기(이번 달 쓰는 템플릿은 서버가 거절) */
+export async function deletePlanTemplate(split: string) {
+  const { error } = await supabase().rpc('split_template_delete', { p_split: split });
+  failTemplate(error);
+}
+
+/**
+ * 이번 달은 이 템플릿으로(ADR 0012 결정 5). 이름이 use로 시작하면 React 훅 규칙과 헷갈려 pick으로(2026-12-03): 이번 사이클 확인 목록에서 아직 확인하지 않은 줄만 새 템플릿 줄로 바뀌고,
+ * 이미 확인했거나 건너뛴 줄은 그대로 남는다
+ */
+export async function pickPlanTemplate(split: string) {
+  const { error } = await supabase().rpc('split_template_use', { p_split: split });
+  failTemplate(error);
+}
 
 /** 고칠 수 없음: 같은 이름, 남의 몫 줄(ADR 0011), 해제 대기, 직접 추가 줄 20개(2026-11-27, 예전 10), 보내기 줄(v2.2 서버 계산) */
 export type SplitBlockReason =

@@ -167,7 +167,7 @@ export function RouteLoadingFrame({ failed, onRetry }: { failed?: boolean; onRet
   const { pathname } = useLocation();
   const p = { failed, onRetry };
   if (pathname === '/') return <LoadingFrame current="month" {...p} />;
-  if (pathname === '/salary' || pathname === '/salary/plan')
+  if (pathname === '/salary' || pathname.startsWith('/salary/plan'))
     return <LoadingFrame current="salary" shape="cards" {...p} />;
   if (pathname === '/assets') return <LoadingFrame current="assets" shape="cards" {...p} />;
   if (pathname === '/calendar') return <LoadingFrame current="calendar" shape="calendar" {...p} />;

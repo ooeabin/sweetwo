@@ -66,7 +66,7 @@ test('FormScreen(W-11·W-01e): 섹션 사이 32, 제목과 내용 12, 띠 8 + �
   ).toBe(24);
   // 2단계 섹션 사이 32는 질문이 둘인 지출 추가(W-01e: 매달 얼마씩 + 누구 몫, 연결된 두 사람)에서 잼
   // (2026-12-03 ‘어떻게 챙겨요?’를 없애 미합류면 2단계 질문이 하나뿐)
-  await open(page, '/salary/plan', (db) => {
+  await open(page, '/salary/plan/current', (db) => {
     Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
     db.partner = {
       id: 'yebin',
@@ -114,7 +114,7 @@ test('W-02: hero 아래 32, 밑줄 탭 아래 24, 수입 줄 앞 32', async ({ p
 test('W-01(흰 바탕): 영역 사이 = 8px 회색 띠, 보이는 위 32(마지막 줄 글자) · 아래 24(묶음 머리 글자), 영역 안 위 여백 없음', async ({
   page,
 }) => {
-  await open(page, '/salary/plan');
+  await open(page, '/salary/plan/current');
   await expect(page.locator('.hg-plancard').first()).toBeVisible();
   // 상자 간격 = 위 32 − 줄 끝 안쪽 20 + 띠 8 + 아래 24(2026-12-03: 묶음 끝이 ‘+ 추가’ 줄에서 영수증 줄로 바뀜)
   expect(await gap(page, '.hg-plancard:nth-of-type(1)', '.hg-plancard:nth-of-type(2)')).toBe(44);
@@ -152,7 +152,7 @@ test('바탕: 홈만 회색(surface-alt) + 흰 상자, 그 밖은 흰 바탕(sur
   await expect(page.locator('.hg-frame')).toBeVisible();
   const white = await color('.hg-frame');
   for (const path of [
-    '/salary/plan',
+    '/salary/plan/current',
     '/assets',
     '/assets/items?grp=cash',
     '/settings',
@@ -225,7 +225,7 @@ for (const path of ['/settings', '/salary/items/goal-h', '/settings/visibility']
 }
 
 const HEAD_CASES: [string, string][] = [
-  ['/salary/plan', '.hg-plansum'],
+  ['/salary/plan/current', '.hg-plansum'],
   ['/salary', '.hg-w02hero'],
   ['/salary/items/goal-h', '.hg-fdhero'],
   ['/calendar/gifts', '.hg-linetabs'],
@@ -297,7 +297,7 @@ for (const [name, path, prep, step] of BAR_CASES) {
 }
 
 test('시트 안 옆 여백 24(화면과 같게)', async ({ page }) => {
-  await open(page, '/salary/plan');
+  await open(page, '/salary/plan/current');
   await page
     .getByRole('button', { name: /^식비 / })
     .first()

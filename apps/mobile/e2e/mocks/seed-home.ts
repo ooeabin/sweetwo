@@ -81,7 +81,7 @@ export function seed(db: MemDb) {
     category: name === '식비' ? 'living' : name === '공과금' ? 'housing' : null,
   }));
   // 공동 월급 계획 하나(owner_user_id null)
-  db.splits.push({ id: 'split-1', owner_user_id: null, split_line });
+  db.splits.push({ id: 'split-1', owner_user_id: null, name: '기본', is_active: true, split_line });
   db.checklists.push({
     id: 'checklist-1',
     split_id: 'split-1',

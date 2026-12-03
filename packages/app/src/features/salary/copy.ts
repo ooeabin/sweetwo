@@ -1,6 +1,6 @@
 // 월급 탭 문구(docs/spec/20-salary-plan.md 체크리스트·저금 항목 W-10~W-12, 홈 19-this-month.md H-03). 기획서 “ ” 안 문장 그대로.
 // [확인 필요] 표시는 기획서에 문구가 없어 임시로 둔 것.
-import { formatMonthDay, object, type SpendCategory } from '@sweetwo/core';
+import { formatMonthDay, object, toward, type SpendCategory } from '@sweetwo/core';
 import type { MoneyInKind } from '@sweetwo/api';
 
 export const copy = {
@@ -19,7 +19,37 @@ export const copy = {
   // W-01 영수증(2026-11-09) [확인 필요]
   // 2026-11-18 화면 이름 = 서랍 줄 이름(구간 탭 ‘이번 달 / 계획’ 없앰) [확인 필요]
   monthTitle: '이번 달 월급 체크',
-  planTitle: '월급 계획 템플릿',
+  planTitle: '템플릿 보관함', // 2026-12-03 ADR 0012: 뼈대·오류 화면 머리(영수증 제목은 그 템플릿 이름, 목록은 아래 templatesTitle과 같은 말)
+  /**
+   * 템플릿 보관함(W-01t, 2026-12-03 ADR 0012 + 같은 날 사용자 결정 “템플릿 목록 화면은 템플릿 보관함으로 이름 짓자”).
+   * 화면 이름 = 서랍 줄 이름이라 서랍 월급 층·홈 월급 상자 줄도 이 이름
+   */
+  templatesTitle: '템플릿 보관함',
+  templateNow: '이번 달',
+  templateOpen: (name: string) => `${name} 열기`,
+  templateLines: (n: number) => `줄 ${n}개`,
+  templateEmptyLines: '줄 없음',
+  templateMore: (name: string) => `${name} 더 보기`,
+  templateUse: '이번 달 이 템플릿 쓰기',
+  templateRename: '이름 바꾸기',
+  templateCopy: '복사해서 새 템플릿',
+  templateDelete: '템플릿 지우기',
+  templateAdd: '+ 템플릿 추가',
+  templateAddTitle: '새 템플릿',
+  templateNamePlaceholder: '예: 보너스 달',
+  templateNameLabel: '템플릿 이름',
+  templateAddOk: '만들기',
+  templateStartEmpty: '새로 시작하기',
+  templateStartCopy: (name: string) => `${name} 복사하기`,
+  templateCopySource: '어떤 템플릿을 복사할까요?',
+  templateUsed: (name: string) => `이번 달은 ${toward(name)} 해요`,
+  templateAdded: (name: string) => `${object(name)} 만들었어요`,
+  templateDeleted: '템플릿을 지웠어요',
+  templateFull: '템플릿은 5개까지 만들 수 있어요',
+  templateDeleteQ: (name: string) => `${object(name)} 지울까요?`,
+  templateDeleteBody: '이 템플릿의 줄만 지워요. 모은 금액과 확인한 기록은 그대로예요',
+  templateDeleteOk: '지우기',
+  templateUseNote: '이미 확인한 줄은 그대로 두고, 아직 확인 안 한 줄만 바뀌어요',
   everyMonth: (day: string) => `매달 ${day}`,
   jointPaydays: (parts: string[]) => parts.join(', '),
   personPayday: (name: string, day: string) => `${name} ${day}`,
@@ -482,7 +512,7 @@ export const copy = {
   foldStart: '이미 모은 금액',
   foldPick: '정하기',
   foldClear: (what: string) => `${what} 지우기`,
-  added: '월급 계획 템플릿에 넣었어요', // [확인 필요] 2026-11-18 W-11 끝 W-01로(예전 ‘저축·투자를 추가했어요’)
+  added: '월급 계획에 넣었어요', // [확인 필요] 2026-11-18 W-11 끝 W-01로(예전 ‘저축·투자를 추가했어요’). 2026-12-03 ADR 0012로 ‘월급 계획 템플릿’은 화면 이름이 아니라 템플릿 하나라 문구를 줄임
   addBlocked: '연결 해제를 기다리는 동안에는 저축·투자를 추가할 수 없어요',
   // W-12 달성 축하, W-12a
   storyAll: (n: number) => `${n}개월 동안 매달 둘이 같이 모았어요`,

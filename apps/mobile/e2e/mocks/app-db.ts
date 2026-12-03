@@ -98,7 +98,14 @@ export interface MemDb {
   /** 꼼꼼 모드 통장 잔액(예전 월말 화면, 서버 흉내만 남김) */
   balances: Record<string, unknown>[];
   /** 월급 계획(save_split)와 이번 달 월급 체크리스트(start_checklist) */
-  splits: { id: string; owner_user_id: string | null; split_line: Record<string, unknown>[] }[];
+  splits: {
+    id: string;
+    owner_user_id: string | null;
+    /** 템플릿 이름·이번 달 쓰는 템플릿(2026-12-03 ADR 0012). 스펙에서 안 주면 ‘기본’·이번 달 템플릿 */
+    name?: string;
+    is_active?: boolean;
+    split_line: Record<string, unknown>[];
+  }[];
   checklists: Record<string, unknown>[];
   /** 목표 넣기·빼기·꺼내 쓰기(goal_move) */
   goalMoves: Record<string, unknown>[];
@@ -322,6 +329,8 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
   };
   /** 서버 sync_checklist 흉내(2026-11-09): 체크 안 한 줄은 월급 계획대로 다시, 체크한 줄은 그대로(줄 id나 종류·이름으로 맞춤), 순서는 월급 계획 */
   const resync = (sp: (typeof db.splits)[number]) => {
+    // 2026-12-03 ADR 0012: 확인 목록은 이번 달 쓰는 템플릿만 비춘다
+    if (sp.is_active === false) return;
     const cl = db.checklists.find((c) => c.owner_user_id === sp.owner_user_id);
     if (!cl) return;
     const kept = (cl.pay_check_line as Record<string, unknown>[]).filter((x) => x.state !== 'wait');
@@ -535,9 +544,15 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         const owner = b.p_owner ?? null;
         // 공동 월급 계획만(서버 joint_split_has_no_owner)
         if (owner) return json(route, { message: 'joint_split_has_no_owner', code: '22023' }, 400);
-        let sp = db.splits.find((x) => x.owner_user_id === owner);
+        let sp = db.splits.find((x) => x.owner_user_id === owner && x.is_active !== false);
         if (!sp) {
-          sp = { id: `split-${db.splits.length + 1}`, owner_user_id: owner, split_line: [] };
+          sp = {
+            id: `split-${db.splits.length + 1}`,
+            owner_user_id: owner,
+            name: '기본',
+            is_active: true,
+            split_line: [],
+          };
           db.splits.push(sp);
         }
         const prev = sp.split_line;
@@ -591,6 +606,56 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           ].sort((a, b) => Number(a.sort) - Number(b.sort));
         }
         return json(route, sp.id);
+      }
+      // 템플릿 RPC(2026-12-03 ADR 0012, 서버 20270122090000_plan_templates 흉내)
+      if (
+        fn === 'split_template_add' ||
+        fn === 'split_template_rename' ||
+        fn === 'split_template_delete' ||
+        fn === 'split_template_use'
+      ) {
+        const b = body() as unknown as { p_name?: string; p_copy_from?: string; p_split?: string };
+        const err = (message: string, code = '22023') =>
+          json(route, { message, code }, code === '42501' ? 403 : 400);
+        if (db.space?.couple_state === 'unlink_pending') return err('unlink_pending', '42501');
+        const joints = db.splits.filter((x) => x.owner_user_id === null);
+        if (fn === 'split_template_add') {
+          if (joints.length >= 5) return err('too_many_templates');
+          const name = (b.p_name ?? '').trim();
+          if (name.length > 20) return err('bad_name');
+          const src = b.p_copy_from ? joints.find((x) => x.id === b.p_copy_from) : undefined;
+          if (b.p_copy_from && !src) return err('no_split', '42501');
+          const id = `split-tpl-${db.splits.length + 1}`;
+          db.splits.push({
+            id,
+            owner_user_id: null,
+            name: name === '' ? '새 템플릿' : name,
+            is_active: false,
+            split_line: (src?.split_line ?? []).map((l, i) => ({
+              ...l,
+              id: `${id}-l${i}`,
+              split_id: id,
+            })),
+          });
+          return json(route, id);
+        }
+        const sp = joints.find((x) => x.id === b.p_split);
+        if (!sp) return err('no_split', '42501');
+        if (fn === 'split_template_rename') {
+          const name = (b.p_name ?? '').trim();
+          if (name === '' || name.length > 20) return err('bad_name');
+          sp.name = name;
+        }
+        if (fn === 'split_template_delete') {
+          if (sp.is_active !== false) return err('active_template', '42501');
+          db.splits = db.splits.filter((x) => x !== sp);
+        }
+        if (fn === 'split_template_use' && sp.is_active === false) {
+          for (const x of joints) x.is_active = false;
+          sp.is_active = true;
+          resync(sp);
+        }
+        return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
       }
       // W-01 영수증 줄 RPC(2026-11-09, 서버 20261116090000_w01_receipt 흉내): 권한, 이번 달 체크 안 한 줄만 따름
       if (
@@ -1069,10 +1134,12 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           return json(route, { message: 'split_changed', code: 'P0001' }, 400);
         if (lines) {
           const owner = null;
-          const found = db.splits.find((x) => x.owner_user_id === owner);
+          const found = db.splits.find((x) => x.owner_user_id === owner && x.is_active !== false);
           const sp = found ?? {
             id: `split-${db.splits.length + 1}`,
             owner_user_id: owner,
+            name: '기본',
+            is_active: true,
             split_line: [] as Record<string, unknown>[],
           };
           if (!found) db.splits.push(sp);
@@ -2351,7 +2418,12 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         route,
         db.weddingPayments.filter((x) => !x.deleted_at),
       );
-    if (path === '/rest/v1/salary_split' && method === 'GET') return json(route, db.splits);
+    if (path === '/rest/v1/salary_split' && method === 'GET')
+      // 템플릿 이름·활성은 서버 기본값(‘기본’·true)을 채워 보냄(2026-12-03 ADR 0012)
+      return json(
+        route,
+        db.splits.map((sp) => ({ ...sp, name: sp.name ?? '기본', is_active: sp.is_active !== false })),
+      );
     if (path === '/rest/v1/goal_move' && method === 'GET') {
       const gid = url.searchParams.get('goal_id')?.replace(/^eq\./, '');
       return json(route, db.goalMoves.filter((x) => x.goal_id === gid && !x.deleted_at).reverse());

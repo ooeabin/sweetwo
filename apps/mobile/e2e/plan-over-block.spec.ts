@@ -36,7 +36,7 @@ test('W-01 금액 시트: 늘려서 넘으면 ‘확인’ 막힘 + 금액만 �
 }) => {
   const db = await open(page);
   await mockV22Settings(page, db, NOW); // 월급 바꾸기(schedule_salary_change)
-  await page.goto('/salary/plan');
+  await page.goto('/salary/plan/current');
   await page.getByRole('button', { name: '식비 880,000원' }).click();
   const sheet = page.getByRole('dialog', { name: '식비 금액' });
   await sheet.getByRole('textbox', { name: '식비 금액' }).fill('1180000');
@@ -83,7 +83,7 @@ test('지출 추가(W-01e): 0원보다 큰 새 줄이 넘으면 ‘추가하기�
   page,
 }) => {
   await open(page);
-  await page.goto('/salary/plan');
+  await page.goto('/salary/plan/current');
   await page.getByRole('button', { name: '+ 지출 추가' }).click();
   await expect(page.getByRole('heading', { name: '지출 추가', level: 1 })).toBeVisible();
   await page
@@ -114,7 +114,7 @@ test('W-11 매달 금액이 넘으면 ‘추가하기’ 막힘, ‘월급 고�
   await expect(page.getByRole('button', { name: '추가하기' })).toBeDisabled();
   await axe(page);
   await page.getByRole('button', { name: '월급 고치기' }).click();
-  await expect(page).toHaveURL(/\/salary\/plan$/);
+  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
   await expect(page.getByRole('dialog', { name: '월급 금액' })).toBeVisible();
 });
 
@@ -124,13 +124,13 @@ test('홈 H-15 ‘월급 계획 템플릿’ 줄: 넘으면 “월급보다 500,
   const db = await open(page);
   Object.assign(db.me, { monthly_income: 3_000_000 });
   await page.goto('/');
-  const row = page.locator('.hg-hubbox__row', { hasText: '월급 계획 템플릿' });
+  const row = page.locator('.hg-hubbox__row', { hasText: '템플릿 보관함' });
   await expect(row.locator('.hg-hubbox__main')).toHaveText('월급보다 500,000원 많아요');
   const amt = row.locator('.hg-over');
   await expect(amt).toHaveText('500,000원');
   expect(await amt.evaluate((el) => getComputedStyle(el).color)).toBe(await danger(page));
   const rest = await row.locator('.hg-hubbox__main').evaluate((el) => getComputedStyle(el).color);
   expect(rest).not.toBe(await danger(page));
-  await expect(row).toHaveAttribute('aria-label', '월급 계획 템플릿, 월급보다 500,000원 많아요');
+  await expect(row).toHaveAttribute('aria-label', '템플릿 보관함, 월급보다 500,000원 많아요');
   await axe(page);
 });
