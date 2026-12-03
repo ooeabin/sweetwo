@@ -80,7 +80,7 @@ test('W-02 ↔ W-01: W-02 머리 링크 없음, 구간 탭 없음, 저금 묶음
     await page.getByRole('button', { name: '메뉴' }).click();
     await page
       .getByRole('dialog', { name: '메뉴' })
-      .getByRole('button', { name: '템플릿 보관함', exact: true })
+      .getByRole('button', { name: '월급 템플릿', exact: true })
       .click();
     await page.getByRole('button', { name: '홈으로' }).click();
     await expect(page).toHaveURL(/\/$/);

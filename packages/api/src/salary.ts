@@ -171,7 +171,7 @@ export async function setJointCycleDay(day: number) {
 // ── W-01 영수증: 줄마다 바로 저장(2026-11-09, docs/spec/20-salary-plan.md W-01) ─────────────
 // 서버 split_line_set / split_line_add / split_line_delete / split_reorder. 이번 달 체크 안 한 줄은 서버가 맞춤.
 
-// ── 월급 계획 템플릿(2026-12-03 ADR 0012, 20 ‘템플릿 보관함 W-01t’) ──
+// ── 월급 계획 템플릿(2026-12-03 ADR 0012, 20 ‘월급 템플릿 W-01t’) ──
 // 공간마다 최대 5벌, 그중 한 벌만 ‘이번 달 쓰는 템플릿’(salary_split.is_active). 확인 목록·홈은 활성 템플릿만 본다.
 
 /** 템플릿을 더 만들 수 없음(5벌), 이번 달 템플릿은 못 지움, 이름 1~20자 */

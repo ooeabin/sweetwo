@@ -729,7 +729,7 @@ test('못 불러오면 오류 카드 + 다시 시도, 구간 탭은 그대로(S5
   await go();
   await expect(page.getByText('잠시 문제가 생겼어요')).toBeVisible({ timeout: 20_000 });
   // 오류 화면 머리는 구간 이름(템플릿 이름을 아직 모름, 2026-12-03)
-  await expect(page.getByRole('heading', { name: '템플릿 보관함', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '월급 템플릿', level: 1 })).toBeVisible();
   fail = false;
   await page.getByRole('button', { name: '다시 시도' }).click();
   await expect(page.locator('.hg-plansum')).toBeVisible();

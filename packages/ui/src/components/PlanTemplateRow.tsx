@@ -4,7 +4,7 @@ import { Icon } from './Icon';
 import { Menu, type MenuAction } from './Menu';
 
 /**
- * 템플릿 보관함 한 줄(W-01t, 2026-12-03 ADR 0012. docs/design/components/PlanTemplates.md).
+ * 월급 템플릿 한 줄(W-01t, 2026-12-03 ADR 0012. docs/design/components/PlanTemplates.md).
  * 줄 전체가 ‘열기’ 버튼이고 오른쪽 ⋯만 따로(버튼 안에 버튼을 두지 않는다).
  * 왼쪽 = 이름 + 이번 달 꼬리표, 오른쪽 = 계획 금액. 줄 높이 64(값이 주인공인 줄 규칙).
  */

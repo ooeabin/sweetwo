@@ -225,7 +225,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
   await expect(drawer.locator('.hg-drawer__item')).toHaveText([
     '월급',
     '이번 달 월급 체크',
-    '템플릿 보관함',
+    '월급 템플릿',
     '지난 달 모아보기',
     '자산 관리',
     // 2026-11-30 ‘자산·부채’ 줄 없앰: 자산 관리 첫 화면(F-01)이 한 장 목록
@@ -258,7 +258,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
   // 홈에서 열어 지금 화면 줄 없음
   await expect(drawer.locator('[aria-current="page"]')).toHaveCount(0);
   // 하위 줄 누르는 칸 44px 이상, 머리 줄보다 들여씀
-  const sub = drawer.getByRole('button', { name: '템플릿 보관함', exact: true });
+  const sub = drawer.getByRole('button', { name: '월급 템플릿', exact: true });
   const head = drawer.getByRole('button', { name: '월급', exact: true });
   expect((await sub.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   const padLeft = (el: Element) => parseFloat(getComputedStyle(el).paddingLeft);
@@ -278,7 +278,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
   for (const [name, url] of [
     ['월급', /\/salary$/],
     ['이번 달 월급 체크', /\/salary$/],
-    ['템플릿 보관함', /\/salary\/plan$/],
+    ['월급 템플릿', /\/salary\/plan$/],
     ['지난 달 모아보기', /\/salary\/archive$/],
     ['자산 관리', /\/assets$/],
     ['자산 순위', /\/assets\/rank$/],
@@ -295,7 +295,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     // 화면 이름 = 서랍 줄 이름(2026-11-18): 서랍 하위 줄로 간 화면의 머리 제목이 줄 이름과 같음(탭 머리 줄은 탭 첫 화면 이름)
     const same = [
       '이번 달 월급 체크',
-      '템플릿 보관함',
+      '월급 템플릿',
       '지난 달 모아보기',
       '자산 순위',
       '달력',
@@ -322,7 +322,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
   await expect(drawer.getByRole('button', { name: '이번 달 월급 체크', exact: true })).toHaveCount(
     0,
   );
-  await expect(drawer.getByRole('button', { name: '템플릿 보관함', exact: true })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: '월급 템플릿', exact: true })).toBeVisible();
   await expect(drawer.getByRole('button', { name: '지난 달 모아보기', exact: true })).toBeVisible();
   Object.assign(db.me, { payday_none: false, payday: 25 });
 

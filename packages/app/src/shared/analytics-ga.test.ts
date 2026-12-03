@@ -100,7 +100,7 @@ describe('startAnalytics', () => {
     });
     expect(a.screen).toHaveBeenCalledWith('W-10');
     route({ location: { pathname: '/salary/plan', search: '' } });
-    expect(a.screen).toHaveBeenLastCalledWith('W-01t'); // 템플릿 보관함(2026-12-03 ADR 0012)
+    expect(a.screen).toHaveBeenLastCalledWith('W-01t'); // 월급 템플릿(2026-12-03 ADR 0012)
     route({ location: { pathname: '/salary/plan/s-1', search: '' } });
     expect(a.screen).toHaveBeenLastCalledWith('W-01');
     track('menu_item_tapped', { item: 'salary' });

@@ -13,6 +13,7 @@ import {
   canDeletePlanTemplate,
   planTemplateName,
   PLAN_TEMPLATE_NAME_MAX,
+  planSummary,
   sortPlanTemplates,
 } from '@sweetwo/core';
 import {
@@ -39,7 +40,7 @@ import { salaryPaths } from '../paths';
 import { SalaryLoading, SalaryLoadError } from '../salary-tab';
 
 /**
- * W-01t 템플릿 보관함(2026-12-03 ADR 0012 + 같은 날 사용자 결정 “템플릿 목록 화면은 템플릿 보관함으로”).
+ * W-01t 월급 템플릿(2026-12-03 ADR 0012 + 같은 날 사용자 결정 “템플릿 목록 화면은 템플릿 보관함으로” → 같은 날 “월급 템플릿”).
  * 월급 계획 템플릿을 여러 벌 두고(최대 5벌) 그중 한 벌을 이번 달 템플릿으로 쓴다.
  * 줄을 누르면 그 템플릿 영수증(W-01), 줄 오른쪽 ⋯로 이번 달 쓰기·이름 바꾸기·복사·지우기.
  * 템플릿이 한 벌뿐이면 ⋯에 ‘이름 바꾸기’와 ‘복사’만 남는다(지우기 없음).
@@ -62,6 +63,8 @@ export function W01tTemplates() {
   // 템플릿이 하나도 없으면(첫 사용) 그 자리에서 추천값 한 벌을 만듦(2026-11-19 사용자 결정, W-01과 같은 길)
   const ready = !!(me.data && space.data && goals.data && splits.data);
   const list = sortPlanTemplates((splits.data ?? []).filter((x) => x.owner_user_id === null));
+  // 월급 = 두 사람 합(ADR 0011). 비율 보조 줄에만 씀
+  const income = (me.data?.monthly_income ?? 0) + (partner.data?.monthly_income ?? 0);
   const active = activePlanTemplate(list);
   useEnsureSplit({
     enabled: ready && list.length === 0 && !pending,
@@ -140,6 +143,12 @@ export function W01tTemplates() {
   ];
 
   const sum = (t: SalarySplit) => t.split_line.reduce((a, l) => a + l.amount, 0);
+  // 보조 줄: 이 템플릿이 월급의 몇 %를 저축·투자로 두는지(W-01 요약 문장과 같은 셈, core planSummary)
+  const note = (t: SalarySplit) => {
+    if (t.split_line.length === 0) return copy.templateEmptyLines;
+    const saving = t.split_line.filter((l) => l.kind === 'saving').reduce((a, l) => a + l.amount, 0);
+    return copy.templateShare(planSummary({ income, saving, spend: sum(t) - saving }).share);
+  };
 
   return (
     <>
@@ -156,11 +165,7 @@ export function W01tTemplates() {
                   current={t.is_active}
                   currentLabel={copy.templateNow}
                   amount={money(sum(t), masked)}
-                  note={
-                    t.split_line.length > 0
-                      ? copy.templateLines(t.split_line.length)
-                      : copy.templateEmptyLines
-                  }
+                  note={note(t)}
                   openLabel={copy.templateOpen(t.name)}
                   menuLabel={copy.templateMore(t.name)}
                   actions={pending ? [] : actionsOf(t)}
@@ -233,7 +238,7 @@ function AddTemplateSheet({
   onClose: () => void;
   onConfirm: (name: string, copyFrom: string | null) => void;
 }) {
-  const [name, setName] = useState('');
+  const [name, setName] = useState(copy.templateNewName);
   const [mode, setMode] = useState<'empty' | 'copy'>(initialCopyFrom ? 'copy' : 'empty');
   const [from, setFrom] = useState<string | null>(initialCopyFrom ?? defaultCopyFrom);
   const source = templates.find((t) => t.id === from) ?? templates[0] ?? null;

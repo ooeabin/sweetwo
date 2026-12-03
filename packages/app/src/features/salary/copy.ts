@@ -19,16 +19,17 @@ export const copy = {
   // W-01 영수증(2026-11-09) [확인 필요]
   // 2026-11-18 화면 이름 = 서랍 줄 이름(구간 탭 ‘이번 달 / 계획’ 없앰) [확인 필요]
   monthTitle: '이번 달 월급 체크',
-  planTitle: '템플릿 보관함', // 2026-12-03 ADR 0012: 뼈대·오류 화면 머리(영수증 제목은 그 템플릿 이름, 목록은 아래 templatesTitle과 같은 말)
+  planTitle: '월급 템플릿', // 2026-12-03 ADR 0012: 뼈대·오류 화면 머리(영수증 제목은 그 템플릿 이름, 목록은 아래 templatesTitle과 같은 말)
   /**
-   * 템플릿 보관함(W-01t, 2026-12-03 ADR 0012 + 같은 날 사용자 결정 “템플릿 목록 화면은 템플릿 보관함으로 이름 짓자”).
+   * 월급 템플릿(W-01t, 2026-12-03 ADR 0012 + 같은 날 사용자 결정 “템플릿 목록 화면은 템플릿 보관함으로 이름 짓자” → 같은 날 “월급 템플릿”으로 늘림).
    * 화면 이름 = 서랍 줄 이름이라 서랍 월급 층·홈 월급 상자 줄도 이 이름
    */
-  templatesTitle: '템플릿 보관함',
+  templatesTitle: '월급 템플릿',
   templateNow: '이번 달',
   templateOpen: (name: string) => `${name} 열기`,
-  templateLines: (n: number) => `줄 ${n}개`,
-  templateEmptyLines: '줄 없음',
+  // 보조 줄(2026-12-03 사용자 제보 “줄 없음이 뭘 의미하는지 모르겠음”): 몇 줄인지 대신 이 템플릿이 얼마나 모으는지
+  templateShare: (n: number) => `저축·투자 ${n}%`,
+  templateEmptyLines: '아직 비어 있어요',
   templateMore: (name: string) => `${name} 더 보기`,
   templateUse: '이번 달 이 템플릿 쓰기',
   templateRename: '이름 바꾸기',
@@ -37,6 +38,7 @@ export const copy = {
   templateAdd: '+ 템플릿 추가',
   templateAddTitle: '새 템플릿',
   templateNamePlaceholder: '예: 보너스 달',
+  templateNewName: '새 템플릿', // 새 템플릿 이름 칸 기본값(2026-12-03 사용자 결정 “기본 이름은 들어가 있게”)
   templateNameLabel: '템플릿 이름',
   templateAddOk: '만들기',
   templateStartEmpty: '새로 시작하기',

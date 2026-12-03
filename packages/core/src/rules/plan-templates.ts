@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * 월급 계획 템플릿 규칙(2026-12-03 ADR 0012, docs/spec/20 ‘템플릿 보관함 W-01t’).
+ * 월급 계획 템플릿 규칙(2026-12-03 ADR 0012, docs/spec/20 ‘월급 템플릿 W-01t’).
  * 서버(`plan_template_max`, `split_template_add`·`rename`·`delete`·`use`)와 같은 결과를 낸다.
  */
 

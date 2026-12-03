@@ -1,8 +1,8 @@
 // 월급 탭 경로(20). 월급 탭 첫 화면 = W-02 ‘이번 달 월급 체크’(/salary).
-// 2026-12-03(ADR 0012): /salary/plan은 템플릿 보관함(W-01t), 템플릿 하나하나가 /salary/plan/:id(W-01 영수증).
+// 2026-12-03(ADR 0012): /salary/plan은 월급 템플릿(W-01t), 템플릿 하나하나가 /salary/plan/:id(W-01 영수증).
 // 옛 링크와 ‘지금 쓰는 계획으로’는 /salary/plan/current가 이번 달 템플릿으로 넘긴다(쿼리·해시 그대로)
 export const salaryPaths = {
-  templates: '/salary/plan', // W-01t 템플릿 보관함(서랍·홈 월급 상자 줄)
+  templates: '/salary/plan', // W-01t 월급 템플릿(서랍·홈 월급 상자 줄)
   plan: '/salary/plan/current', // W-01 이번 달 쓰는 템플릿 영수증
   planOf: (id: string) => `/salary/plan/${id}`, // W-01 그 템플릿 영수증
   checklist: '/salary', // W-02

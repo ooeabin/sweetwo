@@ -145,7 +145,7 @@ export const routes: RouteObject[] = [
           // W-01b·W-01c 분담 도우미는 2026-11-30 없앰(ADR 0011): 옛 알림 링크는 W-01로
           ['/salary/split/*', <Navigate key="w01b" to="/salary/plan" replace />],
           ['/salary', <SalaryTab key="w02" />], // W-02 이번 달 월급 체크(옛 ?view=plan은 /salary/plan으로 넘김)
-          ['/salary/plan', <SalaryTemplatesTab key="w01t" />], // W-01t 템플릿 보관함(2026-12-03 ADR 0012)
+          ['/salary/plan', <SalaryTemplatesTab key="w01t" />], // W-01t 월급 템플릿(2026-12-03 ADR 0012)
           ['/salary/plan/current', <PlanCurrentRedirect key="w01c" />], // → 이번 달 쓰는 템플릿
           ['/salary/plan/:id', <SalaryPlanTab key="w01" />], // W-01 그 템플릿 영수증
           ['/salary/done', <DoneRedirect key="w02e" />], // 옛 W-02 끝(2026-11-12 없앰) → W-02

@@ -1245,7 +1245,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           actions: wideHead ? <span className="hg-wide-only">{wideHead}</span> : undefined,
         }}
         narrowAction={headMenu}
-        // W-02 링크로 열었으면 ‹ = W-02(2026-11-18), 그 밖에는 템플릿 보관함(2026-12-03)
+        // W-02 링크로 열었으면 ‹ = W-02(2026-11-18), 그 밖에는 월급 템플릿(2026-12-03)
         onBack={fromMonth ? () => nav(-1) : () => nav(salaryPaths.templates)}
         columns={[column]}
       />

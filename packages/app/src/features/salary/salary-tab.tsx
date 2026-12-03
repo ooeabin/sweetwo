@@ -51,7 +51,7 @@ export function SalaryPlanTab() {
   return <W01Receipt templateId={id} />;
 }
 
-/** W-01t 템플릿 보관함(/salary/plan). 옛 링크(쿼리·해시가 붙은 /salary/plan)는 이번 달 템플릿으로 넘김 */
+/** W-01t 월급 템플릿(/salary/plan). 옛 링크(쿼리·해시가 붙은 /salary/plan)는 이번 달 템플릿으로 넘김 */
 export function SalaryTemplatesTab() {
   const loc = useLocation();
   useSalaryRealtime();
@@ -108,7 +108,7 @@ export function PlanCurrentRedirect() {
 }
 
 /**
- * 머리 제목(2026-11-18): 서랍 줄 이름과 같게. W-02 = ‘이번 달 월급 체크’, 월급 계획 쪽 = ‘템플릿 보관함’
+ * 머리 제목(2026-11-18): 서랍 줄 이름과 같게. W-02 = ‘이번 달 월급 체크’, 월급 계획 쪽 = ‘월급 템플릿’
  * (2026-12-03 ADR 0012. 영수증 W-01은 그 템플릿 이름을 쓰고, 여기 제목은 뼈대·오류 화면용)
  */
 export function useSalaryTitle(view: 'month' | 'plan') {
