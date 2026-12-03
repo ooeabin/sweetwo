@@ -12,6 +12,7 @@ import { AmountInput, Chip, DateField, QuestionLayout, QuestionSkeleton } from '
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
 import { carryToast, toast } from '../../../shared/toast';
@@ -61,8 +62,7 @@ export function W20MoneyIn() {
     setChip(copy.moneyInChips.find((c) => c.kind === rec.kind)?.key ?? null);
     setDate(rec.received_on);
   }, [rec?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const close = () =>
-    window.history.length > 1 ? nav(-1) : nav(editId ? togetherPaths.moneyInList : backOf(params));
+  const close = useBackOr(editId ? togetherPaths.moneyInList : backOf(params));
   if (me.isLoading || (editId && ins.isLoading)) return <QuestionSkeleton title={copy.moneyInQ} />;
   if (editId && !rec) return <Navigate to={togetherPaths.moneyInList} replace />;
   const none = !!me.data?.payday_none;
@@ -190,11 +190,10 @@ export function W20aDistribute() {
   const [busy, setBusy] = useState(false);
   const back = backOf(params);
   const hasBack = !!params.get('back');
+  const goBack = useBackOr(back);
   /** 끝나면 돌아갈 곳: back이 있으면 그곳, 없으면 들어온 화면(뒤로) */
-  const leave = () =>
-    hasBack || window.history.length <= 1 ? nav(back, { replace: true }) : nav(-1);
-  if (!d.ready && d.failed)
-    return <SavingQuestionError onBack={() => nav(back)} onRetry={d.retry} />;
+  const leave = () => (hasBack ? nav(back, { replace: true }) : goBack());
+  if (!d.ready && d.failed) return <SavingQuestionError onBack={goBack} onRetry={d.retry} />;
   const rec = ins.data?.find((r) => r.id === id);
   // 방금 입력한 기록이 예전 목록(W-02 ‘수입’ 묶음이 받아 둔 것)에 아직 없으면 다시 받는 동안 기다림
   if (!d.ready || ins.isLoading || (!rec && ins.isFetching))

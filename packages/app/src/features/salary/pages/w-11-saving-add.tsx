@@ -41,6 +41,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { carryToast, toast } from '../../../shared/toast';
 import { money, useMask } from '../../../shared/mask';
@@ -133,13 +134,14 @@ export function W11SavingAdd() {
   useEffect(() => {
     if (entry === 'onboarding') markFirstSaving(`${savingPaths.add}?${params}`);
   }, [entry, params]);
+  const leave = useBackOr(salaryPaths.checklist);
   const back = () => {
     if (entry === 'onboarding') {
       // 첫 저금 흐름(2026-11-17): ‹ = O-60 ‘준비 끝’(이어하기는 지움)
       clearFirstSaving();
       return nav(ONBOARDING_READY_PATH, { replace: true, state: { backToReady: true } });
     }
-    return window.history.length > 1 ? nav(-1) : nav(salaryPaths.checklist);
+    return leave();
   };
   // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준, 2026-12-02 사용자 결정)
   const dirty =

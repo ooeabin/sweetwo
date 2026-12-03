@@ -529,12 +529,6 @@ export const copy = {
   photoDrop: '사진을 끌어 놓거나 골라 주세요',
   photoPick: '사진 고르기',
   photoHelp: 'JPG, PNG, HEIC, WebP, 10MB 이하',
-  // 파트너가 아직 합류 전이면 이름이 없어 ‘파트너와’로 [확인 필요]
-  photoNotice: (partner: string) =>
-    partner
-      ? `올린 사진은 ${partner}님과 나만 볼 수 있어요`
-      : '올린 사진은 파트너와 나만 볼 수 있어요', // [확인 필요]
-  photoNoticeSolo: '올린 사진은 나만 볼 수 있어요', // [확인 필요] 혼자 쓰기
   photoTooBig: '10MB 이하 사진만 올릴 수 있어요',
   photoBadType: '이 파일은 올릴 수 없어요. 사진 파일을 골라 주세요',
   photoStage: '사진 위치, 화살표로 옮겨요',

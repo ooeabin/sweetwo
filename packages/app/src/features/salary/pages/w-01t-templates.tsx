@@ -171,6 +171,8 @@ export function W01tTemplates() {
     <>
       <MainFrame
         current="salary"
+        // 2026-12-03 사용자 결정 “월급 템플릿 리스트만 홈처럼 배경색”: 흰 카드가 떠 보이게 이 화면만 회색 바탕
+        tone="alt"
         page={{ title: copy.templatesTitle }}
         columns={[
           <div key="l" className="hg-stack">
@@ -197,13 +199,16 @@ export function W01tTemplates() {
                 />
               ))}
             </ul>
+            {/* 2026-12-03 사용자 결정: ‘+ 템플릿 추가’도 템플릿 줄과 같은 테두리 칸으로(목록 밖이라 템플릿 개수에는 안 셈) */}
             {!pending && canAddPlanTemplate(list.length) && (
-              <AddRow
-                block
-                label={copy.templateAdd}
-                ariaLabel={copy.templateAdd}
-                onClick={() => setSheet({ copyFrom: null })}
-              />
+              <div className="hg-tplrow hg-tplrow--add">
+                <AddRow
+                  block
+                  label={copy.templateAdd}
+                  ariaLabel={copy.templateAdd}
+                  onClick={() => setSheet({ copyFrom: null })}
+                />
+              </div>
             )}
           </div>,
         ]}

@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { LoadingFrame, MainFrame } from '../../frame';
+import { useBackOr } from '../../../shared/back-or';
 import { toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
@@ -21,6 +22,8 @@ export function S02ChecklistItem() {
   const d = useSettingsData();
   const ck = useChecklist(d.space);
   const [saving, setSaving] = useState<boolean | null>(null);
+  const fromTodo = params.get('from') === 'todo';
+  const back = useBackOr(fromTodo ? '/' : guidesPath);
   const item = CHECKLIST.flatMap((s) => s.items).find((i) => i.key === key);
   if (!item) return <Navigate to={guidesPath} replace />;
   if (d.failed || ck.failed)
@@ -33,14 +36,12 @@ export function S02ChecklistItem() {
       />
     );
   if (d.loading || ck.loading || !d.c) return <LoadingFrame sub="settings" current={null} />;
-  const fromTodo = params.get('from') === 'todo';
   const done = ck.doneOf(key);
   const who = done
     ? done.done_by === d.me?.id
       ? d.c.myName
       : partnerLabel(d.c.partnerName)
     : null;
-  const back = () => nav(fromTodo ? '/' : guidesPath);
   const toggle = async (v: boolean) => {
     if (saving !== null) return;
     setSaving(v);

@@ -84,9 +84,12 @@ describe('pickMonthLine(H-11 상태)', () => {
       to: '/salary',
     });
   });
-  // 2026-12-02 자동 줄을 없애며 auto_only 상태도 없앰: 줄이 0개면 확인할 게 없으니 done
-  it('줄이 하나도 없으면 done', () => {
-    expect(pickMonthLine({ ...base, current: cur([]) })).toMatchObject({ kind: 'done' });
+  // 2026-12-03 사용자 제보 “체크를 하나도 안 했는데 계획대로 됐다고 나온다”: 줄 0개는 ‘끝’이 아니라 ‘계획 없음’
+  it('줄이 하나도 없으면 empty(아직 세울 계획이 없음 → W-02 안내 판)', () => {
+    expect(pickMonthLine({ ...base, current: cur([]) })).toMatchObject({
+      kind: 'empty',
+      to: '/salary',
+    });
   });
   it('지난 달 끝 + 다음 월급날까지 12일 + 늦은 확인', () => {
     const c = cur([{ state: 'checked' }, { state: 'checked' }]);

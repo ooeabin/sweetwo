@@ -14,6 +14,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { money, useMask } from '../../../shared/mask';
 import { carryToast, quietly, toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
@@ -48,7 +49,7 @@ export function W10SavingItem() {
   useSavingRealtime(d.ready ? d.space.id : null);
   useTogetherRealtime(d.ready ? d.space.id : null);
   const m = (v: number) => money(v, masked);
-  const back = () => (window.history.length > 1 ? nav(-1) : nav(salaryPaths.checklist));
+  const back = useBackOr(salaryPaths.checklist);
   // 못 불러오면 오류 카드 + 다시 시도(13 공통 상태 7번, 2026-11-12 S7-04)
   if (!d.ready && d.failed) return <SavingLoadError onBack={back} onRetry={d.retry} />;
   if (!d.ready) return <LoadingFrame current="salary" sub="detail" />;

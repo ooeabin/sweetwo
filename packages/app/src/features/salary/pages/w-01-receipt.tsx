@@ -53,6 +53,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { changeBand, track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
@@ -134,6 +135,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   const lineParam = params.get('line');
   const loc = useLocation();
   const fromMonth = (loc.state as { from?: string } | null)?.from === 'month';
+  // ‹ = 온 곳(W-02 링크로 열었으면 W-02, 2026-11-18), 바로 열렸으면 월급 템플릿(2026-12-03)
+  const back = useBackOr(fromMonth ? salaryPaths.checklist : salaryPaths.templates);
   // 저축·투자 묶음(2026-11-18 W-13을 합침): 줄마다 모은 금액·진행, 방금 만든 줄 강조
   const saving = useSavingItems();
   const [fresh, setFresh] = useState<string | null>(null);
@@ -1247,7 +1250,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         }}
         narrowAction={headMenu}
         // W-02 링크로 열었으면 ‹ = W-02(2026-11-18), 그 밖에는 월급 템플릿(2026-12-03)
-        onBack={fromMonth ? () => nav(-1) : () => nav(salaryPaths.templates)}
+        onBack={back}
         columns={[column]}
       />
       {sheetEl}

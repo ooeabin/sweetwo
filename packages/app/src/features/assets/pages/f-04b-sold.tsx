@@ -13,6 +13,7 @@ import {
 } from '@sweetwo/ui';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { money, useMask } from '../../../shared/mask';
 import { toast } from '../../../shared/toast';
 import { copy } from '../copy';
@@ -27,6 +28,7 @@ import { soldFormReady, soldHero } from '../form-logic';
 export function F04bSold() {
   const { id = '' } = useParams();
   const nav = useNavigate();
+  const back = useBackOr(`/assets/${id}`);
   const d = useAssetsData();
   const refresh = useRefreshAssets();
   const { masked } = useMask();
@@ -74,7 +76,6 @@ export function F04bSold() {
     a.kind === 'deposit_money'
   )
     return <Navigate to="/assets" replace />;
-  const back = () => nav(`/assets/${a.id}`);
   const targets = d.items.filter(
     (x) =>
       x.id !== a.id &&

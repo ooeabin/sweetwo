@@ -72,6 +72,9 @@ export function monthValue(
         value: line.left > 0 ? copy.leftShort(line.left) : (late ?? ''),
         sub: line.left > 0 ? late : undefined,
       };
+    case 'empty':
+      // 줄이 하나도 없음: 확인을 마친 게 아니라 계획이 없는 것(2026-12-03 사용자 제보)
+      return { value: copy.emptyShort };
     case 'done':
       return { value: late ?? copy.doneShort(line.finish) };
     case 'period':

@@ -398,6 +398,12 @@ export type HomeMonthLine =
   | { kind: 'payday'; cycleStart: string; left: number; late: number; to: string }
   /** 월급날이 지났고 월급 전 확인 기간 전, 손 줄이 남음(“10월 25일 월급에서 확인할 게 n개 남았어요” → W-02) */
   | { kind: 'left'; cycleStart: string; left: number; late: number; to: string }
+  /**
+   * 이번 달 확인 목록에 줄이 하나도 없음(월급 계획이 비었거나 모든 줄이 0원, 2026-12-03 사용자 제보
+   * “월급 체크를 하나도 안 했는데 계획대로 됐다고 나온다”): 확인을 마친 게 아니라 아직 세울 계획이 없는 상태.
+   * W-02가 안내 판(‘월급 계획 세우기’)을 보여 주므로 홈 줄도 같은 말로 그 화면으로 보낸다
+   */
+  | { kind: 'empty'; cycleStart: string; to: string }
   | {
       kind: 'done';
       cycleStart: string;
@@ -468,7 +474,9 @@ export function pickMonthLine(i: MonthLineInput): HomeMonthLine {
       late,
       to: SALARY_PATHS.checklist,
     };
-  // 2026-12-02 ‘자동 줄’을 없애면서 auto_only 상태도 없앰: 줄이 0개면 확인할 게 없으니 done
+  // 2026-12-03 사용자 제보: 줄이 0개면 ‘다 확인함’이 아니라 ‘아직 계획이 없음’(늦게 확인할 게 남았으면 그게 먼저)
+  if (c.lines.length === 0 && late === 0)
+    return { kind: 'empty', cycleStart: c.cycle_start, to: SALARY_PATHS.checklist };
   const lateTo = late > 0 ? SALARY_PATHS.last : SALARY_PATHS.checklist;
   const nextPayday = addDays(c.cycle_end, 1);
   return {

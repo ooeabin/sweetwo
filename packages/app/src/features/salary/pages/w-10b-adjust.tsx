@@ -45,7 +45,7 @@ export function W10bAdjust() {
   const [text, setText] = useState('');
   const [hide, setHide] = useState(false);
   const [busy, setBusy] = useState(false);
-  const back = () => (window.history.length > 1 ? nav(-1) : nav(savingPaths.item(id)));
+  const back = useBackOr(savingPaths.item(id));
   if (!d.ready && d.failed)
     return <SavingQuestionError onBack={goBack} onRetry={d.retry} />;
   if (!d.ready) return <QuestionSkeleton title={copy.adjustQ} />;

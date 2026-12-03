@@ -4,6 +4,7 @@ import { QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
 import { carryToast, toast } from '../../../shared/toast';
@@ -26,7 +27,7 @@ export function W10cReconcile() {
   const { masked } = useMask();
   const [actual, setActual] = useState<Record<string, number | null>>({});
   const [busy, setBusy] = useState(false);
-  const back = () => (window.history.length > 1 ? nav(-1) : nav(salaryPaths.checklist));
+  const back = useBackOr(salaryPaths.checklist);
   if (!d.ready && d.failed) return <SavingQuestionError onBack={back} onRetry={d.retry} />;
   if (!d.ready) return <QuestionSkeleton title={copy.reconcileQ} />;
   const items = d.live.filter((i) => i.canEdit);
