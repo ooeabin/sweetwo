@@ -34,6 +34,8 @@ export async function addSavingItem(o: {
   deadline: string | null;
   start?: number;
   owner?: string | null;
+  /** 저축·투자 메모 한 줄(40자, 2026-12-03) */
+  memo?: string;
 }): Promise<string> {
   const { data, error } = await supabase().rpc('add_saving_item', {
     p_name: o.name,
@@ -42,6 +44,7 @@ export async function addSavingItem(o: {
     p_deadline: o.deadline ?? undefined,
     p_start: o.start ?? 0,
     p_owner: o.owner ?? undefined,
+    p_memo: o.memo,
   });
   if (error?.message?.includes('unlink_pending')) throw new SavingItemBlocked('unlink_pending');
   if (error?.message?.includes('no_split')) throw new SavingItemBlocked('no_split');

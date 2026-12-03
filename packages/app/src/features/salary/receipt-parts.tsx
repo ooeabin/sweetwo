@@ -1,10 +1,8 @@
-import { planInputCheck, formatWon, type BaseDay, type LineOwnerSide } from '@sweetwo/core';
+import { planInputCheck, formatWon, type LineOwnerSide } from '@sweetwo/core';
 import {
   AmountInput,
   BottomSheet,
   Button,
-  Chip,
-  DayField,
   PaydayPicker,
   SegChoice,
   ShortText,
@@ -13,10 +11,10 @@ import { useState } from 'react';
 import { MASKED } from '../../shared/mask';
 import { speakMasked } from '../../shared/masked-text';
 import { copy } from './copy';
-import { nextDayOf } from './cycle';
-import { lineMode, modeSettings, type LineMode } from './form-logic';
 
 const NAME_MAX = 20;
+/** 메모 한 줄(2026-12-03, 서버 split_line.memo·goal.memo와 같은 한도) */
+export const MEMO_MAX = 40;
 
 /**
  * 줄 주인 ‘누구 몫이에요?’(20 ‘월급 탭 v3’ 줄 주인 1번, 2026-11-30 ADR 0011): SegChoice 세 칸 ‘반반’ / ‘{내 닉네임}’ / ‘{상대 닉네임}’
@@ -55,121 +53,6 @@ export function OwnerChoice({
     <div className="hg-stack" style={{ gap: 'var(--space-3)' }}>
       <p className="hg-form__qtitle">{copy.ownerQ}</p>
       {choice}
-    </div>
-  );
-}
-
-/** 줄 설정(20 W-01 7a): 체크리스트에 넣기. 2026-12-02 ‘자동으로 나가요’·‘나가는 날’은 없앰 */
-export interface LineSettings {
-  inChecklist: boolean;
-}
-
-/**
- * 나가는 날 고르기(20 W-01 7a, W-01d): 칩 ‘월급날’·‘다음 날’ + 한 줄 “매달 25일” → 1~31 + 말일 칸 시트(DayField, 2026-11-26 휠에서 바꿈). null = 월급날(날짜 없음은 1일), 31 = 말일
- */
-export function AutoDayPick({
-  value,
-  payday,
-  onChange,
-  label = copy.autoDay,
-}: {
-  value: number | null;
-  payday: BaseDay | null;
-  onChange: (v: number | null) => void;
-  label?: string;
-}) {
-  const next = nextDayOf(payday);
-  const shownDay: number | 'last' = value === null ? (payday ?? 1) : value >= 31 ? 'last' : value;
-  return (
-    <div className="hg-stack" style={{ gap: 'var(--space-2)' }}>
-      {payday !== null && (
-        <div
-          className="hg-row"
-          role="group"
-          aria-label={copy.autoDayChips}
-          style={{ gap: 'var(--space-2)' }}
-        >
-          <Chip small selected={value === null} onClick={() => onChange(null)}>
-            {copy.chipPayday}
-          </Chip>
-          {next !== null && (
-            <Chip small selected={value === next} onClick={() => onChange(next)}>
-              {copy.chipNextDay}
-            </Chip>
-          )}
-        </div>
-      )}
-      <DayField
-        label={label}
-        value={shownDay}
-        lastLabel={copy.paydayLast}
-        onChange={(d) => {
-          const n = d === 'last' ? 31 : d;
-          const same = payday !== null && (payday === 'last' ? n === 31 : n === payday);
-          if (same && value === null) return;
-          onChange(same ? null : n);
-        }}
-      />
-    </div>
-  );
-}
-
-/**
- * ‘어떻게 챙겨요?’ 구간 선택 + 안내 한 줄 + (자동이면) 나가는 날(2026-11-23). 예전 스위치 둘(‘월급날 확인 목록에 넣기’, ‘은행에서 자동으로 보내요’)을 하나로 합침.
- * 월급날 확인 = 목록에 넣음, 자동으로 나가요 = 나가는 날 앱이 확인, 확인 안 해요 = 목록에 안 넣음(지출 줄만, 월급날이 있을 때만).
- * 월급날이 없는 사람은 확인 목록이 없어 첫 칸이 ‘직접 보내요’. 값은 split_line in_checklist/auto_pay/auto_day 그대로.
- */
-export function LineModeBody({
-  value,
-  onChange,
-  allowOff,
-  payday,
-}: {
-  value: LineSettings;
-  onChange: (v: LineSettings) => void;
-  /** ‘확인 안 해요’ 칸(지출 줄만, 월급날이 있을 때) */
-  allowOff: boolean;
-  /** 기준일(월급날). 없으면(날짜 없음) 1일 */
-  payday: BaseDay | null;
-}) {
-  // 2026-12-02 ‘자동으로 나가요’를 없애 선택지는 둘(확인 / 확인 안 해요).
-  // ‘확인 안 해요’를 못 쓰는 줄(저금 줄)은 고를 게 하나라 질문 자체를 그리지 않는다
-  if (!allowOff) return null;
-  const mode = lineMode(value);
-  const items: { value: LineMode; label: string }[] = [
-    { value: 'check', label: payday === null ? copy.modeDirect : copy.modeCheck },
-    { value: 'off', label: copy.modeOff },
-  ];
-  return (
-    <>
-      <SegChoice
-        label={copy.formHowQ}
-        items={items}
-        value={mode}
-        onChange={(m) => onChange({ ...value, ...modeSettings(m) })}
-      />
-      <p className="hg-form__hint">{copy.modeHint}</p>
-    </>
-  );
-}
-
-/** 금액 시트 안 줄 설정: 작은 제목 + LineModeBody */
-export function LineSettingsFields({
-  value,
-  onChange,
-  showInChecklist,
-  payday,
-}: {
-  value: LineSettings;
-  onChange: (v: LineSettings) => void;
-  /** ‘확인 안 해요’를 보일 수 있는 줄(지출 줄, 월급날이 있을 때) */
-  showInChecklist: boolean;
-  payday: BaseDay | null;
-}) {
-  return (
-    <div className="hg-stack" style={{ gap: 'var(--space-3)' }}>
-      <p className="hg-form__qtitle">{copy.formHowQ}</p>
-      <LineModeBody value={value} onChange={onChange} allowOff={showInChecklist} payday={payday} />
     </div>
   );
 }
@@ -225,6 +108,7 @@ export function PlanSheet({
   title,
   amount: initial,
   name: initialName,
+  memo: initialMemo,
   renamable,
   left0,
   confirmLabel,
@@ -235,35 +119,34 @@ export function PlanSheet({
   deleteLabel,
   onItem,
   masked,
-  settings,
   onFixIncome,
   owner,
 }: {
   title: string;
   amount: number;
   name?: string;
+  /** 줄 메모 한 줄(2026-12-03). 주면 칸이 보이고, 비우고 저장하면 지움 */
+  memo?: string;
   renamable?: boolean;
   left0: number;
   confirmLabel: string;
   busy?: boolean;
-  onConfirm: (amount: number, name: string, settings?: LineSettings, owner?: LineOwnerSide) => void;
+  onConfirm: (amount: number, name: string, owner?: LineOwnerSide, memo?: string) => void;
   onClose: () => void;
   onDelete?: () => void;
   /** ‘지우기’ 화면 읽기 이름(좁은 창 키패드 ‘지우기’와 구분: “생활비 지우기”) */
   deleteLabel?: string;
   onItem?: () => void;
   masked?: boolean;
-  /** 줄 설정(W-01 7a). 없으면 설정 칸 없음(줄 추가) */
-  settings?: { value: LineSettings; showInChecklist: boolean; payday: BaseDay | null };
   /** 월급을 넘을 때 ‘월급 고치기’(W-01 3b 월급 금액 시트). 없으면 문구만 */
   onFixIncome?: () => void;
   /** ‘누구 몫이에요?’(줄 주인 1·7번, 바꿀 수 있는 줄만). 없으면 섹션 없음 */
   owner?: { value: LineOwnerSide; partnerName: string; myName: string };
 }) {
   const [v, setV] = useState<number | null>(initial);
-  const [set, setSet] = useState<LineSettings | null>(settings?.value ?? null);
   const [who, setWho] = useState<LineOwnerSide | null>(owner?.value ?? null);
   const [name, setName] = useState(initialName ?? '');
+  const [memo, setMemo] = useState(initialMemo ?? '');
   const check = planInputCheck({ left0, before: initial, after: v });
   const unit = v !== null && v % 10_000 !== 0;
   const valid = v !== null && !unit && !check.blocked && (!renamable || name.trim().length > 0);
@@ -281,7 +164,7 @@ export function PlanSheet({
             disabled={!valid}
             loading={busy}
             onClick={() =>
-              v !== null && onConfirm(v, name.trim(), set ?? undefined, who ?? undefined)
+              v !== null && onConfirm(v, name.trim(), who ?? undefined, memo?.trim())
             }
           >
             {confirmLabel}
@@ -314,6 +197,16 @@ export function PlanSheet({
         {renamable && (
           <ShortText label={copy.newLineName} value={name} onChange={setName} max={NAME_MAX} />
         )}
+        {/* 2026-12-03 사용자 결정: 줄마다 메모 한 줄(여기서 고치고 지움) */}
+        {initialMemo !== undefined && (
+          <ShortText
+            label={copy.memoLabel}
+            value={memo}
+            onChange={setMemo}
+            max={MEMO_MAX}
+            placeholder={copy.memoPlaceholder}
+          />
+        )}
         <AmountInput
           label={title}
           value={v}
@@ -332,14 +225,6 @@ export function PlanSheet({
                   onChange={setWho}
                   partnerName={owner.partnerName}
                   myName={owner.myName}
-                />
-              )}
-              {settings && set && (
-                <LineSettingsFields
-                  value={set}
-                  onChange={setSet}
-                  showInChecklist={settings.showInChecklist}
-                  payday={settings.payday}
                 />
               )}
             </>
@@ -438,6 +323,42 @@ export function IncomeSheet({
           }
         />
       </div>
+    </BottomSheet>
+  );
+}
+
+/**
+ * 메모 시트(2026-12-03 사용자 결정 “모든 지출 저금 항목들에 대해서 메모가 가능하도록”): 한 줄 글자 칸(40자).
+ * 비우고 ‘확인’하면 메모를 지운다. W-01e·W-11 접힌 줄과 W-01 줄 금액 시트가 같이 씀
+ */
+export function MemoSheet({
+  value,
+  onClose,
+  onDone,
+}: {
+  value: string;
+  onClose: () => void;
+  onDone: (v: string) => void;
+}) {
+  const [v, setV] = useState(value);
+  return (
+    <BottomSheet
+      title={copy.foldMemo}
+      onClose={onClose}
+      closeLabel={copy.close}
+      actions={
+        <Button block variant="primary" onClick={() => onDone(v.trim())}>
+          {copy.ok}
+        </Button>
+      }
+    >
+      <ShortText
+        label={copy.memoLabel}
+        value={v}
+        onChange={setV}
+        max={MEMO_MAX}
+        placeholder={copy.memoPlaceholder}
+      />
     </BottomSheet>
   );
 }

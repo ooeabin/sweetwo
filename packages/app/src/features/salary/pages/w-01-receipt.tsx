@@ -1,6 +1,5 @@
 import {
   addSplitLine,
-  configureSplitLines,
   deleteSplitLine,
   dismissHomeTask,
   qk,
@@ -76,7 +75,7 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchSalaryChanges } from '@sweetwo/api';
 import { savingPaths, togetherPaths } from '../paths';
 import { sharePlan, type PlanImageModel } from '../receipt-image';
-import { IncomeSheet, PlanSheet, type LineSettings } from '../receipt-parts';
+import { IncomeSheet, PlanSheet } from '../receipt-parts';
 import { W01eSpendAdd } from './w-01e-spend-add';
 import { useEnsureSplit } from '../ensure-split';
 import { SalaryLoadError, SalaryLoading } from '../salary-tab';
@@ -301,7 +300,6 @@ export function W01Receipt() {
   const nameOf = (l: Pick<SplitLine, 'kind' | 'goal_id' | 'user_id' | 'name'>) =>
     l.kind === 'saving' ? goalName(l.goal_id) : (l.name ?? '');
   const won = (v: number) => money(v, masked);
-  const baseDay = baseDayOf(m, sp);
   // 보이는 금액 글자(가리기면 화면 읽기는 “가려진 금액”, 11 9장)
   const shown = (text: string) => speakMasked(text);
   const income = (m.monthly_income ?? 0) + (p?.monthly_income ?? 0);
@@ -387,14 +385,14 @@ export function W01Receipt() {
     amount: number,
     rawName: string,
     from?: 'saving_detail',
-    set?: LineSettings,
     owner?: LineOwnerSide,
+    memo?: string,
   ) =>
     run(async () => {
       const renamed = l.kind === 'custom' && rawName !== '' && rawName !== l.name;
       const moved = amount !== l.amount;
-      const before: LineSettings = { inChecklist: l.in_checklist };
-      const reset = !!set && set.inChecklist !== before.inChecklist;
+      // 2026-12-03 메모(지출 줄만): 빈 글자면 지움
+      const memoed = memo !== undefined && (memo || null) !== (l.memo ?? null);
       // 누구 몫 바꾸기(20 ‘월급 탭 v3’ 줄 주인 7번): 다른 저장 뒤 맨 마지막(상대 몫이 되면 그 뒤로 못 고침), 되돌리기는 맨 먼저
       const oldOwner = ownerOf(l);
       const newOwner = owner === undefined ? oldOwner : ownerIdOf(owner);
@@ -418,35 +416,12 @@ export function W01Receipt() {
       const undoable = !ownerMoved || lineOwnerOk(newOwner, m.id);
       const undoBy = (job?: () => Promise<unknown>) =>
         undoable ? undo(withOwner(job)) : undefined;
-      if (!renamed && !moved && !reset) {
+      if (!renamed && !moved && !memoed) {
         if (!ownerMoved) return setSheet(null);
         await saveOwner();
         setSheet(null);
         sharedChanged();
         return toast(copy.ownerChanged(nameOf(l)), undoBy());
-      }
-      if (set && reset) {
-        // 줄 설정(20 W-01 7a): 바로 저장(split_lines_configure), 이번 사이클 체크 안 한 줄도 따라 바뀜
-        await write(() =>
-          configureSplitLines([
-            { id: l.id, inChecklist: set.inChecklist },
-          ]),
-        );
-        // 2026-12-02 자동 줄을 없애면서 auto_pay·auto_day_band 값과 auto_pay_asked 이벤트도 없앰
-        track('split_line_setting_changed', { kind: l.kind, in_checklist: set.inChecklist });
-        if (!renamed && !moved) {
-          await saveOwner();
-          setSheet(null);
-          sharedChanged();
-          return toast(
-            copy.lineSettingChanged(nameOf(l)),
-            undoBy(() =>
-              write(() =>
-                configureSplitLines([{ id: l.id, inChecklist: before.inChecklist }]),
-              ),
-            ),
-          );
-        }
       }
       // 이번 달 체크 안 한 줄도 바뀌는지(서버 sync_checklist와 같은 맞춤, 바꾸기 전 체크리스트로)
       const monthToo = moved && planChangeTouchesMonth(l, amount, month?.pay_check_line);
@@ -454,6 +429,7 @@ export function W01Receipt() {
         setSplitLine(l.id, {
           amount: moved ? amount : undefined,
           name: renamed ? rawName : undefined,
+          memo: memoed ? memo || null : undefined,
         }),
       );
       await saveOwner();
@@ -490,8 +466,8 @@ export function W01Receipt() {
     chip: string | null,
     amount: number,
     first = false,
-    set?: LineSettings,
     owner: string | null = null,
+    memo?: string,
   ) =>
     run(async () => {
       if (!split) return;
@@ -504,11 +480,9 @@ export function W01Receipt() {
           amount,
           category,
           userId: owner ?? undefined,
+          memo,
         }),
       );
-      // ‘어떻게 챙겨요?’가 새 줄의 기본값(확인 목록 켬)과 다르면 바로 설정(split_lines_configure)
-      if (set && !set.inChecklist)
-        await write(() => configureSplitLines([{ id, inChecklist: set.inChecklist }]));
       setSpendForm(null);
       track('plan_line_added', {
         source: chip ? 'chip' : 'text',
@@ -761,8 +735,10 @@ export function W01Receipt() {
             won,
           )
         : undefined;
-      // 2026-12-02 ‘자동으로 나가요’ 보조 줄은 없앰(자동 줄 자체를 없앰)
-      const note = joinLineNote(undefined, [savedNote]);
+      // 2026-12-02 ‘자동으로 나가요’ 보조 줄은 없앰(자동 줄 자체를 없앰).
+      // 2026-12-03: 메모가 있으면 보조 줄로 보여 줌(저금은 모은 금액 줄 다음)
+      const memo = l.memo?.trim() || (si ? (si.goal.memo?.trim() ?? undefined) : undefined);
+      const note = joinLineNote(undefined, [savedNote, memo]);
       return {
         id: l.id,
         name: nameOf(l),
@@ -882,14 +858,16 @@ export function W01Receipt() {
       title={copy.lineAmount(nameOf(sheetLine))}
       amount={sheetLine.amount}
       name={sheetLine.name ?? undefined}
+      // 2026-12-03 메모: 지출 줄은 줄에, 저축·투자는 저금(goal)에 붙음(저금은 W-10a에서 고침)
+      memo={sheetLine.kind === 'custom' ? (sheetLine.memo ?? '') : undefined}
       renamable={sheetLine.kind === 'custom'}
       left0={left + sheetLine.amount}
       masked={masked}
       confirmLabel={copy.ok}
       busy={busy}
       onClose={() => setSheet(null)}
-      onConfirm={(v, n, set, who) =>
-        void change(sheetLine, v, n, sheet && 'line' in sheet ? sheet.from : undefined, set, who)
+      onConfirm={(v, n, who, memo) =>
+        void change(sheetLine, v, n, sheet && 'line' in sheet ? sheet.from : undefined, who, memo)
       }
       // ‘누구 몫이에요?’(줄 주인 1·7번): 연결된 두 사람, 바꿀 수 있는 줄(지출·저축·투자, 주인만)
       owner={
@@ -897,13 +875,6 @@ export function W01Receipt() {
           ? { value: lineOwnerSide(ownerOf(sheetLine), m.id), partnerName, myName }
           : undefined
       }
-      settings={{
-        value: { inChecklist: sheetLine.in_checklist },
-        // 체크리스트에 넣기는 지출 줄만(저금 줄은 늘 켬)
-        // 날짜 없는 사람은 확인 목록이 없어 ‘체크리스트에 넣기’를 보이지 않음(07 6장, 2026-11-13 UX B)
-        showInChecklist: sheetLine.kind !== 'saving' && baseDay !== null,
-        payday: baseDay,
-      }}
       onFixIncome={openIncome}
       onDelete={rowsOf([sheetLine])[0]?.onDelete ? () => remove(sheetLine, 'sheet') : undefined}
       deleteLabel={copy.removeLineLabel(nameOf(sheetLine))}
@@ -1148,7 +1119,6 @@ export function W01Receipt() {
         initial={spendForm}
         left0={left}
         masked={masked}
-        baseDay={baseDay}
         busy={busy}
         onBack={closeSpendForm}
         onFixIncome={() => {
@@ -1158,7 +1128,7 @@ export function W01Receipt() {
         owner={showOwner ? { partnerName, myName } : undefined}
         onConfirm={(o) => {
           if (spendLines.some((l) => nameOf(l) === o.name)) return toast(copy.duplicateName);
-          void add(o.name, o.chip, o.amount, spendForm.first, o.settings, ownerIdOf(o.owner));
+          void add(o.name, o.chip, o.amount, spendForm.first, ownerIdOf(o.owner), o.memo);
         }}
       />
     );

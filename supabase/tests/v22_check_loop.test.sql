@@ -51,9 +51,9 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '용돈', 'user_id', auth.uid(), 'in_checklist', false, 'amount', 350000)
 ));
 
--- ① 새 줄 기본값: 생활비는 확인 목록에서 빠짐, 자동 줄 아님(용돈 줄은 2026-12-01 없앰, 찬우 몫 직접 추가 줄 ‘용돈’은 목록 끔으로 넣음)
+-- ① 새 줄 기본값(2026-12-03 ‘어떻게 챙겨요?’를 없애 in_checklist 입력을 무시하고 늘 켬, 자동 줄도 없음)
 select is((select string_agg(kind::text || ':' || in_checklist || ':' || auto_pay, ',' order by sort) from public.split_line),
-  'saving:true:false,saving:true:false,custom:true:false,custom:false:false,custom:false:false', '① 줄 기본값(D2, 2026-11-28 kind living은 직접 추가 줄 생활비로, 목록 기본 끔은 그대로)');
+  'saving:true:false,saving:true:false,custom:true:false,custom:true:false,custom:true:false', '① 줄 기본값(모든 줄이 확인 목록에, 자동 줄 없음)');
 
 -- ⑧ 온보딩(첫 월급 계획)에서는 이미 시작한 사이클 목록을 만들지 않음(D1). 오늘이 1일이면 오늘 시작이라 만듦
 select is(public.start_checklist() is null, public.kst_today() <> date_trunc('month', public.kst_today())::date,
@@ -79,14 +79,16 @@ select is((select auto_pay from public.split_line where id = pg_temp.sl(auth.uid
   'save_split 뒤에도 손 줄(자동 줄 없앰)');
 reset role;
 
--- ① 생성(2027년 3월 1일): 생활비·용돈 빼고 3줄. 2026-12-02 자동 줄 없앰 → 모두 손 줄(wait)
+-- ① 생성(2027년 3월 1일): 0원이 아닌 모든 줄(2026-12-03 목록에서 빼는 고르기를 없앰). 자동 줄도 없어 모두 손 줄(wait)
 select isnt(public.make_checklist((select space_id from public.app_user where id = '11111111-1111-1111-1111-111111111111'), null, '2027-03-01'), null, '① 3월 목록');
 select set_config('test.mar', pg_temp.cl('11111111-1111-1111-1111-111111111111', '2027-03-01')::text, true);
 select results_eq(
   $$ select l.kind::text, l.auto, l.auto_due, l.state from public.pay_check_line l
      where l.checklist_id = current_setting('test.mar')::uuid order by l.sort $$,
-  $$ values ('saving', false, null::date, 'wait'), ('saving', false, null::date, 'wait'), ('custom', false, null::date, 'wait') $$,
-  '① 생활비·용돈 없음, 자동 확인 없이 모두 사람이 확인');
+  $$ values ('saving', false, null::date, 'wait'), ('saving', false, null::date, 'wait'),
+            ('custom', false, null::date, 'wait'), ('custom', false, null::date, 'wait'),
+            ('custom', false, null::date, 'wait') $$,
+  '① 0원이 아닌 모든 줄, 자동 확인 없이 모두 사람이 확인');
 
 -- ② 2026-12-02 자동 줄 없앰: 자동으로 확인되는 줄이 없으니 모은 금액은 시작 금액 그대로,
 -- 달성·달성 알림도 없고, auto_confirm_due_lines는 늘 0
@@ -110,16 +112,12 @@ select is((select body from public.notification where kind = 'payday'), '계획�
 select is(public.send_progress_news('2027-03-01'), 0, '⑥ 확인할 줄 있으면 진행 소식 없음');
 select is(public.send_evening_notifications('2027-03-29'), 1, '⑥ 월급 전 확인(줄 남음)');
 -- 2026-12-02 자동 줄을 없애 모든 줄을 셈한다(예전엔 자동 줄을 뺐음)
-select is((select title from public.notification where kind = 'review_due'), '3월 1일 월급에서 확인할 게 3개 남았어요',
+select is((select title from public.notification where kind = 'review_due'), '3월 1일 월급에서 확인할 게 5개 남았어요',
   '⑥ 월급 전 확인 문구(모든 줄을 셈함)');
 
--- ⑥ 2026-12-02 자동 줄을 없애 ‘손 줄 0’을 자동 줄로 만들 수 없음: 줄이 있으면 월급날 알림이 간다.
--- 줄이 하나도 없는 달만 알림이 없다(목록에 들어갈 줄을 모두 빼서 확인)
-select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
-set local role authenticated;
-select public.split_lines_configure((select jsonb_agg(jsonb_build_object('id', l.id, 'in_checklist', false))
-  from public.split_line l where l.split_id = (select id from public.salary_split limit 1)));
-reset role;
+-- ⑥ 2026-12-03 줄 설정을 없애 줄을 목록에서 뺄 수 없음: 줄이 하나도 없는 달만 알림이 없다(줄을 모두 지워서 확인)
+create temp table _amt as select id, amount from public.split_line;
+update public.split_line set amount = 0;  -- 0원 줄은 목록에 안 들어감
 select public.make_checklist((select space_id from public.app_user where id = '11111111-1111-1111-1111-111111111111'), null, '2027-04-01');
 delete from public.notification;
 select is(public.send_morning_notifications('2027-04-01'), 0, '⑥ 목록에 넣은 줄 0 → 월급날 알림 없음');
@@ -130,6 +128,7 @@ select results_eq($$ select title, body from public.notification where kind = 'p
 select is(public.send_progress_news('2027-04-01'), 1, '⑥ 다시 돌려도 알림은 한 번(dedupe)');
 select is((select count(*)::int from public.notification where kind = 'progress_news'), 1, '⑥ 한 건');
 select is(public.send_evening_notifications('2027-04-28'), 0, '⑥ 손 줄 0 → 월급 전 확인 없음');
+update public.split_line l set amount = a.amount from _amt a where a.id = l.id;  -- 금액 되돌리기
 -- 진행 소식을 끄면 없음, 알림 종류 키
 update public.app_user set push_kinds = '{"progress_news": false}' where id = '11111111-1111-1111-1111-111111111111';
 delete from public.notification;

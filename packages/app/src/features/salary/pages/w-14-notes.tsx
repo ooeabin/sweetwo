@@ -110,9 +110,6 @@ export function W14Notes() {
         backTo={t.name}
         onBack={back}
       />
-      <p className="hg-help" style={{ margin: 0 }}>
-        {copy.notesHelp}
-      </p>
       {notes.isLoading ? (
         <SkelRows
           rows={[

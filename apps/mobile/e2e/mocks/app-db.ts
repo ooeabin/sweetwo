@@ -611,6 +611,8 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           p_ids?: string[];
           p_category?: string | null;
           p_owner?: string | null;
+          p_memo?: string | null;
+          p_clear_memo?: boolean;
         };
         const sp = b.p_split
           ? db.splits.find((x) => x.id === b.p_split)
@@ -641,6 +643,9 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           if (b.p_amount !== undefined && b.p_amount !== null) line.amount = b.p_amount;
           if (name) line.name = name;
           if (b.p_category) line.category = b.p_category;
+          // 2026-12-03 메모: 값을 주면 바꾸고 p_clear_memo면 지움
+          if (b.p_clear_memo) line.memo = null;
+          else if (b.p_memo) line.memo = b.p_memo.trim();
         }
         if (fn === 'split_line_add') {
           // 직접 추가 줄만(2026-12-01 용돈 줄 없앰, 서버 bad_kind)
@@ -667,6 +672,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
             amount: b.p_amount ?? 0,
             sort: pos,
             category: b.p_category ?? null,
+            memo: b.p_memo?.trim() || null,
           });
           sp.split_line.sort((a, c) => Number(a.sort) - Number(c.sort));
           touch();
@@ -1368,6 +1374,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           p_deadline?: string | null;
           p_start?: number;
           p_owner?: string | null;
+          p_memo?: string | null;
         };
         const joint = true; // 늘 공동 월급 계획(20270117090000)
         const start = Number(b.p_start ?? 0);
@@ -1390,6 +1397,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           other_held: 0,
           start_saved: start,
           target_amount: b.p_target ?? null,
+          memo: b.p_memo?.trim() || null,
           deadline: b.p_deadline ? `${b.p_deadline.slice(0, 7)}-01` : null,
           amount_estimated: false,
           deadline_estimated: false,

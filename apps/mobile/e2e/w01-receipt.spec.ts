@@ -383,12 +383,8 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
     await expect(chips.getByRole('button', { name: n, exact: true })).toHaveCount(0);
   await chips.getByRole('button', { name: '관리비' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('관리비에 매달 얼마씩 쓸까요?');
-  // 2026-12-02 자동 줄 없앰: ‘어떻게 챙겨요?’는 두 칸(월급날 확인·확인 안 해요), 처음 값 월급날 확인
-  await expect(page.getByRole('radio')).toHaveCount(2);
-  await expect(page.getByRole('radio', { name: '월급날 확인' })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
+  // 2026-12-03 줄 설정 없앰: ‘어떻게 챙겨요?’ 고르기가 없고(미합류라 누구 몫도 없음) 금액만 남음
+  await expect(page.getByRole('radio')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '추가하기' })).toBeDisabled();
   await fillAmount(page, '매달 얼마씩?', 100000);
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(

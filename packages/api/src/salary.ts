@@ -191,16 +191,21 @@ const failSplit = (e: { message?: string } | null) => {
   fail(e);
 };
 
-/** 줄 하나 금액·이름(이름은 직접 추가 줄만). category: 지출 묶음(직접 추가 줄만, 없으면 그대로) */
+/**
+ * 줄 하나 금액·이름(이름은 직접 추가 줄만). category: 지출 묶음(직접 추가 줄만, 없으면 그대로).
+ * memo: 줄 메모 한 줄(40자, 2026-12-03). 빈 글자를 주면 지움
+ */
 export async function setSplitLine(
   line: string,
-  o: { amount?: number; name?: string; category?: SpendCategory },
+  o: { amount?: number; name?: string; category?: SpendCategory; memo?: string | null },
 ) {
   const { error } = await supabase().rpc('split_line_set', {
     p_line: line,
     p_amount: o.amount,
     p_name: o.name,
     p_category: o.category,
+    p_memo: o.memo ?? undefined,
+    p_clear_memo: o.memo === null || o.memo === '' ? true : undefined,
   });
   failSplit(error);
 }
@@ -216,6 +221,8 @@ export async function addSplitLine(
     sort?: number;
     /** 지출 묶음(직접 추가 줄만, 2026-11-27). 없으면 묶음 없음 */
     category?: SpendCategory;
+    /** 줄 메모 한 줄(40자, 2026-12-03) */
+    memo?: string;
   },
 ): Promise<string> {
   const { data, error } = await supabase().rpc('split_line_add', {
@@ -226,6 +233,7 @@ export async function addSplitLine(
     p_user: o.userId,
     p_sort: o.sort,
     p_category: o.category,
+    p_memo: o.memo,
   });
   failSplit(error);
   const id = splitLineId.safeParse(data);

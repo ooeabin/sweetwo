@@ -82,6 +82,8 @@ export function W10SavingItem() {
   // v2.2 ⋯: 모은 금액 바로잡기, 쓸 곳 메모(같이 모으기 시작하기는 2026-11-30 없앰)
   const actions: MenuAction[] = [
     ...(closed ? [] : [{ label: copy.rename, onSelect: () => nav(savingPaths.edit(id, 'name')) }]),
+    // 2026-12-03 사용자 결정: 저축·투자에도 메모 한 줄
+    ...(closed ? [] : [{ label: copy.foldMemo, onSelect: () => nav(savingPaths.edit(id, 'memo')) }]),
     { label: copy.menuAdjust, onSelect: () => nav(`${togetherPaths.adjust(id)}/1`) },
     ...(closed
       ? []

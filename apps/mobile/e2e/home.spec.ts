@@ -207,14 +207,14 @@ test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 �
   await expect(page).toHaveURL(/\/salary\/items\/new\?from=split$/);
   // 이름 칩은 W-11 안(19 ‘이름 칩 표’): 2026-12-02 ‘종류만’ — 종류 칩 + ‘직접 정하기’
   const chips = page.getByRole('group', { name: '이름 고르기' });
-  for (const c of ['비상금', '적금', '투자', '연금'])
+  for (const c of ['목돈', '적금', '투자', '연금'])
     await expect(chips.getByRole('button', { name: c, exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '직접 정하기' })).toBeVisible();
   await expect(chips.getByRole('button', { name: '전세 대출 갚기' })).toHaveCount(0);
   // 무엇을 위해 모으는지는 이름 시트에서(‘신혼집’)
   await pickName(page, '신혼집');
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '신혼집에 매달 얼마씩 모을까요?',
+    '신혼집을 매달 얼마씩 모을까요?',
   );
   await fillAmount(page, '매달 얼마씩?', 300000);
   await page.getByRole('button', { name: '추가하기' }).click();

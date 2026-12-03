@@ -50,12 +50,12 @@ select throws_ok($$ select public.save_split('[{"kind":"custom","name":"공과�
 select throws_ok($$ insert into public.split_line (split_id, space_id, kind, amount, sort)
   select id, space_id, 'allowance', 10000, 9 from public.salary_split $$, '42501', null, '직접 쓰기는 막음');
 
--- 첫 체크리스트: 오늘이 든 사이클, 0원 줄과 v2.2 기본 제외(생활비·용돈, D2) 빼고 3줄
+-- 첫 체크리스트: 오늘이 든 사이클, 0원 줄만 빠짐(2026-12-03 목록에서 빼는 고르기를 없앰)
 select pg_temp.no_backdate();
 select isnt(public.start_checklist(), null, '체크리스트 생김');
 select ok((select cycle_start <= public.kst_today() and cycle_end >= public.kst_today() from public.pay_checklist), '오늘이 사이클 안');
 select is((select extract(day from cycle_start)::int from public.pay_checklist), 25, '기준일 = 월급날 25일');
-select is((select count(*) from public.pay_check_line), 3::bigint, '0원 줄, 생활비·용돈은 빠짐');
+select is((select count(*) from public.pay_check_line), 4::bigint, '0원 줄만 빠짐');
 select pg_temp.no_backdate();
 select is(public.start_checklist(), (select id from public.pay_checklist), '두 번 불러도 하나');
 

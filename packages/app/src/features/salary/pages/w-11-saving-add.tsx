@@ -50,7 +50,7 @@ import { salaryPaths, savingPaths } from '../paths';
 import { NameSheet } from '../name-sheet';
 import { readDraft, writeDraft, type SavingDraft } from '../saving-draft';
 import { formHero, savingFormReady } from '../form-logic';
-import { OwnerChoice, PlanLeftHint } from '../receipt-parts';
+import { MemoSheet, OwnerChoice, PlanLeftHint } from '../receipt-parts';
 import { trackSharedGoal, useSavingItems } from '../saving';
 import { useHardwareBack } from '../../auth';
 import {
@@ -83,7 +83,7 @@ const ENTRIES = [
 ] as const;
 type Entry = (typeof ENTRIES)[number] | 'direct';
 type Draft = SavingDraft;
-type Fold = 'target' | 'deadline' | 'start';
+type Fold = 'target' | 'deadline' | 'start' | 'memo';
 
 export function W11SavingAdd() {
   const [params] = useSearchParams();
@@ -146,6 +146,7 @@ export function W11SavingAdd() {
     draft.monthly !== null ||
     draft.target !== null ||
     draft.hasStart ||
+    draft.memo.trim() !== '' ||
     draft.custom;
   const quitNow = () => {
     writeDraft(null);
@@ -201,6 +202,7 @@ export function W11SavingAdd() {
         deadline: v.deadline ? ymToDate(v.deadline) : null,
         start: v.start,
         owner: ownerId,
+        memo: d.memo.trim() || undefined,
       });
       track('saving_item_created', {
         entry,
@@ -292,6 +294,8 @@ export function W11SavingAdd() {
                 verb: copy.formVerbSave,
                 what: copy.formWhat,
                 money: shown,
+                // 2026-12-03 사용자 결정: 저축·투자는 “적금을 매달 얼마씩 모을까요?”(목적격 조사)
+                objectJosa: true,
               })}
             />
           )
@@ -423,6 +427,13 @@ export function W11SavingAdd() {
                 placeholder={copy.foldPick}
                 onClick={() => setFold('start')}
               />
+              {/* 2026-12-03 사용자 결정: 항목마다 메모 한 줄 */}
+              <FormFold
+                label={copy.foldMemo}
+                value={draft.memo || undefined}
+                placeholder={copy.foldPick}
+                onClick={() => setFold('memo')}
+              />
             </FormFolds>
           </>
         )}
@@ -462,6 +473,7 @@ export function W11SavingAdd() {
       {fold === 'target' && (
         <AmountSheet
           title={copy.foldTarget}
+          help={copy.foldTargetHelp}
           value={draft.target}
           clearLabel={draft.target !== null ? copy.foldClear(copy.foldTarget) : undefined}
           error={(v) => (v !== null && start > 0 && start >= v ? copy.addStartOver : undefined)}
@@ -478,6 +490,7 @@ export function W11SavingAdd() {
       {fold === 'start' && (
         <AmountSheet
           title={copy.foldStart}
+          help={copy.foldStartHelp}
           value={draft.hasStart ? (draft.start ?? 0) : 0}
           allowZero
           error={(v) =>
@@ -487,6 +500,16 @@ export function W11SavingAdd() {
           onDone={(v) =>
             setDraft({ ...draft, hasStart: !!v && v > 0, start: v && v > 0 ? v : null })
           }
+        />
+      )}
+      {fold === 'memo' && (
+        <MemoSheet
+          value={draft.memo}
+          onClose={closeFold}
+          onDone={(v) => {
+            setDraft({ ...draft, memo: v });
+            closeFold();
+          }}
         />
       )}
       {fold === 'deadline' && draft.target !== null && (
@@ -508,6 +531,7 @@ export function W11SavingAdd() {
 /** 금액 시트(목표 금액, 이미 모은 금액): 기존 키패드 + ‘확인’ + 값이 있으면 ‘… 지우기’ */
 function AmountSheet({
   title,
+  help,
   value,
   allowZero,
   clearLabel,
@@ -516,6 +540,8 @@ function AmountSheet({
   onDone,
 }: {
   title: string;
+  /** 그 칸이 무엇인지 한 줄(2026-12-03 사용자 결정: 목표 금액·이미 모은 금액처럼 이름만으로는 모를 때만) */
+  help?: string;
   value: number | null;
   allowZero?: boolean;
   clearLabel?: string;
@@ -560,6 +586,7 @@ function AmountSheet({
       }
     >
       <AmountInput label={title} value={v} onChange={setV} allowZero={allowZero} />
+      {help && !err && <p className="hg-help">{help}</p>}
       {err && (
         <p className="hg-help is-error" role="alert">
           {err}
