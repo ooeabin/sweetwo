@@ -182,10 +182,13 @@ export function W01tTemplates() {
                   name={planTemplateLabel(t)}
                   // 이번 달 꼬리표는 고른 한 줄에만(is_active가 비어도 첫 줄이 이번 달)
                   current={t.id === active?.id}
-                  currentLabel={copy.templateNow}
                   amount={money(sum(t), masked)}
                   note={note(t)}
-                  openLabel={copy.templateOpen(planTemplateLabel(t))}
+                  openLabel={
+                    t.id === active?.id
+                      ? copy.templateOpenCurrent(planTemplateLabel(t))
+                      : copy.templateOpen(planTemplateLabel(t))
+                  }
                   onPick={pending || t.id === active?.id ? undefined : () => pick(t)}
                   pickLabel={copy.templatePickLabel(planTemplateLabel(t))}
                   menuLabel={copy.templateMore(planTemplateLabel(t))}

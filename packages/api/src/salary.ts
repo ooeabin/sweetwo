@@ -70,6 +70,8 @@ export async function saveSplit(
       goal_id: l.goalId ?? null,
       user_id: l.userId ?? null,
       name: l.name ?? null,
+      // 지출 묶음(2026-12-03 추천 지출 줄부터 씀). 없으면 키를 빼서 서버가 같은 줄의 묶음을 이어받게 한다
+      ...(l.category ? { category: l.category } : {}),
       ...settingsJson(l),
     })) as unknown as Json;
   const { data, error } = await supabase().rpc('save_split', { p_lines, p_owner: owner });

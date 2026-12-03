@@ -482,17 +482,19 @@ test('H-04 빈 타일(둘): “아직 입력한 자산이 없어요” → F-01 
   await expect(tile(page)).toHaveClass(/hg-hubtile--point/);
   await shot(page, '1-home-empty-tile');
   await axe(page);
-  // 2026-11-30 자산 관리는 한 장 목록(F-01) 하나: 빈 상태도 같은 뼈대, 빈 묶음은 머리 + ‘+ 자산 추가’ 한 줄(W-01 빈 묶음 A안),
-  // 칩 표(자주 쓰는 것 + 더 보기)는 F-03 안
+  // 2026-12-03 사용자 결정 “자산 관리 빈 상태일 때도 W-02 빈 상태처럼”: 한 장 목록 뼈대 대신
+  // 안내 판(제목 + 번호 3줄 + 예시 판) + 아래 고정 주 버튼 ‘자산 입력하기’. 칩 표는 F-03 안
   await tile(page).click();
   await expect(page).toHaveURL(/\/assets$/);
   await expect(page.getByText('예빈님이 자산을 입력했어요')).toHaveCount(0);
-  const assets = page.getByRole('region', { name: '자산', exact: true });
-  await expect(assets.getByRole('button')).toHaveText(['자산 추가']);
+  await expect(page.getByRole('heading', { name: '우리 자산, 한 곳에서 보기' })).toBeVisible();
+  await expect(page.locator('.hg-guide__step')).toHaveCount(3);
+  await expect(page.locator('.hg-guide__sample-badge')).toHaveText('예시');
+  await expect(page.locator('.hg-guide__sample-row > i')).toHaveCount(0); // 확인 점은 W-02만
   await shot(page, '2-f01-empty');
   await axe(page);
-  await assets.getByRole('button', { name: '자산 추가' }).click();
-  await expect(page).toHaveURL(/\/assets\/new\?side=asset$/);
+  await page.getByRole('button', { name: '자산 입력하기' }).click();
+  await expect(page).toHaveURL(/\/assets\/new$/);
   const chips = page.getByRole('group', { name: '자산 종류' });
   await expect(chips.getByRole('button')).toHaveText([
     '통장',
@@ -549,11 +551,8 @@ test('쉬운 첫 입력: 처음 입력하는 사람은 금액 뒤 F-03e를 한 �
   page,
 }) => {
   const db = await start(page, { withAssets: false });
-  await page.goto('/assets');
-  await page
-    .getByRole('region', { name: '부채', exact: true })
-    .getByRole('button', { name: '부채 추가' })
-    .click();
+  // 2026-12-03: 빈 상태는 안내 판이라 묶음 ‘+ 부채 추가’ 줄이 없음 → 부채 쪽 F-03은 주소로 연다
+  await page.goto('/assets/new?side=debt');
   await page
     .getByRole('group', { name: '부채 종류' })
     .getByRole('button', { name: '신용대출', exact: true })
@@ -590,11 +589,8 @@ test('?grp= 는 그 묶음을 고른 채로 추가 화면을 엶', async ({ page
 test('F-03 칩 표 끝 ‘직접 고르기’는 묶음·세부 종류 칩을 펼침', async ({ page }) => {
   await start(page, { withAssets: false });
   await page.goto('/assets');
-  await page
-    .getByRole('region', { name: '자산', exact: true })
-    .getByRole('button', { name: '자산 추가' })
-    .click();
-  await expect(page).toHaveURL(/\/assets\/new\?side=asset$/);
+  await page.getByRole('button', { name: '자산 입력하기' }).click();
+  await expect(page).toHaveURL(/\/assets\/new$/);
   await expect(page.getByRole('group', { name: '묶음', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '직접 고르기' }).click();
   await expect(page.getByRole('button', { name: '직접 고르기' })).toHaveAttribute(

@@ -323,7 +323,7 @@ test('옛 주소(하위 탭 ?side=, grp 없음, 모르는 종류)는 F-01로', a
   await expect(page).toHaveURL(/\/assets$/);
 });
 
-test('빈 상태도 같은 뼈대: 순자산 0원 + 0원 두 칸, 묶음은 머리 + ‘+ … 추가’ 한 줄(W-01 빈 묶음 A안과 같은 방식)', async ({
+test('빈 상태는 안내 판(2026-12-03 사용자 결정): 제목 + 번호 3줄 + 예시 판 + 아래 주 버튼 ‘자산 입력하기’', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -332,30 +332,23 @@ test('빈 상태도 같은 뼈대: 순자산 0원 + 0원 두 칸, 묶음은 머�
   db.assets.length = 0;
   db.partnerSums.length = 0;
   await page.goto('/assets');
-  const nw = page.getByRole('region', { name: '순자산', exact: true });
-  await expect(nw.locator('.hg-networth__value')).toHaveText('0원');
-  await expect(nw.locator('.hg-networth__delta')).toHaveCount(0);
-  // 기록이 없으면 그래프·전환 버튼 없음, 묶음 머리 합계도 숨김
-  await expect(nw.locator('.hg-mbars')).toHaveCount(0);
-  for (const [name, add] of [
-    ['자산', '자산 추가'],
-    ['부채', '부채 추가'],
-  ] as const) {
-    const sec = page.getByRole('region', { name, exact: true });
-    await expect(sec.locator('.hg-sechead__count')).toHaveCount(0);
-    await expect(sec.locator('.hg-listrow')).toHaveCount(0);
-    await expect(sec.getByRole('button')).toHaveText([add]);
-  }
-  await expect(page.getByRole('button', { name: '또래 가구 중간값 보기' })).toBeVisible();
-  // 기록이 없으면 막대 없음
-  await expect(page.getByRole('button', { name: /^달마다 순자산 보기/ })).toHaveCount(0);
+  // 한 장 목록 뼈대(순자산·묶음·순위 줄)는 없고 W-02 빈 상태와 같은 안내 판
+  await expect(page.getByRole('heading', { name: '우리 자산, 한 곳에서 보기' })).toBeVisible();
+  await expect(page.locator('.hg-networth')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: '자산', exact: true })).toHaveCount(0);
+  await expect(page.locator('.hg-guide__step-title')).toHaveText([
+    '통장·투자·집을 입력해요',
+    '대출도 같이 넣으면 순자산이 나와요',
+    '달마다 얼마나 늘었는지 보여요',
+  ]);
+  const sample = page.locator('.hg-guide__sample');
+  await expect(sample.locator('.hg-guide__sample-head')).toContainText('순자산');
+  await expect(sample.locator('.hg-guide__sample-row')).toHaveCount(3);
   await axe(page);
   await shot(page, 'ab3-after-f01-empty', ['narrow']);
-  await page
-    .getByRole('region', { name: '자산', exact: true })
-    .getByRole('button', { name: '자산 추가' })
-    .click();
-  await expect(page).toHaveURL(/\/assets\/new\?side=asset$/);
+  // 아래 고정 주 버튼 → F-03(종류를 미리 고르지 않음)
+  await page.getByRole('button', { name: '자산 입력하기' }).click();
+  await expect(page).toHaveURL(/\/assets\/new$/);
 });
 
 test('한쪽만 입력하면 그 쪽은 합계 줄, 빈 쪽(부채)은 머리 + ‘부채 추가’ 한 줄', async ({

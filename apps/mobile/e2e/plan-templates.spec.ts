@@ -36,14 +36,16 @@ test('보관함: 처음엔 ‘기본’ 한 벌(이번 달), 줄 수·계획 금
   await expect(page.getByRole('heading', { name: '월급 템플릿', level: 1 })).toBeVisible();
   const list = page.getByRole('list', { name: '월급 템플릿' });
   await expect(list.getByRole('listitem')).toHaveCount(1);
-  // 고른 표시(2026-12-03): 처음엔 ‘기본’ 한 벌이 골라져 있음 — 맨 앞 오렌지 체크 원 + 오렌지 테두리 + ‘이번 달’ 글자
-  await expect(page.getByText('이번 달', { exact: true })).toBeVisible();
+  // 고른 표시(2026-12-03): 처음엔 ‘기본’ 한 벌이 골라져 있음 — 맨 앞 오렌지 체크 원 + 오렌지 테두리.
+  // 글자 꼬리표는 없애고(같은 날 결정) 화면 읽기는 여는 버튼 이름으로
   await expect(page.locator('.hg-tplrow.is-current')).toHaveCount(1);
   await expect(page.locator('.hg-tplrow__pick.is-on')).toHaveCount(1);
+  await expect(page.getByText('이번 달', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '이번 달 기본 열기' })).toBeVisible();
   await expect(page.getByText('계획 100%')).toBeVisible(); // 보조 줄은 월급의 몇 %를 계획했는지(2026-12-03)
   await axe(page);
   // 줄을 누르면 영수증(머리 제목 = 템플릿 이름), ‹는 보관함으로
-  await row(page, '기본').click();
+  await page.getByRole('button', { name: '이번 달 기본 열기' }).click();
   await expect(page).toHaveURL(/\/salary\/plan\/[^/]+$/);
   await expect(page.getByRole('heading', { name: '기본', level: 1 })).toBeVisible();
   // ‹(좁은 창)·뒤로 모두 보관함으로
@@ -62,7 +64,6 @@ test('새 템플릿: 복사하면 줄 그대로, 새로 시작하면 빈 템플�
   // 복사본은 줄 수가 같고, 이번 달 템플릿은 그대로 ‘기본’
   const bonus = page.getByRole('listitem').filter({ hasText: '보너스 달' });
   await expect(bonus.getByText('계획 100%')).toBeVisible();
-  await expect(bonus.getByText('이번 달')).toHaveCount(0);
   await expect(bonus.locator('.hg-tplrow__pick.is-on')).toHaveCount(0); // 고른 표시는 한 줄에만
   // 새로 시작은 줄 없는 템플릿
   await addTemplate(page, '아낄 때', false);

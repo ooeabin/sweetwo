@@ -6,7 +6,7 @@
 
 - 구조(2026-12-03 사용자 결정, 레퍼런스 ‘문서 목록 + 왼쪽 축소판’ “UI 적으로 거의 유사하게”): `<li class="hg-tplrow">`가 **흰 카드 + 1px `hairline-soft`**(radius 12, 안쪽 12, 카드 사이 8. ‘카드 테두리 없음’의 예외 — DESIGN.md ‘바탕 기준’, W-02 예시 판과 같은 ‘실제 화면 조각’ 성격). 카드 전체가 ‘열기’ 버튼(`hg-tplrow__main`)이고 ⋯(`Menu`)만 따로 둔다(버튼 안에 버튼을 두지 않음).
 - 왼쪽 **세로 축소판** `hg-tplthumb`: 56×72 흰 장(`radius-md` + 옅은 선, `overflow: hidden`이라 아래가 잘려 보임) 안에 위에서부터 제목 바(`hg-tplthumb__line--title`) → 그 템플릿 비율의 도넛(`PlanDonut` 26px, W-01 요약과 같은 그림·색) → 줄 뼈대 셋(`hg-tplthumb__rows > i`, `hairline`). 줄이 없는 템플릿은 도넛 없이 빈 장. 그래픽이라 `aria-hidden`.
-- 가운데: 이름 `hg-tplrow__name`(17/400 `ink`, 길면 …) + 이번 달 쓰는 템플릿이면 꼬리표 `hg-tplrow__now`(“이번 달”, 13/700 `accent-app-text`, 판 없이 글자만 — 짧은 강조 말 규칙). 그 아래 한 줄 `hg-tplrow__meta`: 계획 금액 `hg-tplrow__amt`(15/700 `ink`, 고정폭 숫자) + `hg-tplrow__note`(13 `stone`, “계획 100%” = 월급 대비 계획 금액, 빈 템플릿은 “계획 0%”).
+- 가운데: 이름 `hg-tplrow__name`(17/400 `ink`, 길면 …). 그 아래 한 줄 `hg-tplrow__meta`: 계획 금액 `hg-tplrow__amt`(15/700 `ink`, 고정폭 숫자) + `hg-tplrow__note`(13 `stone`, “계획 100%” = 월급 대비 계획 금액, 빈 템플릿은 “계획 0%”).
 - 고르기 원 `hg-tplrow__pick`(줄 맨 앞, 2026-12-03 사용자 결정 “체크는 앞쪽으로”): 고른 줄은 `is-on` 오렌지 채움 + 체크(표시만, `aria-hidden`) + 카드 테두리 1.5px `accent-app`. 나머지 줄은 빈 원이고 **버튼**이라 누르면 그 템플릿이 이번 달 템플릿이 된다(화면 읽기 “이번 달은 {이름} 쓰기”, `::after`로 누르는 칸 44). 카드 안 버튼과 겹치지 않게 `<li>`의 형제로 둔다.
 - 오른쪽: ⋯(카드 자체가 열기라 › 없음 — 레퍼런스와 같음).
 - 카드 높이는 축소판(72) + 안쪽 여백 24, 목록은 `hg-tpllist`(선 없음).

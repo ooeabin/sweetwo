@@ -11,14 +11,14 @@ import { Menu, type MenuAction } from './Menu';
  * 오른쪽 이름·계획 금액·비율. 카드 전체가 ‘열기’ 버튼이고 ⋯만 따로(버튼 안에 버튼을 두지 않는다).
  * 줄 맨 앞은 고르기 원(2026-12-03 사용자 결정 “선택된 템플릿 표시가 있어야 함” + “체크는 앞쪽으로”):
  * 이번 달 쓰는 템플릿은 오렌지 체크 원 + 카드 오렌지 테두리, 나머지는 빈 원이고 누르면 이번 달 템플릿이 된다.
- * 처음 한 벌 ‘기본’이 기본값으로 골라져 있다.
+ * 처음 한 벌 ‘기본’이 기본값으로 골라져 있다. 같은 날 사용자 결정으로 이름 옆 ‘이번 달’ 글자 꼬리표는 없앴고
+ * (체크 원과 테두리로 충분), 화면 읽기에는 `aria-current`와 여는 버튼 이름(“이번 달 {이름} 열기”)으로 전한다.
  * ‘카드 테두리 없음’(DESIGN.md 바탕 기준)의 예외 — W-02 빈 상태 예시 판과 같은 ‘실제 화면 조각’ 성격.
  */
 export function PlanTemplateRow({
   preview,
   name,
   current,
-  currentLabel,
   amount,
   note,
   onOpen,
@@ -33,8 +33,6 @@ export function PlanTemplateRow({
   name: string;
   /** 이번 달 쓰는 템플릿 */
   current?: boolean;
-  /** 이번 달 꼬리표 글자(“이번 달”) */
-  currentLabel?: string;
   /** 계획 금액(이름 아래) */
   amount: ReactNode;
   /** 계획 금액 옆 회색 글자(“계획 100%”) */
@@ -50,7 +48,7 @@ export function PlanTemplateRow({
   actions: MenuAction[];
 }) {
   return (
-    <li className={cx('hg-tplrow', current && 'is-current')}>
+    <li className={cx('hg-tplrow', current && 'is-current')} aria-current={current || undefined}>
       {/* 맨 앞 고르기 원: 고른 것은 오렌지 체크(표시만), 나머지는 빈 원 버튼 → 이번 달 템플릿으로 */}
       {current ? (
         <span className="hg-tplrow__pick is-on" aria-hidden="true">
@@ -78,10 +76,7 @@ export function PlanTemplateRow({
           </span>
         </span>
         <span className="hg-tplrow__text">
-          <span className="hg-tplrow__name">
-            {name}
-            {current && currentLabel && <span className="hg-tplrow__now">{currentLabel}</span>}
-          </span>
+          <span className="hg-tplrow__name">{name}</span>
           <span className="hg-tplrow__meta">
             <span className="hg-tplrow__amt">{amount}</span>
             {note && <span className="hg-tplrow__note">{note}</span>}

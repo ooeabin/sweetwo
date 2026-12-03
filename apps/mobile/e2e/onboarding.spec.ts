@@ -126,8 +126,14 @@ test('결혼했어요: 이름부터 준비 끝까지(O-06 없음, 첫 확인 목
   expect(db.splits).toHaveLength(1);
   expect(db.splits[0]?.owner_user_id).toBeNull();
   expect(db.rpc).not.toContain('request_mode_change');
-  // 용돈 줄도 만들지 않음(2026-12-01 사용자 결정): 저금 항목이 없으면 줄 없는 템플릿
-  expect(lines(db)[0]).toEqual([]);
+  // 2026-12-03 사용자 결정: 온보딩을 마치면 기본 템플릿이 추천값으로(추천 지출 줄 다섯, 월급 350만 비율)
+  expect(lines(db)[0]).toEqual([
+    ['custom', 700_000],
+    ['custom', 520_000],
+    ['custom', 170_000],
+    ['custom', 100_000],
+    ['custom', 170_000],
+  ]);
   // 소급 없음: 첫 확인 목록은 만들지 않음
   expect(db.checklists).toHaveLength(0);
   expect(db.rpc).not.toContain('start_checklist');
@@ -364,7 +370,16 @@ test('‘지금은 월급이 없어요’: 확인 대화상자, O-32 없이 O-55
   await next(page);
   await heading(page, '10월 23일 월급날 아침에 알려 드릴까요?');
   expect(db.splits.map((s) => s.owner_user_id)).toEqual([null]);
-  expect(lines(db)).toEqual([[]]);
+  // 뒤로 와서 월급을 넣으면 추천값으로 다시 만듦(2026-12-03 추천 지출 줄, 350만 비율)
+  expect(lines(db)).toEqual([
+    [
+      ['custom', 700_000],
+      ['custom', 520_000],
+      ['custom', 170_000],
+      ['custom', 100_000],
+      ['custom', 170_000],
+    ],
+  ]);
 });
 
 test('O-60에서 뒤로 → 월급을 바꾸면 월급 계획을 다시 만듦(S2-01), 공동 월급 계획 하나', async ({
@@ -387,7 +402,16 @@ test('O-60에서 뒤로 → 월급을 바꾸면 월급 계획을 다시 만듦(S
   await next(page);
   await heading(page, '10월 23일 월급날 아침에 알려 드릴까요?');
   expect(db.splits.map((s) => s.owner_user_id)).toEqual([null]);
-  expect(lines(db)).toEqual([[]]);
+  // 월급을 400만으로 바꿨으니 추천 지출도 그 비율로 다시(2026-12-03)
+  expect(lines(db)).toEqual([
+    [
+      ['custom', 800_000],
+      ['custom', 600_000],
+      ['custom', 200_000],
+      ['custom', 120_000],
+      ['custom', 200_000],
+    ],
+  ]);
 });
 
 test('파트너가 온보딩 중에 먼저 합류: 관리 형태 질문 없이 공동 월급 계획 하나(용돈 줄은 만들지 않음)', async ({
@@ -405,11 +429,18 @@ test('파트너가 온보딩 중에 먼저 합류: 관리 형태 질문 없이 �
     payday_last: false,
   };
   await salary(page);
+  // 2026-12-03: 추천 지출 줄(두 사람 수입 합 620만 비율), 용돈 줄은 없음
   expect(
     db.splits
       .find((s) => s.owner_user_id === null)
       ?.split_line.map((l) => [l.kind, l.user_id ?? null, l.amount]),
-  ).toEqual([]);
+  ).toEqual([
+    ['custom', null, 1_240_000],
+    ['custom', null, 930_000],
+    ['custom', null, 310_000],
+    ['custom', null, 180_000],
+    ['custom', null, 310_000],
+  ]);
   expect(db.splits.map((s) => s.owner_user_id)).toEqual([null]);
 });
 

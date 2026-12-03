@@ -58,12 +58,9 @@ test('온보딩에서 넣은 월급은 W-01 월급 줄에 그대로, 줄을 눌�
   const row = page.getByRole('button', { name: '월급 3,500,000원, 금액 고치기' });
   await expect(row).toBeVisible();
   await expect(page.getByText('월급 알려 주기')).toHaveCount(0);
-  // 줄 없는 템플릿(2026-12-01 용돈 줄도 만들지 않음): 2026-12-03 ‘W-01 빈 계획 미리보기’로 표 대신 임의 값 도넛을 흐리게,
-  // 월급 금액만 진짜 값(20 W-01)
-  const pv = page.locator('.hg-plansum .hg-preview');
-  await expect(pv).toHaveAttribute('aria-hidden', 'true');
-  await expect(pv.locator('.hg-plansum__donut')).toHaveCount(1);
-  await expect(page.locator('.hg-plansum__table li')).toHaveCount(0);
+  // 2026-12-03 사용자 결정: 온보딩을 마치면 추천 지출 줄 다섯이 들어간 템플릿(빈 계획 미리보기가 아님)
+  await expect(page.locator('.hg-plansum .hg-preview')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: '지출', exact: true }).getByText('월세')).toBeVisible();
   await row.click();
   const sheet = page.getByRole('dialog', { name: '월급 금액' });
   // 월급날은 이미 있어 휠 없음
@@ -79,8 +76,8 @@ test('온보딩에서 넣은 월급은 W-01 월급 줄에 그대로, 줄을 눌�
     p_amount: 4_000_000,
     p_from: '2026-10-01',
   });
-  // 줄이 없어도 요약 뼈대는 그대로(흐린 임의 값)
-  await expect(pv.locator('.hg-plansum__donut')).toHaveCount(1);
+  // 월급을 바꿔도 줄은 그대로(저축·투자가 0원이라 도넛 대신 미계획 표)
+  await expect(page.locator('.hg-plansum__table li')).toHaveCount(2);
 });
 
 test('‘지금은 월급이 없어요’: W-01은 월급 0원 줄을 보여 주고 고칠 수 있고, W-02는 막는 카드 없이 안내 한 줄, 홈은 평소 줄', async ({

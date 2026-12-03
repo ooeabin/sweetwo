@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   jointRefill,
+  recommendSpendLines,
   leftover,
   splitLineDefaults,
   recommendSplit,
@@ -22,6 +23,50 @@ describe('recommendSplit: 온보딩 직후(저금 항목 없음)', () => {
   });
   it('연결된 두 사람(수입 620만)이어도 용돈 줄 없음', () => {
     expect(recommendSplit({ income: 6_200_000, items: [], now })).toEqual([]);
+  });
+});
+
+// 2026-12-03 사용자 결정 “온보딩 끝나고 들어왔을 때 기본 템플릿이 추천값으로 구성돼 있어야 함”
+describe('추천 지출 줄(처음 만드는 템플릿만, spend)', () => {
+  const lines = recommendSplit({ income: 3_500_000, items: [], spend: true, now });
+  it('다섯 줄, 월급 비율 × 1만 원 단위 내림', () => {
+    expect(lines.map((l) => [l.name, l.amount])).toEqual([
+      ['월세', 700_000],
+      ['식비', 520_000],
+      ['공과금', 170_000],
+      ['휴대폰 요금', 100_000],
+      ['대중교통비', 170_000],
+    ]);
+    expect(lines.every((l) => l.kind === 'custom')).toBe(true);
+    expect(lines.map((l) => l.category)).toEqual([
+      'housing',
+      'living',
+      'housing',
+      'living',
+      'transport',
+    ]);
+  });
+  it('남는 금액은 미계획(계획이 월급을 넘지 않음)', () => {
+    expect(leftover(3_500_000, lines)).toBe(1_840_000);
+  });
+  it('월급이 0원이면 줄 없음', () => {
+    expect(recommendSpendLines(0)).toEqual([]);
+  });
+  it('저금 항목이 있으면 지출을 뺀 남은 금액에서 저금을 채움', () => {
+    const l = recommendSplit({ income: 3_500_000, items: [home], spend: true, now });
+    // 추천 지출 166만 → 남은 184만까지만 저금(월 필요액 246만보다 적음)
+    expect(l.find((x) => x.goalId === 'h')?.amount).toBe(1_840_000);
+    expect(leftover(3_500_000, l)).toBe(0);
+  });
+  it('지출 줄이 이미 있으면 추천 지출을 만들지 않음(‘추천값으로 다시 채우기’)', () => {
+    const l = recommendSplit({
+      income: 3_500_000,
+      items: [],
+      custom: [{ name: '관리비', amount: 880_000 }],
+      spend: true,
+      now,
+    });
+    expect(l.map((x) => x.name)).toEqual(['관리비']);
   });
 });
 

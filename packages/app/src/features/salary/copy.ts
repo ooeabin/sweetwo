@@ -25,8 +25,10 @@ export const copy = {
    * 화면 이름 = 서랍 줄 이름이라 서랍 월급 층·홈 월급 상자 줄도 이 이름
    */
   templatesTitle: '월급 템플릿',
-  templateNow: '이번 달',
+  // 2026-12-03 사용자 결정: 이름 옆 ‘이번 달’ 글자 꼬리표는 없앰(맨 앞 체크 원 + 카드 테두리로 보임).
+  // 화면 읽기만 어느 것이 이번 달인지 알 수 있게 여는 버튼 이름으로 전함
   templateOpen: (name: string) => `${name} 열기`,
+  templateOpenCurrent: (name: string) => `이번 달 ${name} 열기`,
   // 보조 줄(2026-12-03 사용자 결정 “계획을 몇 퍼 세웠는지 보여주자”): 월급의 몇 %를 이 템플릿에 담았는지.
   // 처음에는 ‘줄 5개’였고(“뭘 의미하는지 모르겠음”) 그다음 저축·투자 비율이었음
   templatePlanned: (n: number) => `계획 ${n}%`,
@@ -314,17 +316,17 @@ export const copy = {
     '월급날이 되면 목록이 자동으로 떠요',
     '하나씩 체크 하면 끝!',
   ] as const,
-  guideSampleHead: '확인할 것 2개',
+  guideSampleHead: '확인할 것 3개',
   guideSampleTag: '예시',
+  // 2026-12-03: 예시 판에 남아 있던 ‘월세 — 자동으로 나가요’ 줄을 평범한 줄로(2026-12-02 자동 줄을 없애며 쓰지 않는 말)
   guideSampleSr:
-    '예시: 월급 계획을 세우면 이런 목록이 떠요. 비상금 300,000원, 여행 200,000원, 월세는 자동으로 나가요', // 흐린 예시 판은 aria-hidden, 이 한 줄로 대신 읽음
+    '예시: 월급 계획을 세우면 이런 목록이 떠요. 비상금 300,000원, 여행 200,000원, 월세 700,000원', // 흐린 예시 판은 aria-hidden, 이 한 줄로 대신 읽음
   guideSample: [
-    { name: '비상금', value: '300,000원', auto: false },
-    { name: '여행', value: '200,000원', auto: false },
-    { name: '월세', value: '자동으로 나가요', auto: true },
+    { name: '비상금', value: '300,000원' },
+    { name: '여행', value: '200,000원' },
+    { name: '월세', value: '700,000원' },
   ],
   fillPlan: '월급 계획 세우기',
-  autoOnly: '이번 달은 자동으로 나가는 것뿐이에요', // [확인 필요] 2026-11-25 손 줄 0개(자동 줄뿐) 회색 한 줄, 홈 monthAutoOnly와 같은 말
   // W-02a 다른 금액
   howMuch: '얼마를 보냈어요?',
   howMuchFor: (line: string) => `${line}, 이번 달은 얼마였어요?`, // [확인 필요] 2026-11-13 W-02a
