@@ -971,7 +971,7 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-avatar--photo img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .hg-avatar--xl { --avatar: 72px; }
 .hg-avatar-edit { position: relative; display: inline-block; }
-.hg-avatar-edit__btn { position: absolute; right: -2px; bottom: -2px; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-full); background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--hairline), var(--shadow-1); border: 0; cursor: pointer; }
+.hg-avatar-edit__btn { position: absolute; right: -2px; bottom: -2px; display: inline-grid; place-items: center; box-sizing: border-box; padding: 0; width: 28px; height: 28px; border-radius: var(--radius-full); background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--hairline), var(--shadow-1); border: 0; cursor: pointer; }
 .hg-avatar-edit.is-drop .hg-avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
 /* ArtPick(2026-11-03): 지정 그림 고르기. 목표 지정 사진(G-02p, 둥근 네모). 원 모양(--round)은 2026-11-05 프로필 지정 아바타를 없애 지금은 안 씀. 그림 파일이 없으면 회색 빈 자리 + 아이콘 */
 .hg-artpick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
@@ -2201,6 +2201,8 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
 .hg-lead { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-full); background: var(--surface-alt); color: var(--ink-2); overflow: hidden; }  /* 2026-11-09 밀도: 40 → 32px */
 .hg-lead > .hg-ico { width: 18px; height: 18px; }
 .hg-lead img { width: 28px; height: 28px; object-fit: contain; }
+.hg-lead--art { background: none; }  /* 크레용 그림은 판 없이 그림만(2026-12-03 사용자 결정 “동그라미 배경은 없애”, S-11 결혼한 날·연애를 시작한 날) */
+.hg-lead--art img { width: 32px; height: 32px; }
 .hg-lead--photo { overflow: hidden; }
 .hg-lead--photo img { width: 100%; height: 100%; object-fit: cover; }  /* 2026-11-04 목표 사진 */
 .hg-lead--together { background: var(--together); color: var(--together-ink); }

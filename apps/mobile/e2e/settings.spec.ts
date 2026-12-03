@@ -143,10 +143,13 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   await expect(page.getByRole('button', { name: /두 사람 사이/ })).toContainText('했어요');
   // 내 월급이 먼저, 아래 예빈 월급 줄은 보기만(2026-11-15 3차 검토). 관리 방식 줄은 없음(2026-11-30), 연결되면 체크리스트 만드는 날
   const salary = page.getByRole('button', { name: /내 월급/ });
-  await expect(salary).toContainText('3,500,000원, 25일');
+  // 2026-12-03 ‘설정 기준’: 값은 금액만, 월급날은 이름 아래 보조 줄
+  await expect(salary).toContainText('3,500,000원');
+  await expect(salary).toContainText('매달 25일');
   await expect(salary).not.toContainText('예빈');
   const partnerRow = page.locator('.hg-listrow', { hasText: '예빈님 월급' });
-  await expect(partnerRow).toContainText('2,500,000원, 10일');
+  await expect(partnerRow).toContainText('2,500,000원');
+  await expect(partnerRow).toContainText('매달 10일');
   await expect(partnerRow.getByRole('button')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /월급 관리 방식/ })).toHaveCount(0);
   const planDay = page.getByRole('button', { name: /월급날 확인 목록 만드는 날/ });
@@ -1171,16 +1174,22 @@ test('계정 삭제(S-18b) ‘먼저 내보내기’ → 내보내면 S-18b로 �
   await expect(page.getByText('파일을 저장했어요')).toBeVisible();
 });
 
-test('내 정보(S-11): 로그인 줄은 제공자 배지 + 소셜 계정 이메일, ‘사진 바꾸기’ 글자 버튼(S11-11)', async ({
+test('내 정보(S-11): 로그인 줄은 이름 ‘로그인’ + 값 제공자 칩 + 보조 줄 이메일, 사진은 카메라 버튼 하나(S11-11)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/settings/me');
-  await expect(page.getByText('chanwoo@kakao.example')).toBeVisible();
-  await expect(page.locator('.hg-badge', { hasText: '카카오' })).toBeVisible();
+  // 2026-12-03 ‘설정 기준’: 이메일이 이름 자리(17px)를 차지하지 않고 보조 줄 13으로 내려감
+  const login = page.locator('.hg-listrow', { hasText: '로그인' });
+  await expect(login.locator('.hg-listrow__label')).toHaveText('로그인');
+  await expect(login.locator('.hg-listrow__sub')).toHaveText('chanwoo@kakao.example');
+  // 제공자는 값 자리에 칩으로(2026-12-03 사용자 결정 “원래처럼 칩으로 보이는 게 괜찮았는데”)
+  await expect(login.locator('.hg-listrow__value .hg-badge')).toHaveText('카카오');
+  // ‘사진 바꾸기’ 글자 버튼은 없애고 사진 위 카메라 하나(화면 읽기 이름은 그대로)
   await expect(page.getByRole('button', { name: '사진 바꾸기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '사진 지우기' })).toHaveCount(0);
   await axe(page);
   await page.getByRole('button', { name: '사진 바꾸기' }).click();
   await expect(page).toHaveURL(/\/settings\/me\/photo$/);

@@ -94,10 +94,17 @@ test('프로필 사진(S-11e): 너무 큰 사진은 막음 → 고르기 → 자
   expect(db.storage).toEqual([`/storage/v1/object/avatars/space-1/${db.me.id}.jpg`]);
   await expect(page.getByRole('img', { name: '찬우' })).toBeVisible();
 
+  // 2026-12-03 사용자 결정: ‘사진 바꾸기·지우기’ 글자 버튼을 없애고 사진 위 카메라 하나로. 지우기는 사진 화면 안에서
+  await page.getByRole('button', { name: '사진 바꾸기' }).click();
+  await heading(page, '프로필 사진');
   await page.getByRole('button', { name: '사진 지우기' }).click();
   await expect(page.getByText('사진을 지웠어요')).toBeVisible();
+  await expect(page).toHaveURL(/\/settings\/me$/);
   expect(db.me.avatar_path).toBeNull();
   await expect(page.locator('.hg-avatar--xl')).toHaveText('찬우');
+  // 사진이 없으면 그 화면에 ‘사진 지우기’도 없음
+  await page.getByRole('button', { name: '사진 바꾸기' }).click();
+  await expect(page.getByRole('button', { name: '사진 지우기' })).toHaveCount(0);
 });
 
 test('소셜 계정에서 직접 지정한 사진(S-11e 처음 사진, 2026-11-18): 처음 한 번 가져와 저장, 지우면 다시 안 가져옴', async ({
@@ -121,7 +128,6 @@ test('소셜 계정에서 직접 지정한 사진(S-11e 처음 사진, 2026-11-1
   await expect(page.getByLabel('사진 고르기', { exact: true })).toBeAttached();
   await axe(page);
 
-  await page.goto('/settings/me');
   await page.getByRole('button', { name: '사진 지우기' }).click();
   await expect(page.getByText('사진을 지웠어요')).toBeVisible();
   await page.reload();
@@ -184,11 +190,13 @@ test('‹는 온 곳으로: 프로필 사진에서 ‹ → 내 정보, 기기 �
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/settings');
-  await page.getByRole('button', { name: /^내 정보/ }).click();
+  // 넓은 창에서는 줄 앞 사람 원 글자가 이름 앞에 붙어 ‘찬우내 정보…’가 되므로 ^로 묶지 않는다
+  await page.getByRole('button', { name: /내 정보/ }).first().click();
   await expect(page).toHaveURL(/\/settings\/me$/);
   await page.getByRole('button', { name: '사진 바꾸기' }).click();
   await heading(page, '프로필 사진');
-  await page.getByRole('button', { name: '뒤로' }).locator('visible=true').first().click();
+  // 좁은 창은 머리 ‹(‘뒤로’), 넓은 창은 아래 ‘이전’ 버튼
+  await page.getByRole('button', { name: /^(뒤로|이전)$/ }).locator('visible=true').first().click();
   await expect(page).toHaveURL(/\/settings\/me$/);
   // 기기 뒤로는 그 위 화면(설정)으로. 예전처럼 쌓았으면 여기서 사진 화면으로 되돌아왔다
   await page.goBack();
