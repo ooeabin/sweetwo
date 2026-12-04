@@ -3,7 +3,6 @@ import {
   retargetSavingItem,
   saveSplit,
   SavingTargetTooLow,
-  unkeepSavingItem,
   updateGoal,
   updateIfUnchanged,
   type Goal,
@@ -37,8 +36,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
+import { useLeaveConfirm } from '../../../shared/confirm';
 import { money, useMask } from '../../../shared/mask';
-import { carryToast, quietly, toast } from '../../../shared/toast';
+import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { salaryPaths, savingPaths } from '../paths';
 import { useMe, usePartner, useSplits } from '../data';
@@ -82,6 +82,7 @@ export function W10aSavingEdit() {
   const [name, setName] = useState<string | undefined>(undefined);
   const [memo, setMemo] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  const leaveAsk = useLeaveConfirm();
   // 충돌 선택(30 동기화 2장): ‘내 값’을 고르면 처음 보내려던 Toast 문장 그대로(2026-11-12 S7-11)
   const [conflict, setConflict] = useState<{ patch: Patch; current: Goal; text: string } | null>(
     null,
@@ -96,7 +97,7 @@ export function W10aSavingEdit() {
   const g = (opened?.field === field ? opened.goal : undefined) ?? live;
   const f = field as Field;
   const item = d.byId(id);
-  if (!g || !item || !['amount', 'deadline', 'name', 'monthly'].includes(f))
+  if (!g || !item || !['amount', 'deadline', 'name', 'monthly', 'memo'].includes(f))
     return <Navigate to={salaryPaths.checklist} replace />;
   if (!item.canEdit || item.state === 'closed')
     return <Navigate to={savingPaths.item(id)} replace />;
@@ -127,12 +128,17 @@ export function W10aSavingEdit() {
   });
   const leftAfter = over.left;
   // 기한 처음 값: 지금 기한, 없으면 1년 뒤(W-11d와 같음, 2026-11-12 S7-07)
-  const curYm =
-    ym === undefined
-      ? ((g.deadline?.slice(0, 7) as YearMonth | undefined) ?? defaultDeadline())
-      : ym;
+  const initialYm = (g.deadline?.slice(0, 7) as YearMonth | undefined) ?? defaultDeadline();
+  const curYm = ym === undefined ? initialYm : ym;
   const curName = name ?? g.name;
   const curMemo = memo ?? g.memo ?? '';
+  const dirty = {
+    amount: curAmount !== (retarget ? null : g.target_amount),
+    deadline: curYm !== initialYm,
+    name: curName !== g.name,
+    monthly: curMonthly !== item.monthly,
+    memo: curMemo !== (g.memo ?? ''),
+  }[f];
   const err =
     f === 'deadline' && curYm && curYm < thisMonth() ? copy.notBeforeThisMonth : undefined;
   const refresh = () =>
@@ -162,17 +168,12 @@ export function W10aSavingEdit() {
   const send = async (patch: Patch, text: string, force = false): Promise<boolean> => {
     if (busy) return false;
     setBusy(true);
-    const before: Patch = Object.fromEntries(
-      Object.keys(patch).map((k) => [k, g[k as keyof Patch]]),
-    );
     try {
       await write(patch, force);
       setConflict(null);
       trackSharedGoal(d.ready ? d : null);
-      carryToast(text, {
-        label: copy.undo,
-        onClick: () => void updateGoal(g.id, before).then(refresh),
-      });
+      // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장
+      carryToast(text);
       await refresh();
       return true;
     } catch (e) {
@@ -191,7 +192,6 @@ export function W10aSavingEdit() {
   const sendMonthly = async (v: number): Promise<boolean> => {
     if (busy || !stored) return false;
     setBusy(true);
-    const before = stored;
     const write = async (lines: SplitLineDraft[]) => {
       await saveSplit(lines);
       await refresh();
@@ -202,7 +202,7 @@ export function W10aSavingEdit() {
         monthly_band: amountBand(v),
         direction: v > item.monthly ? 'up' : 'down',
       });
-      carryToast(copy.monthlyChanged, { label: copy.undo, onClick: () => quietly(write(before)) });
+      carryToast(copy.monthlyChanged);
       return true;
     } catch {
       toast(copy.saveFailed, { label: copy.retry, onClick: () => void sendMonthly(v) });
@@ -215,16 +215,11 @@ export function W10aSavingEdit() {
   const sendRetarget = async (v: number): Promise<boolean> => {
     if (busy) return false;
     setBusy(true);
-    const oldTarget = g.target_amount ?? 0;
-    const oldDeadline = g.deadline?.slice(0, 10) ?? null;
     try {
       await retargetSavingItem(g.id, v);
       track('saving_item_after_achieve', { choice: 'retarget' });
       trackSharedGoal(d.ready ? d : null);
-      carryToast(copy.amountChanged, {
-        label: copy.undo,
-        onClick: () => quietly(unkeepSavingItem(g.id, oldTarget, oldDeadline).then(refresh)),
-      });
+      carryToast(copy.amountChanged);
       await refresh();
       return true;
     } catch (e) {
@@ -342,7 +337,7 @@ export function W10aSavingEdit() {
     <QuestionLayout
       title={title}
       help={help}
-      onBack={back}
+      onBack={() => leaveAsk.tryLeave(dirty, back)}
       primary={{
         label: copy.saveEdit,
         disabled:
@@ -458,6 +453,7 @@ export function W10aSavingEdit() {
           }}
         />
       )}
+      {leaveAsk.modal}
     </QuestionLayout>
   );
 }

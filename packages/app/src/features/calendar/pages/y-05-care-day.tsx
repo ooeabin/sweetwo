@@ -1,7 +1,6 @@
 import {
   fetchCarePhotos,
   qk,
-  restoreTrash,
   trashCareDay,
   updateCareDay,
   type CareDay,
@@ -24,11 +23,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useRemoveConfirm } from '../../../shared/confirm';
+import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
-import { carryToast, quietly, toast } from '../../../shared/toast';
+import { carryToast, toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
-import { careUndo, trackCareShared, useCalendarData } from '../data';
+import { trackCareShared, useCalendarData } from '../data';
 import { CalendarLoadError } from '../frame';
 import { startCareEdit } from './y-07-care-add';
 
@@ -52,6 +53,8 @@ export function Y05CareDay() {
   const [memo, setMemo] = useState<string | null>(null);
   // 준비 상황 칩을 저장하는 동안 누른 칩을 바로 고른 것으로(2026-11-06)
   const [picking, setPicking] = useState<'todo' | 'preparing' | null>(null);
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기는 늘 확인창(휴지통으로 가니 되살릴 수 있다고 알려 줌)
+  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeTrashBody });
   const photos = useQuery({ queryKey: qk.carePhotos, queryFn: fetchCarePhotos });
   // 못 불러오면 목록으로 튕기지 않고 오류 카드 + ‘다시 시도’(2026-11-12 S9-02)
   if (c.failed) return <CareDayError onBack={() => nav(-1)} onRetry={c.retry} />;
@@ -91,12 +94,13 @@ export function Y05CareDay() {
 
   const refresh = () => qc.invalidateQueries({ queryKey: qk.careDays });
   type Patch = Parameters<typeof updateCareDay>[1];
-  // 고치면 Toast “고쳤어요” + ‘되돌리기’(고치기 전 값, 2026-11-12 S9-04). 메모는 상대 알림이 가는 동작이라 shared_item_changed
-  const patch = async (p: Patch, prev: Patch) => {
+  // 고치면 Toast “고쳤어요”(2026-12-04 사용자 결정으로 ‘되돌리기’는 없앰: 값 수정은 그냥 저장).
+  // 메모는 상대 알림이 가는 동작이라 shared_item_changed
+  const patch = async (p: Patch) => {
     try {
       await updateCareDay(care.id, p);
       await refresh();
-      toast(copy.edited, careUndo(qc, care.id, prev));
+      toast(copy.edited);
       if ('memo' in p) trackCareShared(!!c.couple?.joined);
     } catch {
       toast(copy.loadFailed);
@@ -106,10 +110,7 @@ export function Y05CareDay() {
     try {
       await trashCareDay(care.id);
       await refresh();
-      carryToast(copy.removed, {
-        label: copy.undo,
-        onClick: () => quietly(restoreTrash('care_day', care.id).then(refresh)),
-      });
+      carryToast(copy.removed);
       nav('/calendar', { replace: true });
     } catch {
       toast(copy.loadFailed);
@@ -133,7 +134,13 @@ export function Y05CareDay() {
                 nav('/calendar/add/a');
               },
             },
-            { label: copy.remove, icon: 'trash-2', danger: true, onSelect: () => void remove() },
+            {
+              label: copy.remove,
+              icon: 'trash-2',
+              danger: true,
+              // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기는 늘 확인창으로 묻는다
+              onSelect: () => removeAsk.ask(care.name, () => void remove()),
+            },
           ]}
         />
       }
@@ -209,10 +216,7 @@ export function Y05CareDay() {
               onChange={(k) => {
                 if (picking) return;
                 setPicking(k);
-                void patch(
-                  { status: k, status_on: date },
-                  { status: care.status, status_on: care.status_on },
-                ).finally(() => setPicking(null));
+                void patch({ status: k, status_on: date }).finally(() => setPicking(null));
               }}
             />
           )}
@@ -232,14 +236,11 @@ export function Y05CareDay() {
                 aria-checked={on}
                 className="hg-listrow"
                 onClick={() =>
-                  void patch(
-                    {
-                      alerts: on
-                        ? care.alerts.filter((x) => x !== n)
-                        : [...care.alerts, n].sort((a, b) => b - a),
-                    },
-                    { alerts: care.alerts },
-                  )
+                  void patch({
+                    alerts: on
+                      ? care.alerts.filter((x) => x !== n)
+                      : [...care.alerts, n].sort((a, b) => b - a),
+                  })
                 }
               >
                 <span />
@@ -267,7 +268,7 @@ export function Y05CareDay() {
         onChange={(e) => setMemo(e.target.value)}
         onBlur={() => {
           if (memo === null || memo === (care.memo ?? '')) return;
-          void patch({ memo: memo.trim() || null }, { memo: care.memo }).then(() => setMemo(null));
+          void patch({ memo: memo.trim() || null }).then(() => setMemo(null));
         }}
       />
     </div>
@@ -291,7 +292,12 @@ export function Y05CareDay() {
       {content}
     </div>
   );
-  return <MainFrame sub="detail" current="calendar" columns={[body]} />;
+  return (
+    <>
+      <MainFrame sub="detail" current="calendar" columns={[body]} />
+      {removeAsk.modal}
+    </>
+  );
 }
 
 /** Y-05 금액 메모 수정(Q3, 비워 둘 수 있음) */
@@ -321,8 +327,8 @@ export function Y05Budget() {
           const prev = care.budget;
           await updateCareDay(care.id, { budget: v ?? 0 });
           await qc.invalidateQueries({ queryKey: qk.careDays });
-          // 2026-11-12 S9-04 Toast “고쳤어요” + ‘되돌리기’(고치기 전 금액 메모)
-          if (prev !== (v ?? 0)) carryToast(copy.edited, careUndo(qc, care.id, { budget: prev }));
+          // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장
+          if (prev !== (v ?? 0)) carryToast(copy.edited);
           nav(`/calendar/day/${care.id}`, { replace: true });
         } catch {
           toast(copy.loadFailed);

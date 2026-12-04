@@ -14,6 +14,7 @@ import {
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useLeaveConfirm } from '../../../shared/confirm';
 import { money, useMask } from '../../../shared/mask';
 import { toast } from '../../../shared/toast';
 import { copy } from '../copy';
@@ -40,6 +41,8 @@ export function F04bSold() {
   const [toSel, setToSel] = useState<string | null>(null);
   const [result, setResult] = useState<{ to: string | null; gain: number | null } | null>(null);
   const [busy, setBusy] = useState(false);
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 입력하다 ‹로 나가면 확인
+  const leaveAsk = useLeaveConfirm();
   if (d.loading) return <QuestionSkeleton />;
 
   // 결과(F-04d)는 확인 전에 그림: 전부 팔면 항목이 ‘매도 완료’로 목록에서 빠져 아래 확인에 걸리기 때문(2026-11-12 S8-01)
@@ -111,7 +114,9 @@ export function F04bSold() {
   return (
     <FormScreen
       title={copy.sold}
-      onBack={back}
+      onBack={() =>
+        leaveAsk.tryLeave(received !== null || part || remain !== null || toSel !== null, back)
+      }
       hero={
         <FormHero
           lines={soldHero({
@@ -178,6 +183,7 @@ export function F04bSold() {
           </p>
         )}
       </FormSection>
+      {leaveAsk.modal}
     </FormScreen>
   );
 }

@@ -1,5 +1,4 @@
 import {
-  cancelSalaryChange,
   salaryChangeKeys,
   SalaryChangeBlocked,
   scheduleSalaryChange,
@@ -26,8 +25,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useLeaveConfirm } from '../../../shared/confirm';
 import { changeBand, track } from '../../../shared/analytics';
-import { carryToast, quietly, toast } from '../../../shared/toast';
+import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
 
@@ -59,6 +59,8 @@ export function S11cSalary() {
   const [hasUntil, setHasUntil] = useState(false);
   const [until, setUntil] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 입력하다 ‹로 나가면 확인
+  const leaveAsk = useLeaveConfirm();
   if (d.loading || !d.me || !d.space) return <QuestionSkeleton />;
   const me = d.me;
   const value = amount === undefined ? (me.monthly_income ?? null) : amount;
@@ -124,16 +126,13 @@ export function S11cSalary() {
       const before = await saveFacts(value, payday);
       if (!amountChanged) {
         await refresh();
-        if (before)
-          carryToast(copy.salarySaved, {
-            label: copy.undo,
-            onClick: () => quietly(updateMe(before).then(refresh)),
-          });
+        // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장(되돌리기 Toast 없앰)
+        if (before) carryToast(copy.salarySaved);
         return nav('/settings/me', { replace: true });
       }
       const old = me.monthly_income ?? 0;
       const untilM = hasUntil ? until : null;
-      const id = await scheduleSalaryChange({ amount: value, from, until: untilM });
+      await scheduleSalaryChange({ amount: value, from, until: untilM });
       track('salary_change_scheduled', {
         months_ahead: salaryChangeMonthsAhead(thisMonth, from),
         has_until: !!untilM,
@@ -151,19 +150,10 @@ export function S11cSalary() {
           change_band: changeBand(old, value),
           source_screen: 'S-11c',
         });
-        carryToast(copy.salarySaved, {
-          label: copy.undo,
-          onClick: () =>
-            quietly(
-              scheduleSalaryChange({ amount: old, from: thisMonth, until: null }).then(refresh),
-            ),
-        });
+        carryToast(copy.salarySaved);
       } else {
         const { y, m } = ymOf(from);
-        carryToast(copy.salaryScheduledToast(y, m), {
-          label: copy.undo,
-          onClick: () => quietly(cancelSalaryChange(id).then(refresh)),
-        });
+        carryToast(copy.salaryScheduledToast(y, m));
       }
       nav('/settings/me', { replace: true });
     } catch (e) {
@@ -179,7 +169,12 @@ export function S11cSalary() {
     <>
       <FormScreen
         title={copy.mySalary}
-        onBack={back}
+        onBack={() =>
+          leaveAsk.tryLeave(
+            amount !== undefined || variable !== undefined || day !== undefined,
+            back,
+          )
+        }
         primary={{
           label: copy.save,
           disabled: !valid || (amountChanged && !checked.success),
@@ -274,6 +269,7 @@ export function S11cSalary() {
           </FormSection>
         )}
       </FormScreen>
+      {leaveAsk.modal}
     </>
   );
 }

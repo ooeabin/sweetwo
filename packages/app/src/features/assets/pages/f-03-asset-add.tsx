@@ -34,6 +34,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
+import { useLeaveConfirm } from '../../../shared/confirm';
 import { money, useMask } from '../../../shared/mask';
 import { NameChipGroups } from '../../../shared/name-chips';
 import { carryToast, toast } from '../../../shared/toast';
@@ -79,6 +80,8 @@ export function F03AssetAdd() {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [dupOk, setDupOk] = useState(false);
   const [saving, setSaving] = useState(false);
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 입력하다 ‹로 나가면 확인
+  const leaveAsk = useLeaveConfirm();
   const groups = useAssetGroups(side);
   const chipTable = assetChipsOf(side);
   // 분석 asset_added entry(홈 ‘추가’ 메뉴 ?from=home, 검색 ‘바로 하기’ ?from=palette, 종류 칩 ?chip=, 그 밖 자산 관리)
@@ -111,6 +114,16 @@ export function F03AssetAdd() {
     countText,
   });
   const close = () => setSheet(null);
+  // 입력한 게 있는지(‹로 나갈 때 묻는 기준, 2026-12-04): 칩으로 열어 미리 채워진 값은 센 것에서 뺌
+  const dirty =
+    name.trim() !== (chip?.name ?? '') ||
+    amount !== null ||
+    maturity !== null ||
+    payment !== null ||
+    rateText !== '' ||
+    countText !== '' ||
+    (grp ?? null) !== (chip?.grp ?? params.get('grp')) ||
+    (kind ?? null) !== (chip?.kind ?? null);
 
   const pickSide = (s: AssetSide) => {
     if (s === side) return;
@@ -237,7 +250,7 @@ export function F03AssetAdd() {
     <>
       <FormScreen
         title={copy.formTitle[side]}
-        onBack={() => nav(-1)}
+        onBack={() => leaveAsk.tryLeave(dirty, () => nav(-1))}
         hero={
           <FormHero
             lines={assetHero({
@@ -412,6 +425,7 @@ export function F03AssetAdd() {
           </FormFolds>
         )}
       </FormScreen>
+      {leaveAsk.modal}
       {sheet === 'unsure' && (
         <BottomSheet title={copy.unsure} closeLabel={copy.close} onClose={close}>
           <div className="hg-form__chips" role="group" aria-label={copy.unsure}>

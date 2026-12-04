@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useLeaveConfirm } from '../../../shared/confirm';
 import { detectPlatform } from '../../../platform';
 import { SheetSelect } from '../../../shared/sheet-select';
 import { carryToast, toast } from '../../../shared/toast';
@@ -25,6 +26,8 @@ export function S19aInquiry() {
   const [text, setText] = useState('');
   const [attach, setAttach] = useState(true);
   const [busy, setBusy] = useState(false);
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 입력하다 ‹로 나가면 확인
+  const leaveAsk = useLeaveConfirm();
   const ok = text.trim().length > 0 && text.length <= 2000;
   const send = async () => {
     if (!ok || busy) return;
@@ -61,7 +64,7 @@ export function S19aInquiry() {
   return (
     <QuestionLayout
       title={copy.contact}
-      onBack={goBack}
+      onBack={() => leaveAsk.tryLeave(text.trim() !== '', goBack)}
       primary={{ label: copy.sendInquiry, disabled: !ok, loading: busy }}
       onSubmit={() => void send()}
     >
@@ -82,6 +85,7 @@ export function S19aInquiry() {
         checked={attach}
         onChange={setAttach}
       />
+      {leaveAsk.modal}
     </QuestionLayout>
   );
 }

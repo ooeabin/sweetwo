@@ -1,4 +1,6 @@
 // 여러 기능이 같이 쓰는 공통 상태 문구(docs/spec/13-common-states.md)
+import { object } from '@sweetwo/core';
+
 export const sharedCopy = {
   /**
    * 알림 종류 이름(P-11 알림 종류 골라 켜기, S-14 알림 설정이 같이 씀, 18 P-11 표, 2026-11-29 두 벌을 하나로) [확인 필요]
@@ -45,6 +47,25 @@ export const sharedCopy = {
   /** 13 공통 상태 12번(15 A-01과 같은 문구, 2026-11-10): 보기만 모드에서 저장하려 할 때 */
   readOnly: '지금 버전으로는 저장할 수 없어요',
   updateNow: '지금 업데이트',
+  /**
+   * 확인창 기준(2026-12-04 사용자 결정 “항목 지우거나 화면 떠나면 항상 확인. 토스트 되돌리기는 전부 없앰”,
+   * 13 공통 상태 14·15번): 지우기와 입력하다 떠나기는 늘 Modal로 묻고, 되돌리기 Toast는 없다.
+   */
+  removeQ: (name: string) => `${object(name)} 지울까요?`,
+  /** 이름을 모를 때(줄 이름이 비었을 때) */
+  removeQPlain: '지울까요?',
+  removeYes: '지울게요',
+  removeNo: '그대로 둘게요',
+  /** 휴지통으로 가는 지우기(30일 안에 설정 › 휴지통에서 되살릴 수 있음) */
+  removeTrashBody: '휴지통에서 30일 안에 되살릴 수 있어요',
+  /** 되돌릴 수 없는 지우기 */
+  removeForeverBody: '지우면 되돌릴 수 없어요',
+  /** 입력하다 화면을 떠날 때(머리 ‹·✕) */
+  leaveTitle: '그만둘까요?',
+  leaveBody: '입력한 내용은 저장되지 않아요',
+  leaveYes: '그만둘게요',
+  leaveNo: '이어서 쓸게요',
+  leaveLabel: '그만두기',
   /** 11 8·9장: 금액 가리기 중 화면 읽기는 금액을 이 말로(“•••” 대신, 2026-11-12) */
   maskedAmount: '가려진 금액',
   /**

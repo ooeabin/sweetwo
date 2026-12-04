@@ -34,7 +34,6 @@ import {
   FormSection,
   IconButton,
   Illustration,
-  Modal,
   QuestionSkeleton,
   YearMonthField,
 } from '@sweetwo/ui';
@@ -42,6 +41,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useLeaveConfirm } from '../../../shared/confirm';
 import { track } from '../../../shared/analytics';
 import { carryToast, toast } from '../../../shared/toast';
 import { money, useMask } from '../../../shared/mask';
@@ -118,8 +118,8 @@ export function W11SavingAdd() {
   const [fold, setFold] = useState<Fold | null>(null);
   // ‘직접 정하기’ 이름 시트(2026-12-02)
   const [nameSheet, setNameSheet] = useState(false);
-  // 머리 ✕ 그만두기 확인(2026-12-02 사용자 결정: 입력한 게 있을 때만)
-  const [quit, setQuit] = useState(false);
+  // 머리 ✕·‹ 그만두기 확인(2026-12-02 사용자 결정: 입력한 게 있을 때만, 2026-12-04 공통 훅 useLeaveConfirm)
+  const leaveAsk = useLeaveConfirm();
   // 누구 몫(20 ‘월급 탭 v3’ 줄 주인 1번): 처음 값 ‘같이’, 연결된 두 사람만 고름
   const [who, setWho] = useState<LineOwnerSide>('together');
   const { masked } = useMask();
@@ -159,7 +159,7 @@ export function W11SavingAdd() {
   // 2026-12-02 사용자 제보: 화면을 닫는 한 겹에서는 ✕와 같게 물어본다(‹로 나가면 아무것도 안 묻고 닫히던 것)
   const goBack = () => {
     if (!atPick) return setAtPick(true);
-    return dirty ? setQuit(true) : back();
+    return leaveAsk.tryLeave(dirty, quitNow);
   };
   useHardwareBack(goBack, entry === 'onboarding'); // 안드로이드 뒤로도 ‹와 같게
   if (!me.data || !space.data || !splits.data) return <QuestionSkeleton title={copy.formTitle} />;
@@ -284,9 +284,9 @@ export function W11SavingAdd() {
         action={
           <IconButton
             icon="x"
-            label={copy.quitLabel}
+            label={leaveAsk.label}
             ghost
-            onClick={() => (dirty ? setQuit(true) : quitNow())}
+            onClick={() => leaveAsk.tryLeave(dirty, quitNow)}
           />
         }
         // 2026-12-02 스테퍼: 1단계는 ‘무엇을 모을까요?’만 묻는 자리라 요약 문장(‘매달 얼마씩’)을 두지 않음
@@ -437,25 +437,14 @@ export function W11SavingAdd() {
               <FormFold
                 label={copy.foldMemo}
                 value={draft.memo || undefined}
-                placeholder={copy.foldPick}
+                placeholder={copy.foldWrite}
                 onClick={() => setFold('memo')}
               />
             </FormFolds>
           </>
         )}
       </FormScreen>
-      {quit && (
-        <Modal
-          title={copy.quitTitle}
-          body={copy.quitBody}
-          confirmLabel={copy.quitYes}
-          cancelLabel={copy.quitNo}
-          // 저장된 것을 지우는 게 아니라 쓰던 입력만 버리는 확인이라 빨강이 아닌 주 버튼 색(Modal.md)
-          tone="primary"
-          onConfirm={quitNow}
-          onCancel={() => setQuit(false)}
-        />
-      )}
+      {leaveAsk.modal}
       {nameSheet && (
         <NameSheet
           title={copy.formNameQ}

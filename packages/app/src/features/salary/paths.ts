@@ -7,6 +7,7 @@ export const salaryPaths = {
   planOf: (id: string) => `/salary/plan/${id}`, // W-01 그 템플릿 영수증
   checklist: '/salary', // W-02
   archive: '/salary/archive', // W-21 지난 달 모아보기(2026-11-17)
+  line: (id: string) => `/salary/lines/${id}`, // W-01d 지출 줄 상세(2026-12-04)
 };
 
 /** W-01 주소: 사람 탭(각자, who), 처음에 열 저금 줄 금액 시트(line = 저금 항목 id) */

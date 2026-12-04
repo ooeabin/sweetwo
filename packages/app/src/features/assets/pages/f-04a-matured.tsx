@@ -13,6 +13,7 @@ import {
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useLeaveConfirm } from '../../../shared/confirm';
 import { money, useMask } from '../../../shared/mask';
 import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
@@ -37,6 +38,8 @@ export function F04aMatured() {
   const [toSel, setToSel] = useState<string | null>(null);
   const [date, setDate] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 입력하다 ‹로 나가면 확인
+  const leaveAsk = useLeaveConfirm();
 
   if (d.loading) return <QuestionSkeleton />;
   const a = d.items.find((x) => x.id === id);
@@ -82,7 +85,7 @@ export function F04aMatured() {
   return (
     <FormScreen
       title={copy.maturedSettle}
-      onBack={goBack}
+      onBack={() => leaveAsk.tryLeave(toSel !== null || date !== null, goBack)}
       hero={
         <FormHero
           lines={[
@@ -152,6 +155,7 @@ export function F04aMatured() {
           {date && !dateOk && <p className="hg-help is-error">{copy.maturedDateError}</p>}
         </FormSection>
       )}
+      {leaveAsk.modal}
     </FormScreen>
   );
 }

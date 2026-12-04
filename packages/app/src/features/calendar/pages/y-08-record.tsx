@@ -24,6 +24,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { create } from 'zustand';
 import { checkPhoto, shrinkPhoto } from '../../../shared/photo';
+import { useLeaveConfirm } from '../../../shared/confirm';
 import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { track } from '../../../shared/analytics';
@@ -84,6 +85,8 @@ export function Y08Record() {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [pending, setPending] = useState<File[] | null>(null);
   const [agreeing, setAgreeing] = useState(false);
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 입력하다 ‹로 나가면 확인
+  const leaveAsk = useLeaveConfirm();
   const consent = useQuery({ queryKey: qk.photoConsent, queryFn: fetchPhotoConsent });
   const care = c.cares.find((x) => x.id === id);
   const on = params.get('on') ?? (care ? c.recordOn(care) : null);
@@ -113,6 +116,21 @@ export function Y08Record() {
   if (d.key !== key) return null;
 
   const help = `${care.name}, ${formatMonthDay(on)}`;
+  // 입력한 게 있는지(‹로 나갈 때 묻는 기준): 처음 채운 값(금액 메모·고치는 기록)과 달라졌는지
+  const base = existing
+    ? {
+        amount: existing.amount,
+        gifts: existing.gifts.join(),
+        giftName: existing.gift_name ?? '',
+        memo: existing.memo ?? '',
+      }
+    : { amount: care.budget || null, gifts: '', giftName: '', memo: '' };
+  const dirty =
+    d.amount !== base.amount ||
+    d.gifts.join() !== base.gifts ||
+    d.giftName !== base.giftName ||
+    d.memo !== base.memo ||
+    d.photos.length > 0;
 
   const setPhoto = (k: string, state: Photo['state']) =>
     set({ photos: useDraft.getState().d.photos.map((p) => (p.key === k ? { ...p, state } : p)) });
@@ -254,7 +272,7 @@ export function Y08Record() {
   return (
     <FormScreen
       title={d.editOf ? copy.formTitleRecordEdit : copy.formTitleRecord}
-      onBack={() => nav(-1)}
+      onBack={() => leaveAsk.tryLeave(dirty, () => nav(-1))}
       hero={<FormHero lines={[[{ text: help }]]} />}
       primary={{ label: copy.save, loading: saving }}
       onSubmit={() => void save()}
@@ -345,6 +363,7 @@ export function Y08Record() {
           />
         )}
       </FormSection>
+      {leaveAsk.modal}
     </FormScreen>
   );
 }

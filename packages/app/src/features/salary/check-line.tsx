@@ -3,7 +3,7 @@ import { formatDot2, kstDateOf, todayKst } from '@sweetwo/core';
 import { BottomSheet, Button, TransferRow } from '@sweetwo/ui';
 import { useState, type ReactNode } from 'react';
 import { money, useMask } from '../../shared/mask';
-import { quietly, toast } from '../../shared/toast';
+import { toast } from '../../shared/toast';
 import { copy } from './copy';
 import { useCheck, type CheckEntry, type CheckResult } from './data';
 
@@ -35,7 +35,7 @@ const amountOf = (l: PayCheckLine) => l.actual ?? l.planned;
 /**
  * 체크가 끝난 뒤 Toast(20 W-02 4·5번, 2026-11-12): 체크리스트가 이번에 끝났으면 그 하나만 “{월}월 {일}일 월급, 계획대로 됐어요”
  * (‘못 함’이 섞이면 “…마쳤어요”), 아니면 줄 Toast(저금 “{이름}에 {금액} 더했어요”, 지출 “체크했어요”, 건너뜀 “{이름}, 이번 달은 건너뛰었어요”).
- * 모두 ‘되돌리기’ = 이 줄을 바꾸기 전 상태로
+ * 2026-12-04 사용자 결정으로 ‘되돌리기’는 없앰: 줄을 다시 누르면 체크가 풀린다
  */
 export function checkToast(
   res: CheckResult,
@@ -46,24 +46,19 @@ export function checkToast(
     amount: string;
     to: 'checked' | 'skipped';
     personName: (id: string | null) => string | null;
-    undo: () => void;
   },
 ) {
   if (res.r === 'already_checked')
     return toast(copy.alreadyChecked(o.personName(o.line.checked_by) ?? ''));
   if (res.r === 'closed') return toast(copy.closed);
-  const undo = { label: copy.undo, onClick: o.undo };
-  if (res.finish) return toast(copy.monthFinished(res.finish.start, res.finish.kind), undo);
-  if (o.to === 'skipped') return toast(copy.skippedDone(o.name), undo);
-  toast(
-    o.line.kind === 'saving' ? copy.addedToGoal(o.goalName ?? o.name, o.amount) : copy.checked,
-    undo,
-  );
+  if (res.finish) return toast(copy.monthFinished(res.finish.start, res.finish.kind));
+  if (o.to === 'skipped') return toast(copy.skippedDone(o.name));
+  toast(o.line.kind === 'saving' ? copy.addedToGoal(o.goalName ?? o.name, o.amount) : copy.checked);
 }
 
 /**
  * 체크리스트 줄 하나(W-02, W-05, W-10). 디자인 시스템 TransferRow(체크 칸 + 이름 + 금액).
- * 체크 = 바로 완료, 저금이면 저금 항목 모은 금액에 더하고 Toast + 되돌리기. 다시 누르면 풀림.
+ * 체크 = 바로 완료, 저금이면 저금 항목 모은 금액에 더하고 Toast. 다시 누르면 풀림.
  * ‘못 함’ 줄(2026-11-12 D2)은 빈 원·취소선 없음 + 보조 줄 “이번 달은 못 했어요”, 화면 읽기 “{이름} 못 함”. 체크 칸을 누르면 체크.
  * 줄(이름·금액)을 누르면 시트: ‘보냈어요’(체크) + ‘다른 금액으로 했어요’(W-02a) + 글자 버튼 ‘이번 달은 건너뛸게요’(`hg-btn--quiet`, 2026-11-23)
  * + 저금 줄은 글자 버튼 ‘저금 보기’(W-10, 체크한 줄도). 줄마다 링크를 반복하지 않음(2026-11-03).
@@ -140,7 +135,6 @@ export function CheckLine({
   const toggle = async () => {
     if (pending) return;
     const to = done ? 'wait' : 'checked';
-    const from = line.state as 'checked' | 'wait' | 'skipped';
     setPending(to);
     try {
       const res = await check(line, to);
@@ -152,7 +146,6 @@ export function CheckLine({
         amount: money(line.planned, masked),
         to: 'checked',
         personName,
-        undo: () => quietly(check(line, from, undefined, 'toast')),
       });
     } catch {
       toast(copy.failed, { label: copy.retry, onClick: () => void toggle() });

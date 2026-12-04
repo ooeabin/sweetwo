@@ -26,9 +26,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { create } from 'zustand';
+import { useLeaveConfirm } from '../../../shared/confirm';
 import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
-import { careUndo, trackCareShared, useCalendarData } from '../data';
+import { trackCareShared, useCalendarData } from '../data';
 import { onSessionReset } from '../../../shared/session-reset';
 
 // Y-07 경조사 추가(24 Y-07, 화면별 정의, 재기획): 2026-11-24 한 화면 입력(FormScreen). 아래 a·c·d는 한 화면 안 세 질문 섹션(이름, 날짜, 금액 메모)이 됨.
@@ -136,6 +137,8 @@ export function Y07CareAdd() {
   const [saving, setSaving] = useState(false);
   /** 같은 날 확인을 한 번 보여 줬음(다시 누르면 그대로 진행) */
   const [asked, setAsked] = useState(false);
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 입력하다 ‹로 나가면 확인
+  const leaveAsk = useLeaveConfirm();
   // 처음 값은 오늘(예전 휠이 처음 위치를 바로 답으로 알리던 것과 같음, 날짜를 정하는 칩이 아닐 때)
   useEffect(() => {
     if (!d.date && !d.editId && !(d.chip && FIXED[d.chip])) set({ date: todayKst() });
@@ -193,24 +196,24 @@ export function Y07CareAdd() {
         x.once_on === rule.once_on,
     );
 
+  // 입력한 게 있는지(‹로 나갈 때 묻는 기준): 새로 만들 때는 이름·칩, 고칠 때는 저장된 값과 달라졌는지
+  const dirty = editing
+    ? name !== editing.name.trim() ||
+      rule?.date_rule !== editing.date_rule ||
+      (rule?.month ?? null) !== editing.month ||
+      (rule?.day ?? null) !== editing.day ||
+      (rule?.once_on ?? null) !== editing.once_on
+    : name !== '' || !!d.chip;
+
   const save = async (amount: number, record = false) => {
     if (saving || !rule) return;
     setSaving(true);
     try {
       if (editing) {
-        // 2026-11-12 S9-04 Toast ‘되돌리기’: 고치기 전 이름·날짜로
-        const prev = {
-          name: editing.name,
-          art_key: editing.art_key,
-          date_rule: editing.date_rule,
-          month: editing.month,
-          day: editing.day,
-          leap: editing.leap,
-          once_on: editing.once_on,
-        };
         await updateCareDay(editing.id, { name, art_key: d.art ?? careArtKey(editing), ...rule });
         await qc.invalidateQueries({ queryKey: qk.careDays });
-        carryToast(copy.edited, careUndo(qc, editing.id, prev));
+        // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장
+        carryToast(copy.edited);
         nav(`/calendar/day/${editing.id}`, { replace: true });
         return;
       }
@@ -254,7 +257,7 @@ export function Y07CareAdd() {
   return (
     <FormScreen
       title={editing ? copy.formTitleEdit : copy.formTitle}
-      onBack={() => nav(-1)}
+      onBack={() => leaveAsk.tryLeave(dirty, () => nav(-1))}
       primary={{
         label: recordMode ? copy.recordNow : editing ? copy.save : copy.addOk,
         disabled: !ok,
@@ -358,6 +361,7 @@ export function Y07CareAdd() {
           {copy.sameDay}
         </p>
       )}
+      {leaveAsk.modal}
     </FormScreen>
   );
 }

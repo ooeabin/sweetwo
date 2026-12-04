@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { chanwoo, type MemDb, mockOnboarding, mockRealtime, seed } from './mocks';
-import { checkRow, doneRow, goRow, skippedRow } from './w02-row';
+import { checkRow, doneRow, goRow, skippedRow, uncheckRow } from './w02-row';
 
 // QA 6구간(2026-11-12): W-02 다 끝난 달 한 줄(W-02 끝 없앰), 상대가 끝내도 이동 없음, 달성 되돌린 뒤 같은 화면 다시 축하,
-// W-02a Toast·되돌리기·뒤로, W-05 그 체크리스트만(옛 링크·기간 밖·끝난 사이클), W-05 Realtime 강조.
+// W-02a Toast·뒤로, W-05 그 체크리스트만(옛 링크·기간 밖·끝난 사이클), W-05 Realtime 강조.
 // 찬우 350만 원 25일, 9월 월급(9.25 ~ 10.24): 청약 44만·내 집 마련 95만·고정지출 88만·식비(생활비 묶음) 88만·용돈 35만
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 const REVIEW = new Date('2026-10-22T20:30:00+09:00');
@@ -80,7 +80,7 @@ test('합쳐서: 상대가 줄을 끝내면 바로 바뀌고 2초 강조, 마지
 test('달성 되돌린 뒤 같은 화면에서 다시 체크하면 다시 W-12(배경 있음), W-12a 고른 뒤 W-02로', async ({
   page,
 }) => {
-  test.setTimeout(60_000); // 체크, 되돌리기, 다시 체크로 15~20초 걸려 병렬 부하에선 30초를 넘김
+  test.setTimeout(60_000); // 체크, 체크 풀기, 다시 체크로 15~20초 걸려 병렬 부하에선 30초를 넘김
   const { db } = await open(page);
   const home = db.goals.find((g) => g.id === 'goal-h');
   if (!home) throw new Error('seed');
@@ -114,7 +114,7 @@ test('달성 되돌린 뒤 같은 화면에서 다시 체크하면 다시 W-12(�
   await expect(page).toHaveURL(/\/salary\/items\/goal-h$/);
 });
 
-test('W-02a 다른 금액: 저장하면 Toast + 되돌리기, 0원은 못 함 Toast, 빈 칸이면 다음을 못 누름, 뒤로는 W-02', async ({
+test('W-02a 다른 금액: 저장하면 Toast(되돌리기 없음), 0원은 못 함 Toast, 빈 칸이면 다음을 못 누름, 뒤로는 W-02', async ({
   page,
 }) => {
   const { db } = await open(page);
@@ -134,13 +134,20 @@ test('W-02a 다른 금액: 저장하면 Toast + 되돌리기, 0원은 못 함 To
   await expect(page.getByRole('button', { name: '다음' })).toBeDisabled();
   await input.fill('700000');
   await expect(page.getByText('계획보다 180,000원 적어요')).toBeVisible();
+  await page.getByRole('button', { name: '뒤로', exact: true }).click();
+  const leave = page.getByRole('alertdialog', { name: '그만둘까요?' });
+  await expect(leave).toContainText('입력한 내용은 저장되지 않아요');
+  await leave.getByRole('button', { name: '이어서 쓸게요' }).click();
+  await expect(input).toHaveValue('700,000');
   await axe(page);
   await page.getByRole('button', { name: '다음' }).click();
   await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월급');
   const toast = page.locator('.hg-toast');
   await expect(toast).toContainText('확인했어요');
   await expect.poll(() => living()?.actual).toBe(700_000);
-  await toast.getByRole('button', { name: '되돌리기' }).click();
+  // 2026-12-04 사용자 결정: Toast ‘되돌리기’ 없음(줄을 다시 눌러 체크를 푼다)
+  await expect(toast.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
+  await uncheckRow(page, '식비');
   await expect.poll(() => living()?.state).toBe('wait');
   // 0원 = 못 함 + Toast
   await page.locator('.hg-transfer__open', { hasText: '청약' }).click();

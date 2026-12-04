@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useLeaveConfirm } from '../../../shared/confirm';
 import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
@@ -21,6 +22,8 @@ export function S11dPlanDay() {
   const d = useSettingsData();
   const [v, setV] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 입력하다 ‹로 나가면 확인
+  const leaveAsk = useLeaveConfirm();
   if (d.loading || !d.c || !d.space) return <QuestionSkeleton />;
   const { c, space: sp } = d;
   const current: BaseDay | null =
@@ -43,7 +46,7 @@ export function S11dPlanDay() {
     <QuestionLayout
       title={copy.planDayQ}
       help={locked ? copy.unlinkPendingLocked : undefined}
-      onBack={goBack}
+      onBack={() => leaveAsk.tryLeave(v !== null, goBack)}
       primary={{ label: copy.save, disabled: !changed || locked, loading: saving }}
       onSubmit={async () => {
         if (!chosen || !changed || saving || locked) return;
@@ -78,6 +81,7 @@ export function S11dPlanDay() {
           }))}
         />
       )}
+      {leaveAsk.modal}
     </QuestionLayout>
   );
 }

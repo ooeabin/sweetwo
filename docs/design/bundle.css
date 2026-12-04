@@ -1277,10 +1277,7 @@ input.hg-amount__value { border: 0; outline: 0; background: transparent; width: 
    블러 대신 ‘아직 없어요’ 한 줄). 흐림은 묶음 전체가 아니라 안쪽 요소마다 준다 —
    부모에 filter를 주면 도넛까지 같은 값으로 뭉개져 조각 사이가 깨져 보였음(2026-12-03 사용자 제보 “그래프가 좀 이상해 보이는데”).
    글자는 읽을 수 없을 만큼(5px), 도넛은 모양만 남게 살짝(2px). 글자 색은 그대로라 대비는 떨어지지 않는다 */
-.hg-preview { pointer-events: none; user-select: none; }
-.hg-preview .hg-plansum__title,
-.hg-preview .hg-plansum__legend { filter: blur(5px); }
-.hg-preview .hg-plansum__donut { filter: blur(2px); }
+/* 2026-12-04 사용자 결정 “블러 다 빼고”: W-01 빈 계획 미리보기(hg-preview, 2026-12-03)는 없앰 */
 
 /* 금액 가리기 */
 .hg-masked { letter-spacing: 2px; color: var(--stone); }
@@ -2827,6 +2824,8 @@ button.hg-datepill { cursor: pointer; }
 /* FormScreen: 한 화면 입력 틀(2026-11-23). 머리(PageHeader) + 요약 문장 + 질문 섹션 + 접힌 선택 줄 + 아래 고정 주 버튼 */
 .hg-formmain { overflow-x: clip; }
 .hg-form { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-6); width: 100%; max-width: 480px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; padding: var(--space-2) 0 0; }
+.hg-form--inline { min-height: 0; max-width: none; margin: 0; padding: 0; }
+.hg-form--inline, .hg-form--inline .hg-form__folds { padding-inline: 0; }  /* 바깥 화면의 옆 여백을 그대로 씀 */  /* 2026-12-04 사용자 결정: 한 화면 입력의 칸·접힌 줄을 다른 화면 안에 그대로 쓸 때(W-10 저축·투자 상세) 화면을 채우는 틀만 끔 */
 .hg-form > .hg-stickybar { margin-top: auto; }
 .hg-form__hero { margin: var(--space-2) 0 var(--space-2); font: var(--text-title-1); letter-spacing: -0.3px; color: var(--ink); word-break: keep-all; }
 .hg-form__heroline { display: block; }

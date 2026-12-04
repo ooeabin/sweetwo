@@ -62,7 +62,7 @@ test('내 월급(S-11c): 다음 달부터 + 언제까지 → 예약 표시(S-11)
   expect(v.salaryChanges[0]?.cancelled_at).toBeTruthy();
 });
 
-test('내 월급(S-11c): 이번 달부터면 월급날(25일) 전이어도 바로 적용 → “월급을 바꿨어요” + 되돌리기', async ({
+test('내 월급(S-11c): 이번 달부터면 월급날(25일) 전이어도 바로 적용 → “월급을 바꿨어요”', async ({
   page,
 }) => {
   const { db, v } = await connected(page);

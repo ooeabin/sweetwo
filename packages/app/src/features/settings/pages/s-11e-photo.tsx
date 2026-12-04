@@ -4,6 +4,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useRemoveConfirm } from '../../../shared/confirm';
+import { sharedCopy } from '../../../shared/copy';
 import { track } from '../../../shared/analytics';
 import { PhotoPick } from '../../../shared/photo-pick';
 import { carryToast, toast } from '../../../shared/toast';
@@ -20,6 +22,8 @@ export function S11ePhoto() {
   const d = useSettingsData();
   const [saving, setSaving] = useState(false);
   const [clearing, setClearing] = useState(false);
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기는 늘 확인창
+  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeForeverBody, busy: clearing });
   // 2026-12-03 사용자 결정으로 ‘사진 지우기’가 S-11 옆 글자 버튼에서 이 화면으로 옮겨 옴(사진이 있을 때만)
   const avatars = useQuery({ queryKey: qk.avatars, queryFn: fetchAvatars });
   // S-11에서 Avatar에 끌어 놓은 사진이면 바로 받음
@@ -77,10 +81,15 @@ export function S11ePhoto() {
         onSave={(b) => void save(b)}
       />
       {photo && (
-        <Button variant="link" loading={clearing} onClick={() => void clear()}>
+        <Button
+          variant="link"
+          loading={clearing}
+          onClick={() => removeAsk.ask(copy.photoThing, () => void clear())}
+        >
           {copy.photoRemove}
         </Button>
       )}
+      {removeAsk.modal}
     </QuestionLayout>
   );
 }

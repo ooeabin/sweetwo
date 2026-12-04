@@ -61,7 +61,7 @@ test('W-01 저축·투자 묶음(2026-11-18 옛 W-13 합침): W-02에는 저금 
   await expect(page.getByRole('button', { name: /^저축·투자, / })).toHaveCount(0);
 });
 
-test('W-10 ‘매달 950,000원씩’ 바꾸기: 이 줄 금액만 열고 바로 저장 + 되돌리기, 미계획 금액 미리보기', async ({
+test('W-10 매달 금액: 상세 화면 금액 칸에서 바로 저장(2026-12-04 사용자 결정, 되돌리기 없음)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -69,41 +69,22 @@ test('W-10 ‘매달 950,000원씩’ 바꾸기: 이 줄 금액만 열고 바로
   seed(db);
   const amountOf = () => db.splits[0]?.split_line.find((l) => l.goal_id === 'goal-h')?.amount;
   await page.goto('/salary/items/goal-h');
-  await page.getByRole('button', { name: /^매달 모으는 금액/ }).click();
-  await expect(page).toHaveURL(/\/salary\/items\/goal-h\/edit\/monthly$/);
-  await expect(page.getByRole('heading', { name: '매달 얼마씩 모을까요?' })).toBeVisible();
-  // 지금 미계획 금액 = 350만 − (44 + 95 + 88 + 88 + 35)만 = 0원
-  await expect(page.getByText('미계획 금액 0원')).toBeVisible();
-  await expect(page.getByLabel('매달 얼마씩 모을까요?')).toHaveValue('950,000');
-  await axe(page);
-  // 2026-11-26: 늘려서 월급을 넘으면 ‘저장’을 막고 “월급보다 50,000원 많아요”(금액만 빨강) + ‘월급 고치기’(06 3-3)
-  await page.getByLabel('매달 얼마씩 모을까요?').fill('1000000');
-  await expect(page.getByText('월급보다 50,000원 많아요')).toBeVisible();
-  await expect(page.locator('.hg-q__help .hg-over')).toHaveText('50,000원');
-  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: '월급 고치기' })).toBeVisible();
-  await page.getByLabel('매달 얼마씩 모을까요?').fill('800000');
-  await expect(page.getByRole('button', { name: '월급 고치기' })).toHaveCount(0);
-  await expect(page.getByText('미계획 금액 150,000원')).toBeVisible();
-  await page.getByRole('button', { name: '저장하기' }).click();
-  await expect(page.getByText('매달 금액을 바꿨어요')).toBeVisible();
-  await expect(page).toHaveURL(/\/salary\/items\/goal-h$/);
-  await expect(page.locator('.hg-listrow', { hasText: '매달 모으는 금액' })).toContainText(
-    '800,000원',
-  );
-  expect(amountOf()).toBe(800_000);
-  // 다른 줄은 그대로, 이번 달 체크 안 한 줄도 새 금액
+  // 매달 금액은 상세 화면 칸(좁은 창은 누르면 키패드 시트) — W-10a로 가지 않음
+  await expect(page.locator('.hg-amountin .hg-amount__value')).toContainText('950,000');
+  await page.getByRole('button', { name: /^매달 얼마씩/ }).click();
+  const sheet = page.getByRole('dialog', { name: '매달 금액' });
+  await sheet.getByRole('textbox', { name: '매달 얼마씩?' }).fill('800000');
+  await sheet.getByRole('button', { name: '확인' }).click();
+  await expect(page.locator('.hg-toast')).toContainText('매달 금액을 바꿨어요');
+  await expect.poll(amountOf).toBe(800_000);
+  // 다른 줄은 그대로
   expect(db.splits[0]?.split_line.map((l) => l.amount)).toEqual([
     440_000, 800_000, 880_000, 880_000, 350_000,
   ]);
-  await page.getByRole('button', { name: '되돌리기' }).click();
-  await expect(page.locator('.hg-listrow', { hasText: '매달 모으는 금액' })).toContainText(
-    '950,000원',
-  );
-  expect(amountOf()).toBe(950_000);
+  // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장
+  await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
 });
-
-test('W-12a 선택지 보조 한 줄 + ‘목표 금액을 새로 정할게요’ → 새 목표 금액(모은 금액보다 크게) → 기한, 되돌리기', async ({
+test('W-12a 선택지 보조 한 줄 + ‘목표 금액을 새로 정할게요’ → 새 목표 금액(모은 금액보다 크게) → 기한', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -138,9 +119,8 @@ test('W-12a 선택지 보조 한 줄 + ‘목표 금액을 새로 정할게요�
   // 기한은 지우고 기한 화면으로 이어짐
   await expect(page).toHaveURL(/\/salary\/items\/goal-e\/edit\/deadline\?first=1$/);
   expect(g).toMatchObject({ target_amount: 2_000_000, deadline: null, status: 'active' });
-  await page.getByRole('button', { name: '되돌리기' }).click();
-  await expect.poll(() => g.status).toBe('achieved');
-  expect(g).toMatchObject({ target_amount: 440_000, deadline: '2026-12-01' });
+  // 2026-12-04 사용자 결정: 되돌리기 Toast 없음
+  await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
 });
 
 test('홈 H-06 띠 7번 ‘첫 저금’(첫 30일)은 초대보다 먼저(초대는 맨 끝), 홈 순위 줄 없음(2026-11-11 H-04 타일 배지로)', async ({

@@ -15,6 +15,7 @@ export {
 } from './data';
 export { copy as salaryCopy } from './copy';
 export { W01Receipt } from './pages/w-01-receipt';
+export { W01dSpendLine } from './pages/w-01d-spend-line';
 export {
   DoneRedirect,
   SalaryPlanTab,

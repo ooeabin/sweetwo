@@ -13,7 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
-import { carryToast, quietly, toast } from '../../../shared/toast';
+import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
 
@@ -56,13 +56,6 @@ export function S11hWeddingDate() {
 
   const save = async (v: string | null) => {
     if (saving) return;
-    const before = {
-      marriage_status: sp.marriage_status,
-      wedding_date: sp.wedding_date,
-      wedding_month: sp.wedding_month,
-      wedding_date_estimated: sp.wedding_date_estimated,
-      dating_start_date: sp.dating_start_date,
-    };
     setSaving(true);
     try {
       await updateSpace({
@@ -70,17 +63,8 @@ export function S11hWeddingDate() {
         ...relationDatePatch(ask, v),
       });
       await Promise.all([qk.space, qk.careDays].map((k) => qc.invalidateQueries({ queryKey: k })));
-      carryToast(copy.saved, {
-        label: copy.undo,
-        onClick: () =>
-          quietly(
-            updateSpace(before).then(() =>
-              Promise.all(
-                [qk.space, qk.careDays].map((k) => qc.invalidateQueries({ queryKey: k })),
-              ),
-            ),
-          ),
-      });
+      // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장(되돌리기 Toast 없앰)
+      carryToast(copy.saved);
       nav('/settings/me', { replace: true });
     } catch {
       toast(copy.saveFailed);
