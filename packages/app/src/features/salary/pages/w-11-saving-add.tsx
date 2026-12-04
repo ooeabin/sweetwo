@@ -437,7 +437,7 @@ export function W11SavingAdd() {
               <FormFold
                 label={copy.foldMemo}
                 value={draft.memo || undefined}
-                placeholder={copy.foldPick}
+                placeholder={copy.foldWrite}
                 onClick={() => setFold('memo')}
               />
             </FormFolds>

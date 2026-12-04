@@ -236,7 +236,7 @@ export function W01eSpendAdd({
             <FormFold
               label={copy.foldMemo}
               value={memo || undefined}
-              placeholder={copy.foldPick}
+              placeholder={copy.foldWrite}
               onClick={() => setMemoSheet(true)}
             />
           </FormFolds>

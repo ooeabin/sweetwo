@@ -888,9 +888,11 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     spend: spendSum,
     lines: savingLines.length + spendLines.length,
   });
-  // 2026-11-27 사용자 결정 ‘저축·투자 0원 요약 ①’: 월급이 있고 저축·투자 합이 0원이면 도넛·범례 대신 행동 줄 + 작은 표(지출 / 미계획).
-  // 0원인 줄은 표에서 뺌(둘 다 0원이면 표 없음), 넘치면 미계획 금액만 danger
-  const zeroSaving = !summary.empty && summary.noSaving;
+  // 2026-11-27 사용자 결정 ‘저축·투자 0원 요약 ①’: 저축·투자 합이 0원이면 도넛 대신 작은 표였는데,
+  // 2026-12-03부터 온보딩이 지출 줄만 있는 추천 템플릿을 만들어 처음 들어온 사람은 늘 그래프가 없었다
+  // (2026-12-04 사용자 제보 “기본 템플릿에서 그래프가 안 보임”). 지출·미계획 두 조각이면 도넛이 뜻을 가지므로
+  // 지출도 0원일 때만 표로 간다
+  const zeroSaving = !summary.empty && summary.noSaving && spendSum === 0;
   const zeroTable = [
     ...(spendSum !== 0
       ? [{ key: 'spend', name: copy.spendGroup, value: spendSum, short: false }]

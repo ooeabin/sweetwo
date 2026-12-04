@@ -913,7 +913,7 @@ test('빈 상태(저축·투자도 지출도 0줄): ⋯ 비었다가 줄이 생�
   expect(await planItems(page)).toEqual(expect.arrayContaining(['순서 바꾸기', '공유하기']));
 });
 
-test('저축·투자 0원 요약 ①(2026-11-27): 도넛·범례 대신 행동 줄 + 지출 / 미계획 표, 줄 → W-11', async ({
+test('저축·투자 0원 요약(2026-12-04): 지출이 있으면 도넛 그대로, 지출도 0원일 때만 작은 표', async ({
   page,
 }) => {
   const { db, go } = await open(page);
@@ -926,14 +926,14 @@ test('저축·투자 0원 요약 ①(2026-11-27): 도넛·범례 대신 행동 �
       .map((l) => ({ ...l, amount: 400_000 }));
   await go();
   const sum = page.locator('.hg-plansum');
-  await expect(sum.locator('.hg-plansum__donut, .hg-plansum__legend')).toHaveCount(0);
-  await expect(sum.locator('.hg-plansum__title')).toHaveCount(0);
-  // 2026-12-02 사용자 결정: 요약 카드 안 행동 줄은 없앰(바로 아래 묶음의 ‘+ 저축·투자 추가’와 같은 곳으로 감)
+  // 2026-12-04 사용자 제보 “기본 템플릿에서 그래프가 안 보임”: 지출·미계획 두 조각이면 도넛을 그린다
+  await expect(sum.locator('.hg-plansum__donut')).toBeVisible();
+  await expect(sum.locator('.hg-plansum__table')).toHaveCount(0);
+  // 지출도 0원이면 예전처럼 작은 표
+  if (sp0) sp0.split_line = [];
+  await page.reload();
+  await expect(sum.locator('.hg-plansum__donut')).toHaveCount(0);
   await expect(sum.locator('.hg-plansum__start')).toHaveCount(0);
-  await expect(sum.locator('.hg-plansum__table li')).toHaveText([
-    '지출400,000원',
-    '미계획3,600,000원',
-  ]);
   await axe(page);
   // 추가는 저축·투자 묶음의 줄 하나
   await page.getByRole('button', { name: '+ 저축·투자 추가' }).click();

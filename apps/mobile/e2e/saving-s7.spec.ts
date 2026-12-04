@@ -97,9 +97,8 @@ test('D1 합쳐서: 찬우가 주인인 저금을 예빈도 고치고, 찬우 �
   // 보기만 안내 없음, ⋯ 메뉴와 고치기(목표 금액 정하기)가 있음
   await expect(y.getByText('보기만 할 수 있어요')).toHaveCount(0);
   await expect(y.getByRole('button', { name: '더보기' }).first()).toBeVisible();
-  await expect(y.getByRole('button', { name: '금액 정하기' })).toBeEnabled();
-  // 이번 달 줄도 체크할 수 있음(공동 체크리스트)
-  await expect(y.getByRole('button', { name: /^이번 달 .*확인할 것/ })).toBeEnabled();
+  // 2026-12-04: 상세는 템플릿 줄을 고치는 화면 — 접힌 줄로 목표 금액을 정하고, 확인은 W-02에서
+  await expect(y.locator('.hg-form__fold', { hasText: '목표 금액' })).toBeEnabled();
   await axe(y);
 
   await y.goto('/salary/items/goal-e/edit/name');
@@ -131,7 +130,6 @@ test('S7-08·S7-09: 보기만·그만 모음·해제 대기는 머리 아래 회
   await expect(page.getByRole('button', { name: /^목표 금액/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^매달 모으는 금액/ })).toHaveCount(0);
   // 체크는 그대로
-  await expect(page.getByRole('button', { name: /^이번 달 .*확인할 것/ })).toBeEnabled();
   await axe(page);
 });
 
@@ -143,23 +141,15 @@ test('S7-08 그만 모은 저금: 맨 위 회색 한 줄', async ({ page }) => {
   await expect(page.locator('.hg-page--w10 > .hg-q__help')).toHaveText('그만 모으기로 했어요');
 });
 
-test('S7-03·S7-10: 이번 달 줄을 체크하면 저금 내역이 바로 바뀜, 모은 금액을 누르면 저금 내역으로', async ({
+test('S7-03: 2026-12-04부터 상세에는 이번 달 줄·모은 내역이 없음(확인은 W-02에서)', async ({
   page,
 }) => {
   await open(page);
   await expect(page.getByRole('heading', { name: '내 집 마련' })).toBeVisible();
-  const history = page.getByRole('region', { name: '모은 내역' });
-  await expect(history).toContainText('아직 기록이 없어요');
-  // 2026-11-23: W-10 이번 달 줄도 W-02 같은 상태 줄(줄을 누르면 줄 시트 → ‘계획대로 했어요’)
-  await page.getByRole('button', { name: /^이번 달 .*확인할 것/ }).click();
-  await page.getByRole('button', { name: '계획대로 했어요' }).click();
-  await expect(history).toContainText('9월 월급');
-  await expect(history).toContainText('+950,000원');
-  await page.setViewportSize({ width: 390, height: 500 });
-  await page.getByRole('button', { name: /모은 금액/ }).click();
-  await expect(history).toBeInViewport();
+  await expect(page.getByRole('region', { name: '모은 내역' })).toHaveCount(0);
+  await expect(page.locator('.hg-w10now')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: '모은 금액' })).toHaveCount(0);
 });
-
 test('S7-04: 저금을 못 불러오면 오류 카드 + 다시 시도(W-10, W-13, W-10a)', async ({ page }) => {
   // 쿼리가 세 번 다시 시도한 뒤에 오류(화면마다 약 7초)
   test.setTimeout(120_000);
@@ -196,7 +186,7 @@ test('S7-07·S7-12: 목표 금액을 처음 정한 뒤 기한은 1년 뒤 + 필�
 }) => {
   test.setTimeout(90_000);
   const db = await open(page, undefined, '/salary/items/goal-e');
-  await page.getByRole('button', { name: '목표 금액 정하기' }).click();
+  await page.locator('.hg-form__fold', { hasText: '목표 금액' }).click();
   await page.getByRole('textbox').first().fill('12000000');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/salary\/items\/goal-e\/edit\/deadline\?first=1$/);

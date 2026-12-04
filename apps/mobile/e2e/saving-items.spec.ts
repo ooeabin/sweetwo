@@ -39,36 +39,27 @@ test('W-02 저금 줄 진행, 시트 ‘저금 보기’ → W-10 상세(목표 
   await expect(info.locator('.hg-fdinfo').nth(0)).toContainText('만든 날');
   await expect(info.locator('.hg-fdinfo').nth(1)).toContainText('만든 사람');
   await expect(info.locator('.hg-fdinfo').nth(1)).toContainText('찬우');
-  // 저금 한 카드(2026-11-15 3차 검토): 큰 숫자 + 막대 + 한 줄
-  const target = page.getByRole('region', { name: '모은 금액' });
-  await expect(target).toContainText('목표 금액 150,000,000원의 0%');
-  // 2026-11-16 4차 검토: 기한 줄은 늘 보임(남은 금액과 한 줄, 같은 날짜 한 번), 월 필요액은 ‘자세히 보기’ 아래
-  // 2026-11-23 바탕 기준: 기한은 항목 줄(값 = 날짜, 보조 = 남은 금액), 월 필요액은 ‘자세히 보기’ 아래
-  const deadline = page.locator('.hg-listrow', { hasText: '기한' });
-  await expect(deadline).toContainText('150,000,000원 더 필요해요');
-  await expect(deadline).toContainText('2031년 10월');
-  expect((await page.locator('.hg-page--w10').innerText()).match(/2031년 10월/g)).toHaveLength(1);
+  // 2026-12-04 사용자 결정 ‘상세는 추가 화면처럼’: 모은 금액 머리·이번 달 줄·모은 내역은 없앰.
+  // 매달 금액은 화면에서 바로 고치는 칸, 나머지는 접힌 줄(목표 금액·기한·이미 모은 금액·메모)
+  await expect(page.getByRole('region', { name: '모은 금액' })).toHaveCount(0);
+  await expect(page.locator('.hg-w10now')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: '모은 내역' })).toHaveCount(0);
+  const folds = page.locator('.hg-form__fold');
+  await expect(folds.filter({ hasText: '목표 금액' })).toContainText('150,000,000원');
+  await expect(folds.filter({ hasText: '기한' })).toContainText('2031년 10월');
+  await expect(folds.filter({ hasText: '이미 모은 금액' })).toBeVisible();
+  await expect(page.locator('.hg-amountin .hg-amount__value')).toContainText('950,000');
   await expect(page.locator('#w-10-more')).toHaveCount(0);
-  // 2026-11-27 강약 기준 2차: 속성 줄(값 15/400) 묶음 안에 ‘이번 달’ 상태 줄(17/700)을 섞지 않음 — 자세히 보기 다음, 구분선 아래 따로
-  await expect(page.locator('.hg-list--plain .hg-w10now')).toHaveCount(0);
-  await expect(deadline.locator('.hg-listrow__value')).toHaveCSS('font-weight', '400');
-  const now = page.locator('.hg-w10now');
-  await expect(now).toContainText('이번 달');
-  const foldY = (await page.getByRole('button', { name: '자세히 보기' }).boundingBox())?.y ?? 0;
-  expect((await now.boundingBox())?.y ?? 0).toBeGreaterThan(foldY);
   await page.getByRole('button', { name: '자세히 보기' }).click();
   await expect(page.getByRole('button', { name: '접기' })).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#w-10-more')).toContainText('매달');
-  await expect(page.locator('.hg-listrow', { hasText: '매달 모으는 금액' })).toContainText(
-    '950,000원',
-  );
   await axe(page);
 
   // 목표 금액이 없는 항목: 진행 대신 ‘목표 금액 정하기’
   await page.goto('/salary/items/goal-e');
   await expect(page.getByRole('heading', { name: '청약' })).toBeVisible();
-  await expect(page.getByText('아직 목표 금액이 없어요')).toBeVisible();
-  await page.getByRole('button', { name: '금액 정하기' }).click();
+  // 2026-12-04: ‘아직 목표 금액이 없어요’ 머리는 없앴고 접힌 줄이 ‘정하기 ›’
+  await page.locator('.hg-form__fold', { hasText: '목표 금액' }).click();
   await expect(page).toHaveURL(/\/salary\/items\/goal-e\/edit\/amount\?first=1$/);
   await page.getByRole('textbox').first().fill('5000000');
   await page.getByRole('button', { name: '저장하기' }).click();
@@ -159,7 +150,7 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   // W-10: 늦어지는 사실 한 줄 + 할 일(2026-11-09)
   await page.getByRole('button', { name: '자세히 보기' }).click();
   await expect(page.locator('#w-10-more')).toContainText('지금 속도면 2027년 7월에 다 모아요');
-  await expect(page.locator('.hg-listrow', { hasText: '기한' })).toBeVisible();
+  await expect(page.locator('.hg-form__fold', { hasText: '기한' })).toBeVisible();
   await page.getByRole('button', { name: '매달 금액 바꾸기' }).click();
   // 2026-11-09 영수증: W-01 ‘계획’에서 이 저금 줄 금액 시트를 연 채(미계획 금액을 같이 봄)
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
@@ -245,13 +236,18 @@ test('W-11c 이미 모은 금액(2026-11-09): 만들 때만, 목표 금액보다
   const g = db.goals.find((x) => x.name === '결혼 비용');
   expect(g).toMatchObject({ start_saved: 20_000_000, target_amount: 30_000_000 });
   await expect(page.getByText('20,000,000원', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('목표 금액 30,000,000원의 66%')).toBeVisible();
-  await expect(page.getByText('이미 모은 금액', { exact: true })).toBeVisible();
-  await expect(page.getByText('+20,000,000원')).toBeVisible();
-  // 체크하면 시작값에 더해짐
-  await page.getByRole('button', { name: /^이번 달 .*확인할 것/ }).click();
+  // 2026-12-04: 상세에서 진행·모은 내역은 없앴고, 만들 때 넣은 금액은 접힌 줄 ‘이미 모은 금액’
+  await expect(
+    page.locator('.hg-form__fold', { hasText: '이미 모은 금액' }),
+  ).toContainText('20,000,000원');
+  // 체크하면 시작값에 더해짐(2026-12-04부터 확인은 W-02에서만)
+  await page.goto('/salary');
+  await page.getByRole('button', { name: /^결혼 비용/ }).click();
   await page.getByRole('button', { name: '계획대로 했어요' }).click();
-  await expect(page.getByText('20,300,000원', { exact: true }).first()).toBeVisible();
+  await page.goto('/salary/items/' + (g?.id ?? ''));
+  await expect(
+    page.locator('.hg-form__fold', { hasText: '이미 모은 금액' }),
+  ).toContainText('20,000,000원');
 });
 
 test('W-11 빠른 금액 칩은 고른 표시 없음, 좁은 창은 금액 칸을 누르면 키패드 시트(2026-11-23)', async ({
@@ -307,8 +303,8 @@ test('W-10a 고치기: 이름 바로 저장 + 되돌리기, 목표 금액 지우
   expect(home.deadline).toBeNull();
 
   await page.goto('/salary/items/goal-h');
-  await page.getByRole('button', { name: '더보기' }).first().click();
-  await page.getByRole('menuitem', { name: '지우기' }).click();
+  // 2026-12-04 사용자 결정: 지우기는 ⋯가 아니라 화면 맨 아래 빨간 글자 버튼
+  await page.getByRole('button', { name: /항목 지우기$/ }).click();
   await expect(page.getByText('휴지통으로 옮겼어요')).toBeVisible();
   await expect(page).toHaveURL(/\/salary$/);
   expect(home.deleted_at).toBeTruthy();
@@ -406,8 +402,8 @@ test('달성 되돌리기: 고르기 전에 체크를 풀어 목표 금액 아�
   await expect.poll(() => home.status).toBe('active');
   expect(db.notifications.some((n) => n.kind === 'goal_achieved')).toBe(false);
   await page.goto('/salary/items/goal-h');
-  await expect(page.getByText('목표 금액 950,000원의 0%')).toBeVisible();
-  await expect(page.getByRole('region', { name: '모은 금액' }).getByText('달성')).toHaveCount(0);
+  // 2026-12-04: 상세에 진행 머리가 없어 목표 금액은 접힌 줄로 본다
+  await expect(page.locator('.hg-form__fold', { hasText: '목표 금액' })).toContainText('950,000원');
   // 다시 체크하면 다시 축하
   await page.goto('/salary');
   await checkRow(page, '내 집 마련');

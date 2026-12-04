@@ -1,37 +1,50 @@
 import {
   deleteSplitLine,
-  fetchGoalLines,
   qk,
   reopenSavingItem,
   restoreTrash,
+  saveSplit,
   trashGoals,
 } from '@sweetwo/api';
-import { formatDateFull, formatYm, kstDateOf as kstDay, savingRemain } from '@sweetwo/core';
 import {
-  Badge,
+  amountBand,
+  formatDateFull,
+  formatYm,
+  kstDateOf as kstDay,
+  leftover,
+  planInputCheck,
+  quickChips,
+  savingRemain,
+  type SplitLineDraft,
+} from '@sweetwo/core';
+import {
   Band,
+  FormAmount,
+  FormFold,
+  FormFolds,
+  FormSection,
   Icon,
   ListRow,
   Menu,
   Modal,
   PageHeader,
-  SectionHeader,
-  SkelRows,
   type MenuAction,
 } from '@sweetwo/ui';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { track } from '../../../shared/analytics';
+import { PersonDot } from '../../../shared/person';
 import { useBackOr } from '../../../shared/back-or';
 import { money, useMask } from '../../../shared/mask';
 import { carryToast, quietly, toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
-import { CheckLine } from '../check-line';
 import { copy } from '../copy';
 import { planPath, salaryPaths, savingPaths, togetherPaths } from '../paths';
-import { useGoalMoves, useMoveReasons, useTogetherRealtime } from '../together';
-import { useSavingRealtime } from '../data';
+import { useTogetherRealtime } from '../together';
+import { useMe, usePartner, useSavingRealtime, useSplits } from '../data';
 import { trackSharedGoal, useSavingItems } from '../saving';
+import { toDraft } from '../split-editor';
 import { AchieveWatch, SavingAskSheet, SavingLoadError } from '../saving-parts';
 import { AfterChoice } from './w-12a-saving-after';
 
@@ -46,16 +59,15 @@ export function W10SavingItem() {
   const qc = useQueryClient();
   const d = useSavingItems();
   const { masked } = useMask();
-  const lines = useQuery({ queryKey: qk.goalLines(id), queryFn: () => fetchGoalLines(id) });
-  const [all, setAll] = useState(false);
   // 2026-12-04 사용자 결정 “항목 지우기 버튼도 제거하고 그 자리에 상세 보기”: W-01 줄 시트에 있던 ‘그만 모으기’가 여기로
   const [stop, setStop] = useState<string | null>(null);
+  // 2026-12-04 ‘상세는 추가 화면처럼’: 매달 금액을 이 화면에서 바로 고친다(W-10a와 같은 저장 길)
+  const meQ = useMe();
+  const partnerQ = usePartner();
+  const splits = useSplits();
   // 저금 카드 ‘자세히 보기’(기한, 월 필요액, 예상, 남은 금액). 처음엔 접힘(2026-11-15 3차 검토)
   const [more, setMore] = useState(false);
-  const historyRef = useRef<HTMLElement>(null);
   const [params, setParams] = useSearchParams();
-  const moves = useGoalMoves(id);
-  const reasons = useMoveReasons(id);
   useSavingRealtime(d.ready ? d.space.id : null);
   useTogetherRealtime(d.ready ? d.space.id : null);
   const m = (v: number) => money(v, masked);
@@ -86,10 +98,47 @@ export function W10SavingItem() {
   // 해제 대기 중: 고칠 수 있는 사람에게도 버튼은 보이되 비활성(20 W-10 예외, S7-09)
   const locked = i.mayEdit && d.pending;
   const showEdit = i.canEdit || locked;
-  const toHistory = () => {
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    historyRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  // 2026-12-04 ‘상세는 추가 화면처럼’: 고칠 수 있을 때만 금액 칸 + 접힌 줄, 아니면 읽기 전용 목록 줄
+  const canForm = i.canEdit && !locked && !closed;
+  const split = (splits.data ?? []).find((x) => x.owner_user_id === null);
+  const stored: SplitLineDraft[] | null = split ? toDraft(split.split_line) : null;
+  const nextLines = (v: number): SplitLineDraft[] => {
+    const base = stored ?? [];
+    return base.some((l) => l.kind === 'saving' && l.goalId === g.id)
+      ? base.map((l) => (l.kind === 'saving' && l.goalId === g.id ? { ...l, amount: v } : l))
+      : [...base, { kind: 'saving', goalId: g.id, amount: v }];
   };
+  const income = (meQ.data?.monthly_income ?? 0) + (partnerQ.data?.monthly_income ?? 0);
+  const left = leftover(income, nextLines(i.monthly));
+  const leftAfter = leftover(income, nextLines(i.monthly));
+  const monthlyOver = leftAfter < 0;
+  /** 매달 금액 저장(save_split) + 되돌리기(바꾸기 전 월급 계획 그대로), W-10a와 같은 길 */
+  const sendMonthly = async (v: number) => {
+    if (!stored || v === i.monthly) return;
+    const before = stored;
+    const write = async (lines: SplitLineDraft[]) => {
+      await saveSplit(lines);
+      await refresh();
+    };
+    // 늘려서 월급을 넘으면 저장하지 않음(06 3-3, core planInputCheck)
+    const check = planInputCheck({
+      left0: leftover(income, nextLines(0)),
+      before: i.monthly,
+      after: v,
+    });
+    if (check.blocked) return;
+    try {
+      await write(nextLines(v));
+      track('saving_monthly_changed', {
+        monthly_band: amountBand(v),
+        direction: v > i.monthly ? 'up' : 'down',
+      });
+      toast(copy.monthlyChanged, { label: copy.undo, onClick: () => quietly(write(before)) });
+    } catch {
+      toast(copy.saveFailed);
+    }
+  };
+
   // v2.2 ⋯: 모은 금액 바로잡기, 쓸 곳 메모(같이 모으기 시작하기는 2026-11-30 없앰)
   const actions: MenuAction[] = [
     ...(closed ? [] : [{ label: copy.rename, onSelect: () => nav(savingPaths.edit(id, 'name')) }]),
@@ -107,87 +156,25 @@ export function W10SavingItem() {
     ...(i.lineId && !closed
       ? [{ label: copy.menuStop, onSelect: () => setStop(i.lineId ?? null) }]
       : []),
-    {
-      label: copy.remove,
-      danger: true,
-      onSelect: () =>
-        void trashGoals([g.id])
-          .then(refresh)
-          .then(() => {
-            trackSharedGoal(d);
-            carryToast(copy.removed, {
-              label: copy.undo,
-              onClick: () => quietly(restoreTrash('goal', g.id).then(refresh)),
-            });
-            nav(salaryPaths.checklist, { replace: true });
-          })
-          .catch(() => toast(copy.loadFailed)),
-    },
   ];
   // 목표 금액 줄은 그만 모은 저금이 아닐 때만
   const showTarget = !closed;
   const remain = savingRemain({ target: i.target, saved: i.saved, deadline: g.deadline });
   // ‘매달 금액 바꾸기’ → W-01 영수증에서 이 저금 줄 금액 시트를 연 채(2026-11-09, 여유 자금을 같이 봄)
   const splitTo = planPath({ line: id });
-  // 저금 내역: 체크리스트 달마다(최근 것부터), 체크 안 한 이번 달 줄은 빼고
-  const records = (lines.data ?? [])
-    .filter((l) => l.pay_checklist && l.state !== 'wait')
-    .sort((a, b) =>
-      (a.pay_checklist?.cycle_start ?? '') < (b.pay_checklist?.cycle_start ?? '') ? 1 : -1,
-    );
-  // 돈 움직임(수입 입력하기, 자동 넣기, 바로잡기, 잔액 맞추기, 냈어요 −, 2026-11-13). 사유 글은 넣은 사람에게만(goal_move_reasons)
-  // 모은 내역 줄(2026-11-23 바탕 기준): 이름 + 날짜, 오른쪽 “+30만 원”(빼기는 −)
-  const moveRow = (x: NonNullable<typeof moves.data>[number]) => {
-    const sign = x.kind === 'in' ? '+' : '−';
-    const name = x.money_in_id
-      ? copy.historyMoneyInName
-      : x.reason_code === 'auto'
-        ? copy.historyAutoName
-        : x.reason_code === 'reconcile'
-          ? copy.historyReconcileName
-          : x.reason_code === 'note_paid'
-            ? copy.historyNotePaidName
-            : copy.historyAdjustName;
-    return { label: name, value: `${sign}${m(x.amount)}` };
-  };
-  const recordRow = (l: (typeof records)[number]) => {
-    const label = l.pay_checklist?.label ?? '';
-    if (l.state === 'skipped') return { label: copy.historySkipped(label), value: undefined };
-    const v = l.actual ?? l.planned;
-    // 나가는 날 앱이 자동 확인한 줄(checked_by 없음)은 “자동으로 넣었어요”(2026-11-23, 날짜 없는 사람 자동 넣기와 같은 말)
-    if (l.auto && l.state === 'checked' && !l.checked_by)
-      return { label: copy.historyAutoName, value: `+${m(v)}` };
-    return {
-      label: l.actual !== null && l.actual !== l.planned ? copy.historyOtherName(label) : label,
-      value: `+${m(v)}`,
-    };
-  };
-  const history = [
-    ...records.map((l) => ({
-      key: l.id,
-      at: l.checked_at ?? `${l.pay_checklist?.cycle_start ?? ''}T00:00:00+09:00`,
-      ...recordRow(l),
-      to: undefined as string | undefined,
-      sub:
-        l.checked_at && d.joined && l.checked_by
-          ? `${formatDateFull(kstDay(l.checked_at))}, ${nameOf(l.checked_by)}`
-          : l.checked_at
-            ? formatDateFull(kstDay(l.checked_at))
-            : undefined,
-    })),
-    ...(moves.data ?? [])
-      .filter((x) => x.reason_code !== null)
-      .map((x) => ({
-        key: x.id,
-        at: x.created_at,
-        ...moveRow(x),
-        sub: [formatDateFull(kstDay(x.created_at)), reasons.data?.[x.id]]
-          .filter(Boolean)
-          .join(', '),
-        // 내가 입력한 수입 입력하기 줄은 수입 기록(W-20b)에서 고치기·지우기(2026-11-14 M6)
-        to: x.money_in_id && x.created_by === d.meId ? togetherPaths.moneyInList : undefined,
-      })),
-  ].sort((a, b) => (a.at < b.at ? 1 : -1));
+  // 2026-12-04 사용자 결정 “항목 삭제하는 기능도 여기 있어야 할 듯”: ⋯ 안에만 있던 지우기를 화면 맨 아래 빨간 글자 버튼으로
+  const removeItem = () =>
+    void trashGoals([g.id])
+      .then(refresh)
+      .then(() => {
+        trackSharedGoal(d);
+        carryToast(copy.removed, {
+          label: copy.undo,
+          onClick: () => quietly(restoreTrash('goal', g.id).then(refresh)),
+        });
+        nav(salaryPaths.checklist, { replace: true });
+      })
+      .catch(() => toast(copy.loadFailed));
 
   const body = (
     <div key="l" className="hg-stack hg-goaldetail">
@@ -216,89 +203,83 @@ export function W10SavingItem() {
             </p>
           )
         )}
-        {/* 저금 위쪽(20 W-10, 2026-11-23 바탕 기준): 이름표 + 큰 금액 + 막대 + 한 줄(목표 금액의 %). 아래 항목 줄(기한, 매달 모으는 금액,
-          목표 금액, 이번 달)은 줄마다 누르면 고치는 화면. 월 필요액·예상·‘매달 금액 바꾸기’만 ‘자세히 보기’ 아래. 묶인 저금은 이 위쪽 없이
-          묶음 카드 한 장(합계 + ‘내 몫’ 한 줄, 2026-11-16) */}
-        {
-          <section className="hg-fdhero" aria-label={copy.savedLabel}>
-            {/* 누르면 아래 모은 내역으로(20 W-10 2번) */}
-            <button type="button" className="hg-fdhero__jump" onClick={toHistory}>
-              <span className="hg-fdhero__label">{copy.savedLabel}</span>
-              <span className="hg-fdhero__amt">{m(i.saved)}</span>
-            </button>
-            {showTarget && i.target !== null && (
-              <>
-                {i.state !== 'achieved' && (
-                  <div
-                    className="hg-fdhero__bar"
-                    role="img"
-                    aria-label={`${g.name} ${i.pct ?? 0}%`}
-                  >
-                    <i style={{ width: `${i.bar}%` }} />
-                  </div>
-                )}
-                <p className="hg-fdhero__line">
-                  {i.state === 'achieved'
-                    ? copy.reachedAll(m(i.target))
-                    : copy.targetOf(m(i.target), i.pct ?? 0)}
-                  {i.state === 'achieved' && <Badge kind="achieved">{copy.achieved}</Badge>}
-                </p>
-              </>
-            )}
-            {showTarget && i.target === null && <p className="hg-fdhero__line">{copy.noTarget}</p>}
-          </section>
-        }
-        {
-          <div className="hg-list hg-list--plain">
-            {/* 기한: 있으면 날짜, 없으면 ‘정하기’. 아래 보조 줄 = 기한까지 남은 금액(같은 날짜를 두 번 쓰지 않음) */}
-            {showTarget &&
-              i.target !== null &&
-              i.state !== 'achieved' &&
-              (i.deadline || showEdit) && (
-                <ListRow
-                  label={copy.rowDeadline}
-                  sub={i.deadline && remain ? copy.remainMore(m(remain.remain)) : undefined}
-                  value={i.deadline ? formatYm(i.deadline) : copy.rowSet}
-                  soft
-                  onClick={
-                    showEdit && !locked ? () => nav(savingPaths.edit(id, 'deadline')) : undefined
+        {/* 2026-12-04 사용자 결정으로 ‘모은 금액’ 머리(큰 금액·진행 막대·목표 줄)는 없앰: 여기는 월급 템플릿 줄을 고치는 화면 */}
+        {/* 2026-12-04 사용자 결정 “상세 보기 넘어갔을 때 화면은 저축·투자 추가 화면과 유사하게”:
+            매달 금액은 화면에서 바로 고치는 칸(FormAmount + 빠른 칩), 나머지는 접힌 줄(FormFolds).
+            고칠 수 없는 줄(파트너 몫·해제 대기·그만 모은 것)은 예전처럼 읽기 전용 목록 줄 */}
+        {canForm ? (
+          <div className="hg-form hg-form--inline">
+            <FormSection
+              title={copy.formMonthlyQ}
+              aside={left > 0 ? `${copy.leftoverLabel} ${m(left)}` : undefined}
+            >
+              <FormAmount
+                label={copy.formMonthlyQ}
+                sheetTitle={copy.formMonthlyKeypad}
+                closeLabel={copy.close}
+                confirmLabel={copy.ok}
+                value={i.monthly}
+                onChange={(v) => void sendMonthly(v ?? 0)}
+                quick={quickChips.monthly}
+                invalid={monthlyOver}
+                error={monthlyOver ? copy.overIncomeSpoken(m(-leftAfter)) : undefined}
+              />
+            </FormSection>
+            <FormFolds>
+              {showTarget && (
+                <FormFold
+                  label={copy.rowTarget}
+                  value={i.target !== null ? m(i.target) : undefined}
+                  placeholder={copy.rowSet}
+                  onClick={() =>
+                    nav(
+                      i.target === null
+                        ? `${savingPaths.edit(id, 'amount')}?first=1`
+                        : savingPaths.edit(id, 'amount'),
+                    )
                   }
                 />
               )}
-            {!closed && (
+              {showTarget && i.target !== null && i.state !== 'achieved' && (
+                <FormFold
+                  label={copy.rowDeadline}
+                  value={i.deadline ? formatYm(i.deadline) : undefined}
+                  placeholder={copy.rowSet}
+                  onClick={() => nav(savingPaths.edit(id, 'deadline'))}
+                />
+              )}
+              {/* 2026-12-04 사용자 결정 “이미 모은 금액은 왜 없어 여기?” + “모은 금액이라고 하면 다른 곳이랑 명칭이 달라지잖아”:
+                  저축·투자 추가(W-11)와 같은 이름 ‘이미 모은 금액’으로, 값은 만들 때 넣은 그 금액(`start_saved`).
+                  그 뒤로 달라진 금액은 바로잡기(W-10b)로 맞추므로 누르면 그 화면으로 간다(2026-11-09 ‘만들 때만 한 번’) */}
+              <FormFold
+                label={copy.foldStart}
+                value={m(g.start_saved ?? 0)}
+                onClick={() => nav(`${togetherPaths.adjust(id)}/1`)}
+              />
+              <FormFold
+                label={copy.foldMemo}
+                value={g.memo || undefined}
+                placeholder={copy.foldWrite}
+                onClick={() => nav(savingPaths.edit(id, 'memo'))}
+              />
+            </FormFolds>
+          </div>
+        ) : (
+          <div className="hg-list hg-list--plain">
+            {showTarget && i.target !== null && i.state !== 'achieved' && i.deadline && (
               <ListRow
-                label={copy.rowMonthly}
-                value={i.monthly === 0 && i.canEdit && !locked ? copy.rowSet : m(i.monthly)}
+                label={copy.rowDeadline}
+                sub={remain ? copy.remainMore(m(remain.remain)) : undefined}
+                value={formatYm(i.deadline)}
                 soft
-                onClick={
-                  showEdit && !locked
-                    ? () =>
-                        nav(
-                          i.monthly === 0 && i.canEdit ? splitTo : savingPaths.edit(id, 'monthly'),
-                        )
-                    : undefined
-                }
               />
             )}
-            {showTarget && (i.target !== null || showEdit) && (
-              <ListRow
-                label={copy.rowTarget}
-                value={i.target !== null ? m(i.target) : copy.rowSet}
-                soft
-                onClick={
-                  showEdit && !locked && i.state !== 'achieved'
-                    ? () =>
-                        nav(
-                          i.target === null
-                            ? `${savingPaths.edit(id, 'amount')}?first=1`
-                            : savingPaths.edit(id, 'amount'),
-                        )
-                    : undefined
-                }
-              />
+            {!closed && <ListRow label={copy.rowMonthly} value={m(i.monthly)} soft />}
+            {showTarget && i.target !== null && (
+              <ListRow label={copy.rowTarget} value={m(i.target)} soft />
             )}
           </div>
-        }
+        )}
         {showTarget &&
           i.target !== null &&
           i.state !== 'achieved' &&
@@ -307,6 +288,8 @@ export function W10SavingItem() {
               <button
                 type="button"
                 className="hg-btn hg-btn--link hg-page__more"
+                // 2026-12-04: 접힌 줄 묶음에 붙어 보이지 않게 한 칸 띄움
+                style={{ marginTop: 'var(--space-3)' }}
                 aria-expanded={more}
                 aria-controls="w-10-more"
                 onClick={() => setMore((x) => !x)}
@@ -343,91 +326,10 @@ export function W10SavingItem() {
               )}
             </>
           )}
-        {!closed && i.thisMonth && (
-          // ‘이번 달’ 상태 줄(금액 17/700)은 속성 줄(값 15/400) 묶음과 나눔(2026-11-27 강약 기준 2차): 구분선 아래 따로, 자세히 보기 다음
-          <div className="hg-checklist__list hg-w10now">
-            <CheckLine
-              line={i.thisMonth}
-              goalName={g.name}
-              name={copy.thisMonth}
-              personName={nameOf}
-              meId={d.meId}
-              entry="w10"
-              // W-02와 같은 상태 줄(2026-11-23 ‘바탕 정리 2’): 할 일은 오렌지 점 + ›, 끝남은 ✓. 줄을 누르면 줄 시트
-              sub=""
-              // 각자 모드 파트너 줄은 보기만(2026-11-03 대신 체크 없앰). 합쳐서는 공동 체크리스트라 누구나(D1)
-              viewOnly={i.owner === 'partner'}
-            />
-          </div>
-        )}
+        {/* 2026-12-04 사용자 결정 “여기서 체크하는 건 자연스럽지 않음, 템플릿 만드는 화면이잖아”: ‘이번 달’ 줄은 없앰(확인은 W-02) */}
         {/* 달성했는데 아직 고르지 않았으면 W-12a와 같은 질문(20 W-10 5번) */}
         {i.state === 'achieved' && i.canEdit && <AfterChoice item={i} />}
-        <Band />
-        {
-          <section
-            ref={historyRef}
-            className="hg-page__section"
-            aria-label={copy.history}
-            style={{ scrollMarginTop: 'var(--space-6)' }}
-          >
-            <SectionHeader title={copy.history} />
-            {/* 불러오는 중은 뼈대(빈 상태 문장이 먼저 보이지 않게, S7-03), 못 불러오면 다시 시도(S7-04) */}
-            {lines.isLoading ? (
-              <SkelRows
-                rows={[
-                  [120, 72],
-                  [96, 72],
-                ]}
-              />
-            ) : lines.isError && !lines.data ? (
-              <section className="hg-card hg-card--fill hg-stack" role="status">
-                <p className="hg-card__meta">{copy.loadFailed}</p>
-                <button
-                  type="button"
-                  className="hg-btn hg-btn--link"
-                  style={{ alignSelf: 'flex-start' }}
-                  onClick={() => void lines.refetch()}
-                >
-                  {copy.retry}
-                </button>
-              </section>
-            ) : history.length || g.start_saved > 0 ? (
-              <div className="hg-list hg-list--plain">
-                {(all ? history : history.slice(0, 12)).map((h) => (
-                  <ListRow
-                    key={h.key}
-                    label={h.label}
-                    sub={h.sub || undefined}
-                    value={h.value}
-                    onClick={h.to ? () => nav(h.to ?? '') : undefined}
-                  />
-                ))}
-                {/* 시작할 때 모은 금액(2026-11-09): 기록의 처음이라 최근 것부터 보여 주는 목록 맨 아래, 더보기와 상관없이 늘 */}
-                {g.start_saved > 0 && (
-                  <ListRow
-                    label={copy.historyStartName}
-                    sub={formatDateFull(kstDay(g.created_at))}
-                    value={`+${m(g.start_saved)}`}
-                  />
-                )}
-              </div>
-            ) : (
-              <p className="hg-help hg-empty__line" style={{ margin: 0 }}>
-                {copy.noHistory}
-              </p>
-            )}
-            {!all && history.length > 12 && (
-              <button
-                type="button"
-                className="hg-btn hg-btn--link"
-                style={{ alignSelf: 'flex-start' }}
-                onClick={() => setAll(true)}
-              >
-                {copy.more}
-              </button>
-            )}
-          </section>
-        }
+        {/* 2026-12-04 사용자 결정 “모은 내역도 마찬가지로 제거”: 이 화면은 템플릿 줄을 고치는 곳이라 기록은 두지 않는다 */}
         {/* 정보(2026-11-23 바탕 기준): 라벨-값 두 줄 */}
         <Band />
         <section className="hg-page__info" aria-label={copy.info}>
@@ -438,12 +340,31 @@ export function W10SavingItem() {
           {g.created_by && (
             <div className="hg-fdinfo">
               <span>{copy.createdByLabel}</span>
-              <span>
+              {/* 2026-12-04 사용자 결정 “만든 사람 닉네임 앞에 프로필 사진도” */}
+              <span className="hg-row" style={{ gap: 'var(--space-2)', alignItems: 'center' }}>
+                <PersonDot
+                  name={g.created_by === d.meId ? d.myName : nameOf(g.created_by)}
+                  starter={g.created_by === d.space.created_by}
+                  userId={g.created_by}
+                  size="sm"
+                />
                 {g.created_by === d.meId ? d.myName || copy.createdByMe : nameOf(g.created_by)}
               </span>
             </div>
           )}
         </section>
+        {/* 2026-12-04 사용자 결정 “항목 삭제하는 기능도 여기 있어야 할 듯”: 위험한 동작이라 화면 맨 아래 */}
+        {canForm && (
+          <button
+            type="button"
+            className="hg-btn hg-btn--link hg-btn--danger-text"
+            style={{ alignSelf: 'center', marginTop: 'var(--space-4)' }}
+            aria-label={copy.removeLineLabel(g.name)}
+            onClick={removeItem}
+          >
+            {copy.removeLine}
+          </button>
+        )}
         {/* W-11 끝(20 W-11 고친 점): 미합류면 초대 */}
         {ask === 'invite' && <SavingAskSheet onClose={closeAsk} />}
         {/* 그만 모으기(2026-12-04 W-01 줄 시트에서 옮겨 옴): 월급 계획 줄만 빼고 모은 내역은 남김 */}
