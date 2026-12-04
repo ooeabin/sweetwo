@@ -18,7 +18,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={show}>
       {children}
       <div className="hg-toasts" aria-live="polite">
-        {msg && <Toast key={msg.key} message={msg.text} />}
+        {msg && <Toast key={msg.key} message={msg.text} onDismiss={() => setMsg(null)} />}
       </div>
     </Ctx.Provider>
   );

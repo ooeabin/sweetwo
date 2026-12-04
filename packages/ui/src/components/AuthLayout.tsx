@@ -3,6 +3,7 @@ import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { Illustration } from './Illustration';
 import { Sentences } from './Sentences';
+import { Toast } from './Toast';
 
 // 로그인, 가입 화면 틀(docs/design/components/AuthLayout.md)
 export function AuthLayout({
@@ -29,7 +30,7 @@ export function AuthLayout({
   /** 버튼 묶음 바로 위 안내 띠(취소, 충돌, 오프라인, 실패) */
   alert?: ReactNode;
   /** 버튼 묶음 바로 위에 잠깐 뜨는 알약(소비자가 시간이 지나면 지움) */
-  toast?: ReactNode;
+  toast?: { message: ReactNode; onDismiss: () => void };
   /** 버튼 두 개를 가로로(보조 1 : 주 2) */
   actionsRow?: boolean;
   title: ReactNode;
@@ -108,9 +109,7 @@ export function AuthLayout({
       {actions && (
         <div className={actionsRow ? 'hg-auth__actions hg-auth__actions--row' : 'hg-auth__actions'}>
           {toast && (
-            <div className="hg-toast hg-auth__toast" role="status">
-              {toast}
-            </div>
+            <Toast className="hg-auth__toast" message={toast.message} onDismiss={toast.onDismiss} />
           )}
           {actions}
         </div>

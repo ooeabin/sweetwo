@@ -1,6 +1,5 @@
 import { cancelAccountDeletion } from '@sweetwo/api';
-import { AuthLayout, Button } from '@sweetwo/ui';
-import { TOAST_MS } from '@sweetwo/ui';
+import { AuthLayout, Button, TOAST_MS } from '@sweetwo/ui';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { copy } from '../copy';
@@ -26,7 +25,7 @@ export function A02Restore() {
       art="status-restore"
       title={copy.restoreTitle}
       help={copy.restoreHelp}
-      toast={failed ? copy.restoreFailed : undefined}
+      toast={failed ? { message: copy.restoreFailed, onDismiss: () => setFailed(false) } : undefined}
       actions={
         <>
           <Button
