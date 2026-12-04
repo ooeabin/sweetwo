@@ -145,7 +145,7 @@ describe('W-01 요약 카드(20 W-01 3번, 2026-11-19)', () => {
     expect(s.bar).toEqual({ saving: 37, spend: 63, free: 0 });
     expect(s.bar.saving + s.bar.spend + s.bar.free).toBe(100);
   });
-  it('월급 0원이면 empty(막대·범례 없음), 줄이 있어도 퍼센트 0', () => {
+  it('월급 0원이면 월급 안내를 표시하고 월급 기준 퍼센트는 0', () => {
     expect(planSummary({ income: 0, saving: 0, spend: 0 })).toMatchObject({
       empty: true,
       share: 0,
@@ -172,10 +172,10 @@ describe('W-01 요약 카드: 줄 없음·계획 초과(2026-11-19)', () => {
     expect(r.chart).toBe(false);
     expect(r.noSaving).toBe(true);
   });
-  it('줄이 있으면(0원 줄 포함) 막대를 그림, 월급 0원이면 그리지 않음', () => {
-    expect(planSummary({ income: 3_500_000, saving: 0, spend: 0, lines: 2 }).chart).toBe(true);
-    expect(planSummary({ income: 0, saving: 100, spend: 0, lines: 1 }).chart).toBe(false);
-    expect(planSummary({ income: 3_500_000, saving: 1, spend: 1 }).chart).toBe(true);
+  it('0원보다 큰 저축·투자 또는 지출이 있을 때만 월급과 관계없이 도넛을 그림', () => {
+    expect(planSummary({ income: 3_500_000, saving: 0, spend: 0, lines: 2 }).chart).toBe(false);
+    expect(planSummary({ income: 0, saving: 100, spend: 0, lines: 1 }).chart).toBe(true);
+    expect(planSummary({ income: 3_500_000, saving: 0, spend: 100, lines: 1 }).chart).toBe(true);
   });
   it('계획이 월급을 넘으면 “계획이 월급보다 250,000원 많아요”', () => {
     const r = planSummary({ income: 3_500_000, saving: 500_000, spend: 3_250_000, lines: 4 });

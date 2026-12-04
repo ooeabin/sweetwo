@@ -241,15 +241,11 @@ export function PlanSummary({
     </>
   );
   // 2026-12-04 사용자 결정 “블러 다 빼고”: 줄이 없을 때 흐린 임의 값 미리보기(hg-preview)는 없앰
-  const lower = empty ? (
-    <p className="hg-plansum__title">{empty.title}</p>
-  ) : (
-    plan
-  );
   return (
     <section className="hg-plancard hg-plansum" aria-label={label}>
       {body}
-      {lower}
+      {empty && <p className="hg-plansum__title">{empty.title}</p>}
+      {plan}
       {empty?.action && (
         <button
           type="button"

@@ -141,11 +141,11 @@ export function W01dSpendLine() {
               line.name ?? '',
               () =>
                 void deleteSplitLine(id)
-                  .then(refresh)
                   .then(() => {
                     carryToast(copy.lineDeleted(line.name ?? ''));
                     // carryToast는 화면 하나까지만 따라가므로 /current(한 번 더 넘김) 대신 그 템플릿으로 바로
                     nav(split ? salaryPaths.planOf(split.id) : salaryPaths.plan, { replace: true });
+                    return refresh();
                   })
                   .catch(() => toast(copy.saveFailed)),
             )
