@@ -65,7 +65,7 @@ test('W-01 저축·투자 묶음: 줄마다 매달 금액 + 모은 금액 + 목�
   // 금액 시트가 열리고, 시트 안 ‘저축·투자 보기’가 W-10으로 간다
   await home.click();
   await expect(page.getByRole('dialog', { name: /내 집 마련 금액/ })).toBeVisible();
-  await page.getByRole('button', { name: '저축·투자 보기' }).click();
+  await page.getByRole('button', { name: '상세 보기' }).click();
   await expect(page).toHaveURL(/\/salary\/items\/goal-h$/);
 });
 

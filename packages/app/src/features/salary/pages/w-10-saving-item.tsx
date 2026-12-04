@@ -1,4 +1,11 @@
-import { fetchGoalLines, qk, restoreTrash, trashGoals } from '@sweetwo/api';
+import {
+  deleteSplitLine,
+  fetchGoalLines,
+  qk,
+  reopenSavingItem,
+  restoreTrash,
+  trashGoals,
+} from '@sweetwo/api';
 import { formatDateFull, formatYm, kstDateOf as kstDay, savingRemain } from '@sweetwo/core';
 import {
   Badge,
@@ -6,6 +13,7 @@ import {
   Icon,
   ListRow,
   Menu,
+  Modal,
   PageHeader,
   SectionHeader,
   SkelRows,
@@ -40,6 +48,8 @@ export function W10SavingItem() {
   const { masked } = useMask();
   const lines = useQuery({ queryKey: qk.goalLines(id), queryFn: () => fetchGoalLines(id) });
   const [all, setAll] = useState(false);
+  // 2026-12-04 사용자 결정 “항목 지우기 버튼도 제거하고 그 자리에 상세 보기”: W-01 줄 시트에 있던 ‘그만 모으기’가 여기로
+  const [stop, setStop] = useState<string | null>(null);
   // 저금 카드 ‘자세히 보기’(기한, 월 필요액, 예상, 남은 금액). 처음엔 접힘(2026-11-15 3차 검토)
   const [more, setMore] = useState(false);
   const historyRef = useRef<HTMLElement>(null);
@@ -94,6 +104,9 @@ export function W10SavingItem() {
             onSelect: () => nav(togetherPaths.notes(id)),
           },
         ]),
+    ...(i.lineId && !closed
+      ? [{ label: copy.menuStop, onSelect: () => setStop(i.lineId ?? null) }]
+      : []),
     {
       label: copy.remove,
       danger: true,
@@ -433,6 +446,29 @@ export function W10SavingItem() {
         </section>
         {/* W-11 끝(20 W-11 고친 점): 미합류면 초대 */}
         {ask === 'invite' && <SavingAskSheet onClose={closeAsk} />}
+        {/* 그만 모으기(2026-12-04 W-01 줄 시트에서 옮겨 옴): 월급 계획 줄만 빼고 모은 내역은 남김 */}
+        {stop && (
+          <Modal
+            title={copy.stopQ(g.name)}
+            body={copy.afterStopSub}
+            confirmLabel={copy.afterStop}
+            cancelLabel={copy.cancel}
+            tone="danger"
+            onCancel={() => setStop(null)}
+            onConfirm={() =>
+              void deleteSplitLine(stop)
+                .then(refresh)
+                .then(() => {
+                  setStop(null);
+                  toast(copy.stoppedToast, {
+                    label: copy.undo,
+                    onClick: () => quietly(reopenSavingItem(g.id).then(refresh)),
+                  });
+                })
+                .catch(() => toast(copy.loadFailed))
+            }
+          />
+        )}
       </div>
     </div>
   );

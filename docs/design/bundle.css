@@ -533,6 +533,7 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-banner--check { align-items: flex-start; background: var(--surface-alt); color: var(--ink); font: var(--text-body-strong); word-break: keep-all; }  /* 2026-11-11 질문 화면 ‘한 번 확인’(O-31 “한 달에 {금액}이 맞나요?”, P 화면 “입력한 값이 맞나요?”): 회색 판 + ink 15px 600 + 앞 circle-alert 20px ink */
 .hg-banner--check > .hg-ico { color: var(--ink); margin-top: 1px; }
 .hg-banner .hg-btn--link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.hg-btn--underline { text-decoration: underline; text-underline-offset: 3px; }  /* 2026-12-04 사용자 결정: 눌리는 걸 분명히 해야 하는 글자 버튼(줄 금액 시트 ‘상세 보기’)은 밑줄 */
 .hg-banner--todo { gap: var(--space-4); padding: var(--space-4) var(--space-5); border-radius: var(--radius-xl); border: 1px solid var(--hairline-soft); background: var(--surface); box-shadow: var(--shadow-1); color: var(--ink); font: var(--text-body-strong); }
 :where(.hg-admin, .hg-adminauth, .hg-site) .hg-banner--todo { font: 600 15px/22px var(--font-sans); }  /* 어드민·웹사이트는 예전 글자 그대로(2026-11-09) */
 .hg-banner--todo .hg-btn { flex: none; }

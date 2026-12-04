@@ -46,9 +46,12 @@ test('W-01 저축·투자 묶음(2026-11-18 옛 W-13 합침): W-02에는 저금 
   await group.getByRole('button', { name: '그만 모은 것 1개' }).click();
   await expect(page.getByRole('button', { name: /노트북/ })).toBeVisible();
   await axe(page);
+  // 2026-12-04: 줄을 누르면 금액 시트, 시트 안 ‘상세 보기’가 W-10으로(지출 줄과 같은 길)
   await group.getByRole('button', { name: /^청약/ }).click();
+  await page.getByRole('button', { name: '상세 보기' }).click();
   await expect(page.getByRole('heading', { name: '청약' })).toBeVisible();
   await page.goBack();
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '+ 저축·투자 추가', exact: true }).click();
   await expect(page).toHaveURL(/\/salary\/items\/new\?from=split$/);
 

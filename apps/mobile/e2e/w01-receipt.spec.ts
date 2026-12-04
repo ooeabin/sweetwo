@@ -372,9 +372,9 @@ test('금액 바꾸기: 시트(미계획 금액 미리보기) → 바로 저장 
   await go();
   await page.getByRole('button', { name: '식비 880,000원' }).click();
   const sheet = page.getByRole('dialog', { name: '식비 금액' });
-  await expect(sheet.getByText('미계획 금액 0원')).toBeVisible();
+  // 2026-12-04 사용자 결정: 칸 아래 “미계획 금액 n원” 줄은 없앰(월급을 넘을 때만 빨간 안내)
+  await expect(sheet.getByText(/^미계획 금액/)).toHaveCount(0);
   await sheet.getByRole('textbox', { name: '식비 금액' }).fill('800000');
-  await expect(sheet.getByText('미계획 금액 80,000원')).toBeVisible();
   // 2026-11-28 생활비 줄은 직접 추가 줄이라 이름도 바꿀 수 있음
   await expect(sheet.getByLabel('항목 이름')).toHaveValue('식비');
   await axe(page);
@@ -461,19 +461,17 @@ test('기본 줄 지우기 + 되돌리기(같은 자리), 저금 줄 지우기�
   ).toBeVisible();
   await page.getByRole('button', { name: '되돌리기' }).click();
   await expect.poll(() => names(page, '지출')).toEqual(['식비', '공과금', '용돈']);
-  // 저금 줄: 확인 Modal → 그만 모음
-  // 저축·투자 줄을 누르면 W-10 상세로 가고(2026-11-18), 줄 시트는 W-10 ‘매달 금액 바꾸기’(?line=)나 편집하기에서
-  await page.goto('/salary/plan?line=goal-e');
-  await page
-    .getByRole('dialog', { name: '청약 금액' })
-    .getByRole('button', { name: '청약 항목 지우기' })
-    .click();
+  // 저금 줄 ‘그만 모으기’: 2026-12-04 사용자 결정으로 줄 시트에서 W-10 ⋯로 옮김(시트에는 ‘상세 보기’만)
+  await page.goto('/salary/items/goal-e');
+  await page.getByRole('button', { name: '더보기' }).click();
+  await page.getByRole('menuitem', { name: '그만 모으기' }).click();
   const modal = page.getByRole('alertdialog', { name: '청약을 그만 모을까요?' });
   await expect(modal.getByText('월급 계획에서는 빠지지만 모은 내역은 남아요')).toBeVisible();
   await modal.getByRole('button', { name: '그만할게요' }).click();
-  await expect(page.getByText('그만 모으기로 했어요')).toBeVisible();
-  expect(await names(page, '저축·투자')).toEqual(['내 집 마련']);
-  expect(db.goals.find((g) => g.id === 'goal-e')?.closed_at).toBeTruthy();
+  // Toast는 아래 ‘되돌리기는 원래 자리’ 테스트에서 봄(여기선 앞 지우기 Toast와 겹칠 수 있음)
+  await expect.poll(() => db.goals.find((g) => g.id === 'goal-e')?.closed_at).toBeTruthy();
+  await page.goto('/salary/plan/current');
+  await expect.poll(() => names(page, '저축·투자')).toEqual(['내 집 마련']);
   await expect(page.getByRole('button', { name: '그만 모은 것 1개' })).toBeVisible();
 });
 
@@ -662,7 +660,7 @@ test('W-10 ‘매달 금액 바꾸기’ 주소(?line=): 그 저금 줄 시트�
   const sheet = page.getByRole('dialog', { name: '내 집 마련 금액' });
   await expect(sheet).toBeVisible();
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
-  await sheet.getByRole('button', { name: '저축·투자 보기' }).click();
+  await sheet.getByRole('button', { name: '상세 보기' }).click();
   await expect(page).toHaveURL(/\/salary\/items\/goal-h$/);
 });
 
@@ -723,30 +721,31 @@ test('오프라인: ‘+ 저금 추가’도 W-11로 가지 않음(S5-08)', asyn
 test('저금 그만 모음 되돌리기는 원래 자리(S5-09)', async ({ page }) => {
   const { go } = await open(page);
   await go();
-  // 저축·투자 줄을 누르면 W-10 상세로 가고(2026-11-18), 줄 시트는 W-10 ‘매달 금액 바꾸기’(?line=)나 편집하기에서
-  await page.goto('/salary/plan?line=goal-e');
-  await page
-    .getByRole('dialog', { name: '청약 금액' })
-    .getByRole('button', { name: '청약 항목 지우기' })
-    .click();
+  // 2026-12-04: ‘그만 모으기’는 W-10 ⋯에서
+  await page.goto('/salary/items/goal-e');
+  await page.getByRole('button', { name: '더보기' }).click();
+  await page.getByRole('menuitem', { name: '그만 모으기' }).click();
   await page
     .getByRole('alertdialog', { name: '청약을 그만 모을까요?' })
     .getByRole('button', { name: '그만할게요' })
     .click();
+  await expect(page.locator('.hg-toast')).toContainText('그만 모으기로 했어요');
+  await page.goto('/salary/plan/current');
   await expect.poll(() => names(page, '저축·투자')).toEqual(['내 집 마련']);
-  await page.getByRole('button', { name: '되돌리기' }).click();
-  await expect.poll(() => names(page, '저축·투자')).toEqual(['청약', '내 집 마련']);
+  await page.goto('/salary/items/goal-e');
+  await page.getByRole('button', { name: '더보기' }).click();
+  await expect(page.getByRole('menuitem', { name: '그만 모으기' })).toHaveCount(0);
 });
 
-test('금액 가리기: 화면 읽기는 “가려진 금액”, 시트 미리보기도 가림(S5-12)', async ({ page }) => {
+test('금액 가리기: 화면 읽기는 “가려진 금액”, 월급 넘김 안내도 가림(S5-12)', async ({ page }) => {
   const { go } = await open(page);
   await page.addInitScript(() => localStorage.setItem('sweetwo.masked', '1'));
   await go();
   await page.getByRole('button', { name: '식비 가려진 금액' }).click();
   const sheet = page.getByRole('dialog', { name: '식비 금액' });
-  await expect(sheet.locator('.hg-help', { hasText: '미계획 금액' })).toHaveText(
-    '미계획 금액 •••가려진 금액',
-  );
+  // 2026-12-04: “미계획 금액 n원” 줄은 없앴고, 월급을 넘을 때 안내의 금액만 가림
+  await sheet.getByRole('textbox', { name: '식비 금액' }).fill('5000000');
+  await expect(sheet.locator('.hg-help', { hasText: '월급보다' })).toContainText('가려진 금액');
 });
 
 test('W-02 ‘이번 달’도 못 불러오면 오류 카드(‘월급 없음’ 카드가 아님, S5-02)', async ({ page }) => {
