@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (86a4e7bc). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (a832abfa). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3391,7 +3391,10 @@ button.hg-plansum__sal { cursor: pointer; }
    줄 높이 56(위아래 12)과 ‘+ … 추가’ 줄 높이 48(원 32)은 그대로라 상자 간격은 0 / 0 / 8 / 16(--gap-plan 16).
    줄은 모두 이름 17/400 + 금액 17/700 + ›(지출 줄도), 오른쪽 끝 한 줄. 범례는 같은 날 ‘W-01 도넛 그린 L1 + 세로 목록’으로 바뀜(위 ‘W-01 요약 도넛’). */
 .hg-planstage { --gap-plan: 16px; --band-below: var(--gap-plan); gap: 0; }  /* --band-below: ‘홈 밖 흰 바탕 기본’ 띠 아래 간격(기본 --gap-title 12) */
-.hg-plancard__head { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-height: 0; padding: 0; }
+/* 2026-12-04 사용자 결정 “+ 옆 총액은 타이틀 아래로, 묶음 머리와 아래 목록 사이에 충분한 여백”:
+   머리는 왼쪽 묶음(제목 17 ink → 2 → 합계 13 slate) + 오른쪽 ‘+’, 머리 아래 첫 줄까지 보이는 간격 16(바탕 기준 ‘묶음 머리 → 첫 줄 16’) */
+.hg-plancard__head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 0; padding: 0 0 var(--space-3); }
+.hg-plancard__headl { flex-direction: column; align-items: flex-start; gap: 2px; }
 .hg-plancard__title, .hg-plancard__sum { margin: 0; font: var(--text-note); color: var(--slate); letter-spacing: 0; }
 .hg-plancard__title { font: var(--text-name); color: var(--ink); }  /* 2026-12-04 사용자 제보 “저축·투자/지출 영역 각각 내부 항목들 위계가 안 잡혀 있어” → B안(사용자 결정):
    글꼴이 Regular 하나라 700이 굵어지지 않아 묶음 머리 15와 줄 이름 17이 뒤집혀 보였음. 묶음 이름을 17 ink로 키워 묶음 > 줄 > 소분류 순서가 크기로 읽히게.

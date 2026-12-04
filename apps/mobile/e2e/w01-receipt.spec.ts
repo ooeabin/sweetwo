@@ -216,16 +216,19 @@ test('보기: 머리 제목 ‘월급 계획 템플릿’, 요약 카드(문장�
   };
   const tb = await box(title);
   const sb = await box(total);
-  expect(Math.abs(sb.y + sb.height / 2 - (tb.y + tb.height / 2))).toBeLessThanOrEqual(2); // 한 줄(기준선 맞춤)
+  // 2026-12-04 사용자 결정 “+ 옆 총액은 타이틀 아래에”: 합계는 제목 아래 줄(왼쪽 끝 맞춤)
+  expect(sb.y).toBeGreaterThanOrEqual(tb.y + tb.height - 1);
+  expect(Math.round(sb.x)).toBe(Math.round(tb.x));
   const cardBox = await box(savingCard);
-  // 2026-12-03 사용자 결정: 머리 오른쪽 끝은 ‘+’ 버튼, 합계는 그 왼쪽
+  // 머리 오른쪽 끝은 ‘+’ 버튼(제목 + 합계 묶음과 세로 가운데)
   const addBox = await box(savingCard.getByRole('button', { name: '+ 저축·투자 추가' }));
   expect(Math.round(addBox.x + addBox.width)).toBe(Math.round(cardBox.x + cardBox.width));
   expect(sb.x + sb.width).toBeLessThanOrEqual(addBox.x);
-  expect(Math.abs(addBox.y + addBox.height / 2 - (tb.y + tb.height / 2))).toBeLessThanOrEqual(2);
-  // 간격(보이는 간격 16): 머리 → 첫 줄 상자 0. 묶음 끝은 마지막 줄(2026-11-27 간격 정리: 띠 위아래는 앱 전체 32/24)
+  const headMid = (tb.y + sb.y + sb.height) / 2;
+  expect(Math.abs(addBox.y + addBox.height / 2 - headMid)).toBeLessThanOrEqual(3);
+  // 2026-12-04 사용자 결정 “묶음 머리와 아래 목록 사이에 충분한 여백”: 합계 아래 → 첫 줄 글자까지 넉넉히
   const firstRow = await box(savingCard.locator('.hg-receipt__row').first());
-  expect(Math.round(firstRow.y - (tb.y + tb.height))).toBe(0);
+  expect(firstRow.y - (sb.y + sb.height)).toBeGreaterThanOrEqual(8);
   const lastRow = await box(savingCard.locator('.hg-receipt__row').last());
   expect(Math.round(cardBox.y + cardBox.height - (lastRow.y + lastRow.height))).toBe(0);
   const spendTitle = await box(
