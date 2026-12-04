@@ -58,10 +58,14 @@ test('W-01 저축·투자 묶음: 줄마다 매달 금액 + 모은 금액 + 목�
   await expect(sub).not.toContainText('목표 금액');
   // 2026-11-26 사용자 결정: 목표 진행이 0%면 막대를 그리지 않음(보조 줄 “목표 금액 …”은 그대로)
   await expect(group.locator('.hg-receipt__progbar')).toHaveCount(0);
-  // W-10으로 가는 줄은 금액 오른쪽 ›
+  // 누르면 열리는 줄은 금액 오른쪽 ›
   await expect(home.locator('.hg-receipt__go')).toBeVisible();
   await axe(page);
+  // 2026-12-04 사용자 제보 “목돈 눌렀을 때랑 관리비 눌렀을 때랑 이동 경로가 다름”: 저축·투자 줄도 지출 줄처럼
+  // 금액 시트가 열리고, 시트 안 ‘저축·투자 보기’가 W-10으로 간다
   await home.click();
+  await expect(page.getByRole('dialog', { name: /내 집 마련 금액/ })).toBeVisible();
+  await page.getByRole('button', { name: '저축·투자 보기' }).click();
   await expect(page).toHaveURL(/\/salary\/items\/goal-h$/);
 });
 

@@ -739,18 +739,21 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           si && si.target !== null && (si.state === 'achieved' || si.bar > 0)
             ? { percent: si.state === 'achieved' ? 100 : si.bar }
             : undefined,
-        // 2026-11-26 ‘W-01 정리 A안’: 누르면 열리는 줄은 모두 오른쪽 ›(저축·투자 → W-10, 지출 → 금액 시트), 금액 끝선을 한 줄로
+        // 2026-11-26 ‘W-01 정리 A안’: 누르면 열리는 줄은 모두 오른쪽 ›, 금액 끝선을 한 줄로.
+        // 2026-12-04 사용자 제보 “목돈 눌렀을 때랑 관리비 눌렀을 때랑 이동 경로가 다름”: 저축·투자 줄도 지출 줄처럼
+        // 금액 시트를 연다(시트 안 ‘자세히 보기’가 W-10으로). 고칠 수 없는 줄만 예전처럼 바로 W-10(보기 전용)
         go: !lineLocked && (!!(si && l.goal_id) || canEdit),
-        onOpen:
-          si && l.goal_id
+        onOpen: lineLocked
+          ? si && l.goal_id
             ? () => nav(savingPaths.item(l.goal_id as string))
-            : lineLocked
-              ? () => toast(copy.notOwner(partnerName))
-              : canEdit
-                ? () => {
-                    if (!offline()) setSheet({ line: l });
-                  }
-                : undefined,
+            : () => toast(copy.notOwner(partnerName))
+          : canEdit
+            ? () => {
+                if (!offline()) setSheet({ line: l });
+              }
+            : si && l.goal_id
+              ? () => nav(savingPaths.item(l.goal_id as string))
+              : undefined,
         onDelete: deletable ? () => remove(l, 'edit') : undefined,
       };
     });

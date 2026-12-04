@@ -151,8 +151,9 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   await expect(page.locator('.hg-receipt__row.is-new')).toContainText('제주 여행');
   await expect(page.locator('.hg-receipt__row.is-new')).toContainText('200,000원');
   await page.getByRole('button', { name: '나중에 할게요' }).click();
-  // 줄을 누르면 W-10 상세
+  // 줄을 누르면 금액 시트 → ‘저축·투자 보기’로 W-10 상세(2026-12-04 사용자 제보: 지출 줄과 같은 길)
   await page.getByRole('button', { name: /^제주 여행/ }).click();
+  await page.getByRole('button', { name: '저축·투자 보기' }).click();
   await expect(page).toHaveURL(/\/salary\/items\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { name: '제주 여행' })).toBeVisible();
   // W-10: 늦어지는 사실 한 줄 + 할 일(2026-11-09)
@@ -237,9 +238,10 @@ test('W-11c 이미 모은 금액(2026-11-09): 만들 때만, 목표 금액보다
   await expect(page).toHaveURL(/\/salary\/plan/);
   await expect(page.getByRole('button', { name: /^결혼 비용/ })).toBeVisible();
   await page.getByRole('button', { name: '나중에 할게요' }).click();
-  // 묶음 줄에도 모은 금액·진행이 보이고, 줄을 누르면 W-10
+  // 묶음 줄에도 모은 금액·진행이 보이고, 줄을 누르면 금액 시트 → ‘저축·투자 보기’로 W-10
   await expect(page.getByText('목표 금액의 66%')).toBeVisible();
   await page.getByRole('button', { name: /^결혼 비용/ }).click();
+  await page.getByRole('button', { name: '저축·투자 보기' }).click();
   const g = db.goals.find((x) => x.name === '결혼 비용');
   expect(g).toMatchObject({ start_saved: 20_000_000, target_amount: 30_000_000 });
   await expect(page.getByText('20,000,000원', { exact: true }).first()).toBeVisible();
