@@ -4,7 +4,7 @@ import { copy } from '../copy';
 
 // W-02 지난 달 늦은 확인(20 ‘월급 탭 v2.2’ W-02 8번, 07 4장, ADR 0009 결정 3).
 // 지난 사이클의 남은 손 줄(다음 기준일 0시에 서버가 ‘건너뜀’으로 닫은 줄, checked_by 없음)은 그다음 사이클이 끝날 때까지
-// 체크할 수 있음(check_pay_line·confirm_payday가 late = true로 허용). 그 뒤 읽기 전용. W-02 ‹ 지난 달과 `?cycle=last`가 여기로.
+// 체크할 수 있음(check_pay_line이 late = true로 허용). 그 뒤 읽기 전용. W-02 ‹ 지난 달과 `?cycle=last`가 여기로.
 
 /** 이 지난 사이클을 지금 늦게 확인할 수 있나(서버 late_check_until, core canLateCheck) */
 export const lateOpen = (

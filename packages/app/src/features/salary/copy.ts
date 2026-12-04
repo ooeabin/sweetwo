@@ -543,7 +543,6 @@ export const copy = {
   autoLabel: (name: string, day: string) => `${name}, 자동, ${day}에 나가요`, // 화면 읽기
   autoDoneLabel: (name: string) => `${name}, 자동으로 확인했어요`,
   autoGroupHelp: '안 나간 게 있으면 눌러서 바꿔 주세요',
-  confirmAll: '모두 계획대로 됐어요', // W-02 4번(버튼 말투 예외 Q2)
   lateHelp: '다음 월급날 전까지 언제든 확인할 수 있어요', // W-02 8번
   lateTitle: (start: string) => `${formatMonthDay(start)} 월급`,
   firstWait: (start: string) => `${formatMonthDay(start)} 첫 월급날에 확인해요`, // W-02 첫 확인 목록 전

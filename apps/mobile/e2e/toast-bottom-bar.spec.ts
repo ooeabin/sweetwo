@@ -12,46 +12,30 @@ async function open(page: Page, path: string) {
   return db;
 }
 
-async function expectAboveBar(page: Page) {
-  // 올라오는 움직임이 끝난 뒤 잰다
-  await page
-    .locator('.hg-toast')
-    .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-  const toast = await page.locator('.hg-toast').boundingBox();
-  const bar = await page.locator('.hg-stickybar .hg-btn--primary').boundingBox();
-  expect(toast).not.toBeNull();
-  expect(bar).not.toBeNull();
-  expect((toast?.y ?? 0) + (toast?.height ?? 0)).toBeLessThanOrEqual(bar?.y ?? 0);
-}
-
-test('토스트가 아래 고정 주 버튼 위에 뜸: W-02 줄 확인 두 번(확인했어요, 건너뜀)', async ({
+test('고정 버튼이 없는 W-02에서 토스트가 화면 아래에 뜸(확인했어요, 건너뜀)', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, '/salary');
-  await expect(page.getByRole('button', { name: '모두 계획대로 됐어요' })).toBeVisible();
-  const barH = await page.evaluate(() =>
-    document.documentElement.style.getPropertyValue('--hg-bottom-bar-h'),
-  );
-  expect(parseInt(barH, 10)).toBeGreaterThan(40);
+  await expect(page.locator('.hg-stickybar')).toHaveCount(0);
 
   await page.locator('.hg-transfer__open', { hasText: '식비' }).click();
   await page.getByRole('button', { name: '다른 금액으로 했어요' }).click();
   await page.getByRole('textbox', { name: '얼마를 보냈어요?' }).fill('700000');
   await page.getByRole('button', { name: '다음' }).click();
   await expect(page.locator('.hg-toast')).toContainText('확인했어요');
-  await expectAboveBar(page);
+  await expect(page.locator('.hg-toast')).toBeInViewport();
 
   await page.locator('.hg-transfer__open', { hasText: '청약' }).click();
   await page.getByRole('button', { name: '다른 금액으로 했어요' }).click();
   await page.getByRole('textbox', { name: '얼마를 보냈어요?' }).fill('0');
   await page.getByRole('button', { name: '다음' }).click();
   await expect(page.locator('.hg-toast')).toContainText('건너뛰었어요');
-  await expectAboveBar(page);
+  await expect(page.locator('.hg-toast')).toBeInViewport();
 
   // 키보드가 열려 화면이 줄어든 만큼 작은 높이에서도 겹치지 않음
   await page.setViewportSize({ width: 390, height: 480 });
-  await expectAboveBar(page);
+  await expect(page.locator('.hg-toast')).toBeInViewport();
 });
 
 test('바가 없는 화면은 토스트 자리 그대로(아래 여백 + 안전 영역)', async ({ page }) => {
