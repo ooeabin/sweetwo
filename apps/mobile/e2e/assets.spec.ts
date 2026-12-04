@@ -355,7 +355,7 @@ test('자산·부채 목록: 통장 역할 배지 없음, 투자 묶음 줄, 정
   await expect(sortBtn('이름순, 내림차순')).toBeVisible();
 });
 
-test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 공개 범위, 금액 수정, 삭제 되돌리기', async ({
+test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 공개 범위, 금액 수정, 삭제 확인창', async ({
   page,
 }) => {
   test.setTimeout(60_000); // 2026-11-30 종류 목록 셋(투자·현금성·예금·적금)을 오가서 길어짐
@@ -406,13 +406,16 @@ test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 공개 범�
   await page.getByRole('radio', { name: /숨기기/ }).click();
   await expect.poll(() => db.assets.find((a) => a.id === 'a2')?.visibility).toBe('private');
 
+  // 2026-12-04 ‘확인창 기준’: 지우기는 늘 확인창(휴지통으로 가니 되살릴 수 있다고 알려 줌), 되돌리기 Toast 없음
   await page.getByRole('button', { name: '항목 메뉴' }).click();
   await page.getByRole('menuitem', { name: '삭제' }).click();
+  const del = page.getByRole('alertdialog', { name: '내 주식을 지울까요?' });
+  await expect(del.getByText('휴지통에서 30일 안에 되살릴 수 있어요')).toBeVisible();
+  await del.getByRole('button', { name: '지울게요' }).click();
   await expect(page).toHaveURL(/\/assets\/items\?grp=invest/);
-  await expect(page.getByText('휴지통으로 옮겼어요')).toBeVisible();
+  await expect(page.locator('.hg-toast')).toContainText('휴지통으로 옮겼어요');
   await expect(page.getByRole('button', { name: /내 주식/ })).toHaveCount(0);
-  await page.getByRole('button', { name: '되돌리기' }).click();
-  await expect(page.getByRole('button', { name: /내 주식/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
 });
 
 test('추가: 유형 → 이름 → 금액 → 명의 → 공개 범위 → 적금 질문(통장·목표 연결 없음)', async ({
@@ -685,7 +688,7 @@ test('자산 순위(F-08 (나)): 출생연도가 없으면 ‘출생연도 알�
 
 // ── QA 8구간(2026-11-12) ────────────────────────────────────────────────
 
-test('F-04 저장 Toast ‘되돌리기’: 고치기 전 금액으로(S8-05), 처음 값은 수정 내역에 없음(D3)', async ({
+test('F-04 저장: 되돌리기 없이 그냥 저장(2026-12-04), 처음 값은 수정 내역에 없음(D3)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -708,10 +711,10 @@ test('F-04 저장 Toast ‘되돌리기’: 고치기 전 금액으로(S8-05), �
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('저장했어요')).toBeVisible();
   expect(db.assets.find((a) => a.id === 'a1')?.amount).toBe(3_500_000);
-  await page.getByRole('button', { name: '되돌리기' }).click();
-  await expect.poll(() => db.assets.find((a) => a.id === 'a1')?.amount).toBe(3_000_000);
+  // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장(잘못 고쳤으면 같은 자리에서 다시 고침)
+  await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
   await expect(page.getByRole('region', { name: '금액', exact: true })).toContainText(
-    '3,000,000원',
+    '3,500,000원',
   );
 });
 

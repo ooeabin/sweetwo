@@ -2,7 +2,6 @@ import {
   AssetForbiddenError,
   fetchAssetHistory,
   qk,
-  restoreAsset,
   trashAsset,
   updateAsset,
   updateIfUnchanged,
@@ -40,7 +39,9 @@ import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { changeBand, track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
-import { carryToast, quietly, toast } from '../../../shared/toast';
+import { useRemoveConfirm } from '../../../shared/confirm';
+import { sharedCopy } from '../../../shared/copy';
+import { carryToast, toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { shareOptions } from './f-03e-share';
 import { copy } from '../copy';
@@ -85,6 +86,8 @@ export function F04Item() {
   const [draft, setDraft] = useState('');
   const [draftAmount, setDraftAmount] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기는 늘 확인창
+  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeTrashBody, busy });
   const a = d.items.find((x) => x.id === id);
   // ‹ = 온 곳(앱 안에서 왔으면 back), 바로 열렸으면 그 종류 목록(F-02). 지워서 빈 종류가 되면 F-02가 F-01로 넘김
   const back = useBackOr(a ? assetGroupPath(a.grp) : '/assets');
@@ -105,14 +108,14 @@ export function F04Item() {
 
   // 저장 실패(13 공통 상태 10번): “저장하지 못했어요” + 원래 값으로(입력칸을 닫아 서버 값을 보임).
   // 서버가 권한 밖이라 거절(0행, 명의 잠금)하면 8번 “{파트너}님 항목이라 볼 수만 있어요”(2026-11-12 S8-16)
-  const run = async (act: () => Promise<unknown>, done?: string, undo?: Patch) => {
+  const run = async (act: () => Promise<unknown>, done?: string) => {
     if (busy) return false;
     setBusy(true);
     try {
       await act();
       await refresh();
       await history.refetch();
-      if (done) toast(done, undo ? undoAction(undo) : undefined);
+      if (done) toast(done);
       return true;
     } catch (e) {
       toast(
@@ -128,26 +131,7 @@ export function F04Item() {
       setBusy(false);
     }
   };
-  // 저장 Toast ‘되돌리기’(6초, 13 공통 상태 14번, 2026-11-12 S8-05): 고치기 전 값으로 다시 저장 + change_reverted
-  const undoAction = (prev: Patch) => {
-    const at = Date.now();
-    return {
-      label: copy.undo,
-      onClick: () => {
-        track('change_reverted', {
-          item_type: 'asset',
-          entry: 'toast',
-          reverted_whose: 'self',
-          hours_since_change: Math.floor((Date.now() - at) / 3_600_000),
-        });
-        quietly(
-          updateAsset(a.id, prev)
-            .then(refresh)
-            .then(() => history.refetch()),
-        );
-      },
-    };
-  };
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 값 수정은 되돌리기 없이 그냥 저장(저장 Toast ‘되돌리기’ 없앰)
   // 금액 저장: 열 때 값이 서버에 그대로일 때만. 파트너가 1분 안에 바꿨으면 충돌 선택, 그 밖은 마지막 저장 우선
   const saveAmount = (force = false) => {
     if (editAmount === undefined || editAmount === null) return;
@@ -172,7 +156,7 @@ export function F04Item() {
       saved = true;
     }).then((ok) => {
       if (!ok || !saved) return;
-      toast(copy.saved, undoAction(prev));
+      toast(copy.saved);
       // 32 4-5 fact_value_changed(자산·부채 금액)
       track('fact_value_changed', {
         field: a.side,
@@ -185,19 +169,8 @@ export function F04Item() {
   const remove = () =>
     void run(async () => {
       await trashAsset(a.id);
-      carryToast(copy.removed, {
-        label: copy.undo,
-        onClick: () => {
-          // 32 4-7 trash_restored(Toast ‘되돌리기’, 2026-11-12 S8-07)
-          track('trash_restored', {
-            item_type: 'asset',
-            days_in_trash: 0,
-            relinked: false,
-            entry: 'toast',
-          });
-          quietly(restoreAsset(a.id).then(refresh));
-        },
-      });
+      // 지우기는 확인창으로 물었고(2026-12-04) 되살리기는 설정 › 휴지통에서
+      carryToast(copy.removed);
       back();
     });
 
@@ -237,15 +210,7 @@ export function F04Item() {
           : field === 'interest_rate'
             ? { interest_rate: Number(draft), rate_estimated: false }
             : { monthly_payment: draftAmount };
-    const prev: Patch =
-      field === 'maturity_date'
-        ? { maturity_date: a.maturity_date }
-        : field === 'paid_count'
-          ? { paid_count: a.paid_count }
-          : field === 'interest_rate'
-            ? { interest_rate: a.interest_rate, rate_estimated: a.rate_estimated }
-            : { monthly_payment: a.monthly_payment };
-    void run(() => updateAsset(a.id, patch), copy.saved, prev).then(() => setField(null));
+    void run(() => updateAsset(a.id, patch), copy.saved).then(() => setField(null));
   };
   const fieldLabel =
     field === 'maturity_date'
@@ -277,9 +242,9 @@ export function F04Item() {
         maxYear={Number(today.slice(0, 4)) + 40}
         onClose={() => setField(null)}
         onDone={(v) =>
-          void run(() => updateAsset(a.id, { maturity_date: v }), copy.saved, {
-            maturity_date: a.maturity_date,
-          }).then(() => setField(null))
+          void run(() => updateAsset(a.id, { maturity_date: v }), copy.saved).then(() =>
+            setField(null),
+          )
         }
       />
     ) : (
@@ -333,7 +298,14 @@ export function F04Item() {
           editable ? (
             <Menu
               label={copy.menu}
-              actions={[{ label: copy.remove, danger: true, onSelect: remove }]}
+              actions={[
+                {
+                  label: copy.remove,
+                  danger: true,
+                  // 2026-12-04 ‘확인창 기준’: 지우기는 늘 확인창(휴지통으로 가니 되살릴 수 있다고 알려 줌)
+                  onSelect: () => removeAsk.ask(a.name, remove),
+                },
+              ]}
             />
           ) : undefined
         }
@@ -507,9 +479,7 @@ export function F04Item() {
             value={a.visibility}
             onChange={(v) => {
               setEditVis(false);
-              void run(() => updateAsset(a.id, { visibility: v }), copy.saved, {
-                visibility: a.visibility,
-              });
+              void run(() => updateAsset(a.id, { visibility: v }), copy.saved);
             }}
             autoAdvance={false}
             options={shareOptions()}
@@ -559,5 +529,10 @@ export function F04Item() {
       {editor}
     </div>
   );
-  return <MainFrame sub="detail" current="assets" columns={[body]} />;
+  return (
+    <>
+      <MainFrame sub="detail" current="assets" columns={[body]} />
+      {removeAsk.modal}
+    </>
+  );
 }

@@ -3,7 +3,6 @@ import {
   fetchMoneyInPuts,
   fetchMoneyIns,
   qk,
-  restoreMoneyIn,
   setPaydayIncome,
 } from '@sweetwo/api';
 import { isOnline } from '@sweetwo/api';
@@ -13,11 +12,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useRemoveConfirm } from '../../../shared/confirm';
 import { track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
 import { speakMasked } from '../../../shared/masked-text';
-import { quietly, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { refreshChecks, useChecklists, useMe, usePartner } from '../data';
@@ -39,6 +39,8 @@ export function W20bMoneyInList() {
   const lists = useChecklists();
   const { masked } = useMask();
   const [sheet, setSheet] = useState(false);
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기는 늘 확인창(되돌릴 수 없음)
+  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeForeverBody });
   const [saving, setSaving] = useState(false);
   const ins = useQuery({ queryKey: qk.moneyIns, queryFn: () => fetchMoneyIns() });
   const puts = useQuery({ queryKey: qk.moneyInPuts, queryFn: fetchMoneyInPuts });
@@ -92,10 +94,8 @@ export function W20bMoneyInList() {
       await deleteMoneyIn(id);
       track('money_in_deleted', { distributed: put > 0 });
       await refreshMoneyIn(qc);
-      toast(put > 0 ? copy.moneyInDeletedPut : copy.moneyInDeleted, {
-        label: copy.undo,
-        onClick: () => quietly(restoreMoneyIn(id).then(() => refreshMoneyIn(qc))),
-      });
+      // 2026-12-04 사용자 결정: 지우기는 확인창으로 묻고 되돌리기 Toast는 없앰
+      toast(put > 0 ? copy.moneyInDeletedPut : copy.moneyInDeleted);
     } catch {
       toast(copy.failed);
     }
@@ -197,7 +197,9 @@ export function W20bMoneyInList() {
                       {
                         label: copy.moneyInDelete,
                         danger: true,
-                        onSelect: () => void remove(r.id),
+                        // 2026-12-04 ‘확인창 기준’: 지우기는 늘 확인창
+                        onSelect: () =>
+                          removeAsk.ask(copy.moneyInKinds[r.kind], () => void remove(r.id)),
                       },
                     ]}
                   />
@@ -230,5 +232,10 @@ export function W20bMoneyInList() {
       )}
     </div>
   );
-  return <MainFrame sub="detail" current="salary" columns={[body]} />;
+  return (
+    <>
+      <MainFrame sub="detail" current="salary" columns={[body]} />
+      {removeAsk.modal}
+    </>
+  );
 }

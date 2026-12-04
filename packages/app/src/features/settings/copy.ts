@@ -237,6 +237,7 @@ export const copy = {
   restore: '되살리기',
   restored: '되살렸어요',
   restoredUnlinked: '원래 함께 있던 항목이 없어 이것만 되살렸어요', // 25 S-21 3번, 09 ‘삭제 연결 처리’
+  /** S-02 할 일 ‘되돌리기’ 버튼(토스트 ‘되돌리기’는 2026-12-04 전부 없앰) */
   undo: '되돌리기',
   marketing: '마케팅 정보 받기',
   marketingAt: (date: string) => `${date} 동의`,
@@ -526,6 +527,8 @@ export const copy = {
   photo: '프로필 사진',
   photoChange: '사진 바꾸기',
   photoRemove: '사진 지우기',
+  /** 지우기 확인창 제목에 쓰는 이름(“사진을 지울까요?”, 2026-12-04) */
+  photoThing: '사진',
   photoRemoved: '사진을 지웠어요', // [확인 필요]
   photoDrop: '사진을 끌어 놓거나 골라 주세요',
   photoPick: '사진 고르기',

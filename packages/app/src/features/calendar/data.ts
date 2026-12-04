@@ -11,7 +11,6 @@ import {
   fetchSpace,
   qk,
   subscribeCares,
-  updateCareDay,
   type CareDay,
 } from '@sweetwo/api';
 import {
@@ -29,10 +28,9 @@ import {
   type MoneyDate,
   withinDays,
 } from '@sweetwo/core';
-import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { track } from '../../shared/analytics';
-import { quietly } from '../../shared/toast';
 import { baseDayOf } from '../salary';
 import { copy } from './copy';
 
@@ -227,25 +225,8 @@ export const reviewMonth = (bandEnd: string) => {
   return m === 1 ? 12 : m - 1;
 };
 
-/**
- * 경조사 고치기 Toast ‘되돌리기’(13 공통 상태 14번, 6초, 2026-11-12 QA 9구간 S9-04): 고치기 전 값으로 다시 저장 + change_reverted.
- * Y-05 준비 상황·미리 알림·메모·금액 메모, Y-07 수정(이름·날짜)
- */
-export function careUndo(qc: QueryClient, id: string, prev: Parameters<typeof updateCareDay>[1]) {
-  const at = Date.now();
-  return {
-    label: copy.undo,
-    onClick: () => {
-      track('change_reverted', {
-        item_type: 'care_day',
-        entry: 'toast',
-        reverted_whose: 'self',
-        hours_since_change: Math.floor((Date.now() - at) / 3_600_000),
-      });
-      quietly(updateCareDay(id, prev).then(() => qc.invalidateQueries({ queryKey: qk.careDays })));
-    },
-  };
-}
+// 2026-12-04 사용자 결정 ‘확인창 기준’: 경조사 고치기 Toast ‘되돌리기’(careUndo)는 없앰.
+// 값 수정은 되돌리기 없이 그냥 저장하고, 지우기만 확인창으로 묻는다(shared/confirm.tsx)
 
 /** 같이 쓰는 경조사를 고침(32 4-6 shared_item_changed care_day): 상대 알림이 가는 동작(추가, 메모)만, 연결된 커플만 */
 export const trackCareShared = (linked: boolean) => {

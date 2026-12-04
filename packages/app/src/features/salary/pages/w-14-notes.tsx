@@ -1,4 +1,4 @@
-import { markNotePaid, SavingAdjustBlocked, unpaySavingNote, updateSavingNote } from '@sweetwo/api';
+import { markNotePaid, SavingAdjustBlocked, updateSavingNote } from '@sweetwo/api';
 import {
   amountBand as amountBandOf,
   formatMonthDay,
@@ -20,7 +20,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
-import { quietly, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { MoneyField } from '../money-field';
 import { copy } from '../copy';
@@ -85,10 +85,8 @@ export function W14Notes() {
           from: 'note_paid',
         });
       await refreshSaving(qc);
-      toast(did ? copy.notePaidSubToast(m(amount ?? 0)) : copy.notePaidToast(n.name), {
-        label: copy.undo,
-        onClick: () => quietly(unpaySavingNote(n.id).then(() => refreshSaving(qc))),
-      });
+      // 2026-12-04 사용자 결정: 되돌리기 Toast 없앰(잘못 뺐으면 모은 금액 바로잡기로)
+      toast(did ? copy.notePaidSubToast(m(amount ?? 0)) : copy.notePaidToast(n.name));
       setPaying(null);
     } catch (e) {
       toast(

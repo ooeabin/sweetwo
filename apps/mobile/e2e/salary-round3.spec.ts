@@ -61,7 +61,7 @@ test('W-01 저축·투자 묶음(2026-11-18 옛 W-13 합침): W-02에는 저금 
   await expect(page.getByRole('button', { name: /^저축·투자, / })).toHaveCount(0);
 });
 
-test('W-10 매달 금액: 상세 화면 금액 칸에서 바로 저장 + 되돌리기(2026-12-04 사용자 결정)', async ({
+test('W-10 매달 금액: 상세 화면 금액 칸에서 바로 저장(2026-12-04 사용자 결정, 되돌리기 없음)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -81,10 +81,10 @@ test('W-10 매달 금액: 상세 화면 금액 칸에서 바로 저장 + 되돌�
   expect(db.splits[0]?.split_line.map((l) => l.amount)).toEqual([
     440_000, 800_000, 880_000, 880_000, 350_000,
   ]);
-  await page.getByRole('button', { name: '되돌리기' }).click();
-  await expect.poll(amountOf).toBe(950_000);
+  // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장
+  await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
 });
-test('W-12a 선택지 보조 한 줄 + ‘목표 금액을 새로 정할게요’ → 새 목표 금액(모은 금액보다 크게) → 기한, 되돌리기', async ({
+test('W-12a 선택지 보조 한 줄 + ‘목표 금액을 새로 정할게요’ → 새 목표 금액(모은 금액보다 크게) → 기한', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -119,9 +119,8 @@ test('W-12a 선택지 보조 한 줄 + ‘목표 금액을 새로 정할게요�
   // 기한은 지우고 기한 화면으로 이어짐
   await expect(page).toHaveURL(/\/salary\/items\/goal-e\/edit\/deadline\?first=1$/);
   expect(g).toMatchObject({ target_amount: 2_000_000, deadline: null, status: 'active' });
-  await page.getByRole('button', { name: '되돌리기' }).click();
-  await expect.poll(() => g.status).toBe('achieved');
-  expect(g).toMatchObject({ target_amount: 440_000, deadline: '2026-12-01' });
+  // 2026-12-04 사용자 결정: 되돌리기 Toast 없음
+  await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
 });
 
 test('홈 H-06 띠 7번 ‘첫 저금’(첫 30일)은 초대보다 먼저(초대는 맨 끝), 홈 순위 줄 없음(2026-11-11 H-04 타일 배지로)', async ({

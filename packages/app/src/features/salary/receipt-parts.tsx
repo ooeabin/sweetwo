@@ -111,8 +111,6 @@ export function PlanSheet({
   busy,
   onConfirm,
   onClose,
-  onDelete,
-  deleteLabel,
   onItem,
   masked,
   onFixIncome,
@@ -129,9 +127,7 @@ export function PlanSheet({
   busy?: boolean;
   onConfirm: (amount: number, name: string, owner?: LineOwnerSide, memo?: string) => void;
   onClose: () => void;
-  onDelete?: () => void;
-  /** ‘지우기’ 화면 읽기 이름(좁은 창 키패드 ‘지우기’와 구분: “생활비 지우기”) */
-  deleteLabel?: string;
+  /** 줄 상세로(지출 W-01d, 저축·투자 W-10). 지우기·이름·메모는 모두 그 화면에서(2026-12-04) */
   onItem?: () => void;
   masked?: boolean;
   /** 월급을 넘을 때 ‘월급 고치기’(W-01 3b 월급 금액 시트). 없으면 문구만 */
@@ -177,19 +173,8 @@ export function PlanSheet({
               {copy.seeItem}
             </button>
           )}
-          {/* 2026-12-04 사용자 결정 “항목 지우기 버튼도 제거하고 그 자리에 상세 보기”: 상세 화면이 있는 줄(저축·투자)은
-              지우기를 상세에서 하고 시트에는 ‘상세 보기’만. 상세가 없는 지출 줄은 여기가 하나뿐인 지우는 자리라 그대로 둔다 */}
-          {onDelete && !onItem && (
-            <button
-              type="button"
-              className="hg-btn hg-btn--link hg-btn--danger-text"
-              style={{ alignSelf: 'center', minHeight: 'var(--space-10)' }}
-              aria-label={deleteLabel}
-              onClick={onDelete}
-            >
-              {copy.removeLine}
-            </button>
-          )}
+          {/* 2026-12-04 사용자 결정 “항목 지우기 버튼도 제거하고 그 자리에 상세 보기”: 지우기는 줄 상세
+              (지출 W-01d, 저축·투자 W-10) 맨 아래에서 확인창과 함께. 시트에는 금액과 ‘상세 보기’만 */}
         </>
       }
     >

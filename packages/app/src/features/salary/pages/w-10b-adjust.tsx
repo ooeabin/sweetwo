@@ -1,4 +1,4 @@
-import { adjustSaving, SavingAdjustBlocked, undoSavingAdjust } from '@sweetwo/api';
+import { adjustSaving, SavingAdjustBlocked } from '@sweetwo/api';
 import { amountBand } from '@sweetwo/core';
 import {
   Checkbox,
@@ -14,9 +14,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useLeaveConfirm } from '../../../shared/confirm';
 import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
-import { carryToast, quietly, toast } from '../../../shared/toast';
+import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { savingPaths } from '../paths';
 import { useSavingItems } from '../saving';
@@ -29,7 +30,8 @@ const REASONS: Reason[] = ['used', 'interest', 'fix', 'custom'];
 
 /**
  * W-10b 모은 금액 바로잡기(20 v2.2, ADR 0009 결정 4, G11): 더할게요/뺄게요 → 금액 → 사유 칩(나만 봄) + (같이 모으는 저금이면)
- * ‘주간 요약에 넣지 않기’ → adjust_saving + Toast ‘되돌리기’(undo_saving_adjust). 상대에게는 서버가 사람·금액·사유 없는 한 줄.
+ * ‘주간 요약에 넣지 않기’ → adjust_saving(2026-12-04 사용자 결정으로 Toast ‘되돌리기’는 없앰 — 잘못 넣었으면 반대로
+ * 한 번 더 바로잡기). 상대에게는 서버가 사람·금액·사유 없는 한 줄.
  * 2026-11-24 한 화면 입력(FormScreen): 부호 + 금액 + 사유를 한 화면 세 섹션으로(예전 주소 `/adjust/:step`은 같은 화면)
  */
 export function W10bAdjust() {
@@ -46,6 +48,8 @@ export function W10bAdjust() {
   const [hide, setHide] = useState(false);
   const [busy, setBusy] = useState(false);
   const back = useBackOr(savingPaths.item(id));
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 입력하다 ‹로 나가면 확인
+  const leaveAsk = useLeaveConfirm();
   if (!d.ready && d.failed)
     return <SavingQuestionError onBack={goBack} onRetry={d.retry} />;
   if (!d.ready) return <QuestionSkeleton title={copy.adjustQ} />;
@@ -58,7 +62,7 @@ export function W10bAdjust() {
     if (busy || !reason || !sign || !amount) return;
     setBusy(true);
     try {
-      const move = await adjustSaving({
+      await adjustSaving({
         goalId: id,
         delta,
         reasonCode: reason,
@@ -73,10 +77,8 @@ export function W10bAdjust() {
       });
       track('adjust_summary_hidden', { on: hide });
       await refreshSaving(qc);
-      carryToast(copy.adjusted, {
-        label: copy.undo,
-        onClick: () => quietly(undoSavingAdjust(move).then(() => refreshSaving(qc))),
-      });
+      // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장(잘못 넣었으면 반대로 한 번 더 바로잡기)
+      carryToast(copy.adjusted);
       nav(savingPaths.item(id), { replace: true });
     } catch (e) {
       toast(
@@ -94,7 +96,9 @@ export function W10bAdjust() {
   return (
     <FormScreen
       title={copy.adjustQ}
-      onBack={back}
+      onBack={() =>
+        leaveAsk.tryLeave(sign !== null || amount !== null || reason !== null || !!text.trim(), back)
+      }
       primary={{ label: copy.adjustSave, disabled: !ready, loading: busy }}
       onSubmit={() => void save()}
     >
@@ -150,6 +154,7 @@ export function W10bAdjust() {
         {/* 모든 저금이 둘이 보는 것(2026-11-30 늘 공동): 상대에게 한 줄이 가므로 늘 보임(20 W-10b 3) */}
         <Checkbox label={copy.adjustHide} checked={hide} onChange={setHide} />
       </FormSection>
+      {leaveAsk.modal}
     </FormScreen>
   );
 }

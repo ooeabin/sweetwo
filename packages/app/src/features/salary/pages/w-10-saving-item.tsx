@@ -1,8 +1,6 @@
 import {
   deleteSplitLine,
   qk,
-  reopenSavingItem,
-  restoreTrash,
   saveSplit,
   trashGoals,
 } from '@sweetwo/api';
@@ -37,7 +35,9 @@ import { track } from '../../../shared/analytics';
 import { PersonDot } from '../../../shared/person';
 import { useBackOr } from '../../../shared/back-or';
 import { money, useMask } from '../../../shared/mask';
-import { carryToast, quietly, toast } from '../../../shared/toast';
+import { useRemoveConfirm } from '../../../shared/confirm';
+import { sharedCopy } from '../../../shared/copy';
+import { carryToast, toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { planPath, salaryPaths, savingPaths, togetherPaths } from '../paths';
@@ -61,6 +61,8 @@ export function W10SavingItem() {
   const { masked } = useMask();
   // 2026-12-04 사용자 결정 “항목 지우기 버튼도 제거하고 그 자리에 상세 보기”: W-01 줄 시트에 있던 ‘그만 모으기’가 여기로
   const [stop, setStop] = useState<string | null>(null);
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기는 늘 확인창(휴지통으로 가니 되살릴 수 있다고 알려 줌)
+  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeTrashBody });
   // 2026-12-04 ‘상세는 추가 화면처럼’: 매달 금액을 이 화면에서 바로 고친다(W-10a와 같은 저장 길)
   const meQ = useMe();
   const partnerQ = usePartner();
@@ -71,7 +73,9 @@ export function W10SavingItem() {
   useSavingRealtime(d.ready ? d.space.id : null);
   useTogetherRealtime(d.ready ? d.space.id : null);
   const m = (v: number) => money(v, masked);
-  const back = useBackOr(salaryPaths.checklist);
+  // 2026-12-04 사용자 제보 “템플릿에서 항목 삭제하기를 누르면 이번 달 월급 체크로 가는 게 이상함”:
+  // 이 화면은 월급 템플릿 줄을 고치는 곳이라 ‹도, 지운 뒤도 템플릿으로 돌아간다
+  const back = useBackOr(salaryPaths.plan);
   // 못 불러오면 오류 카드 + 다시 시도(13 공통 상태 7번, 2026-11-12 S7-04)
   if (!d.ready && d.failed) return <SavingLoadError onBack={back} onRetry={d.retry} />;
   if (!d.ready) return <LoadingFrame current="salary" sub="detail" />;
@@ -112,10 +116,9 @@ export function W10SavingItem() {
   const left = leftover(income, nextLines(i.monthly));
   const leftAfter = leftover(income, nextLines(i.monthly));
   const monthlyOver = leftAfter < 0;
-  /** 매달 금액 저장(save_split) + 되돌리기(바꾸기 전 월급 계획 그대로), W-10a와 같은 길 */
+  /** 매달 금액 저장(save_split), W-10a와 같은 길. 2026-12-04: 값 수정은 되돌리기 없이 그냥 저장 */
   const sendMonthly = async (v: number) => {
     if (!stored || v === i.monthly) return;
-    const before = stored;
     const write = async (lines: SplitLineDraft[]) => {
       await saveSplit(lines);
       await refresh();
@@ -133,7 +136,7 @@ export function W10SavingItem() {
         monthly_band: amountBand(v),
         direction: v > i.monthly ? 'up' : 'down',
       });
-      toast(copy.monthlyChanged, { label: copy.undo, onClick: () => quietly(write(before)) });
+      toast(copy.monthlyChanged);
     } catch {
       toast(copy.saveFailed);
     }
@@ -168,11 +171,9 @@ export function W10SavingItem() {
       .then(refresh)
       .then(() => {
         trackSharedGoal(d);
-        carryToast(copy.removed, {
-          label: copy.undo,
-          onClick: () => quietly(restoreTrash('goal', g.id).then(refresh)),
-        });
-        nav(salaryPaths.checklist, { replace: true });
+        // 2026-12-04: 지우기는 확인창으로 물었고(아래 removeAsk) 되살리기는 설정 › 휴지통에서
+        carryToast(copy.removed);
+        nav(split ? salaryPaths.planOf(split.id) : salaryPaths.plan, { replace: true });
       })
       .catch(() => toast(copy.loadFailed));
 
@@ -360,13 +361,14 @@ export function W10SavingItem() {
             className="hg-btn hg-btn--link hg-btn--danger-text"
             style={{ alignSelf: 'center', marginTop: 'var(--space-4)' }}
             aria-label={copy.removeLineLabel(g.name)}
-            onClick={removeItem}
+            onClick={() => removeAsk.ask(g.name, removeItem)}
           >
             {copy.removeLine}
           </button>
         )}
         {/* W-11 끝(20 W-11 고친 점): 미합류면 초대 */}
         {ask === 'invite' && <SavingAskSheet onClose={closeAsk} />}
+        {removeAsk.modal}
         {/* 그만 모으기(2026-12-04 W-01 줄 시트에서 옮겨 옴): 월급 계획 줄만 빼고 모은 내역은 남김 */}
         {stop && (
           <Modal
@@ -381,10 +383,7 @@ export function W10SavingItem() {
                 .then(refresh)
                 .then(() => {
                   setStop(null);
-                  toast(copy.stoppedToast, {
-                    label: copy.undo,
-                    onClick: () => quietly(reopenSavingItem(g.id).then(refresh)),
-                  });
+                  toast(copy.stoppedToast);
                 })
                 .catch(() => toast(copy.loadFailed))
             }

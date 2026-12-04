@@ -84,8 +84,6 @@ export interface PlanSummaryPerson {
 /**
  * 요약 카드: 이름표(누를 수 있으면 “월급 ›”) + 큰 금액 + 굵은 한 문장 + 한 줄(왼쪽 도넛 + 오른쪽 ● 범례 세 줄, 2026-11-26 도넛 + 범례).
  * empty면 도넛·범례 없이 굵은 문장 + 옅은 오렌지 블록 버튼(월급 0원, “월급 입력하기”).
- * preview면 계획이 하나도 없어도 있을 때와 같은 모양으로: 문장·도넛·범례 자리에 부르는 쪽이 준 임의 값을
- *   흐리게 깔고(화면 읽기·누르기 없음) 월급 금액과 행동 버튼만 선명하게(2026-12-03 사용자 결정).
  * people을 주면(합쳐서) 큰 금액은 합계(누르지 않음)이고 사람마다 한 줄이 그 아래에 붙음.
  */
 export function PlanSummary({
@@ -101,7 +99,6 @@ export function PlanSummary({
   legend,
   table,
   empty,
-  preview,
 }: {
   /** 이름표(“월급”) */
   label: string;
@@ -145,7 +142,6 @@ export function PlanSummary({
    * title·bar·legend에 받은 임의 값을 흐리게 깔고 화면 읽기에서 숨긴다(empty.title 대신).
    * 월급 금액과 아래 행동 버튼은 그대로 선명하고 누를 수 있다
    */
-  preview?: boolean;
 }) {
   const body = (
     <>
@@ -206,7 +202,7 @@ export function PlanSummary({
       )}
     </>
   );
-  // 문장·도넛·범례 자리: 미리보기면 임의 값을 흐리게(hg-preview), 그 밖에 비었으면 안내 문장 한 줄
+  // 문장·도넛·범례 자리: 비었으면 안내 문장 한 줄
   const plan = (
     <>
       {title && (
@@ -244,11 +240,8 @@ export function PlanSummary({
       )}
     </>
   );
-  const lower = preview ? (
-    <div className="hg-preview" aria-hidden="true">
-      {plan}
-    </div>
-  ) : empty ? (
+  // 2026-12-04 사용자 결정 “블러 다 빼고”: 줄이 없을 때 흐린 임의 값 미리보기(hg-preview)는 없앰
+  const lower = empty ? (
     <p className="hg-plansum__title">{empty.title}</p>
   ) : (
     plan

@@ -3,7 +3,7 @@ import { pickYearMonth } from './wheel';
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { chanwoo, mockOnboarding, seed } from './mocks';
-import { checkRow, doneRow } from './w02-row';
+import { checkRow, uncheckRow } from './w02-row';
 
 // 저금 항목(20 W-10~W-12, ADR 0007): 목표 탭 없이 월급 탭 저금 줄이 목표 금액(+ 기한)을 가짐.
 // 모은 금액 = 체크한 저금 합. 달성하면 축하 1회 → ‘계속 모을게요’ / ‘그만할게요’.
@@ -278,7 +278,7 @@ test('W-11 빠른 금액 칩은 고른 표시 없음, 좁은 창은 금액 칸�
   );
 });
 
-test('W-10a 고치기: 이름 바로 저장 + 되돌리기, 목표 금액 지우기, 지우기(휴지통) 되돌리기', async ({
+test('W-10a 고치기: 이름 바로 저장, 목표 금액 지우기, 항목 지우기는 확인창 뒤 휴지통', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -295,6 +295,12 @@ test('W-10a 고치기: 이름 바로 저장 + 되돌리기, 목표 금액 지우
   await expect(page.getByRole('heading', { name: '우리 집' })).toBeVisible();
   expect(home.name).toBe('우리 집');
 
+  await page.getByRole('button', { name: /^메모,/ }).click();
+  const memo = page.getByRole('textbox', { name: '메모를 남길까요?' });
+  await memo.fill('계약금 준비');
+  await page.getByRole('button', { name: '저장하기' }).click();
+  await expect(page.getByRole('button', { name: '메모, 계약금 준비' })).toBeVisible();
+
   await page.goto('/salary/items/goal-h/edit/amount');
   await page.getByRole('button', { name: '목표 금액 지우기' }).click();
   await expect(page.getByText('목표 금액을 지웠어요')).toBeVisible();
@@ -303,10 +309,14 @@ test('W-10a 고치기: 이름 바로 저장 + 되돌리기, 목표 금액 지우
   expect(home.deadline).toBeNull();
 
   await page.goto('/salary/items/goal-h');
-  // 2026-12-04 사용자 결정: 지우기는 ⋯가 아니라 화면 맨 아래 빨간 글자 버튼
+  // 2026-12-04 사용자 결정: 지우기는 ⋯가 아니라 화면 맨 아래 빨간 글자 버튼 + 확인창
   await page.getByRole('button', { name: /항목 지우기$/ }).click();
-  await expect(page.getByText('휴지통으로 옮겼어요')).toBeVisible();
-  await expect(page).toHaveURL(/\/salary$/);
+  const del = page.getByRole('alertdialog', { name: '우리 집을 지울까요?' });
+  await expect(del.getByText('휴지통에서 30일 안에 되살릴 수 있어요')).toBeVisible();
+  await del.getByRole('button', { name: '지울게요' }).click();
+  await expect(page.locator('.hg-toast')).toContainText('휴지통으로 옮겼어요');
+  await expect(page).toHaveURL(/\/salary\/plan\//);
+  await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
   expect(home.deleted_at).toBeTruthy();
 });
 
@@ -397,8 +407,7 @@ test('달성 되돌리기: 고르기 전에 체크를 풀어 목표 금액 아�
   await expect(page).toHaveURL(/\/salary\/items\/goal-h\/achieved(\?from=checklist)?$/);
   expect(home.status).toBe('achieved');
   await page.goto('/salary');
-  await doneRow(page, '내 집 마련').click();
-  await page.getByRole('dialog').getByRole('button', { name: '체크 풀기' }).click();
+  await uncheckRow(page, '내 집 마련');
   await expect.poll(() => home.status).toBe('active');
   expect(db.notifications.some((n) => n.kind === 'goal_achieved')).toBe(false);
   await page.goto('/salary/items/goal-h');
@@ -410,7 +419,7 @@ test('달성 되돌리기: 고르기 전에 체크를 풀어 목표 금액 아�
   await expect(page).toHaveURL(/\/salary\/items\/goal-h\/achieved(\?from=checklist)?$/);
 });
 
-test('W-12a ‘그만할게요’: 월급 계획 줄이 빠지고 W-01 접힌 묶음, 되돌리기로 다시 모음', async ({
+test('W-12a ‘그만할게요’: 월급 계획 줄이 빠지고 W-01 접힌 묶음', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);

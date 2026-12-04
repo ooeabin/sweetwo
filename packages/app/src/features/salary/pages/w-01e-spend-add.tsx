@@ -9,9 +9,9 @@ import {
   FormScreen,
   FormSection,
   IconButton,
-  Modal,
 } from '@sweetwo/ui';
 import { useState } from 'react';
+import { useLeaveConfirm } from '../../../shared/confirm';
 import { money } from '../../../shared/mask';
 import { copy } from '../copy';
 import { formHero } from '../form-logic';
@@ -71,8 +71,8 @@ export function W01eSpendAdd({
   // 메모(2026-12-03 사용자 결정): 접힌 줄 → 시트
   const [memo, setMemo] = useState('');
   const [memoSheet, setMemoSheet] = useState(false);
-  // 머리 ✕ 그만두기 확인(2026-12-02 사용자 결정: 입력한 게 있을 때만)
-  const [quit, setQuit] = useState(false);
+  // 머리 ✕·‹ 그만두기 확인(2026-12-02 사용자 결정: 입력한 게 있을 때만, 2026-12-04 공통 훅 useLeaveConfirm)
+  const leaveAsk = useLeaveConfirm();
   const shown = (v: number) => money(v, masked);
   // 2026-11-27 칩 한 벌(copy.spendChipGroups): 맨 위 ‘자주 쓰는 것’ + 주제 묶음.
   // 2026-12-02 사용자 결정: ‘자주 쓰는 것’에 올라온 칩도 제 주제 묶음에 그대로 둔다(주제로 찾는 사람에게는
@@ -105,7 +105,7 @@ export function W01eSpendAdd({
   // 2026-12-02 사용자 제보: 화면을 닫는 한 겹에서는 ✕와 같게 물어본다
   const goBack = () => {
     if (!atPick) return setAtPick(true);
-    return dirty ? setQuit(true) : onBack();
+    return leaveAsk.tryLeave(dirty, onBack);
   };
   const pickChip = (c: { name: string; code: string }) => {
     setCustom(false);
@@ -120,9 +120,9 @@ export function W01eSpendAdd({
       action={
         <IconButton
           icon="x"
-          label={copy.quitLabel}
+          label={leaveAsk.label}
           ghost
-          onClick={() => (dirty ? setQuit(true) : onBack())}
+          onClick={() => leaveAsk.tryLeave(dirty, onBack)}
         />
       }
       step={
@@ -252,18 +252,7 @@ export function W01eSpendAdd({
           }}
         />
       )}
-      {quit && (
-        <Modal
-          title={copy.quitTitle}
-          body={copy.quitBody}
-          confirmLabel={copy.quitYes}
-          cancelLabel={copy.quitNo}
-          // 저장된 것을 지우는 게 아니라 쓰던 입력만 버리는 확인이라 빨강이 아닌 주 버튼 색(Modal.md)
-          tone="primary"
-          onConfirm={onBack}
-          onCancel={() => setQuit(false)}
-        />
-      )}
+      {leaveAsk.modal}
       {nameSheet && (
         <NameSheet
           title={copy.formSpendNameQ}

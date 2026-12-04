@@ -4,7 +4,7 @@ import { fillAmount, pickName } from './form';
 import { chanwoo, mockOnboarding, seed, type MemDb } from './mocks';
 
 // 줄 주인 ‘누구 몫’(20 ‘월급 탭 v3’ 줄 주인 1~7번, 2026-11-30 ADR 0011): 반반 / {내 닉네임} / {상대 닉네임}(2026-12-01 사용자 결정, 예전 같이 / 나).
-// 꼬리표, 남의 몫 줄 자물쇠 + Toast, W-02 남의 몫 손 줄 보기만, W-01 시트·W-01e·W-11 고르기, 미합류면 숨김
+// 꼬리표, 남의 몫 줄 자물쇠 + Toast, W-02 남의 몫 손 줄 보기만, W-01d·W-01e·W-11 고르기, 미합류면 숨김
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 const axe = async (page: Page) => {
   const r = await runAxe(page);
@@ -51,7 +51,7 @@ async function open(page: Page, connected = true) {
 const lineOf = (db: MemDb, name: string) =>
   (db.splits[0]?.split_line as Row[]).find((l) => l.name === name);
 
-test('W-01 꼬리표·남의 몫 자물쇠 Toast, 금액 시트에서 누구 몫 바꾸기 + 되돌리기', async ({
+test('W-01 꼬리표·남의 몫 자물쇠 Toast, 지출 상세에서 누구 몫 바꾸기', async ({
   page,
 }) => {
   const db = await open(page);
@@ -66,19 +66,19 @@ test('W-01 꼬리표·남의 몫 자물쇠 Toast, 금액 시트에서 누구 몫
   await spend.getByRole('button', { name: /^예빈 몫, 공과금/ }).click();
   await expect(page.getByText('예빈님 몫이라 예빈님만 고칠 수 있어요')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  // 내 몫 줄 시트: 누구 몫이에요? 처음 값 ‘찬우’ → ‘반반’으로
+  // 내 몫 줄 시트에서 상세로 이동해 ‘찬우’를 ‘반반’으로 바꿈
   await spend.getByRole('button', { name: /^찬우 몫, 식비/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '상세 보기' }).click();
   const who = page.getByRole('radiogroup', { name: '누구 몫이에요?' });
   await expect(who.getByRole('radio', { name: '찬우' })).toHaveAttribute('aria-checked', 'true');
   await expect(who.getByRole('radio', { name: '예빈' })).toBeVisible();
   await who.getByRole('radio', { name: '반반' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: '확인', exact: true }).click();
-  await expect(page.getByText('식비 몫을 바꿨어요')).toBeVisible();
-  await expect.poll(() => lineOf(db, '식비')?.user_id ?? null).toBeNull();
+  await expect(who.getByRole('radio', { name: '반반' })).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(() => lineOf(db, '식비')?.user_id).toBeNull();
+  await page.getByRole('button', { name: /^뒤로/ }).click();
   await expect(spend.getByRole('button', { name: /^식비/ })).toBeVisible();
-  // 되돌리기 → 다시 내 몫
-  await page.getByRole('button', { name: '되돌리기' }).click();
-  await expect.poll(() => lineOf(db, '식비')?.user_id).toBe(chanwoo.id);
+  // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장
+  await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
 });
 
 test('W-01e 지출 추가에서 누구 몫 고르기', async ({ page }) => {

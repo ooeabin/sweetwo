@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useLeaveConfirm } from '../../../shared/confirm';
 import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
@@ -17,6 +18,8 @@ export function S11bNotifyEmail() {
   const d = useSettingsData();
   const [value, setValue] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 입력하다 ‹로 나가면 확인
+  const leaveAsk = useLeaveConfirm();
   if (d.loading || !d.me)
     return <QuestionSkeleton title={copy.notifyEmailQ} onBack={goBack} />;
   const me = d.me;
@@ -26,7 +29,7 @@ export function S11bNotifyEmail() {
   return (
     <QuestionLayout
       title={copy.notifyEmailQ}
-      onBack={goBack}
+      onBack={() => leaveAsk.tryLeave(value !== null, goBack)}
       primary={{ label: copy.save, disabled: !ok, loading: saving }}
       onSubmit={async () => {
         if (!parsed.success || !ok || saving) return;
@@ -54,6 +57,7 @@ export function S11bNotifyEmail() {
         onChange={(e) => setValue(e.target.value)}
         error={v.trim() && !parsed.success ? copy.emailError : undefined}
       />
+      {leaveAsk.modal}
     </QuestionLayout>
   );
 }

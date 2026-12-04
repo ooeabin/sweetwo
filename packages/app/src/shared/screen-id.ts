@@ -21,6 +21,7 @@ const TABLE: [RegExp, string][] = [
   [/^\/salary\/money-in$/, 'W-20'],
   [/^\/salary\/money-in\/list$/, 'W-20b'],
   [/^\/salary\/archive$/, 'W-21'],
+  [/^\/salary\/lines\/[^/]+$/, 'W-01d'],
   [new RegExp(`^/salary/money-in/${ID}$`), 'W-20a'],
   [/^\/assets$/, 'F-01'],
   [/^\/assets\/items$/, 'F-02'], // 2026-11-30 종류 목록(?grp=)

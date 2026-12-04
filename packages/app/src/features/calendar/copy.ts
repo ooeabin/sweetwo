@@ -147,7 +147,6 @@ export const copy = {
   menu: '경조사 메뉴', // [확인 필요] 화면 읽기용
   remove: '지우기',
   removed: '휴지통으로 옮겼어요',
-  undo: '되돌리기',
   repeat: '반복',
   repeatYearly: '매년',
   repeatOnce: '한 번',

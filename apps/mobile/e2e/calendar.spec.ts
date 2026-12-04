@@ -392,7 +392,7 @@ test('경조사 추가(Y-07): 이름 칩, 음력 매년, 명절은 날짜 건너
   ).toBeVisible();
 });
 
-test('상세(Y-05)와 기록(Y-08): 7일 지난 날 기록하기(꺼내 쓰기 없음, ADR 0007), 수정, 지우기 되돌리기', async ({
+test('상세(Y-05)와 기록(Y-08): 7일 지난 날 기록하기(꺼내 쓰기 없음, ADR 0007), 수정, 지우기 확인창', async ({
   page,
 }) => {
   const DAY = new Date('2026-10-14T20:00:00+09:00');
@@ -447,7 +447,7 @@ test('상세(Y-05)와 기록(Y-08): 7일 지난 날 기록하기(꺼내 쓰기 �
   await expect(page.getByRole('region', { name: '다음 경조사' })).toBeVisible();
   await expect(page.getByRole('button', { name: /기록할 날이/ })).toHaveCount(0);
 
-  // 상세: 수정(이름), 지우기 → 되돌리기
+  // 상세: 수정(이름), 지우기 → 확인창(2026-12-04 ‘확인창 기준’)
   await page.goto('/calendar/day/c-mom');
   await expect(page.getByRole('heading', { name: '어머니 생신' })).toBeVisible();
   await axe(page);
@@ -468,10 +468,22 @@ test('상세(Y-05)와 기록(Y-08): 7일 지난 날 기록하기(꺼내 쓰기 �
 
   await page.getByRole('button', { name: '경조사 메뉴' }).click();
   await page.getByRole('menuitem', { name: '지우기' }).click();
+  const del = page.getByRole('alertdialog', { name: '엄마 생신을 지울까요?' });
+  await expect(del.getByText('휴지통에서 30일 안에 되살릴 수 있어요')).toBeVisible();
+  // 묻기만 하고 그대로 두면 아무것도 지워지지 않음
+  await del.getByRole('button', { name: '그대로 둘게요' }).click();
+  await expect(page.getByRole('heading', { name: '엄마 생신' })).toBeVisible();
+  await page.getByRole('button', { name: '경조사 메뉴' }).click();
+  await page.getByRole('menuitem', { name: '지우기' }).click();
+  await page
+    .getByRole('alertdialog', { name: '엄마 생신을 지울까요?' })
+    .getByRole('button', { name: '지울게요' })
+    .click();
   await expect(page).toHaveURL(/\/calendar$/);
-  await expect(page.getByText('휴지통으로 옮겼어요')).toBeVisible();
-  await page.getByRole('button', { name: '되돌리기' }).click();
-  await expect(page.getByRole('region', { name: '다음 경조사' })).toContainText('엄마 생신');
+  await expect(page.locator('.hg-toast')).toContainText('휴지통으로 옮겼어요');
+  await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
+  await expect(next).toHaveCount(0);
+  await expect(page.getByRole('region', { name: '다가오는 일정' })).not.toContainText('엄마 생신');
 });
 
 test('기록 사진(Y-08c): 처음엔 사진 동의 → 형식·크기·10장 → 저장하면 기록 + 사진, 선물 기록(Y-09)에 미리보기', async ({
@@ -633,7 +645,7 @@ test('2026-11-04 사용성: 달력은 보던 날 기억, Y-05 그날엔 ‘다�
   await axe(page);
 });
 
-test('QA 9구간: 고치기 Toast ‘되돌리기’(S9-04), 월급날 → 공동 체크리스트, 맨 위 확인 목록 띠 없음(D1)', async ({
+test('QA 9구간: 고치기 Toast(2026-12-04 되돌리기 없음), 월급날 → 공동 체크리스트, 맨 위 확인 목록 띠 없음(D1)', async ({
   page,
 }) => {
   // 10월 22일 = 월급날 확인 목록 안내 기간(앞당긴 23일 앞 20~22일, 2026-11-14 R3)
@@ -659,36 +671,30 @@ test('QA 9구간: 고치기 Toast ‘되돌리기’(S9-04), 월급날 → 공�
     .click();
   await expect(page).toHaveURL(/\/salary$/);
 
-  // Y-05 준비 상황 → “고쳤어요” + 되돌리기
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 값 수정은 되돌리기 없이 그냥 저장.
+  // Y-05 준비 상황 → “고쳤어요”(되돌리기 버튼 없음)
   await page.goto('/calendar/day/c-mom');
   await page.getByRole('radio', { name: '준비 중', exact: true }).click();
   await expect(page.getByText('고쳤어요')).toBeVisible();
   await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.status).toBe('preparing');
-  await page.getByRole('button', { name: '되돌리기' }).click();
-  await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.status).toBe('todo');
+  await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
 
-  // 미리 알림 끄기 → 되돌리기
+  // 미리 알림 끄기
   await page.getByRole('checkbox', { name: '7일 전' }).click();
   await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.alerts).toEqual([30]);
-  await page.getByRole('button', { name: '되돌리기' }).click();
-  await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.alerts).toEqual([30, 7]);
 
-  // 메모 → 되돌리기
+  // 메모
   await page.getByLabel('메모').fill('케이크 예약');
   await page.getByLabel('메모').blur();
   await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.memo).toBe('케이크 예약');
-  await page.getByRole('button', { name: '되돌리기' }).click();
-  await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.memo).toBeNull();
-  await expect(page.getByLabel('메모')).toHaveValue('');
 
-  // 금액 메모 → 상세로 돌아와 Toast + 되돌리기
+  // 금액 메모 → 상세로 돌아와 Toast
   await page.getByRole('button', { name: /금액 메모/ }).click();
   await page.getByLabel('쓸 금액을 메모해 둘까요?').fill('500000');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('고쳤어요')).toBeVisible();
   await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.budget).toBe(500_000);
-  await page.getByRole('button', { name: '되돌리기' }).click();
-  await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.budget).toBe(300_000);
+  await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
   await axe(page);
 });
 

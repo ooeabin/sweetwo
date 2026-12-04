@@ -3,9 +3,6 @@ import {
   purgeTrash,
   qk,
   restoreTrash,
-  trashAsset,
-  trashCareDay,
-  trashGoals,
   type TrashRow,
 } from '@sweetwo/api';
 import { daysBetween, formatMonthDay, partnerLabel, todayKst } from '@sweetwo/core';
@@ -25,7 +22,7 @@ import { useState } from 'react';
 import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { useOnline } from '../../../shared/online';
-import { quietly, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
@@ -68,19 +65,8 @@ export function S21Trash() {
         entry: 'trash',
       });
       await refresh();
-      // 되살리기 Toast ‘되돌리기’ = 다시 휴지통으로(25 S-21 3번)
-      toast(result === 'unlinked' ? copy.restoredUnlinked : copy.restored, {
-        label: copy.undo,
-        onClick: () =>
-          quietly(
-            (r.kind === 'asset'
-              ? trashAsset(r.id)
-              : r.kind === 'goal'
-                ? trashGoals([r.id])
-                : trashCareDay(r.id)
-            ).then(refresh),
-          ),
-      });
+      // 2026-12-04 사용자 결정으로 되돌리기 Toast는 없앰(되살린 것을 다시 지우려면 그 항목에서 지우기)
+      toast(result === 'unlinked' ? copy.restoredUnlinked : copy.restored);
     } catch {
       toast(copy.failed);
     } finally {

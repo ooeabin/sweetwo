@@ -59,8 +59,9 @@ test('확인 버튼(2026-11-19): 누르면 줄이 아래(완료)로 가고 보�
   await expect(doneRow(page, '청약')).toBeVisible();
   await expect(page.locator('.hg-transfer--act.is-done .hg-transfer__dot.is-on')).toHaveCount(0);
   await expect(page.locator('.hg-w02hero__amt')).toHaveText('3,500,000원');
-  // 되돌리기 Toast
-  await page.locator('.hg-toast').getByRole('button', { name: '되돌리기' }).click();
+  // 2026-12-04 사용자 결정: Toast ‘되돌리기’ 없음 — 줄을 다시 눌러 체크를 푼다
+  await expect(page.locator('.hg-toast').getByRole('button', { name: '되돌리기' })).toHaveCount(0);
+  await uncheckRow(page, '청약');
   await expect(names(page)).toHaveText(['청약', '내 집 마련', '공과금', '식비', '용돈']);
   // 탭: 남음 / 완료
   await checkRow(page, '청약');
@@ -99,7 +100,7 @@ test('줄 나머지를 누르면 줄 시트, 완료 버튼은 시트에서 체�
   await expect(names(page).last()).toHaveText('용돈');
 });
 
-test('다 확인(2026-11-19): 이동 없이 이 화면이 축하 상태로, 제목·저축·투자 합 알약·접힌 목록·주 버튼 사라짐, 되돌리기로 풀면 일반 상태', async ({
+test('다 확인(2026-11-19): 이동 없이 이 화면이 축하 상태로, 제목·저축·투자 합 알약·접힌 목록·주 버튼 사라짐, 체크를 풀면 일반 상태', async ({
   page,
 }) => {
   const db = await open(page);
@@ -127,8 +128,9 @@ test('다 확인(2026-11-19): 이동 없이 이 화면이 축하 상태로, 제�
   await expect(page.locator('.hg-transfer')).toHaveCount(5);
   await expect(page.getByRole('button', { name: '공유하기' })).toBeVisible();
   await axe(page);
-  // 되돌리기 → 일반 상태
-  await toast.getByRole('button', { name: '되돌리기' }).click();
+  // 2026-12-04: Toast ‘되돌리기’ 없음 — 펼친 목록에서 줄을 다시 눌러 체크를 풀면 일반 상태
+  await expect(toast.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
+  await uncheckRow(page, '용돈');
   await expect(page.getByRole('heading', { name: '이번 달도 계획대로!' })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: /^남음 1$/ })).toBeVisible();
   // 옛 W-02 끝 주소는 W-02로
@@ -256,8 +258,9 @@ test('W-01 금액 바꾸기 Toast: 이번 달 체크 안 한 줄이 바뀌면 �
     linesOf(db).find((l) => l.kind === 'custom' && l.name === '식비' && l.state === 'wait')
       ?.planned,
   ).toBe(800_000);
-  await page.getByRole('button', { name: '되돌리기' }).click();
-  await expect(page.getByRole('button', { name: '식비 880,000원' })).toBeVisible();
+  // 2026-12-04: 값 수정은 되돌리기 없이 그냥 저장
+  await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '식비 800,000원' })).toBeVisible();
   // 체크한 줄(고정지출)은 이번 달이 안 바뀌므로 예전 Toast
   await page.getByRole('button', { name: '공과금 880,000원' }).click();
   sheet = page.getByRole('dialog', { name: '공과금 금액' });

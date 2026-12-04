@@ -1,9 +1,7 @@
 import {
   addSplitLine,
-  deleteSplitLine,
   dismissHomeTask,
   qk,
-  reopenSavingItem,
   reorderSplit,
   salaryChangeKeys,
   scheduleSalaryChange,
@@ -20,13 +18,11 @@ import {
   activePlanTemplate,
   amountBand,
   groupSpendLines,
-  spendCategoryOf,
   planChangeTouchesMonth,
   planRatio,
   joinLineNote,
   lineOwnerOk,
   lineOwnerSide,
-  ownerChangeable,
   ownerChoiceShown,
   planSummary,
   planTemplateLabel,
@@ -40,7 +36,6 @@ import {
   ListRow,
   Menu,
   type MenuAction,
-  Modal,
   PlanCard,
   PlanStage,
   PlanSummary,
@@ -55,7 +50,7 @@ import { changeBand, track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
 import { speakMasked, spoken } from '../../../shared/masked-text';
-import { quietly, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { MainFrame } from '../../frame';
 import { goalLineName } from '../check-line';
 import { copy, spendChipCategory } from '../copy';
@@ -83,11 +78,11 @@ import { useSavingItems } from '../saving';
 
 // from: W-10 ‘매달 금액 바꾸기’(?line=)로 연 시트(분석 entry saving_detail, 주소의 line은 열자마자 지움)
 type Sheet = { line: SplitLine; from?: 'saving_detail' } | { income: true } | null;
-type Kind = SplitLine['kind'];
 const MAX_CUSTOM = 20; // 직접 추가 줄 한도(2026-11-27 10 → 20, 서버 too_many_custom)
 
 // W-01 월급 계획 영수증(20 W-01, 2026-11-09). 별도 화면(/salary/plan, 2026-11-18 구간 탭 없앰).
-// 고칠 때마다 바로 저장(줄 RPC) + Toast ‘되돌리기’. 편집 모드: 손잡이·위아래로 순서(‘완료’에서 한 번에), 지우기.
+// 고칠 때마다 바로 저장(줄 RPC). 순서 바꾸기: 손잡이·위아래로 순서(‘완료’에서 한 번에).
+// 2026-12-04 사용자 결정: 줄 지우기는 줄 상세(지출 W-01d, 저축·투자 W-10)에서 확인창과 함께, 되돌리기 Toast 없음.
 // 월급 계획은 늘 둘이 하나(2026-11-30 ADR 0011, 사람 탭·보내기 줄·분담 입구 없음). 해제 대기 중 보기만.
 // ?line={저금 항목 id}: 그 저금 줄 금액 시트를 열고 시작(W-10 ‘매달 금액 바꾸기’). ?income=1: 월급 금액 시트(‘월급 고치기’).
 export function W01Receipt({ templateId }: { templateId?: string }) {
@@ -121,7 +116,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   }, [spendForm]);
   // 이 화면에서 빈 지출 카드를 한 번 봤으면 나갈 때까지 W-01e를 첫 달 칩(월세 … 생활비)으로 엶(이어서 생활비 등을 넣게)
   const [spendAsk, setSpendAsk] = useState(false);
-  const [stop, setStop] = useState<SplitLine | null>(null);
   const [fold, setFold] = useState(false);
   const [busy, setBusy] = useState(false);
   // 빈 지출 카드 칩: 처음 비었다고 본 뒤에는 줄을 넣어도(생활비 칩 등 이어서 넣게) 화면을 나갈 때까지 둠
@@ -369,23 +363,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   const sharedChanged = () => {
     if (shared) track('shared_item_changed', { item_type: 'split', linked: true });
   };
-  /** Toast ‘되돌리기’: 서버 되돌리기 + 공동 월급 계획이면 change_reverted */
-  const undo = (job: () => Promise<unknown>) => {
-    const at = Date.now();
-    return {
-      label: copy.undo,
-      onClick: () => {
-        if (shared)
-          track('change_reverted', {
-            item_type: 'split',
-            entry: 'toast',
-            reverted_whose: 'self',
-            hours_since_change: Math.floor((Date.now() - at) / 3_600_000),
-          });
-        quietly(job());
-      },
-    };
-  };
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: Toast ‘되돌리기’는 전부 없앰(지우기·떠나기는 확인창, 값 수정은 그냥 저장)
 
   const change = (
     l: SplitLine,
@@ -400,7 +378,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       const moved = amount !== l.amount;
       // 2026-12-03 메모(지출 줄만): 빈 글자면 지움
       const memoed = memo !== undefined && (memo || null) !== (l.memo ?? null);
-      // 누구 몫 바꾸기(20 ‘월급 탭 v3’ 줄 주인 7번): 다른 저장 뒤 맨 마지막(상대 몫이 되면 그 뒤로 못 고침), 되돌리기는 맨 먼저
+      // 누구 몫 바꾸기(20 ‘월급 탭 v3’ 줄 주인 7번): 다른 저장 뒤 맨 마지막(상대 몫이 되면 그 뒤로 못 고침)
       const oldOwner = ownerOf(l);
       const newOwner = owner === undefined ? oldOwner : ownerIdOf(owner);
       const ownerMoved = newOwner !== oldOwner;
@@ -415,20 +393,12 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           screen_id: 'W-01',
         });
       };
-      const withOwner = (job?: () => Promise<unknown>) => async () => {
-        if (ownerMoved) await write(() => setOwner(oldOwner));
-        if (job) await job();
-      };
-      // 상대 몫으로 넘기면 그 뒤로 내가 못 고쳐 되돌릴 수 없음(서버 not_owner): 그때는 Toast만
-      const undoable = !ownerMoved || lineOwnerOk(newOwner, m.id);
-      const undoBy = (job?: () => Promise<unknown>) =>
-        undoable ? undo(withOwner(job)) : undefined;
       if (!renamed && !moved && !memoed) {
         if (!ownerMoved) return setSheet(null);
         await saveOwner();
         setSheet(null);
         sharedChanged();
-        return toast(copy.ownerChanged(nameOf(l)), undoBy());
+        return toast(copy.ownerChanged(nameOf(l)));
       }
       // 이번 달 체크 안 한 줄도 바뀌는지(서버 sync_checklist와 같은 맞춤, 바꾸기 전 체크리스트로)
       const monthToo = moved && planChangeTouchesMonth(l, amount, month?.pay_check_line);
@@ -452,19 +422,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       });
       sharedChanged();
       toast(
-        monthToo
-          ? copy.monthLineToo
-          : moved
-            ? copy.lineChanged(name, won(amount))
-            : copy.nameChanged,
-        undoBy(() =>
-          write(() =>
-            setSplitLine(l.id, {
-              amount: moved ? l.amount : undefined,
-              name: renamed ? (l.name ?? undefined) : undefined,
-            }),
-          ),
-        ),
+        monthToo ? copy.monthLineToo : moved ? copy.lineChanged(name, won(amount)) : copy.nameChanged,
       );
     });
 
@@ -480,7 +438,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       if (!split) return;
       // 직접 추가 줄(2026-11-28 생활비 기본 줄 없앰). W-01e 이름 칩으로 만든 줄은 그 묶음(category), 글자로 넣은 줄은 묶음 없음
       const category = chip ? (spendChipCategory(chip) ?? undefined) : undefined;
-      const id = await write(() =>
+      await write(() =>
         addSplitLine(split.id, {
           kind: 'custom',
           name,
@@ -499,63 +457,11 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         ...(first ? { first_ask: true } : {}),
       });
       sharedChanged();
-      toast(
-        copy.lineAdded(name),
-        undo(() => write(() => deleteSplitLine(id))),
-      );
+      toast(copy.lineAdded(name));
     });
 
-  const remove = (l: SplitLine, entry: 'sheet' | 'edit') => {
-    if (offline()) return;
-    if (l.kind === 'saving') {
-      setSheet(null);
-      return setStop(l);
-    }
-    void run(async () => {
-      if (!split) return;
-      await write(() => deleteSplitLine(l.id));
-      setSheet(null);
-      setOrder((o) => (o ? o.filter((x) => x !== l.id) : o));
-      track('plan_line_deleted', {
-        line_kind: l.kind,
-        default_line: false, // 기본 줄 없음(2026-11-28 생활비·고정지출, 2026-12-01 용돈)
-        entry,
-        joint: true,
-      });
-      const kind = l.kind as Exclude<Kind, 'saving'>;
-      sharedChanged();
-      toast(
-        copy.lineDeleted(nameOf(l)),
-        undo(() =>
-          write(() =>
-            addSplitLine(split.id, {
-              kind,
-              amount: l.amount,
-              name: l.name ?? undefined,
-              userId: l.user_id ?? undefined,
-              sort: l.sort,
-              category: l.kind === 'custom' ? (spendCategoryOf(l) ?? undefined) : undefined,
-            }),
-          ),
-        ),
-      );
-    });
-  };
-  const stopSaving = (l: SplitLine) =>
-    run(async () => {
-      await write(() => deleteSplitLine(l.id));
-      setStop(null);
-      track('plan_line_deleted', {
-        line_kind: 'saving',
-        default_line: false,
-        entry: edit ? 'edit' : 'sheet',
-        joint: true,
-      });
-      toast(copy.stoppedToast, {
-        label: copy.undo,
-        onClick: () => quietly(write(() => reopenSavingItem(l.goal_id ?? ''))),
-      });
-    });
+  // 2026-12-04 사용자 결정: 줄 지우기·그만 모으기는 이 화면이 아니라 줄 상세(지출 W-01d, 저축·투자 W-10) 맨 아래에서
+  // 확인창과 함께(여기 있던 지우기 버튼·그만 모으기 Modal·되돌리기 Toast는 없앰)
 
   // 편집 모드 순서: 같은 묶음 안에서만.
   // 2026-11-27 ‘대분류 안 소분류’: 지출 묶음(생활비, 주거 …) 순서대로 모으고 묶음 없는 줄은 맨 아래(core groupSpendLines)
@@ -591,10 +497,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         lines_count: after.length,
         joint: true,
       });
-      toast(copy.orderChanged, {
-        label: copy.undo,
-        onClick: () => quietly(write(() => reorderSplit(split.id, before))),
-      });
+      toast(copy.orderChanged);
     });
 
   // ── 공유(이미지) ─────────────────────────────────────────────────────
@@ -689,7 +592,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       // 남의 몫 줄(상대 몫 지출·저축·투자)은 보기만: 자물쇠, 누르면 Toast(20 ‘월급 탭 v3’ 줄 주인 3번).
       // 상대 몫 저축·투자 줄은 W-10(보기만, 줄 주인 5번)으로 감
       const lineLocked = !lineOwnerOk(ownerOf(l), m.id);
-      const deletable = canEdit && !lineLocked;
       // 저축·투자 줄(2026-11-19 시안): 오른쪽 굵은 금액 + 이름 아래 보조 한 줄 “모은 금액 1,240만 원, 목표 금액의 62%”
       // + 목표 금액이 있으면 4px 진행 막대. 자동 줄은 보조 줄 끝 “자동으로 나가요”.
       // 눌러서 W-10 상세로(편집하기 중에는 금액 시트). 같이 모으기에 든 저금은 내 몫만
@@ -754,11 +656,10 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
             : si && l.goal_id
               ? () => nav(savingPaths.item(l.goal_id as string))
               : undefined,
-        onDelete: deletable ? () => remove(l, 'edit') : undefined,
       };
     });
-  // 순서 바꾸기 상태(2026-11-26, 예전 편집 모드)에는 줄 지우기 버튼이 없음: 지우기는 줄 금액 시트 ‘항목 지우기’에서만
-  const orderRows = (ls: SplitLine[]) => rowsOf(ls).map((r) => ({ ...r, onDelete: undefined }));
+  // 순서 바꾸기 상태(2026-11-26, 예전 편집 모드)에도 줄 지우기 버튼이 없음: 지우기는 줄 상세에서만(2026-12-04)
+  const orderRows = (ls: SplitLine[]) => rowsOf(ls);
   const rowLabels = {
     handle: copy.handle,
     up: copy.moveUp,
@@ -822,13 +723,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       });
       await refresh();
       setSheet(null);
-      toast(copy.incomeSaved, {
-        label: copy.undo,
-        onClick: () =>
-          quietly(
-            scheduleSalaryChange({ amount: old, from: thisMonth, until: null }).then(refresh),
-          ),
-      });
+      toast(copy.incomeSaved);
     });
 
   const sheetLine = sheet && 'line' in sheet ? sheet.line : null;
@@ -838,9 +733,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       title={copy.lineAmount(nameOf(sheetLine))}
       amount={sheetLine.amount}
       name={sheetLine.name ?? undefined}
-      // 2026-12-03 메모: 지출 줄은 줄에, 저축·투자는 저금(goal)에 붙음(저금은 W-10a에서 고침)
-      memo={sheetLine.kind === 'custom' ? (sheetLine.memo ?? '') : undefined}
-      renamable={sheetLine.kind === 'custom'}
+      // 2026-12-04 사용자 결정 “지출 세부 항목 바텀시트가 저축·투자 것과 다름, 통일해 줘”:
+      // 두 시트 모두 금액 + ‘상세 보기’ 하나. 이름·메모·누구 몫·지우기는 각 상세 화면(W-01d·W-10)으로
       left0={left + sheetLine.amount}
       masked={masked}
       confirmLabel={copy.ok}
@@ -849,19 +743,11 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       onConfirm={(v, n, who, memo) =>
         void change(sheetLine, v, n, sheet && 'line' in sheet ? sheet.from : undefined, who, memo)
       }
-      // ‘누구 몫이에요?’(줄 주인 1·7번): 연결된 두 사람, 바꿀 수 있는 줄(지출·저축·투자, 주인만)
-      owner={
-        showOwner && ownerChangeable({ kind: sheetLine.kind, user_id: ownerOf(sheetLine) }, m.id)
-          ? { value: lineOwnerSide(ownerOf(sheetLine), m.id), partnerName, myName }
-          : undefined
-      }
       onFixIncome={openIncome}
-      onDelete={rowsOf([sheetLine])[0]?.onDelete ? () => remove(sheetLine, 'sheet') : undefined}
-      deleteLabel={copy.removeLineLabel(nameOf(sheetLine))}
       onItem={
         sheetLine.kind === 'saving' && sheetLine.goal_id
           ? () => nav(savingPaths.item(sheetLine.goal_id ?? ''))
-          : undefined
+          : () => nav(salaryPaths.line(sheetLine.id))
       }
     />
   ) : sheetIncome ? (
@@ -888,11 +774,10 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     spend: spendSum,
     lines: savingLines.length + spendLines.length,
   });
-  // 2026-11-27 사용자 결정 ‘저축·투자 0원 요약 ①’: 저축·투자 합이 0원이면 도넛 대신 작은 표였는데,
-  // 2026-12-03부터 온보딩이 지출 줄만 있는 추천 템플릿을 만들어 처음 들어온 사람은 늘 그래프가 없었다
-  // (2026-12-04 사용자 제보 “기본 템플릿에서 그래프가 안 보임”). 지출·미계획 두 조각이면 도넛이 뜻을 가지므로
-  // 지출도 0원일 때만 표로 간다
-  const zeroSaving = !summary.empty && summary.noSaving && spendSum === 0;
+  // 2026-11-27 ‘저축·투자 0원 요약 ①’ + 2026-12-04 사용자 결정 둘:
+  // “저축·투자 없는 템플릿은 예전처럼 그래프 없이 미계획 금액만” + “저축·투자 항목이 있는데도 그래프가 안 보이는 경우가 있음”.
+  // 그래서 기준을 금액 합(0원)이 아니라 **줄이 있는지**로 바꿈 — 0원인 저축·투자 줄이 있어도 그래프를 그린다
+  const zeroSaving = !summary.empty && savingLines.length === 0;
   const zeroTable = [
     ...(spendSum !== 0
       ? [{ key: 'spend', name: copy.spendGroup, value: spendSum, short: false }]
@@ -911,7 +796,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   const reorderable = [savingLines, ...spendBlocks].some((g) => g.length >= 2);
   // 2026-12-03 사용자 결정 “계획이 하나도 없을 때도 있을 때와 같은 모습으로, 그래프와 비어 있는 값은 임의 값으로 블러”:
   // 줄이 하나도 없으면 요약 문장·도넛·범례 자리에 임의 비율을 흐리게 깐다(월급 금액과 ‘월급 입력하기’는 그대로 선명)
-  const pv = planEmpty ? copy.previewRatio : null;
   // 빈 묶음(2026-12-03 사용자 결정 “비어 있으면 블러 말고 비어 있다고 표시”): 임의 값 대신 한 줄
   const emptyNote = <p className="hg-plancard__empty">{copy.groupEmpty}</p>;
   const column = (
@@ -953,14 +837,9 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
             // 계획이 월급보다 많으면(입력 없이 넘은 상태: 월급이 줄었거나 상대 월급 변화·해제) “계획이 월급보다 250,000원 많아요”,
             // 2026-11-26 사용자 결정: 빨강은 금액만(.hg-over), 나머지는 평소 굵은 문장 색. 줄이 하나도 없으면 도넛·범례 없이 문장만
             title={
-              // 2026-11-26 사용자 결정: 저축·투자가 0원일 때 “월급을 어떻게 나눌지 정해 보세요”는 없앰(막대·범례만)
-              pv ? (
-                <>
-                  {copy.summarySaving[0]}
-                  <em>{copy.summaryPct(pv.saving)}</em>
-                  {copy.summarySaving[1]}
-                </>
-              ) : summary.over ? (
+              // 2026-11-26 사용자 결정: 저축·투자가 0원일 때 “월급을 어떻게 나눌지 정해 보세요”는 없앰(막대·범례만).
+              // 2026-12-04 사용자 결정 “블러 다 빼고”: 줄이 없을 때 흐린 임의 값 미리보기도 없앰
+              summary.over ? (
                 <>
                   {copy.overPlan[0]}
                   <span className="hg-over">{shown(won(-summary.left))}</span>
@@ -974,15 +853,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
                 </>
               )
             }
-            preview={!!pv}
             bar={
-              pv
-                ? [
-                    { kind: 'saving', percent: pv.saving },
-                    { kind: 'spend', percent: pv.spend },
-                    { kind: 'free', percent: pv.free },
-                  ]
-                : summary.chart
+              summary.chart
                   ? [
                       { kind: 'saving', percent: summary.bar.saving },
                       { kind: 'spend', percent: summary.bar.spend },
@@ -992,13 +864,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
             }
             barLabel={spoken(copy.ratioLabel(ratio.saving, ratio.spend, legend[2]?.text ?? ''))}
             legend={
-              pv
-                ? [
-                    { kind: 'saving', name: copy.savingGroup, percent: pv.saving },
-                    { kind: 'spend', name: copy.spendGroup, percent: pv.spend },
-                    { kind: 'free', name: copy.legendFreeName, percent: pv.free },
-                  ]
-                : summary.chart
+              summary.chart
                   ? [
                       // 2026-11-26 ‘W-01 정리 A안’: 범례는 금액 없이 이름 + 회색 퍼센트(금액 가리기에도 그대로).
                       // 미계획만 퍼센트 대신 금액(“0원”, 모자라면 “−300,000원” 빨강)
@@ -1021,9 +887,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
             // 2026-12-02 사용자 결정: 저축·투자가 0원이면 도넛·범례 없이 지출 / 미계획 표만.
             // 예전 행동 줄(‘저축·투자 정하고 …’, 2026-11-27)은 없앰 — 바로 아래 묶음의 ‘+ 저축·투자 추가’와 같은 곳으로 감
             table={
-              zeroSaving && !pv
-                ? zeroTable.map((r) => ({ ...r, amount: shown(won(r.value)) }))
-                : undefined
+              zeroSaving ? zeroTable.map((r) => ({ ...r, amount: shown(won(r.value)) })) : undefined
             }
           />
           {/* 2026-11-27 ‘W-01 빈 묶음 A안’: 합계가 0원이면 머리 합계를 숨김(저축·투자·지출 공통) */}
@@ -1212,17 +1076,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       />
       {sheetEl}
       {askFor && <SavingAskSheet onClose={() => setAskFor(null)} />}
-      {stop && (
-        <Modal
-          title={copy.stopQ(nameOf(stop))}
-          body={copy.afterStopSub}
-          confirmLabel={copy.afterStop}
-          cancelLabel={copy.cancel}
-          busy={busy}
-          onCancel={() => setStop(null)}
-          onConfirm={() => void stopSaving(stop)}
-        />
-      )}
     </>
   );
 }

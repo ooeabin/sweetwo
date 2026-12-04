@@ -1,5 +1,4 @@
 import {
-  checkPayLine,
   confirmPayday,
   ConfirmBlocked,
   fetchMoneyInPeriod,
@@ -51,7 +50,7 @@ import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
 import { spoken } from '../../../shared/masked-text';
 import { useFlip } from '../../../shared/flip';
-import { quietly, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { MainFrame } from '../../frame';
 import { CheckLine, checkToast, goalLineName, isPast, lineName } from '../check-line';
 import { copy } from '../copy';
@@ -489,9 +488,8 @@ export function W02PaydayConfirm() {
   const itemOf = (id: string | null) => (saving.ready && id ? saving.byId(id) : undefined);
   const nameOf = (l: PayCheckLine) => lineName(l, goalName);
 
-  // 줄 하나 건너뛰기(“이번 달은 건너뛸게요”) + Toast 되돌리기
+  // 줄 하나 건너뛰기(“이번 달은 건너뛸게요”). 2026-12-04: Toast ‘되돌리기’ 없앰(줄을 다시 누르면 바꿀 수 있음)
   const skip = (l: PayCheckLine) => {
-    const from = l.state as 'checked' | 'wait' | 'skipped';
     void check(l, 'skipped')
       .then((res) =>
         checkToast(res, {
@@ -500,7 +498,6 @@ export function W02PaydayConfirm() {
           amount: '',
           to: 'skipped',
           personName,
-          undo: () => quietly(check(l, from, undefined, 'toast')),
         }),
       )
       .catch(() => toast(copy.failed));
@@ -543,7 +540,6 @@ export function W02PaydayConfirm() {
     if (!isOnline()) return toast(sharedCopy.needOnline);
     setBusy(true);
     const ids = confirmable.map((l) => l.id);
-    const before = confirmable.map((l) => ({ id: l.id, state: l.state }));
     try {
       for (const id of ids) markLocalWrite(id);
       await confirmPayday(shown.id);
@@ -557,19 +553,8 @@ export function W02PaydayConfirm() {
         ids.includes(l.id) ? { ...l, state: 'checked' } : l,
       );
       await refreshChecks(qc);
-      toast(copy.monthFinished(start, confirmFinish(after) ?? 'all'), {
-        label: copy.undo,
-        onClick: () =>
-          quietly(
-            (async () => {
-              for (const b of before) {
-                markLocalWrite(b.id);
-                await checkPayLine(b.id, b.state === 'skipped' ? 'skipped' : 'wait');
-              }
-              await refreshChecks(qc);
-            })(),
-          ),
-      });
+      // 2026-12-04 사용자 결정: Toast ‘되돌리기’ 없앰(줄마다 다시 눌러 체크를 풀 수 있음)
+      toast(copy.monthFinished(start, confirmFinish(after) ?? 'all'));
     } catch (e) {
       toast(e instanceof ConfirmBlocked && e.reason === 'closed' ? copy.closed : copy.failed);
     } finally {

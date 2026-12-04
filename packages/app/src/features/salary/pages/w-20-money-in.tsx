@@ -13,6 +13,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useLeaveConfirm } from '../../../shared/confirm';
 import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
 import { carryToast, toast } from '../../../shared/toast';
@@ -46,6 +47,8 @@ export function W20MoneyIn() {
   const [date, setDate] = useState<string | null>(todayKst());
   const [chip, setChip] = useState<MoneyInChip['key'] | null>(null);
   const [busy, setBusy] = useState(false);
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 입력하다 ‹로 나가면 확인
+  const leaveAsk = useLeaveConfirm();
   // 받은 날은 처음엔 “오늘” 한 줄, ‘바꾸기’를 누르면 날짜 칸(날짜 칸이 처음부터 있으면 금액 칸 포커스를 가져감)
   const editId = params.get('edit');
   const ins = useQuery({
@@ -73,6 +76,9 @@ export function W20MoneyIn() {
       ]
     : copy.moneyInChips;
   const kind: MoneyInKind | null = copy.moneyInChips.find((c) => c.key === chip)?.kind ?? null;
+  const dirty = rec
+    ? amount !== rec.amount || date !== rec.received_on || kind !== rec.kind
+    : amount !== null || chip !== null || date !== todayKst();
   const future = date !== null && date > todayKst();
   const save = async () => {
     if (busy || !amount || !kind || !date || future) return;
@@ -117,7 +123,7 @@ export function W20MoneyIn() {
   return (
     <QuestionLayout
       title={copy.moneyInQ}
-      onBack={close}
+      onBack={() => leaveAsk.tryLeave(dirty, close)}
       primary={{
         label: rec ? copy.moneyInEditSave : copy.next,
         disabled: !amount || !kind || !date || future,
@@ -163,11 +169,12 @@ export function W20MoneyIn() {
           type="button"
           className="hg-btn hg-btn--link"
           style={{ alignSelf: 'flex-start' }}
-          onClick={() => nav(togetherPaths.moneyInList)}
+          onClick={() => leaveAsk.tryLeave(dirty, () => nav(togetherPaths.moneyInList))}
         >
           {copy.moneyInList}
         </button>
       )}
+      {leaveAsk.modal}
     </QuestionLayout>
   );
 }
@@ -188,6 +195,7 @@ export function W20aDistribute() {
   const [put, setPut] = useState<Record<string, number | null>>({});
   const [focusId, setFocusId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const leaveAsk = useLeaveConfirm();
   const back = backOf(params);
   const hasBack = !!params.get('back');
   const goBack = useBackOr(back);
@@ -236,7 +244,7 @@ export function W20aDistribute() {
       help={
         goals.length ? copy.moneyInLeft(m(rec.amount), m(Math.max(left, 0))) : copy.moneyInNoSaving
       }
-      onBack={leave}
+      onBack={() => leaveAsk.tryLeave(Object.values(put).some((v) => v !== null), leave)}
       primary={{ label: copy.moneyInPut, disabled: over, loading: busy }}
       onSubmit={() => void finish()}
       // 입력하기만 하고 저금에 넣지 않기(2026-11-16 R4-7). 넣을 저금이 없으면 ‘넣기’가 이미 기록만
@@ -286,6 +294,7 @@ export function W20aDistribute() {
           </p>
         )}
       </div>
+      {leaveAsk.modal}
     </QuestionLayout>
   );
 }

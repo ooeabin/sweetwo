@@ -1,16 +1,14 @@
 import {
   keepSavingItem,
   qk,
-  reopenSavingItem,
   stopSavingItem,
-  unkeepSavingItem,
 } from '@sweetwo/api';
 import { ChoiceCards, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
-import { carryToast, quietly, toast } from '../../../shared/toast';
+import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { salaryPaths, savingPaths, togetherPaths } from '../paths';
 import { trackSharedGoal, useSavingItems, type SavingItem } from '../saving';
@@ -52,21 +50,11 @@ function useAfter(item: SavingItem) {
     try {
       if (v === 'keep') {
         await keepSavingItem(g.id);
-        carryToast(copy.keptToast, {
-          label: copy.undo,
-          onClick: () =>
-            quietly(
-              unkeepSavingItem(g.id, g.target_amount ?? 0, g.deadline?.slice(0, 10) ?? null).then(
-                refresh,
-              ),
-            ),
-        });
+        // 2026-12-04 사용자 결정: 되돌리기 Toast 없앰(다시 고르려면 저축·투자 상세에서)
+        carryToast(copy.keptToast);
       } else {
         await stopSavingItem(g.id);
-        carryToast(copy.stoppedToast, {
-          label: copy.undo,
-          onClick: () => quietly(reopenSavingItem(g.id).then(refresh)),
-        });
+        carryToast(copy.stoppedToast);
       }
       track('saving_item_after_achieve', { choice: v });
       trackSharedGoal(d.ready ? d : null);

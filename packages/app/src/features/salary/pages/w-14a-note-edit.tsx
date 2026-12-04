@@ -12,14 +12,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
-import { carryToast, quietly, toast } from '../../../shared/toast';
+import { useLeaveConfirm, useRemoveConfirm } from '../../../shared/confirm';
+import { sharedCopy } from '../../../shared/copy';
+import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useNoteTarget } from './w-14-notes';
 import { useSavingNotes } from '../together';
 
 /**
  * W-14a 쓸 곳 메모 추가·고치기(20 v2.2): 2026-11-24 한 화면 입력(FormScreen) 이름(Q5, 20자) + 예상 금액(Q3, 선택) + 날짜(Q4, 선택 “날짜 없이 입력할게요”).
- * 저장 = saving_note 넣기·고치기(고칠 수 있는 사람만, 열 권한). 고칠 때는 날짜 화면 아래 ‘메모 지우기’(Toast ‘되돌리기’)
+ * 저장 = saving_note 넣기·고치기(고칠 수 있는 사람만, 열 권한). 고칠 때는 날짜 화면 아래 ‘메모 지우기’(2026-12-04 확인창)
  */
 export function W14aNoteEdit() {
   const { id = '', note = 'new' } = useParams();
@@ -32,6 +34,9 @@ export function W14aNoteEdit() {
   const [amount, setAmount] = useState<number | null | undefined>(undefined);
   const [date, setDate] = useState<string | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기와 입력하다 떠나기는 늘 확인창(shared/confirm.tsx)
+  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeForeverBody, busy });
+  const leaveAsk = useLeaveConfirm();
   if (!t.ready || notes.isLoading) return <QuestionSkeleton title={copy.noteNameQ} />;
   if (!t.found || !t.canEdit || (note !== 'new' && (!old || old.paid)))
     return <Navigate to={t.ready && t.found ? listPath(id) : '/salary'} replace />;
@@ -68,26 +73,20 @@ export function W14aNoteEdit() {
     }
   };
   const err = v.date !== null && v.date < todayKst() && !old ? copy.notBeforeToday : undefined;
+  // 입력한 게 있는지(‹로 나갈 때 묻는 기준)
+  const dirty = name !== null || amount !== undefined || date !== undefined;
   const remove = () =>
     old &&
     void updateSavingNote(old.id, { deleted: true })
       .then(() => {
-        carryToast(copy.noteDeleted, {
-          label: copy.undo,
-          onClick: () =>
-            quietly(
-              updateSavingNote(old.id, { deleted: false }).then(() =>
-                qc.invalidateQueries({ queryKey: ['saving_note'] }),
-              ),
-            ),
-        });
+        carryToast(copy.noteDeleted);
         done();
       })
       .catch(() => toast(copy.failed));
   return (
     <FormScreen
       title={old ? copy.noteTitleEdit : copy.noteTitleNew}
-      onBack={() => nav(-1)}
+      onBack={() => leaveAsk.tryLeave(dirty, () => nav(-1))}
       primary={{ label: copy.noteSave, disabled: !v.name.trim() || !!err, loading: busy }}
       onSubmit={() => void save({ amount: v.amount || null, date: v.date })}
     >
@@ -139,10 +138,16 @@ export function W14aNoteEdit() {
         />
       </FormSection>
       {old && (
-        <button type="button" className="hg-btn hg-btn--link hg-form__quick" onClick={remove}>
+        <button
+          type="button"
+          className="hg-btn hg-btn--link hg-form__quick"
+          onClick={() => removeAsk.ask(old.name, remove)}
+        >
           {copy.noteDelete}
         </button>
       )}
+      {removeAsk.modal}
+      {leaveAsk.modal}
     </FormScreen>
   );
 }

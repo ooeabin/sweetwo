@@ -195,7 +195,6 @@ export const copy = {
   saveEdit: '저장하기', // 2026-11-29 맨 아래 저장 주 버튼은 ‘저장하기’ 하나
   remove: '삭제',
   removed: '휴지통으로 옮겼어요',
-  undo: '되돌리기',
   saved: '저장했어요', // [확인 필요]
   saveFailed: '저장하지 못했어요', // 13 공통 상태 10번 저장 실패(2026-11-12 S8-16)
   readOnly: (name: string) => `${name}님 항목이라 볼 수만 있어요`,
