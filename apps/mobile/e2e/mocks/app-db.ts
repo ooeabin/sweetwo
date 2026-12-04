@@ -101,7 +101,7 @@ export interface MemDb {
   splits: {
     id: string;
     owner_user_id: string | null;
-    /** 템플릿 이름·이번 달 쓰는 템플릿(2026-12-03 ADR 0012). 스펙에서 안 주면 ‘기본’·이번 달 템플릿 */
+    /** 템플릿 이름·이번 달 쓰는 템플릿(2026-12-03 ADR 0012). 스펙에서 안 주면 ‘기본 템플릿’·이번 달 템플릿 */
     name?: string;
     is_active?: boolean;
     split_line: Record<string, unknown>[];
@@ -549,7 +549,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           sp = {
             id: `split-${db.splits.length + 1}`,
             owner_user_id: owner,
-            name: '기본',
+            name: '기본 템플릿',
             is_active: true,
             split_line: [],
           };
@@ -1138,7 +1138,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           const sp = found ?? {
             id: `split-${db.splits.length + 1}`,
             owner_user_id: owner,
-            name: '기본',
+            name: '기본 템플릿',
             is_active: true,
             split_line: [] as Record<string, unknown>[],
           };
@@ -2422,7 +2422,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
       // 템플릿 이름·활성은 서버 기본값(‘기본’·true)을 채워 보냄(2026-12-03 ADR 0012)
       return json(
         route,
-        db.splits.map((sp) => ({ ...sp, name: sp.name ?? '기본', is_active: sp.is_active !== false })),
+        db.splits.map((sp) => ({ ...sp, name: sp.name ?? '기본 템플릿', is_active: sp.is_active !== false })),
       );
     if (path === '/rest/v1/goal_move' && method === 'GET') {
       const gid = url.searchParams.get('goal_id')?.replace(/^eq\./, '');

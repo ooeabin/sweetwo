@@ -134,7 +134,7 @@ describe('pickMonthLine(H-11 상태)', () => {
   });
 });
 
-it('잔액 맞추기 띠(H-06 12번): 90일마다 14일 동안', () => {
+it('잔액 맞추기 띠 규칙(2026-12-03 띠는 없앴고 reconcileTask 함수만 남음): 90일마다 14일 동안', () => {
   const o = { hasSaving: true, lastReconciledOn: null, firstSavingOn: '2026-08-01' };
   expect(reconcileTask({ ...o, today: '2026-10-29' })).toBeNull();
   expect(reconcileTask({ ...o, today: '2026-10-30' })).toEqual({
@@ -269,7 +269,6 @@ describe('pickTopTask(H-06 16순서)', () => {
           saved: 100,
         },
       ],
-      reconcile: { key: 'reconcile:2026-12-30', due: '2026-12-30' },
       cares: [
         {
           id: 'k',
@@ -294,7 +293,6 @@ describe('pickTopTask(H-06 16순서)', () => {
     expect(order).toEqual([
       'push_reask',
       'next_saving',
-      'reconcile',
       'care',
       'invite',
       'waiting_joiner',
@@ -336,27 +334,25 @@ describe('pickTopTasks(띠 두 칸, 2026-11-13 UX B M5)', () => {
       ...base,
       savingCount: 1,
       monthCheck: null,
-      reconcile: { key: 'reconcile:2026-11-10', due: '2026-11-10' },
       rankRequest: req,
+      waitingJoiner: { name: '예빈' },
     });
-    expect(t.map((x) => x.kind)).toEqual(['rank_request', 'reconcile']);
+    expect(t.map((x) => x.kind)).toEqual(['rank_request', 'waiting_joiner']);
     const u = pickTopTasks({
       ...base,
       savingCount: 1,
-      reconcile: { key: 'reconcile:2026-11-10', due: '2026-11-10' },
       waitingJoiner: { name: '예빈' },
     });
-    expect(u.map((x) => x.kind)).toEqual(['reconcile', 'waiting_joiner']);
+    expect(u.map((x) => x.kind)).toEqual(['waiting_joiner']);
   });
   it('요청이 없으면 다음 순서', () => {
-    const t = pickTopTasks({ ...base, reconcile: { key: 'r', due: '2026-11-10' } });
-    expect(t.map((x) => x.kind)).toEqual(['first_saving', 'reconcile']);
+    const t = pickTopTasks({ ...base, waitingJoiner: { name: '예빈' } });
+    expect(t.map((x) => x.kind)).toEqual(['first_saving', 'waiting_joiner']);
   });
   it('미합류 초대도 둘째 칸에', () => {
     const t = pickTopTasks({
       ...base,
       coupleState: 'not_joined',
-      reconcile: { key: 'r', due: '2026-11-10' },
     });
     expect(t.map((x) => x.kind)).toEqual(['first_saving', 'invite']);
   });

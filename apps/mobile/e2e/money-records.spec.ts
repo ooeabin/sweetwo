@@ -98,24 +98,6 @@ test('W-20a ‘저금에 안 넣을게요’(R4-7): 기록만, W-02 수입 카�
   await expect(page).toHaveURL(/\/salary\/money-in\/list$/);
 });
 
-test('W-10c 실제 잔액 맞추기: 비운 칸은 그대로, 차이만큼 바로잡기', async ({ page }) => {
-  const { s } = await open(page, '/salary/plan#saving');
-  await page.getByRole('button', { name: '더 보기' }).click(); // W-01 머리 ⋯(2026-11-26 ‘W-01 정리 A안’)
-  await page.getByRole('menuitem', { name: '통장 잔액과 맞추기' }).click();
-  await expect(
-    page.getByRole('heading', { name: '통장 잔액과 모은 금액을 맞춰 볼까요?' }),
-  ).toBeVisible();
-  await expect(page.getByText('지금 모은 금액 3,000,000원')).toBeVisible();
-  await page.getByLabel('내 집 마련').fill('2500000');
-  await axe(page);
-  await page.getByRole('button', { name: '맞추기' }).click();
-  await expect(page.getByText('저축·투자 1개를 실제 잔액과 맞췄어요')).toBeVisible();
-  expect(s.moves).toMatchObject([
-    { goal_id: 'goal-h', kind: 'out', amount: 500_000, reason_code: 'reconcile' },
-  ]);
-  expect(s.reconciledAt[chanwoo.id]).toBeTruthy();
-});
-
 test('W-14 쓸 곳 메모: 추가 → ‘냈어요’ “모은 금액에서 2,500,000원 뺄까요?” → 뺄게요, 되돌리기', async ({
   page,
 }) => {
@@ -161,10 +143,9 @@ test('W-20a ‘나머지 모두 넣기’, W-20b 수입 기록: 고치기, 지�
   await page.getByRole('button', { name: '넣기', exact: true }).click();
   await expect(page.getByText('저축·투자 1개에 500,000원 넣었어요')).toBeVisible();
 
-  // W-20b: W-01 머리 ⋯ → 수입 기록(2026-11-26 묶음 ⋯를 머리 ⋯로 옮김)
+  // W-20b: W-01 요약 ‘월급 ›’ → 수입 기록(2026-12-03 사용자 결정, 예전 머리 ⋯ ‘수입 기록’)
   await page.goto('/salary/plan#saving');
-  await page.getByRole('button', { name: '더 보기' }).click();
-  await page.getByRole('menuitem', { name: '수입 기록' }).click();
+  await page.locator('.hg-plansum__sal').click();
   await expect(page.getByRole('heading', { name: '수입 기록' })).toBeVisible();
   await expect(page.getByText(/저축·투자에 500,000원 넣었어요/)).toBeVisible();
   await axe(page);

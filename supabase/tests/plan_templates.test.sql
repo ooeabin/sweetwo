@@ -23,7 +23,7 @@ create function pg_temp.noti_title() returns text language sql security definer 
   select public.partner_change_title('split', '이번 달 템플릿', '예빈');
 $$;
 create function pg_temp.noti_line() returns text language sql security definer as $$
-  select public.partner_change_line('split', 'template', '이번 달 템플릿', '기본', '보너스 달');
+  select public.partner_change_line('split', 'template', '이번 달 템플릿', '기본 템플릿', '보너스 달');
 $$;
 create function pg_temp.active() returns uuid language sql as $$
   select id from public.salary_split where owner_user_id is null and is_active;
@@ -53,12 +53,12 @@ select public.save_split(jsonb_build_array(
 select pg_temp.no_backdate();
 select public.start_checklist();
 
--- 1) 처음은 한 벌, 이름 ‘기본’, 활성
+-- 1) 처음은 한 벌, 이름 ‘기본 템플릿’, 활성
 select is((select count(*)::int from public.salary_split where owner_user_id is null), 1, '처음엔 템플릿 한 벌');
-select is((select name from public.salary_split where owner_user_id is null), '기본', '이름 ‘기본’');
+select is((select name from public.salary_split where owner_user_id is null), '기본 템플릿', '이름 ‘기본 템플릿’');
 select ok((select is_active from public.salary_split where owner_user_id is null), '그 한 벌이 이번 달 템플릿');
 
--- 2) 복사해서 새 템플릿: 줄이 그대로, 활성은 그대로 ‘기본’
+-- 2) 복사해서 새 템플릿: 줄이 그대로, 활성은 그대로 ‘기본 템플릿’
 select set_config('test.bonus', public.split_template_add('보너스 달', pg_temp.active())::text, true);
 select is((select count(*)::int from public.split_line where split_id = current_setting('test.bonus')::uuid), 2,
   '복사하면 줄도 그대로');
@@ -66,7 +66,7 @@ select is((select string_agg(name, ',' order by sort) from public.split_line whe
   '월세,식비', '줄 이름·순서도 그대로');
 select ok((select not is_active from public.salary_split where id = current_setting('test.bonus')::uuid),
   '새 템플릿은 이번 달 템플릿이 아님');
-select is(pg_temp.active(), pg_temp.tpl('기본'), '이번 달 템플릿은 그대로 ‘기본’');
+select is(pg_temp.active(), pg_temp.tpl('기본 템플릿'), '이번 달 템플릿은 그대로 ‘기본 템플릿’');
 
 -- 3) 새로 시작(복사 없이): 줄 없는 빈 템플릿, 이름을 비우면 ‘새 템플릿’
 select set_config('test.empty', public.split_template_add(null, null)::text, true);
@@ -115,7 +115,7 @@ select is(pg_temp.noti_line(), '이번 달 템플릿 기본 → 보너스 달',
 -- 8) 이번 달 템플릿은 못 지움, 다른 템플릿은 지울 수 있고 확인 기록은 남음
 select throws_ok(format('select public.split_template_delete(%L)', pg_temp.active()), '42501', 'active_template',
   '이번 달 템플릿은 못 지움');
-select lives_ok(format('select public.split_template_delete(%L)', pg_temp.tpl('기본')), '다른 템플릿 지우기');
+select lives_ok(format('select public.split_template_delete(%L)', pg_temp.tpl('기본 템플릿')), '다른 템플릿 지우기');
 select is((select state::text from public.pay_check_line where name = '월세'), 'checked',
   '지운 템플릿의 확인 기록은 남음(split_line_id만 비움)');
 

@@ -178,7 +178,7 @@ test('W-01에는 머리 링크 “이번 달 월급 체크 ›”가 없음(2026
 }) => {
   await open(page);
   await page.goto('/salary/plan/current');
-  await expect(page.getByRole('heading', { name: '기본', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '기본 템플릿', level: 1 })).toBeVisible();
   await expect(page.getByRole('link', { name: '이번 달 월급 체크' })).toHaveCount(0);
   await page.goto('/salary');
   await expect(page.getByRole('link', { name: '월급 계획 템플릿' })).toHaveCount(0);

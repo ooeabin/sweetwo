@@ -119,7 +119,6 @@ export function W10bAdjust() {
           value={amount}
           onChange={setAmount}
           allowZero={false}
-          monthly={false}
           invalid={over}
           below={
             over ? (

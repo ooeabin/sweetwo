@@ -147,7 +147,6 @@ export function F04bSold() {
           value={received}
           onChange={setReceived}
           allowZero={false}
-          monthly={false}
         />
       </FormSection>
       {part && (
@@ -159,7 +158,6 @@ export function F04bSold() {
             confirmLabel={copy.ok}
             value={remain}
             onChange={setRemain}
-            monthly={false}
           />
         </FormSection>
       )}

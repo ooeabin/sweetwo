@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (ab487eb8). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (95844509). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2422,7 +2422,7 @@ button.hg-plansum__person { cursor: pointer; }
 .hg-plansum__title { margin: var(--space-3) 0 0; font: 700 17px/30px var(--font-sans); letter-spacing: -0.3px; }
 .hg-plansum__title--error { color: var(--danger); }  /* 2026-11-19 문장 전체 빨강. 2026-11-26부터 쓰지 않음(금액만 .hg-over) */
 .hg-over { color: var(--danger); }  /* 2026-11-26 사용자 결정: 월급을 넘은 금액만 빨강(W-01 “계획이 월급보다 250,000원 많아요”, 입력 보조 글 “월급보다 300,000원 많아요”), 나머지 글자는 평소 색 */
-.hg-plansum__title em { font-style: normal; color: var(--chart-save); }  /* 2026-11-26 사용자 결정 ‘W-01 도넛 그린’: W-01 “월급의 40%를 모으고 있어요”의 퍼센트는 도넛 저축·투자 조각과 같은 chart-save 초록(라이트 6.0:1이라 대비 예외 없음). 예전 2026-11-23 accent-app-text 오렌지 */
+.hg-plansum__title em { font-style: normal; color: var(--chart-save); }  /* W-01 “월급의 40%를 모으고 있어요”의 퍼센트는 도넛 저축·투자 조각과 같은 chart-save(2026-12-03 사용자 결정 ‘도넛 오렌지 C안’으로 브랜드 오렌지, 흰 바탕 2.7:1 대비 예외 — 17px 700 짧은 숫자, axe 선택자 예외. 2026-11-26 ‘도넛 그린’ 초록 6.0:1에서 돌아옴) */
 .hg-plansum__bar { display: flex; gap: 3px; height: 16px; margin: var(--space-5) 0 var(--space-4); }  /* 알약 막대 16px, 칸 사이 3px, 칸마다 둥글게 */
 .hg-plansum__bar > i { display: block; min-width: 16px; border-radius: var(--radius-full); }
 .hg-plansum__seg--saving { background: var(--brand); }
@@ -3308,13 +3308,14 @@ button.hg-datepill { cursor: pointer; }
 /* W-01 요약 도넛(2026-11-26 사용자 결정 ‘W-01 도넛 그린 L1 + 세로 목록’, 같은 날 앞 결정 ‘도넛 왼쪽 + 범례 오른쪽’을 대체):
    굵은 문장 아래 24에 도넛 가운데(지름 140, viewBox 42에 r 13 + 선 14 → 구멍 지름 약 30%, 가운데 글자 없음, 틈 없음, 0% 조각 없음),
    그 아래 16 띄워 범례 전체 폭 세로 목록(줄 높이 40): 점 8 + 8 + 이름 15/400 ink-2 … 오른쪽 값 15/700 ink(퍼센트, 미계획은 금액). 모자람은 미계획 금액만 danger.
-   조각·점 색: 저축·투자 chart-save, 지출 chart-spend(그래프 전용 초록 예외, 오렌지 아님), 미계획 bar-track. 어떤 너비든(320, 태블릿 가운데 열 480) 같은 배치 */
+   조각·점 색(2026-12-03 사용자 결정 ‘미계획을 지출 색으로, 지출은 다른 색으로’ + 같은 날 ‘도넛 오렌지 C안’): 한 브랜드 오렌지 계단 — 저축·투자 chart-save(브랜드) → 지출 chart-spend → 미계획 chart-free(가장 옅음).
+   2026-11-26 ‘도넛 그린’ 초록 세 가지와 예전 미계획 bar-track 회색을 대체. 그래픽이라 뜻은 범례 글자로도 전함. 어떤 너비든(320, 태블릿 가운데 열 480) 같은 배치 */
 .hg-plansum__chart { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); margin-top: var(--gap-box-in); }
 .hg-plansum__donut { display: block; flex: none; width: 140px; height: auto; aspect-ratio: 1; }
 .hg-plansum__slice { fill: none; stroke-width: 14; }
 .hg-plansum__slice--saving { stroke: var(--chart-save); }
 .hg-plansum__slice--spend { stroke: var(--chart-spend); }
-.hg-plansum__slice--free { stroke: var(--bar-track); }
+.hg-plansum__slice--free { stroke: var(--chart-free); }
 .hg-plansum__chart .hg-plansum__legend { flex: none; flex-direction: column; align-self: stretch; gap: 0; }
 .hg-plansum__chart .hg-plansum__legend li { gap: 0; height: 40px; align-items: center; font: var(--text-value); white-space: nowrap; }
 .hg-plansum__chart .hg-plansum__dot { margin-right: var(--space-2); }
@@ -3323,6 +3324,7 @@ button.hg-datepill { cursor: pointer; }
 .hg-plansum__chart .hg-plansum__legend li.is-short .hg-plansum__lpct { color: var(--danger); }
 .hg-plansum__dot.hg-plansum__seg--saving { background: var(--chart-save); }
 .hg-plansum__dot.hg-plansum__seg--spend { background: var(--chart-spend); }
+.hg-plansum__chart .hg-plansum__dot.hg-plansum__seg--free { background: var(--chart-free); box-shadow: none; }  /* 2026-12-03: 미계획 점도 색이 보이는 채움이라 slate 1px 테두리가 필요 없음(막대 版 점은 그대로) */
 /* 머리 오른쪽 글자 동작(2026-11-26 사용자 결정, hg-headaction): 좁은 창 앱 머리(W-01 ‘편집’)와 N-02 머리(‘모두 읽음’)가 한 규칙.
    글자 13/400 ink-2(꺼짐 muted), 누르는 칸 높이 44, 글자 끝 = 화면 오른쪽 24(본문 끝: 머리 옆 16 + 안쪽 16 − 8). 넓은 창은 제목 줄 글자 버튼 그대로 */
 @media (max-width: 767px) {

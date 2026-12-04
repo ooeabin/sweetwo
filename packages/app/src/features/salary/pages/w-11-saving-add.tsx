@@ -373,6 +373,8 @@ export function W11SavingAdd() {
                 // 2026-12-02 사용자 결정: 누를 때마다 더함(예전 ‘그 금액으로 바꾸기’)
                 quick={quickChips.monthly}
                 invalid={unit}
+                // 2026-12-03 ‘공통 인풋 규칙’: 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내
+                error={unit ? copy.tenThousandUnit : undefined}
                 below={
                   <>
                     {monthly !== null && over.left < 0 ? (
@@ -394,7 +396,6 @@ export function W11SavingAdd() {
                         </p>
                       )
                     )}
-                    {unit && <p className="hg-help is-error">{copy.tenThousandUnit}</p>}
                   </>
                 }
               />

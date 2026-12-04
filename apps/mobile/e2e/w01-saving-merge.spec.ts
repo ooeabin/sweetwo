@@ -35,7 +35,7 @@ test('옛 주소 넘김: /salary?view=plan(who·line 유지), /salary/split, /sa
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+\?from=home#saving$/);
   await page.goto('/salary/items');
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+#saving$/);
-  await expect(page.getByRole('heading', { name: '기본', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '기본 템플릿', level: 1 })).toBeVisible();
 });
 
 test('W-01 저축·투자 묶음: 줄마다 매달 금액 + 모은 금액 + 목표 금액 진행(0%면 막대 없음), 줄 › → W-10', async ({

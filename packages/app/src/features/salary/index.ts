@@ -39,7 +39,6 @@ export { PeriodLine } from './period-line';
 export { autoDayText, baseDayOf, firstPaydayOf, salaryChangedDay, useShownPayday } from './cycle';
 // v2.2 같이 모으기와 돈 기록(PR 10)
 export { W10bAdjust } from './pages/w-10b-adjust';
-export { W10cReconcile } from './pages/w-10c-reconcile';
 export { W12bNextSaving } from './pages/w-12b-next-saving';
 export { W14Notes } from './pages/w-14-notes';
 export { W14aNoteEdit } from './pages/w-14a-note-edit';

@@ -146,7 +146,7 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   // 끝나면 미합류는 초대 시트(20 W-11 고친 점)
   // 2026-11-18: 만들면 W-01 월급 계획 템플릿 ‘저축·투자’ 묶음으로: 새 줄 강조 + Toast, 초대 물음은 거기서
   await expect(page).toHaveURL(/\/salary\/plan/);
-  await expect(page.getByRole('heading', { name: '기본', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '기본 템플릿', level: 1 })).toBeVisible();
   await expect(page.getByText('월급 계획에 넣었어요')).toBeVisible();
   await expect(page.locator('.hg-receipt__row.is-new')).toContainText('제주 여행');
   await expect(page.locator('.hg-receipt__row.is-new')).toContainText('200,000원');

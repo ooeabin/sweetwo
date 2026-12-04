@@ -81,7 +81,6 @@ export function O31Salary() {
           ok.reset();
         }}
         quick={quickChips.small.slice(1)}
-        monthly
         embedded
         autoFocus
         zeroLink={{ label: copy.noSalary, onClick: () => setAsking(true) }}

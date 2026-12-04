@@ -56,7 +56,6 @@ export function P05Salary() {
           once.reset();
         }}
         quick={quickChips.small.slice(1)}
-        monthly
         embedded
         zeroLink={{ label: copy.noSalary, onClick: () => void save(0) }}
         extra={

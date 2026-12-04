@@ -369,6 +369,8 @@ export const copy = {
   incomeRow: '월급',
   incomeRowOf: (name: string) => `${name} 월급`,
   incomeRowLabel: (name: string, amount: string) => `${name} ${amount}, 금액 고치기`, // 머리 금액 “내 월급 고치기”(S-11)와 구분
+  // 2026-12-03 사용자 결정: 요약 맨 위 ‘월급 ›’은 수입 기록(W-20b)으로 감(금액 고치기도 그 화면 안)
+  incomeOpenLabel: (name: string, amount: string) => `${name} ${amount}, 수입 기록 열기`,
   incomeByPartner: (name: string) => `${name}님이 입력해요`, // [확인 필요] 상대 월급이 0원일 때 보기만 줄 아래
   incomeDay: '월급날은 며칠이에요?',
   paydayCustom: '다른 날 직접 입력하기', // 2026-11-25 A안(O-32와 같음)

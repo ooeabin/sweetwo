@@ -256,7 +256,7 @@ export function FormAmount({
   quick,
   quickSet = false,
   allowZero = true,
-  monthly = true,
+  error,
   invalid,
   sheetTitle,
   closeLabel = '닫기',
@@ -270,7 +270,8 @@ export function FormAmount({
   /** 칩이 더하기 대신 그 금액으로 바꾸기(W-11b ‘10만 원’). 기본은 지금 값에 더하기(+100만, 2026-11-24 S-11c 버그: 늘 바꾸기로 동작했음) */
   quickSet?: boolean;
   allowZero?: boolean;
-  monthly?: boolean;
+  /** 칸 아래 읽기 자리에 대신 보일 빨간 안내(2026-12-03 ‘공통 인풋 규칙’, AmountInput error) */
+  error?: string;
   invalid?: boolean;
   /** 키패드 시트 제목 */
   sheetTitle: string;
@@ -294,7 +295,7 @@ export function FormAmount({
           onChange={onChange}
           quick={quick}
           quickSet={quickSet}
-          monthly={monthly}
+          error={error}
           allowZero={allowZero}
           embedded
         />
@@ -318,6 +319,9 @@ export function FormAmount({
         </span>
         <span className="hg-amount__unit">원</span>
       </button>
+      {/* 2026-12-03 ‘공통 인풋 규칙’: 터치 화면은 칸이 시트를 여는 버튼이라 읽기 줄이 없다.
+          고쳐야 할 게 있으면 칸 바로 아래(빠른 칩 위)에 같은 자리로 빨간 안내 한 줄 */}
+      {error && <span className="hg-help is-error">{error}</span>}
       {quick && (
         <div className="hg-quick" role="group" aria-label={`${label} 빠른 금액`}>
           {quick.map((q) => (
@@ -355,7 +359,7 @@ export function FormAmount({
             label={label}
             value={temp}
             onChange={setTemp}
-            monthly={monthly}
+            error={error}
             allowZero={allowZero}
           />
         </BottomSheet>

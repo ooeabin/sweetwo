@@ -211,13 +211,13 @@ export function PlanSheet({
           label={title}
           value={v}
           onChange={setV}
-          monthly
           allowZero
+          // 2026-12-03 ‘공통 인풋 규칙’: 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내(줄이 늘지 않음)
+          error={unit ? copy.tenThousandUnit : undefined}
           // 바뀐 뒤 미계획 금액은 금액 바로 아래, 줄 설정(7a)도 금액 칸 아래·키패드 위(AmountInput extra).
           // 좁은 창 키패드는 늘 본문 맨 아래: 본문이 넘치면 금액 칸과 키패드는 붙어 있고 그 사이만 스크롤(2026-11-29)
           extra={
             <>
-              {unit && <p className="hg-help is-error">{copy.tenThousandUnit}</p>}
               <PlanLeftHint left={check.left} text={won} onFixIncome={onFixIncome} />
               {owner && who && (
                 <OwnerChoice
@@ -291,7 +291,6 @@ export function IncomeSheet({
           label={title}
           value={v}
           onChange={setV}
-          monthly
           allowZero
           // 월급 고치기는 막지 않음(2026-11-26): 넘으면 “계획이 월급보다 n 많아요”(금액만 빨강)만.
           // 월급날 고르기도 금액 칸 아래·키패드 위(AmountInput extra, 키패드는 본문 맨 아래, 2026-11-29)

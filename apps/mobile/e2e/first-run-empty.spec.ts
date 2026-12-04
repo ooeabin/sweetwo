@@ -108,7 +108,7 @@ test('W-02 빈 상태: 날짜 태그 + 큰 제목 + 번호 3줄 + 예시 판 + �
   await btn.click();
   await expect(page).toHaveURL(/\/salary\/plan/);
   // 2026-12-03 ADR 0012: 영수증 제목은 템플릿 이름(‘기본’)
-  await expect(page.getByRole('heading', { name: '기본', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '기본 템플릿', level: 1 })).toBeVisible();
 });
 
 test('W-02 빈 상태: 휴대폰 크기(390x844)에서 주 버튼이 화면 아래에 보이고 제목은 줄바꿈이 어색하지 않음', async ({

@@ -758,9 +758,7 @@ function openTopTasks(i: TopTaskInput): TopTask[] {
       if ((i.deadlineGoals ?? []).some((x) => nextSavingTaskOpen(x, i.today))) return null;
       return { kind: 'next_goal', key: 'next_goal', to: `${SALARY_PATHS.plan}?from=home#saving` };
     },
-    // 12 실제 잔액 맞추기(90일마다 14일 동안)
-    () =>
-      i.reconcile ? { kind: 'reconcile', key: i.reconcile.key, to: '/salary/reconcile' } : null,
+    // 12번(실제 잔액 맞추기)은 2026-12-03 사용자 결정 ‘통장 잔액과 맞추기 기능 제거’로 없앰(W-10c 화면도 지움)
     // 13번(파트너 저금에 같이 모으기)은 2026-11-30 없앰(ADR 0011)
     // 14 만기·경조사·쓸 곳 메모 날짜
     () => datedTask(i),

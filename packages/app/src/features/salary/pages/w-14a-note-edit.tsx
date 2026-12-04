@@ -107,7 +107,6 @@ export function W14aNoteEdit() {
           sheetTitle={copy.noteAmountQ}
           value={v.amount}
           onChange={setAmount}
-          monthly={false}
         />
       </FormSection>
       <FormSection

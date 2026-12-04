@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-// W-01 머리 오른쪽 ⋯(화면 읽기 “더 보기”, 2026-11-26 ‘W-01 정리 A안’): 편집, 통장 잔액과 맞추기, 수입 기록, 공유하기, 추천값으로 다시 채우기
+// W-01 머리 오른쪽 ⋯(화면 읽기 “더 보기”): 순서 바꾸기, 공유하기(2026-12-03 사용자 결정으로 통장 잔액과 맞추기·수입 기록·추천값으로 다시 채우기는 없앰)
 export const planMore = (page: Page) => page.getByRole('button', { name: '더 보기', exact: true });
 
 /** ⋯ 메뉴를 열어 항목 하나를 누름 */
