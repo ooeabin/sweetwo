@@ -5,7 +5,6 @@ import {
   fetchLoginEmail,
   fetchSalaryChanges,
   qk,
-  removeAvatar,
   salaryChangeKeys,
   updateSpace,
 } from '@sweetwo/api';
@@ -24,6 +23,8 @@ import {
   Badge,
   Button,
   Icon,
+  Illustration,
+  Lead,
   ListRow,
   PageHeader,
   SectionHeader,
@@ -53,7 +54,6 @@ export function S11Me() {
   const avatars = useQuery({ queryKey: qk.avatars, queryFn: fetchAvatars });
   const loginEmail = useQuery({ queryKey: qk.loginEmail, queryFn: fetchLoginEmail });
   const changes = useQuery({ queryKey: qk.salaryChanges, queryFn: fetchSalaryChanges });
-  const [clearing, setClearing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   if (d.loading || !d.me || !d.c || !d.space) return <LoadingFrame sub="settings" current={null} />;
   const { me, c, space: sp } = d;
@@ -103,21 +103,6 @@ export function S11Me() {
   // 프로필 사진(직접 올린 사진 또는 처음 가져온 소셜 계정 사진). 없으면 이름 첫 글자(2026-11-05 지정 아바타 없앰)
   const photo = avatars.data?.photos[me.id] ?? null;
   const shown = photo;
-  const clearPhoto = async () => {
-    if (!me.space_id || clearing) return;
-    setClearing(true);
-    try {
-      await removeAvatar(me.space_id, me.id);
-      await qc.invalidateQueries({ queryKey: qk.avatars });
-      track('profile_photo_changed', { action: 'remove' });
-      toast(copy.photoRemoved);
-    } catch {
-      toast(copy.failed);
-    } finally {
-      setClearing(false);
-    }
-  };
-
   const body = (
     <div className="hg-stack">
       <PageHeader
@@ -126,7 +111,8 @@ export function S11Me() {
         backTo={copy.title}
         onBack={goBack}
       />
-      {/* 1번 프로필 사진: 사진 → 이름 첫 글자. 바꾸기 → S-11e, 지우기는 바로(이름 첫 글자로, 소셜 사진을 다시 가져오지 않음) */}
+      {/* 1번 프로필 사진: 사진 → 이름 첫 글자. 사진 위 카메라를 누르면 S-11e(바꾸기·지우기 모두 그 화면에서).
+          2026-12-03 사용자 결정 “사진 바꾸기, 사진 지우기 버튼은 제거해도 되지 않아?”: 옆 글자 버튼 둘을 없애고 카메라 하나로 */}
       <div className="hg-row" style={{ gap: 'var(--space-4)', alignItems: 'center' }}>
         <span
           className="hg-avatar-edit"
@@ -145,27 +131,15 @@ export function S11Me() {
             src={shown ?? undefined}
             alt={shown ? c.myName : undefined}
           />
-          {/* 사진 위 카메라는 누르기 쉬운 지름길. 같은 일은 옆 글자 버튼 “사진 바꾸기”가 하므로 보조 기술·Tab에서는 뺌 */}
+          {/* 사진 위 카메라가 사진을 바꾸는 하나뿐인 입구(2026-12-03): 화면 읽기 이름도 “사진 바꾸기” */}
           <button
             type="button"
             className="hg-avatar-edit__btn"
-            aria-hidden="true"
-            tabIndex={-1}
+            aria-label={copy.photoChange}
             onClick={() => nav('/settings/me/photo')}
           >
             <Icon name="camera" />
           </button>
-        </span>
-        {/* 1번 “사진 바꾸기” / 사진이 있으면 “사진 지우기”도(글자 버튼, 2026-11-12 QA 11구간 S11-11) */}
-        <span className="hg-row" style={{ gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-          <Button variant="link" onClick={() => nav('/settings/me/photo')}>
-            {copy.photoChange}
-          </Button>
-          {photo && (
-            <Button variant="link" loading={clearing} onClick={() => void clearPhoto()}>
-              {copy.photoRemove}
-            </Button>
-          )}
         </span>
       </div>
       <div className="hg-list">
@@ -175,22 +149,19 @@ export function S11Me() {
           soft
           onClick={() => nav('/settings/me/nickname')}
         />
-        {/* 3번 로그인: 제공자 배지 + 소셜 계정 이메일, 보기만(이메일을 못 읽으면 “카카오로 로그인했어요”) */}
+        {/* 3번 로그인: 이름 ‘로그인’ + 값은 제공자, 소셜 계정 이메일은 이름 아래 보조 줄, 보기만.
+            2026-12-03 사용자 결정 ‘설정 기준’: 예전에는 제공자 배지 + 이메일이 이름 자리(17px)에 들어가 줄이 꽉 차 보였음 */}
         <ListRow
-          label={
-            <span className="hg-row" style={{ gap: 'var(--space-2)', alignItems: 'center' }}>
-              <Badge kind="temp">{copy.providers[me.provider ?? ''] ?? ''}</Badge>
-              <span>
-                {loginEmail.data ?? copy.loggedIn(copy.providers[me.provider ?? ''] ?? '')}
-              </span>
-            </span>
-          }
+          label={copy.loginRow}
+          sub={loginEmail.data ?? undefined}
+          value={<Badge kind="temp">{copy.providers[me.provider ?? ''] ?? ''}</Badge>}
           chevron={false}
         />
         {/* 4번 알림 이메일: 2026-11-04 그 자리 입력칸 대신 줄 → S-11b */}
         <ListRow
           label={copy.notifyEmail}
-          value={me.notify_email ?? ''}
+          // 값이 없으면 빈 값 칸을 두지 않고 ›만(2026-12-03 ‘설정 기준’)
+          value={me.notify_email || undefined}
           soft
           onClick={() => nav('/settings/me/email')}
         />
@@ -207,6 +178,10 @@ export function S11Me() {
         )}
         {(sp.marriage_status === 'married' || sp.marriage_status === 'engaged') && (
           <ListRow
+            // 2026-12-03 사용자 결정 “결혼한 날, 연애를 시작한 날 앞에 아이콘 넣어 줘”(온보딩 O-11 선택지와 같은 크레용 그림)
+            lead={
+              <Lead art={<Illustration name={married ? 'choice-married' : 'choice-engaged'} />} />
+            }
             label={copy.weddingDay[married ? 'married' : 'engaged']}
             value={weddingText}
             soft
@@ -216,6 +191,7 @@ export function S11Me() {
         {/* 2026-11-30 사용자 수정: 연애를 시작한 날 줄은 모든 사이에서 늘 보임(S-11h ?ask=dating) */}
         {sp.marriage_status && (
           <ListRow
+            lead={<Lead art={<Illustration name="choice-dating" />} />}
             label={copy.datingStart}
             value={
               sp.dating_start_date ? formatDateFull(sp.dating_start_date) : copy.weddingDateNone
@@ -241,14 +217,21 @@ export function S11Me() {
                 {me.income_variable && <span className="hg-tag">{copy.variable}</span>}
               </span>
             }
-            value={copy.salaryValue(man(me.monthly_income ?? 0), dayText(c.myPayday))}
+            // 2026-12-03 사용자 결정 ‘설정 기준’: 값은 금액만(17/700), 월급날은 이름 아래 보조 줄 13
+            value={man(me.monthly_income ?? 0)}
+            sub={dayText(c.myPayday) ? copy.salaryDayEvery(dayText(c.myPayday)) : undefined}
             onClick={() => nav('/settings/me/salary')}
           />
           {/* 파트너 월급은 내 월급 아래 보기만 줄(2026-11-15 3차 검토: 예전 내 월급 줄 회색 보조 줄이 먼저 읽혔음) */}
-          {c.joined && copy.salaryValue(man(c.partnerIncome), dayText(c.partnerPayday)) && (
+          {c.joined && (man(c.partnerIncome) || dayText(c.partnerPayday)) && (
             <ListRow
               label={copy.partnerSalaryRow(c.partnerName)}
-              value={copy.salaryValue(man(c.partnerIncome), dayText(c.partnerPayday))}
+              value={man(c.partnerIncome)}
+              sub={
+                dayText(c.partnerPayday)
+                  ? copy.salaryDayEvery(dayText(c.partnerPayday))
+                  : undefined
+              }
             />
           )}
           {scheduled && (

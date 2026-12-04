@@ -6,7 +6,6 @@ import {
   reopenSavingItem,
   reorderSplit,
   salaryChangeKeys,
-  saveSplit,
   scheduleSalaryChange,
   setLineOwner,
   setSavingOwner,
@@ -22,7 +21,6 @@ import {
   amountBand,
   groupSpendLines,
   spendCategoryOf,
-  leftover,
   planChangeTouchesMonth,
   planRatio,
   joinLineNote,
@@ -33,7 +31,6 @@ import {
   planSummary,
   planTemplateLabel,
   type LineOwnerSide,
-  refillLocks,
   savingLineNote,
   salaryChangedTaskOpen,
   todayKst,
@@ -53,6 +50,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { changeBand, track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
@@ -82,8 +80,6 @@ import { useEnsureSplit } from '../ensure-split';
 import { SalaryLoadError, SalaryLoading } from '../salary-tab';
 import { SavingAskSheet } from '../saving-parts';
 import { useSavingItems } from '../saving';
-import { keepOrder, recommendedDraft } from '../split-draft';
-import { toDraft } from '../split-editor';
 
 // from: W-10 ‘매달 금액 바꾸기’(?line=)로 연 시트(분석 entry saving_detail, 주소의 line은 열자마자 지움)
 type Sheet = { line: SplitLine; from?: 'saving_detail' } | { income: true } | null;
@@ -126,7 +122,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   // 이 화면에서 빈 지출 카드를 한 번 봤으면 나갈 때까지 W-01e를 첫 달 칩(월세 … 생활비)으로 엶(이어서 생활비 등을 넣게)
   const [spendAsk, setSpendAsk] = useState(false);
   const [stop, setStop] = useState<SplitLine | null>(null);
-  const [refill, setRefill] = useState(false);
   const [fold, setFold] = useState(false);
   const [busy, setBusy] = useState(false);
   // 빈 지출 카드 칩: 처음 비었다고 본 뒤에는 줄을 넣어도(생활비 칩 등 이어서 넣게) 화면을 나갈 때까지 둠
@@ -134,6 +129,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   const lineParam = params.get('line');
   const loc = useLocation();
   const fromMonth = (loc.state as { from?: string } | null)?.from === 'month';
+  // ‹ = 온 곳(W-02 링크로 열었으면 W-02, 2026-11-18), 바로 열렸으면 월급 템플릿(2026-12-03)
+  const back = useBackOr(fromMonth ? salaryPaths.checklist : salaryPaths.templates);
   // 저축·투자 묶음(2026-11-18 W-13을 합침): 줄마다 모은 금액·진행, 방금 만든 줄 강조
   const saving = useSavingItems();
   const [fresh, setFresh] = useState<string | null>(null);
@@ -600,39 +597,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       });
     });
 
-  // 추천값으로 다시 채우기(06 3-2): 확인 Modal 뒤 바로 저장, 줄 순서는 그대로
-  const doRefill = () =>
-    void run(async () => {
-      const current = toDraft(serverLines);
-      // 남의 몫 저축·투자 줄은 금액 그대로(서버가 not_owner로 거절, core refillLocks). 용돈·직접 추가 줄은 늘 그대로(2026-12-01)
-      const locks = refillLocks(serverLines, m.id);
-      const next = keepOrder(
-        recommendedDraft(m, goals.data ?? [], {
-          partner: p,
-          saved: saved.data,
-          current,
-          keep: locks.keep,
-        }),
-        current,
-      );
-      await write(() => saveSplit(next));
-      setRefill(false);
-      track('split_saved', {
-        changed_lines_count: next.filter(
-          (l, i) => l.amount !== current[i]?.amount || l.kind !== current[i]?.kind,
-        ).length,
-        editor: 'self',
-        left_band: bandOrShort(leftover(income, next)),
-        reset_to_recommended: true,
-        entry: 'split',
-      });
-      sharedChanged();
-      toast(
-        copy.saved,
-        undo(() => write(() => saveSplit(current))),
-      );
-    });
-
   // ── 공유(이미지) ─────────────────────────────────────────────────────
   const legend = [
     { kind: 'saving' as const, text: copy.legendSaving(ratio.saving) },
@@ -775,18 +739,21 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           si && si.target !== null && (si.state === 'achieved' || si.bar > 0)
             ? { percent: si.state === 'achieved' ? 100 : si.bar }
             : undefined,
-        // 2026-11-26 ‘W-01 정리 A안’: 누르면 열리는 줄은 모두 오른쪽 ›(저축·투자 → W-10, 지출 → 금액 시트), 금액 끝선을 한 줄로
+        // 2026-11-26 ‘W-01 정리 A안’: 누르면 열리는 줄은 모두 오른쪽 ›, 금액 끝선을 한 줄로.
+        // 2026-12-04 사용자 제보 “목돈 눌렀을 때랑 관리비 눌렀을 때랑 이동 경로가 다름”: 저축·투자 줄도 지출 줄처럼
+        // 금액 시트를 연다(시트 안 ‘자세히 보기’가 W-10으로). 고칠 수 없는 줄만 예전처럼 바로 W-10(보기 전용)
         go: !lineLocked && (!!(si && l.goal_id) || canEdit),
-        onOpen:
-          si && l.goal_id
+        onOpen: lineLocked
+          ? si && l.goal_id
             ? () => nav(savingPaths.item(l.goal_id as string))
-            : lineLocked
-              ? () => toast(copy.notOwner(partnerName))
-              : canEdit
-                ? () => {
-                    if (!offline()) setSheet({ line: l });
-                  }
-                : undefined,
+            : () => toast(copy.notOwner(partnerName))
+          : canEdit
+            ? () => {
+                if (!offline()) setSheet({ line: l });
+              }
+            : si && l.goal_id
+              ? () => nav(savingPaths.item(l.goal_id as string))
+              : undefined,
         onDelete: deletable ? () => remove(l, 'edit') : undefined,
       };
     });
@@ -807,6 +774,9 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   // 상대 줄은 보기만, 상대 월급이 0원이면 “{이름}님이 입력해요”
   const twoPeople = !!p;
   const myIncomeName = twoPeople ? copy.incomeRowOf(m.nickname ?? '') : copy.incomeRow;
+  // 2026-12-03 사용자 결정 “수입 기록에 있는 기능은 월급 › 버튼 눌렀을 때 들어가게”: 요약 맨 위 ‘월급 ›’은
+  // 이제 수입 기록(W-20b)으로 간다. 월급 금액 고치기도 그 화면 안에 있어 길이 하나로 모인다
+  const openMoneyIn = () => nav(togetherPaths.moneyInList);
   const openIncome = () => {
     if (offline()) return;
     track('salary_line_edit_opened', { joint: true, was_zero: (m.monthly_income ?? 0) === 0 });
@@ -910,13 +880,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
 
   // 머리 이동 링크 ‘이번 달 월급 체크 ›’는 2026-11-19 사용자 결정으로 없앰(W-02로는 홈 월급 상자·서랍)
 
-  // ⋯ 메뉴(옛 W-13 ⋯: 통장 잔액과 맞추기 W-10c, 수입 기록 W-20b)
-  const savingMenu = [
-    ...(saving.ready && saving.live.some((i) => i.canEdit)
-      ? [{ label: copy.menuReconcile, onSelect: () => nav(togetherPaths.reconcile) }]
-      : []),
-    { label: copy.moneyInList, onSelect: () => nav(togetherPaths.moneyInList) },
-  ];
+  // 2026-12-03 사용자 결정 “통장 잔액과 맞추기, 수입 기록, 추천값으로 다시 채우기 기능 제거”:
+  // ⋯ 메뉴에서 셋을 뺐다. 수입 기록(W-20b)은 없애지 않고 요약의 ‘월급 ›’이 입구가 된다(같은 날 결정)
   const summary = planSummary({
     income,
     saving: savingSum,
@@ -939,6 +904,9 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   if (spendEmpty && !spendAsk) setSpendAsk(true);
   // 줄이 하나도 없으면(저축·투자도 지출도 0개, 월급 금액과 상관없이) 맨 아래 ‘편집하기’·‘공유하기’·‘추천값으로 다시 채우기’를 숨김(2026-11-19 사용자 결정)
   const planEmpty = savingLines.length === 0 && spendLines.length === 0;
+  // 순서 바꾸기는 같은 묶음 안에서만이라, 줄이 둘 이상인 묶음이 하나라도 있어야 바꿀 게 있다
+  // (2026-12-04 사용자 제보: 저축·투자 1줄 + 지출 1줄이면 합이 2라도 옮길 곳이 없는데 메뉴에 보였음)
+  const reorderable = [savingLines, ...spendBlocks].some((g) => g.length >= 2);
   // 2026-12-03 사용자 결정 “계획이 하나도 없을 때도 있을 때와 같은 모습으로, 그래프와 비어 있는 값은 임의 값으로 블러”:
   // 줄이 하나도 없으면 요약 문장·도넛·범례 자리에 임의 비율을 흐리게 깐다(월급 금액과 ‘월급 입력하기’는 그대로 선명)
   const pv = planEmpty ? copy.previewRatio : null;
@@ -961,8 +929,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           <PlanSummary
             label={copy.incomeRow}
             amount={shown(won(income))}
-            amountLabel={spoken(copy.incomeRowLabel(copy.incomeRow, won(income)))}
-            onAmount={!twoPeople && canEditIncome ? openIncome : undefined}
+            amountLabel={spoken(copy.incomeOpenLabel(copy.incomeRow, won(income)))}
+            onAmount={canEditIncome ? openMoneyIn : undefined}
             people={incomePeople}
             empty={
               summary.empty
@@ -1194,7 +1162,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     ? []
     : [
         ...(!isCurrent && canEdit ? [{ label: copy.templateUse, onSelect: useThis }] : []),
-        ...(!planEmpty && canEdit
+        // 2026-12-03 사용자 결정 “순서 바꿀 항목이 없거나 1개일 때 비활성화”: 줄이 둘 이상일 때만 보임
+        ...(reorderable && canEdit
           ? [
               {
                 label: copy.reorder,
@@ -1206,18 +1175,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
               },
             ]
           : []),
-        ...savingMenu,
         ...(!planEmpty ? [{ label: copy.share, onSelect: () => void share() }] : []),
-        ...(!planEmpty && canEdit
-          ? [
-              {
-                label: copy.refill,
-                onSelect: () => {
-                  if (!offline()) setRefill(true);
-                },
-              },
-            ]
-          : []),
       ];
   // 순서 바꾸기 중 머리 오른쪽은 ‘완료’: ⋯와 같은 자리(버튼 끝 = 화면 오른쪽 8, 높이 44), 글자는 머리 오른쪽 글자 동작(hg-headaction)
   const doneAction = (cls: string) =>
@@ -1247,7 +1205,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         }}
         narrowAction={headMenu}
         // W-02 링크로 열었으면 ‹ = W-02(2026-11-18), 그 밖에는 월급 템플릿(2026-12-03)
-        onBack={fromMonth ? () => nav(-1) : () => nav(salaryPaths.templates)}
+        onBack={back}
         columns={[column]}
       />
       {sheetEl}
@@ -1261,18 +1219,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           busy={busy}
           onCancel={() => setStop(null)}
           onConfirm={() => void stopSaving(stop)}
-        />
-      )}
-      {refill && (
-        <Modal
-          title={copy.refillTitle}
-          body={copy.refillBody}
-          confirmLabel={copy.refillOk}
-          cancelLabel={copy.cancel}
-          tone="primary"
-          busy={busy}
-          onCancel={() => setRefill(false)}
-          onConfirm={doRefill}
         />
       )}
     </>

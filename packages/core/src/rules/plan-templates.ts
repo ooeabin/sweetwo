@@ -15,7 +15,7 @@ export const PLAN_TEMPLATE_MAX = 5;
 export const PLAN_TEMPLATE_NAME_MAX = 20;
 
 /** 서버가 조용히 만드는 첫 템플릿 이름(salary_split.name 기본값) */
-export const PLAN_TEMPLATE_FIRST_NAME = '기본';
+export const PLAN_TEMPLATE_FIRST_NAME = '기본 템플릿'; // 2026-12-03 사용자 결정(예전 ‘기본’)
 
 /** 이름을 비우고 만들었을 때 쓰는 이름 */
 export const PLAN_TEMPLATE_NEW_NAME = '새 템플릿';
@@ -27,7 +27,7 @@ export interface PlanTemplateLike {
 }
 
 /**
- * 화면에 보일 이름: 이름이 비어 있으면 첫 템플릿 이름(‘기본’).
+ * 화면에 보일 이름: 이름이 비어 있으면 첫 템플릿 이름(‘기본 템플릿’).
  * 서버가 이름을 비워 두지 않지만(열 기본값 + check), 마이그레이션 전 서버가 보낸 줄이나
  * 옛 캐시에는 이름이 없을 수 있어 화면이 빈 줄로 보이지 않게 한다(2026-12-03)
  */

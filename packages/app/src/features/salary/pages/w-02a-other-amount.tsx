@@ -74,7 +74,6 @@ export function W02aOtherAmount({
         label={copy.howMuch}
         value={amount}
         onChange={(x) => setAmount(x ?? null)}
-        monthly
         allowZero
       />
     </QuestionLayout>

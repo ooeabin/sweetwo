@@ -266,7 +266,6 @@ export function Y08Record() {
           value={d.amount}
           onChange={(amount) => set({ amount })}
           quick={quickChips.small}
-          monthly={false}
         />
       </FormSection>
       <FormSection title={copy.giftQ}>

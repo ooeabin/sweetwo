@@ -8,7 +8,8 @@ export interface PhotoPickLabels {
   drop: string;
   pick: string;
   help: string;
-  notice: string;
+  /** 2026-12-03 사용자 결정으로 사진 화면 고지 줄은 없앰. 다른 곳(ArtChoose)에서만 씀 */
+  notice?: string;
   tooBig: string;
   badType: string;
   stage: string;
@@ -95,7 +96,6 @@ export function PhotoPick({
           {error}
         </p>
       )}
-      <p className="hg-help">{labels.notice}</p>
     </div>
   );
 }

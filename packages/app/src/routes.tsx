@@ -77,7 +77,6 @@ import {
   DoneRedirect,
   SalaryTab,
   W10bAdjust,
-  W10cReconcile,
   W12bNextSaving,
   W14Notes,
   W14aNoteEdit,
@@ -158,7 +157,6 @@ export const routes: RouteObject[] = [
           ['/salary/items/:id/after', <W12aSavingAfter key="w12a" />], // W-12a 달성 뒤
           // v2.2 같이 모으기와 돈 기록(20 ‘월급 탭 v2.2’, PR 10)
           ['/salary/items/:id/adjust/:step?', <W10bAdjust key="w10b" />], // W-10b 모은 금액 바로잡기
-          ['/salary/reconcile', <W10cReconcile key="w10c" />], // W-10c 실제 잔액 맞추기
           ['/salary/items/:id/next', <W12bNextSaving key="w12b" />], // W-12b 다음엔 뭘 같이 모을까요
           ['/salary/items/:id/notes', <W14Notes key="w14" />], // W-14 쓸 곳 메모(저금)
           ['/salary/items/:id/notes/:note', <W14aNoteEdit key="w14a" />], // W-14a

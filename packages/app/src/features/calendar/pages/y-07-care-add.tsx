@@ -350,7 +350,6 @@ export function Y07CareAdd() {
             value={d.amount}
             onChange={(amount) => set({ amount })}
             quick={quickChips.small}
-            monthly={false}
           />
         </FormSection>
       )}

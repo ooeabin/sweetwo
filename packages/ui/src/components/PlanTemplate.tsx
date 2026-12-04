@@ -297,9 +297,12 @@ export function PlanCard({
   return (
     <section id={id} className="hg-plancard" aria-label={title}>
       <div className="hg-plancard__head">
-        <h3 className="hg-plancard__title">{title}</h3>
-        <span className="hg-plancard__headr">
+        {/* 2026-12-04 사용자 결정 “+ 옆 총액은 그냥 타이틀 아래에 붙도록”: 제목 위 + 합계 아래 한 묶음, ‘+’만 오른쪽 */}
+        <span className="hg-plancard__headl">
+          <h3 className="hg-plancard__title">{title}</h3>
           {sum && <span className="hg-plancard__sum">{sum}</span>}
+        </span>
+        <span className="hg-plancard__headr">
           {add && (
             <button
               type="button"

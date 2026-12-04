@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
+import { useBackOr } from '../../../shared/back-or';
 import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { F03eShare, type ShareVis } from './f-03e-share';
@@ -14,6 +15,7 @@ import { F03eShare, type ShareVis } from './f-03e-share';
  */
 export function F03eShareConnect() {
   const nav = useNavigate();
+  const back = useBackOr('/');
   const qc = useQueryClient();
   const [vis, setVis] = useState<ShareVis | null>(null);
   const [saving, setSaving] = useState(false);
@@ -40,7 +42,7 @@ export function F03eShareConnect() {
       value={vis}
       onChange={setVis}
       onSubmit={() => void save()}
-      onBack={() => nav('/')}
+      onBack={back}
       primaryLabel={copy.shareConnectSave}
       loading={saving}
       help={copy.shareConnectHelp}

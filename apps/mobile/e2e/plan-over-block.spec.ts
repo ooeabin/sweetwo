@@ -48,9 +48,10 @@ test('W-01 금액 시트: 늘려서 넘으면 ‘확인’ 막힘 + 금액만 �
   expect(rest).not.toBe(await danger(page));
   await expect(sheet.getByRole('button', { name: '확인' })).toBeDisabled();
   await axe(page);
-  // 0 이상으로 돌리면 평소 “미계획 금액 n”, ‘확인’ 켜짐
+  // 0 이상으로 돌리면 안내가 사라지고 ‘확인’ 켜짐(2026-12-04 사용자 결정으로 “미계획 금액 n” 줄은 없앰)
   await sheet.getByRole('textbox', { name: '식비 금액' }).fill('780000');
-  await expect(sheet.getByText('미계획 금액 100,000원')).toBeVisible();
+  await expect(sheet.getByText(/^미계획 금액/)).toHaveCount(0);
+  await expect(sheet.getByText('월급보다')).toHaveCount(0);
   await expect(sheet.getByRole('button', { name: '월급 고치기' })).toHaveCount(0);
   await expect(sheet.getByRole('button', { name: '확인' })).toBeEnabled();
   // 다시 넘기고 ‘월급 고치기’ → 이 시트를 닫고 월급 금액 시트

@@ -60,7 +60,7 @@ test('머리 B안(2026-11-26): ‹는 Regular 선·같은 자리, 제목 17/500,
   };
   await page.goto('/salary/plan/current');
   // 2026-12-03 ADR 0012: 영수증 머리 제목은 그 템플릿 이름
-  const title = page.getByRole('heading', { level: 1, name: '기본' });
+  const title = page.getByRole('heading', { level: 1, name: '기본 템플릿' });
   await expect(title).toBeVisible();
   await expect(title).toHaveCSS('font-weight', '500'); // 머리가 다시 그려져도 다시 찾음(evaluate는 떨어진 요소에서 빈 값)
   const backMask = await page
@@ -118,7 +118,7 @@ test('머리 B안(2026-11-26): ‹는 Regular 선·같은 자리, 제목 17/500,
     ],
   });
   await page.goto('/salary/plan/current');
-  await expect(page.getByRole('heading', { level: 1, name: '기본' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: '기본 템플릿' })).toBeVisible();
   const more = page.getByRole('button', { name: '더 보기', exact: true });
   const mb = await more.boundingBox();
   expect(mb?.width).toBe(44);

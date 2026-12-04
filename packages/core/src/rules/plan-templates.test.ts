@@ -24,11 +24,11 @@ describe('템플릿 이름', () => {
 });
 
 describe('보일 이름', () => {
-  it('이름이 비면 ‘기본’(서버가 이름을 안 보낸 줄도 빈 줄로 보이지 않게)', () => {
+  it('이름이 비면 ‘기본 템플릿’(서버가 이름을 안 보낸 줄도 빈 줄로 보이지 않게)', () => {
     expect(planTemplateLabel({ name: '보너스 달' })).toBe('보너스 달');
-    expect(planTemplateLabel({ name: '  ' })).toBe('기본');
-    expect(planTemplateLabel({})).toBe('기본');
-    expect(planTemplateLabel({ name: null })).toBe('기본');
+    expect(planTemplateLabel({ name: '  ' })).toBe('기본 템플릿');
+    expect(planTemplateLabel({})).toBe('기본 템플릿');
+    expect(planTemplateLabel({ name: null })).toBe('기본 템플릿');
   });
 });
 
@@ -51,7 +51,7 @@ describe('벌 수', () => {
 
 describe('지우기', () => {
   it('이번 달 쓰는 템플릿은 못 지운다', () => {
-    expect(canDeletePlanTemplate(t('a', '기본', true), 3)).toBe(false);
+    expect(canDeletePlanTemplate(t('a', '기본 템플릿', true), 3)).toBe(false);
     expect(canDeletePlanTemplate(t('b', '보너스 달'), 3)).toBe(true);
   });
   it('한 벌뿐이면 지우기가 없다', () => {
@@ -60,14 +60,14 @@ describe('지우기', () => {
 });
 
 describe('차례', () => {
-  const list = [t('a', '기본'), t('b', '보너스 달', true), t('c', '아낄 때')];
+  const list = [t('a', '기본 템플릿'), t('b', '보너스 달', true), t('c', '아낄 때')];
   it('이번 달 쓰는 템플릿이 맨 위, 나머지는 그대로', () => {
     expect(sortPlanTemplates(list).map((x) => x.id)).toEqual(['b', 'a', 'c']);
     expect(list.map((x) => x.id)).toEqual(['a', 'b', 'c']); // 원래 배열은 그대로
   });
   it('이번 달 템플릿이 없으면 첫 번째', () => {
     expect(activePlanTemplate(list)?.id).toBe('b');
-    expect(activePlanTemplate([t('a', '기본'), t('c', '아낄 때')])?.id).toBe('a');
+    expect(activePlanTemplate([t('a', '기본 템플릿'), t('c', '아낄 때')])?.id).toBe('a');
     expect(activePlanTemplate([])).toBe(null);
   });
 });

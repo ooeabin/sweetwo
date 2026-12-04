@@ -179,8 +179,14 @@ export function SplitEditor({
             placeholder={copy.newLinePlaceholder}
           />
         )}
-        <AmountInput label={head} value={v} onChange={setAmount} monthly allowZero />
-        {v !== null && v % 10_000 !== 0 && <p className="hg-help">{copy.tenThousandUnit}</p>}
+        {/* 2026-12-03 ‘공통 인풋 규칙’: 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내(따로 줄을 두지 않음) */}
+        <AmountInput
+          label={head}
+          value={v}
+          onChange={setAmount}
+          allowZero
+          error={v !== null && v % 10_000 !== 0 ? copy.tenThousandUnit : undefined}
+        />
         {check.left < 0 && (
           <p className="hg-help">
             {copy.overIncome[0]}

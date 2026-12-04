@@ -23,6 +23,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { money, useMask } from '../../../shared/mask';
 import { carryToast, quietly, toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
@@ -298,10 +299,11 @@ export function Y05Budget() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const { id = '' } = useParams();
+  const back = useBackOr(`/calendar/day/${id}`);
   const c = useCalendarData();
   const [value, setValue] = useState<number | null | undefined>(undefined);
   const [saving, setSaving] = useState(false);
-  if (c.failed) return <CareDayError onBack={() => nav(`/calendar/day/${id}`)} onRetry={c.retry} />;
+  if (c.failed) return <CareDayError onBack={back} onRetry={c.retry} />;
   if (c.loading) return <QuestionSkeleton />;
   const care = c.cares.find((x) => x.id === id);
   if (!care) return <Navigate to="/calendar" replace />;
@@ -310,7 +312,7 @@ export function Y05Budget() {
     <QuestionLayout
       title={copy.amountQ}
       help={care.name}
-      onBack={() => nav(`/calendar/day/${care.id}`)}
+      onBack={back}
       primary={{ label: copy.save, loading: saving }}
       onSubmit={async () => {
         if (saving) return;

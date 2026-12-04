@@ -7,6 +7,7 @@ export const copy = {
   myInfo: '내 정보', // 설정 홈 첫 줄 이름(예전 두 사람 이름 “찬우와 예빈”, 목적지와 어긋남, 2026-11-16)
   providers: { kakao: '카카오', google: '구글', apple: 'Apple' } as Record<string, string>,
   loggedIn: (p: string) => `${p}로 로그인했어요`,
+  loginRow: '로그인', // 2026-12-03 사용자 결정 ‘설정 기준’: 이름 자리에 이메일을 넣지 않고 이름은 ‘로그인’
   state: {
     connected: '연결됨', // [확인 필요] 2026-11-16 (예전 “{이름}님과 연결돼 있어요”, 이름은 위 두 사람 카드에 있음)
     not_joined: '초대 중',
@@ -62,8 +63,8 @@ export const copy = {
   birthYearValue: (y: number) => `${y}년생`, // [확인 필요]
   salaryGroup: '월급',
   mySalary: '내 월급',
-  // 빈 값(공개 단계로 못 보는 금액, 날짜 없는 사람의 월급날)은 빼고 쉼표로(2026-11-14 R5: “시우 ,”)
-  salaryValue: (amount: string, day: string) => [amount, day].filter(Boolean).join(', '),
+  // 2026-12-03 사용자 결정 ‘설정 기준’: 값 자리에는 금액만 두고 월급날은 이름 아래 보조 줄로
+  salaryDayEvery: (day: string) => `매달 ${day}`,
   variable: '매달 달라요',
   // 파트너 월급 줄(내 월급 줄 아래 보기만, 2026-11-15 3차 검토: 내 것 먼저) [확인 필요]
   partnerSalaryRow: (name: string) => `${name}님 월급`,
@@ -529,12 +530,6 @@ export const copy = {
   photoDrop: '사진을 끌어 놓거나 골라 주세요',
   photoPick: '사진 고르기',
   photoHelp: 'JPG, PNG, HEIC, WebP, 10MB 이하',
-  // 파트너가 아직 합류 전이면 이름이 없어 ‘파트너와’로 [확인 필요]
-  photoNotice: (partner: string) =>
-    partner
-      ? `올린 사진은 ${partner}님과 나만 볼 수 있어요`
-      : '올린 사진은 파트너와 나만 볼 수 있어요', // [확인 필요]
-  photoNoticeSolo: '올린 사진은 나만 볼 수 있어요', // [확인 필요] 혼자 쓰기
   photoTooBig: '10MB 이하 사진만 올릴 수 있어요',
   photoBadType: '이 파일은 올릴 수 없어요. 사진 파일을 골라 주세요',
   photoStage: '사진 위치, 화살표로 옮겨요',

@@ -159,7 +159,7 @@ export function AmountInput({
   zeroLink,
   extra,
   second,
-  monthly,
+  error,
   placeholder = '0',
   allowZero = false,
   embedded = false,
@@ -184,8 +184,12 @@ export function AmountInput({
    * 키패드는 하나로 화면 아래에 두고 마지막으로 누른 칸에 씀. 칸이 생기면 그 칸이 활성
    */
   second?: SecondAmount;
-  /** 월 금액이면 1~9,999원에 “{n}만 원인가요?” */
-  monthly?: boolean;
+  /**
+   * 칸 아래 읽기(“20,000원”) 자리에 대신 보일 빨간 안내(2026-12-03 사용자 결정 ‘공통 인풋 규칙’):
+   * “1만 원 단위로 넣어 주세요”처럼 고쳐야 할 게 있으면 읽기 줄을 쓰지 않고 그 자리에 안내를 띄운다.
+   * 줄이 늘지 않아 칸 아래 글이 한 줄로 유지된다(예전에는 읽기 줄 + 안내 줄이 따로 쌓였음)
+   */
+  error?: string;
   placeholder?: string;
   allowZero?: boolean;
   /** 한 화면에 입력이 여럿일 때(O-31 ‘매달 금액이 달라요’, F-04): 좁은 창 앱 키패드 없이 기기 숫자 자판, 처음 포커스 없음 */
@@ -312,12 +316,8 @@ export function AmountInput({
         onBlocked={shake}
         inputRef={ref}
         onFocus={() => setActive(0)}
+        error={error}
       />
-      {monthly && value !== null && value >= 1 && value <= 9_999 && (
-        <button type="button" className="hg-btn hg-btn--link" onClick={() => set(value * 10_000)}>
-          {value.toLocaleString('ko-KR')}만 원인가요?
-        </button>
-      )}
       {quick && (
         // 2026-12-02: 묶음 이름을 줌(마우스로 쓰는 화면이 이 인라인 쪽을 쓰는데 이름이 없어
         // 화면 읽기에서 칩이 어디에 속한 건지 알 수 없었음). 이름에 칸 이름을 넣지 않는다 —
