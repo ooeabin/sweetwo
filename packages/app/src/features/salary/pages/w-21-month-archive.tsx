@@ -4,6 +4,7 @@ import { Button, EmptyState, ListRow, PageHeader, SkelRows } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
 import { speakMasked } from '../../../shared/masked-text';
@@ -21,6 +22,7 @@ import { lateLines, lateOpen } from './w-02-last-month';
 // 계산은 core `archiveRow`·`pastPeriods`(W-02 MonthBar와 같은 규칙).
 export function W21MonthArchive() {
   const nav = useNavigate();
+  const back = useBackOr(salaryPaths.checklist);
   const me = useMe();
   const space = useSpace();
   const lists = useChecklists();
@@ -87,7 +89,7 @@ export function W21MonthArchive() {
         title={copy.archiveTitle}
         backLabel={copy.back}
         backTo={copy.tabTitle}
-        onBack={() => (window.history.length > 1 ? nav(-1) : nav(salaryPaths.checklist))}
+        onBack={back}
       />
       {failed ? (
         <section className="hg-card hg-card--fill hg-stack" role="status">

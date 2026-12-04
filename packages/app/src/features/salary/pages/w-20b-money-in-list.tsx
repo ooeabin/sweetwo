@@ -12,6 +12,7 @@ import { Button, EmptyState, Icon, ListRow, Menu, PageHeader, AddRow, SkelRows }
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
@@ -41,7 +42,7 @@ export function W20bMoneyInList() {
   const [saving, setSaving] = useState(false);
   const ins = useQuery({ queryKey: qk.moneyIns, queryFn: () => fetchMoneyIns() });
   const puts = useQuery({ queryKey: qk.moneyInPuts, queryFn: fetchMoneyInPuts });
-  const back = () => (window.history.length > 1 ? nav(-1) : nav(savingPaths.list));
+  const back = useBackOr(savingPaths.list);
   if (!me.data) return <LoadingFrame current="salary" sub="detail" />;
   const m = (v: number) => money(v, masked);
   const meId = me.data.id;

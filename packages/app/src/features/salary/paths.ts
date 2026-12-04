@@ -43,5 +43,4 @@ export const togetherPaths = {
   distribute: (id: string) => `/salary/money-in/${id}`, // W-20a
   moneyInList: '/salary/money-in/list', // W-20b 수입 기록(고치기·지우기, 2026-11-14)
   moneyInEdit: (id: string) => `/salary/money-in?edit=${encodeURIComponent(id)}`, // W-20 고치기
-  reconcile: '/salary/reconcile', // W-10c
 };

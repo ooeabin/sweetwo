@@ -369,6 +369,8 @@ export const copy = {
   incomeRow: '월급',
   incomeRowOf: (name: string) => `${name} 월급`,
   incomeRowLabel: (name: string, amount: string) => `${name} ${amount}, 금액 고치기`, // 머리 금액 “내 월급 고치기”(S-11)와 구분
+  // 2026-12-03 사용자 결정: 요약 맨 위 ‘월급 ›’은 수입 기록(W-20b)으로 감(금액 고치기도 그 화면 안)
+  incomeOpenLabel: (name: string, amount: string) => `${name} ${amount}, 수입 기록 열기`,
   incomeByPartner: (name: string) => `${name}님이 입력해요`, // [확인 필요] 상대 월급이 0원일 때 보기만 줄 아래
   incomeDay: '월급날은 며칠이에요?',
   paydayCustom: '다른 날 직접 입력하기', // 2026-11-25 A안(O-32와 같음)
@@ -396,7 +398,7 @@ export const copy = {
   // 첫 저금 빈 줄(2026-11-09, 내 저금이 없을 때) [확인 필요]. ListRow + 아이콘이 글자 앞 ‘+’를 대신
   firstSaving: (left: string) => `저축·투자 추가 (미계획 금액 ${left})`, // 묶음 밖(홈 H-01)
   firstSavingIn: (left: string) => `추가 (미계획 금액 ${left})`, // [확인 필요] 2026-11-17 묶음 안(W-02)
-  seeItem: '저축·투자 보기', // [확인 필요] 저금 줄 시트·금액 입력 아래(2026-11-09 ‘저금 항목’ 대신)
+  seeItem: '상세 보기', // 2026-12-04 사용자 결정(예전 ‘저축·투자 보기’): 줄 금액 시트에서 그 저축·투자 상세(W-10)로
   itemProgress: (saved: string, target: string) => `${saved} / ${target}`,
   closedFold: (n: number) => `그만 모은 것 ${n}개`, // [확인 필요]
   // W-10 저금 카드 접기 줄(2026-11-15 3차 검토) [확인 필요]
@@ -527,6 +529,7 @@ export const copy = {
   afterQLoading: '어떻게 할까요?', // [확인 필요] 이름을 읽기 전 뼈대
   afterKeep: '계속 모을게요', // [확인 필요]
   afterStop: '그만할게요', // [확인 필요]
+  menuStop: '그만 모으기', // 2026-12-04 사용자 결정으로 W-01 줄 시트 ‘항목 지우기’를 없애며 W-10 ⋯로 옮긴 자리
   // W-12a 선택지 보조 한 줄, 셋째 선택지(2026-11-09 round 3) [확인 필요]
   afterKeepSub: '목표 금액만 지우고 지금처럼 모아요',
   afterStopSub: '월급 계획에서는 빠지지만 모은 내역은 남아요',

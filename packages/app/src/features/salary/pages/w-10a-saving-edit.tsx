@@ -376,12 +376,12 @@ export function W10aSavingEdit() {
           label={title}
           value={curMonthly}
           onChange={(v) => setMonthly(v)}
-          monthly
           allowZero
+          // 2026-12-03 ‘공통 인풋 규칙’: 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내
+          error={
+            curMonthly !== null && curMonthly % 10_000 !== 0 ? copy.tenThousandUnit : undefined
+          }
         />
-      )}
-      {f === 'monthly' && curMonthly !== null && curMonthly % 10_000 !== 0 && (
-        <p className="hg-help">{copy.tenThousandUnit}</p>
       )}
       {f === 'monthly' && leftAfter < 0 && (
         // 월급을 넘으면 회색 글자 버튼 ‘월급 고치기’ → W-01 월급 금액 시트(3b)

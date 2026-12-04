@@ -25,6 +25,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { changeBand, track } from '../../../shared/analytics';
 import { carryToast, quietly, toast } from '../../../shared/toast';
 import { copy } from '../copy';
@@ -47,6 +48,7 @@ const ymOf = (ym: string) => ({ y: Number(ym.slice(0, 4)), m: Number(ym.slice(5,
 // 월급날·매달 달라요만 바뀌면 바로 저장. 저장 → Toast ‘되돌리기’(바로 적용 = 옛 금액으로 다시, 예약 = 예약 취소).
 export function S11cSalary() {
   const nav = useNavigate();
+  const back = useBackOr('/settings/me');
   const qc = useQueryClient();
   const d = useSettingsData();
   const [amount, setAmount] = useState<number | null | undefined>(undefined);
@@ -65,7 +67,6 @@ export function S11cSalary() {
   const payday = day === undefined ? savedDay : day;
   const valid = value !== null && value >= 0 && (value === 0 || payday !== null);
   const amountChanged = value !== null && value !== (me.monthly_income ?? 0);
-  const back = () => nav('/settings/me');
   const refresh = () =>
     Promise.all(salaryChangeKeys.map((k) => qc.invalidateQueries({ queryKey: k })));
 

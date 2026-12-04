@@ -209,9 +209,10 @@ export function W01eSpendAdd({
               // 2026-12-02 사용자 결정: 지출에도 빠른 금액 칩(저축·투자보다 한 단계 아래 5·10·30만, 누를 때마다 더함)
               quick={quickChips.spend}
               invalid={unit}
+              // 2026-12-03 ‘공통 인풋 규칙’: 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내
+              error={unit ? copy.tenThousandUnit : undefined}
               below={
                 <>
-                  {unit && <p className="hg-help is-error">{copy.tenThousandUnit}</p>}
                   {amount !== null && (
                     <PlanLeftHint left={check.left} text={shown} onFixIncome={onFixIncome} />
                   )}

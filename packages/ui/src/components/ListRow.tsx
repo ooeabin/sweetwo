@@ -52,6 +52,7 @@ export function ListRow({
       ) : chevron ? (
         <span className="hg-chevron" aria-hidden="true" />
       ) : (
+        // ›가 없는 줄(보기만)은 값이 줄 오른쪽 끝까지 간다(2026-12-03 사용자 결정 “카카오 칩만 왜 오른쪽 끝에 안 붙어 있냐”)
         <span />
       )}
     </>
@@ -104,7 +105,7 @@ export function Lead({
   uiIcon?: boolean;
   /** 진행 원(0~100 정수 %, 저금 줄 모은 금액 ÷ 목표 금액). 있으면 icon 대신, 바탕은 저금 영역(goal) */
   progress?: number;
-  /** 그림(Illustration 등, 지금 쓰는 곳 없음) */
+  /** 그림(Illustration). 크레용 그림은 판 없이 그림만 그린다(2026-12-03 사용자 결정) */
   art?: ReactNode;
   /** 사진 주소(원 안을 꽉 채움, 지금 쓰는 곳 없음) */
   photo?: string;
@@ -117,6 +118,7 @@ export function Lead({
       className={cx(
         'hg-lead',
         ring ? 'hg-lead--ring' : tone && `hg-lead--${tone}`,
+        !!art && !tone && 'hg-lead--art',
         photo && 'hg-lead--photo',
       )}
       style={ring ? ({ '--p': p } as CSSProperties) : undefined}

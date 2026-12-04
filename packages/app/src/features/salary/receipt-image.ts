@@ -45,6 +45,7 @@ type Tokens = Record<
   | 'spend'
   | 'chartSave'
   | 'chartSpend'
+  | 'chartFree'
   | 'accent'
   | 'accentSoft'
   | 'accentText'
@@ -79,6 +80,7 @@ function readTokens(): Tokens {
     spend: v('--spend'),
     chartSave: v('--chart-save'),
     chartSpend: v('--chart-spend'),
+    chartFree: v('--chart-free'),
     accent: v('--accent-app'),
     accentSoft: v('--accent-app-soft'),
     accentText: v('--accent-app-text'),
@@ -433,9 +435,10 @@ function layoutPlan(
     ctx.fillStyle = t.surfaceAlt;
     ctx.fillRect(0, at, W, 8);
   };
-  // 2026-11-26 ‘W-01 도넛 그린’: 저축·투자 chart-save, 지출 chart-spend(그래프 전용 초록), 화면 도넛과 같은 토큰
+  // 2026-11-26 ‘W-01 도넛 그린’ + 2026-12-03 ‘미계획을 지출 색으로’: 저축·투자 chart-save, 지출 chart-spend,
+  // 미계획 chart-free(그래프 전용 초록 한 계단), 화면 도넛과 같은 토큰
   const color = (k: 'saving' | 'spend' | 'free') =>
-    k === 'saving' ? t.chartSave : k === 'spend' ? t.chartSpend : t.barTrack;
+    k === 'saving' ? t.chartSave : k === 'spend' ? t.chartSpend : t.chartFree;
 
   // ── 요약 카드(2026-11-26 화면과 같게: PlanSummary.md ‘W-01 도넛 그린 L1 + 세로 목록’) ──
   let y = PAD;

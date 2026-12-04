@@ -129,6 +129,9 @@ export const copy = {
   leftShort: (n: number) => `${n}개 남음`,
   lateShort: (n: number) => `지난달 ${n}개 남음`,
   doneShort: (kind: 'all' | 'mixed') => (kind === 'all' ? '계획대로 됐어요' : '확인을 마쳤어요'),
+  // 2026-12-03 사용자 제보(“체크를 하나도 안 했는데 계획대로 됐다고 나온다”): 확인 목록에 줄이 0개일 때.
+  // W-02 빈 상태 주 버튼과 같은 말로 그 화면으로 보냄
+  emptyShort: '월급 계획 세우기',
   autoShort: '자동으로 나가요',
   firstShort: (date: string | null) => (date ? `${formatMonthDay(date)}부터` : '첫 월급날부터'),
   zeroSalaryShort: '월급 0원', // [확인 필요] 2026-11-19 H-15 ‘월급 계획 템플릿’ 줄 값(월급 0원이고 월급날도 없을 때)

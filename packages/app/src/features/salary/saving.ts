@@ -34,6 +34,8 @@ export interface SavingItem {
   saved: number;
   /** 매달 금액 = 월급 계획의 이 항목 줄(그만 모음이면 0) */
   monthly: number;
+  /** 월급 계획의 이 항목 줄 id(없으면 그만 모은 저금). W-10 ⋯ ‘그만 모으기’가 씀(2026-12-04) */
+  lineId: string | undefined;
   state: SavingState;
   target: number | null;
   deadline: YearMonth | null;
@@ -94,15 +96,15 @@ export function useSavingItems() {
     const target = g.target_amount;
     const deadline = g.deadline ? dateToYm(g.deadline) : null;
     // 매달 금액: 공동 월급 계획 줄
-    const monthly = splitLines
-      .filter((l) => l.kind === 'saving' && l.goal_id === g.id)
-      .reduce((t, l) => t + l.amount, 0);
+    const myLines = splitLines.filter((l) => l.kind === 'saving' && l.goal_id === g.id);
+    const monthly = myLines.reduce((t, l) => t + l.amount, 0);
     const owner: SavingOwner =
       g.owner_user_id === null ? 'ours' : g.owner_user_id === meId ? 'mine' : 'partner';
     return {
       goal: g,
       saved: s,
       monthly,
+      lineId: myLines[0]?.id,
       state: savingState(g),
       target,
       deadline,

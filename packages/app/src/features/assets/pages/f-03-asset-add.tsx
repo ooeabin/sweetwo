@@ -369,7 +369,6 @@ export function F03AssetAdd() {
               setEstimated(false);
             }}
             quick={grp && assetGroup(grp)?.big ? quickChips.big : quickChips.small}
-            monthly={false}
           />
         </FormSection>
         {!solo && (
@@ -570,7 +569,7 @@ function PaymentSheet({
       clearLabel={value !== null ? copy.foldClear(title) : undefined}
       onClear={() => onDone(null)}
     >
-      <AmountInput label={title} value={v} onChange={setV} quick={quickChips.small} monthly />
+      <AmountInput label={title} value={v} onChange={setV} quick={quickChips.small} />
     </FoldSheet>
   );
 }

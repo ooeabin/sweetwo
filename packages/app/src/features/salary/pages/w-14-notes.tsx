@@ -17,6 +17,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
 import { quietly, toast } from '../../../shared/toast';
@@ -62,7 +63,7 @@ export function W14Notes() {
   const [payAmount, setPayAmount] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   useTogetherRealtime(t.d.ready ? t.d.space.id : null);
-  const back = () => (window.history.length > 1 ? nav(-1) : nav(salaryPaths.checklist));
+  const back = useBackOr(salaryPaths.checklist);
   if (!t.d.ready && t.d.failed) return <SavingLoadError onBack={back} onRetry={t.d.retry} />;
   if (!t.ready) return <LoadingFrame current="salary" sub="detail" />;
   if (!t.found) return <Navigate to={salaryPaths.checklist} replace />;

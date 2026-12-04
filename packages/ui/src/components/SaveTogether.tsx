@@ -57,8 +57,12 @@ export function SaveTogetherSlide({
     <>
       {art}
       <span className="hg-together__body">
-        <span className="hg-together__name">{name}</span>
-        <span className="hg-together__amount">{amount}</span>
+        {/* 2026-12-04 사용자 결정 “이 영역 간단하게 한 줄 정도로”: 이름과 금액은 한 줄(이름 왼쪽 + 금액 오른쪽).
+            목표 금액이 없어 문장이 없으면 칸이 딱 한 줄이 된다 */}
+        <span className="hg-together__top">
+          <span className="hg-together__name">{name}</span>
+          <span className="hg-together__amount">{amount}</span>
+        </span>
         {say !== undefined && (
           <span className="hg-together__say">
             {typeof say === 'string' ? (

@@ -58,8 +58,9 @@ export function OwnerChoice({
 }
 
 /**
- * 줄 금액 입력 아래 미계획 금액 한 줄(06 3-3, 2026-11-26 사용자 결정): 0 이상이면 “미계획 금액 80,000원”, 월급을 넘으면
- * “월급보다 300,000원 많아요”(금액만 danger, 나머지는 평소 색) + 회색 글자 버튼 ‘월급 고치기’(onFixIncome이 있을 때만).
+ * 줄 금액 입력 아래 월급 넘김 안내(06 3-3, 2026-11-26 사용자 결정): 월급을 넘으면 “월급보다 300,000원 많아요”
+ * (금액만 danger, 나머지는 평소 색) + 회색 글자 버튼 ‘월급 고치기’(onFixIncome이 있을 때만).
+ * 2026-12-04 사용자 결정: 넘지 않을 때 보여 주던 “미계획 금액 80,000원” 한 줄은 없앰(칸 아래 글이 길어지기만 했음).
  * text = 금액 표기(가리기면 “•••”). 막을지는 부르는 화면이 core planInputCheck로 정함
  */
 export function PlanLeftHint({
@@ -71,12 +72,7 @@ export function PlanLeftHint({
   text: (v: number) => string;
   onFixIncome?: () => void;
 }) {
-  if (left >= 0)
-    return (
-      <p className="hg-help" aria-live="polite">
-        {speakMasked(copy.leftover(text(left)))}
-      </p>
-    );
+  if (left >= 0) return null;
   return (
     <>
       <p className="hg-help" aria-live="polite">
@@ -169,17 +165,21 @@ export function PlanSheet({
           >
             {confirmLabel}
           </Button>
+          {/* 2026-12-04 사용자 결정 “상세 보기 누르기 힘들 것 같은데 … 밑줄?”: 주 버튼 아래 가운데 글자 버튼에 밑줄을 둬
+              누를 수 있다는 걸 분명히(글 속 링크와 같은 모양, DESIGN ‘포커스·링크’). 누르는 칸은 hg-btn--link 규칙대로 44 */}
           {onItem && (
             <button
               type="button"
-              className="hg-btn hg-btn--link"
-              style={{ alignSelf: 'center', minHeight: 'var(--space-10)' }}
+              className="hg-btn hg-btn--link hg-btn--underline"
+              style={{ alignSelf: 'center' }}
               onClick={onItem}
             >
               {copy.seeItem}
             </button>
           )}
-          {onDelete && (
+          {/* 2026-12-04 사용자 결정 “항목 지우기 버튼도 제거하고 그 자리에 상세 보기”: 상세 화면이 있는 줄(저축·투자)은
+              지우기를 상세에서 하고 시트에는 ‘상세 보기’만. 상세가 없는 지출 줄은 여기가 하나뿐인 지우는 자리라 그대로 둔다 */}
+          {onDelete && !onItem && (
             <button
               type="button"
               className="hg-btn hg-btn--link hg-btn--danger-text"
@@ -211,13 +211,13 @@ export function PlanSheet({
           label={title}
           value={v}
           onChange={setV}
-          monthly
           allowZero
+          // 2026-12-03 ‘공통 인풋 규칙’: 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내(줄이 늘지 않음)
+          error={unit ? copy.tenThousandUnit : undefined}
           // 바뀐 뒤 미계획 금액은 금액 바로 아래, 줄 설정(7a)도 금액 칸 아래·키패드 위(AmountInput extra).
           // 좁은 창 키패드는 늘 본문 맨 아래: 본문이 넘치면 금액 칸과 키패드는 붙어 있고 그 사이만 스크롤(2026-11-29)
           extra={
             <>
-              {unit && <p className="hg-help is-error">{copy.tenThousandUnit}</p>}
               <PlanLeftHint left={check.left} text={won} onFixIncome={onFixIncome} />
               {owner && who && (
                 <OwnerChoice
@@ -291,7 +291,6 @@ export function IncomeSheet({
           label={title}
           value={v}
           onChange={setV}
-          monthly
           allowZero
           // 월급 고치기는 막지 않음(2026-11-26): 넘으면 “계획이 월급보다 n 많아요”(금액만 빨강)만.
           // 월급날 고르기도 금액 칸 아래·키패드 위(AmountInput extra, 키패드는 본문 맨 아래, 2026-11-29)

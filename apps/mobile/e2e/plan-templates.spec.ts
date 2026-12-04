@@ -29,25 +29,25 @@ async function addTemplate(page: Page, name: string, copy: boolean) {
   await expect(row(page, name)).toBeVisible();
 }
 
-test('보관함: 처음엔 ‘기본’ 한 벌(이번 달), 줄 수·계획 금액 + 누르면 그 템플릿 영수증', async ({
+test('보관함: 처음엔 ‘기본 템플릿’ 한 벌(이번 달), 줄 수·계획 금액 + 누르면 그 템플릿 영수증', async ({
   page,
 }) => {
   await open(page);
   await expect(page.getByRole('heading', { name: '월급 템플릿', level: 1 })).toBeVisible();
   const list = page.getByRole('list', { name: '월급 템플릿' });
   await expect(list.getByRole('listitem')).toHaveCount(1);
-  // 고른 표시(2026-12-03): 처음엔 ‘기본’ 한 벌이 골라져 있음 — 맨 앞 오렌지 체크 원 + 오렌지 테두리.
+  // 고른 표시(2026-12-03): 처음엔 ‘기본 템플릿’ 한 벌이 골라져 있음 — 맨 앞 오렌지 체크 원 + 오렌지 테두리.
   // 글자 꼬리표는 없애고(같은 날 결정) 화면 읽기는 여는 버튼 이름으로
   await expect(page.locator('.hg-tplrow.is-current')).toHaveCount(1);
   await expect(page.locator('.hg-tplrow__pick.is-on')).toHaveCount(1);
   await expect(page.getByText('이번 달', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '이번 달 기본 열기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '이번 달 기본 템플릿 열기' })).toBeVisible();
   await expect(page.getByText('계획 100%')).toBeVisible(); // 보조 줄은 월급의 몇 %를 계획했는지(2026-12-03)
   await axe(page);
   // 줄을 누르면 영수증(머리 제목 = 템플릿 이름), ‹는 보관함으로
-  await page.getByRole('button', { name: '이번 달 기본 열기' }).click();
+  await page.getByRole('button', { name: '이번 달 기본 템플릿 열기' }).click();
   await expect(page).toHaveURL(/\/salary\/plan\/[^/]+$/);
-  await expect(page.getByRole('heading', { name: '기본', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '기본 템플릿', level: 1 })).toBeVisible();
   // ‹(좁은 창)·뒤로 모두 보관함으로
   await page.goBack();
   await expect(page.getByRole('heading', { name: '월급 템플릿', level: 1 })).toBeVisible();
@@ -61,7 +61,7 @@ test('새 템플릿: 복사하면 줄 그대로, 새로 시작하면 빈 템플�
   await expect(page.getByRole('list', { name: '월급 템플릿' }).getByRole('listitem')).toHaveCount(
     2,
   );
-  // 복사본은 줄 수가 같고, 이번 달 템플릿은 그대로 ‘기본’
+  // 복사본은 줄 수가 같고, 이번 달 템플릿은 그대로 ‘기본 템플릿’
   const bonus = page.getByRole('listitem').filter({ hasText: '보너스 달' });
   await expect(bonus.getByText('계획 100%')).toBeVisible();
   await expect(bonus.locator('.hg-tplrow__pick.is-on')).toHaveCount(0); // 고른 표시는 한 줄에만
@@ -126,8 +126,8 @@ test('맨 앞 원을 누르면 바로 이번 달 템플릿(라디오처럼 하�
 test('지우기: 이번 달 템플릿은 메뉴에 없고, 다른 템플릿만 지움', async ({ page }) => {
   await open(page);
   await addTemplate(page, '보너스 달', true);
-  // 이번 달 템플릿(기본)은 ‘이번 달 이 템플릿 쓰기’·‘템플릿 지우기’가 없음
-  await page.getByRole('button', { name: '기본 더 보기' }).click();
+  // 이번 달 템플릿(기본 템플릿)은 ‘이번 달 이 템플릿 쓰기’·‘템플릿 지우기’가 없음
+  await page.getByRole('button', { name: '기본 템플릿 더 보기' }).click();
   await expect(page.getByRole('menuitem', { name: '템플릿 지우기' })).toHaveCount(0);
   await expect(page.getByRole('menuitem', { name: '이번 달 이 템플릿 쓰기' })).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -145,5 +145,5 @@ test('지우기: 이번 달 템플릿은 메뉴에 없고, 다른 템플릿만 �
 test('옛 링크: 쿼리·해시가 붙은 /salary/plan은 이번 달 템플릿 영수증으로', async ({ page }) => {
   await open(page, '/salary/plan?from=home#saving');
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+\?from=home#saving$/);
-  await expect(page.getByRole('heading', { name: '기본', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '기본 템플릿', level: 1 })).toBeVisible();
 });

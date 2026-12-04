@@ -39,7 +39,7 @@ test('W-01 b: 줄이 하나도 없으면 도넛·범례·문장이 모두 흐린
   const db = await open(page);
   for (const s of db.splits) s.split_line = [];
   await page.goto('/salary/plan/current');
-  await expect(page.getByRole('button', { name: '월급 3,500,000원, 금액 고치기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '월급 3,500,000원, 수입 기록 열기' })).toBeVisible();
   // 2026-11-26 사용자 결정: 저축·투자 0원일 때 “월급을 어떻게 나눌지 정해 보세요”는 없앰
   await expect(page.getByText('월급을 어떻게 나눌지 정해 보세요')).toHaveCount(0);
   const pv = page.locator('.hg-plansum .hg-preview');
@@ -127,7 +127,7 @@ test('W-02 a: 템플릿 줄이 0개면 날짜 태그 + 제목 + 3단계 + 예시
   // 고정 주 버튼은 본문 좌우 여백만 뺀 꽉 찬 폭(390 - 32). 세로 flex 안의 margin auto 본문이 줄어들던 것(2026-11-20)
   await expectDockWidth(page, '월급 계획 세우기');
   await page.getByRole('button', { name: '월급 계획 세우기' }).click();
-  await expect(page.getByRole('heading', { name: '기본', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '기본 템플릿', level: 1 })).toBeVisible();
 });
 
 test('W-02 확인 중: 고정 주 버튼 “모두 계획대로 됐어요”가 휴대폰 폭에서 본문 좌우 여백만 뺀 꽉 찬 폭', async ({
