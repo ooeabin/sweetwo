@@ -14,7 +14,7 @@ import {
   planTemplateName,
   PLAN_TEMPLATE_NAME_MAX,
   plannedShare,
-  planRatio,
+  planSummary,
   planTemplateLabel,
   sortPlanTemplates,
 } from '@sweetwo/core';
@@ -150,19 +150,23 @@ export function W01tTemplates() {
   const note = (t: SalarySplit) => copy.templatePlanned(plannedShare(income, sum(t)));
   /**
    * 왼쪽 미리보기(2026-12-03 사용자 결정, 문서 목록 + 축소판 레퍼런스): 그 템플릿 비율로 그린 작은 도넛.
-   * W-01 요약과 같은 도넛. 저축·투자 줄이 없으면 빈 네모.
+   * W-01 요약과 같은 조건으로 도넛을 표시한다.
    */
   const preview = (t: SalarySplit) => {
-    const savingLines = t.split_line.filter((l) => l.kind === 'saving');
-    if (savingLines.length === 0) return null;
-    const saving = savingLines.reduce((a, l) => a + l.amount, 0);
-    const r = planRatio({ income, saving, spend: sum(t) - saving });
+    const saving = t.split_line.filter((l) => l.kind === 'saving').reduce((a, l) => a + l.amount, 0);
+    const { chart, bar } = planSummary({
+      income,
+      saving,
+      spend: sum(t) - saving,
+      lines: t.split_line.length,
+    });
+    if (!chart) return null;
     return (
       <PlanDonut
         parts={[
-          { kind: 'saving', percent: r.saving },
-          { kind: 'spend', percent: r.spend },
-          { kind: 'free', percent: r.free ?? 0 },
+          { kind: 'saving', percent: bar.saving },
+          { kind: 'spend', percent: bar.spend },
+          { kind: 'free', percent: bar.free },
         ]}
       />
     );

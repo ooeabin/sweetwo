@@ -108,9 +108,9 @@ export function splitShares(
 // ───────── W-01 요약 카드(20 W-01 3번, 2026-11-19) ─────────
 
 export interface PlanSummaryValue {
-  /** 월급(합쳐서면 두 사람 합). 0 이하면 요약은 ‘월급 입력하기’ 상태(막대·범례 없음) */
+  /** 월급. 합쳐서면 두 사람 합 */
   income: Won;
-  /** 월급 0원이라 막대와 범례를 그리지 않음 */
+  /** 월급이 0원이어서 ‘월급 입력하기’ 안내를 표시함 */
   empty: boolean;
   /** 월급 중 저축·투자 비율 %(정수, 0.5는 올림). 월급이 없으면 0 */
   share: number;
@@ -122,9 +122,9 @@ export interface PlanSummaryValue {
   left: Won;
   /** 계획이 월급을 넘음(미계획 < 0): 범례 미계획 금액을 −와 빨강으로, 굵은 문장은 `planOverText` */
   over: boolean;
-  /** 저축·투자 줄도 지출 줄도 0개(2026-11-19 사용자 결정): 알약 막대와 ● 범례를 숨기고 문장만 */
+  /** 저축·투자 줄도 지출 줄도 0개 */
   noLines: boolean;
-  /** 알약 막대와 ● 범례를 그림(월급이 있고 줄이 하나라도 있을 때) */
+  /** 저축·투자나 지출에 0원보다 큰 줄이 있으면 도넛과 범례를 표시함 */
   chart: boolean;
 }
 
@@ -176,6 +176,6 @@ export function planSummary(o: {
     left: r.left,
     over: r.left < 0,
     noLines,
-    chart: income > 0 && !noLines,
+    chart: !noLines && (saving > 0 || o.spend > 0),
   };
 }

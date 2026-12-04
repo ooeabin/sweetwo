@@ -943,62 +943,33 @@ test('빈 상태(저축·투자도 지출도 0줄): ⋯ 비었다가 줄이 생�
   expect(await planItems(page)).toEqual(expect.arrayContaining(['순서 바꾸기', '공유하기']));
 });
 
-test('저축·투자 줄이 없으면 미계획만, 월급과 저축·투자가 0원이어도 줄이 있으면 도넛', async ({
-  page,
-}) => {
+test('0원보다 큰 저축·투자나 지출 줄이 하나라도 있으면 도넛', async ({ page }) => {
   const { db, go } = await open(page);
   Object.assign(db.me, { monthly_income: 4_000_000 });
-  db.goals.length = 0;
-  const sp0 = db.splits[0];
-  if (sp0)
-    sp0.split_line = sp0.split_line
-      .filter((l) => l.name === '용돈')
-      .map((l) => ({ ...l, amount: 400_000 }));
+  const template = db.splits[0];
+  const spend = template?.split_line.find((line) => line.name === '용돈');
+  const saving = template?.split_line.find((line) => line.goal_id === 'goal-h');
+  if (!template || !spend || !saving) throw new Error('seed');
+
+  template.split_line = [{ ...spend, amount: 400_000 }];
   await go();
   const sum = page.locator('.hg-plansum');
-  // 저축·투자 줄이 없으면 예전처럼 작은 표(“저축·투자 없는 템플릿은 그래프 없이 미계획 금액만”)
-  await expect(sum.locator('.hg-plansum__donut')).toHaveCount(0);
-  await expect(sum.locator('.hg-plansum__table li')).toHaveText(['미계획3,600,000원']);
-  await expect(sum.locator('.hg-preview')).toHaveCount(0);
-  await axe(page);
-  // 0원인 저축·투자 줄이라도 있으면 도넛(“항목이 있는데도 그래프가 안 보이는 경우가 있음”)
-  db.goals.push({
-    id: 'goal-z',
-    space_id: 'space-1',
-    name: '여행',
-    target_amount: null,
-    deadline: null,
-    start_saved: 0,
-    created_at: '2026-10-01T00:00:00Z',
-    created_by: db.me.id,
-    owner_user_id: null,
-    priority: 0,
-  } as (typeof db.goals)[number]);
-  if (sp0)
-    sp0.split_line = [
-      ...sp0.split_line,
-      {
-        ...(sp0.split_line[0] as (typeof sp0.split_line)[number]),
-        id: 'line-z',
-        kind: 'saving',
-        goal_id: 'goal-z',
-        name: '여행',
-        amount: 0,
-      },
-    ];
-  await page.reload();
-  await expect(sum.locator('.hg-plansum__donut')).toBeVisible();
+  const donut = sum.locator('.hg-plansum__donut');
+  await expect(donut.locator('.hg-plansum__slice--spend')).toBeVisible();
   await expect(sum.locator('.hg-plansum__table')).toHaveCount(0);
+  await axe(page);
+
+  template.split_line = [{ ...spend, amount: 0 }, { ...saving, amount: 0 }];
+  await page.reload();
+  await expect(donut).toHaveCount(0);
+  await expect(sum.locator('.hg-plansum__table li')).toHaveText(['미계획4,000,000원']);
+  await expect(sum.locator('.hg-preview')).toHaveCount(0);
 
   Object.assign(db.me, { monthly_income: 0 });
+  template.split_line = [{ ...saving, amount: 100_000 }];
   await page.reload();
-  await expect(sum.locator('.hg-plansum__donut .hg-plansum__slice--spend')).toBeVisible();
-
-  if (sp0) sp0.split_line = sp0.split_line.map((line) => ({ ...line, amount: 0 }));
-  await page.reload();
-  const donut = sum.locator('.hg-plansum__donut');
-  await expect(donut.locator('circle')).toHaveAttribute('stroke', 'var(--bar-track)');
-  await expect(sum.locator('.hg-preview')).toHaveCount(0);
+  await expect(donut.locator('.hg-plansum__slice--saving')).toBeVisible();
+  await expect(sum.locator('.hg-plansum__table')).toHaveCount(0);
 });
 
 test('저축·투자 0원 + 0원인 지출 줄만: 미계획 한 줄만(0원인 지출 줄은 표에 없음, 2026-12-02 행동 줄 없앰)', async ({

@@ -772,8 +772,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     spend: spendSum,
     lines: savingLines.length + spendLines.length,
   });
-  // 줄이 있으면 월급과 저축·투자 금액이 0원이어도 그래프를 표시한다.
-  const showChart = savingLines.length > 0;
+  const showChart = summary.chart;
   const remaining = { key: 'free', name: copy.legendFreeName, value: left, short: summary.over };
   // 빈 지출 카드: 고정지출·생활비·직접 추가 줄이 하나도 없을 때(용돈·보내기 줄은 셈하지 않음). ‘+ 지출 추가’가 W-01e를 첫 달 칩(월세 …)으로 엶(spendAsk)
   const spendEmpty = !edit && canEdit && !spendLines.some((l) => l.kind === 'custom');
