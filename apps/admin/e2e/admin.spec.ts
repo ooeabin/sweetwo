@@ -1183,7 +1183,9 @@ test('시스템(최고 관리자): 승인, 앱 버전·점검은 승인 요청, 
     .getByRole('row', { name: /ops01@sweetwo.kr/ })
     .getByRole('button', { name: '잠그기' })
     .click();
-  await expect(page.getByText('저장됨')).toBeVisible();
+  const toast = page.locator('.hg-toast', { hasText: '저장됨' });
+  await toast.getByRole('button', { name: '저장됨', exact: true }).click();
+  await expect(toast).toHaveCount(0);
   await axe(page);
 });
 

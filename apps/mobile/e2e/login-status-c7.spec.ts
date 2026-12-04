@@ -94,6 +94,8 @@ test('A-02 실패 알약: 긴 문구는 폭 안에서 두 줄로 줄바꿈, 잘�
   // 글자가 알약 밖으로 넘치지 않음(scrollWidth <= clientWidth)
   const over = await pill.evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(over).toBeLessThanOrEqual(1);
+  await pill.getByRole('button', { name: /다른 방법으로 해볼까요/ }).press('Enter');
+  await expect(pill).toHaveCount(0);
 });
 
 test('Toast는 아래에 붙은 로그인 버튼 위로 뜸(로그아웃 뒤 A-02)', async ({ page }) => {
@@ -112,6 +114,8 @@ test('Toast는 아래에 붙은 로그인 버튼 위로 뜸(로그아웃 뒤 A-0
   const t = await box(toast);
   const btn = await box(page.locator('.hg-auth__actions .hg-btn').first());
   expect(t.y + t.height).toBeLessThanOrEqual(btn.y);
+  await toast.click({ position: { x: 8, y: t.height / 2 } });
+  await expect(toast).toHaveCount(0);
 });
 
 test('S-18b: 내 명의 항목이 0개면 “0개는 지워져요” 줄을 숨김', async ({ page }) => {
