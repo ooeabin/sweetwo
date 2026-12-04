@@ -504,11 +504,18 @@ function layoutPlan(
       const cx = (left + right) / 2;
       const cy = yy + D / 2;
       if (d) {
+        const slices = m.bar.filter((x) => x.percent > 0);
+        ctx.lineWidth = ringW;
+        if (slices.length === 0) {
+          ctx.strokeStyle = t.barTrack;
+          ctx.beginPath();
+          ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         let a = -Math.PI / 2;
-        for (const b of m.bar.filter((x) => x.percent > 0)) {
+        for (const b of slices) {
           const sweep = (Math.PI * 2 * b.percent) / 100;
           ctx.strokeStyle = color(b.kind);
-          ctx.lineWidth = ringW;
           ctx.beginPath();
           ctx.arc(cx, cy, ringR, a, a + sweep);
           ctx.stroke();

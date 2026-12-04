@@ -42,27 +42,29 @@ export function PlanDonut({
     return [round(21 + R * Math.cos(rad)), round(21 + R * Math.sin(rad))] as const;
   };
   let from = 0;
+  const slices = parts.filter((p) => p.percent > 0);
   return (
     <svg className="hg-plansum__donut" viewBox="0 0 42 42" role="img" aria-label={label}>
-      {parts
-        .filter((p) => p.percent > 0)
-        .map((p) => {
-          const a = from;
-          from += p.percent;
-          const cls = `hg-plansum__slice hg-plansum__slice--${p.kind}`;
-          // 100%면 호로 그릴 수 없음(시작점 = 끝점): 원 하나로
-          if (p.percent >= 100)
-            return <circle key={p.kind} className={cls} cx="21" cy="21" r={R} />;
-          const [x0, y0] = at(a);
-          const [x1, y1] = at(from);
-          return (
-            <path
-              key={p.kind}
-              className={cls}
-              d={`M ${x0} ${y0} A ${R} ${R} 0 ${p.percent > 50 ? 1 : 0} 1 ${x1} ${y1}`}
-            />
-          );
-        })}
+      {slices.length === 0 && (
+        <circle className="hg-plansum__slice" cx="21" cy="21" r={R} stroke="var(--bar-track)" />
+      )}
+      {slices.map((p) => {
+        const a = from;
+        from += p.percent;
+        const cls = `hg-plansum__slice hg-plansum__slice--${p.kind}`;
+        // 100%면 호로 그릴 수 없음(시작점 = 끝점): 원 하나로
+        if (p.percent >= 100)
+          return <circle key={p.kind} className={cls} cx="21" cy="21" r={R} />;
+        const [x0, y0] = at(a);
+        const [x1, y1] = at(from);
+        return (
+          <path
+            key={p.kind}
+            className={cls}
+            d={`M ${x0} ${y0} A ${R} ${R} 0 ${p.percent > 50 ? 1 : 0} 1 ${x1} ${y1}`}
+          />
+        );
+      })}
     </svg>
   );
 }
@@ -241,15 +243,11 @@ export function PlanSummary({
     </>
   );
   // 2026-12-04 사용자 결정 “블러 다 빼고”: 줄이 없을 때 흐린 임의 값 미리보기(hg-preview)는 없앰
-  const lower = empty ? (
-    <p className="hg-plansum__title">{empty.title}</p>
-  ) : (
-    plan
-  );
   return (
     <section className="hg-plancard hg-plansum" aria-label={label}>
       {body}
-      {lower}
+      {empty && <p className="hg-plansum__title">{empty.title}</p>}
+      {plan}
       {empty?.action && (
         <button
           type="button"

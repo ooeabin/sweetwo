@@ -30,7 +30,7 @@ import {
 } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { PersonDot } from '../../../shared/person';
 import { useBackOr } from '../../../shared/back-or';
@@ -70,19 +70,24 @@ export function W10SavingItem() {
   // 저금 카드 ‘자세히 보기’(기한, 월 필요액, 예상, 남은 금액). 처음엔 접힘(2026-11-15 3차 검토)
   const [more, setMore] = useState(false);
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
+  const templateId = (state as { templateId?: string } | null)?.templateId;
+  const returnTo = templateId
+    ? salaryPaths.planOf(encodeURIComponent(templateId))
+    : salaryPaths.plan;
   useSavingRealtime(d.ready ? d.space.id : null);
   useTogetherRealtime(d.ready ? d.space.id : null);
   const m = (v: number) => money(v, masked);
   // 2026-12-04 사용자 제보 “템플릿에서 항목 삭제하기를 누르면 이번 달 월급 체크로 가는 게 이상함”:
   // 이 화면은 월급 템플릿 줄을 고치는 곳이라 ‹도, 지운 뒤도 템플릿으로 돌아간다
-  const back = useBackOr(salaryPaths.plan);
+  const back = useBackOr(returnTo);
   // 못 불러오면 오류 카드 + 다시 시도(13 공통 상태 7번, 2026-11-12 S7-04)
   if (!d.ready && d.failed) return <SavingLoadError onBack={back} onRetry={d.retry} />;
   if (!d.ready) return <LoadingFrame current="salary" sub="detail" />;
   const i = d.byId(id);
   // 방금 추가한 항목은 목록을 다시 받을 때까지 기다림
   if (!i && d.fetching) return <LoadingFrame current="salary" sub="detail" />;
-  if (!i) return <Navigate to={salaryPaths.checklist} replace />;
+  if (!i) return <Navigate to={templateId ? returnTo : salaryPaths.checklist} replace />;
   const g = i.goal;
   const ask = params.get('ask');
   const closeAsk = () => {
@@ -144,9 +149,13 @@ export function W10SavingItem() {
 
   // v2.2 ⋯: 모은 금액 바로잡기, 쓸 곳 메모(같이 모으기 시작하기는 2026-11-30 없앰)
   const actions: MenuAction[] = [
-    ...(closed ? [] : [{ label: copy.rename, onSelect: () => nav(savingPaths.edit(id, 'name')) }]),
+    ...(closed
+      ? []
+      : [{ label: copy.rename, onSelect: () => nav(savingPaths.edit(id, 'name'), { state }) }]),
     // 2026-12-03 사용자 결정: 저축·투자에도 메모 한 줄
-    ...(closed ? [] : [{ label: copy.foldMemo, onSelect: () => nav(savingPaths.edit(id, 'memo')) }]),
+    ...(closed
+      ? []
+      : [{ label: copy.foldMemo, onSelect: () => nav(savingPaths.edit(id, 'memo'), { state }) }]),
     { label: copy.menuAdjust, onSelect: () => nav(`${togetherPaths.adjust(id)}/1`) },
     ...(closed
       ? []
@@ -168,12 +177,13 @@ export function W10SavingItem() {
   // 2026-12-04 사용자 결정 “항목 삭제하는 기능도 여기 있어야 할 듯”: ⋯ 안에만 있던 지우기를 화면 맨 아래 빨간 글자 버튼으로
   const removeItem = () =>
     void trashGoals([g.id])
-      .then(refresh)
       .then(() => {
         trackSharedGoal(d);
         // 2026-12-04: 지우기는 확인창으로 물었고(아래 removeAsk) 되살리기는 설정 › 휴지통에서
         carryToast(copy.removed);
-        nav(split ? salaryPaths.planOf(split.id) : salaryPaths.plan, { replace: true });
+        const destination = !templateId && split ? salaryPaths.planOf(split.id) : returnTo;
+        nav(destination, { replace: true });
+        return refresh();
       })
       .catch(() => toast(copy.loadFailed));
 
@@ -237,6 +247,7 @@ export function W10SavingItem() {
                       i.target === null
                         ? `${savingPaths.edit(id, 'amount')}?first=1`
                         : savingPaths.edit(id, 'amount'),
+                      { state },
                     )
                   }
                 />
@@ -246,7 +257,7 @@ export function W10SavingItem() {
                   label={copy.rowDeadline}
                   value={i.deadline ? formatYm(i.deadline) : undefined}
                   placeholder={copy.rowSet}
-                  onClick={() => nav(savingPaths.edit(id, 'deadline'))}
+                  onClick={() => nav(savingPaths.edit(id, 'deadline'), { state })}
                 />
               )}
               {/* 2026-12-04 사용자 결정 “이미 모은 금액은 왜 없어 여기?” + “모은 금액이라고 하면 다른 곳이랑 명칭이 달라지잖아”:
@@ -261,7 +272,7 @@ export function W10SavingItem() {
                 label={copy.foldMemo}
                 value={g.memo || undefined}
                 placeholder={copy.foldWrite}
-                onClick={() => nav(savingPaths.edit(id, 'memo'))}
+                onClick={() => nav(savingPaths.edit(id, 'memo'), { state })}
               />
             </FormFolds>
           </div>

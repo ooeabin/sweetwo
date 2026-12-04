@@ -34,7 +34,7 @@ import {
 import { MEMO_MAX } from '../receipt-parts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { money, useMask } from '../../../shared/mask';
@@ -72,6 +72,7 @@ export function W10aSavingEdit() {
   const { masked } = useMask();
   const [monthly, setMonthly] = useState<number | null | undefined>(undefined);
   const nav = useNavigate();
+  const { state } = useLocation();
   const qc = useQueryClient();
   const d = useSavingItems();
   const live = d.ready ? d.byId(id)?.goal : undefined;
@@ -90,7 +91,7 @@ export function W10aSavingEdit() {
   useEffect(() => {
     if (live && opened?.field !== field) setOpened({ field, goal: live });
   }, [live, opened, field]);
-  const back = () => nav(savingPaths.item(id), { replace: true });
+  const back = () => nav(savingPaths.item(id), { replace: true, state });
   // 못 불러오면 오류 + 다시 시도(13 공통 상태 7번, 2026-11-12 S7-04)
   if (!d.ready && d.failed) return <SavingQuestionError onBack={() => nav(-1)} onRetry={d.retry} />;
   if (!d.ready) return <QuestionSkeleton />;
@@ -103,7 +104,7 @@ export function W10aSavingEdit() {
     return <Navigate to={savingPaths.item(id)} replace />;
   // 기한은 목표 금액이 있을 때만
   if (f === 'deadline' && g.target_amount === null)
-    return <Navigate to={savingPaths.edit(id, 'amount')} replace />;
+    return <Navigate to={savingPaths.edit(id, 'amount')} state={state} replace />;
 
   // 새 목표 금액: 달성했고 아직 고르지 않은 항목만(아니면 보통 목표 금액 고치기)
   const retarget = f === 'amount' && wantRetarget && item.state === 'achieved';
@@ -234,10 +235,10 @@ export function W10aSavingEdit() {
     if (!ok) return;
     // 새 목표 금액은 기한을 지웠으니 기한으로 이어짐(처음 정할 때와 같음)
     // ?first=1을 넘겨 기한 화면에 ‘기한 없이 모을게요’(W-11d와 같음, 2026-11-12 S7-07)
-    if (retarget) return nav(`${savingPaths.edit(id, 'deadline')}?first=1`, { replace: true });
+    if (retarget) return nav(`${savingPaths.edit(id, 'deadline')}?first=1`, { replace: true, state });
     // 목표 금액을 처음 정했으면 기한으로 이어짐(20 W-10a)
     if (f === 'amount' && first)
-      nav(`${savingPaths.edit(id, 'deadline')}?first=1`, { replace: true });
+      nav(`${savingPaths.edit(id, 'deadline')}?first=1`, { replace: true, state });
     else back();
   };
 
