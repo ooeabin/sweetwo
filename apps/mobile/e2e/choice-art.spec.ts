@@ -3,7 +3,7 @@ import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding, mockV22Settings } from './mocks';
 
 // 선택지 그림(2026-11-30 사용자 결정, docs/design/assets/Illustrations.md ‘선택지 그림’ 1~3번):
-// O-11·S-11g 두 사람 사이 3지선다(2026-11-30 ‘같이 살아요’는 ‘연애 중이에요’로 합침)에 크레용 질감 물건 그림(부케, 반지 상자, 하트 두 개, 2026-11-30 사용자 수정).
+// O-11·S-11g 두 사람 사이 3지선다(2026-11-30 ‘같이 살아요’는 ‘연애 중이에요’로 합침)에 크레용 질감 물건 그림(신랑 신부 2026-12-04, 반지 상자, 하트 두 개).
 // 파일이 들어오면 숨겨 두던 36px 자리가 다시 그려짐. 파일이 아직 없는 선택지는 자리째 없음(2026-11-15). 장식이라 alt 빈 값 + 칸은 aria-hidden, 뜻은 선택지 문구.
 // 캡처: SHOTS=/tmp/shots 이면 choice-o11.png(-dark)·choice-s11g.png(-dark)를 남김
 
