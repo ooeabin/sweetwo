@@ -127,16 +127,6 @@ test('W-02 a: 템플릿 줄이 0개면 날짜 태그 + 제목 + 3단계 + 예시
   await expect(page.getByRole('heading', { name: '기본 템플릿', level: 1 })).toBeVisible();
 });
 
-test('W-02 확인 중: 고정 주 버튼 “모두 계획대로 됐어요”가 휴대폰 폭에서 본문 좌우 여백만 뺀 꽉 찬 폭', async ({
-  page,
-}) => {
-  await open(page);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/salary');
-  await expect(page.getByRole('button', { name: '모두 계획대로 됐어요' })).toBeVisible();
-  await expectDockWidth(page, '모두 계획대로 됐어요');
-});
-
 test('W-02 f: 건너뜀이 섞여 다 확인하면 접힌 줄 “4개 확인, 1개 건너뜀”, 건너뜀이 없으면 “5개 모두 확인했어요”', async ({
   page,
 }) => {

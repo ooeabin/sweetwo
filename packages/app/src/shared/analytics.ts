@@ -516,9 +516,9 @@ export type AnalyticsEvent =
     }
   // ── v2.2(32 0-4, 2026-11-13) 홈·월급날 확인 ──
   | {
-      // W-02 확인 끝: one_tap = “모두 계획대로 됐어요”, line_by_line = 줄마다 마지막 손 줄, w05 = 월급 전 확인에서
+      // W-02 확인 끝: 마지막 남은 줄을 확인함
       name: 'payday_confirmed';
-      props: { method: 'one_tap' | 'line_by_line' | 'w05'; manual_lines: number; late: boolean };
+      props: { method: 'line_by_line'; manual_lines: number; late: boolean };
     }
   | { name: 'pay_line_late_checked'; props: { kind: SplitKind; days_late: number } }
   | { name: 'home_task_dismissed'; props: { task_key: string } }

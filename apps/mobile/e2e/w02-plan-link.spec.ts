@@ -100,7 +100,7 @@ test('줄 나머지를 누르면 줄 시트, 완료 버튼은 시트에서 체�
   await expect(names(page).last()).toHaveText('용돈');
 });
 
-test('다 확인(2026-11-19): 이동 없이 이 화면이 축하 상태로, 제목·저축·투자 합 알약·접힌 목록·주 버튼 사라짐, 체크를 풀면 일반 상태', async ({
+test('다 확인(2026-11-19): 이동 없이 이 화면이 축하 상태로, 제목·저축·투자 합 알약·접힌 목록, 체크를 풀면 일반 상태', async ({
   page,
 }) => {
   const db = await open(page);
@@ -108,7 +108,7 @@ test('다 확인(2026-11-19): 이동 없이 이 화면이 축하 상태로, 제�
     .slice(0, 4)
     .forEach((l) => mark(l, 'checked'));
   await page.goto('/salary');
-  await expect(page.getByRole('button', { name: '모두 계획대로 됐어요' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: '남음 1' })).toBeVisible();
   await checkRow(page, '용돈');
   await expect(page).toHaveURL(/\/salary$/);
   const toast = page.locator('.hg-toast');

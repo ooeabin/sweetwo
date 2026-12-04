@@ -1,6 +1,4 @@
 import {
-  confirmPayday,
-  ConfirmBlocked,
   fetchMoneyInPeriod,
   fetchMoneyIns,
   fetchPastChecklists,
@@ -8,10 +6,8 @@ import {
   type PayChecklist,
   type PayCheckLine,
 } from '@sweetwo/api';
-import { isOnline } from '@sweetwo/api';
 import {
   chipCounts,
-  confirmableLines,
   lineIsMine,
   lineOwnerSide,
   doneState,
@@ -23,7 +19,6 @@ import {
   savedSum,
   savingLineNote,
   type CheckChip,
-  confirmFinish,
   splitCheckLines,
   kstDateOf,
   todayKst,
@@ -32,7 +27,6 @@ import {
   BottomSheet,
   Button,
   GuideEmpty,
-  StickyBar,
   Icon,
   IconButton,
   Illustration,
@@ -42,11 +36,9 @@ import {
   SectionHeader,
   TransferRow,
 } from '@sweetwo/ui';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { track } from '../../../shared/analytics';
-import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
 import { spoken } from '../../../shared/masked-text';
 import { useFlip } from '../../../shared/flip';
@@ -63,9 +55,6 @@ import {
   useShownPayday,
 } from '../cycle';
 import {
-  markLocalState,
-  markLocalWrite,
-  refreshChecks,
   useChangedLines,
   useCheck,
   useChecklists,
@@ -85,15 +74,13 @@ import { LastMonthNote, lateLines, lateOpen } from './w-02-last-month';
 import { W02aOtherAmount } from './w-02a-other-amount';
 
 // W-02 월급날 확인(20 ‘월급 탭 v2.2’ W-02, ADR 0009 결정 2) = 월급 탭 첫 화면 ‘이번 달’.
-// 제목 “11월 25일 월급” + 기간 + 진행 막대 → 접힌 묶음 “자동으로 나가는 것 n개”(펼치면 “자동 26일” / “자동 확인”)
-// → “확인할 것 n개”(손 줄, 저금·지출 묶음 카드) → 주 버튼 “모두 계획대로 됐어요”(confirm_payday, 손 줄이 남았을 때만).
-// 줄 시트: ‘계획대로 했어요’ / ‘다른 금액으로 했어요’(W-02a) / “이번 달은 건너뛸게요” + 저금은 ‘저금 보기’. 자동 줄도 같은 시트.
+// 날짜 → 월급 금액 → 상태 탭 → 확인할 줄 → 수입 한 줄.
+// 줄 시트에서 ‘계획대로 했어요’ / ‘다른 금액으로 했어요’ / ‘이번 달은 건너뛸게요’를 고른다.
 // ‹ › 지난 달(늦은 확인은 다음 사이클 끝까지, w-02-last-month). `?cycle=id`·`?cycle=last`면 그 지난 달.
 // 각자 + 연결이면 사람 탭(파트너 탭은 보기만). 첫 확인 목록 전(소급 없음)은 “11월 25일 첫 월급날에 확인해요”,
 // 날짜 없는 사람은 확인 목록 없이 H-13 기간 한 줄 + 저금 목록.
 export function W02PaydayConfirm() {
   const nav = useNavigate();
-  const qc = useQueryClient();
   const me = useMe();
   const space = useSpace();
   const goals = useGoals();
@@ -104,7 +91,6 @@ export function W02PaydayConfirm() {
   const [ago, setAgo] = useState(0);
   const [hidden, setHidden] = useState<string | null>(null);
   const [madeHidden, setMadeHidden] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [chip, setChip] = useState<CheckChip>('all');
   const [foldOpen, setFoldOpen] = useState(false);
   const [pickDate, setPickDate] = useState(false);
@@ -404,7 +390,6 @@ export function W02PaydayConfirm() {
   }
 
   const shown = shownList ?? list;
-  const ordered = [...shown.pay_check_line].sort((a, b) => a.sort - b.sort);
   const late = ago > 0 && lateOpen(shown, today, base, shownPayday);
   // 지난 달은 읽기 전용, 늦은 확인 기간이면 남은 손 줄만 체크(07 4장)
   const readOnly = (ago > 0 || isPast(shown.cycle_end)) && !late;
@@ -413,7 +398,6 @@ export function W02PaydayConfirm() {
   // 남의 몫 손 줄은 같은 목록에 보기만(20 ‘월급 탭 v3’ 줄 주인 4번). 칩 숫자·다 확인 상태는 내 줄만 셈
   const mineOpt = { ownerId: owner, meId: meId ?? '' };
   // 2026-12-02 자동 줄을 없애 모든 줄이 사람이 확인하는 줄
-  const manual = ordered;
   const mineLines = shown.pay_check_line.filter((l) => l.auto || lineIsMine(l, mineOpt));
   // 줄 주인 꼬리표: 저축·투자는 저금 항목 주인, 그 밖은 줄 주인. 용돈 줄은 이름에 사람이 있어 없음
   const partnerName = partner.data?.nickname || copy.partnerFallback;
@@ -531,35 +515,6 @@ export function W02PaydayConfirm() {
         }
       />
     );
-  };
-  // “모두 계획대로 됐어요”(confirm_payday): 남은(미확인) 손 줄 중 내가 확인할 수 있는 것. 이번 달·지난 달(늦은 확인) 같은 기준,
-  // 서버가 닫을 때 건너뜀으로 바꾼 줄만 남았으면 버튼 없음(2026-11-19). 건너뜀 줄은 줄 시트로 다시 확인
-  const confirmable = readOnly && !late ? [] : confirmableLines(shown.pay_check_line, mineOpt);
-  const confirm = async () => {
-    if (busy || !confirmable.length) return;
-    if (!isOnline()) return toast(sharedCopy.needOnline);
-    setBusy(true);
-    const ids = confirmable.map((l) => l.id);
-    try {
-      for (const id of ids) markLocalWrite(id);
-      await confirmPayday(shown.id);
-      for (const id of ids) markLocalState(id, 'checked');
-      track('payday_confirmed', {
-        method: 'one_tap',
-        manual_lines: manual.length,
-        late: shown.cycle_end < today,
-      });
-      const after = shown.pay_check_line.map((l) =>
-        ids.includes(l.id) ? { ...l, state: 'checked' } : l,
-      );
-      await refreshChecks(qc);
-      // 2026-12-04 사용자 결정: Toast ‘되돌리기’ 없앰(줄마다 다시 눌러 체크를 풀 수 있음)
-      toast(copy.monthFinished(start, confirmFinish(after) ?? 'all'));
-    } catch (e) {
-      toast(e instanceof ConfirmBlocked && e.reason === 'closed' ? copy.closed : copy.failed);
-    } finally {
-      setBusy(false);
-    }
   };
   // 한 목록(2026-11-19 확정 시안): 칩 필터, 남은 줄 먼저 → 확인한 줄 아래. 줄이 자리를 옮기면 짧은 이동 애니메이션
   const counts = chipCounts(mineLines);
@@ -726,13 +681,6 @@ export function W02PaydayConfirm() {
           fallback={incomeDefault ? meIncome : undefined}
           onOpen={() => nav(togetherPaths.moneyInList)}
         />
-      )}
-      {confirmable.length > 0 && (
-        <StickyBar>
-          <Button variant="primary" block loading={busy} onClick={() => void confirm()}>
-            {copy.confirmAll}
-          </Button>
-        </StickyBar>
       )}
       {pickDate && (
         <BottomSheet title={copy.cyclePick} onClose={() => setPickDate(false)}>
