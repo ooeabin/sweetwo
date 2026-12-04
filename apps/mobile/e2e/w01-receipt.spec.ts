@@ -882,7 +882,7 @@ test('빈 상태(저축·투자도 지출도 0줄): ⋯ 비었다가 줄이 생�
     page.getByRole('region', { name: '지출', exact: true }).getByText('월세'),
   ).toBeVisible();
   expect(await planItems(page)).toEqual(['공유하기']);
-  // 줄이 둘이 되면 ‘순서 바꾸기’도
+  // 다른 묶음 줄이 하나 더 생겨도 아직 없음(월세 = 주거, 식비 = 생활비라 각 묶음 안에서 옮길 곳이 없음)
   await addSpend(page);
   await page
     .getByRole('group', { name: '지출 이름' })
@@ -892,6 +892,18 @@ test('빈 상태(저축·투자도 지출도 0줄): ⋯ 비었다가 줄이 생�
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(
     page.getByRole('region', { name: '지출', exact: true }).getByText('식비'),
+  ).toBeVisible();
+  expect(await planItems(page)).toEqual(['공유하기']);
+  // 같은 묶음(주거)에 줄이 둘이 되면 ‘순서 바꾸기’도
+  await addSpend(page);
+  await page
+    .getByRole('group', { name: '지출 이름' })
+    .getByRole('button', { name: '공과금', exact: true })
+    .click();
+  await fillAmount(page, '매달 얼마씩?', 100000);
+  await page.getByRole('button', { name: '추가하기' }).click();
+  await expect(
+    page.getByRole('region', { name: '지출', exact: true }).getByText('공과금'),
   ).toBeVisible();
   expect(await planItems(page)).toEqual(expect.arrayContaining(['순서 바꾸기', '공유하기']));
 });

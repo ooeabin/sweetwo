@@ -901,8 +901,9 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   if (spendEmpty && !spendAsk) setSpendAsk(true);
   // 줄이 하나도 없으면(저축·투자도 지출도 0개, 월급 금액과 상관없이) 맨 아래 ‘편집하기’·‘공유하기’·‘추천값으로 다시 채우기’를 숨김(2026-11-19 사용자 결정)
   const planEmpty = savingLines.length === 0 && spendLines.length === 0;
-  // 순서를 바꿀 수 있는 줄이 둘 이상일 때만 ‘순서 바꾸기’(2026-12-03 사용자 결정)
-  const reorderable = savingLines.length + spendLines.length >= 2;
+  // 순서 바꾸기는 같은 묶음 안에서만이라, 줄이 둘 이상인 묶음이 하나라도 있어야 바꿀 게 있다
+  // (2026-12-04 사용자 제보: 저축·투자 1줄 + 지출 1줄이면 합이 2라도 옮길 곳이 없는데 메뉴에 보였음)
+  const reorderable = [savingLines, ...spendBlocks].some((g) => g.length >= 2);
   // 2026-12-03 사용자 결정 “계획이 하나도 없을 때도 있을 때와 같은 모습으로, 그래프와 비어 있는 값은 임의 값으로 블러”:
   // 줄이 하나도 없으면 요약 문장·도넛·범례 자리에 임의 비율을 흐리게 깐다(월급 금액과 ‘월급 입력하기’는 그대로 선명)
   const pv = planEmpty ? copy.previewRatio : null;

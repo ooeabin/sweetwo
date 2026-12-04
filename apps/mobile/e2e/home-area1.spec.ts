@@ -309,20 +309,21 @@ test('H-10 세로 간격(C안): 제목 줄 → 이름표 12, 이름표 → 금�
     const q = (s: string) => el.querySelector(s)?.getBoundingClientRect() ?? null;
     const b = el.getBoundingClientRect();
     const head = q('.hg-together__head');
-    const name = q('.hg-together__name');
+    const name = q('.hg-together__top'); // 2026-12-04: 이름·금액이 한 줄(줄 상자로 잼)
     const amt = q('.hg-together__amount');
     const say = q('.hg-together__say');
     const dots = q('.hg-together__dots');
     return {
       top: Math.round((head?.top ?? 0) - b.top),
       headName: Math.round((name?.top ?? 0) - (head?.bottom ?? 0)),
-      nameAmt: Math.round((amt?.top ?? 0) - (name?.bottom ?? 0)),
+      // 2026-12-04 사용자 결정 “한 줄 정도로”: 이름과 금액이 같은 줄(기준선 맞춤)
+      sameRow: name && amt ? amt.top >= name.top && amt.bottom <= name.bottom + 1 : false,
       amtSay: Math.round((say?.top ?? 0) - (amt?.bottom ?? 0)),
       sayDots: dots ? Math.round(dots.top - (say?.bottom ?? 0)) : 12,
       bottom: Math.round(b.bottom - (dots?.bottom ?? say?.bottom ?? 0)),
     };
   });
-  expect(r).toEqual({ top: 24, headName: 12, nameAmt: 4, amtSay: 8, sayDots: 12, bottom: 24 });
+  expect(r).toEqual({ top: 24, headName: 12, sameRow: true, amtSay: 8, sayDots: 12, bottom: 24 });
 });
 
 test('목표 달성: 홈을 열어도 W-12로 넘어가지 않고 띠 “{이름} 다 모았어요”가 뜸 → W-12(머리글 없음) → 고르면 띠가 사라짐', async ({
@@ -387,7 +388,8 @@ test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월급 줄은 이름표
     expect(await font(sel)).toBe('15px/700');
   expect(await font('.hg-hubbox__row .hg-hubbox__name')).toBe('13px/400');
   expect(await font('.hg-hubbox__row .hg-hubbox__main')).toBe('17px/700');
-  expect(await font('.hg-together__name')).toBe('13px/400');
+  expect(await font('.hg-together__name')).toBe('15px/400'); // 2026-12-04 한 줄(이름 15/400 ink + 금액 17/700)
+  expect(await font('.hg-together__amount')).toBe('17px/700');
   expect(await font('.hg-together__say')).toBe('15px/400'); // 2026-11-26 C안 문장 한 줄
   const month = page.locator('.hg-hubbox__row').first();
   await expect(month.locator('.hg-hubbox__name')).toHaveText('이번 달 월급 체크');
