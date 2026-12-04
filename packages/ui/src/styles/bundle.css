@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (eff06691). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (86a4e7bc). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3019,7 +3019,7 @@ button.hg-datepill { cursor: pointer; }
 .hg-plancard__hint { font: var(--text-value); }
 .hg-receipt__row, .hg-receipt__main { min-height: 56px; }
 .hg-receipt__main { padding: var(--space-3) 0; }
-.hg-receipt__name { font: var(--text-name); }
+.hg-receipt__name { font: var(--text-value); color: var(--ink-2); }  /* 2026-12-04 B안: 줄 이름은 묶음 머리(17)보다 한 단계 아래 15 ink-2, 금액은 주인공이라 17 그대로 */
 .hg-receipt__amt { font: var(--text-amount); }
 .hg-receipt__note { margin-top: 0; font: var(--text-note); color: var(--stone); }
 .hg-receipt__prog { margin-top: var(--space-2); }
@@ -3393,7 +3393,9 @@ button.hg-plansum__sal { cursor: pointer; }
 .hg-planstage { --gap-plan: 16px; --band-below: var(--gap-plan); gap: 0; }  /* --band-below: ‘홈 밖 흰 바탕 기본’ 띠 아래 간격(기본 --gap-title 12) */
 .hg-plancard__head { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-height: 0; padding: 0; }
 .hg-plancard__title, .hg-plancard__sum { margin: 0; font: var(--text-note); color: var(--slate); letter-spacing: 0; }
-.hg-plancard__title { font: var(--text-value); font-weight: 700; color: var(--ink); }  /* 2026-11-27 강약 기준 적용 1차 ‘공통’(사용자 결정): 묶음 이름 15/700 ink, 합계는 13/400 slate 그대로(SectionHeader와 같은 규칙) */
+.hg-plancard__title { font: var(--text-name); color: var(--ink); }  /* 2026-12-04 사용자 제보 “저축·투자/지출 영역 각각 내부 항목들 위계가 안 잡혀 있어” → B안(사용자 결정):
+   글꼴이 Regular 하나라 700이 굵어지지 않아 묶음 머리 15와 줄 이름 17이 뒤집혀 보였음. 묶음 이름을 17 ink로 키워 묶음 > 줄 > 소분류 순서가 크기로 읽히게.
+   합계는 13/400 slate 그대로(2026-11-27 강약 기준 1차 ‘공통’) */
 .hg-plancard__sum { margin: 0; font-variant-numeric: normal; white-space: nowrap; }
 .hg-plancard > .hg-addrow { margin: 0 0 var(--space-2); }  /* 2026-11-27 묶음 끝 ‘+ … 추가’는 AddRow(예전 PlanAdd 자리, 아래 묶음 끝까지 8) */
 .hg-plancard .hg-receipt__chips { margin-top: var(--space-3); }

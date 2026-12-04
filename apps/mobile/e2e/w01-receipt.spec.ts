@@ -196,12 +196,15 @@ test('보기: 머리 제목 ‘월급 계획 템플릿’, 요약 카드(문장�
   ]);
   await axe(page);
   await page.keyboard.press('Escape');
-  // 묶음 머리: 한 줄 “저축·투자” 왼쪽 + 합계 오른쪽. 이름 15/700(2026-11-27 강약 기준 적용 1차 ‘공통’), 합계 13/400 slate
+  // 묶음 머리: 한 줄 “저축·투자” 왼쪽 + 합계 오른쪽. 이름 17(2026-12-04 B안: 묶음 > 줄 > 소분류가 크기로 읽히게), 합계 13/400 slate
   const savingCard = page.getByRole('region', { name: '저축·투자', exact: true });
   const title = savingCard.locator('.hg-plancard__title');
   const total = savingCard.locator('.hg-plancard__sum');
-  await expect(title).toHaveCSS('font-size', '15px');
-  await expect(title).toHaveCSS('font-weight', '700');
+  await expect(title).toHaveCSS('font-size', '17px');
+  // 줄 이름은 한 단계 아래 15, 금액은 주인공이라 17
+  await expect(savingCard.locator('.hg-receipt__name').first()).toHaveCSS('font-size', '15px');
+  await expect(savingCard.locator('.hg-receipt__amt').first()).toHaveCSS('font-size', '17px');
+  await expect(page.locator('.hg-plancard__subhead').first()).toHaveCSS('font-size', '13px');
   for (const l of [total, sum.locator('.hg-plansum__label')]) {
     await expect(l).toHaveCSS('font-size', '13px');
     await expect(l).toHaveCSS('font-weight', '400');

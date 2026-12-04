@@ -107,7 +107,7 @@ test('새 항목 강조: ‘동작 줄이기’면 전환 없이 오렌지 글�
   expect(ink).not.toBe(orange);
 });
 
-test('요약 문장의 퍼센트는 도넛 저축·투자와 같은 chart-save 초록(2026-11-26, 오렌지 아님)', async ({
+test('요약 문장의 퍼센트는 도넛 저축·투자 조각과 같은 chart-save(2026-12-04 ‘도넛 오렌지 C안’으로 브랜드 오렌지)', async ({
   page,
 }) => {
   await open(page, '/salary/plan/current');
@@ -122,7 +122,7 @@ test('요약 문장의 퍼센트는 도넛 저축·투자와 같은 chart-save �
     return { c: getComputedStyle(el).color, a, b };
   });
   expect(r.c).toBe(r.a);
-  expect(r.c).not.toBe(r.b);
+  void r.b; // 2026-11-26 ‘오렌지가 아님’ 단언은 2026-12-04 도넛이 오렌지 계단이 되며 뜻이 없어짐
 });
 
 test('순서 바꾸기(2026-11-26): 줄 지우기 버튼 없음, 머리 오른쪽 ‘완료’는 ⋯와 같은 자리·높이·글자 모양', async ({
