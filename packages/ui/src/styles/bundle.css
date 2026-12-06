@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (93f89760). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (73ed65d7). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2852,7 +2852,10 @@ button.hg-datepill { cursor: pointer; }
 .hg-formmain { overflow-x: clip; }
 .hg-form { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-6); width: 100%; max-width: 480px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; padding: var(--space-2) 0 0; }
 .hg-form--inline { min-height: 0; max-width: none; margin: 0; padding: 0; }
-.hg-form--inline, .hg-form--inline .hg-form__folds { padding-inline: 0; }  /* 바깥 화면의 옆 여백을 그대로 씀 */  /* 2026-12-04 사용자 결정: 한 화면 입력의 칸·접힌 줄을 다른 화면 안에 그대로 쓸 때(W-10 저축·투자 상세) 화면을 채우는 틀만 끔 */
+.hg-form--inline, .hg-form--inline .hg-form__folds { padding-inline: 0; }
+/* 2026-12-06: 다른 화면 안에 들어간 폼의 띠는 화면(뷰포트) 전체가 아니라 그 화면 열 끝까지(hg-band와 같은 −24).
+   100vw를 가운데 맞추면 넓은 창에서 왼쪽 사이드바를 덮고 오른쪽으로 넘쳤다 */
+.hg-form--inline .hg-form__folds::before { left: calc(var(--space-6) * -1); right: calc(var(--space-6) * -1); width: auto; transform: none; }  /* 바깥 화면의 옆 여백을 그대로 씀 */  /* 2026-12-04 사용자 결정: 한 화면 입력의 칸·접힌 줄을 다른 화면 안에 그대로 쓸 때(W-10 저축·투자 상세) 화면을 채우는 틀만 끔 */
 .hg-form > .hg-stickybar { margin-top: auto; }
 .hg-form__hero { margin: var(--space-2) 0 var(--space-2); font: var(--text-title-1); letter-spacing: -0.3px; color: var(--ink); word-break: keep-all; }
 .hg-form__heroline { display: block; }
@@ -2868,6 +2871,10 @@ button.hg-datepill { cursor: pointer; }
 .hg-form__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .hg-form__amountbtn { box-sizing: border-box; width: 100%; margin: 0; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; min-height: 48px; }
 .hg-form__amountbtn .hg-amount__value { flex: 1; min-width: 0; color: var(--ink); }
+/* 2026-12-06 사용자 제보 “화면이 늘어날 때 인풋만 혼자 안 늘어나는 경우가 있음”: 금액 칸·글자 칸의 혼자 쓰는 폭
+   (hg-amountin 360, hg-field 480)을 한 화면 입력에서는 쓰지 않는다. 질문 화면(.hg-q)·시트와 같은 규칙으로
+   폼 열(.hg-form 480, 다른 화면 안 .hg-form--inline은 그 화면 폭)을 그대로 따라간다 */
+.hg-form :is(.hg-amountin, .hg-field) { max-width: none; }
 .hg-form__amountbtn .hg-amount__value.is-empty { color: var(--stone); }
 .hg-form__amountbtn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-form__amountbtn.is-error { border-bottom-color: var(--danger); }
@@ -3162,6 +3169,9 @@ button.hg-datepill { cursor: pointer; }
 
 /* 질문 섹션·영역이 쌓이는 FormScreen: 섹션 사이 32, 제목 아래 12, 띠(8) 아래 첫 줄 12, 옆 여백 24 */
 .hg-form { gap: var(--gap-area); padding-inline: var(--space-2); }
+/* 다른 화면 안에 들어간 폼(W-10·W-01d)은 그 화면의 옆 여백을 그대로 쓴다: 여기 8을 더하면 바깥 줄들과 어긋나고
+   접힌 줄 띠도 화면 끝까지 가지 못했다(2026-12-06). 위 `.hg-form--inline`보다 뒤라 이 규칙이 이긴다 */
+.hg-form.hg-form--inline { padding-inline: 0; }
 .hg-form__hero { margin-block: var(--space-2) 0; }
 .hg-form__sec { gap: var(--gap-title); }
 .hg-form__folds { margin-top: 0; padding-top: calc(var(--space-2) + var(--gap-title)); }

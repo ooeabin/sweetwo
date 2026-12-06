@@ -15,7 +15,9 @@ async function open(page: Page, url: string, h = 640) {
   return db;
 }
 
-test('줄 고치기 시트가 낮은 화면보다 길어도 ‘확인’은 화면 안(본문만 스크롤)', async ({ page }) => {
+// 2026-12-04 ‘두 시트 통일’로 줄 금액 시트는 금액 칸(터치면 키패드)뿐이라 가리키는 화면에서는 낮은 창에서도
+// 넘치지 않는다. 넘치든 아니든 지킬 것: 시트가 화면 안에 들어오고 ‘확인’이 가려지지 않으며, 넘치면 본문만 스크롤
+test('줄 고치기 시트는 낮은 화면에서도 ‘확인’이 화면 안(넘치면 본문만 스크롤)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // 올라오는 움직임이 끝난 자리로 잼
   await open(page, '/salary/plan/current', 420);
   await page.getByRole('button', { name: /^공과금/ }).click();
@@ -33,12 +35,15 @@ test('줄 고치기 시트가 낮은 화면보다 길어도 ‘확인’은 화�
       sheetBottom: s?.bottom ?? 9999,
       btnBottom: b?.bottom ?? 9999,
       scrolls: !!body && body.scrollHeight > body.clientHeight,
+      // 넘칠 때 스크롤되는 곳은 시트 본문(시트가 화면 밖으로 밀리지 않음)
+      bodyOverflow: body ? getComputedStyle(body).overflowY : '',
     };
   });
   expect(r.sheetTop).toBeGreaterThanOrEqual(0);
   expect(r.sheetBottom).toBeLessThanOrEqual(r.vh + 1);
   expect(r.btnBottom).toBeLessThanOrEqual(r.vh);
-  expect(r.scrolls).toBe(true);
+  expect(r.bodyOverflow).toBe('auto');
+  if (r.scrolls) expect(r.sheetBottom).toBeLessThanOrEqual(r.vh + 1);
 });
 
 test('머리 ⋯ 팝오버는 화면 왼쪽·오른쪽 안에 들어옴', async ({ page }) => {

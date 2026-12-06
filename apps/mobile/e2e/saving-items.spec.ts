@@ -1,4 +1,4 @@
-import { fillAmount, foldAmount, pickName } from './form';
+import { expectAmount, fillAmount, foldAmount, pickName } from './form';
 import { pickYearMonth } from './wheel';
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
@@ -48,7 +48,7 @@ test('W-02 저금 줄 진행, 시트 ‘저금 보기’ → W-10 상세(목표 
   await expect(folds.filter({ hasText: '목표 금액' })).toContainText('150,000,000원');
   await expect(folds.filter({ hasText: '기한' })).toContainText('2031년 10월');
   await expect(folds.filter({ hasText: '이미 모은 금액' })).toBeVisible();
-  await expect(page.locator('.hg-amountin .hg-amount__value')).toContainText('950,000');
+  await expectAmount(page, '매달 얼마씩?', '950,000');
   await expect(page.locator('#w-10-more')).toHaveCount(0);
   await page.getByRole('button', { name: '자세히 보기' }).click();
   await expect(page.getByRole('button', { name: '접기' })).toHaveAttribute('aria-expanded', 'true');
