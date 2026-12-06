@@ -12,7 +12,7 @@ async function open(page: Page, path: string, w = 375, h = 667) {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  // 2026-12-03 줄 설정을 없애 시트가 짧아짐: 연결된 두 사람이면 ‘누구 몫이에요?’가 들어가 본문이 넘침
+  // 2026-12-04 ‘두 시트 통일’로 이름·메모·누구 몫·지우기가 줄 상세(W-01d)로 가 시트는 금액 칸 + 키패드뿐
   Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
   db.partner = {
     id: 'yebin',
@@ -27,7 +27,7 @@ async function open(page: Page, path: string, w = 375, h = 667) {
   await page.goto(path);
 }
 
-/** 지출 줄 금액 시트(이름 칸 + 금액 + ‘누구 몫이에요?’ 고르기까지 들어 있어 본문이 긺) */
+/** 지출 줄 금액 시트(2026-12-04부터 금액 칸 + 터치면 키패드) */
 async function openSpendSheet(page: Page) {
   await page
     .getByRole('button', { name: /^식비 .*원/ })
@@ -68,9 +68,8 @@ for (const [label, w, h] of [
     expect(g.toSheetEdge).toBe(0);
     expect(g.sheetPad).toBe(24);
     expect(g.gap).toBe(24);
-    // 고르기 판·금액 밑줄도 시트 옆 여백 24에서 끝남(왼쪽과 같게).
-    // 고르기(‘누구 몫이에요?’)는 회색 판 안 칸(A 모양)이라 판으로 잼
-    for (const sel of ['.hg-amount', '.hg-sheet__body [role="radiogroup"]']) {
+    // 금액 밑줄도 시트 옆 여백 24에서 끝남(왼쪽과 같게)
+    for (const sel of ['.hg-amount']) {
       const side = await dialog
         .locator(sel)
         .first()
@@ -91,6 +90,8 @@ for (const [label, w, h] of [
 test.describe('키패드 시트', () => {
   test.use({ hasTouch: true });
 
+  // 2026-12-04 ‘두 시트 통일’로 이름·메모·누구 몫이 줄 상세(W-01d)로 가 시트는 금액 칸 + 키패드뿐이다.
+  // 휴대폰 높이에서는 더 넘치지 않지만, 끝까지 스크롤해도 금액 칸과 키패드가 늘 보여야 하는 규칙은 그대로 본다
   test('W-01 용돈 금액 시트(375x667): 끝까지 스크롤해도 금액 칸과 키패드 첫 줄이 보이고 그 사이만 스크롤', async ({
     page,
   }) => {
@@ -98,7 +99,7 @@ test.describe('키패드 시트', () => {
     const dialog = await openSpendSheet(page);
     const body = dialog.locator('.hg-sheet__body');
     const [client, scroll] = await body.evaluate((el) => [el.clientHeight, el.scrollHeight]);
-    expect(scroll).toBeGreaterThan(client);
+    expect(scroll).toBeGreaterThanOrEqual(client);
     for (const to of ['end', 'top'] as const) {
       await body.evaluate((el, t) => el.scrollTo(0, t === 'end' ? el.scrollHeight : 0), to);
       const b = await body.boundingBox();
@@ -124,22 +125,20 @@ test.describe('키패드 시트', () => {
         expect(hit).toBe(true);
       }
     }
-    // 선택지(‘누구 몫이에요?’)는 키패드 위 extra: 키패드가 본문 맨 아래
-    const order = await dialog.evaluate((el) => {
-      const q = [...el.querySelectorAll('p')].find((p) => p.textContent === '누구 몫이에요?');
-      const k = el.querySelector('.hg-keypad');
-      return !!q && !!k && !!(q.compareDocumentPosition(k) & Node.DOCUMENT_POSITION_FOLLOWING);
-    });
-    expect(order).toBe(true);
-    // 키보드로 마지막 선택지에 가도 키패드·금액 칸에 가리지 않음(scroll-padding)
-    await body.evaluate((el) => el.scrollTo(0, 0));
-    const last = dialog.getByRole('radio').last();
-    await last.focus();
-    const lb = await last.boundingBox();
-    const kb = await dialog.locator('.hg-keypad').boundingBox();
-    const ab = await dialog.locator('.hg-amount').boundingBox();
-    expect((lb?.y ?? 0) + (lb?.height ?? 0)).toBeLessThanOrEqual((kb?.y ?? 0) + 0.5);
-    expect(lb?.y ?? 0).toBeGreaterThanOrEqual((ab?.y ?? 0) + (ab?.height ?? 0) - 0.5);
+    // 키패드는 본문 맨 아래(2026-12-04: 시트에 남은 것은 금액 칸과 키패드뿐, ‘누구 몫이에요?’는 줄 상세 W-01d로)
+    expect(
+      await dialog.evaluate((el) => {
+        const body = el.querySelector('.hg-sheet__body') as HTMLElement;
+        const keypad = el.querySelector('.hg-keypad') as HTMLElement;
+        const below = [...body.querySelectorAll('*')].filter(
+          (x) =>
+            !keypad.contains(x) &&
+            x.getBoundingClientRect().height > 0 &&
+            x.getBoundingClientRect().top >= keypad.getBoundingClientRect().bottom,
+        );
+        return below.length;
+      }),
+    ).toBe(0);
   });
 });
 

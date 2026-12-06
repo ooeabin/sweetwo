@@ -3,6 +3,7 @@ import { axe as runAxe } from './axe';
 import { mockOnboarding, seed } from './mocks';
 import { homeTask, homeTaskTexts } from './home-tasks';
 import { checkRow } from './w02-row';
+import { expectAmount, fillAmount } from './form';
 
 // 월급 탭 다음 개선(20 ‘다음 개선’ 2026-11-09 검토 → round 3에서 만듦). 찬우(시작), 각자.
 const axe = async (page: Page) => {
@@ -14,7 +15,7 @@ const axe = async (page: Page) => {
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 type Line = { kind: string; state: string; goal_id: string | null };
 
-// 2026-11-13 묶음 ‘모두 계획대로 했어요’(3a)는 없앰: 주 버튼 “모두 계획대로 됐어요”가 대신(home.spec.ts)
+// W-02 확인은 줄마다 진행한다.
 
 test('W-01 저축·투자 묶음(2026-11-18 옛 W-13 합침): W-02에는 저금 묶음 머리가 없어 주소로 염(2026-11-19), 목표 금액 없는 저금, 그만 모은 저금, 홈 월급 상자엔 저축·투자 줄 없음', async ({
   page,
@@ -69,12 +70,9 @@ test('W-10 매달 금액: 상세 화면 금액 칸에서 바로 저장(2026-12-0
   seed(db);
   const amountOf = () => db.splits[0]?.split_line.find((l) => l.goal_id === 'goal-h')?.amount;
   await page.goto('/salary/items/goal-h');
-  // 매달 금액은 상세 화면 칸(좁은 창은 누르면 키패드 시트) — W-10a로 가지 않음
-  await expect(page.locator('.hg-amountin .hg-amount__value')).toContainText('950,000');
-  await page.getByRole('button', { name: /^매달 얼마씩/ }).click();
-  const sheet = page.getByRole('dialog', { name: '매달 금액' });
-  await sheet.getByRole('textbox', { name: '매달 얼마씩?' }).fill('800000');
-  await sheet.getByRole('button', { name: '확인' }).click();
+  // 매달 금액은 상세 화면 칸(가리키는 화면은 칸에 바로, 터치는 누르면 키패드 시트) — W-10a로 가지 않음
+  await expectAmount(page, '매달 얼마씩?', '950,000');
+  await fillAmount(page, '매달 얼마씩?', 800_000);
   await expect(page.locator('.hg-toast')).toContainText('매달 금액을 바꿨어요');
   await expect.poll(amountOf).toBe(800_000);
   // 다른 줄은 그대로

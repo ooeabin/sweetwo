@@ -5,6 +5,7 @@ import { chanwoo, emptyV22, type MemDb, mockOnboarding, mockRealtime, seed } fro
 import { fakeBridge } from './fake-bridge';
 import { events } from './analytics';
 import { homeTaskTexts } from './home-tasks';
+import { checkRow } from './w02-row';
 
 // 홈 v2.2(19 ‘홈 v2.2’, ADR 0009): H-10 같이 모으기, H-11 이번 달 한 줄(날짜 없는 사람 H-13), H-06 할 일 띠 16순서,
 // H-15 월급 상자(이번 달 월급 체크·월급 계획 템플릿, 2026-11-17, 2026-11-18 저축·투자 줄 없앰), H-04 자산 관리(H-12 결혼 준비는 2026-11-26 없앰)·H-08 캘린더 타일.
@@ -105,13 +106,13 @@ test('H-10 같이 모으기 + H-15 월급 상자(이번 달 월급 체크·월�
   expect((await planRow(page).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   await expect(monthLine(page)).toHaveAccessibleName('이번 달 월급 체크, 5개 남음');
   await expect(planRow(page)).toHaveAccessibleName('월급 템플릿, 미계획 0원');
-  // 이번 달 월급 체크 → W-02 “모두 계획대로 됐어요” 한 번(confirm_payday)
+  // 이번 달 월급 체크 → W-02에서 줄마다 확인
   await monthLine(page).click();
   await expect(page).toHaveURL(/\/salary$/);
   await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월급');
   await expect(page.getByRole('tab', { name: /^남음 5$/ })).toBeVisible();
   await axe(page);
-  await page.getByRole('button', { name: '모두 계획대로 됐어요' }).click();
+  for (const name of ['청약', '내 집 마련', '식비', '공과금', '용돈']) await checkRow(page, name);
   await expect(page.locator('.hg-toast')).toContainText('9월 25일 월급, 계획대로 됐어요');
   expect(lines(db).every((l) => l.state === 'checked')).toBe(true);
   await expect(page.getByRole('button', { name: '모두 계획대로 됐어요' })).toHaveCount(0);
@@ -577,7 +578,7 @@ test('Realtime(S4-02): P-WAIT 대기 중 시작한 사람이 월급 계획을 �
   await expect(page).toHaveURL(/\/$/);
 });
 
-test('두 계정(찬우·예빈, 합쳐서): 예빈이 “모두 계획대로 됐어요”를 누르면 찬우 홈 H-11이 Realtime으로 바로 “계획대로 됐어요”', async ({
+test('두 계정(찬우·예빈, 합쳐서): 예빈이 같이 쓰는 줄을 확인하면 찬우 홈 H-11에 찬우 몫만 남음', async ({
   browser,
 }) => {
   test.setTimeout(90_000);
@@ -625,8 +626,7 @@ test('두 계정(찬우·예빈, 합쳐서): 예빈이 “모두 계획대로 �
   await expect(monthLine(c)).toContainText('5개 남음');
   await expect.poll(() => rt.subscribed('pay_check_line')).toBeGreaterThan(0);
   await y.goto('/salary');
-  await y.getByRole('button', { name: '모두 계획대로 됐어요' }).click();
-  await expect(y.locator('.hg-toast')).toContainText('9월 25일 월급');
+  for (const name of ['청약', '내 집 마련', '식비', '공과금']) await checkRow(y, name);
   // 찬우 몫 용돈 줄은 남음(주인 있는 줄은 주인만, B7)
   const left = (db.checklists[0]?.pay_check_line as Record<string, unknown>[]).filter(
     (l) => l.state === 'wait',

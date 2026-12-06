@@ -103,12 +103,28 @@ test('FormScreen(W-11·W-01e): 섹션 사이 32, 제목과 내용 12, 띠 8 + �
   expect(band.toRow).toBe(8);
 });
 
-test('W-02: hero 아래 32, 밑줄 탭 아래 24, 수입 줄 앞 32', async ({ page }) => {
+// W-02 종이 체크리스트(2026-12-04): 홈·W-01t와 같은 회색 바탕 위 흰 상자 한 장이라
+// 바깥은 상자 간격(머리 아래 16, 상자 사이 16), 안쪽은 상자 안 여백 24로 잰다.
+test('W-02 종이: 머리 아래 16, 안쪽 위 24, 금액 아래 16, 밑줄 탭이 곧 목록 구분선, 종이 → 수입 줄 16', async ({
+  page,
+}) => {
   await open(page, '/salary');
-  await expect(page.locator('.hg-w02hero')).toBeVisible();
-  expect(await gap(page, '.hg-w02hero > :last-child', '.hg-linetabs')).toBe(32);
-  expect(await gap(page, '.hg-linetabs', '.hg-checklist__list')).toBe(24);
-  expect(await gap(page, '.hg-checklist__list', '.hg-incomeline')).toBe(32);
+  await expect(page.locator('.hg-w02paper')).toBeVisible();
+  expect(await belowHead(page, '.hg-w02paper')).toBe(16);
+  // 종이 안쪽 위 24(홈 상자 `--gap-box-in`과 같음)
+  expect(
+    await page
+      .locator('.hg-w02paper')
+      .evaluate(
+        (p) =>
+          (p.querySelector('.hg-w02hero') as HTMLElement).getBoundingClientRect().top -
+          p.getBoundingClientRect().top,
+      ),
+  ).toBe(24);
+  expect(await gap(page, '.hg-w02hero > :last-child', '.hg-linetabs')).toBe(16);
+  // 밑줄 탭의 밑줄이 목록과의 구분선이라 사이를 띄우지 않음
+  expect(await gap(page, '.hg-linetabs', '.hg-checklist__list')).toBe(0);
+  expect(await gap(page, '.hg-w02paper', '.hg-incomeline')).toBe(16);
 });
 
 test('W-01(흰 바탕): 영역 사이 = 8px 회색 띠, 보이는 위 32(마지막 줄 글자) · 아래 24(묶음 머리 글자), 영역 안 위 여백 없음', async ({
@@ -132,7 +148,9 @@ test('W-01(흰 바탕): 영역 사이 = 8px 회색 띠, 보이는 위 32(마지�
   expect(bands[1]?.above).toBe(32);
 });
 
-test('바탕: 홈만 회색(surface-alt) + 흰 상자, 그 밖은 흰 바탕(surface)', async ({ page }) => {
+test('바탕: 홈·월급 템플릿·이번 달 월급 체크만 회색(surface-alt) + 흰 상자, 그 밖은 흰 바탕(surface)', async ({
+  page,
+}) => {
   test.setTimeout(90_000);
   await open(page, '/');
   await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
@@ -148,22 +166,23 @@ test('바탕: 홈만 회색(surface-alt) + 흰 상자, 그 밖은 흰 바탕(sur
     return v;
   };
   const homeBg = await color('.hg-frame');
-  await page.goto('/salary'); // 흰 바탕 기준(W-02, 다크는 canvas)
+  await page.goto('/salary/plan/current'); // 흰 바탕 기준(W-01, 다크는 canvas)
   await expect(page.locator('.hg-frame')).toBeVisible();
   const white = await color('.hg-frame');
-  for (const path of [
-    '/salary/plan/current',
-    '/assets',
-    '/assets/items?grp=cash',
-    '/settings',
-    '/settings/me',
-  ]) {
+  for (const path of ['/assets', '/assets/items?grp=cash', '/settings', '/settings/me']) {
     await page.goto(path);
     await expect(page.locator('.hg-frame')).toBeVisible();
     await expect(page.locator('.hg-frame')).not.toHaveClass(/hg-frame--alt/);
     expect(await color('.hg-frame')).toBe(white);
   }
   expect(homeBg).not.toBe(white);
+  // 2026-12-03 월급 템플릿(W-01t), 2026-12-04 이번 달 월급 체크(W-02 종이)도 홈과 같은 회색 + 흰 상자
+  for (const path of ['/salary/plan', '/salary']) {
+    await page.goto(path);
+    await expect(page.locator('.hg-frame')).toBeVisible();
+    await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
+    expect(await color('.hg-frame')).toBe(homeBg);
+  }
 });
 
 test('시트: 제목 아래 24, 영역 사이 24', async ({ page }) => {
@@ -219,15 +238,18 @@ for (const path of ['/settings', '/salary/items/goal-h', '/settings/visibility']
       expect(b.height).toBe(8);
       expect([b.left, b.right]).toEqual([0, 390]);
     }
-    // 첫 띠는 56 줄·글자 사이라 정확히 32 / 24
-    expect([bands[0]?.above, bands[0]?.below]).toEqual([32, 24]);
+    // 첫 띠는 56 줄·글자 사이라 위 32, 아래 24. 아래는 글자 줄 상자가 56 줄 안에서 가운데 맞춰질 때
+    // 반 픽셀이 남는 줄(접힌 줄 22px)이 있어 24~25로 반올림된다
+    expect(bands[0]?.above).toBe(32);
+    expect(bands[0]?.below).toBeGreaterThanOrEqual(24);
+    expect(bands[0]?.below).toBeLessThanOrEqual(25);
   });
 }
 
 const HEAD_CASES: [string, string][] = [
   ['/salary/plan/current', '.hg-plansum'],
-  ['/salary', '.hg-w02hero'],
-  ['/salary/items/goal-h', '.hg-fdhero'],
+  // 2026-12-04: W-10은 한 화면 입력 틀(금액 칸 + 접힌 줄)이라 첫 상자가 그 폼
+  ['/salary/items/goal-h', '.hg-form--inline'],
   ['/calendar/gifts', '.hg-linetabs'],
   ['/calendar/add', '.hg-form__sec'],
   // 2026-12-02 스테퍼 1단계는 요약 문장 없이 “1/2”부터
@@ -241,6 +263,19 @@ for (const [path, first] of HEAD_CASES) {
     await expect(page.locator(first).first()).toBeVisible();
     await expect.poll(() => headBox(page)).toMatchObject({ top: 0, bottom: 56, backLeft: 8 });
     await expect.poll(() => belowHead(page, first)).toBe(24);
+  });
+}
+
+// 회색 바탕 화면(홈과 같은 `surface-alt` + 흰 상자)은 머리 아래 첫 상자가 16(상자 간격)
+for (const [path, first] of [
+  ['/salary/plan', '.hg-tpllist'],
+  ['/salary', '.hg-w02paper'],
+] as [string, string][]) {
+  test(`머리 하나(회색 바탕 ${path}): 맨 위 0, 높이 56, 머리 아래 첫 상자 16`, async ({ page }) => {
+    await open(page, path);
+    await expect(page.locator(first).first()).toBeVisible();
+    await expect.poll(() => headBox(page)).toMatchObject({ top: 0, bottom: 56 });
+    await expect.poll(() => belowHead(page, first)).toBe(16);
   });
 }
 
@@ -268,7 +303,7 @@ test('묶음 머리 → 첫 줄: 머리 상자 바로 아래 줄 상자(보이�
 // 2026-12-02: W-11은 스테퍼라 1단계에 주 버튼이 없음(고르면 바로 2단계) → 칩을 하나 고르고 잼
 const BAR_CASES: [string, string, ((db: MemDb) => void) | undefined, ((p: Page) => Promise<void>)?][] =
   [
-    ['W-02 진행 중', '/salary', undefined],
+    // 2026-12-04 ‘월급 일괄 확인 제거’: W-02 진행 중에는 아래 고정 주 버튼이 없다(줄마다 체크)
     ['W-02 빈 상태', '/salary', noPlan],
     [
       'W-11 폼',
