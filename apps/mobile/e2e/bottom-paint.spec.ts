@@ -119,11 +119,12 @@ test('W-11 스크롤한 채: 주 버튼 바가 화면 아래에 붙고 바 아�
   ).toBe(0);
 });
 
-// 2026-12-02 자동 줄을 없애 시트 본문이 짧아져 375x667에서는 넘치지 않음 → 더 작은 휴대폰(360x640)으로 잼
-// 2026-12-03 줄 설정을 없애 시트가 더 짧아짐: 본문이 넘치는 실제 경우는 ‘터치(앱 키패드가 시트 안)’라 터치로 돈다
+// 2026-12-02 자동 줄을 없애 시트 본문이 짧아짐. 2026-12-03 줄 설정을 없애 더 짧아졌고,
+// 2026-12-04 ‘두 시트 통일’로 이름·메모·지우기까지 줄 상세(W-01d)로 옮겨 이제는 본문이 넘치지 않는다.
+// 넘치든 아니든 지켜야 할 것(버튼 묶음은 본문 밖, 마지막 줄이 가리지 않음, 시트 아래도 바탕)을 본다
 test.describe('터치', () => {
   test.use({ hasTouch: true });
-  test('W-01 지출 줄 금액 시트(375x667): 본문은 안에서 스크롤, 버튼 묶음에 가리는 줄 없음, 시트 아래도 바탕', async ({
+  test('W-01 지출 줄 금액 시트(375x667): 본문은 안에서만 스크롤, 버튼 묶음에 가리는 줄 없음, 시트 아래도 바탕', async ({
     page,
   }) => {
     await open(page, '/salary/plan/current', undefined, true);
@@ -138,11 +139,13 @@ test.describe('터치', () => {
     expect(Math.round((sheet?.y ?? 0) + (sheet?.height ?? 0))).toBe(667);
     const body = dialog.locator('.hg-sheet__body');
     const actions = dialog.locator('.hg-sheet__actions');
+    // 본문이 길어지면 시트 밖이 아니라 본문 안에서만 스크롤된다(넘치지 않으면 둘이 같음)
     const [client, scroll] = await body.evaluate((el) => [el.clientHeight, el.scrollHeight]);
-    expect(scroll).toBeGreaterThan(client);
-    // 본문 끝까지 스크롤하면 마지막 선택지(누구 몫 ‘예빈’)가 버튼 묶음 위에 다 보이고, 그 자리를 누르면 그 줄이 잡힘
+    expect(scroll).toBeGreaterThanOrEqual(client);
+    expect(await body.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
+    // 본문 끝까지 스크롤해도 마지막 줄(2026-12-04부터 키패드 맨 아랫줄)이 버튼 묶음 위에 다 보이고, 그 자리를 누르면 그 줄이 잡힘
     await body.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-    const row = dialog.getByText('예빈', { exact: true });
+    const row = dialog.locator('.hg-keypad .hg-key').last();
     const r = await row.boundingBox();
     const a = await actions.boundingBox();
     const b = await body.boundingBox();

@@ -97,7 +97,12 @@ test('프로필 사진(S-11e): 너무 큰 사진은 막음 → 고르기 → 자
   // 2026-12-03 사용자 결정: ‘사진 바꾸기·지우기’ 글자 버튼을 없애고 사진 위 카메라 하나로. 지우기는 사진 화면 안에서
   await page.getByRole('button', { name: '사진 바꾸기' }).click();
   await heading(page, '프로필 사진');
+  // 2026-12-04 ‘확인창 기준’: 지우기는 늘 확인창
   await page.getByRole('button', { name: '사진 지우기' }).click();
+  await page
+    .getByRole('alertdialog', { name: '사진을 지울까요?' })
+    .getByRole('button', { name: '지울게요' })
+    .click();
   await expect(page.getByText('사진을 지웠어요')).toBeVisible();
   await expect(page).toHaveURL(/\/settings\/me$/);
   expect(db.me.avatar_path).toBeNull();
@@ -129,6 +134,10 @@ test('소셜 계정에서 직접 지정한 사진(S-11e 처음 사진, 2026-11-1
   await axe(page);
 
   await page.getByRole('button', { name: '사진 지우기' }).click();
+  await page
+    .getByRole('alertdialog', { name: '사진을 지울까요?' })
+    .getByRole('button', { name: '지울게요' })
+    .click();
   await expect(page.getByText('사진을 지웠어요')).toBeVisible();
   await page.reload();
   await expect(page.locator('.hg-avatar--xl')).toHaveText('찬우');

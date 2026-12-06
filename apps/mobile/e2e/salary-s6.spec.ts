@@ -71,8 +71,8 @@ test('합쳐서: 상대가 줄을 끝내면 바로 바뀌고 2초 강조, 마지
   await expect(page.getByRole('heading', { name: '이번 달도 계획대로!' })).toBeVisible();
   await expect(page).toHaveURL(/\/salary$/);
   await expect(page.locator('.hg-toast')).toHaveCount(0);
-  // 다 확인 상태에서는 줄이 접혀 있고, 펼치면 바뀐 줄이 잠깐 강조됨
-  await page.getByRole('button', { name: '5개 모두 확인했어요' }).click();
+  // 다 확인해도 같은 종이에 줄과 상대가 바꾼 표시가 바로 보임
+  await expect(page.getByText('5개 모두 확인했어요')).toBeVisible();
   await expect(page.locator('.hg-transfer.is-changed')).toHaveCount(1);
   await expect(page.locator('.hg-transfer.is-changed')).toHaveCount(0, { timeout: 4000 });
 });

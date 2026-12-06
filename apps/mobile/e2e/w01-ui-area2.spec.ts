@@ -163,14 +163,18 @@ test('순서 바꾸기(2026-11-26): 줄 지우기 버튼 없음, 머리 오른�
   expect(mb2).toEqual(mb);
 });
 
-test('금액 시트의 빨간 버튼은 “항목 지우기”', async ({ page }) => {
+// 2026-12-04 ‘두 시트 통일’: 지우기는 금액 시트가 아니라 줄 상세(W-01d) 맨 아래 빨간 글자 버튼
+test('지우기 버튼은 금액 시트가 아니라 줄 상세에, 글자는 “항목 지우기”', async ({ page }) => {
   await open(page, '/salary/plan/current');
   await page.getByRole('button', { name: /^공과금/ }).click();
   const sheet = page.getByRole('dialog', { name: '공과금 금액' });
-  const del = sheet.getByRole('button', { name: '공과금 항목 지우기' });
+  // 시트에 남은 ‘지우기’는 키패드 한 글자 지우기뿐
+  await expect(sheet.getByRole('button', { name: /항목 지우기$/ })).toHaveCount(0);
+  await sheet.getByRole('button', { name: '상세 보기' }).click();
+  const del = page.getByRole('button', { name: '공과금 항목 지우기' });
   await expect(del).toBeVisible();
   await expect(del).toHaveText('항목 지우기');
-  await expect(sheet.getByText('줄 지우기')).toHaveCount(0);
+  await expect(page.getByText('줄 지우기')).toHaveCount(0);
 });
 
 test('W-14 쓸 곳 메모가 비면 “메모 추가”는 아래 고정 주 버튼(2026-11-26 빈 상태 A안)', async ({

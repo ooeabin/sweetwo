@@ -6,7 +6,7 @@ import {
   heroMeta,
   plannedSum,
   savedSum,
-  splitCheckLines,
+  checkLinesFor,
 } from './month-check';
 
 const L = (state: string, sort: number, o: object = {}) => ({
@@ -42,15 +42,13 @@ describe('W-02 한 목록 정렬과 칩 필터', () => {
     { id: 'd', ...L('wait', 4) },
     { id: 'e', ...L('wait', 0) },
   ];
-  it('전체: 남은 줄(손·자동) 먼저, 확인·건너뛴 줄 아래, 각각 템플릿 순서', () => {
-    const r = splitCheckLines(lines);
-    expect(r.open.map((l) => l.id)).toEqual(['e', 'b', 'd']);
-    expect(r.done.map((l) => l.id)).toEqual(['a', 'c']);
+  // 2026-12-04 ‘핀에 꽂힌 체크리스트’: 종이라 확인해도 줄이 자리를 옮기지 않는다(예전에는 남은 줄을 위로 올렸음)
+  it('전체: 확인했든 아니든 템플릿 순서 그대로', () => {
+    expect(checkLinesFor(lines).map((l) => l.id)).toEqual(['e', 'a', 'b', 'c', 'd']);
   });
-  it('남음·완료 칩은 한쪽만', () => {
-    expect(splitCheckLines(lines, 'left').done).toEqual([]);
-    expect(splitCheckLines(lines, 'done').open).toEqual([]);
-    expect(splitCheckLines(lines, 'done').done).toHaveLength(2);
+  it('남음·완료 칩은 한쪽만(순서는 그대로)', () => {
+    expect(checkLinesFor(lines, 'left').map((l) => l.id)).toEqual(['e', 'b', 'd']);
+    expect(checkLinesFor(lines, 'done').map((l) => l.id)).toEqual(['a', 'c']);
   });
 });
 
