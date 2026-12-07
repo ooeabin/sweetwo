@@ -204,8 +204,8 @@
 | --- | --- |
 | 우리 둘 공간 `couple_space` | `shared_living` bool, `shared_saving` bool, `manager_user_id`(엔진 `salary_mode`는 기존) |
 | 사용자 `app_user` | `plan_share`(enum all/saving_only/done_only, 기본 saving_only), `rank_badge_home`(기본 false), `rank_consent`(기본 false), `asset_share_default`(null = 아직 안 고름, 첫 자산으로 정하는 것은 연결된 뒤만), `send_intent_space`(18 P-04 ‘보내요’를 보낸 공간, 각자 계열 내 월급 계획 ‘보내기’ 줄, 2026-11-13), `last_reconciled_at`, `push_asked_at`, `push_kinds` jsonb(키 care, payday, achieved, shared_change, my_allowance, progress_news), `payday_none` bool, `marriage_state` 값 `dating`·`living_together`(2026-11-30 `living_together`는 `dating`으로 바꿔 저장) |
-| 월급 계획 줄 `split_line` | `in_checklist`(2026-12-03 고르기를 없애 늘 true), `auto_pay`, `auto_day`, kind 값 `send`·`shared_account`(+ `shared_account_id`), **`memo` text(40자, 2026-12-03 줄 메모 한 줄)**, **시작한 사람 몫 금액 한 칸(2026-12-07 ADR 0013)** |
-- **‘같이’ 줄의 사람별 금액(2026-12-07 ADR 0013)**: `split_line.amount`는 **총액(둘의 합)** 그대로이고, **시작한 사람(`space.created_by`) 몫** 한 칸만 더한다. 합류한 사람 몫 = `amount − 시작한 사람 몫`. 이렇게 두면 `amount`를 쓰는 계획 합계·미계획 금액·체크리스트 `planned`·월급 넘김 판정·공유 이미지·서버 RPC가 모두 그대로 돈다. 주인 있는 줄(‘누구 몫’이 사람)은 이 칸을 쓰지 않는다. 기존 줄의 기본값은 총액의 절반(출시 전이라 운영 데이터 없음).
+| 월급 계획 줄 `split_line` | `in_checklist`(2026-12-03 고르기를 없애 늘 true), `auto_pay`, `auto_day`, kind 값 `send`·`shared_account`(+ `shared_account_id`), **`memo` text(40자, 2026-12-03 줄 메모 한 줄)**, **시작한 사람 몫 금액 한 칸 `starter_amount`(2026-12-07 ADR 0013)** |
+- **‘같이’ 줄의 사람별 금액(2026-12-07 ADR 0013)**: `split_line.amount`는 **총액(둘의 합)** 그대로이고, **시작한 사람(`space.created_by`) 몫** 한 칸만 더한다. 합류한 사람 몫 = `amount − 시작한 사람 몫`. 이렇게 두면 `amount`를 쓰는 계획 합계·미계획 금액·체크리스트 `planned`·월급 넘김 판정·공유 이미지·서버 RPC가 모두 그대로 돈다. 주인 있는 줄(‘누구 몫’이 사람)은 이 칸을 쓰지 않는다(null). 기존 줄의 기본값은 총액의 절반(출시 전이라 운영 데이터 없음). 사람별 몫을 따로 주지 않은 줄은 절반이고, **총액만 바뀌면 비율을 지킨다**(트리거 `split_line_starter_amount`). 확인 목록은 `pay_line_shares`가 사람별로 펼친다.
 - **확인 줄은 사람별(ADR 0013)**: ‘같이’ 줄 하나가 `pay_check_line` 두 줄을 낳는다(같은 `split_line_id`, 각자 `user_id`와 자기 몫 `planned`). 두 열은 이미 있다.
 | 체크리스트 줄 `pay_check_line` | `auto`, `auto_due`, `late` |
 | 월급 체크리스트 `pay_checklist` | `confirmed_at`, `confirmed_by`, `auto_income_at`(2026-11-20) |

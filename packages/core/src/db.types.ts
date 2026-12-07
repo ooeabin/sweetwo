@@ -2883,6 +2883,7 @@ export type Database = {
           sort: number
           space_id: string
           split_id: string
+          starter_amount: number | null
           user_id: string | null
         }
         ComputedFields: never
@@ -2900,6 +2901,7 @@ export type Database = {
           sort: number
           space_id: string
           split_id: string
+          starter_amount?: number | null
           user_id?: string | null
         }
         Update: {
@@ -2916,6 +2918,7 @@ export type Database = {
           sort?: number
           space_id?: string
           split_id?: string
+          starter_amount?: number | null
           user_id?: string | null
         }
         Relationships: [
@@ -4220,6 +4223,13 @@ export type Database = {
         }
         Returns: string
       }
+      pay_line_shares: {
+        Args: { p_amount: number; p_space: string; p_starter: number; p_user: string }
+        Returns: {
+          planned: number
+          who: string
+        }[]
+      }
       payday_in: {
         Args: {
           m: number
@@ -4470,6 +4480,7 @@ export type Database = {
           p_line: string
           p_memo?: string
           p_name?: string
+          p_starter?: number
         }
         Returns: undefined
       }

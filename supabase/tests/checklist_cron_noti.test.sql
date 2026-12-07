@@ -72,11 +72,12 @@ select results_eq(
             ('22222222-2222-2222-2222-222222222222'::uuid, 'payday') $$,
   '공동 목록이라 둘 다 월급날');
 
--- 같이 줄은 예빈도 확인, 대신 체크 알림 없음
+-- 같이 줄은 예빈도 자기 몫을 확인(ADR 0013(2026-12-07)로 사람마다 한 줄), 대신 체크 알림 없음
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
 select lives_ok($$ select public.check_pay_line((select l.id from public.pay_check_line l join public.pay_checklist c on c.id = l.checklist_id
-  where c.cycle_start = '2027-03-25' and l.kind = 'saving'), 'checked') $$, '같이 저금 줄은 파트너도 확인');
+  where c.cycle_start = '2027-03-25' and l.kind = 'saving' and l.user_id = auth.uid()), 'checked') $$,
+  '같이 저금 줄은 파트너도 자기 몫을 확인');
 reset role;
 select is((select count(*)::int from public.notification where kind = 'behalf_checked'), 0, '대신 체크 알림 없음');
 
