@@ -37,6 +37,8 @@ export function W01dSpendLine() {
   const partner = usePartner();
   const { masked } = useMask();
   const [fold, setFold] = useState<'name' | 'memo' | null>(null);
+  // 2026-12-07 사용자 결정: 줄 금액 0원 불가. 0원을 넣으면 저장하지 않고 칸 아래로 안내 한 줄
+  const [zeroAmount, setZeroAmount] = useState(false);
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기는 늘 확인창(줄은 되살릴 수 없음)
   const removeAsk = useRemoveConfirm({ body: sharedCopy.removeForeverBody });
   const back = useBackOr(salaryPaths.plan);
@@ -65,7 +67,9 @@ export function W01dSpendLine() {
     }
   };
   const saveAmount = (v: number) => {
-    if (v === line.amount) return;
+    // 2026-12-07 사용자 결정: 줄 금액 0원은 저장하지 않고 안내만(칸 아래 “0원보다 큰 금액을 넣어 주세요”)
+    setZeroAmount(v <= 0);
+    if (v <= 0 || v === line.amount) return;
     // 늘려서 월급을 넘으면 저장하지 않음(06 3-3, core planInputCheck)
     if (planInputCheck({ left0, before: line.amount, after: v }).blocked) return;
     void save({ amount: v }, copy.lineChanged(line.name ?? '', m(v)));
@@ -92,7 +96,9 @@ export function W01dSpendLine() {
               value={line.amount}
               onChange={(v) => saveAmount(v ?? 0)}
               quick={quickChips.spend}
-              allowZero
+              allowZero={false}
+              invalid={zeroAmount}
+              error={zeroAmount ? copy.zeroAmount : undefined}
             />
           </FormSection>
           <FormFolds>

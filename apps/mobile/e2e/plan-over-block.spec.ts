@@ -80,7 +80,8 @@ test('W-01 금액 시트: 늘려서 넘으면 ‘확인’ 막힘 + 금액만 �
   expect(living(db)?.amount).toBe(680_000);
 });
 
-test('지출 추가(W-01e): 0원보다 큰 새 줄이 넘으면 ‘추가하기’ 막힘, 0원 줄은 추가 가능', async ({
+// 2026-12-07 사용자 결정: 0원 줄은 만들 수 없다(예전 ‘0원 줄은 추가 가능’ 예외가 없어짐)
+test('지출 추가(W-01e): 새 줄이 월급을 넘으면 ‘추가하기’ 막힘, 0원도 막힘', async ({
   page,
 }) => {
   await open(page);
@@ -98,9 +99,8 @@ test('지출 추가(W-01e): 0원보다 큰 새 줄이 넘으면 ‘추가하기�
   await expect(page.getByRole('button', { name: '월급 고치기' })).toBeVisible();
   await axe(page);
   await fillAmount(page, '매달 얼마씩?', 0);
-  await expect(add).toBeEnabled();
-  await add.click();
-  await expect(page.getByText('관리비를 추가했어요')).toBeVisible();
+  await expect(page.getByText('0원보다 큰 금액을 넣어 주세요')).toBeVisible();
+  await expect(add).toBeDisabled();
 });
 
 test('W-11 매달 금액이 넘으면 ‘추가하기’ 막힘, ‘월급 고치기’ → W-01 월급 금액 시트', async ({

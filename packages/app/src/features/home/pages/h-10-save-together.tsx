@@ -42,6 +42,7 @@ export function H10SaveTogether({
   today,
   month,
   moves,
+  connected,
   go,
 }: {
   heroes: HeroItem[];
@@ -57,9 +58,13 @@ export function H10SaveTogether({
   /** 이번 달(대표 사이클) 범위와 확인 목록 줄(‘이번 달 +’) */
   month: { from: string; to: string; lines: PayCheckLine[] };
   moves: GoalMovePublic[];
+  /** 둘이 쓰는가(2026-12-07 ADR 0013 결정 8): 연결을 끊고 혼자 쓰면(`solo`) 제목이 ‘저축·투자’ */
+  connected: boolean;
   go: (box: 'dday', to: string) => void;
 }) {
   const { masked } = useMask();
+  // 상자 제목: 둘이 쓰면 ‘같이 모으기’, 연결을 끊고 혼자 쓰면 ‘저축·투자’(2026-12-07 ADR 0013 결정 8)
+  const title = connected ? copy.together : copy.alone;
   const won = (v: number) => money(v, masked);
   const gain = (ids: string[]) =>
     savingMonthGain(ids, {
@@ -129,15 +134,15 @@ export function H10SaveTogether({
         saved,
         gain: gain([g.id]),
       }),
-      label: spoken(copy.togetherLabel(say)),
+      label: spoken(copy.togetherLabel(say, title)),
     };
   };
 
   return (
     <SaveTogether
       className="hg-hub__wide"
-      title={copy.together}
-      label={copy.together}
+      title={title}
+      label={title}
       head={head}
       variant="sentence"
       slides={heroes.map((h) => goalSlide(h.goal))}

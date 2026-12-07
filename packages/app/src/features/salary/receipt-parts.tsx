@@ -17,8 +17,8 @@ const NAME_MAX = 20;
 export const MEMO_MAX = 40;
 
 /**
- * 줄 주인 ‘누구 몫이에요?’(20 ‘월급 탭 v3’ 줄 주인 1번, 2026-11-30 ADR 0011): SegChoice 세 칸 ‘반반’ / ‘{내 닉네임}’ / ‘{상대 닉네임}’
- * (2026-12-01 사용자 결정, 예전 ‘같이’ / ‘나’). myName = 내 닉네임, 없으면 ‘나’.
+ * 줄 주인 ‘누구 몫이에요?’(20 ‘월급 탭 v3’ 줄 주인 1번, 2026-11-30 ADR 0011): SegChoice 세 칸 ‘같이’ / ‘{내 닉네임}’ / ‘{상대 닉네임}’
+ * (2026-12-01 사용자 결정으로 ‘나’ → 내 닉네임, 2026-12-07 ADR 0013으로 ‘반반’ → ‘같이’). myName = 내 닉네임, 없으면 ‘나’.
  * 보일지는 부르는 쪽이 core ownerChoiceShown(연결된 두 사람만)·ownerChangeable(주인만)로 정함. partnerName = 애칭, 없으면 ‘파트너’
  */
 export function OwnerChoice({
@@ -141,7 +141,9 @@ export function PlanSheet({
   const [memo, setMemo] = useState(initialMemo ?? '');
   const check = planInputCheck({ left0, before: initial, after: v });
   const unit = v !== null && v % 10_000 !== 0;
-  const valid = v !== null && !unit && !check.blocked && (!renamable || name.trim().length > 0);
+  // 2026-12-07 사용자 결정: 줄 금액은 0원 불가(AmountInput이 “0원보다 큰 금액을 넣어 주세요”)
+  const valid =
+    v !== null && v > 0 && !unit && !check.blocked && (!renamable || name.trim().length > 0);
   const won = (x: number) => (masked ? MASKED : formatWon(x));
   return (
     <BottomSheet
@@ -196,7 +198,6 @@ export function PlanSheet({
           label={title}
           value={v}
           onChange={setV}
-          allowZero
           // 2026-12-03 ‘공통 인풋 규칙’: 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내(줄이 늘지 않음)
           error={unit ? copy.tenThousandUnit : undefined}
           // 바뀐 뒤 미계획 금액은 금액 바로 아래, 줄 설정(7a)도 금액 칸 아래·키패드 위(AmountInput extra).

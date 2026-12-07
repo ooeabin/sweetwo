@@ -96,9 +96,11 @@ export function W01eSpendAdd({
     }))
     .filter((g) => g.chips.length > 0);
   const unit = amount !== null && amount % 10_000 !== 0;
+  // 2026-12-07 사용자 결정: 0원 불가(터치 화면은 시트가 닫힌 뒤 칸 아래로 같은 말)
+  const zeroAmount = amount === 0;
   // 새 줄이라 바꾸기 전 0원: 0원보다 커서 월급을 넘으면 ‘추가하기’를 막음(06 3-3, 2026-11-26)
   const check = planInputCheck({ left0, before: 0, after: amount });
-  const ready = name.trim() !== '' && amount !== null && !unit && !check.blocked;
+  const ready = name.trim() !== '' && amount !== null && amount > 0 && !unit && !check.blocked;
   // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준, 2026-12-02 사용자 결정)
   const dirty = name.trim() !== '' || amount !== null || memo.trim() !== '';
   // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기.
@@ -206,11 +208,13 @@ export function W01eSpendAdd({
               confirmLabel={copy.ok}
               value={amount}
               onChange={setAmount}
+              // 2026-12-07 사용자 결정: 줄 금액 0원 불가
+              allowZero={false}
               // 2026-12-02 사용자 결정: 지출에도 빠른 금액 칩(저축·투자보다 한 단계 아래 5·10·30만, 누를 때마다 더함)
               quick={quickChips.spend}
-              invalid={unit}
+              invalid={unit || zeroAmount}
               // 2026-12-03 ‘공통 인풋 규칙’: 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내
-              error={unit ? copy.tenThousandUnit : undefined}
+              error={unit ? copy.tenThousandUnit : zeroAmount ? copy.zeroAmount : undefined}
               below={
                 <>
                   {amount !== null && (

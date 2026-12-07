@@ -41,5 +41,6 @@ export function formHero(o: {
 }
 
 /** 저축·투자 추가 필수: 이름 1자 이상, 매달 금액(1만 원 단위, 0원 가능) */
+// 2026-12-07 사용자 결정: 매달 모을 금액 0원 불가(0원 줄은 확인 목록에 생기지도 않음)
 export const savingFormReady = (name: string, monthly: number | null) =>
-  name.trim().length > 0 && monthly !== null && monthly % 10_000 === 0;
+  name.trim().length > 0 && monthly !== null && monthly > 0 && monthly % 10_000 === 0;
