@@ -158,8 +158,10 @@ test('홈 H-06 띠 7번 ‘첫 저금’(첫 30일)은 초대보다 먼저(초�
       .getByRole('region', { name: '저축·투자', exact: true })
       .getByRole('button', { name: '+ 저축·투자 추가' }),
   ).toBeVisible();
-  // 첫 30일이 끝나면(2026-11-13 v2.2 띠 7번) 사라지고 초대 띠(맨 끝)
+  // 첫 30일이 끝나면(2026-11-13 v2.2 띠 7번) 사라지고 초대 띠(맨 끝).
+  // 2026-12-07 ADR 0013: 초대 띠를 보는 사람은 연결을 끊고 혼자 쓰는 사람(solo)이다
   db.me.onboarding_done_at = '2026-09-01T01:00:00Z';
+  Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   await page.goto('/');
   await expect(page.getByText('월급 계획 템플릿을 완성해 볼까요?')).toHaveCount(0);
   expect(await homeTaskTexts(page)).toContain('같이 모을 사람을 초대해 보세요');

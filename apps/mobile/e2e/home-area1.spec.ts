@@ -243,7 +243,7 @@ test('H-06 묶음 띠: 가장 앞선 할 일 문장 + 오른쪽 “+n” + ›, 
   page,
 }) => {
   await open(page, (d) => {
-    Object.assign(d.space ?? {}, { couple_state: 'not_joined' });
+    Object.assign(d.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   });
   const band = page.locator('.hg-hubband').first();
   await expect(band).toBeVisible();

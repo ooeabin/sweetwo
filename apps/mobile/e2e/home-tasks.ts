@@ -18,7 +18,9 @@ export async function homeTask(page: Page, text: string): Promise<Locator> {
 export async function homeTaskTexts(page: Page): Promise<string[]> {
   const band = page.locator('.hg-hubband').first();
   await expect(band).toBeVisible();
-  if (!(await isGroup(band))) return [(await band.innerText()).trim()];
+  // 할 일이 하나면 띠 안에 행동 버튼(‘확인하기’ 등)이 같이 있어 그 줄은 빼고 문장만 돌려준다
+  if (!(await isGroup(band)))
+    return [((await band.locator('.hg-hubband__text').innerText()) || (await band.innerText())).trim()];
   await band.click();
   const sheet = page.getByRole('dialog', { name: '할 일' });
   await expect(sheet).toBeVisible();

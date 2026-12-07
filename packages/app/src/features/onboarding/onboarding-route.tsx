@@ -15,6 +15,7 @@ import { O31Salary } from './pages/o-31-salary';
 import { O32Payday } from './pages/o-32-payday';
 import { O55Push } from './pages/o-55-push';
 import { O60Ready } from './pages/o-60-ready';
+import { O70Waiting, WAITING_PATH } from './pages/o-70-waiting';
 
 // /onboarding/:screen → 화면 파일. 화면 id = 기획서 화면 ID(소문자).
 // 2026-11-10 QA 2구간: O-10·O-12·O-13을 뺌(O-12는 2026-11-30 두 사람 날짜로 다시 씀), 2026-11-13 O-06 초대 화면을 뺌, 2026-11-30 O-30·O-30b·O-30c를 뺌(옛 주소와 멈춘 기록은 flow.ts current로 옮김).
@@ -29,6 +30,9 @@ const SCREENS: Record<string, () => ReactNode> = {
   'o-55': () => <O55Push />,
   'o-60': () => <O60Ready />,
 };
+
+/** 합류 대기(O-70)는 온보딩을 **마친 뒤**의 자리라 SCREENS(이어하기 단계)와 따로 둔다(ADR 0013 결정 1) */
+const WAITING_SCREEN = 'o-70';
 
 export const isOnboardingScreen = (id: string) => current(id) in SCREENS;
 
@@ -62,6 +66,11 @@ export function OnboardingRoute() {
       track('onboarding_resumed', { screen_id: 'W-11', hours_since_last: hoursSinceSeen() });
       return <Navigate to={saving} replace />;
     }
+  }
+  // 합류 대기(O-70, 2026-12-07 ADR 0013): 온보딩을 마쳤고 아직 둘이 아닐 때만 보인다
+  if (screen === WAITING_SCREEN) {
+    if (!me.data) return null;
+    return me.data.onboarding_done_at ? <O70Waiting /> : <Navigate to="/onboarding/resume" replace />;
   }
   // 온보딩을 마친 뒤 뒤로(하드웨어 뒤로, 웹뷰 기록)로 돌아오면 홈으로(2026-11-10 S2-01: 끝난 온보딩 화면을 다시 열지 않음)
   // 예외(2026-11-17): 첫 저금 W-11a에서 뒤로 오면 O-60 ‘준비 끝’은 다시 보임(거기서 ‘나중에 할게요’ → A-06 → 홈)
@@ -121,6 +130,15 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
         ? `/join/${step}`
         : null;
   if (!to) {
+    // 앱은 둘이어야 시작한다(2026-12-07 ADR 0013 결정 1): 온보딩을 마쳤어도 아직 합류 전이면 홈이 아니라 O-70.
+    // 연결을 끊고 혼자 쓰는 사람(solo)·해제 대기는 그대로 앱을 쓴다(결정 2).
+    // 설정·내 정보는 대기 중에도 열린다(갇히는 사람이 없게, O-70 ‘설정 보기’가 여는 곳)
+    if (
+      me.data?.onboarding_done_at &&
+      space.data?.couple_state === 'not_joined' &&
+      !loc.pathname.startsWith('/settings')
+    )
+      return <Navigate to={WAITING_PATH} replace />;
     // 온보딩은 마쳤지만 첫 저금 흐름(W-11)을 마치지 않고 앱을 닫았으면 실행 뒤 홈에서 한 번 /onboarding/resume으로
     if (savingResume) return <Navigate to="/onboarding/resume" replace />;
     return <>{children}</>;

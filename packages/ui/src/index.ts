@@ -87,4 +87,5 @@ export { ArtPick } from './components/ArtPick';
 export { goalPhotoArt } from './components/preset-art';
 export { Band } from './components/Band';
 export { StatBlock } from './components/StatBlock';
+export { WaitDots } from './components/WaitDots';
 export { trackInputModality } from './input-modality';

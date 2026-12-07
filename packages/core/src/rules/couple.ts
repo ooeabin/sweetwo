@@ -77,3 +77,19 @@ export function coupleOf(me: CoupleUser, sp: CoupleSpace, partner: CoupleUser | 
 /** 기본 기준일 = 두 월급날 중 늦은 날(합류 전은 내 월급날) */
 export const coupleBaseDay = (c: Couple): BaseDay | null =>
   defaultBaseDay(c.joined ? [c.myPayday, c.partnerPayday] : [c.myPayday]);
+
+
+/**
+ * 초대 코드를 만들고 보낼 수 있는 상태(CLAUDE.md 서랍 ‘초대하기(합류 전·혼자 쓰기만)’).
+ * 2026-12-07 ADR 0013으로 앱은 둘이어야 시작하므로 `not_joined`는 합류 대기 화면(O-70)에서만 닿고,
+ * 앱 안에서 초대 자리를 보는 사람은 연결을 끊고 혼자 쓰는 사람(`solo`)이다
+ */
+export const canInvite = (coupleState: string | null | undefined): boolean =>
+  coupleState === 'not_joined' || coupleState === 'solo';
+
+/**
+ * 초대 자리를 누르면 갈 곳(서랍 ‘초대하기’·홈 초대 띠와 같은 규칙, frame.tsx):
+ * 합류 전은 코드를 바로 만들고(`?invite=1`), 혼자 쓰기는 S-12에서 ‘새로 초대하기·다시 연결’을 고른다
+ */
+export const inviteTo = (coupleState: string | null | undefined): string =>
+  coupleState === 'solo' ? '/settings/couple' : '/settings/couple?invite=1';

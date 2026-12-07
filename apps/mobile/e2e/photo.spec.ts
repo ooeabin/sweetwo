@@ -34,7 +34,7 @@ function seed(db: MemDb) {
   db.space = {
     id: 'space-1',
     created_by: db.me.id,
-    couple_state: 'not_joined',
+    couple_state: 'connected', // 2026-12-07 ADR 0013: 앱은 둘이어야 시작한다
     partner_nickname: '예빈',
     marriage_status: 'married',
     partner_income: 2_700_000,

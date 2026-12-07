@@ -363,7 +363,7 @@ test('P-02a 혼자 쓰던 기록 옮기기: 이미 시작한 기록 → 합류�
 });
 
 // 2026-11-11 QA 3구간 D1: 시작한 사람이 초대를 취소했거나 잡아 둔 24시간이 지나면 합류 화면 대신 안내
-test('합류가 끝난 초대: 코드 다시 입력하기(뒤로 = 홈) / 혼자 시작하기 → 온보딩', async ({
+test('합류가 끝난 초대: 코드 다시 입력하기(뒤로 = 홈) / 내가 시작하기 → 온보딩', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -375,13 +375,13 @@ test('합류가 끝난 초대: 코드 다시 입력하기(뒤로 = 홈) / 혼자
   await expect(
     page.getByRole('heading', { name: '초대가 취소됐거나 기한이 지났어요' }),
   ).toBeVisible();
-  await expect(page.getByText('받은 코드를 다시 넣거나 혼자 시작할 수 있어요')).toBeVisible();
+  await expect(page.getByText('받은 코드를 다시 넣거나, 내가 시작해서 초대할 수 있어요')).toBeVisible();
   await axe(page);
   await page.getByRole('button', { name: '코드 다시 입력하기' }).click();
   await expect(page).toHaveURL(/\/i$/);
   await expect(page.getByRole('heading', { name: '받은 초대 코드를 넣어 주세요' })).toBeVisible();
   await page.goto('/join/p-03');
-  await page.getByRole('button', { name: '혼자 시작하기' }).click();
+  await page.getByRole('button', { name: '내가 시작하기' }).click();
   await expect(page).toHaveURL(/\/onboarding\/o-03$/);
   expect(db.me.onboarding_step).toBe('O-03');
 });
