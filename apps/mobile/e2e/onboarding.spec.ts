@@ -1,8 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import { fillAmount, foldAmount, pickName } from './form';
 import { axe as runAxe } from './axe';
 import { fakeBridge, fb } from './fake-bridge';
-import { type MemDb, mockOnboarding, SB } from './mocks';
+import { type MemDb, mockOnboarding } from './mocks';
 import { events } from './analytics';
 import { pickDate } from './wheel';
 
@@ -28,7 +27,6 @@ const back = (page: Page) =>
     .first()
     .click();
 const NOW = new Date('2026-10-07T10:00:00+09:00');
-const lines = (db: MemDb) => db.splits.map((s) => s.split_line.map((l) => [l.kind, l.amount]));
 
 /**
  * O-12 연애를 시작한 날(2026-11-30, 꼭 입력) → (O-12b 결혼했어요 ‘나중에 입력할게요’ / 준비 중 ‘아직 안 정했어요’)
@@ -67,7 +65,9 @@ async function salary(page: Page, won = '3500000') {
   await heading(page, /알려 드릴까요\?$/);
 }
 
-test('결혼했어요: 이름부터 준비 끝까지(O-06 없음, 첫 확인 목록 없음) → 첫 저금 → 초대 시트 → 홈, 분석 이벤트', async ({
+// 2026-12-07 ADR 0013: 온보딩은 사이·날짜·월급·월급날까지만 받고 월급 계획 템플릿·첫 저축·투자를 만들지 않는다.
+// 준비 끝(O-60) 다음은 늘 합류 대기(O-70)이고, 상대가 합류해야 홈으로 들어간다.
+test('결혼했어요: 이름부터 준비 끝까지(템플릿·첫 확인 목록 없음) → 합류 대기(O-70) → 합류하면 홈, 분석 이벤트', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -115,70 +115,51 @@ test('결혼했어요: 이름부터 준비 끝까지(O-06 없음, 첫 확인 목
   await axe(page);
   await page.getByRole('button', { name: '나중에 할게요' }).click();
   await heading(page, '찬우님, 준비가 끝났어요');
-  await expect(page.getByText('월급 계획을 만들어 뒀어요')).toBeVisible();
+  // 2026-12-07 ADR 0013: 온보딩이 템플릿을 만들지 않으므로 ‘월급 계획을 만들어 뒀어요’ 줄은 없다
+  await expect(page.getByText('월급 계획을 만들어 뒀어요')).toHaveCount(0);
   await expect(page.getByText('10월 23일 월급날에 처음 확인해요')).toBeVisible();
   await expect(page.getByRole('progressbar')).toHaveCount(0);
+  // 주 버튼 하나(‘첫 저금 만들기’ / ‘나중에 할게요’ 갈래 없음)
+  await expect(page.getByRole('button', { name: '모으기 시작하기' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '나중에 할게요' })).toHaveCount(0);
   await axe(page);
 
   expect(db.me).toMatchObject({ nickname: '찬우', monthly_income: 3_500_000, payday: 25 });
   expect(db.space).toMatchObject({ marriage_status: 'married' });
-  // 월급 계획은 늘 둘이 하나(공동 월급 계획, 미합류면 내 월급만)
-  expect(db.splits).toHaveLength(1);
-  expect(db.splits[0]?.owner_user_id).toBeNull();
   expect(db.rpc).not.toContain('request_mode_change');
-  // 2026-12-03 사용자 결정: 온보딩을 마치면 기본 템플릿이 추천값으로(추천 지출 줄 다섯, 월급 350만 비율)
-  expect(lines(db)[0]).toEqual([
-    ['custom', 700_000],
-    ['custom', 520_000],
-    ['custom', 170_000],
-    ['custom', 100_000],
-    ['custom', 170_000],
-  ]);
-  // 소급 없음: 첫 확인 목록은 만들지 않음
+  // 2026-12-07 ADR 0013: 월급 계획 템플릿은 온보딩에서 만들지 않는다(둘이 합류한 뒤 같이 만든다)
+  expect(db.splits).toHaveLength(0);
+  expect(db.rpc).not.toContain('save_split');
+  // 소급 없음: 첫 확인 목록도 만들지 않음
   expect(db.checklists).toHaveLength(0);
   expect(db.rpc).not.toContain('start_checklist');
 
-  // 주 버튼 ‘첫 저금 만들기’ → W-11(from=onboarding, 한 화면 입력) → 저장 → 초대 시트(미합류) → 홈
-  await page.getByRole('button', { name: '모으기 시작하기' }).click();
-  await expect(page).toHaveURL(/\/salary\/items\/new\?from=onboarding$/);
+  // 주 버튼 ‘다음’ → 온보딩을 마치고 A-06(건너뛰기) → 합류 대기 O-70(2026-12-07 ADR 0013)
+  await page.getByRole('button', { name: '다음' }).click();
+  await expect(page).toHaveURL(/\/onboarding\/o-70$/);
   expect(db.me.onboarding_done_at).toBeTruthy();
-  // W-11 뒤로 → O-60 ‘준비 끝’(홈이 아님, 2026-11-17), 다시 ‘첫 저금 만들기’
-  await back(page);
-  await expect(page).toHaveURL(/\/onboarding\/o-60$/);
-  await heading(page, '찬우님, 준비가 끝났어요');
-  expect(await page.evaluate(() => localStorage.getItem('sweetwo.firstSavingAt'))).toBeNull();
-  await page.getByRole('button', { name: '모으기 시작하기' }).click();
-  await expect(page).toHaveURL(/\/salary\/items\/new\?from=onboarding$/);
-  // 2026-12-02 ‘종류만’: 1단계 칩은 저축·투자 종류라 ‘내 집 마련’은 ‘직접 정하기’ 시트에서
-  await pickName(page, '내 집 마련');
-  await fillAmount(page, '매달 얼마씩?', 950000);
-  // 여기서 앱을 닫았다 다시 열면(2026-11-13 실구동) 홈이 아니라 /onboarding/resume → 같은 화면(입력값 그대로).
-  // 2026-12-02 스테퍼: 늘 1단계부터 열고 이미 고른 칩은 선택 상태(입력값은 그대로라 2단계에 그대로 보임)
-  await page.goto('/');
-  await expect(page).toHaveURL(/\/salary\/items\/new\?from=onboarding$/);
-  await expect(page.getByText('1/2')).toBeVisible();
-  // 직접 정한 이름은 시트가 그 이름을 채워서 엶(이어 쓰기)
-  await pickName(page, '내 집 마련');
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '내 집 마련을 매달 950,000원씩 모을까요?',
-  );
-  await foldAmount(page, '목표 금액', 150000000);
-  await page.getByRole('button', { name: '추가하기' }).click();
-  const sheet = page.getByRole('dialog', { name: '같이 모을 사람을 초대할까요?' });
-  await expect(sheet).toBeVisible();
-  await expect(page).toHaveURL(/\/welcome$/);
-  // 코드를 받아 버튼이 켜지고 시트가 다 올라온 뒤 접근성 검사(올라오는 중에는 글자가 흐림)
-  await expect(sheet.getByRole('button', { name: '코드 복사' })).toBeVisible();
-  await expect(sheet.getByRole('button', { name: '링크 복사' })).toBeEnabled();
+  await heading(page, '파트너를 기다리고 있어요');
+  // 제목 위 기다리는 점 셋(크레용 결, 2026-12-07 사용자 결정). 뜻은 제목이 전하므로 화면 읽기에서는 숨김
+  await expect(page.locator('.hg-waitdots span')).toHaveCount(3);
+  await expect(page.locator('.hg-waitdots')).toHaveAttribute('aria-hidden', 'true');
+  // 코드 상자(칸 묶음 자체가 복사 버튼) + 보내기 + ‘설정 보기’. 보조 문구와 ‘둘러보기’는 없다(2026-12-07 사용자 결정)
+  await expect(page.getByText('초대 코드를 보내 주세요')).toBeVisible();
+  await expect(page.getByText('파트너가 들어오면 바로 시작해요')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /초대 코드 .*누르면 복사/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: '링크 복사' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '설정 보기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '둘러보기' })).toHaveCount(0);
   await page.waitForTimeout(400);
   await axe(page);
-  await sheet.getByRole('button', { name: '나중에 보낼게요' }).click();
+  // 아직 혼자면 홈·월급·자산 어디로 가도 O-70으로 돌아온다(앱은 둘이어야 시작한다)
+  for (const url of ['/', '/salary', '/assets']) {
+    await page.goto(url);
+    await expect(page).toHaveURL(/\/onboarding\/o-70$/);
+  }
+  // 상대가 합류하면 바로 홈
+  Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
+  await page.goto('/');
   await expect(page).toHaveURL(/\/$/);
-  await expect(sheet).toHaveCount(0);
-  // 이어서 연 뒤에도 앞 단계 입력값(이름, 매달 금액) 그대로 저장
-  expect(db.goals.map((g) => g.name)).toContain('내 집 마련');
-  // 저장했으니 다시 열어도 홈 그대로
-  expect(await page.evaluate(() => localStorage.getItem('sweetwo.firstSavingAt'))).toBeNull();
 
   // 분석 이벤트(32 0-4)
   await expect.poll(() => ev.some((e) => e.name === 'onboarding_completed')).toBe(true);
@@ -188,7 +169,6 @@ test('결혼했어요: 이름부터 준비 끝까지(O-06 없음, 첫 확인 목
     result: 'later',
     kinds_on: [],
   });
-  expect(ev.find((e) => e.name === 'saving_item_created')?.props.entry).toBe('onboarding');
   // 공통 속성 salary_mode는 보내지 않음(2026-11-30 ADR 0011, 32)
   expect(ev.find((e) => e.name === 'onboarding_completed')?.props).not.toHaveProperty(
     'salary_mode',
@@ -226,11 +206,12 @@ test('O-32 ‘날짜가 정해져 있지 않아요’(매달 달라요일 때만
   await expect(page.getByText('수입은 월급 ‘이번 달’에서 입력해요')).toBeVisible();
   expect(db.me).toMatchObject({ payday: null, payday_last: false, payday_none: true });
   expect(db.space?.marriage_status).toBe('dating');
-  expect(db.splits).toHaveLength(1);
+  // 2026-12-07 ADR 0013: 온보딩은 템플릿도 확인 목록도 만들지 않는다
+  expect(db.splits).toHaveLength(0);
   expect(db.checklists).toHaveLength(0);
 });
 
-test('O-55 알림 받기(앱): OS 허용 창 → 기기 등록, O-60 ‘나중에 할게요’ → A-06 “앱 잠금을 켤까요?” 건너뛰기 → 홈', async ({
+test('O-55 알림 받기(앱): OS 허용 창 → 기기 등록, O-60 ‘다음’ → A-06 “앱 잠금을 켤까요?” 건너뛰기 → 합류 대기(O-70)', async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -248,19 +229,21 @@ test('O-55 알림 받기(앱): OS 허용 창 → 기기 등록, O-60 ‘나중�
     screen_id: 'O-55',
     result: 'granted',
   });
-  await page.getByRole('button', { name: '나중에 할게요' }).click();
+  // 2026-12-07 ADR 0013: O-60 주 버튼은 ‘다음’ 하나
+  await page.getByRole('button', { name: '다음' }).click();
   // 앱 잠금 권장(건너뛸 수 있음, 2026-11-13). 가입 직후가 아니라 여기서
   await heading(page, '앱 잠금을 켤까요?');
   await expect(page.getByText('기기 잠금이 있어도 한 번 더 지켜 줘요')).toBeVisible();
   await axe(page);
   await page.getByRole('button', { name: '나중에 할게요' }).click();
-  await expect(page).toHaveURL(/\/$/);
+  // 아직 혼자라 홈이 아니라 합류 대기(O-70)
+  await expect(page).toHaveURL(/\/onboarding\/o-70$/);
   expect(db.me.onboarding_done_at).toBeTruthy();
   expect((await fb(page)).pin).toBeNull();
   expect(ev.find((e) => e.name === 'app_lock_answered')?.props).toEqual({ result: 'later' });
 });
 
-test('A-06 ‘켜기’면 PIN 정하기 흐름, 다 정하면 홈', async ({ page }) => {
+test('A-06 ‘켜기’면 PIN 정하기 흐름, 다 정하면 합류 대기(O-70)', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   Object.assign(db.me, {
@@ -273,14 +256,15 @@ test('A-06 ‘켜기’면 PIN 정하기 흐름, 다 정하면 홈', async ({ pa
   await fakeBridge(page, { signedIn: true, pin: null });
   const ev = events(page);
   await page.goto('/onboarding/o-60');
-  await page.getByRole('button', { name: '나중에 할게요' }).click();
+  await page.getByRole('button', { name: '다음' }).click();
   await heading(page, '앱 잠금을 켤까요?');
   await page.getByRole('button', { name: '켜기' }).click();
   await heading(page, /PIN 6자리를 정해 주세요/);
   await page.keyboard.type('258036');
   await heading(page, /한 번 더/);
   await page.keyboard.type('258036');
-  await expect(page).toHaveURL(/\/$/);
+  // 아직 혼자라 홈이 아니라 합류 대기(O-70, 2026-12-07 ADR 0013)
+  await expect(page).toHaveURL(/\/onboarding\/o-70$/);
   expect((await fb(page)).pin).toBe('258036');
   expect(ev.find((e) => e.name === 'app_lock_answered')?.props).toEqual({ result: 'on' });
 });
@@ -340,7 +324,7 @@ test('이어하기: 가장 멀리 간 화면으로, 뺀 화면(O-06·O-07·O-13�
   await expect(page).toHaveURL(/\/onboarding\/o-31$/);
 });
 
-test('‘지금은 월급이 없어요’: 확인 대화상자, O-32 없이 O-55, 준비 끝은 한 줄, 뒤로 와서 월급을 넣으면 다시 만듦', async ({
+test('‘지금은 월급이 없어요’: 확인 대화상자, O-32 없이 O-55, 준비 끝은 한 줄, 뒤로 와서 월급을 넣어도 템플릿은 없음', async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -357,7 +341,8 @@ test('‘지금은 월급이 없어요’: 확인 대화상자, O-32 없이 O-55
   await heading(page, '찬우님, 준비가 끝났어요');
   await expect(page.getByText('월급이 생기면 설정에서 넣어 주세요')).toBeVisible();
   await expect(page.getByText('월급 계획을 만들어 뒀어요')).toHaveCount(0);
-  expect(db.splits.map((s) => s.owner_user_id)).toEqual([null]);
+  // 2026-12-07 ADR 0013: 온보딩은 템플릿을 만들지 않는다
+  expect(db.splits).toHaveLength(0);
   // 뒤로(O-55 → O-31, O-32는 건너뜀)
   await page.goBack();
   await heading(page, '경조사와 금융 일정 일주일 전에 알려 드릴까요?');
@@ -369,20 +354,13 @@ test('‘지금은 월급이 없어요’: 확인 대화상자, O-32 없이 O-55
   await heading(page, '월급날은 며칠이에요?');
   await next(page);
   await heading(page, '10월 23일 월급날 아침에 알려 드릴까요?');
-  expect(db.splits.map((s) => s.owner_user_id)).toEqual([null]);
-  // 뒤로 와서 월급을 넣으면 추천값으로 다시 만듦(2026-12-03 추천 지출 줄, 350만 비율)
-  expect(lines(db)).toEqual([
-    [
-      ['custom', 700_000],
-      ['custom', 520_000],
-      ['custom', 170_000],
-      ['custom', 100_000],
-      ['custom', 170_000],
-    ],
-  ]);
+  // 뒤로 와서 월급을 넣어도 템플릿은 만들지 않는다(둘이 합류한 뒤 같이 만든다, ADR 0013)
+  expect(db.splits).toHaveLength(0);
+  expect(db.me.monthly_income).toBe(3_500_000);
 });
 
-test('O-60에서 뒤로 → 월급을 바꾸면 월급 계획을 다시 만듦(S2-01), 공동 월급 계획 하나', async ({
+// 2026-12-07 ADR 0013: 온보딩이 템플릿을 만들지 않으므로 ‘월급을 바꾸면 다시 만듦’도 없다(월급만 바뀐다)
+test('O-60에서 뒤로 → 월급을 바꿔도 템플릿은 만들지 않음(S2-01)', async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -390,7 +368,7 @@ test('O-60에서 뒤로 → 월급을 바꾸면 월급 계획을 다시 만듦(S
   const db = await mockOnboarding(page, { now: NOW });
   await start(page);
   await salary(page);
-  expect(db.splits.map((s) => s.owner_user_id)).toEqual([null]);
+  expect(db.splits).toHaveLength(0);
   // O-55 → O-32 → O-31. 화면이 바뀐 걸 보고 다음 뒤로를 누른다(연속 클릭하면 앞 화면의 뒤로를 또 눌러 건너뜀)
   for (const h of ['월급날은 며칠이에요?', '한 달 실수령액은 얼마예요?']) {
     await back(page);
@@ -401,20 +379,12 @@ test('O-60에서 뒤로 → 월급을 바꾸면 월급 계획을 다시 만듦(S
   await heading(page, '월급날은 며칠이에요?');
   await next(page);
   await heading(page, '10월 23일 월급날 아침에 알려 드릴까요?');
-  expect(db.splits.map((s) => s.owner_user_id)).toEqual([null]);
-  // 월급을 400만으로 바꿨으니 추천 지출도 그 비율로 다시(2026-12-03)
-  expect(lines(db)).toEqual([
-    [
-      ['custom', 800_000],
-      ['custom', 600_000],
-      ['custom', 200_000],
-      ['custom', 120_000],
-      ['custom', 200_000],
-    ],
-  ]);
+  expect(db.splits).toHaveLength(0);
+  expect(db.me.monthly_income).toBe(4_000_000);
 });
 
-test('파트너가 온보딩 중에 먼저 합류: 관리 형태 질문 없이 공동 월급 계획 하나(용돈 줄은 만들지 않음)', async ({
+// 2026-12-07 ADR 0013: 온보딩 중에 상대가 먼저 합류하면 준비 끝 다음이 합류 대기가 아니라 바로 홈
+test('파트너가 온보딩 중에 먼저 합류: 관리 형태 질문 없이, 템플릿 없이, 준비 끝 다음은 바로 홈', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -429,19 +399,13 @@ test('파트너가 온보딩 중에 먼저 합류: 관리 형태 질문 없이 �
     payday_last: false,
   };
   await salary(page);
-  // 2026-12-03: 추천 지출 줄(두 사람 수입 합 620만 비율), 용돈 줄은 없음
-  expect(
-    db.splits
-      .find((s) => s.owner_user_id === null)
-      ?.split_line.map((l) => [l.kind, l.user_id ?? null, l.amount]),
-  ).toEqual([
-    ['custom', null, 1_240_000],
-    ['custom', null, 930_000],
-    ['custom', null, 310_000],
-    ['custom', null, 180_000],
-    ['custom', null, 310_000],
-  ]);
-  expect(db.splits.map((s) => s.owner_user_id)).toEqual([null]);
+  // 온보딩은 템플릿을 만들지 않는다(둘이 합류한 뒤 같이 만든다)
+  expect(db.splits).toHaveLength(0);
+  await page.getByRole('button', { name: '나중에 할게요' }).click(); // O-55 알림
+  await heading(page, '찬우님, 준비가 끝났어요');
+  await page.getByRole('button', { name: '다음' }).click();
+  // 이미 연결됐으니 합류 대기(O-70) 없이 바로 홈
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('O-31 금액: 999억 넘으면 다음 비활성(S2-06), 100,000원 미만·100,000,000원 초과는 한 번 확인(S2-07), 소수점은 버림(S2-18)', async ({
@@ -494,7 +458,8 @@ test('Enter 키 = 주 버튼(S2-08): 선택 화면은 숫자 키, 휠·O-55·O-6
   await heading(page, '찬우님, 준비가 끝났어요');
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/salary\/items\/new/);
+  // 2026-12-07 ADR 0013: O-60 다음은 합류 대기(O-70)
+  await expect(page).toHaveURL(/\/onboarding\/o-70$/);
 });
 
 test('이름: 보이는 글자로 셈(커플 이모지 = 1자, S2-19), 공백만이면 오류', async ({ page }) => {
@@ -513,47 +478,7 @@ test('이름: 보이는 글자로 셈(커플 이모지 = 1자, S2-19), 공백만
   expect(db.me.nickname).toBe(`${couple.repeat(6)}찬우`);
 });
 
-test('O-32 월급 계획 저장 실패 → Toast 다시 시도 → 다시 만듦', async ({ page }) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  let fail = 1;
-  await page.route(`${SB}/rest/v1/rpc/onboarding_reset_plan`, (route) =>
-    fail-- > 0
-      ? route.fulfill({
-          status: 500,
-          body: '{}',
-          contentType: 'application/json',
-          headers: { 'Access-Control-Allow-Origin': '*' },
-        })
-      : route.fallback(),
-  );
-  await start(page);
-  await amount(page).fill('3500000');
-  await next(page);
-  await heading(page, '월급날은 며칠이에요?');
-  await next(page);
-  await expect(page.getByText('저장하지 못했어요')).toBeVisible();
-  await page.getByRole('button', { name: '다시 시도' }).click();
-  await heading(page, '10월 23일 월급날 아침에 알려 드릴까요?');
-  expect(db.splits).toHaveLength(1);
-});
 
-test('첫 저금 끝: 이미 합류했으면 초대 시트 없이 홈', async ({ page }) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  await mockSpace(db);
-  Object.assign(db.space ?? {}, { couple_state: 'connected' });
-  db.partner = { id: 'yebin', nickname: '예빈', monthly_income: 2_700_000, payday: 10 };
-  Object.assign(db.me, {
-    nickname: '찬우',
-    monthly_income: 3_500_000,
-    payday: 25,
-    onboarding_done_at: NOW.toISOString(),
-  });
-  await page.goto('/welcome');
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('dialog', { name: '같이 모을 사람을 초대할까요?' })).toHaveCount(0);
-});
 
 test('O-32 월급날 고르기(A안): 칩 + 직접 입력하기는 서로 하나만, 범위 오류, 31일 안내, 날짜 없음은 끔(2026-11-25)', async ({
   page,
@@ -700,75 +625,7 @@ test('O-32 저장된 월급날이 칩 날짜면 그 칩, 말일이면 말일 칩
   await expect(page.getByRole('textbox', { name: '다른 날 직접 입력하기' })).toHaveValue('');
 });
 
-test('시작한 사람이 첫 저금·초대 시트에서 앱을 닫았다 열면 A-06 권장보다 그 단계부터, A-06은 끝난 뒤 한 번(r5)', async ({
-  page,
-}) => {
-  test.setTimeout(60_000);
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  await fakeBridge(page, { signedIn: true, pin: null });
-  const key = () => page.evaluate(() => localStorage.getItem('sweetwo.firstSavingAt'));
-  await start(page);
-  await salary(page);
-  await page.getByRole('button', { name: '나중에 할게요' }).click(); // O-55
-  await heading(page, '찬우님, 준비가 끝났어요');
-  await page.getByRole('button', { name: '모으기 시작하기' }).click();
-  await expect(page).toHaveURL(/\/salary\/items\/new\?from=onboarding$/);
-  await pickName(page, '내 집 마련');
-  expect(db.me.onboarding_done_at).toBeTruthy();
-  await page.waitForTimeout(3500); // 기기에 화면 데이터를 저장하는 3초 모으기(offline-cache)가 끝난 뒤 닫는 것처럼
-  // 앱을 닫았다 열기: A-06 대신 멈춘 화면(입력값 그대로)
-  await page.goto('/');
-  await expect(page).toHaveURL(/\/salary\/items\/new\?from=onboarding$/);
-  await expect(page.getByRole('heading', { name: '앱 잠금을 켤까요?' })).toHaveCount(0);
-  // 2026-12-02 스테퍼: 1단계부터 열리니 이름을 다시 넣어 2단계로(직접 정한 이름은 시트에 채워져 있음)
-  await pickName(page, '내 집 마련');
-  await fillAmount(page, '매달 얼마씩?', 950000);
-  await foldAmount(page, '목표 금액', 150000000);
-  await page.getByRole('button', { name: '추가하기' }).click();
-  const sheet = page.getByRole('dialog', { name: '같이 모을 사람을 초대할까요?' });
-  await expect(sheet).toBeVisible();
-  expect(db.goals.map((g) => g.name)).toContain('내 집 마련');
-  await expect.poll(key).toBe('/welcome');
-  // 초대 시트에서 닫았다 열기: 저금은 이미 저장됐으니 시트부터
-  await page.goto('/');
-  await expect(page).toHaveURL(/\/welcome$/);
-  await expect(sheet).toBeVisible();
-  await expect(page.getByRole('heading', { name: '앱 잠금을 켤까요?' })).toHaveCount(0);
-  // 시트를 끝내면 그때 A-06을 한 번, 답하면 홈. 기억은 지움
-  await sheet.getByRole('button', { name: '나중에 보낼게요' }).click();
-  await heading(page, '앱 잠금을 켤까요?');
-  expect(await key()).toBeNull();
-  await page.getByRole('button', { name: '나중에 할게요' }).click();
-  await expect(page).toHaveURL(/\/$/);
-  await page.goto('/');
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: '앱 잠금을 켤까요?' })).toHaveCount(0);
-});
 
-test('O-60 → 첫 저금 만들기 → W-11 뒤로 → O-60, ‘나중에 할게요’ → A-06 → 홈(2026-11-17)', async ({
-  page,
-}) => {
-  test.setTimeout(60_000);
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  await fakeBridge(page, { signedIn: true, pin: null, push: { status: 'prompt', grant: true } });
-  await start(page);
-  await salary(page);
-  await page.getByRole('button', { name: '알림 받기' }).click();
-  await heading(page, '찬우님, 준비가 끝났어요');
-  await page.getByRole('button', { name: '모으기 시작하기' }).click();
-  await expect(page).toHaveURL(/\/salary\/items\/new\?from=onboarding$/);
-  await back(page);
-  await heading(page, '찬우님, 준비가 끝났어요');
-  await expect(page).toHaveURL(/\/onboarding\/o-60$/);
-  const done = db.me.onboarding_done_at;
-  await page.getByRole('button', { name: '나중에 할게요' }).click();
-  await heading(page, '앱 잠금을 켤까요?');
-  await page.getByRole('button', { name: '나중에 할게요' }).click();
-  await expect(page).toHaveURL(/\/$/);
-  expect(db.me.onboarding_done_at).toBe(done);
-});
 
 // 구역 6 온보딩·합류 화면 검토(2026-11-25) 수정 9가지
 test('O-31 오프라인에서 ‘다음’: Toast “인터넷에 연결되면 할 수 있어요”, 주 버튼을 가리지 않고 그 위, 입력값 그대로', async ({
@@ -888,7 +745,7 @@ test('A-06 앱 잠금 묻기: ‘나중에 할게요’는 주 버튼 왼쪽 글
   await salary(page);
   await page.getByRole('button', { name: '나중에 할게요' }).click(); // O-55
   await heading(page, '찬우님, 준비가 끝났어요');
-  await page.getByRole('button', { name: '나중에 할게요' }).click(); // O-60
+  await page.getByRole('button', { name: '다음' }).click(); // O-60(2026-12-07 ADR 0013: 주 버튼 하나)
   await heading(page, '앱 잠금을 켤까요?');
   const later = page.getByRole('button', { name: '나중에 할게요' });
   await expect(later).toHaveClass(/hg-btn--link/);

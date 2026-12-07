@@ -35,7 +35,7 @@ test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월급날 
   const s = newSavingDb();
   const db = await mockOnboarding(c, { now: NOW });
   seed(db);
-  Object.assign(db.space ?? {}, { couple_state: 'not_joined', partner_nickname: null });
+  Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   db.partner = null;
   // 해제 뒤 남는지 보려고 ‘내 집 마련’은 찬우 몫(주인 = 찬우)
   Object.assign(db.goals.find((g) => g.id === 'goal-h') ?? {}, { owner_user_id: chanwoo.id });
@@ -47,7 +47,9 @@ test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월급날 
   expect(await homeTaskTexts(c)).toContain('같이 모을 사람을 초대해 보세요');
   await (await homeTask(c, '같이 모을 사람을 초대해 보세요')).click();
   await expect(c).toHaveURL(/\/settings\/couple/);
-  // 띠 ‘초대하기’ = S-12 코드 상자를 바로 엶(?invite=1)
+  // 2026-12-07 ADR 0013: 혼자 쓰기(solo)는 S-12에서 ‘새로 초대하기’를 골라 코드를 만든다
+  // (합류 전만 ?invite=1로 코드를 바로 띄운다 — 그 상태는 이제 합류 대기 O-70에서만 닿는다)
+  await c.getByRole('button', { name: '새로 초대하기' }).click();
   await expect(c.getByRole('button', { name: /초대 코드 K 7 M 2 Q X/ })).toContainText('K7M2QX');
   await axe(c);
 

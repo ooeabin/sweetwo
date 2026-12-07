@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding, mockRealtime } from './mocks';
 import { pickYear } from './wheel';
-import { fillAmount, fillAssetName, foldAmount, foldText, openFold, pickAssetKind } from './form';
+import { fillAmount, fillAssetName, foldAmount, openFold, pickAssetKind } from './form';
 
 /** 추가 입구: 넓은 창은 제목 줄 버튼, 좁은 창은 화면 안 회색 ‘+ … 추가’ 줄(AddRow, 2026-11-09 + 버튼 대신) */
 const addEntry = (page: Page, name: string) =>
@@ -449,7 +449,7 @@ test('추가: 유형 → 이름 → 금액 → 명의 → 공개 범위 → 적�
   await expect(page.getByLabel('이름', { exact: true })).toHaveValue('적금');
   await fillAssetName(page, '여행 적금');
   await fillAmount(page, '지금 금액', 1_200_000);
-  // 합류 뒤에는 파트너 명의 새로 만들기 없음
+  // 2026-12-07 사용자 결정(ADR 0013): 파트너 명의로 새로 만드는 길은 없앴다(합류 전 ‘대신 입력’도 없음)
   await expect(page.getByRole('radio', { name: /예빈/ })).toHaveCount(0);
   await page.getByRole('radio', { name: /^찬우/ }).click();
   // 이미 고른 내 기본값(asset_share_default)은 접힌 줄에 ‘총액만 보여 주기’
@@ -526,44 +526,6 @@ test('추가: 어드민 항목 이름 목록(AD-19)을 칩에 입힘(숨긴 기�
   await expect(page.getByLabel('이름', { exact: true })).toHaveValue('청년도약계좌');
 });
 
-test('추가(합류 전): 파트너 명의는 대신 입력(모두 보여 주기), 부채는 남은 대출금', async ({
-  page,
-}) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  seed(db, false);
-
-  await page.goto('/assets/new?side=debt');
-  await pickAssetKind(page, '할부', '자동차 할부');
-  await fillAmount(page, '남은 금액', 8_000_000);
-  await page.getByRole('radio', { name: /예빈/ }).click();
-  // 부채 접힌 줄(F-03g): 금리, 월 상환액은 나중에 해도 됨
-  await foldText(page, '금리', '4.5');
-  await page.getByRole('button', { name: '추가하기' }).click();
-
-  await expect(page.getByText('추가했어요. 순자산이 8,000,000원 줄었어요')).toBeVisible();
-  await expect(page).toHaveURL(/\/assets$/);
-  await page.goto('/assets/items?grp=installment');
-  await expect(page.getByRole('button', { name: /자동차 할부/ })).toContainText('대신 입력');
-  expect(db.assets.at(-1)).toMatchObject({
-    side: 'debt',
-    owner: 'person',
-    owner_user_id: null,
-    visibility: 'all',
-    interest_rate: 4.5,
-    monthly_payment: null,
-  });
-  // F-04 3번: 금리도 그 자리에서 고침(입력칸 + 저장, 범위 밖이면 안내)
-  await page.getByRole('button', { name: /자동차 할부/ }).click();
-  await page.getByRole('button', { name: /금리/ }).click();
-  const rate = page.getByRole('textbox', { name: '금리' });
-  await rate.fill('45');
-  await expect(page.getByText('0~30% 사이로 입력해 주세요')).toBeVisible();
-  await rate.fill('4.2');
-  await page.getByRole('button', { name: '저장하기' }).click();
-  await expect(page.getByRole('button', { name: /금리/ })).toContainText('4.2%');
-  expect(db.assets.at(-1)).toMatchObject({ interest_rate: 4.2, rate_estimated: false });
-});
 
 test('추가: 잘 모르겠어요 → 구간 칩 → ‘추정’으로 저장, 목록에 추정 알약', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
@@ -586,12 +548,13 @@ test('추가: 잘 모르겠어요 → 구간 칩 → ‘추정’으로 저장, 
 test('주택 대출(F-03g): 월 상환액을 먼저 묻고 금리는 다음, 목록 줄에 “매달”', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
-  seed(db, false);
+  seed(db); // 2026-12-07 ADR 0013: 앱은 둘이어야 시작한다
 
   await page.goto('/assets/new?side=debt');
   await pickAssetKind(page, '주택', '주택담보대출');
   await fillAmount(page, '남은 금액', 200_000_000);
-  await page.getByRole('radio', { name: /예빈/ }).click();
+  // 2026-12-07 ADR 0013: 합류 뒤에는 파트너 명의로 새로 만들 수 없다(이 테스트는 주택 대출 칸이 주제)
+  await page.getByRole('radio', { name: /^찬우/ }).click();
   await foldAmount(page, '매달 갚는 금액', 1_200_000);
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page).toHaveURL(/\/assets$/);
@@ -635,7 +598,7 @@ test('자산 관리 빈 상태(F-01, 2026-12-03 안내 판): 주 버튼 → F-03
 }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
-  seed(db, false);
+  seed(db); // 2026-12-07 ADR 0013: 앱은 둘이어야 시작한다
   db.assets.length = 0;
   db.partnerSums.length = 0;
   await page.goto('/assets');
@@ -868,7 +831,7 @@ test('금리는 0~30% 소수 1자리(D5, F-03g와 F-04 같음), 보증금은 팔
 }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
-  seed(db, false);
+  seed(db); // 2026-12-07 ADR 0013: 앱은 둘이어야 시작한다
   const me = String(db.me.id);
   db.assets.push(
     asset({
@@ -949,23 +912,3 @@ test('F-04 맨 위는 W-10 모양(오렌지 채움 버튼 없음), 값 고치기
   expect(db.assets.find((a) => a.id === 'sv1')?.amount).toBe(13_000_000);
 });
 
-test('추가(합류 전, 애칭 없음): 명의 선택지와 목록 보조는 “파트너”로(2026-11-24)', async ({
-  page,
-}) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  seed(db, false);
-  Object.assign(db.space ?? {}, { partner_nickname: null });
-  await page.goto('/assets/new?side=debt');
-  await pickAssetKind(page, '할부', '자동차 할부');
-  await fillAmount(page, '남은 금액', 8_000_000);
-  await expect(page.getByRole('radio', { name: '파트너', exact: true })).toBeVisible();
-  await page.getByRole('radio', { name: '파트너', exact: true }).click();
-  await foldText(page, '금리', '4.5');
-  await page.getByRole('button', { name: '추가하기' }).click();
-  await expect(page).toHaveURL(/\/assets$/);
-  await page.goto('/assets/items?grp=installment');
-  const row = page.getByRole('button', { name: /자동차 할부/ });
-  await expect(row).toContainText('파트너');
-  await expect(row).toContainText('대신 입력');
-});

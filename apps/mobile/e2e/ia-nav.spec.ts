@@ -20,7 +20,9 @@ function seed(db: MemDb) {
   db.space = {
     id: 'space-1',
     created_by: db.me.id,
-    couple_state: 'not_joined',
+    // 2026-12-07 ADR 0013: 앱은 둘이어야 시작한다(미합류로는 홈·알림에 들어갈 수 없다)
+    couple_state: 'connected',
+    partner_nickname: '예빈',
     marriage_status: 'married',
     base_day: 25,
   } as MemDb['space'];

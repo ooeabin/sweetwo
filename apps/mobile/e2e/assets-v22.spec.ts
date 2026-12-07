@@ -54,7 +54,8 @@ function seed(db: MemDb, o: { joined?: boolean; withAssets?: boolean } = {}) {
   db.space = {
     id: 'space-1',
     created_by: db.me.id,
-    couple_state: joined ? 'connected' : 'not_joined',
+    // 2026-12-07 ADR 0013: 앱은 둘이어야 시작하므로 ‘혼자’는 연결을 끊은 뒤(solo)다
+    couple_state: joined ? 'connected' : 'solo',
     partner_nickname: '예빈',
     marriage_status: 'married',
     base_day: null,
@@ -314,7 +315,7 @@ test('F-08 (나) 순위 없음: 또래 가구 중간값 한 줄(광고 없음) �
   expect(db.rpc).not.toContain('record_rank_view');
 });
 
-test('F-08 (나): 출생연도가 없으면 ‘출생연도 알려 주기’, 혼자(미합류)면 같이 보기 버튼 없음', async ({
+test('F-08 (나): 출생연도가 없으면 ‘출생연도 알려 주기’, 혼자 쓰기면 같이 보기 버튼 없음', async ({
   page,
 }) => {
   const db = await start(page, { joined: false });

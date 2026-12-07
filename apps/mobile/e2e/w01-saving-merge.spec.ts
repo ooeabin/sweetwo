@@ -113,8 +113,8 @@ test('W-11 만들기 → W-01 저축·투자 묶음: 새 줄 강조 + Toast, 첫
   const fresh = page.locator('.hg-receipt__row.is-new');
   await expect(fresh).toContainText('제주 여행');
   await expect(fresh).toContainText('10,000원');
-  // 미합류라 초대 물음 시트가 W-01에서 열림(2026-11-18, 예전엔 W-10)
-  await page.getByRole('button', { name: '나중에 할게요' }).click();
+  // 2026-12-07 ADR 0013: 둘이 쓰는 중이라 초대 물음 시트는 열리지 않는다
+  await expect(page.getByRole('button', { name: '나중에 할게요' })).toHaveCount(0);
   // 잠깐 강조라 곧 사라짐, 줄은 남음
   await expect(fresh).toHaveCount(0, { timeout: 6000 });
   await expect(page.getByRole('button', { name: /^제주 여행/ })).toBeVisible();

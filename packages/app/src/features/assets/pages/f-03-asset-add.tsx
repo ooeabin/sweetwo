@@ -6,7 +6,6 @@ import {
   bands,
   parsePaidCount,
   parseRate,
-  partnerLabel,
   quickChips,
   todayKst,
   type AssetSide,
@@ -93,7 +92,6 @@ export function F03AssetAdd() {
 
   if (d.loading || !d.couple || !d.space) return <QuestionSkeleton />;
   const solo = d.space.couple_state === 'solo';
-  const joined = d.couple.joined;
   const defaultVis = d.me?.asset_share_default ?? null;
   const vis: ShareVis | null = picked ?? defaultVis;
   // 공개 범위는 내 명의일 때만(혼자 쓰기는 늘 모두). 처음이면(기본값 없음) 필수 섹션으로 펼침
@@ -241,8 +239,8 @@ export function F03AssetAdd() {
   const ownerItems: { value: Owner; label: string }[] = [
     // 내 명의 = 내 닉네임(2026-12-01 사용자 결정, 예전 ‘나’), 공동 = ‘공동’
     { value: 'me', label: d.couple.myName || copy.ownerMe },
-    // 파트너 명의는 합류 전 대신 입력만(합류 뒤 상대 명의 새로 만들기 불가)
-    ...(!joined ? [{ value: 'partner' as const, label: partnerLabel(d.couple.partnerName) }] : []),
+    // 2026-12-07 사용자 결정(ADR 0013): 합류 전 ‘파트너 명의 대신 입력’은 없앴다 —
+    // 앱은 둘이어야 시작해 합류 전에는 자산 화면에 들어갈 수 없고, 연결을 끊은 뒤에는 상대가 없다
     { value: 'joint', label: copy.joint },
   ];
 

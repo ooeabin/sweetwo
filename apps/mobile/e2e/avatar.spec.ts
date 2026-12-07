@@ -103,7 +103,8 @@ test('직접 올린 프로필 사진은 기본 고양이보다 먼저 표시', a
 for (const [label, patch, invite] of [
   ['연결됨', {}, false],
   ['연결 해제 대기', { couple_state: 'unlink_pending' }, false],
-  ['초대 중', { couple_state: 'not_joined' }, true],
+  // 2026-12-07 ADR 0013: ‘초대 중’(미합류) 줄은 뺌 — 앱은 둘이어야 시작하므로 그 상태가 없고,
+  // 연결을 끊고 혼자 쓰는 사람(solo)에게는 파트너 원 자체가 없어 두 원 겹침을 볼 자리가 아니다
 ] as const) {
   for (const isStarter of [true, false]) {
     test(`우리 둘(S-12) ${label}, ${isStarter ? '시작한 사람' : '합류한 사람'}: 노랑·검정 순으로 4px 겹침`, async ({

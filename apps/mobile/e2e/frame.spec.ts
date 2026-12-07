@@ -21,6 +21,8 @@ test('검색 화면(⌘K): 바로 하기, 저금 항목 찾기 → 저금 항목
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
+  // 2026-12-07 ADR 0013: 서랍 ‘초대하기’ 줄은 혼자 쓰기(solo)에서 보인다
+  Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.keyboard.press('ControlOrMeta+k');
@@ -48,6 +50,8 @@ test('Ctrl+2 월급 탭, Ctrl+N 홈은 추가 메뉴, 월급 탭은 저금 추�
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
+  // 2026-12-07 ADR 0013: 서랍 ‘초대하기’ 줄은 혼자 쓰기(solo)에서 보인다
+  Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.keyboard.press('ControlOrMeta+n');
@@ -129,6 +133,8 @@ test('좁은 창 머리(2026-11-09 홈 허브): 홈은 워드마크 + 알림 + �
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
+  // 2026-12-07 ADR 0013: 초대 자리(띠·서랍 줄)를 보는 사람은 연결을 끊고 혼자 쓰는 사람(solo)이다
+  Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   // 연애를 시작한 날이 없으면 워드마크(있으면 D-day 한 줄, relation-dates.spec)
   Object.assign(db.space ?? {}, { wedding_date: null });
   await page.goto('/');
@@ -211,6 +217,8 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
+  // 2026-12-07 ADR 0013: 서랍 ‘초대하기’ 줄은 혼자 쓰기(solo)에서 보인다
+  Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   await page.goto('/');
   // 불러오는 중 틀이 홈 틀로 바뀐 뒤(☰ 버튼이 새로 그려짐)
   await expect(page.locator('.hg-together')).toBeVisible();
@@ -285,7 +293,8 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     ['캘린더', /\/calendar$/],
     ['달력', /\/calendar$/],
     ['선물 기록', /\/calendar\/gifts$/],
-    ['초대하기', /\/settings\/couple\?invite=1$/],
+    // 혼자 쓰기(solo)는 S-12에서 ‘새로 초대하기·다시 연결’을 고른다(합류 전만 ?invite=1로 코드를 바로 만듦)
+    ['초대하기', /\/settings\/couple$/],
     ['도움말', /\/settings\/help$/],
   ] as const) {
     await menuBtn.click();
@@ -393,6 +402,8 @@ test('메뉴 서랍 키보드만으로(2026-11-09): Enter로 열고, Tab은 서�
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
+  // 2026-12-07 ADR 0013: 서랍 ‘초대하기’ 줄은 혼자 쓰기(solo)에서 보인다
+  Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   await page.goto('/');
   // 불러오는 중 틀이 홈 틀로 바뀐 뒤(☰ 버튼이 새로 그려짐)
   await expect(page.locator('.hg-together')).toBeVisible();
@@ -437,6 +448,8 @@ test('메뉴 서랍(2026-11-11 QA 4구간 S4-09·S4-15·S4-20): 열린 동안 �
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
+  // 2026-12-07 ADR 0013: 서랍 ‘초대하기’ 줄은 혼자 쓰기(solo)에서 보인다
+  Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   await page.goto('/');
   await expect(page.locator('.hg-together')).toBeVisible();
   await page.getByRole('button', { name: '메뉴', exact: true }).click();
@@ -515,6 +528,8 @@ test('포커스 테두리(2026-11-11): 손가락·마우스로 서랍을 닫아 
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
+  // 2026-12-07 ADR 0013: 서랍 ‘초대하기’ 줄은 혼자 쓰기(solo)에서 보인다
+  Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   await page.goto('/');
   await expect(page.locator('.hg-together')).toBeVisible();
   const menuBtn = page.getByRole('button', { name: '메뉴', exact: true });

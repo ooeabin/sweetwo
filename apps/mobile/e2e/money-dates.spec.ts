@@ -53,8 +53,8 @@ test('만기일 당일: 할 일 한 줄 → 다른 통장으로 옮겼어요(통
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  // 월급 전 확인·초대 할 일이 앞에 오지 않게
-  Object.assign(db.space ?? {}, { couple_state: 'solo' });
+  // 월급 전 확인·초대 할 일이 앞에 오지 않게(2026-12-07 ADR 0013: 초대 할 일은 혼자 쓰기에도 뜨므로 연결됨으로)
+  Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
   // 월급날 확인 띠(5b)가 앞에 오지 않게 확인 목록은 다 끝낸 상태
   for (const l of (db.checklists[0]?.pay_check_line ?? []) as Record<string, unknown>[])
     l.state = 'checked';
