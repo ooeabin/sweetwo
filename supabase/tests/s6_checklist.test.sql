@@ -15,9 +15,11 @@ insert into auth.identities (provider_id, user_id, identity_data, provider) valu
 create function pg_temp.login_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
 $$;
+-- ADR 0013(2026-12-07): ‘같이’ 줄은 사람마다 한 줄이라 그 사람 몫 줄을 고른다
 create function pg_temp.line(owner uuid, k text) returns uuid language sql as $$
   select l.id from public.pay_check_line l join public.pay_checklist c on c.id = l.checklist_id
-  where c.owner_user_id is null and c.cycle_start >= '2027-03-01' and c.cycle_start < '2027-04-01' and (case when l.kind = 'custom' and l.name = '식비' then 'living' when l.kind = 'custom' and l.name = '공과금' then 'fixed' else l.kind::text end) = k limit 1;
+  where c.owner_user_id is null and c.cycle_start >= '2027-03-01' and c.cycle_start < '2027-04-01' and (case when l.kind = 'custom' and l.name = '식비' then 'living' when l.kind = 'custom' and l.name = '공과금' then 'fixed' else l.kind::text end) = k
+    and l.user_id is not distinct from owner limit 1;
 $$;
 
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
@@ -57,6 +59,9 @@ delete from public.notification;
 delete from public.server_event;
 -- v2.2(D2): 생활비 줄은 기본으로 목록에 없음. 이 테스트는 줄 2개짜리 목록을 쓰므로 켜 둠
 update public.split_line set in_checklist = true;
+-- ADR 0013(2026-12-07): 주인 있는 줄은 사람별로 쪼개지 않아 한 줄로 끝까지 확인된다.
+-- 아래 6번이 쓰는 ‘주인 찬우 + 목표 금액’을 목록을 만들기 전에 정해 둔다
+update public.goal set target_amount = 950000, owner_user_id = '11111111-1111-1111-1111-111111111111' where template = 'home';
 
 -- 1. checklist_generated: 예빈은 ‘분석 수집’을 끔 → 찬우 것만
 update public.app_user set analytics_off = true where id = '22222222-2222-2222-2222-222222222222';
@@ -82,8 +87,7 @@ select is((select count(*)::int from public.notification where kind = 'behalf_ch
 
 -- (2026-11-30: 4·5 각자 목록 월급 전 확인·파트너 확인 끝 알림은 각자 모드 것이라 없앰. 월급 전 확인은 checklist_cron_noti)
 
--- 6. 달성 알림 링크: 주인(찬우) = W-12, 파트너(예빈, 보기만) = W-10
-update public.goal set target_amount = 950000, owner_user_id = '11111111-1111-1111-1111-111111111111' where template = 'home';
+-- 6. 달성 알림 링크: 주인(찬우) = W-12, 파트너(예빈, 보기만) = W-10(목표 금액·주인은 위에서 정함)
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
 select is(public.achieve_goal((select id from public.goal where template = 'home')), true, '달성');
