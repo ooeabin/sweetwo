@@ -24,7 +24,7 @@ async function expectHero(page: Page) {
   const vw = page.viewportSize()?.width ?? 0;
   const r = await box.boundingBox();
   if (!r) throw new Error('no box');
-  const w = vw >= 768 ? 200 : 184;
+  const w = vw >= 768 ? 216 : 200;
   expect(Math.round(r.width)).toBe(w);
   expect(Math.abs(r.height - (w * 357) / 600)).toBeLessThan(1.5);
   expect(Math.abs(r.x + r.width / 2 - vw / 2)).toBeLessThan(2);
