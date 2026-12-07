@@ -149,7 +149,7 @@ Worker 3개(대시보드 → Workers & Pages → Create → Import a repository 
 - 스테이징 소셜 로그인: Supabase → Authentication → Providers에서 켜고, 각 콘솔 앱에 콜백 `https://xxofyzgzrjrcrcxvftpn.supabase.co/auth/v1/callback` 등록
   - 구글: 켜짐(2026-10-23). Google Cloud 프로젝트 sweetwo-staging, 웹 애플리케이션 클라이언트, 자바스크립트 원본 `https://sweetwo-app.yeabin0909.workers.dev`(Supabase를 거치는 로그인이라 새 주소를 넣지 않아도 됨). 동의 화면이 ‘테스트 중’이라 로그인할 계정은 대상 → 테스트 사용자에 넣어야 함
   - 카카오: 켜짐(2026-10-23). 로컬과 같은 카카오 앱(Redirect URI에 로컬·스테이징 콜백 둘 다), 이메일 선택 동의, Supabase ‘Allow users without an email’ 켬(거부하면 A-04)
-  - 애플: 아직. 사업자 등록 → D-U-N-S → Apple Developer 조직 명의 가입 뒤(기획서 34 4장). 그때까지 개발 서버의 ‘Apple로 시작하기’는 오류
+  - 애플: 아직. Apple Developer 개인 가입 뒤(2026-12-07 사용자 결정: 애플은 개인, 구글 플레이만 D-U-N-S로 조직 계정, 기획서 34 4장). 그때까지 개발 서버의 ‘Apple로 시작하기’는 오류
 
 ## 로컬 개발 환경
 
@@ -1068,7 +1068,7 @@ supabase/
 ### 모바일 출시
 
 - iOS 16 이상, Android 8(API 26) 이상 [확인 필요]. 지금 뼈대는 Capacitor 기본값(iOS 15, Android API 24, compile·target 36)이라 정하면 `ios/App` 배포 대상과 `android/variables.gradle`을 맞춤. Capacitor가 Vite 빌드(`dist`)를 앱에 넣음(`npx cap sync`)
-- iOS: Apple 개발자 계정(법인), App Store Connect API 키로 CI가 TestFlight 업로드. 서명은 Xcode 자동 관리 대신 CI용 인증서·프로비저닝(Environments production에만)
+- iOS: Apple 개발자 계정(개인, 2026-12-07), App Store Connect API 키로 CI가 TestFlight 업로드. 서명은 Xcode 자동 관리 대신 CI용 인증서·프로비저닝(Environments production에만)
 - Android: Google Play 앱 서명, 업로드 키는 Environments production에만. AAB로 올림
 - 업데이트는 스토어만. 코드 바꿔 넣기(라이브 업데이트) 쓰지 않음(심사 규정, 보안)
 - 실행 화면(스플래시, 2026-11-05, 04 브랜드): 흰 바탕(다크는 surface 다크 `#121315`) 가운데 영어 워드마크(logo-cherry) 높이 40pt(dp), 2026-11-05 심볼에서 바꿈. 플러그인 없이 네이티브만, 최소 표시 시간 없음(A-01).
