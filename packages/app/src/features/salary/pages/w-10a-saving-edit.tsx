@@ -371,7 +371,7 @@ export function W10aSavingEdit() {
           label={title}
           value={curMonthly}
           onChange={(v) => setMonthly(v)}
-          allowZero
+          // 2026-12-07 사용자 결정: 매달 모을 금액 0원 불가
           // 2026-12-03 ‘공통 인풋 규칙’: 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내
           error={
             curMonthly !== null && curMonthly % 10_000 !== 0 ? copy.tenThousandUnit : undefined

@@ -31,6 +31,10 @@ test('필수가 비면 추가하기 비활성, 1만 원 단위, 직접 정하기
   await fillAmount(page, '매달 얼마씩?', 15000);
   await expect(page.getByText('1만 원 단위로 넣어 주세요')).toBeVisible();
   await expect(add).toBeDisabled();
+  // 2026-12-07 사용자 결정: 0원은 넣을 수 없음(0원 줄은 확인 목록에 생기지도 않음)
+  await fillAmount(page, '매달 얼마씩?', 0);
+  await expect(page.getByText('0원보다 큰 금액을 넣어 주세요')).toBeVisible();
+  await expect(add).toBeDisabled();
   await fillAmount(page, '매달 얼마씩?', 10000);
   await expect(add).toBeEnabled();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(

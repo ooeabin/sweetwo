@@ -602,6 +602,7 @@ export function H01Home() {
       ownerDot={ownerDot}
       marriage={marriage}
       weddingDate={sp.wedding_date}
+      connected={sp.couple_state !== 'solo'}
       today={today}
       month={{
         from: monthFrom,

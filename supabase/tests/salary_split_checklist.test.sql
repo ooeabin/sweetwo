@@ -42,10 +42,11 @@ select set_config('test.split', public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'allowance', 'amount', 350000),
   jsonb_build_object('kind', 'custom', 'name', '부모님 용돈', 'amount', 0)
 ))::text, true);
-select is((select count(*) from public.split_line), 5::bigint, '줄 5개 저장(용돈 줄은 받지 않음, 2026-12-01)');
+-- 2026-12-07 사용자 결정: 0원 줄은 저장하지 않고 뺀다(용돈 줄과 같이 오류 없이 빠짐)
+select is((select count(*) from public.split_line), 4::bigint, '줄 4개 저장(용돈 줄·0원 줄은 받지 않음)');
 select is((select count(*)::int from public.split_line where kind = 'allowance'), 0, '용돈 줄 없음');
 select is((select array_agg(amount order by sort) from public.split_line),
-  array[440000, 950000, 880000, 880000, 0]::bigint[], '줄 순서 = 배열 순서');
+  array[440000, 950000, 880000, 880000]::bigint[], '줄 순서 = 배열 순서');
 select throws_ok($$ select public.save_split('[{"kind":"custom","name":"공과금","category":"housing","amount":12345}]') $$, '23514', null, '1만 원 단위만');
 select throws_ok($$ insert into public.split_line (split_id, space_id, kind, amount, sort)
   select id, space_id, 'allowance', 10000, 9 from public.salary_split $$, '42501', null, '직접 쓰기는 막음');

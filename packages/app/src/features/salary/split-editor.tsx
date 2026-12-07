@@ -139,8 +139,10 @@ export function SplitEditor({
       before: line?.amount ?? 0,
       after: v,
     });
+    // 2026-12-07 사용자 결정: 줄 금액 0원 불가
     const valid =
       v !== null &&
+      v > 0 &&
       v % 10_000 === 0 &&
       !check.blocked &&
       (!(isAdd || renaming) || newName.trim().length > 0);
@@ -184,7 +186,6 @@ export function SplitEditor({
           label={head}
           value={v}
           onChange={setAmount}
-          allowZero
           error={v !== null && v % 10_000 !== 0 ? copy.tenThousandUnit : undefined}
         />
         {check.left < 0 && (

@@ -264,6 +264,8 @@ export function W11SavingAdd() {
   const picked = draft.custom ? null : (allChips.find((c) => c.name === name)?.key ?? null);
   const monthly = draft.monthly;
   const unit = monthly !== null && monthly % 10_000 !== 0;
+  // 2026-12-07 사용자 결정: 0원 불가. 터치 화면은 시트가 닫힌 뒤 칸 아래로 같은 말을 보임
+  const zeroAmount = monthly === 0;
   const start = draft.hasStart ? (draft.start ?? 0) : 0;
   const ym = (draft.deadline?.slice(0, 7) as YearMonth | undefined) ?? defaultDeadline();
   // 매달 금액이 월급을 넘으면 ‘추가하기’를 막음(06 3-3, 2026-11-26 사용자 결정, 새 줄이라 바꾸기 전 0원, 0원은 추가 가능)
@@ -370,11 +372,13 @@ export function W11SavingAdd() {
                 confirmLabel={copy.ok}
                 value={monthly}
                 onChange={(x) => setDraft({ ...draft, monthly: x })}
+                // 2026-12-07 사용자 결정: 매달 모을 금액 0원 불가
+                allowZero={false}
                 // 2026-12-02 사용자 결정: 누를 때마다 더함(예전 ‘그 금액으로 바꾸기’)
                 quick={quickChips.monthly}
-                invalid={unit}
+                invalid={unit || zeroAmount}
                 // 2026-12-03 ‘공통 인풋 규칙’: 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내
-                error={unit ? copy.tenThousandUnit : undefined}
+                error={unit ? copy.tenThousandUnit : zeroAmount ? copy.zeroAmount : undefined}
                 below={
                   <>
                     {monthly !== null && over.left < 0 ? (
