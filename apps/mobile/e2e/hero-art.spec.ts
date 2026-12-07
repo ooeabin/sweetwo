@@ -20,11 +20,11 @@ async function expectHero(page: Page) {
     .toBeGreaterThan(0);
   // 워드마크는 A-02 히어로에서 빠짐
   await expect(page.locator('.hg-auth--hero').getByRole('img', { name: 'sweeTwo' })).toHaveCount(0);
-  // 크기: 좁은 창 184, 768 이상 200. 비율 600:357. 가로 가운데
+  // 화면 너비별 크기와 비율 600:357. 가로 가운데
   const vw = page.viewportSize()?.width ?? 0;
   const r = await box.boundingBox();
   if (!r) throw new Error('no box');
-  const w = vw >= 768 ? 200 : 184;
+  const w = vw >= 768 ? 216 : 200;
   expect(Math.round(r.width)).toBe(w);
   expect(Math.abs(r.height - (w * 357) / 600)).toBeLessThan(1.5);
   expect(Math.abs(r.x + r.width / 2 - vw / 2)).toBeLessThan(2);
