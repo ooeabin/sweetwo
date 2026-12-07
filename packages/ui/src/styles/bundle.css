@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (3059f128). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (52190fa3). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2488,10 +2488,13 @@ button.hg-tplrow__pick:focus-visible { outline: 2px solid var(--focus-ring); out
 .hg-receipt__rows { margin: 0; padding: 0; list-style: none; }
 .hg-receipt__row { position: relative; display: flex; align-items: center; gap: var(--space-2); min-height: 64px; }  /* 2026-11-19 시안: 줄 64px */
 .hg-receipt__main { flex: 1; min-width: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); min-height: 64px; padding: var(--space-2) 0; border: 0; border-radius: var(--radius-md); background: none; color: inherit; font: inherit; text-align: left; }
-.hg-receipt__main:not(:has(.hg-receipt__note)) { align-items: center; }  /* 오른쪽 금액은 이름 줄 높이(위쪽 맞춤), 보조 줄이 없는 줄은 가운데 */
+.hg-receipt__main:not(:has(.hg-receipt__note, .hg-receipt__amtsub)) { align-items: center; }  /* 오른쪽 금액은 이름 줄 높이(위쪽 맞춤), 보조 줄(왼쪽 note·오른쪽 amtsub)이 없는 줄은 가운데 */
 button.hg-receipt__main { cursor: pointer; }
 .hg-receipt__name { min-width: 0; font: var(--weight-semibold) 17px/24px var(--font-sans); color: var(--ink); overflow-wrap: anywhere; }  /* 2026-11-19 시안: 이름 16px 600 ink */
 .hg-receipt__amt { flex: none; font: 700 17px/24px var(--font-sans); color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }  /* 금액 16px 700, 이름 줄 높이에 맞춤(보조 줄이 있으면 위쪽 맞춤) */
+/* ‘같이’ 줄 사람별 금액(2026-12-07 ADR 0013): 오른쪽 금액 바로 아래 작은 한 줄 “찬우 300,000원 / 예빈 200,000원” */
+.hg-receipt__amtcol { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.hg-receipt__amtsub { font: 400 13px/18px var(--font-sans); color: var(--stone); text-align: right; white-space: nowrap; }
 .hg-receipt__lock { display: inline-flex; flex: none; color: var(--stone); }
 .hg-receipt__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 .hg-receipt__chips .hg-input { flex: 1 1 160px; height: 40px; font-size: 15px; }  /* 칩 줄 높이(hg-chip 40px)에 맞춤 */

@@ -21,6 +21,8 @@ export interface ReceiptLine {
   onDelete?: () => void;
   /** 화면 읽기 이름(없으면 “이름 금액”) */
   label?: string;
+  /** 오른쪽 금액 바로 아래 작은 한 줄(‘같이’ 줄 사람별 금액 “찬우 300,000원 / 예빈 200,000원”, 13 stone, 2026-12-07 ADR 0013). 왼쪽 note와 별개 */
+  amountSub?: string;
   /** 이름 아래 회색 한 줄(“모은 금액 1,140만 원, 목표 금액의 23%”, 2026-11-19 시안: 자동이면 “자동으로 나가요”도 이 줄) */
   note?: string;
   /** note 아래 진행 막대(4px, 140px, 그래픽이라 뜻은 note 글자로도. 2026-11-19 시안에서 글자는 note로 합침) */
@@ -127,7 +129,14 @@ export function ReceiptRows({
                   </span>
                 )}
               </span>
-              <span className="hg-receipt__amt">{l.amount}</span>
+              {l.amountSub ? (
+                <span className="hg-receipt__amtcol">
+                  <span className="hg-receipt__amt">{l.amount}</span>
+                  <span className="hg-receipt__amtsub">{l.amountSub}</span>
+                </span>
+              ) : (
+                <span className="hg-receipt__amt">{l.amount}</span>
+              )}
               {l.go && !edit && <Icon name="chevron-right" size={16} className="hg-receipt__go" />}
             </>
           );

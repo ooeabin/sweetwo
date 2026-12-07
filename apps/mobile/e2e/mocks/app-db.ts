@@ -678,6 +678,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           p_owner?: string | null;
           p_memo?: string | null;
           p_clear_memo?: boolean;
+          p_starter?: number;
         };
         const sp = b.p_split
           ? db.splits.find((x) => x.id === b.p_split)
@@ -706,6 +707,8 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           const name = b.p_name?.trim();
           if (name && dupe(name, line.id)) return err('duplicate_line');
           if (b.p_amount !== undefined && b.p_amount !== null) line.amount = b.p_amount;
+          // ‘같이’ 줄 사람별 금액(2026-12-07 ADR 0013): 시작한 사람 몫(서버 split_line_set p_starter → starter_amount)
+          if (b.p_starter !== undefined && b.p_starter !== null) line.starter_amount = b.p_starter;
           if (name) line.name = name;
           if (b.p_category) line.category = b.p_category;
           // 2026-12-03 메모: 값을 주면 바꾸고 p_clear_memo면 지움

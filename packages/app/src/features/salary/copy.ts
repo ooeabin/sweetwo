@@ -242,6 +242,8 @@ export const copy = {
   zeroAmount: '0원보다 큰 금액을 넣어 주세요',
   ownerQ: '누구 몫이에요?',
   ownerTogether: '같이',
+  /** ‘같이’ 줄 오른쪽 금액 아래 사람별 금액 한 줄(2026-12-07 ADR 0013, 시작한 사람 먼저, 원 단위 전체) */
+  lineShareSub: (a: string, aAmt: string, b: string, bAmt: string) => `${a} ${aAmt} / ${b} ${bAmt}`,
   /** 내 닉네임이 없을 때 내 몫 이름(예전 ‘나’) */
   ownerMeFallback: '나',
   /** 줄 화면 읽기 이름 앞(“예빈 몫, 공과금 880,000원”, 내 몫도 “찬우 몫, …”) */
