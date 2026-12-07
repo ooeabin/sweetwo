@@ -14,13 +14,14 @@ import {
   renewInvite,
 } from '@sweetwo/api';
 import { daysBetween, formatDateFull, formatMonthDay, todayKst } from '@sweetwo/core';
-import { Avatar, Badge, Button, ListRow, Modal, PageHeader, StickyBar } from '@sweetwo/ui';
+import { Badge, Button, ListRow, Modal, PageHeader, StickyBar } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { InviteCodeBox, inviteActions, inviteCopy } from '../../../shared/invite-share';
+import { PersonDot } from '../../../shared/person';
 import { toast } from '../../../shared/toast';
 import { paths } from '../../auth';
 import { LoadingFrame, MainFrame } from '../../frame';
@@ -155,8 +156,11 @@ export function S12Couple() {
         ? copy.inviteState(inviteStateOf(inv))
         : copy.state[state];
   // 시작한 사람 먼저(보는 사람마다 순서가 바뀌던 것, S3-30)
-  const people: { name: string; starter: boolean }[] = [{ name: c.myName, starter: c.starter }];
-  if (!c.solo && c.partnerName) people.push({ name: c.partnerName, starter: !c.starter });
+  const people: { name: string; starter: boolean; id?: string }[] = [
+    { name: c.myName, starter: c.starter, id: d.me.id },
+  ];
+  if (!c.solo && c.partnerName)
+    people.push({ name: c.partnerName, starter: !c.starter, id: d.partner?.id });
   people.sort((a, b) => Number(b.starter) - Number(a.starter));
   const names = people.map((p) => p.name);
   const engaged = sp.marriage_status === 'engaged';
@@ -334,8 +338,14 @@ export function S12Couple() {
           <ListRow
             lead={
               <span className="hg-avatars hg-avatars--lap" aria-hidden="true">
-                {people.map((p, i) => (
-                  <Avatar key={p.name + i} name={p.name} no={p.starter ? 1 : 2} size="lg" />
+                {people.map((p) => (
+                  <PersonDot
+                    key={p.starter ? 1 : 2}
+                    name={p.name}
+                    starter={p.starter}
+                    userId={p.id}
+                    size="lg"
+                  />
                 ))}
               </span>
             }

@@ -125,7 +125,7 @@ export function MainFrame(
   const saving = useSyncExternalStore(subscribeSaving, isSaving);
   const c = me.data && space.data ? coupleOf(me.data, space.data, partner.data ?? null) : null;
   const name = c?.myName ?? '';
-  // 두 사람 그림(올린 사진 → 지정 아바타 그림, 없으면 첫 글자. 2026-11-03)
+  // 두 사람 사진 주소. 사진이 없으면 Avatar에서 기본 고양이를 보여 줌.
   const art = usePeopleArt();
   const mySrc = art(me.data?.id);
   const partnerSrc = art(partner.data?.id);
