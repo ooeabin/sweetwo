@@ -20,8 +20,11 @@ const next = (page: Page) => page.getByRole('button', { name: '다음' }).click(
 const radio = (page: Page, name: string | RegExp) => page.getByRole('radio', { name }).click();
 
 /** 준비 끝 화면까지 온 사람이 첫 저축·투자는 나중에(온보딩을 마친 상태로 다른 화면을 엶) */
-const finish = (db: MemDb) =>
+// 온보딩을 마친 것으로 두고, 2026-12-07 ADR 0013대로 상대가 합류한 상태로(아니면 게이트가 O-70으로 보낸다)
+const finish = (db: MemDb) => {
   Object.assign(db.me, { onboarding_done_at: NOW.toISOString(), onboarding_step: 'O-60' });
+  Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
+};
 
 /** 이름 → 관계 → O-12·O-12b → O-31(O-30계 없음, 2026-11-30) */
 async function toSalary(page: Page) {

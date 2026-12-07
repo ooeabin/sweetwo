@@ -110,7 +110,6 @@ export function F02Items() {
             {mine && a.visibility !== 'all' && (
               <Badge kind="temp">{copy.visShort[a.visibility]}</Badge>
             )}
-            {o.proxy && <Badge kind="temp">{copy.proxy}</Badge>}
             {a.estimated && <Badge kind="temp">{copy.estimatedTag}</Badge>}
           </span>
         }

@@ -74,11 +74,14 @@ export function useRefreshAssets() {
     );
 }
 
-/** 명의 이름: 공동 / 내 닉네임 / 파트너(2026-12-01 사용자 결정, ‘반반’은 월급 줄 주인만). 합류 전 대신 입력은 파트너 + ‘대신 입력’ */
+/**
+ * 명의 이름: 공동 / 내 닉네임 / 파트너(2026-12-01 사용자 결정, ‘반반’은 월급 줄 주인만).
+ * 2026-12-07 사용자 결정(ADR 0013): 합류 전 ‘대신 입력’ 꼬리표는 없앴다(그 상태가 앱에 없음)
+ */
 export function ownerOf(a: Asset, d: Pick<AssetsData, 'me' | 'couple'>) {
-  if (a.owner === 'joint') return { name: copy.joint, proxy: false };
-  if (a.owner_user_id === d.me?.id) return { name: d.couple?.myName ?? '', proxy: false };
-  return { name: partnerLabel(d.couple?.partnerName), proxy: a.owner_user_id === null };
+  if (a.owner === 'joint') return { name: copy.joint };
+  if (a.owner_user_id === d.me?.id) return { name: d.couple?.myName ?? '' };
+  return { name: partnerLabel(d.couple?.partnerName) };
 }
 
 /** 내가 고칠 수 있는지(서버 규칙과 같음: 공동, 내 명의, 합류 전 내가 대신 입력한 것) */

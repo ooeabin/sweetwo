@@ -13,6 +13,7 @@ import {
 } from './pay-confirm';
 import { salaryChangedTaskOpen } from './salary-change';
 import { nextSavingTaskOpen, type NextSavingGoal } from './next-saving';
+import { canInvite, inviteTo } from './couple';
 
 // 홈(19)이 쓰는 계산(위젯 26도 같은 규칙): 할 일 한 줄(H-06), 일정(WG-03, 캘린더 타일 H-08), 이번 달 월급 상태(H-03, WG-01),
 // 내 체크리스트 고르기(홈·월급 탭이 같이 씀), 맨 위 띠 하나 고르기(2026-11-11 QA 4구간 D3).
@@ -250,7 +251,7 @@ export function homeTodo(i: HomeInput): HomeTodo | null {
     };
   // 파트너 초대(2026-11-11 맨 끝): 다른 할 일이 없을 때만, 파트너가 합류할 때까지
   // 2026-11-11 D6: S-12에서 코드를 바로 만들어 보여 줌(?invite=1)
-  if (i.coupleState === 'not_joined') return { kind: 'invite', to: '/settings/couple?invite=1' };
+  if (canInvite(i.coupleState)) return { kind: 'invite', to: inviteTo(i.coupleState) };
   return null;
 }
 
@@ -764,8 +765,8 @@ function openTopTasks(i: TopTaskInput): TopTask[] {
     () => datedTask(i),
     // 15 초대(미합류)
     () =>
-      i.coupleState === 'not_joined'
-        ? { kind: 'invite', key: 'invite', to: '/settings/couple?invite=1' }
+      canInvite(i.coupleState)
+        ? { kind: 'invite', key: 'invite', to: inviteTo(i.coupleState) }
         : null,
     // 16 기다리는 합류자
     () =>

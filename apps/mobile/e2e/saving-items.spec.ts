@@ -125,11 +125,11 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   await foldAmount(page, '목표 금액', 2000000);
   await page.getByRole('button', { name: /^기한,/ }).click();
   // 처음 값 = 1년 뒤(2027년 10월, 13개월) → 200만 ÷ 13 = 16만(올림), 매달 20만이면 늦지 않음
-  await expect(page.getByText('기한까지 매달 160,000원이면 돼요')).toBeVisible();
+  await expect(page.getByText(/기한까지 둘이 매달 160,000원이면 돼요/)).toBeVisible();
   await expect(page.getByText(/지금 속도면/)).toHaveCount(0);
   // 2027년 6월(9개월) → 23만 > 20만 → 10개월째 2027년 7월, 1개월 늦어요
   await pickYearMonth(page, 2027, 6, /^기한, \d{4}년/);
-  await expect(page.getByText('기한까지 매달 230,000원이면 돼요')).toBeVisible();
+  await expect(page.getByText(/기한까지 둘이 매달 230,000원이면 돼요/)).toBeVisible();
   await expect(page.getByText('지금 속도면 2027년 7월에 다 모아요')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: '확인' }).click();
   await expect(page.getByRole('button', { name: /^기한,/ })).toContainText('2027년 6월');
@@ -141,7 +141,7 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   await expect(page.getByText('월급 계획에 넣었어요')).toBeVisible();
   await expect(page.locator('.hg-receipt__row.is-new')).toContainText('제주 여행');
   await expect(page.locator('.hg-receipt__row.is-new')).toContainText('200,000원');
-  await page.getByRole('button', { name: '나중에 할게요' }).click();
+  // 2026-12-07 ADR 0013: 둘이 쓰는 중이라 초대 물음 시트는 열리지 않는다
   // 줄을 누르면 금액 시트 → ‘저축·투자 보기’로 W-10 상세(2026-12-04 사용자 제보: 지출 줄과 같은 길)
   await page.getByRole('button', { name: /^제주 여행/ }).click();
   await page.getByRole('button', { name: '상세 보기' }).click();
@@ -220,7 +220,7 @@ test('W-11c 이미 모은 금액(2026-11-09): 만들 때만, 목표 금액보다
   await dlg.getByRole('button', { name: '확인' }).click();
   // 월 필요액은 남은 1,000만 기준: 1년 뒤(13개월) → 77만(올림)
   await page.getByRole('button', { name: /^기한,/ }).click();
-  await expect(page.getByText('기한까지 매달 770,000원이면 돼요')).toBeVisible();
+  await expect(page.getByText(/기한까지 둘이 매달 770,000원이면 돼요/)).toBeVisible();
   // 시트를 ‘확인’ 없이 닫으면 기한은 안 정함
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -228,7 +228,6 @@ test('W-11c 이미 모은 금액(2026-11-09): 만들 때만, 목표 금액보다
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page).toHaveURL(/\/salary\/plan/);
   await expect(page.getByRole('button', { name: /^결혼 비용/ })).toBeVisible();
-  await page.getByRole('button', { name: '나중에 할게요' }).click();
   // 묶음 줄에도 모은 금액·진행이 보이고, 줄을 누르면 금액 시트 → ‘저축·투자 보기’로 W-10
   await expect(page.getByText('목표 금액의 66%')).toBeVisible();
   await page.getByRole('button', { name: /^결혼 비용/ }).click();

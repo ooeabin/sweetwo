@@ -370,15 +370,17 @@ test('우리 둘 정보(S-12): 연결됨 예비부부 결혼 예정일 D-day', a
   await expect(page).toHaveURL(/\/settings$/);
 });
 
-test('우리 둘 정보(S-12): 미합류 초대하기(코드 상자, 링크 복사, 카톡), 새 코드 받기, 만료', async ({
+test('우리 둘 정보(S-12): 합류 전 초대하기(코드 상자, 링크 복사, 카톡), 새 코드 받기, 만료', async ({
   page,
-}, info) => {
+}) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  Object.assign(db.space ?? {}, { couple_state: 'not_joined' });
+  // 2026-12-07 ADR 0013: 합류 전에는 홈에 못 들어가고 합류 대기(O-70)에 머문다.
+  // 설정·내 정보는 대기 중에도 열리므로(게이트가 /settings는 통과) S-12로 바로 간다
+  Object.assign(db.space ?? {}, { couple_state: 'not_joined', partner_nickname: null });
   db.partner = null;
-  await open(page, info.project.name === 'narrow');
+  await page.goto('/settings');
   // 미합류 상태 나눔(S3-18): 코드가 없으면 ‘초대 전’
   await expect(page.getByRole('button', { name: /^우리 둘/ })).toContainText('초대 전');
   await page.getByRole('button', { name: /^우리 둘/ }).click();
@@ -417,7 +419,8 @@ test('우리 둘 정보(S-12): 합류하는 중 → 초대 취소(확인 Modal),
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  Object.assign(db.space ?? {}, { couple_state: 'not_joined' });
+  // 2026-12-07 ADR 0013: 합류 전에는 홈 대신 합류 대기(O-70)이고 설정만 열린다
+  Object.assign(db.space ?? {}, { couple_state: 'not_joined', partner_nickname: null });
   db.partner = null;
   db.invites.push({
     code: 'K7M2QX',

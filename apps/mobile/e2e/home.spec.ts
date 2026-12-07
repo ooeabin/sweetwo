@@ -61,7 +61,9 @@ test('H-10 같이 모으기 + H-15 월급 상자(이번 달 월급 체크·월�
   await expect(page.locator('.hg-hubhero, .hg-hubsave')).toHaveCount(0);
   const h = together(page);
   await expect(h.getByRole('heading', { name: '같이 모으기' })).toBeVisible();
-  // 미합류면 내 Avatar 하나(빈 원 없음). 2026-11-26: 사람 원은 머리 제목 오른쪽(작은 sm), 칸 안에는 없음
+  // 사람 원은 파트너 프로필을 받아야 둘이 된다(이 시드는 db.partner를 두지 않아 내 것 하나).
+  // 둘 다 보이는 모습은 아래 Realtime(S4-02) 테스트가 본다.
+  // 2026-11-26: 사람 원은 머리 제목 오른쪽(작은 sm), 칸 안에는 없음
   const first = h.locator('.hg-together__slide').first();
   await expect(h.locator('.hg-together__owners .hg-avatar')).toHaveCount(1);
   await expect(h.locator('.hg-together__owners .hg-avatar--sm')).toHaveCount(1);
@@ -81,12 +83,9 @@ test('H-10 같이 모으기 + H-15 월급 상자(이번 달 월급 체크·월�
   // H-11: 손 줄 5개가 남음. 월급날(9월 25일)이 지났으니 “월급날이에요” 대신 날짜 문장(2026-11-13 UX B M2)
   await expect(monthLine(page)).toContainText('이번 달 월급 체크');
   await expect(monthLine(page)).toContainText('5개 남음');
-  // H-06: 월급날 확인할 게 있어 5b 띠 + 미합류라 초대(15번) = 띠 하나 “할 일 2개”(저금이 있어 첫 저금 띠는 없음)
+  // H-06: 월급날 확인할 게 있어 5b 띠 하나(2026-12-07 ADR 0013으로 미합류 초대 띠는 없다 — 둘이 쓰는 중)
   await expect(bands(page)).toHaveCount(1);
-  expect(await homeTaskTexts(page)).toEqual([
-    '9월 25일 월급에서 확인할 게 5개 남았어요',
-    '같이 모을 사람을 초대해 보세요',
-  ]);
+  expect(await homeTaskTexts(page)).toEqual(['9월 25일 월급에서 확인할 게 5개 남았어요']);
   // H-15 둘째 줄: 미계획(350만 − 350만), “매달 25일”은 2026-11-23에 지움
   await expect(planRow(page)).toContainText('월급 템플릿');
   await expect(planRow(page)).not.toContainText('매달 25일');
@@ -180,17 +179,19 @@ test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 �
   await expect(page.locator('.hg-hubtile')).toHaveCount(2);
   await expect(page.locator('.hg-hubtile').filter({ hasText: /^자산 관리/ })).toBeVisible();
   await expect(page.locator('.hg-hubtile').filter({ hasText: /^캘린더/ })).toBeVisible();
-  // 띠 5b(월급날 확인할 게 있음)는 두 칸에 세지 않음(2026-11-17): 확인 + 첫 저금(7번) + 초대. 초대는 가려지지 않음(19 ‘띠 두 칸’). 2026-11-16 띠는 하나 “할 일 3개” → 시트
+  // 띠 5b(월급날 확인할 게 있음)는 두 칸에 세지 않음(2026-11-17): 확인 + 첫 저금(7번).
+  // 2026-12-07 ADR 0013: 둘이 쓰는 중이라 초대 띠는 없다. 2026-11-16 띠는 하나 “할 일 2개” → 시트
   await expect(bands(page)).toHaveCount(1);
-  await expect(band(page).getByRole('button', { name: '할 일 3개' })).toBeVisible();
-  // 2026-11-20: 가장 앞선 할 일 문장 + 오른쪽 “+2”
+  await expect(band(page).getByRole('button', { name: '할 일 2개' })).toBeVisible();
+  // 2026-11-20: 가장 앞선 할 일 문장 + 오른쪽 “+1”
   await expect(band(page)).toContainText(/월급에서 확인할 게 \d개 남았어요/);
-  await expect(band(page).locator('.hg-hubband__more')).toHaveText('+2');
+  await expect(band(page).locator('.hg-hubband__more')).toHaveText('+1');
   await band(page).click();
   const tl = page.getByRole('dialog', { name: '할 일' });
   await expect(tl.locator('.hg-listrow').nth(0)).toContainText(/월급에서 확인할 게 \d개 남았어요/);
   await expect(tl.locator('.hg-listrow').nth(1)).toContainText('월급 계획 템플릿을 완성해 볼까요?');
-  await expect(tl.locator('.hg-listrow').nth(2)).toContainText('같이 모을 사람을 초대해 보세요');
+  // 2026-12-07 ADR 0013: 둘이 쓰는 중이라 초대 줄은 없다
+  await expect(tl.locator('.hg-listrow')).toHaveCount(2);
   await axe(page);
   await page.keyboard.press('Escape');
   // H-12 결혼 준비 상자는 없앰(2026-11-26): 결혼 준비 중이어도 홈에 없음
@@ -525,6 +526,8 @@ test('월급 상자 오류(S4-01): 확인 목록을 못 불러오면 첫 줄 “
   await expect(page.getByText('월급 0원')).toBeVisible();
 });
 
+// 2026-12-07 ADR 0013: 미합류 상태는 앱 안에 없다. 초대 띠를 보는 사람은 연결을 끊고 혼자 쓰는 사람(solo)이고,
+// 새 파트너가 합류하면 띠가 사라진다
 test('Realtime(S4-02): 파트너가 합류하면 초대 띠가 사라지고 H-10 ‘같이’ 저금 칸은 두 사람 Avatar', async ({
   page,
 }) => {
@@ -532,6 +535,7 @@ test('Realtime(S4-02): 파트너가 합류하면 초대 띠가 사라지고 H-10
   const rt = await mockRealtime(page);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
+  Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   await page.goto('/');
   expect(await homeTaskTexts(page)).toContain('같이 모을 사람을 초대해 보세요');
   await expect.poll(() => rt.subscribed('notification')).toBeGreaterThan(0);
