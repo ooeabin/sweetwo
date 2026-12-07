@@ -83,3 +83,89 @@ export function refillLocks(
   }
   return { keep };
 }
+
+// ── ‘같이’ 줄의 사람별 금액(2026-12-07 ADR 0013) ─────────────────────────
+// `split_line.amount`는 총액(둘의 합)이고 `starter_amount`가 시작한 사람(공간을 만든 사람) 몫이다.
+// 합류한 사람 몫 = `amount − starter_amount`. 주인 있는 줄은 이 칸을 쓰지 않고 주인이 전액을 낸다.
+// 서버는 마이그레이션 20270125090000_shared_line_amounts.sql의 `pay_line_shares`가 같은 결과를 낸다.
+
+/** 사람별 금액을 읽는 데 필요한 줄 */
+export interface ShareLine {
+  amount: Won;
+  user_id?: string | null;
+  starter_amount?: Won | null;
+}
+
+/** 보는 사람 기준 누가 얼마를 내는지 */
+export interface LineShares {
+  /** 내 몫 */
+  mine: Won;
+  /** 상대 몫 */
+  partner: Won;
+}
+
+/** 내가 공간을 시작한 사람인가(`couple_space.created_by`) */
+const iAmStarter = (me: string, starterId: string | null | undefined): boolean =>
+  starterId != null && starterId === me;
+
+/**
+ * ‘같이’ 줄의 사람별 금액. 주인 있는 줄은 null(주인 혼자 내므로 나눌 몫이 없다).
+ * `starter_amount`가 비어 있으면 절반(서버 기본값과 같음, 홀수 원은 시작한 사람이 적은 쪽)
+ */
+export function lineShares(
+  line: ShareLine,
+  o: { me: string; starterId: string | null | undefined },
+): LineShares | null {
+  if (line.user_id != null) return null;
+  return shared(line, o);
+}
+
+/** 주인 없는 줄의 사람별 몫(위 lineShares의 몸통, 주인 검사 없이) */
+function shared(
+  line: ShareLine,
+  o: { me: string; starterId: string | null | undefined },
+): LineShares {
+  const starter = line.starter_amount ?? Math.floor(line.amount / 2);
+  const joiner = line.amount - starter;
+  return iAmStarter(o.me, o.starterId)
+    ? { mine: starter, partner: joiner }
+    : { mine: joiner, partner: starter };
+}
+
+/**
+ * 이 줄에서 그 사람이 낼 금액: 주인 있는 줄은 주인이 전액(남은 0원), ‘같이’ 줄은 사람별 몫.
+ * 월급날 확인 줄(W-02)의 `planned`와 같은 값이다
+ */
+export function lineAmountMine(
+  line: ShareLine,
+  o: { me: string; starterId: string | null | undefined },
+): Won {
+  if (line.user_id != null) return line.user_id === o.me ? line.amount : 0;
+  return shared(line, o).mine;
+}
+
+/**
+ * 내 몫·상대 몫 두 칸을 서버에 보낼 값으로: 총액과 시작한 사람 몫(`split_line_set`의 `p_amount`·`p_starter`).
+ * 둘 다 양쪽 금액을 고칠 수 있으므로 보는 사람이 누구든 같은 줄이 나온다(ADR 0013 결정 4)
+ */
+export function sharesToSave(
+  v: LineShares,
+  o: { me: string; starterId: string | null | undefined },
+): { amount: Won; starter: Won } {
+  return {
+    amount: v.mine + v.partner,
+    starter: iAmStarter(o.me, o.starterId) ? v.mine : v.partner,
+  };
+}
+
+/**
+ * 사람별 미계획 금액 = 그 사람 월급 − 그 사람이 낼 금액 합. 음수면 그 사람 몫이 자기 월급을 넘음.
+ * 둘의 합을 보는 `leftover`(salary-split)는 그대로 쓰고, 이것은 사람별로 볼 때만 쓴다
+ */
+export function leftoverMine(
+  income: Won,
+  lines: readonly ShareLine[],
+  o: { me: string; starterId: string | null | undefined },
+): Won {
+  return income - lines.reduce((s, l) => s + lineAmountMine(l, o), 0);
+}

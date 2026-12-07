@@ -73,7 +73,7 @@
 - 구현 순서(PR 0~4):
   0. 문서(이 ADR + spec·CLAUDE)
   1. DB 1단계(끝, 2026-12-07) — `split_line.starter_amount`(기본값 = 총액의 절반), 펼치는 규칙 `pay_line_shares` + `make_checklist`·`sync_checklist`, `split_line_set`에 사람별 몫 칸(`p_starter`), pgTAP `adr13_shared_line_amounts`. 권한 판정은 바꾸지 않았다(결정 6)
-  2. core + api — `rules/line-owner.ts`에 사람별 금액 판정, 미계획 금액을 사람별로도 낼 수 있게, 표 테스트
+  2. core + api(끝, 2026-12-07) — `rules/line-owner.ts`에 `lineShares`·`lineAmountMine`·`sharesToSave`·`leftoverMine`, api `setSplitLine({ starter })`, 표 테스트
   3. 앱(온보딩·합류) — 자동 템플릿 없앰, 대기 화면, 합류 후 빈 상태 ‘추천값으로 시작하기’
   4. 앱(월급·홈) — ‘같이’ 줄 사람별 금액 칸, W-02 사람별 확인 줄, ‘반반’ → ‘같이’, H-10 제목
 - 위험:
