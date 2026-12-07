@@ -246,11 +246,19 @@ const failSplit = (e: { message?: string } | null) => {
 
 /**
  * 줄 하나 금액·이름(이름은 직접 추가 줄만). category: 지출 묶음(직접 추가 줄만, 없으면 그대로).
- * memo: 줄 메모 한 줄(40자, 2026-12-03). 빈 글자를 주면 지움
+ * memo: 줄 메모 한 줄(40자, 2026-12-03). 빈 글자를 주면 지움.
+ * starter: ‘같이’ 줄의 시작한 사람 몫(2026-12-07 ADR 0013, core `sharesToSave`가 amount와 함께 낸다).
+ * 주인 있는 줄에 주면 서버가 거절한다. 주지 않으면 비율이 그대로 유지된다
  */
 export async function setSplitLine(
   line: string,
-  o: { amount?: number; name?: string; category?: SpendCategory; memo?: string | null },
+  o: {
+    amount?: number;
+    name?: string;
+    category?: SpendCategory;
+    memo?: string | null;
+    starter?: number;
+  },
 ) {
   const { error } = await supabase().rpc('split_line_set', {
     p_line: line,
@@ -259,6 +267,7 @@ export async function setSplitLine(
     p_category: o.category,
     p_memo: o.memo ?? undefined,
     p_clear_memo: o.memo === null || o.memo === '' ? true : undefined,
+    p_starter: o.starter,
   });
   failSplit(error);
 }
