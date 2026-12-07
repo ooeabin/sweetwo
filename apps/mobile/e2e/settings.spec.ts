@@ -1158,7 +1158,9 @@ test('가이드(S-01·S-03): 대화 카드 줄 없음, 월급 합치기 적용�
     page.getByText('입력한 숫자로 계산한 참고 정보예요. 투자·금융 자문이 아니에요'),
   ).toBeVisible();
   await page.getByRole('button', { name: /우리에게 적용하기/ }).click();
-  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
+  // 월급 계획 화면으로(2026-12-07 ADR 0013: 템플릿이 있으면 그 영수증 /:id, 없으면 보관함 /salary/plan).
+  // 예전엔 useEnsureSplit이 그 자리에서 템플릿을 만들어 늘 영수증이었음
+  await expect(page).toHaveURL(/\/salary\/plan(\/[^/?#]+)?$/);
 });
 
 test('계정 삭제(S-18b) ‘먼저 내보내기’ → 내보내면 S-18b로 돌아옴(S11-13)', async ({ page }) => {

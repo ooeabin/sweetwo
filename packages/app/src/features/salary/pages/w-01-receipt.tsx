@@ -71,7 +71,6 @@ import { salaryPaths, savingPaths, togetherPaths } from '../paths';
 import { sharePlan, type PlanImageModel } from '../receipt-image';
 import { IncomeSheet, PlanSheet } from '../receipt-parts';
 import { W01eSpendAdd } from './w-01e-spend-add';
-import { useEnsureSplit } from '../ensure-split';
 import { SalaryLoadError, SalaryLoading } from '../salary-tab';
 import { SavingAskSheet } from '../saving-parts';
 import { useSavingItems } from '../saving';
@@ -217,14 +216,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     setAskLater(null);
   }, [fresh, askLater]);
   const planReady = !!(me.data && space.data && goals.data && splits.data);
-  // 월급 계획 템플릿이 아직 없으면(월급 0원 포함) 막는 카드 없이 그 자리에서 만듦(2026-11-19 사용자 결정)
-  useEnsureSplit({
-    // 템플릿이 하나도 없을 때만 만든다(없는 id로 들어오면 만들지 않고 보관함으로, 2026-12-03)
-    enabled: planReady && joints.length === 0 && !pending,
-    me: m,
-    partner: p,
-    goals: goals.data,
-  });
   // 주소 `#saving`이나 방금 만든 줄이면 저축·투자 묶음으로 스크롤(한 번)
   useEffect(() => {
     if (!planReady || scrolled.current) return;
@@ -274,8 +265,10 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       />
     );
   if (!m || !sp || !goals.data || !splits.data) return <SalaryLoading value="plan" />;
-  // 없는 템플릿 id(지운 템플릿의 옛 주소·북마크)면 보관함으로(2026-12-03 ADR 0012)
-  if (templateId && joints.length > 0 && !split) return <Navigate to={salaryPaths.templates} replace />;
+  // 템플릿이 하나도 없으면(첫 사용) 보관함으로 — 첫 템플릿은 W-02 빈 상태에서 둘이 같이 만든다
+  // (2026-12-07 ADR 0013 결정 3, 예전 ‘그 자리에서 자동 생성’은 없앰). 없는 템플릿 id(지운 템플릿의 옛 주소·북마크)도 보관함으로
+  if (joints.length === 0 || (templateId && !split))
+    return <Navigate to={salaryPaths.templates} replace />;
 
   // 줄 주인 ‘누구 몫’(20 ‘월급 탭 v3’ 줄 주인, 2026-11-30 ADR 0011): 저축·투자는 저금 항목 주인, 그 밖은 줄 주인(null = 같이)
   const partnerName = p?.nickname || copy.partnerFallback;

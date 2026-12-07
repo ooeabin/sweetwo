@@ -355,7 +355,7 @@ export type AnalyticsEvent =
   // 월급 계획 템플릿(2026-12-03 ADR 0012, 32 지표 표)
   | {
       name: 'plan_template_added';
-      props: { source: 'empty' | 'copy'; count: number };
+      props: { source: 'empty' | 'copy' | 'recommended'; count: number };
     }
   | {
       name: 'plan_template_used';

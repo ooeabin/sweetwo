@@ -1,4 +1,4 @@
-import { addSavingItem, qk, SavingItemBlocked } from '@sweetwo/api';
+import { addSavingItem, qk, SavingItemBlocked, saveSplit } from '@sweetwo/api';
 import {
   activePlanTemplate,
   amountBand,
@@ -46,8 +46,7 @@ import { track } from '../../../shared/analytics';
 import { carryToast, toast } from '../../../shared/toast';
 import { money, useMask } from '../../../shared/mask';
 import { copy } from '../copy';
-import { useGoals, useMe, usePartner, useSpace, useSplits } from '../data';
-import { useEnsureSplit } from '../ensure-split';
+import { useMe, usePartner, useSpace, useSplits } from '../data';
 import { salaryPaths, savingPaths } from '../paths';
 import { NameSheet } from '../name-sheet';
 import { readDraft, writeDraft, type SavingDraft } from '../saving-draft';
@@ -95,16 +94,7 @@ export function W11SavingAdd() {
   const space = useSpace();
   const partner = usePartner();
   const splits = useSplits();
-  const goals = useGoals();
   const items = useSavingItems();
-  // 월급 계획 템플릿이 아직 없으면(월급 0원 포함) 막지 않고 그 자리에서 만듦(2026-11-19 사용자 결정)
-  const pendingLink = space.data?.couple_state === 'unlink_pending';
-  useEnsureSplit({
-    enabled: !!splits.data && !pendingLink && !splits.data.some((x) => x.owner_user_id === null),
-    me: me.data,
-    partner: partner.data,
-    goals: goals.data,
-  });
   const [draft, setDraftState] = useState<Draft>(readDraft);
   const [saving, setSaving] = useState(false);
   // 2026-12-02 사용자 결정 ‘스테퍼’: 1단계는 ‘무엇을 모을까요?’만(그림 타일 격자), 2단계가 나머지.
@@ -163,18 +153,17 @@ export function W11SavingAdd() {
   };
   useHardwareBack(goBack, entry === 'onboarding'); // 안드로이드 뒤로도 ‹와 같게
   if (!me.data || !space.data || !splits.data) return <QuestionSkeleton title={copy.formTitle} />;
-  // 공동 월급 계획 하나(2026-11-30 ADR 0011)
+  // 공동 월급 계획 하나(2026-11-30 ADR 0011). 템플릿이 없으면(첫 사용) 빈 계획으로 폼을 열고
+  // 저장할 때 빈 템플릿을 먼저 만든다(2026-12-07 ADR 0013 결정 3, 예전 ‘그 자리에서 자동 생성’ useEnsureSplit은 없앰)
   const mine = splits.data.find((x) => x.owner_user_id === null);
   // 해제 대기 중이면 추가할 수 없음(20 W-11 예외): W-02로 + Toast(2026-11-12 S7-15). W-02가 회색 한 줄을 보여 줌.
-  // 월급 0원·템플릿 없음은 막지 않음(2026-11-19): 템플릿을 만드는 동안 뼈대
   if (space.data.couple_state === 'unlink_pending') return <Blocked text={copy.addBlocked} />;
-  if (!mine) return <QuestionSkeleton title={copy.formTitle} />;
   // 지금 미계획 금액(보조, 0원 아래면 0원)
   const income = (me.data.monthly_income ?? 0) + (partner.data?.monthly_income ?? 0);
   // W-01·홈과 같은 core leftover
   const left = leftover(
     income,
-    mine.split_line.map((l) => ({ amount: l.amount, kind: l.kind })),
+    (mine?.split_line ?? []).map((l) => ({ amount: l.amount, kind: l.kind })),
   );
 
   const showOwner = ownerChoiceShown(space.data.couple_state) && !!partner.data;
@@ -198,6 +187,10 @@ export function W11SavingAdd() {
     setSaving(true);
     try {
       const v = input.data;
+      // 월급 계획 템플릿이 없으면 빈 활성 템플릿을 먼저 만든다(2026-12-07 ADR 0013 결정 3).
+      // add_saving_item은 활성 템플릿(is_active)에 줄을 넣으므로, 그 템플릿으로 돌아가 새 줄을 강조한다
+      const joints = splits.data?.filter((x) => x.owner_user_id === null) ?? [];
+      const splitId = activePlanTemplate(joints)?.id ?? (await saveSplit([]));
       const id = await addSavingItem({
         name: v.name,
         monthly: v.monthly,
@@ -233,9 +226,8 @@ export function W11SavingAdd() {
       const to = new URLSearchParams({ new: id });
       if (ask) to.set('ask', ask);
       // 2026-12-03 ADR 0012: 저금 줄은 이번 달 쓰는 템플릿에 생기므로 그 템플릿 영수증으로 바로
-      // (`/salary/plan/current`를 거치면 넘기는 이동이 한 번 더라 carryToast가 사라짐)
-      const active = activePlanTemplate(splits.data?.filter((x) => x.owner_user_id === null) ?? []);
-      const planTo = active ? `${salaryPaths.planOf(active.id)}?${to}#saving` : salaryPaths.plan;
+      // (`/salary/plan/current`를 거치면 넘기는 이동이 한 번 더라 carryToast가 사라짐). splitId = 방금 넣은 활성 템플릿
+      const planTo = `${salaryPaths.planOf(splitId)}?${to}#saving`;
       nav(entry === 'onboarding' ? AFTER_FIRST_SAVING_PATH : planTo, { replace: true });
     } catch (e) {
       toast(

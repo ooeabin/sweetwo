@@ -244,7 +244,8 @@ test('S7-13·S7-15: W-11b 미계획 금액은 금액 가리기를 따름, 해제
     '연결 해제를 기다리는 동안에는 저축·투자를 추가할 수 없어요',
   );
 
-  // 월급 계획 템플릿이 없어도(월급 0원) 막지 않음(2026-11-19): 템플릿을 만들고 W-11을 엶
+  // 월급 계획 템플릿이 없어도(월급 0원) 막지 않음(2026-11-19). 2026-12-07 ADR 0013: 여는 순간엔 만들지 않고
+  // 저장할 때 빈 템플릿을 먼저 만든다. 여기서는 막지 않는 것만 확인(폼이 뜸, 템플릿은 아직 0개)
   const zero = await open(
     page,
     (db) => {
@@ -253,7 +254,7 @@ test('S7-13·S7-15: W-11b 미계획 금액은 금액 가리기를 따름, 해제
     '/salary/items/new',
   );
   await expect(page.getByRole('heading', { name: '저축·투자 추가' })).toBeVisible();
-  await expect.poll(() => zero.splits.length).toBe(1);
+  expect(zero.splits.length).toBe(0);
 });
 
 test('S7-02: W-01 저축·투자 묶음(옛 W-13)도 상대 변경을 Realtime으로 바로 받음', async ({

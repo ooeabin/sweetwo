@@ -50,11 +50,6 @@ const withPartner = (db: MemDb) => {
   };
 };
 /** 월급 계획 없음(W-02·W-21 빈 상태) */
-const noPlan = (db: MemDb) => {
-  const list = db.checklists[0];
-  if (list) list.pay_check_line = [];
-};
-
 test('FormScreen(W-11·W-01e): 섹션 사이 32, 제목과 내용 12, 띠 8 + 보이는 위 32·아래 24(2026-11-27 간격 정리)', async ({
   page,
 }) => {
@@ -303,8 +298,10 @@ test('묶음 머리 → 첫 줄: 머리 상자 바로 아래 줄 상자(보이�
 // 2026-12-02: W-11은 스테퍼라 1단계에 주 버튼이 없음(고르면 바로 2단계) → 칩을 하나 고르고 잼
 const BAR_CASES: [string, string, ((db: MemDb) => void) | undefined, ((p: Page) => Promise<void>)?][] =
   [
-    // 2026-12-04 ‘월급 일괄 확인 제거’: W-02 진행 중에는 아래 고정 주 버튼이 없다(줄마다 체크)
-    ['W-02 빈 상태', '/salary', noPlan],
+    // 2026-12-04 ‘월급 일괄 확인 제거’: W-02 진행 중에는 아래 고정 주 버튼이 없다(줄마다 체크).
+    // W-02 빈 상태는 2026-12-07 ADR 0013으로 아래 고정 바가 ‘주 버튼 + 글자 버튼’ 둘이라(맨 아래가 글자 버튼이고
+    // 글자 버튼은 44 누름칸이 음수 margin으로 바닥까지 겹침) 이 단일-주-버튼 자(尺)로 재지 않는다.
+    // 두 버튼이 844 안에 드는지는 first-run-empty.spec.ts가 확인한다
     [
       'W-11 폼',
       '/salary/items/new',

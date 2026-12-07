@@ -100,7 +100,7 @@ test('W-01 저축·투자 줄 보조 줄: 모은 금액 0원은 빼고 “목표
   expect(wrap).toBe('nowrap');
 });
 
-test('W-02 a: 템플릿 줄이 0개면 날짜 태그 + 제목 + 3단계 + 예시 판 + ‘월급 계획 세우기’(큰 금액·칩·수입 카드 없음)', async ({
+test('W-02 a: 템플릿 줄이 0개면 날짜 태그 + 제목 + 3단계 + 예시 판 + ‘추천값으로 시작하기’(큰 금액·칩·수입 카드 없음)', async ({
   page,
 }) => {
   const db = await open(page);
@@ -119,11 +119,12 @@ test('W-02 a: 템플릿 줄이 0개면 날짜 태그 + 제목 + 3단계 + 예시
     page.evaluate(() => (document.scrollingElement?.scrollHeight ?? 0) <= window.innerHeight);
   // (2026-11-25 3단계 안내는 제목이 두 줄이라 낮은 데스크톱 창(720)에서는 본문이 스크롤될 수 있음, 주 버튼은 고정)
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole('button', { name: '월급 계획 세우기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '추천값으로 시작하기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '직접 만들게요' })).toBeVisible();
   expect(await noScroll()).toBe(true);
   // 고정 주 버튼은 본문 좌우 여백만 뺀 꽉 찬 폭(390 - 32). 세로 flex 안의 margin auto 본문이 줄어들던 것(2026-11-20)
-  await expectDockWidth(page, '월급 계획 세우기');
-  await page.getByRole('button', { name: '월급 계획 세우기' }).click();
+  await expectDockWidth(page, '추천값으로 시작하기');
+  await page.getByRole('button', { name: '추천값으로 시작하기' }).click();
   await expect(page.getByRole('heading', { name: '기본 템플릿', level: 1 })).toBeVisible();
 });
 

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
+import { fillAmount, pickName } from './form';
 import { pickDate } from './wheel';
 import { emptyV22, type MemDb, mockOnboarding, mockV22Settings, seed } from './mocks';
 
@@ -56,12 +57,14 @@ test('온보딩에서 넣은 월급은 W-01 월급 줄에 그대로, 줄을 누�
   await heading(page, '찬우님, 준비가 끝났어요');
   finish(db);
 
-  await page.goto('/salary/plan/current');
+  // 2026-12-07 ADR 0013 결정 3: 온보딩은 템플릿을 만들지 않는다. 합류 뒤 W-02 빈 상태 ‘추천값으로 시작하기’로 추천 템플릿을 만든다
+  await page.goto('/salary');
+  await page.getByRole('button', { name: '추천값으로 시작하기' }).click();
   await heading(page, '기본 템플릿'); // 2026-12-03: 영수증 제목 = 템플릿 이름
   const row = page.getByRole('button', { name: '월급 3,500,000원, 수입 기록 열기' });
   await expect(row).toBeVisible();
   await expect(page.getByText('월급 알려 주기')).toHaveCount(0);
-  // 2026-12-03 사용자 결정: 온보딩을 마치면 추천 지출 줄 다섯이 들어간 템플릿(빈 계획 미리보기가 아님)
+  // 추천값은 추천 지출 줄 다섯이 들어간 템플릿(빈 계획 미리보기가 아님)
   await expect(page.locator('.hg-plansum .hg-preview')).toHaveCount(0);
   await expect(page.getByRole('region', { name: '지출', exact: true }).getByText('월세')).toBeVisible();
   await axe(page);
@@ -91,8 +94,16 @@ test('‘지금은 월급이 없어요’: W-01은 월급 0원 줄을 보여 주
   await heading(page, '찬우님, 준비가 끝났어요');
   finish(db);
 
-  // W-01: 0원 줄 + 템플릿을 그대로 씀(추가 줄 있음)
-  await page.goto('/salary/plan/current');
+  // W-02: 막는 카드 없음, 템플릿이 없으니 빈 상태 안내. ‘추천값으로 시작하기’로 템플릿을 만든다(월급 0원이라 빈 계획)
+  await page.goto('/salary');
+  await heading(page, '이번 달 월급 체크');
+  await expect(page.getByText('월급을 넣으면 월급 계획을 만들어 드려요')).toHaveCount(0);
+  await expect(page.getByText('월급 알려 주기')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '월급날 루틴, 한 번에 끝내기' })).toBeVisible();
+  await axe(page);
+  await page.getByRole('button', { name: '추천값으로 시작하기' }).click();
+
+  // W-01: 0원 줄 + 빈 계획(월급 0원이라 추천 지출 줄도 없음, 추가 줄만)
   await heading(page, '기본 템플릿'); // 2026-12-03: 영수증 제목 = 템플릿 이름
   const row = page.getByRole('button', { name: '월급 0원, 수입 기록 열기' });
   await expect(row).toBeVisible();
@@ -103,16 +114,6 @@ test('‘지금은 월급이 없어요’: W-01은 월급 0원 줄을 보여 주
   await expect(page.locator('.hg-plancard .hg-chip')).toHaveCount(0);
   await expect(page.getByText('월급을 넣으면 월급 계획을 만들어 드려요')).toHaveCount(0);
   await axe(page);
-
-  // W-02: 막는 카드 없음, 줄이 없으면 안내 한 줄 + 이동 글자
-  await page.goto('/salary');
-  await heading(page, '이번 달 월급 체크');
-  await expect(page.getByText('월급을 넣으면 월급 계획을 만들어 드려요')).toHaveCount(0);
-  await expect(page.getByText('월급 알려 주기')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: '월급날 루틴, 한 번에 끝내기' })).toBeVisible();
-  await axe(page);
-  await page.getByRole('button', { name: '월급 계획 세우기' }).click();
-  await heading(page, '기본 템플릿'); // 2026-12-03: 영수증 제목 = 템플릿 이름
 
   // 홈: ‘월급 알려 주기’ 없이 평소 줄 두 개
   await page.goto('/');
@@ -140,28 +141,32 @@ test('‘지금은 월급이 없어요’: W-01은 월급 0원 줄을 보여 주
   expect(db.me).toMatchObject({ monthly_income: 3_000_000, payday: 17 });
 });
 
-test('월급 계획 템플릿이 아직 없는 사람(월급 0원)이 W-01·W-11을 열면 막지 않고 그 자리에서 만들어요', async ({
+test('월급 계획 템플릿이 없으면 W-01은 보관함으로 보내고, W-11은 저장할 때 빈 템플릿을 먼저 만들어요(2026-12-07 ADR 0013)', async ({
   page,
 }) => {
   test.setTimeout(60_000);
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  Object.assign(db.me, { monthly_income: 0, payday: null });
+  Object.assign(db.me, { monthly_income: 3_500_000, payday: 25 });
+  Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
   db.splits.length = 0;
   db.checklists.length = 0;
   db.v22 = emptyV22();
-  await page.goto('/salary/plan/current');
-  await heading(page, '기본 템플릿'); // 2026-12-03: 영수증 제목 = 템플릿 이름
-  await expect(page.getByRole('button', { name: '월급 0원, 수입 기록 열기' })).toBeVisible();
-  await expect(page.getByText('월급을 넣으면 월급 계획을 만들어 드려요')).toHaveCount(0);
-  await expect.poll(() => db.splits.length).toBe(1);
-  await expect(page.getByRole('button', { name: '+ 지출 추가' })).toBeVisible();
 
-  // W-11도 월급 0원이라고 돌려보내지 않음
-  db.splits.length = 0;
+  // W-01(이번 달 템플릿)은 템플릿이 없으면 그 자리에서 만들지 않고 보관함(W-01t)으로 보낸다
+  await page.goto('/salary/plan/current');
+  await heading(page, '월급 템플릿');
+  await expect(page.getByRole('button', { name: '+ 템플릿 추가' })).toBeVisible();
+  expect(db.splits.length).toBe(0);
+
+  // W-11은 막지 않고, 여는 순간엔 만들지 않다가 저장할 때 빈 템플릿을 먼저 만든다
   await page.goto('/salary/items/new');
   await heading(page, '저축·투자 추가');
+  expect(db.splits.length).toBe(0);
+  await pickName(page, '적금', true);
+  await fillAmount(page, '매달 얼마씩?', 100000);
+  await page.getByRole('button', { name: '추가하기' }).click();
   await expect.poll(() => db.splits.length).toBe(1);
 });
 
