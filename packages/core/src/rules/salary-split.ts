@@ -95,7 +95,9 @@ export interface RecommendInput {
  * 처음 채우는 값(O-50, W-01 ‘추천값으로 다시 채우기’).
  * 직접 추가한 지출 줄(custom)은 금액 그대로 두고 먼저 뗌(2026-11-28 고정지출·생활비 기본 줄은 없음,
  * 2026-12-01 용돈 줄도 없앰: 서버가 지우고 받지 않음). 그대로 두는 저금 줄(keep, 월 필요액이 없는 항목의 지금 금액)을
- * 먼저 떼고, 남은 금액을 저금 묶음 순서대로 월 필요액만큼(모자라면 남은 만큼, 그다음은 0원). 저금 항목이 없으면 줄 없음(모두 미계획 금액).
+ * 먼저 떼고, 남은 금액을 저금 묶음 순서대로 월 필요액만큼(모자라면 남은 만큼). 저금 항목이 없으면 줄 없음(모두 미계획 금액).
+ * 2026-12-07 사용자 결정: **0원 줄은 내지 않는다**(0원 줄은 확인 목록에 생기지도 않아 아무 일도 안 함).
+ * 돈이 모자라 0원이 된 저금 줄은 줄째로 빠지고 그 금액은 미계획으로 남는다. 서버 save_split도 0원 줄을 빼고 저장한다
  */
 export function recommendSplit(o: RecommendInput): SplitLineDraft[] {
   const income = Math.max(o.income, 0);
@@ -121,7 +123,7 @@ export function recommendSplit(o: RecommendInput): SplitLineDraft[] {
     left -= amount;
     return { kind: 'saving', goalId: it.id, amount, need };
   });
-  return [...savings, ...spend];
+  return [...savings, ...spend].filter((l) => l.amount > 0);
 }
 
 /** 미계획 금액 = 수입 − 모든 줄 합계. 음수면 모자람(2026-11-30 ADR 0011: 보내기 줄 없음) */

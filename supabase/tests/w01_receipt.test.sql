@@ -4,7 +4,7 @@
 -- 기본 지출 줄 지우기 + 관리 방식 바꾸기(없는 줄은 0원), 파트너 알림 묶음
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(43);
+select plan(45);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -88,14 +88,20 @@ select lives_ok(format('select public.split_line_add(%L, %L, 100000, %L)', pg_te
 select is(pg_temp.order_of(auth.uid()), '청약,내 집 마련,공과금,식비,용돈,관리비', '지출 묶음 맨 아래');
 select results_eq($$ select * from pg_temp.cl(auth.uid(), 'custom', '관리비') $$, $$ values ('wait', 100000::bigint) $$,
   '이번 달 체크리스트에도');
-select throws_ok(format('select public.split_line_add(%L, %L, 0, %L)', pg_temp.split(auth.uid()), 'custom', '관리비'),
+-- 2026-12-07 사용자 결정으로 0원은 bad_amount라 이름 검사를 보려면 금액을 넣는다
+select throws_ok(format('select public.split_line_add(%L, %L, 10000, %L)', pg_temp.split(auth.uid()), 'custom', '관리비'),
   '22023', 'duplicate_line', '같은 이름 없음');
 select throws_ok(format('select public.split_line_add(%L, %L, 0)', pg_temp.split(auth.uid()), 'fixed'),
   '22023', 'bad_kind', '고정지출 기본 줄은 없음(2026-11-28)');
 select throws_ok(format('select public.split_line_add(%L, %L, 0)', pg_temp.split(auth.uid()), 'saving'),
   '22023', 'bad_kind', '저금 줄은 add_saving_item으로');
-select throws_ok(format('select public.split_line_add(%L, %L, 0, %L)', pg_temp.split(auth.uid()), 'custom', ''),
+select throws_ok(format('select public.split_line_add(%L, %L, 10000, %L)', pg_temp.split(auth.uid()), 'custom', ''),
   '22023', 'bad_name', '이름 필요');
+-- 2026-12-07 사용자 결정: 줄 금액 0원은 넣을 수 없음
+select throws_ok(format('select public.split_line_add(%L, %L, 0, %L)', pg_temp.split(auth.uid()), 'custom', '관리비2'),
+  '22023', 'bad_amount', '0원 줄은 만들 수 없음');
+select throws_ok(format('select public.split_line_set(%L, 0)', pg_temp.sl(auth.uid(), 'custom', '관리비')),
+  '22023', 'bad_amount', '0원으로 바꿀 수 없음');
 
 -- 이름 바꾸기: 체크한 줄은 예전 이름 그대로, 새 이름 줄이 이번 달에 또 생기지 않음(줄 id로 맞춤)
 select public.check_pay_line((select x.id from public.pay_check_line x where x.name = '관리비'), 'checked');

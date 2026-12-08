@@ -64,7 +64,7 @@ const joint = (db: MemDb) => {
   for (const g of db.goals) g.owner_user_id = null;
 };
 
-test('W-02 빈 상태: 날짜 태그 + 큰 제목 + 번호 3줄 + 예시 판 + 아래 주 버튼 “월급 계획 세우기”', async ({
+test('W-02 빈 상태: 날짜 태그 + 큰 제목 + 번호 3줄 + 예시 판 + 아래 버튼 “추천값으로 시작하기” + “직접 만들게요”', async ({
   page,
 }) => {
   await open(page, clearPlan, '/salary');
@@ -102,8 +102,10 @@ test('W-02 빈 상태: 날짜 태그 + 큰 제목 + 번호 3줄 + 예시 판 + �
   // 예전 한 문장 안내와 칩·수입 카드는 없음
   await expect(page.getByText('월급 계획 템플릿을 완성해 주세요')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^전체/ })).toHaveCount(0);
-  const btn = page.getByRole('button', { name: '월급 계획 세우기', exact: true });
+  // 2026-12-07 ADR 0013 결정 3: 주 버튼 ‘추천값으로 시작하기’ + 아래 글자 버튼 ‘직접 만들게요’
+  const btn = page.getByRole('button', { name: '추천값으로 시작하기', exact: true });
   await expect(btn).toBeVisible();
+  await expect(page.getByRole('button', { name: '직접 만들게요', exact: true })).toBeVisible();
   await axe(page);
   await btn.click();
   await expect(page).toHaveURL(/\/salary\/plan/);
@@ -116,10 +118,13 @@ test('W-02 빈 상태: 휴대폰 크기(390x844)에서 주 버튼이 화면 아�
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, clearPlan, '/salary');
-  const btn = page.getByRole('button', { name: '월급 계획 세우기', exact: true });
+  const btn = page.getByRole('button', { name: '추천값으로 시작하기', exact: true });
   await expect(btn).toBeVisible();
+  // 글자 버튼(직접 만들게요)까지 두 버튼이 모두 화면 아래에 들어감
+  const last = page.getByRole('button', { name: '직접 만들게요', exact: true });
+  const lbox = await last.boundingBox();
+  expect((lbox?.y ?? 0) + (lbox?.height ?? 0)).toBeLessThanOrEqual(844);
   const box = await btn.boundingBox();
-  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(844);
   // 제목은 두 줄 이내
   const h = await page
     .locator('.hg-guide__title')
@@ -144,7 +149,7 @@ test('W-02 월급 0원 + 계획 없음도 같은 3단계 안내(예전 “월급
   );
   await expect(page.getByRole('heading', { name: '월급날 루틴, 한 번에 끝내기' })).toBeVisible();
   await expect(page.getByText('월급을 입력하고')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '월급 계획 세우기', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '추천값으로 시작하기', exact: true })).toBeVisible();
 });
 
 test('선물 기록 빈 상태: 제목 한 줄 + 제자리 회색 “+ 기념일 입력하기”(보통 크기) → 경조사 추가(Y-07)', async ({

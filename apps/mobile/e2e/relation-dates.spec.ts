@@ -133,9 +133,11 @@ test('S-11: 연애를 시작한 날 줄은 늘 보이고(결혼했어요도), S-
   seedSettings(db);
   await mockV22Settings(page, db, NOW);
   await page.goto('/settings/me');
-  await expect(page.getByRole('button', { name: /^결혼한 날/ })).toContainText('2025년 5월 17일');
+  const wedding = page.getByRole('button', { name: /^결혼한 날/ });
+  await expect(wedding).toContainText('2025년 5월 17일');
   const row = page.getByRole('button', { name: /^연애를 시작한 날/ });
   await expect(row).toContainText('날짜 정하기');
+  await expect(wedding.or(row).locator('.hg-lead, img')).toHaveCount(0);
   await row.click();
   await expect(page).toHaveURL(/\/settings\/me\/wedding\?ask=dating$/);
   await heading(page, '연애를 시작한 날은 언제예요?');

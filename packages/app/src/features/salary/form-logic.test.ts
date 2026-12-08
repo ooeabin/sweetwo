@@ -42,11 +42,11 @@ describe('요약 문장', () => {
 
 // 2026-12-02 사용자 결정으로 ‘자동으로 나가요’(auto_pay)를 없앰: 선택지는 확인 / 확인 안 해요 둘
 describe('저축·투자 추가 필수', () => {
-  it('이름과 1만 원 단위 금액이 있어야 함', () => {
+  it('이름과 1만 원 단위 금액이 있어야 함(2026-12-07 사용자 결정: 0원 불가)', () => {
     expect(savingFormReady('', 100_000)).toBe(false);
     expect(savingFormReady('여행', null)).toBe(false);
     expect(savingFormReady('여행', 15_000)).toBe(false);
-    expect(savingFormReady('여행', 0)).toBe(true);
+    expect(savingFormReady('여행', 0)).toBe(false);
     expect(savingFormReady('여행', 300_000)).toBe(true);
   });
 });

@@ -176,7 +176,9 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   await expect(page.getByRole('button', { name: /알림 이메일/ })).toContainText('new@example.com');
   await expect(page.getByRole('button', { name: '월급 계획 열기' })).toBeVisible();
   // 앞당기기 끄기(두 사람 공통)
-  const shift = page.getByRole('switch', { name: '월급날이 쉬는 날이면 앞당겨 보여 줘요' });
+  // 2026-12-08: 이름 자리는 짧은 이름, 문장은 보조 줄(설정 기준)
+  const shift = page.getByRole('switch', { name: '주말·공휴일 앞당기기' });
+  await expect(page.getByText('월급날이 쉬는 날이면 앞당겨 보여 줘요')).toBeVisible();
   await expect(shift).toHaveAttribute('aria-checked', 'true');
   await shift.click();
   await expect.poll(() => db.space?.holiday_shift).toBe(false);
@@ -370,15 +372,17 @@ test('우리 둘 정보(S-12): 연결됨 예비부부 결혼 예정일 D-day', a
   await expect(page).toHaveURL(/\/settings$/);
 });
 
-test('우리 둘 정보(S-12): 미합류 초대하기(코드 상자, 링크 복사, 카톡), 새 코드 받기, 만료', async ({
+test('우리 둘 정보(S-12): 합류 전 초대하기(코드 상자, 링크 복사, 카톡), 새 코드 받기, 만료', async ({
   page,
-}, info) => {
+}) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  Object.assign(db.space ?? {}, { couple_state: 'not_joined' });
+  // 2026-12-07 ADR 0013: 합류 전에는 홈에 못 들어가고 합류 대기(O-70)에 머문다.
+  // 설정·내 정보는 대기 중에도 열리므로(게이트가 /settings는 통과) S-12로 바로 간다
+  Object.assign(db.space ?? {}, { couple_state: 'not_joined', partner_nickname: null });
   db.partner = null;
-  await open(page, info.project.name === 'narrow');
+  await page.goto('/settings');
   // 미합류 상태 나눔(S3-18): 코드가 없으면 ‘초대 전’
   await expect(page.getByRole('button', { name: /^우리 둘/ })).toContainText('초대 전');
   await page.getByRole('button', { name: /^우리 둘/ }).click();
@@ -417,7 +421,8 @@ test('우리 둘 정보(S-12): 합류하는 중 → 초대 취소(확인 Modal),
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  Object.assign(db.space ?? {}, { couple_state: 'not_joined' });
+  // 2026-12-07 ADR 0013: 합류 전에는 홈 대신 합류 대기(O-70)이고 설정만 열린다
+  Object.assign(db.space ?? {}, { couple_state: 'not_joined', partner_nickname: null });
   db.partner = null;
   db.invites.push({
     code: 'K7M2QX',
@@ -1155,7 +1160,9 @@ test('가이드(S-01·S-03): 대화 카드 줄 없음, 월급 합치기 적용�
     page.getByText('입력한 숫자로 계산한 참고 정보예요. 투자·금융 자문이 아니에요'),
   ).toBeVisible();
   await page.getByRole('button', { name: /우리에게 적용하기/ }).click();
-  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
+  // 월급 계획 화면으로(2026-12-07 ADR 0013: 템플릿이 있으면 그 영수증 /:id, 없으면 보관함 /salary/plan).
+  // 예전엔 useEnsureSplit이 그 자리에서 템플릿을 만들어 늘 영수증이었음
+  await expect(page).toHaveURL(/\/salary\/plan(\/[^/?#]+)?$/);
 });
 
 test('계정 삭제(S-18b) ‘먼저 내보내기’ → 내보내면 S-18b로 돌아옴(S11-13)', async ({ page }) => {

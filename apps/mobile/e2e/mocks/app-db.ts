@@ -54,8 +54,6 @@ export interface MemDb {
   socialPhoto?: Buffer;
   /** 함수 social-avatar를 부른 횟수 */
   socialCalls?: number;
-  /** 함수 social-avatar에 보낸 본문(제공자, 토큰) */
-  socialBody?: unknown;
   /** 붙인 사진(목표·기록) */
   photos?: { goal_id?: string; care_record_id?: string; path: string; sort: number }[];
   /** 다른 수입(O-35b), 상여금(O-35) */
@@ -436,10 +434,9 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         },
       });
     }
-    // 소셜 계정 프로필 사진 받기(함수 social-avatar, 25 S-11e ‘처음 사진’)
+    // 이전 소셜 사진 경로가 호출되면 감지하고, 회귀 검사용 사진을 돌려준다.
     if (path === '/functions/v1/social-avatar') {
       db.socialCalls = (db.socialCalls ?? 0) + 1;
-      db.socialBody = body();
       const cors = { 'Access-Control-Allow-Origin': '*' };
       return db.socialPhoto
         ? route.fulfill({
@@ -490,6 +487,8 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         provider: 'kakao',
         onboarding_done: !!db.me.onboarding_done_at,
         onboarding_step: db.me.onboarding_step,
+        // 2026-12-08: 로그인 직후 갈 곳을 정할 때 쓰는 공간 상태(합류 전이면 홈을 거치지 않고 O-70)
+        couple_state: db.space?.couple_state ?? null,
       });
     }
     if (path.startsWith('/rest/v1/rpc/')) {
@@ -678,6 +677,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           p_owner?: string | null;
           p_memo?: string | null;
           p_clear_memo?: boolean;
+          p_starter?: number;
         };
         const sp = b.p_split
           ? db.splits.find((x) => x.id === b.p_split)
@@ -706,6 +706,8 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           const name = b.p_name?.trim();
           if (name && dupe(name, line.id)) return err('duplicate_line');
           if (b.p_amount !== undefined && b.p_amount !== null) line.amount = b.p_amount;
+          // ‘같이’ 줄 사람별 금액(2026-12-07 ADR 0013): 시작한 사람 몫(서버 split_line_set p_starter → starter_amount)
+          if (b.p_starter !== undefined && b.p_starter !== null) line.starter_amount = b.p_starter;
           if (name) line.name = name;
           if (b.p_category) line.category = b.p_category;
           // 2026-12-03 메모: 값을 주면 바꾸고 p_clear_memo면 지움

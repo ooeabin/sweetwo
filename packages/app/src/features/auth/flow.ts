@@ -21,6 +21,7 @@ export const paths = {
   callback: '/auth/callback',
   restore: '/account/restore', // A-02 ‘계정 삭제를 취소할까요?’
   home: '/', // 이번 달(온보딩이 생기면 멈춘 화면부터)
+  waiting: '/onboarding/o-70', // O-70 합류 대기(ADR 0013 결정 1, 온보딩을 마쳤는데 아직 혼자)
 } as const;
 
 /** A-02로 갈 때 넘기는 안내 */
@@ -94,7 +95,11 @@ export async function routeAfterLogin(
   }
   const back = prefs.returnTo() ?? (s.onboarding_done ? null : pendingInvitePath());
   prefs.setReturnTo(null);
-  return { to: back ?? paths.home };
+  if (back) return { to: back };
+  // 앱은 둘이어야 시작한다(ADR 0013 결정 1): 온보딩을 마쳤는데 아직 합류 전이면 홈이 아니라 합류 대기(O-70).
+  // 2026-12-08 사용자 제보 ‘홈이 살짝 보였다가 넘어감’ — 여기서 정하지 않으면 홈을 그렸다가 게이트가 되돌린다
+  if (s.onboarding_done && s.couple_state === 'not_joined') return { to: paths.waiting };
+  return { to: paths.home };
 }
 
 /** 로그인 전에 누른 초대(P-01 ‘합류하기’)가 남아 있으면 그 P-01로 돌아가 바로 합류(?go=1). 없으면 null */

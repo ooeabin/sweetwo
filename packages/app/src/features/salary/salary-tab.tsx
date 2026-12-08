@@ -4,13 +4,9 @@ import { copy } from './copy';
 import {
   useCheckRealtime,
   useGoalRealtime,
-  useGoals,
-  useMe,
-  usePartner,
   useSpace,
   useSplitRealtime,
 } from './data';
-import { useEnsureSplit } from './ensure-split';
 import { useTogetherRealtime } from './together';
 import { W01Receipt } from './pages/w-01-receipt';
 import { W01tTemplates } from './pages/w-01t-templates';
@@ -62,39 +58,19 @@ export function SalaryTemplatesTab() {
 
 /**
  * /salary/plan/current → 이번 달 쓰는 템플릿 영수증(쿼리·해시 그대로, 2026-12-03 ADR 0012).
- * 아직 템플릿이 없으면(첫 사용) 그 자리에서 추천값 한 벌을 만들고 그 템플릿으로 간다
+ * 아직 템플릿이 없으면(첫 사용) 보관함(W-01t)으로 — 첫 템플릿은 W-02 빈 상태에서 둘이 같이 만든다
+ * (2026-12-07 ADR 0013 결정 3, 예전 ‘그 자리에서 추천값 한 벌 자동 생성’은 없앰)
  */
 export function PlanCurrentRedirect() {
   const loc = useLocation();
   const splits = useSplits();
-  const me = useMe();
-  const space = useSpace();
-  const goals = useGoals();
-  const partner = usePartner();
   useSalaryRealtime();
   const joints = splits.data?.filter((x) => x.owner_user_id === null) ?? [];
-  const pending = space.data?.couple_state === 'unlink_pending';
-  useEnsureSplit({
-    enabled:
-      !!(me.data && space.data && goals.data && splits.data) && joints.length === 0 && !pending,
-    me: me.data,
-    partner: partner.data ?? null,
-    goals: goals.data,
-  });
   const active = activePlanTemplate(joints);
   // 못 불러오면 오류 카드 + 다시 시도(13 공통 상태 7번, S5-02)
-  const loads = [me, space, goals, splits];
-  if (loads.some((q) => q.isError && !q.data))
-    return (
-      <SalaryLoadError
-        value="plan"
-        onRetry={() => {
-          for (const q of loads) if (!q.data) void q.refetch();
-        }}
-      />
-    );
-  // 템플릿을 만드는 동안은 뼈대(만들 수 없으면 — 해제 대기 등 — 보관함으로)
-  if (!splits.data || (joints.length === 0 && !pending)) return <SalaryLoading value="plan" />;
+  if (splits.isError && !splits.data)
+    return <SalaryLoadError value="plan" onRetry={() => void splits.refetch()} />;
+  if (!splits.data) return <SalaryLoading value="plan" />;
   return (
     <Navigate
       to={

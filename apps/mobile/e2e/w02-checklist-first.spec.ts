@@ -10,7 +10,7 @@ import {
 } from './mocks';
 
 // W-02 이번 달 월급 체크 화면 순서(20 W-02 0번, 2026-11-19 확정 시안).
-// 날짜 알약 → 큰 금액 → 보조 한 줄 → 칩 → 줄 목록 → 수입 카드(+ 수입 입력하기) → 아래 고정 주 버튼. 월급날 전은 “D-n, 5개” + 비활성 버튼.
+// 날짜 알약 → 큰 금액 → 보조 한 줄 → 칩 → 줄 목록 → 수입 카드(+ 수입 입력하기) → 수입 카드. 월급날 전은 “D-n, 5개” + 읽기 전용 줄.
 const y = async (loc: ReturnType<Page['locator']>) => {
   const box = await loc.first().boundingBox();
   expect(box).not.toBeNull();
@@ -29,7 +29,7 @@ async function open(page: Page, now: Date, prep?: (db: MemDb, sv: SavingDb) => v
   return db;
 }
 
-test('월급날 확인이 남은 달: 날짜 알약 → 큰 금액 → 칩 → 목록 → 수입 카드, 주 버튼은 화면 아래 고정, 머리 링크·‘+ 추가’ 없음', async ({
+test('월급날 확인이 남은 달: 날짜 알약 → 큰 금액 → 칩 → 목록 → 수입 카드, 일괄 확인 버튼과 머리 링크·‘+ 추가’ 없음', async ({
   page,
 }) => {
   await open(page, new Date('2026-10-07T10:00:00+09:00'));
@@ -60,11 +60,8 @@ test('월급날 확인이 남은 달: 날짜 알약 → 큰 금액 → 칩 → �
   expect(await y(amt)).toBeLessThan(await y(chips));
   expect(await y(chips)).toBeLessThan(await y(first));
   expect(await y(first)).toBeLessThan(await y(income));
-  // 주 버튼은 화면 아래에 고정(스크롤 위치와 상관없이 보임)
-  const confirm = page.getByRole('button', { name: '모두 계획대로 됐어요' });
-  await expect(confirm).toBeInViewport();
-  const vh = page.viewportSize()?.height ?? 0;
-  expect((await confirm.boundingBox())?.y ?? 0).toBeGreaterThan(vh / 2);
+  await expect(page.locator('.hg-stickybar')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '모두 계획대로 됐어요' })).toHaveCount(0);
 });
 
 test('첫 월급날 전: 날짜 알약 → 큰 금액 → “D-n, 5개” → 비활성 버튼 줄 → 수입 카드(칩·주 버튼 없음)', async ({

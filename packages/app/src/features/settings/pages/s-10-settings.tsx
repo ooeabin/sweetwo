@@ -61,7 +61,7 @@ export function S10Settings() {
         <ListRow
           lead={
             <span className="hg-avatars" aria-hidden="true">
-              <PersonDot name={c.myName} starter={c.starter} userId={d.me.id} />
+              <PersonDot name={c.myName} starter={c.starter} userId={d.me.id} size="lg" />
             </span>
           }
           label={copy.myInfo}

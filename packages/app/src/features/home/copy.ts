@@ -17,6 +17,8 @@ export const copy = {
 
   // H-10 같이 모으기 [모두 확인 필요]
   together: '같이 모으기',
+  /** 연결을 끊고 혼자 쓸 때 같은 상자 제목(2026-12-07 ADR 0013 결정 8) */
+  alone: '저축·투자',
   dday: (n: number) => `결혼식 D-${n}`,
   ddayToday: '결혼식 D-day',
   weddingDateAsk: '결혼식 날짜 알려 주기',
@@ -37,7 +39,8 @@ export const copy = {
   widgetAmount: (won: string) => `${won} 모았어요`, // [확인 필요] 26 WG-01 S-22 ‘위젯에 금액 보이기’를 켰을 때 한 줄
   widgetSaving: '모으는 중', // [확인 필요] 26 WG-01 목표 금액이 없고 금액 가림
   /** 화면 읽기 문장 하나(“같이 모으기, 결혼 비용, 3,100만 원, 목표 금액의 62%, …”) */
-  togetherLabel: (parts: string[]) => ['같이 모으기', ...parts].filter(Boolean).join(', '),
+  togetherLabel: (parts: string[], title = '같이 모으기') =>
+    [title, ...parts].filter(Boolean).join(', '),
   targetPctLabel: (pct: number) => `목표 금액의 ${pct}%`,
 
   // H-11 이번 달 한 줄 [모두 확인 필요]

@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (a34fbb58). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (cc83e154). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -609,9 +609,8 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-avatars { display: inline-flex; }
 .hg-avatar--empty { background: var(--surface-alt); color: var(--muted); }  /* 파트너 빈 자리: 사람 아이콘 */
 .hg-avatars .hg-avatar + .hg-avatar { margin-left: -8px; box-shadow: 0 0 0 2px var(--surface); }
-/* 2026-11-24 두 사람 겹침(S-12 연결됨·해제 대기·초대 중 모두 같은 규칙, 구역 5의 ‘떨어뜨림’을 되돌림): 원 40(lg), 겹침 −12(space-3), 뒤 원이 위(다 보임)·2px surface 고리.
-   두 원 모두 글자는 원 가운데, 크기는 Avatar 기본 이니셜 규칙 그대로(사용자 결정 ‘이름이 밀리는 것보단 가려서 안 보이는 게 나음’). 앞 원의 겹친 쪽 글자는 뒤 원에 가려져도 됨 */
-.hg-avatars.hg-avatars--lap { --lap: var(--space-3); }
+/* S-12 두 사람 겹침: 원 40(lg), 겹침 4px, 뒤 원이 위·2px surface 고리. 두 프로필 얼굴이 보이게 둠. */
+.hg-avatars.hg-avatars--lap { --lap: var(--space-1); }
 .hg-avatars--lap .hg-avatar + .hg-avatar { margin-left: calc(var(--lap) * -1); }
 
 /* Slider */
@@ -975,7 +974,7 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 
 /* Avatar: 프로필 사진 */
 .hg-avatar--photo { overflow: hidden; background: var(--surface-alt); padding: 0; }
-.hg-avatar--photo img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.hg-avatar--photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .hg-avatar--xl { --avatar: 72px; }
 .hg-avatar-edit { position: relative; display: inline-block; }
 .hg-avatar-edit__btn { position: absolute; right: -2px; bottom: -2px; display: inline-grid; place-items: center; box-sizing: border-box; padding: 0; width: 28px; height: 28px; border-radius: var(--radius-full); background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--hairline), var(--shadow-1); border: 0; cursor: pointer; }
@@ -1958,6 +1957,22 @@ div.hg-admin__alert { cursor: default; }  /* 2026-11-12 그 메뉴를 볼 수 �
 /* AppFrame: 넓은 창 = 왼쪽 사이드바 + 흰 바탕(canvas) 위 테두리·옅은 그림자 카드, 좁은 창 = 머리 + 하단 탭 막대 */
 .hg-frame { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; background: var(--canvas); display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: start; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }  /* 2026-11-10 안전 영역 */
 .hg-frame__main { min-width: 0; }
+/* 화면 전환(2026-12-08 사용자 결정 ‘‹ 화면만, CSS로만’, DESIGN ‘움직임’): ‹가 있는 화면(홈 밖)이 들어올 때만 가볍게 밀려 들어온다.
+   움직이는 것은 앱 틀이 아니라 그 바깥 화면 칸(`hg-screen`)이다 — 불러오는 중 뼈대와 내용은 서로 다른 틀이라
+   앱 틀에 걸면 내용이 올 때 애니메이션이 끊긴다(빠른 화면은 20px 어긋난 채 툭 바뀜).
+   이름이 두 벌(`-b`)인 까닭: 같은 방향으로 잇따라 들어올 때 클래스가 그대로면 애니메이션이 다시 시작되지 않아 번갈아 쓴다.
+   옆으로 밀리는 20px이 가로 스크롤을 만들지 않게 바깥 칸에서 가로만 자른다(`clip`은 sticky를 깨지 않는다) */
+.hg-screens { overflow-x: clip; }
+@media (prefers-reduced-motion: no-preference) {
+  .hg-screen--fwd { animation: hg-screen-fwd var(--dur-slow) var(--ease-out); }
+  .hg-screen--fwd-b { animation: hg-screen-fwd-b var(--dur-slow) var(--ease-out); }
+  .hg-screen--back { animation: hg-screen-back var(--dur-slow) var(--ease-out); }
+  .hg-screen--back-b { animation: hg-screen-back-b var(--dur-slow) var(--ease-out); }
+}
+@keyframes hg-screen-fwd { from { opacity: 0; transform: translateX(20px); } }
+@keyframes hg-screen-fwd-b { from { opacity: 0; transform: translateX(20px); } }
+@keyframes hg-screen-back { from { opacity: 0; transform: translateX(-20px); } }
+@keyframes hg-screen-back-b { from { opacity: 0; transform: translateX(-20px); } }
 .hg-appside { align-self: stretch; background: var(--surface); border-right: 1px solid var(--hairline-soft); }
 .hg-appside__in { position: sticky; top: env(safe-area-inset-top, 0px); height: 100vh; height: calc(100dvh - env(safe-area-inset-top, 0px)); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-6) var(--space-3) var(--space-4); overflow-y: auto; }
 .hg-appside__logo { display: flex; padding: 0 var(--space-3) var(--space-6); }
@@ -2090,10 +2105,10 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
 .hg-illu > .hg-illu__dark { display: none; }
 [data-theme="dark"] .hg-illu > .hg-illu__light { display: none; }
 [data-theme="dark"] .hg-illu > .hg-illu__dark { display: block; }
-/* A-02 로그인 히어로 그림(2026-11-30 사용자 결정: 워드마크 대신 커플 고양이 hero-couple, O-01은 워드마크 그대로): 가로 184(태블릿·넓은 창 200), 비율은 파일 그대로(600 × 357).
+/* A-02 로그인 히어로 그림(2026-11-30 사용자 결정: 워드마크 대신 커플 고양이 hero-couple, O-01은 워드마크 그대로): 가로 200(태블릿·넓은 창 216), 비율은 파일 그대로(600 × 357).
    캐치프레이즈 자리는 O-01(워드마크 40)과 같게: 그림이 위로 커짐(--hg-heroart-h − 40만큼 위에서 시작) */
-.hg-auth__heroart { --hg-heroart-w: 184px; --hg-heroart-h: calc(var(--hg-heroart-w) * 357 / 600); flex: none; width: var(--hg-heroart-w); height: var(--hg-heroart-h); }
-@media (min-width: 768px) { .hg-auth__heroart { --hg-heroart-w: 200px; } }
+.hg-auth__heroart { --hg-heroart-w: 200px; --hg-heroart-h: calc(var(--hg-heroart-w) * 357 / 600); flex: none; width: var(--hg-heroart-w); height: var(--hg-heroart-h); }
+@media (min-width: 768px) { .hg-auth__heroart { --hg-heroart-w: 216px; } }
 /* A-01 스플래시(hg-auth--splash, 2026-11-10): 워드마크는 화면 한가운데(가로·세로), 0.3초 넘으면 그 아래 진행 막대, 10초 넘으면 ‘연결이 느려요’ 띠는 화면 아래.
    막대와 띠는 자리를 차지하지 않아 워드마크가 움직이지 않음 */
 .hg-auth.hg-auth--splash { justify-content: center; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -2150,6 +2165,9 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
   /* 상태 화면: 그림 자리 + 제목을 묶어 세로 가운데로 */
   .hg-auth > .hg-auth__art { margin-top: auto; }
   .hg-auth > .hg-auth__art + .hg-auth__head { margin-top: 0; }
+  /* 기다리는 점 셋(O-70)도 그림 자리와 같이 제목과 한 묶음으로(제목 바로 위, 2026-12-07 사용자 결정) */
+  .hg-auth > .hg-waitdots { margin-top: auto; }
+  .hg-auth > .hg-waitdots + .hg-auth__head { margin-top: 0; }
   .hg-auth > .hg-auth__art + .hg-auth__provider + .hg-auth__head { margin-top: 0; }  /* A-03 그림 자리 + 제공자 줄 + 제목을 한 묶음으로 */
   .hg-auth__alert + .hg-auth__actions { margin-top: 0; }
   .hg-auth > .hg-auth__alert { margin-top: auto; }
@@ -2491,10 +2509,13 @@ button.hg-tplrow__pick:focus-visible { outline: 2px solid var(--focus-ring); out
 .hg-receipt__rows { margin: 0; padding: 0; list-style: none; }
 .hg-receipt__row { position: relative; display: flex; align-items: center; gap: var(--space-2); min-height: 64px; }  /* 2026-11-19 시안: 줄 64px */
 .hg-receipt__main { flex: 1; min-width: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); min-height: 64px; padding: var(--space-2) 0; border: 0; border-radius: var(--radius-md); background: none; color: inherit; font: inherit; text-align: left; }
-.hg-receipt__main:not(:has(.hg-receipt__note)) { align-items: center; }  /* 오른쪽 금액은 이름 줄 높이(위쪽 맞춤), 보조 줄이 없는 줄은 가운데 */
+.hg-receipt__main:not(:has(.hg-receipt__note, .hg-receipt__amtsub)) { align-items: center; }  /* 오른쪽 금액은 이름 줄 높이(위쪽 맞춤), 보조 줄(왼쪽 note·오른쪽 amtsub)이 없는 줄은 가운데 */
 button.hg-receipt__main { cursor: pointer; }
 .hg-receipt__name { min-width: 0; font: var(--weight-semibold) 17px/24px var(--font-sans); color: var(--ink); overflow-wrap: anywhere; }  /* 2026-11-19 시안: 이름 16px 600 ink */
 .hg-receipt__amt { flex: none; font: 700 17px/24px var(--font-sans); color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }  /* 금액 16px 700, 이름 줄 높이에 맞춤(보조 줄이 있으면 위쪽 맞춤) */
+/* ‘같이’ 줄 사람별 금액(2026-12-07 ADR 0013): 오른쪽 금액 바로 아래 작은 한 줄 “찬우 300,000원 / 예빈 200,000원” */
+.hg-receipt__amtcol { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.hg-receipt__amtsub { font: 400 13px/18px var(--font-sans); color: var(--stone); text-align: right; white-space: nowrap; }
 .hg-receipt__lock { display: inline-flex; flex: none; color: var(--stone); }
 .hg-receipt__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 .hg-receipt__chips .hg-input { flex: 1 1 160px; height: 40px; font-size: 15px; }  /* 칩 줄 높이(hg-chip 40px)에 맞춤 */
@@ -2777,6 +2798,38 @@ button.hg-datepill { cursor: pointer; }
 .hg-transfer--act.is-view.is-done .hg-transfer__label, .hg-transfer--act.is-view.is-done .hg-transfer__amount, .hg-transfer--act.is-view.is-done .hg-transfer__meta { color: var(--stone); }
 /* 빈 목록 안내(W-02 파트너 보기, 2026-11-23): 가운데 회색 글자 한 줄 */
 .hg-checklist__none { margin: 0; padding: var(--space-8) 0; text-align: center; font: var(--text-body); color: var(--slate); }
+
+/* W-02: 홈과 같은 바탕 위 체크리스트 한 장. 체크와 상세 열기는 각각 누른다. */
+.hg-w02page { gap: var(--gap-box); padding-top: var(--gap-box); }  /* 회색 바탕 위 흰 상자: 머리 아래 16(홈·W-01t와 같음). `.hg-page > *`가 자식 margin-block을 0으로 만들어 안쪽 여백으로 둠 */
+.hg-w02paper { position: relative; display: flex; flex-direction: column; min-width: 0; padding: var(--gap-box-in) var(--space-5) var(--space-4); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-1); }  /* 회색 바탕 위 흰 상자라 머리 아래 16 + 안쪽 24(홈·W-01t와 같은 간격) */
+.hg-w02paper__pin { position: absolute; top: calc(-1 * var(--space-2)); left: 50%; width: var(--space-3); height: var(--space-4); transform: translateX(-50%) rotate(12deg); pointer-events: none; }
+.hg-w02paper__pin::before, .hg-w02paper__pin::after { content: ""; position: absolute; left: 50%; transform: translateX(-50%); }
+.hg-w02paper__pin::before { bottom: 0; width: 2px; height: var(--space-2); border-radius: var(--radius-full); background: var(--stone); }
+.hg-w02paper__pin::after { top: 0; width: var(--space-3); height: var(--space-3); border-radius: var(--radius-full); background: var(--accent-app); box-shadow: var(--shadow-1); }  /* 2026-12-04 사용자 결정 “꽂힌 핀에 동그라미 색상은 프라이머리로”: 핀 머리만 포인트 색(바늘은 stone) */
+.hg-w02paper .hg-w02hero { align-items: flex-start; padding: 0 0 var(--space-4); text-align: left; }
+.hg-frame--alt .hg-w02paper > .hg-linetabs { margin-inline: 0; padding-inline: 0; }
+.hg-w02paper .hg-list--preview { padding: 0; border: 0; }
+.hg-w02paper .hg-checklist__list > :not(:last-child) { border-bottom: 1px solid var(--hairline-soft); }
+.hg-w02paper__finish, .hg-w02paper__foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
+.hg-w02paper__finish { min-height: calc(var(--space-10) + var(--space-1)); border-bottom: 1px solid var(--hairline); }
+.hg-w02paper__finish h2, .hg-w02paper__finish p { margin: 0; }
+.hg-w02paper__finish h2 { font: var(--text-body-strong); }
+.hg-w02paper__finish p { color: var(--slate); font: var(--text-note); }
+.hg-w02paper__foot { border-top: 1px solid var(--hairline); padding-top: var(--space-2); }
+.hg-w02paper__foot .hg-w02hero__saved { margin: 0; padding: 0; }
+.hg-w02page > .hg-incomeline { margin-top: 0; padding-top: 0; }
+.hg-transfer--paper { display: grid; grid-template-columns: calc(var(--space-10) + var(--space-1)) minmax(0, 1fr); column-gap: var(--space-1); }
+.hg-transfer--paper > .hg-transfer__open, .hg-transfer--paper > .hg-transfer__body { grid-column: 2; order: initial; min-width: 0; column-gap: var(--space-2); }
+.hg-transfer--paper .hg-transfer__label { overflow-wrap: anywhere; }
+.hg-transfer--paper .hg-transfer__amount { white-space: nowrap; }
+.hg-transfer--paper > .hg-check, .hg-transfer--paper > .hg-transfer__state { grid-column: 1; order: initial; width: calc(var(--space-10) + var(--space-1)); height: calc(var(--space-10) + var(--space-1)); }
+.hg-transfer--paper > .hg-check { border: 0; background: none; }
+.hg-transfer--paper > .hg-check::before { inset: var(--space-3); border: 1.5px solid var(--stone); border-radius: var(--radius-sm); }
+.hg-transfer--paper > .hg-check.is-on::before { border-color: var(--accent-app); background: var(--accent-app); }
+.hg-transfer--paper > .hg-check:not(.is-on)::after { display: none; }
+.hg-transfer--paper > .hg-check.is-on::after { position: relative; border-color: var(--on-accent-app-text); }
+.hg-transfer--paper.is-skipped > .hg-check:not(.is-on)::after { display: block; position: relative; height: 0; border: 0; border-top: 2px solid var(--stone); transform: none; }
+.hg-transfer--paper > .hg-transfer__state { color: var(--stone); }
 /* W-02 월급 계획이 없을 때 3단계 안내(2026-11-25 사용자 확정 첫 사용 화면, 예전 한 문장 `hg-empty--plan` 대체): 왼쪽 정렬 날짜 태그 + 큰 제목 + 보조 + 번호 3단계 + 회색 ‘이렇게 보여요(예시)’ 판. 글자는 34/22/17/15/13 다섯 크기, 굵기 400·700, 오렌지 없음(주 버튼만). 그림 자리 없음 */
 .hg-guide { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--gap-area); padding-top: var(--space-4); }  /* 문장 자리가 앱 틀 본문 영역의 남는 높이를 채워 주 버튼(`hg-stickybar`)이 화면 아래에 오게 함 */
 .hg-guide__head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
@@ -2816,12 +2869,6 @@ button.hg-datepill { cursor: pointer; }
 .hg-frame__main .hg-stickybar { background: var(--canvas); }  /* 2026-11-25 다크에서 앱 틀 바탕(canvas)과 바 바탕(surface)이 달라 주 버튼 뒤에 밝은 띠가 보임. 앱 틀 안 바는 canvas(라이트는 둘 다 흰색이라 그대로) */
 .hg-frame__main .hg-stickybar::before { background: linear-gradient(to bottom, transparent, var(--canvas)); }
 .hg-stickybar--pair { display: flex; flex-direction: column; gap: var(--space-2); }  /* 2026-11-24 구역 5: 보조 버튼 위 + 주 버튼 아래(S-12a ‘먼저 내보내기’, S-19b ‘거절할게요’) */
-.hg-w02done__bg { display: none; }
-.hg-frame:has(.hg-w02done__bg) { background: linear-gradient(180deg, var(--brand-soft) 0, var(--canvas) 420px) no-repeat, var(--canvas); }  /* 다 확인 상태 축하 배경: 화면 위 420px, hg-celebrate-bg와 같은 brand-soft → 바탕 (2026-11-19 사용자 결정, 축하 배경 예외에 W-02 다 확인 상태) */
-.hg-confetti { position: absolute; top: 120px; width: 8px; height: 14px; border-radius: 2px; pointer-events: none; }
-@media (prefers-reduced-motion: no-preference) { .hg-confetti { animation: hg-confetti 1.1s var(--ease-out) both; } }
-@media (prefers-reduced-motion: reduce) { .hg-confetti { display: none; } }
-@keyframes hg-confetti { from { opacity: 1; transform: translate(0, 0) rotate(0); } to { opacity: 0; transform: translate(var(--cx, 0px), var(--cy, 80px)) rotate(var(--cr, 120deg)); } }
 
 /* + 아이콘 규칙(2026-11-19): ‘+ … 추가’ 글자 앞 +는 아이콘 하나(AddText). 16px, bold, currentColor, 글자와 4px, 세로 가운데 */
 .hg-addtext { display: inline-flex; align-items: center; gap: var(--space-1); }
@@ -2831,7 +2878,10 @@ button.hg-datepill { cursor: pointer; }
 .hg-formmain { overflow-x: clip; }
 .hg-form { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-6); width: 100%; max-width: 480px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; padding: var(--space-2) 0 0; }
 .hg-form--inline { min-height: 0; max-width: none; margin: 0; padding: 0; }
-.hg-form--inline, .hg-form--inline .hg-form__folds { padding-inline: 0; }  /* 바깥 화면의 옆 여백을 그대로 씀 */  /* 2026-12-04 사용자 결정: 한 화면 입력의 칸·접힌 줄을 다른 화면 안에 그대로 쓸 때(W-10 저축·투자 상세) 화면을 채우는 틀만 끔 */
+.hg-form--inline, .hg-form--inline .hg-form__folds { padding-inline: 0; }
+/* 2026-12-06: 다른 화면 안에 들어간 폼의 띠는 화면(뷰포트) 전체가 아니라 그 화면 열 끝까지(hg-band와 같은 −24).
+   100vw를 가운데 맞추면 넓은 창에서 왼쪽 사이드바를 덮고 오른쪽으로 넘쳤다 */
+.hg-form--inline .hg-form__folds::before { left: calc(var(--space-6) * -1); right: calc(var(--space-6) * -1); width: auto; transform: none; }  /* 바깥 화면의 옆 여백을 그대로 씀 */  /* 2026-12-04 사용자 결정: 한 화면 입력의 칸·접힌 줄을 다른 화면 안에 그대로 쓸 때(W-10 저축·투자 상세) 화면을 채우는 틀만 끔 */
 .hg-form > .hg-stickybar { margin-top: auto; }
 .hg-form__hero { margin: var(--space-2) 0 var(--space-2); font: var(--text-title-1); letter-spacing: -0.3px; color: var(--ink); word-break: keep-all; }
 .hg-form__heroline { display: block; }
@@ -2847,6 +2897,10 @@ button.hg-datepill { cursor: pointer; }
 .hg-form__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .hg-form__amountbtn { box-sizing: border-box; width: 100%; margin: 0; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; min-height: 48px; }
 .hg-form__amountbtn .hg-amount__value { flex: 1; min-width: 0; color: var(--ink); }
+/* 2026-12-06 사용자 제보 “화면이 늘어날 때 인풋만 혼자 안 늘어나는 경우가 있음”: 금액 칸·글자 칸의 혼자 쓰는 폭
+   (hg-amountin 360, hg-field 480)을 한 화면 입력에서는 쓰지 않는다. 질문 화면(.hg-q)·시트와 같은 규칙으로
+   폼 열(.hg-form 480, 다른 화면 안 .hg-form--inline은 그 화면 폭)을 그대로 따라간다 */
+.hg-form :is(.hg-amountin, .hg-field) { max-width: none; }
 .hg-form__amountbtn .hg-amount__value.is-empty { color: var(--stone); }
 .hg-form__amountbtn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-form__amountbtn.is-error { border-bottom-color: var(--danger); }
@@ -3141,6 +3195,9 @@ button.hg-datepill { cursor: pointer; }
 
 /* 질문 섹션·영역이 쌓이는 FormScreen: 섹션 사이 32, 제목 아래 12, 띠(8) 아래 첫 줄 12, 옆 여백 24 */
 .hg-form { gap: var(--gap-area); padding-inline: var(--space-2); }
+/* 다른 화면 안에 들어간 폼(W-10·W-01d)은 그 화면의 옆 여백을 그대로 쓴다: 여기 8을 더하면 바깥 줄들과 어긋나고
+   접힌 줄 띠도 화면 끝까지 가지 못했다(2026-12-06). 위 `.hg-form--inline`보다 뒤라 이 규칙이 이긴다 */
+.hg-form.hg-form--inline { padding-inline: 0; }
 .hg-form__hero { margin-block: var(--space-2) 0; }
 .hg-form__sec { gap: var(--gap-title); }
 .hg-form__folds { margin-top: 0; padding-top: calc(var(--space-2) + var(--gap-title)); }
@@ -3538,7 +3595,10 @@ button.hg-plansum__sal { cursor: pointer; }
   margin: calc(var(--gap-band-above) - var(--pg, 0px) - var(--prev-trail)) calc(var(--space-6) * -1) calc(var(--gap-band-below) - var(--pg, 0px) - var(--next-lead));
 }
 :is(.hg-list, .hg-checklist, .hg-checklist__list, section:has(> :is(.hg-list, .hg-checklist):last-child)) + :is(.hg-band, .hg-page__band) { --prev-trail: var(--row-inset); }
-:is(.hg-band, .hg-page__band):is(:has(+ :is(.hg-list, .hg-checklist, .hg-page__info)), :has(+ section > :is(.hg-list, .hg-checklist):first-child)) { --next-lead: var(--row-inset); }
+:is(.hg-band, .hg-page__band):is(:has(+ :is(.hg-list, .hg-checklist)), :has(+ section > :is(.hg-list, .hg-checklist):first-child)) { --next-lead: var(--row-inset); }
+/* 정보 줄(`hg-fdinfo`, 라벨-값 15/20)은 같은 56 줄이지만 글자 줄 상자가 20이라 가운데 맞춤이 18(= (56 − 20) / 2).
+   56 줄 기준값(--row-inset 16)을 그대로 쓰면 띠 아래가 24가 아니라 26으로 보였다(2026-12-04) */
+:is(.hg-band, .hg-page__band):has(+ .hg-page__info) { --next-lead: 18px; }
 /* 달력(Y-04) 아래 접기 손잡이(누르는 칸 44, 보이는 막대 4): 보이는 막대 → 띠 32 */
 .hg-cal + :is(.hg-band, .hg-page__band) { --prev-trail: 20px; }
 /* ‘+ … 추가’(AddRow 줄 48, 원 32)로 끝나는 묶음 → 띠: 원 끝에서 32 */
@@ -3695,3 +3755,27 @@ button.hg-plansum__sal { cursor: pointer; }
 .hg-sent { display: block; }
 :is(.hg-auth__title, .hg-auth__help, .hg-auth__note, .hg-auth__toast, .hg-q--center .hg-q__title, .hg-q--center .hg-q__help, .hg-q--center > .hg-help, .hg-empty__title, .hg-empty__body, .hg-busy__title, .hg-busy__sub, .hg-lock__title, .hg-lock__sub, .hg-hubwait, .hg-toast__msg) { word-break: keep-all; overflow-wrap: break-word; text-wrap: balance; }
 :is(.hg-help, .hg-q__help, .hg-q__hint, .hg-q__note, .hg-modal__title, .hg-modal__body, .hg-text, .hg-text--sub, .hg-payday__hint, .hg-drop__help, .hg-kv__note, .hg-pagehead__sub, .hg-conflict__body, .hg-sheet__body > p) { word-break: keep-all; overflow-wrap: break-word; }
+
+/* 기다리는 점 셋(O-70 합류 대기, 2026-12-07 사용자 결정 “파트너를 기다리고 있어요 위에 ‘…’을 우리 그림체로,
+   점 하나씩 보이는 로딩되듯이”): 크레용 그림과 같은 결 — 테두리 없는 면 색, 살짝 불규칙한 가장자리,
+   아주 옅은 명암. 색은 브랜드 오렌지(`accent-app`) — 조용한 바탕 위의 작은 그래픽 원이라 저금 진행 원과 같은 자리다
+   (2026-12-07 사용자 결정 ‘점 색상 바꾸기’, 넓은 면을 칠하는 것이 아님). 움직이는 그림은 화면당 1개 규칙을 지킨다 */
+.hg-waitdots { display: flex; align-items: center; justify-content: center; gap: var(--space-2); flex: none; }
+.hg-waitdots span {
+  width: 10px; height: 10px;
+  /* 크레용으로 그린 듯 살짝 찌그러진 동그라미 + 한쪽이 옅은 아주 약한 명암 */
+  border-radius: 48% 52% 51% 49% / 52% 48% 52% 48%;
+  background: radial-gradient(circle at 36% 32%, color-mix(in srgb, var(--accent-app) 78%, transparent), var(--accent-app) 72%);
+  opacity: .28;
+}
+.hg-waitdots span:nth-child(2) { border-radius: 52% 48% 49% 51% / 48% 52% 48% 52%; }
+.hg-waitdots span:nth-child(3) { border-radius: 50% 50% 53% 47% / 51% 49% 51% 49%; }
+@media (prefers-reduced-motion: no-preference) {
+  .hg-waitdots span { animation: hg-waitdot 1.4s var(--ease-out) infinite; }
+  .hg-waitdots span:nth-child(2) { animation-delay: .2s; }
+  .hg-waitdots span:nth-child(3) { animation-delay: .4s; }
+}
+@keyframes hg-waitdot {
+  0%, 60%, 100% { opacity: .28; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-4px); }
+}

@@ -64,16 +64,27 @@ export async function bandGaps(page: Page): Promise<BandGap[]> {
         c.content !== 'none' &&
         c.position === 'absolute' &&
         c.height === '8px' &&
+        // 띠는 화면 끝까지 가는 넓은 것만. 작은 장식(W-02 종이 핀 2px)은 띠가 아님
+        parseFloat(c.width) > 100 &&
         c.backgroundColor !== 'rgba(0, 0, 0, 0)' &&
         c.backgroundImage === 'none'
       ) {
         const t = r.top + sy + parseFloat(c.top || '0');
-        const l = r.left + parseFloat(c.left || '0');
+        // 띠를 화면 끝까지 늘리는 두 방식: 음수 left·right(바깥으로 밀기)와
+        // `left: 50%; width: 100vw; transform: translateX(-50%)`(가운데 맞추기). 뒤쪽은 옮긴 만큼(tx) 더해야 실제 자리가 나옴
+        const tx = parseFloat(c.transform.match(/matrix\(1, 0, 0, 1, (-?[\d.]+)/)?.[1] ?? '0');
+        const l = r.left + parseFloat(c.left || '0') + tx;
+        const w = c.width === 'auto' ? NaN : parseFloat(c.width);
         bands.push({
           t,
           b: t + 8,
           l: c.left === 'auto' ? 0 : l,
-          r: c.right === 'auto' ? innerWidth : r.right - parseFloat(c.right || '0'),
+          r:
+            c.left !== 'auto' && !Number.isNaN(w)
+              ? l + w
+              : c.right === 'auto'
+                ? innerWidth
+                : r.right - parseFloat(c.right || '0'),
         });
       }
     }

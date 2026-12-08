@@ -1,4 +1,4 @@
-import { Skel, SkelRows, useDelayed, type AppTab } from '@sweetwo/ui';
+import { Skel, SkelRows, type AppTab } from '@sweetwo/ui';
 import { useLocation } from 'react-router-dom';
 import { MainFrame } from './frame';
 import { LoadErrorCard } from './load-error';
@@ -99,12 +99,16 @@ function shapeBody(s: SkelShape) {
   }
 }
 
-/** 본문 뼈대(0.3초 넘으면). 화면 제목 줄이나 탭은 그대로 두고 본문 자리에만 쓸 때 */
+/**
+ * 본문 뼈대. 화면 제목 줄이나 탭은 그대로 두고 본문 자리에만 쓸 때.
+ * 2026-12-08: 0.3초 기다렸다 그리던 것을 **바로 그리게** 바꿨다. 이 틀은 받아 둔 데이터가 없을 때만
+ * 그려지므로(있으면 화면이 바로 나온다) 기다리는 동안 머리만 있는 **빈 틀**이 0.3초 보였고,
+ * 빈 틀 → 뼈대 → 내용으로 상태가 세 번 바뀌어 화면 이동이 어색했다. 들어올 자리를 처음부터 잡아 준다
+ */
 export function SkelBody({ shape }: { shape: SkelShape }) {
-  const show = useDelayed();
   return (
     <div className="hg-stack" aria-busy="true">
-      {show && shapeBody(shape)}
+      {shapeBody(shape)}
     </div>
   );
 }
@@ -121,7 +125,7 @@ export const queryFailed = (q: {
 }) => !q.data && (q.failureCount > 0 || (q.errorUpdateCount > 0 && !q.isFetching));
 
 /**
- * 불러오는 중(19 예외, 13 공통 상태 5번): 0.3초 넘으면 실제 화면 모양 뼈대, 그 전엔 빈 본문.
+ * 불러오는 중(19 예외, 13 공통 상태 5번): 실제 화면 모양 뼈대(2026-12-08부터 기다림 없이 바로).
  * failed면(7번, 2026-11-25 구역 7 CS-07) 같은 앱 틀 안 본문 자리에 “잠시 문제가 생겼어요” + ‘다시 시도’(onRetry).
  * 뼈대와 오류가 같은 틀 한 벌이라 다시 시도해도 틀이 다시 만들어지지 않음(만들어지며 또 요청하는 되풀이 없음)
  */

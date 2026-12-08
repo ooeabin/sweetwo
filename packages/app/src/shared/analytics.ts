@@ -42,7 +42,7 @@ export type AnalyticsEvent =
   | { name: 'update_view_only'; props: { app_version: string } }
   | {
       name: 'profile_photo_changed';
-      props: { action: 'set' | 'remove' | 'imported' };
+      props: { action: 'set' | 'remove' };
     }
   | {
       // 온보딩(32 4-3, 2026-11-10 QA 2구간 S2-04). 시작한 사람 흐름. 합류(P-)는 파트너 합류 쪽에서
@@ -355,7 +355,7 @@ export type AnalyticsEvent =
   // 월급 계획 템플릿(2026-12-03 ADR 0012, 32 지표 표)
   | {
       name: 'plan_template_added';
-      props: { source: 'empty' | 'copy'; count: number };
+      props: { source: 'empty' | 'copy' | 'recommended'; count: number };
     }
   | {
       name: 'plan_template_used';
@@ -516,9 +516,9 @@ export type AnalyticsEvent =
     }
   // ── v2.2(32 0-4, 2026-11-13) 홈·월급날 확인 ──
   | {
-      // W-02 확인 끝: one_tap = “모두 계획대로 됐어요”, line_by_line = 줄마다 마지막 손 줄, w05 = 월급 전 확인에서
+      // W-02 확인 끝: 마지막 남은 줄을 확인함
       name: 'payday_confirmed';
-      props: { method: 'one_tap' | 'line_by_line' | 'w05'; manual_lines: number; late: boolean };
+      props: { method: 'line_by_line'; manual_lines: number; late: boolean };
     }
   | { name: 'pay_line_late_checked'; props: { kind: SplitKind; days_late: number } }
   | { name: 'home_task_dismissed'; props: { task_key: string } }

@@ -153,8 +153,9 @@ select isnt(current_setting('test.jprev'), current_setting('test.jcur'), '공동
 -- 합쳐서: 예빈이 처음 확인해도 두 사람 모두 한 줄씩
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
+-- ADR 0013(2026-12-07): ‘같이’ 줄은 사람마다 한 줄이라 자기 몫 줄을 확인한다
 select public.check_pay_line((select l.id from public.pay_check_line l where l.checklist_id = current_setting('test.jprev')::uuid
-  and (l.kind = 'custom' and l.name = '공과금') limit 1), 'checked');
+  and (l.kind = 'custom' and l.name = '공과금') and l.user_id = auth.uid() limit 1), 'checked');
 reset role;
 select results_eq(
   $$ select owner_user_id::text, amount, source from public.money_in where source = 'payday_auto'

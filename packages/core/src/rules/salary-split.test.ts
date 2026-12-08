@@ -142,7 +142,8 @@ describe('recommendSplit: 직접 추가한 지출 줄은 금액 그대로(06 3-2
     expect(lines.find((l) => l.kind === 'custom')?.amount).toBe(150_000);
     expect(leftover(3_500_000, lines)).toBe(590_000);
   });
-  it('여러 줄, 0원 줄도 그대로(순서 그대로)', () => {
+  // 2026-12-07 사용자 결정: 0원 줄은 내지 않는다(서버 save_split도 0원 줄을 빼고 저장)
+  it('여러 줄(순서 그대로), 0원 줄은 뺌', () => {
     const lines = recommendSplit({
       income: 3_000_000,
       items: [],
@@ -155,19 +156,18 @@ describe('recommendSplit: 직접 추가한 지출 줄은 금액 그대로(06 3-2
     });
     expect(lines.filter((l) => l.kind === 'custom').map((l) => [l.name, l.amount])).toEqual([
       ['통신비', 100_000],
-      ['구독료', 0],
       ['보험료', 200_000],
     ]);
     expect(lines.some((l) => l.kind === 'fixed' || l.kind === 'living')).toBe(false);
   });
-  it('직접 추가 줄이 수입보다 크면 저금 0원, 모자람 그대로', () => {
+  it('직접 추가 줄이 수입보다 크면 저금 줄은 아예 없고(0원 줄 없음) 모자람 그대로', () => {
     const lines = recommendSplit({
       income: 1_000_000,
       items: [home],
       custom: [{ name: '대출 상환', amount: 1_200_000 }],
       now,
     });
-    expect(lines.find((l) => l.goalId === 'h')?.amount).toBe(0);
+    expect(lines.find((l) => l.goalId === 'h')).toBeUndefined();
     expect(leftover(1_000_000, lines)).toBe(-200_000);
   });
   it('직접 추가 줄이 없으면 예전과 같음(06 3-2 첫 예시)', () => {

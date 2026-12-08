@@ -38,7 +38,6 @@ import { track } from '../../../shared/analytics';
 import { toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useGoals, useMe, usePartner, useSpace, useSplits, useSplitWrite } from '../data';
-import { useEnsureSplit } from '../ensure-split';
 import { salaryPaths } from '../paths';
 import { SalaryLoading, SalaryLoadError } from '../salary-tab';
 
@@ -63,18 +62,13 @@ export function W01tTemplates() {
   const [busy, setBusy] = useState(false);
 
   const pending = space.data?.couple_state === 'unlink_pending';
-  // 템플릿이 하나도 없으면(첫 사용) 그 자리에서 추천값 한 벌을 만듦(2026-11-19 사용자 결정, W-01과 같은 길)
+  // 템플릿이 하나도 없으면(첫 사용) 아래 ‘+ 템플릿 추가’로 빈/복사 템플릿을 만든다.
+  // 추천값 한 벌은 W-02 빈 상태 ‘추천값으로 시작하기’에서(2026-12-07 ADR 0013 결정 3, 예전 자동 생성은 없앰)
   const ready = !!(me.data && space.data && goals.data && splits.data);
   const list = sortPlanTemplates((splits.data ?? []).filter((x) => x.owner_user_id === null));
   // 월급 = 두 사람 합(ADR 0011). 비율 보조 줄에만 씀
   const income = (me.data?.monthly_income ?? 0) + (partner.data?.monthly_income ?? 0);
   const active = activePlanTemplate(list);
-  useEnsureSplit({
-    enabled: ready && list.length === 0 && !pending,
-    me: me.data,
-    partner: partner.data ?? null,
-    goals: goals.data,
-  });
 
   // 못 불러오면 오류 카드 + 다시 시도(13 공통 상태 7번), 불러오는 중은 뼈대
   const loads = [me, space, goals, splits];

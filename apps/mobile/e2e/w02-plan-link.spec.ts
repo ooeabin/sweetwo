@@ -27,7 +27,7 @@ async function open(page: Page) {
 /** 상태 줄(2026-11-23 C안): 줄 전체가 버튼. 점·›는 그래픽이라 화면 읽기 이름이 “{이름} {금액}, 확인할 것” 등 */
 const names = (page: Page) => page.locator('.hg-transfer__label');
 
-test('확인 버튼(2026-11-19): 누르면 줄이 아래(완료)로 가고 보조 한 줄 숫자가 늘고, 큰 금액은 계획 합 그대로', async ({
+test('종이의 체크 칸을 누르면 시트 없이 확인되고 전체 탭에서 순서는 그대로', async ({
   page,
 }) => {
   await open(page);
@@ -42,9 +42,10 @@ test('확인 버튼(2026-11-19): 누르면 줄이 아래(완료)로 가고 보�
   );
   await expect(page.getByRole('tab', { name: /^남음 5$/ })).toBeVisible();
   await expect(page.getByRole('tab', { name: /^완료 0$/ })).toBeVisible();
-  // 체크 원은 이 화면에서 쓰지 않음
-  await expect(page.getByRole('checkbox')).toHaveCount(0);
-  await expect(page.locator('.hg-transfer__dot.is-on')).toHaveCount(5);
+  const paper = page.locator('.hg-w02paper');
+  await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
+  await expect(paper.locator('.hg-w02paper__pin')).toBeVisible();
+  await expect(paper.getByRole('checkbox')).toHaveCount(5);
   await expect(page.locator('.hg-transfer--act.is-go')).toHaveCount(5);
   await expect(goRow(page, '청약')).toBeVisible();
   // 줄 = 이름 + 금액, 종류 보조 줄 없음(2026-11-23), 목표 금액 진행·묶음 머리 없음
@@ -53,15 +54,18 @@ test('확인 버튼(2026-11-19): 누르면 줄이 아래(완료)로 가고 보�
   );
   await expect(page.locator('.hg-transfer', { hasText: '내 집 마련' })).not.toContainText('1억');
   await expect(page.locator('.hg-checkgroup')).toHaveCount(0);
-  // 청약을 확인하면 완료 쪽으로
-  await checkRow(page, '청약');
-  await expect(names(page)).toHaveText(['내 집 마련', '공과금', '식비', '용돈', '청약']);
+  const check = paper.getByRole('checkbox', { name: '청약 확인', exact: true });
+  await check.click();
+  await expect(check).toBeChecked();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(names(page)).toHaveText(['청약', '내 집 마련', '공과금', '식비', '용돈']);
   await expect(doneRow(page, '청약')).toBeVisible();
-  await expect(page.locator('.hg-transfer--act.is-done .hg-transfer__dot.is-on')).toHaveCount(0);
   await expect(page.locator('.hg-w02hero__amt')).toHaveText('3,500,000원');
   // 2026-12-04 사용자 결정: Toast ‘되돌리기’ 없음 — 줄을 다시 눌러 체크를 푼다
   await expect(page.locator('.hg-toast').getByRole('button', { name: '되돌리기' })).toHaveCount(0);
-  await uncheckRow(page, '청약');
+  await expect(check).not.toHaveAttribute('aria-busy', 'true');
+  await check.press('Space');
+  await expect(check).not.toBeChecked();
   await expect(names(page)).toHaveText(['청약', '내 집 마련', '공과금', '식비', '용돈']);
   // 탭: 남음 / 완료
   await checkRow(page, '청약');
@@ -100,7 +104,7 @@ test('줄 나머지를 누르면 줄 시트, 완료 버튼은 시트에서 체�
   await expect(names(page).last()).toHaveText('용돈');
 });
 
-test('다 확인(2026-11-19): 이동 없이 이 화면이 축하 상태로, 제목·저축·투자 합 알약·접힌 목록·주 버튼 사라짐, 체크를 풀면 일반 상태', async ({
+test('다 확인: 같은 종이에 완료 상태와 목록을 함께 보여 주고, 체크를 풀면 남은 항목을 보여 줌', async ({
   page,
 }) => {
   const db = await open(page);
@@ -108,7 +112,7 @@ test('다 확인(2026-11-19): 이동 없이 이 화면이 축하 상태로, 제�
     .slice(0, 4)
     .forEach((l) => mark(l, 'checked'));
   await page.goto('/salary');
-  await expect(page.getByRole('button', { name: '모두 계획대로 됐어요' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: '남음 1' })).toBeVisible();
   await checkRow(page, '용돈');
   await expect(page).toHaveURL(/\/salary$/);
   const toast = page.locator('.hg-toast');
@@ -116,19 +120,13 @@ test('다 확인(2026-11-19): 이동 없이 이 화면이 축하 상태로, 제�
   await expect(page.getByRole('heading', { name: '이번 달도 계획대로!' })).toBeVisible();
   await expect(page.locator('.hg-w02hero__saved')).toHaveText('저축·투자 1,390,000원 모았어요');
   await expect(page.getByRole('button', { name: '모두 계획대로 됐어요' })).toHaveCount(0);
-  // 칩·큰 금액 없음, 그림 자리는 파일이 없어 비어 있음(회색 자리 없음)
-  await expect(page.locator('.hg-w02hero__amt')).toHaveCount(0);
+  await expect(page.locator('.hg-w02hero__amt')).toHaveText('3,500,000원');
   await expect(page.getByRole('tab', { name: /^전체/ })).toHaveCount(0);
-  await expect(page.locator('.hg-artslot')).toHaveCount(0);
-  // 접힌 한 줄 → 펼치면 줄 목록
-  const fold = page.getByRole('button', { name: '5개 모두 확인했어요' });
-  await expect(fold).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.locator('.hg-transfer')).toHaveCount(0);
-  await fold.click();
-  await expect(page.locator('.hg-transfer')).toHaveCount(5);
+  await expect(page.getByText('5개 모두 확인했어요')).toBeVisible();
+  await expect(page.locator('.hg-w02paper .hg-transfer')).toHaveCount(5);
   await expect(page.getByRole('button', { name: '공유하기' })).toBeVisible();
   await axe(page);
-  // 2026-12-04: Toast ‘되돌리기’ 없음 — 펼친 목록에서 줄을 다시 눌러 체크를 풀면 일반 상태
+  // 2026-12-04: Toast ‘되돌리기’ 없음 — 같은 종이에서 체크를 풀면 일반 상태
   await expect(toast.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
   await uncheckRow(page, '용돈');
   await expect(page.getByRole('heading', { name: '이번 달도 계획대로!' })).toHaveCount(0);
@@ -157,9 +155,7 @@ test('다 확인 + 건너뜀이 섞이면 “이번 달 확인 끝”, 공유하
   await page.reload();
   await expect(page.getByRole('heading', { name: '이번 달 확인 끝' })).toBeVisible();
   await expect(page.locator('.hg-w02hero__saved')).toHaveCount(0);
-  // 건너뜀 줄: 회색 “건너뜀” 버튼, 완료한 줄과 함께 아래
-  // 건너뜀이 섞이면 접힌 줄은 “3개 확인, 2개 건너뜀”(2026-11-19)
-  await page.getByRole('button', { name: '3개 확인, 2개 건너뜀' }).click();
+  await expect(page.getByText('3개 확인, 2개 건너뜀')).toBeVisible();
   await expect(skippedRow(page, '청약')).toContainText('건너뜀');
   // 건너뜀 버튼 → 시트 → ‘계획대로 했어요’로 체크
   await skippedRow(page, '청약').click();
@@ -232,7 +228,7 @@ test('날짜 알약(2026-11-19): 지난 사이클이 있으면 ⌄ + 시트로 �
   // 지난 달은 늦게 확인하는 보기(축하 상태 아님): 칩·목록이 그대로, 버튼은 모두 비활성
   await expect(page.getByRole('heading', { name: '이번 달도 계획대로!' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '모두 계획대로 됐어요' })).toHaveCount(0);
-  await expect(page.locator('.hg-transfer__dot.is-on')).toHaveCount(0);
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
   // 이번 달로 돌아와 한 줄 닫기
   await page.getByRole('button', { name: '월급날 고르기' }).click();
   await page.getByRole('dialog').getByRole('button', { name: '9월 25일 월급' }).click();
@@ -271,7 +267,7 @@ test('W-01 금액 바꾸기 Toast: 이번 달 체크 안 한 줄이 바뀌면 �
   await expect(page.getByText('이번 달 아직 확인하지 않은 것도 바꿨어요')).toHaveCount(0);
 });
 
-test('줄 상태(2026-11-23 C안): 할 일 점 + ›, 끝남 ✓, 건너뜀 취소선 + –, 나가는 날 전 자동 줄은 점 없이 날짜, 줄 전체가 버튼(Enter로 시트)', async ({
+test('종이 줄 상태: 확인 칸과 상세 열기를 따로 쓰고, 대기 중인 자동 줄은 직접 체크할 수 없음', async ({
   page,
 }) => {
   const db = await open(page);
@@ -281,14 +277,13 @@ test('줄 상태(2026-11-23 C안): 할 일 점 + ›, 끝남 ✓, 건너뜀 취�
   Object.assign(l[2] ?? {}, { auto: true, auto_due: '2026-10-20' }); // 고정지출: 나가는 날 전
   await page.goto('/salary');
   const row = (n: string) => page.locator('.hg-transfer--act', { hasText: n });
-  // 할 일(생활비, 용돈): 점 + ›, 화면 읽기 “… 확인할 것”
-  await expect(page.locator('.hg-transfer__dot.is-on')).toHaveCount(2);
-  await expect(row('식비').locator('.hg-transfer__dot.is-on')).toHaveCount(1);
+  await expect(page.getByRole('checkbox')).toHaveCount(4);
+  await expect(row('식비').getByRole('checkbox')).not.toBeChecked();
   await expect(row('식비').locator('.hg-transfer__trail .hg-ico')).toHaveCount(1);
   await expect(goRow(page, '식비')).toBeVisible();
   // 끝남: 점 없이 흐리게 + ✓, 건너뜀: 취소선 + 보조 줄 “건너뜀”
   await expect(row('청약')).toHaveClass(/is-done/);
-  await expect(row('청약').locator('.hg-transfer__dot.is-on')).toHaveCount(0);
+  await expect(row('청약').getByRole('checkbox')).toBeChecked();
   await expect(row('청약').locator('.hg-transfer__trail .hg-ico')).toHaveCount(1);
   await expect(row('내 집 마련')).toHaveClass(/is-skipped/);
   await expect(row('내 집 마련').locator('.hg-transfer__label')).toHaveCSS(
@@ -298,9 +293,10 @@ test('줄 상태(2026-11-23 C안): 할 일 점 + ›, 끝남 ✓, 건너뜀 취�
   await expect(row('내 집 마련').locator('.hg-transfer__meta')).toHaveText('건너뜀');
   // 나가는 날 전 자동 줄: 점·› 없이 보통 글자 + 보조 줄에 날짜, 그래도 누르면 시트
   await expect(row('공과금')).toHaveClass(/is-wait/);
-  await expect(row('공과금').locator('.hg-transfer__dot.is-on')).toHaveCount(0);
+  await expect(row('공과금').getByRole('checkbox')).toHaveCount(0);
   await expect(row('공과금').locator('.hg-transfer__meta')).toHaveText('20일 자동으로 나가요');
-  // 상태 버튼은 없음, 줄 전체가 44px 이상 버튼
+  // 체크와 시트 버튼 모두 누르는 칸 44px 이상
+  expect((await row('식비').getByRole('checkbox').boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(44);
   await expect(page.locator('.hg-transfer__action')).toHaveCount(0);
   const box = await goRow(page, '식비').boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);

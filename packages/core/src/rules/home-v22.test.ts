@@ -233,7 +233,11 @@ describe('pickTopTask(H-06 16순서)', () => {
       key: 'asset_share',
       to: '/assets/share',
     });
-    expect(pickTopTask({ ...base, assetSharePending: true, coupleState: 'solo' })).toBeNull();
+    // 혼자 쓰기(solo)는 자산 공개 띠가 없고, 2026-12-07 ADR 0013부터 그 자리에 초대 띠가 온다
+    // (초대하기는 ‘합류 전·혼자 쓰기만’ — 미합류는 앱 안에 없어 혼자 쓰는 사람이 새 파트너를 부른다)
+    expect(pickTopTask({ ...base, assetSharePending: true, coupleState: 'solo' })?.kind).toBe(
+      'invite',
+    );
     expect(
       pickTopTask({
         ...base,

@@ -1,6 +1,6 @@
 import type { PayChecklist, PayCheckLine } from '@sweetwo/api';
 import { formatMonthDay, monthProgress, type MonthProgress } from '@sweetwo/core';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { track } from '../../shared/analytics';
 import { money } from '../../shared/mask';
 import { toast } from '../../shared/toast';
@@ -82,89 +82,32 @@ export function ShareLink({
   );
 }
 
-/**
- * W-02 상단(2026-11-19 확정 시안, 카드 없이 바탕 위 가운데): 날짜 알약(`pill`) → 큰 금액(이번 사이클 계획 합, text-display) → 보조 한 줄
- * (월급날 전 “D-6, 5개”, 확인 중 “5개 중 2개 확인”). 다 확인 상태(`done`)는 알약 아래 그림 자리(`art`, 파일이 없으면 null = 숨김)
- * → 제목 → 흰 알약 “저축·투자 139만 원 모았어요”(`saved`, 없으면 숨김) → 공유하기, 화면 위 420px 축하 배경(`hg-w02done__bg`)
- */
+/** 날짜, 월급 금액, 첫 월급날 안내 또는 날짜 없는 사람의 기간 수입 막대. */
 export function MonthHero({
   pill,
   amount,
   meta,
   bar,
-  done,
 }: {
   pill: ReactNode;
   amount?: string;
   meta?: string;
-  /** 보조 줄 아래 중립 막대(날짜 없는 사람 “수입 / 월급 계획”, 0~100, ink-2 채움 + bar-track 바탕) */
+  /** 날짜 없는 사람의 기간 수입 막대(0~100) */
   bar?: number;
-  done?: { title: string; saved?: ReactNode; art: ReactNode; extra?: ReactNode; burst?: boolean };
 }) {
   return (
     <section className="hg-w02hero">
-      {done && <div className="hg-w02done__bg hg-celebrate-bg" aria-hidden="true" />}
       {pill}
-      {done ? (
-        <>
-          {done.art}
-          <h2 className="hg-w02hero__title">{done.title}</h2>
-          {done.saved && (
-            <p className="hg-w02hero__saved">
-              <span>{done.saved}</span>
-            </p>
-          )}
-          {done.extra}
-          {done.burst && <Confetti />}
-        </>
-      ) : (
-        <>
-          {amount && <p className="hg-w02hero__amt">{amount}</p>}
-          {meta && <p className="hg-w02hero__meta">{meta}</p>}
-          {bar !== undefined && (
-            <span className="hg-w02hero__bar" aria-hidden="true">
-              <i style={{ width: `${Math.max(0, Math.min(100, bar))}%` }} />
-            </span>
-          )}
-        </>
+      {amount && <p className="hg-w02hero__amt">{amount}</p>}
+      {meta && <p className="hg-w02hero__meta">{meta}</p>}
+      {bar !== undefined && (
+        <span className="hg-w02hero__bar" aria-hidden="true">
+          <i style={{ width: `${Math.max(0, Math.min(100, bar))}%` }} />
+        </span>
       )}
     </section>
   );
 }
-
-const PIECES = [
-  { l: '16%', x: '-60px', y: '90px', r: '-140deg', c: 'var(--accent-app)' },
-  { l: '84%', x: '60px', y: '100px', r: '160deg', c: 'var(--brand-soft)' },
-  { l: '28%', x: '-30px', y: '140px', r: '200deg', c: 'var(--ink)' },
-  { l: '72%', x: '40px', y: '130px', r: '-190deg', c: 'var(--brand)' },
-  { l: '40%', x: '-20px', y: '70px', r: '120deg', c: 'var(--brand-soft)' },
-  { l: '60%', x: '30px', y: '80px', r: '-120deg', c: 'var(--accent-app)' },
-];
-
-/** 마지막 줄을 확인해 다 확인 상태가 된 순간 한 번 흩어지는 조각(‘동작 줄이기’면 CSS가 숨김) */
-function Confetti() {
-  return (
-    <>
-      {PIECES.map((p, i) => (
-        <i
-          key={i}
-          className="hg-confetti"
-          aria-hidden="true"
-          style={
-            {
-              left: p.l,
-              background: p.c,
-              '--cx': p.x,
-              '--cy': p.y,
-              '--cr': p.r,
-            } as CSSProperties
-          }
-        />
-      ))}
-    </>
-  );
-}
-
 /**
  * 달 결과 공유 이미지(W-01 영수증과 같은 canvas): 머리 = 달 이름 + 수입 + “10월 25일 받음”, 진행 막대,
  * 저금·지출 묶음(실제 보낸 금액, 다른 금액이면 “계획 80만 원”, ‘못 함’은 “못 함”이고 합에서 뺌), 합계 ‘체크한 금액’ + ‘여유 자금’

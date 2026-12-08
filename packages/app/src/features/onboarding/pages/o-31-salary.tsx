@@ -3,7 +3,6 @@ import { AmountInput, Checkbox, Modal, QuestionLayout, QuestionSkeleton } from '
 import { useState } from 'react';
 import { useConfirmOnce } from '../confirm';
 import { copy } from '../copy';
-import { saveRecommendedSplit } from '../auto-split';
 import { saveMe } from '../data';
 import { useStep } from '../step';
 
@@ -55,8 +54,7 @@ export function O31Salary() {
           payday_last: false,
           payday_none: false,
         });
-        await saveRecommendedSplit();
-      },
+        },
       () => 'o-55',
       { answer: 'none' },
     );

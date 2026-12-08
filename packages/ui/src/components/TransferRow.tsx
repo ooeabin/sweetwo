@@ -69,6 +69,8 @@ export function TransferRow({
     /** 화면 읽기 이름(“생활비 10만 원, 확인할 것”). 점은 그래픽이라 뜻을 늘 글자로도 전함 */
     ariaLabel: string;
     busy?: boolean;
+    /** 월급 체크 종이에서는 왼쪽 체크와 상세 열기를 각각 누를 수 있다. */
+    paper?: boolean;
   };
 }) {
   // 그림이 없는 종류 자리는 그리지 않고 칸도 비우지 않음(2026-11-15 3차 검토)
@@ -97,18 +99,19 @@ export function TransferRow({
   );
   if (status) {
     const tone = status.tone;
-    const dot = tone === 'go' && !viewOnly;
+    const paper = status.paper;
+    const dot = !paper && tone === 'go' && !viewOnly;
     const trail =
-      tone === 'go' && onOpen && !viewOnly ? (
+      (paper || tone === 'go') && onOpen && !viewOnly ? (
         <Icon name="chevron-right" size={20} />
-      ) : tone === 'done' ? (
+      ) : !paper && tone === 'done' ? (
         <Icon name="check" size={20} />
-      ) : tone === 'skipped' ? (
+      ) : !paper && tone === 'skipped' ? (
         <Icon name="minus" size={20} />
       ) : null;
     const inner = (
       <>
-        <span className={cx('hg-transfer__dot', dot && 'is-on')} aria-hidden="true" />
+        {!paper && <span className={cx('hg-transfer__dot', dot && 'is-on')} aria-hidden="true" />}
         <span className="hg-stack" style={{ gap: 0 }}>
           <span className="hg-transfer__label">{label}</span>
           {meta && <span className="hg-transfer__meta">{meta}</span>}
@@ -123,11 +126,29 @@ export function TransferRow({
       <div
         className={cx(
           'hg-transfer hg-transfer--act',
+          paper && 'hg-transfer--paper',
           `is-${tone}`,
           viewOnly && 'is-view',
           changed && 'is-changed',
         )}
       >
+        {paper &&
+          (onToggle && !viewOnly && !disabled ? (
+            <button
+              type="button"
+              role="checkbox"
+              aria-label={checkLabel}
+              aria-checked={done}
+              aria-busy={busy || undefined}
+              className={cx('hg-check', done && 'is-on')}
+              onClick={busy ? undefined : onToggle}
+            />
+          ) : (
+            <span className="hg-transfer__state" aria-hidden="true">
+              {done && <Icon name="check" size={20} />}
+              {tone === 'skipped' && <Icon name="minus" size={20} />}
+            </span>
+          ))}
         {onOpen ? (
           <button
             type="button"
