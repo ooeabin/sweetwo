@@ -487,6 +487,8 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         provider: 'kakao',
         onboarding_done: !!db.me.onboarding_done_at,
         onboarding_step: db.me.onboarding_step,
+        // 2026-12-08: 로그인 직후 갈 곳을 정할 때 쓰는 공간 상태(합류 전이면 홈을 거치지 않고 O-70)
+        couple_state: db.space?.couple_state ?? null,
       });
     }
     if (path.startsWith('/rest/v1/rpc/')) {
