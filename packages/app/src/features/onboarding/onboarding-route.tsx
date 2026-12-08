@@ -1,7 +1,8 @@
 import { useEffect, type ReactNode } from 'react';
+import { useDelayed } from '@sweetwo/ui';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { track } from '../../shared/analytics';
-import { queryFailed, RouteLoadingFrame } from '../frame';
+import { LoadingFrame, queryFailed, RouteLoadingFrame } from '../frame';
 import { isJoinScreen } from '../pairing';
 import { useMe, useSpace } from './data';
 import { firstSavingPath } from './first-saving-resume';
@@ -107,6 +108,8 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   const me = useMe();
   const space = useSpace();
   const loc = useLocation();
+  // 공간을 기다리는 동안 0.3초가 넘었는지(그 전에는 아무것도 그리지 않는다, 2026-12-08)
+  const slow = useDelayed();
   // 첫 저금 흐름 이어하기는 실행마다 한 번: 그린 뒤(커밋) 표시해 두 번 그리기(StrictMode)에도 Navigate가 남게
   const savingResume =
     !savingResumeChecked &&
@@ -120,6 +123,20 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   // 계정을 못 받았고 받아 둔 것도 없으면(서버 오류) 같은 틀에 오류 + 다시 시도(13 공통 상태 7번)
   if (!me.data && (me.isLoading || me.isError))
     return <RouteLoadingFrame failed={queryFailed(me)} onRetry={() => void me.refetch()} />;
+  // 2026-12-08 사용자 제보 “로그인하면 홈이 살짝 보였다가 ‘파트너를 기다리고 있어요’로 넘어감”:
+  // 온보딩을 마친 사람을 홈으로 보낼지 합류 대기(O-70)로 보낼지는 공간을 받아야 정해진다.
+  // 계정만 받고 공간을 기다리지 않아 홈 틀(회색 바탕 + 워드마크 머리)을 그렸다가 넘기고 있었다.
+  // 어디로 갈지 모르는 동안에는 **홈 틀을 그리지 않는다**: 0.3초 안이면 아무것도 안 그리고(거의 늘 이쪽이라
+  // 깜빡임 없이 넘어감), 늦어지면 홈이 아닌 흰 바탕 뼈대로 기다린다(13 공통 상태 5번, 2026-11-25 구역 7)
+  if (me.data?.onboarding_done_at && !space.data && (space.isLoading || space.isError))
+    return slow ? (
+      <LoadingFrame
+        current={null}
+        sub="detail"
+        failed={queryFailed(space)}
+        onRetry={() => void space.refetch()}
+      />
+    ) : null;
   const step = current(me.data?.onboarding_step ?? FIRST);
   const open = !!me.data && !me.data.onboarding_done_at;
   if (open && isOnboardingScreen(step) && space.isLoading) return <RouteLoadingFrame />;
