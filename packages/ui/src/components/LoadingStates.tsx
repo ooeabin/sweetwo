@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 import { QuestionLayout, type ChapterProgress } from './QuestionLayout';
 import { Sentences } from './Sentences';
@@ -29,6 +29,36 @@ export function TopLoading({ label }: { label: string }) {
       <span className="hg-sr">{label}</span>
     </div>
   );
+}
+
+/**
+ * 뼈대를 얼마나 보일지(2026-12-08 사용자 결정 ‘0.2초 지연 + 0.4초 최소’, 13 공통 상태 5번):
+ * 한 번 그린 뼈대는 **0.4초는 유지한다**. 데이터가 0.15초 만에 와도 떴다 사라지지 않아 깜빡이지 않는다.
+ * 0.2초 안에 오면 아예 안 보이는 것은 CSS가 맡는다(`hg-skel`이 0.2초 뒤에 천천히 나타남).
+ *
+ * 받아 둔 게 있어 처음부터 그릴 일이 없으면(loading=false) 그대로 false다 — 공짜로 기다리지 않는다.
+ */
+export function useSkeletonHold(loading: boolean, min = 400) {
+  const [hold, setHold] = useState(false);
+  const since = useRef(0);
+  useEffect(() => {
+    if (loading) {
+      if (!hold) since.current = Date.now();
+      setHold(true);
+      return;
+    }
+    if (!hold) return;
+    const left = since.current + min - Date.now();
+    if (left <= 0) {
+      setHold(false);
+      return;
+    }
+    const t = setTimeout(() => setHold(false), left);
+    return () => clearTimeout(t);
+  }, [loading, hold, min]);
+  // 켜질 때는 미루지 않는다(`loading ||`): 상태는 그린 다음에 바뀌어서, 한 번 그리는 사이에
+  // ‘불러오는 중이 아닌데 데이터도 없는’ 틈이 생기면 화면이 엉뚱한 곳으로 튕길 수 있다
+  return loading || hold;
 }
 
 /** 회색 뼈대 한 조각 */
