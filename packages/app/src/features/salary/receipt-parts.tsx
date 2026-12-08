@@ -115,6 +115,7 @@ export function PlanSheet({
   masked,
   onFixIncome,
   owner,
+  shares,
 }: {
   title: string;
   amount: number;
@@ -125,7 +126,13 @@ export function PlanSheet({
   left0: number;
   confirmLabel: string;
   busy?: boolean;
-  onConfirm: (amount: number, name: string, owner?: LineOwnerSide, memo?: string) => void;
+  onConfirm: (
+    amount: number,
+    name: string,
+    owner?: LineOwnerSide,
+    memo?: string,
+    starter?: number,
+  ) => void;
   onClose: () => void;
   /** 줄 상세로(지출 W-01d, 저축·투자 W-10). 지우기·이름·메모는 모두 그 화면에서(2026-12-04) */
   onItem?: () => void;
@@ -134,16 +141,28 @@ export function PlanSheet({
   onFixIncome?: () => void;
   /** ‘누구 몫이에요?’(줄 주인 1·7번, 바꿀 수 있는 줄만). 없으면 섹션 없음 */
   owner?: { value: LineOwnerSide; partnerName: string; myName: string };
+  /**
+   * ‘같이’ 줄 사람별 금액(2026-12-07 ADR 0013): 연결된 두 사람의 ‘같이’ 줄이면 두 칸(내 몫 위·상대 몫 아래).
+   * 총액 = 두 칸 합, 각 칸은 1만 원 단위가 아니어도 됨. 저장은 onConfirm의 starter로(시작한 사람 몫)
+   */
+  shares?: { mine: number; partner: number; myName: string; partnerName: string; iAmStarter: boolean };
 }) {
   const [v, setV] = useState<number | null>(initial);
+  const [mineV, setMineV] = useState<number | null>(shares?.mine ?? null);
+  const [partnerV, setPartnerV] = useState<number | null>(shares?.partner ?? null);
   const [who, setWho] = useState<LineOwnerSide | null>(owner?.value ?? null);
   const [name, setName] = useState(initialName ?? '');
   const [memo, setMemo] = useState(initialMemo ?? '');
-  const check = planInputCheck({ left0, before: initial, after: v });
-  const unit = v !== null && v % 10_000 !== 0;
+  const two = !!shares;
+  // 두 칸이면 총액 = 합(각 칸은 1만 원 단위가 아니어도 되고, 총액만 1만 원 단위)
+  const total = two ? (mineV ?? 0) + (partnerV ?? 0) : v;
+  const check = planInputCheck({ left0, before: initial, after: total });
+  const unit = total !== null && total % 10_000 !== 0;
   // 2026-12-07 사용자 결정: 줄 금액은 0원 불가(AmountInput이 “0원보다 큰 금액을 넣어 주세요”)
   const valid =
-    v !== null && v > 0 && !unit && !check.blocked && (!renamable || name.trim().length > 0);
+    total !== null && total > 0 && !unit && !check.blocked && (!renamable || name.trim().length > 0);
+  const starterOf = () =>
+    two ? (shares.iAmStarter ? (mineV ?? 0) : (partnerV ?? 0)) : undefined;
   const won = (x: number) => (masked ? MASKED : formatWon(x));
   return (
     <BottomSheet
@@ -158,7 +177,8 @@ export function PlanSheet({
             disabled={!valid}
             loading={busy}
             onClick={() =>
-              v !== null && onConfirm(v, name.trim(), who ?? undefined, memo?.trim())
+              total !== null &&
+              onConfirm(total, name.trim(), who ?? undefined, memo?.trim(), starterOf())
             }
           >
             {confirmLabel}
@@ -195,10 +215,17 @@ export function PlanSheet({
           />
         )}
         <AmountInput
-          label={title}
-          value={v}
-          onChange={setV}
-          // 2026-12-03 ‘공통 인풋 규칙’: 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내(줄이 늘지 않음)
+          // ‘같이’ 줄이면 내 몫(위)·상대 몫(아래) 두 칸, 아니면 총액 한 칸(2026-12-07 ADR 0013)
+          label={two ? shares.myName : title}
+          showLabel={two}
+          value={two ? mineV : v}
+          onChange={two ? setMineV : setV}
+          second={
+            two
+              ? { label: shares.partnerName, value: partnerV, onChange: setPartnerV, allowZero: true }
+              : undefined
+          }
+          // 2026-12-03 ‘공통 인풋 규칙’: 총액이 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내(줄이 늘지 않음)
           error={unit ? copy.tenThousandUnit : undefined}
           // 바뀐 뒤 미계획 금액은 금액 바로 아래, 줄 설정(7a)도 금액 칸 아래·키패드 위(AmountInput extra).
           // 좁은 창 키패드는 늘 본문 맨 아래: 본문이 넘치면 금액 칸과 키패드는 붙어 있고 그 사이만 스크롤(2026-11-29)

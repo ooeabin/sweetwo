@@ -14,7 +14,14 @@ const axe = async (page: Page) => {
   ).toEqual([]);
 };
 
-type Row = { name?: string | null; goal_id?: string | null; user_id?: string | null };
+type Row = {
+  name?: string | null;
+  goal_id?: string | null;
+  user_id?: string | null;
+  amount?: number;
+  /** ‘같이’ 줄의 시작한 사람 몫(2026-12-07 ADR 0013, 서버 split_line.starter_amount) */
+  starter_amount?: number;
+};
 
 /** 예빈 합류(공동 계획 하나): 공과금 = 예빈 몫, 식비 = 내 몫, 내 집 마련 = 예빈 몫 저금 */
 async function open(page: Page, connected = true) {
@@ -80,6 +87,52 @@ test('W-01 꼬리표·남의 몫 자물쇠 Toast, 지출 상세에서 누구 몫
   await expect(spend.getByRole('button', { name: /^식비/ })).toBeVisible();
   // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장
   await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
+});
+
+// 2026-12-07 ADR 0013 결정 4·5: 연결된 두 사람의 ‘같이’ 줄은 금액 칸이 둘(내 몫 위·상대 몫 아래)이고,
+// 줄에는 오른쪽 금액 바로 아래 사람별 금액 한 줄이 붙는다(시작한 사람 먼저, 원 단위 전체).
+// 시드의 ‘용돈’ 35만은 주인이 없는 ‘같이’ 줄이고 시작한 사람은 찬우(space.created_by)
+test('W-01 ‘같이’ 줄: 금액 칸 둘 + 줄에 사람별 금액, 사람별 몫만 바꿔도 저장', async ({ page }) => {
+  const db = await open(page);
+  await page.goto('/salary/plan/current');
+  const spend = page.getByRole('region', { name: '지출', exact: true });
+  const row = () => spend.getByRole('button', { name: /^용돈/ });
+  // 따로 정하지 않은 ‘같이’ 줄은 반반(서버 기본값과 같음)
+  await expect(row()).toContainText('찬우 175,000원 / 예빈 175,000원');
+  // 주인 있는 줄에는 사람별 금액 줄이 없음(식비 = 찬우 몫)
+  await expect(spend.getByRole('button', { name: /^찬우 몫, 식비/ })).not.toContainText('/');
+  await row().click();
+  const sheet = page.getByRole('dialog', { name: '용돈 금액' });
+  await expect(sheet.getByRole('textbox', { name: '찬우', exact: true })).toHaveValue('175,000');
+  await expect(sheet.getByRole('textbox', { name: '예빈', exact: true })).toHaveValue('175,000');
+  await axe(page);
+  // 총액은 그대로 두고 3 : 2로. 각 칸은 1만 원 단위가 아니어도 되고 총액만 1만 원 단위
+  await sheet.getByRole('textbox', { name: '찬우', exact: true }).fill('200000');
+  await sheet.getByRole('textbox', { name: '예빈', exact: true }).fill('150000');
+  await sheet.getByRole('button', { name: '확인' }).click();
+  await expect.poll(() => lineOf(db, '용돈')?.starter_amount).toBe(200_000);
+  expect(lineOf(db, '용돈')?.amount).toBe(350_000);
+  await expect(row()).toContainText('찬우 200,000원 / 예빈 150,000원');
+  // 주인 있는 줄은 칸 하나
+  await spend.getByRole('button', { name: /^찬우 몫, 식비/ }).click();
+  const one = page.getByRole('dialog', { name: '식비 금액' });
+  await expect(one.getByRole('textbox', { name: '식비 금액' })).toBeVisible();
+  await expect(one.getByRole('textbox', { name: '예빈', exact: true })).toHaveCount(0);
+});
+
+test('W-01d 지출 상세: ‘같이’ 줄은 금액 칸 둘, 한 칸만 고쳐도 총액·사람별 몫이 같이 저장', async ({
+  page,
+}) => {
+  const db = await open(page);
+  await page.goto('/salary/plan/current');
+  await page.getByRole('region', { name: '지출', exact: true }).getByRole('button', { name: /^용돈/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '상세 보기' }).click();
+  await expect(page).toHaveURL(/\/salary\/lines\//);
+  await expect(page.getByText('찬우', { exact: true }).first()).toBeVisible();
+  // 내 몫만 17.5만 → 18.5만(총액 36만, 1만 원 단위)
+  await fillAmount(page, '찬우', 185000);
+  await expect.poll(() => lineOf(db, '용돈')?.amount).toBe(360_000);
+  expect(lineOf(db, '용돈')?.starter_amount).toBe(185_000);
 });
 
 test('W-01e 지출 추가에서 누구 몫 고르기', async ({ page }) => {

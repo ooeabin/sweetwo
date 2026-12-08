@@ -159,6 +159,7 @@ export function AmountInput({
   zeroLink,
   extra,
   second,
+  showLabel,
   error,
   placeholder = '0',
   allowZero = false,
@@ -184,6 +185,11 @@ export function AmountInput({
    * 키패드는 하나로 화면 아래에 두고 마지막으로 누른 칸에 씀. 칸이 생기면 그 칸이 활성
    */
   second?: SecondAmount;
+  /**
+   * 첫 칸 위에도 이름을 보임(2026-12-07 ADR 0013 ‘같이’ 줄 사람별 금액: 두 칸 모두 닉네임을 머리로).
+   * 기본은 안 보임(W-11c ‘이미 모은 금액’은 둘째 칸만 이름을 보였음)
+   */
+  showLabel?: boolean;
   /**
    * 칸 아래 읽기(“20,000원”) 자리에 대신 보일 빨간 안내(2026-12-03 사용자 결정 ‘공통 인풋 규칙’):
    * “1만 원 단위로 넣어 주세요”처럼 고쳐야 할 게 있으면 읽기 줄을 쓰지 않고 그 자리에 안내를 띄운다.
@@ -305,6 +311,7 @@ export function AmountInput({
       <AmountBox
         id={id}
         label={label}
+        showLabel={showLabel}
         value={value}
         set={set}
         allowZero={allowZero}

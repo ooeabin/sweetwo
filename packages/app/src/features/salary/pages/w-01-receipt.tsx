@@ -23,6 +23,7 @@ import {
   joinLineNote,
   lineOwnerOk,
   lineOwnerSide,
+  lineShares,
   ownerChoiceShown,
   planSummary,
   planTemplateLabel,
@@ -274,6 +275,9 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   const partnerName = p?.nickname || copy.partnerFallback;
   // 내 몫 이름 = 내 닉네임(2026-12-01 사용자 결정, 예전 ‘나’), 없으면 ‘나’
   const myName = m.nickname || copy.ownerMeFallback;
+  // ‘같이’ 줄 사람별 금액(2026-12-07 ADR 0013): 연결된 두 사람만, starterId = 공간을 만든 사람
+  const connected = sp.couple_state === 'connected' && !!p;
+  const starterId = sp.created_by;
   const ownerOf = (l: SplitLine) =>
     l.kind === 'saving'
       ? (goals.data.find((g) => g.id === l.goal_id)?.owner_user_id ?? l.user_id ?? null)
@@ -365,10 +369,14 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     from?: 'saving_detail',
     owner?: LineOwnerSide,
     memo?: string,
+    starter?: number,
   ) =>
     run(async () => {
       const renamed = l.kind === 'custom' && rawName !== '' && rawName !== l.name;
-      const moved = amount !== l.amount;
+      // ‘같이’ 줄 두 칸 저장(2026-12-07 ADR 0013): 총액이 같아도 사람별 몫이 바뀌면 저장
+      const curStarter = l.starter_amount ?? Math.floor(l.amount / 2);
+      const starterMoved = starter !== undefined && starter !== curStarter;
+      const moved = amount !== l.amount || starterMoved;
       // 2026-12-03 메모(지출 줄만): 빈 글자면 지움
       const memoed = memo !== undefined && (memo || null) !== (l.memo ?? null);
       // 누구 몫 바꾸기(20 ‘월급 탭 v3’ 줄 주인 7번): 다른 저장 뒤 맨 마지막(상대 몫이 되면 그 뒤로 못 고침)
@@ -400,6 +408,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           amount: moved ? amount : undefined,
           name: renamed ? rawName : undefined,
           memo: memoed ? memo || null : undefined,
+          starter: starter !== undefined && moved ? starter : undefined,
         }),
       );
       await saveOwner();
@@ -608,10 +617,26 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       // 2026-12-03: 메모가 있으면 보조 줄로 보여 줌(저금은 모은 금액 줄 다음)
       const memo = l.memo?.trim() || (si ? (si.goal.memo?.trim() ?? undefined) : undefined);
       const note = joinLineNote(undefined, [savedNote, memo]);
+      // ‘같이’ 줄(연결)은 오른쪽 금액 아래 사람별 금액 한 줄(시작한 사람 먼저, 2026-12-07 ADR 0013)
+      const amountSub =
+        connected && ownerOf(l) == null
+          ? (() => {
+              const starterAmt = l.starter_amount ?? Math.floor(l.amount / 2);
+              const starterName = starterId === m.id ? myName : partnerName;
+              const joinerName = starterId === m.id ? partnerName : myName;
+              return copy.lineShareSub(
+                starterName,
+                won(starterAmt),
+                joinerName,
+                won(l.amount - starterAmt),
+              );
+            })()
+          : undefined;
       return {
         id: l.id,
         name: nameOf(l),
         amount: won(l.amount),
+        amountSub,
         owner: ownerTag(l),
         label: si
           ? spoken(
@@ -721,10 +746,19 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
 
   const sheetLine = sheet && 'line' in sheet ? sheet.line : null;
   const sheetIncome = !!sheet && 'income' in sheet;
+  // ‘같이’ 줄(연결)이면 금액 시트에 내 몫·상대 몫 두 칸(2026-12-07 ADR 0013)
+  const sheetShares =
+    sheetLine && connected && ownerOf(sheetLine) == null
+      ? (() => {
+          const s = lineShares(sheetLine, { me: m.id, starterId });
+          return s ? { ...s, myName, partnerName, iAmStarter: starterId === m.id } : undefined;
+        })()
+      : undefined;
   const sheetEl = sheetLine ? (
     <PlanSheet
       title={copy.lineAmount(nameOf(sheetLine))}
       amount={sheetLine.amount}
+      shares={sheetShares}
       name={sheetLine.name ?? undefined}
       // 2026-12-04 사용자 결정 “지출 세부 항목 바텀시트가 저축·투자 것과 다름, 통일해 줘”:
       // 두 시트 모두 금액 + ‘상세 보기’ 하나. 이름·메모·누구 몫·지우기는 각 상세 화면(W-01d·W-10)으로
@@ -733,8 +767,16 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       confirmLabel={copy.ok}
       busy={busy}
       onClose={() => setSheet(null)}
-      onConfirm={(v, n, who, memo) =>
-        void change(sheetLine, v, n, sheet && 'line' in sheet ? sheet.from : undefined, who, memo)
+      onConfirm={(v, n, who, memo, starter) =>
+        void change(
+          sheetLine,
+          v,
+          n,
+          sheet && 'line' in sheet ? sheet.from : undefined,
+          who,
+          memo,
+          starter,
+        )
       }
       onFixIncome={openIncome}
       onItem={

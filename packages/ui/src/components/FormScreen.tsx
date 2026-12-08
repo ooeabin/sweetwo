@@ -5,7 +5,7 @@ import { Button } from './Button';
 import { Chip } from './Chip';
 import { Icon } from './Icon';
 import { PageHeader } from './PageHeader';
-import { AmountInput } from './question/AmountInput';
+import { AmountInput, type SecondAmount } from './question/AmountInput';
 import { useTouch } from './question/useNarrow';
 import { StickyBar } from './StickyBar';
 
@@ -262,10 +262,16 @@ export function FormAmount({
   closeLabel = '닫기',
   confirmLabel = '확인',
   below,
+  second,
+  showLabel,
 }: {
   label: string;
   value: number | null;
   onChange: (v: number | null) => void;
+  /** 두 번째 금액 칸(2026-12-07 ADR 0013 ‘같이’ 줄 사람별 금액, W-01d). AmountInput second 그대로 넘김 */
+  second?: SecondAmount;
+  /** 첫 칸 위에도 이름을 보임(두 칸일 때 둘 다 닉네임) */
+  showLabel?: boolean;
   quick?: readonly { label: string; value: number }[];
   /** 칩이 더하기 대신 그 금액으로 바꾸기(W-11b ‘10만 원’). 기본은 지금 값에 더하기(+100만, 2026-11-24 S-11c 버그: 늘 바꾸기로 동작했음) */
   quickSet?: boolean;
@@ -286,6 +292,7 @@ export function FormAmount({
   const narrow = useTouch();
   const [open, setOpen] = useState(false);
   const [temp, setTemp] = useState<number | null>(value);
+  const [temp2, setTemp2] = useState<number | null>(second?.value ?? null);
   if (!narrow)
     return (
       <>
@@ -297,25 +304,30 @@ export function FormAmount({
           quickSet={quickSet}
           error={error}
           allowZero={allowZero}
+          second={second}
+          showLabel={showLabel}
           embedded
         />
         {below && <div className="hg-form__below">{below}</div>}
       </>
     );
+  // 두 칸(‘같이’ 줄)일 때 접힌 버튼은 둘의 합(줄 총액)을 보임
+  const shown = second ? (value ?? 0) + (second.value ?? 0) : value;
   return (
     <div className="hg-amountin">
       <button
         type="button"
         className={`hg-amount hg-form__amountbtn${invalid ? ' is-error' : ''}`}
         aria-haspopup="dialog"
-        aria-label={`${label}, ${value === null ? '비어 있음' : `${value.toLocaleString('ko-KR')}원`}`}
+        aria-label={`${label}, ${shown === null ? '비어 있음' : `${shown.toLocaleString('ko-KR')}원`}`}
         onClick={() => {
           setTemp(value);
+          setTemp2(second?.value ?? null);
           setOpen(true);
         }}
       >
-        <span className={`hg-amount__value${value === null ? ' is-empty' : ''}`}>
-          {value === null ? '0' : value.toLocaleString('ko-KR')}
+        <span className={`hg-amount__value${shown === null ? ' is-empty' : ''}`}>
+          {shown === null ? '0' : shown.toLocaleString('ko-KR')}
         </span>
         <span className="hg-amount__unit">원</span>
       </button>
@@ -348,6 +360,7 @@ export function FormAmount({
               block
               onClick={() => {
                 onChange(temp);
+                second?.onChange(temp2);
                 setOpen(false);
               }}
             >
@@ -361,6 +374,10 @@ export function FormAmount({
             onChange={setTemp}
             error={error}
             allowZero={allowZero}
+            showLabel={showLabel}
+            second={
+              second ? { ...second, value: temp2, onChange: setTemp2 } : undefined
+            }
           />
         </BottomSheet>
       )}
