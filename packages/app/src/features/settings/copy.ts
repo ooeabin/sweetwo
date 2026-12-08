@@ -76,7 +76,10 @@ export const copy = {
   paydayShortMonth: '그날이 없는 달은 말일로 계산해요',
   dayN: (n: number) => `${n}일`,
   laterPayday: '늦은 월급날',
-  holidayShift: '월급날이 쉬는 날이면 앞당겨 보여 줘요',
+  // 2026-12-08 사용자 제보 “글씨 너무 큰 듯?”: 문장이 이름 자리(17/400)에 들어가 있었다.
+  // 설정 기준(2026-12-03 ‘설정을 기준으로’)대로 이름 자리는 짧은 이름, 설명 문장은 보조 줄 13 `stone`로 내림
+  holidayShift: '주말·공휴일 앞당기기', // 기획서 25 9번 요소 이름 그대로
+  holidayShiftHelp: '월급날이 쉬는 날이면 앞당겨 보여 줘요',
   holidayShiftLabel: '주말·공휴일 앞당기기', // [확인 필요] 줄 이름
   openSplit: '월급 계획 열기',
   logout: '로그아웃',

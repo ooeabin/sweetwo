@@ -176,7 +176,9 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   await expect(page.getByRole('button', { name: /알림 이메일/ })).toContainText('new@example.com');
   await expect(page.getByRole('button', { name: '월급 계획 열기' })).toBeVisible();
   // 앞당기기 끄기(두 사람 공통)
-  const shift = page.getByRole('switch', { name: '월급날이 쉬는 날이면 앞당겨 보여 줘요' });
+  // 2026-12-08: 이름 자리는 짧은 이름, 문장은 보조 줄(설정 기준)
+  const shift = page.getByRole('switch', { name: '주말·공휴일 앞당기기' });
+  await expect(page.getByText('월급날이 쉬는 날이면 앞당겨 보여 줘요')).toBeVisible();
   await expect(shift).toHaveAttribute('aria-checked', 'true');
   await shift.click();
   await expect.poll(() => db.space?.holiday_shift).toBe(false);
