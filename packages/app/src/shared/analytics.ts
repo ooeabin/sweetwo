@@ -42,7 +42,7 @@ export type AnalyticsEvent =
   | { name: 'update_view_only'; props: { app_version: string } }
   | {
       name: 'profile_photo_changed';
-      props: { action: 'set' | 'remove' | 'imported' };
+      props: { action: 'set' | 'remove' };
     }
   | {
       // 온보딩(32 4-3, 2026-11-10 QA 2구간 S2-04). 시작한 사람 흐름. 합류(P-)는 파트너 합류 쪽에서

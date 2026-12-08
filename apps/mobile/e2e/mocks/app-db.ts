@@ -54,8 +54,6 @@ export interface MemDb {
   socialPhoto?: Buffer;
   /** 함수 social-avatar를 부른 횟수 */
   socialCalls?: number;
-  /** 함수 social-avatar에 보낸 본문(제공자, 토큰) */
-  socialBody?: unknown;
   /** 붙인 사진(목표·기록) */
   photos?: { goal_id?: string; care_record_id?: string; path: string; sort: number }[];
   /** 다른 수입(O-35b), 상여금(O-35) */
@@ -436,10 +434,9 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         },
       });
     }
-    // 소셜 계정 프로필 사진 받기(함수 social-avatar, 25 S-11e ‘처음 사진’)
+    // 이전 소셜 사진 경로가 호출되면 감지하고, 회귀 검사용 사진을 돌려준다.
     if (path === '/functions/v1/social-avatar') {
       db.socialCalls = (db.socialCalls ?? 0) + 1;
-      db.socialBody = body();
       const cors = { 'Access-Control-Allow-Origin': '*' };
       return db.socialPhoto
         ? route.fulfill({
