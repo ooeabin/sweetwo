@@ -9,7 +9,9 @@ import { useJoinStep } from '../join-step';
 const ODD = 100_000_000; // 1억 원 초과면 한 번 확인
 
 // P-05 내 월급(O-31과 같음): 금액 + 매달 달라요. 월급날은 P-05b(2026-11-03, 온보딩처럼 화면을 나눔).
-// 주 버튼 위 공개 고지 고정 한 줄(O-31과 같음, 2026-11-30 ADR 0011). ‘지금은 월급이 없어요’ = 0원으로 합류(P-05b 없이 (P-09) → P-10).
+// 주 버튼 위 공개 고지 고정 한 줄(O-31과 같음, 2026-11-30 ADR 0011).
+// 월급이 없으면 **0원을 입력**한다(2026-12-08 사용자 결정): 0원이면 월급날(P-05b) 없이 합류((P-09) → P-10).
+// 예전 ‘지금은 월급이 없어요’ 글자 버튼은 없앰(0원 입력으로 같은 일을 한다).
 export function P05Salary() {
   const s = useJoinStep('p-05');
   const d = s.d;
@@ -22,7 +24,7 @@ export function P05Salary() {
     return <QuestionSkeleton title={copy.salary} chapter={s.chapter} onBack={s.onBack ?? null} />;
   const value = amount === undefined ? (me.monthly_income ?? null) : amount;
   const isVariable = variable ?? me.income_variable ?? false;
-  const valid = value !== null && value > 0;
+  const valid = value !== null && value >= 0; // 0원도 답이다(월급 없음)
   const odd = value !== null && value > ODD;
 
   const save = (income: number) =>
@@ -39,7 +41,7 @@ export function P05Salary() {
     <QuestionLayout
       chapter={s.chapter}
       title={copy.salary}
-      help={isVariable ? copy.salaryVariableHelp : copy.salaryHelp}
+      help={isVariable ? copy.salaryVariableHelp : undefined}
       onBack={s.onBack}
       primary={{ label: copy.next, disabled: !valid, loading: s.saving }}
       onSubmit={() => {
@@ -57,7 +59,6 @@ export function P05Salary() {
         }}
         quick={quickChips.small.slice(1)}
         embedded
-        zeroLink={{ label: copy.noSalary, onClick: () => void save(0) }}
         extra={
           <button
             type="button"
