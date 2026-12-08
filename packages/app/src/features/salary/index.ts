@@ -3,6 +3,9 @@ export { keepOrder, recommendedDraft, savingGoals, toPlanItem } from './split-dr
 export { CheckLine, goalLineName, lineName, periodText } from './check-line';
 export {
   doneCount,
+  monthArchiveData,
+  paydayCheckData,
+  planData,
   myChecklist,
   savedOf,
   useChecklists,

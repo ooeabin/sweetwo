@@ -16,9 +16,22 @@ import {
   withKindNames,
   type AssetSide,
 } from '@sweetwo/core';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { netWorthOf, useAssetRealtime } from '../frame';
 import { copy } from './copy';
+
+/**
+ * 화면을 지우지 않는 로딩(2026-12-08, shared/screen-load.ts)이 미리 받아 둘 것.
+ * **F-01이 처음 그릴 때 기다리는 것(아래 `all`)과 같아야** 뼈대 없이 바로 내용이 나온다.
+ */
+export const assetsData = (qc: QueryClient) => [
+  qc.ensureQueryData({ queryKey: qk.me, queryFn: fetchMe }),
+  qc.ensureQueryData({ queryKey: qk.space, queryFn: fetchSpace }),
+  qc.ensureQueryData({ queryKey: qk.partner, queryFn: fetchPartner }),
+  qc.ensureQueryData({ queryKey: qk.assets, queryFn: fetchAssets }),
+  qc.ensureQueryData({ queryKey: qk.partnerAssetSums, queryFn: fetchPartnerAssetSums }),
+  qc.ensureQueryData({ queryKey: qk.netWorthHistory, queryFn: () => fetchNetWorthHistory(120) }),
+];
 
 // 자산 관리 데이터. 공개 범위는 서버가 거른 값만 온다(행 = 내가 볼 수 있는 것, 파트너 합계만 = 묶음 합계)
 export function useAssetsData() {

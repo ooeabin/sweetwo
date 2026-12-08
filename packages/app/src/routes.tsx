@@ -1,4 +1,6 @@
 import { Navigate, useParams, type RouteObject } from 'react-router-dom';
+import type { QueryClient } from '@tanstack/react-query';
+import { screenLoader, type ScreenData } from './shared/screen-load';
 import {
   A01Launch,
   A02Login,
@@ -16,6 +18,7 @@ import {
   paths,
 } from './features/auth';
 import {
+  assetsData,
   F03AssetAdd,
   F01Summary,
   F02Items,
@@ -29,6 +32,7 @@ import {
 } from './features/assets';
 import { DevUiGallery } from './features/dev';
 import {
+  calendarData,
   Y04Calendar,
   Y05Budget,
   Y05CareDay,
@@ -73,6 +77,9 @@ import {
 import { N02Notifications, N04Notices } from './features/notifications';
 import { H01Home } from './features/home';
 import {
+  monthArchiveData,
+  paydayCheckData,
+  planData,
   AchieveWatch,
   DoneRedirect,
   SalaryTab,
@@ -753,3 +760,35 @@ export const routes: RouteObject[] = [
   // 개발 전용: 컴포넌트 모음. 배포 빌드에서는 import.meta.env.DEV가 false라 빠진다.
   ...(import.meta.env.DEV ? [{ path: '/dev/ui', element: <DevUiGallery /> }] : []),
 ];
+
+/**
+ * 화면을 지우지 않는 로딩(2026-12-08 사용자 결정, 13 공통 상태 5번, shared/screen-load.ts):
+ * 여기 적힌 화면은 **들어가기 전에** 데이터를 먼저 받아 둔다. 그동안 보던 화면이 그대로 남고
+ * 맨 위 얇은 막대만 보인다(A-01 TopLoading). 받아 둔 게 있으면(두 번째부터) 바로 지나가고,
+ * 0.7초를 넘으면 멈추고 평소대로 뼈대를 보여 준다.
+ *
+ * 메뉴·홈 상자에서 자주 가는, 화면 전체가 뼈대가 되는 화면만 적는다. 무엇을 기다리는지는
+ * 그 화면 옆(기능 폴더 data.ts)에 둔다 — 화면이 기다리는 것과 같아야 뼈대 없이 바로 내용이 나온다.
+ */
+const SCREEN_DATA: Record<string, ScreenData> = {
+  '/salary': paydayCheckData, // W-02 이번 달 월급 체크
+  '/salary/plan': planData, // W-01t 월급 템플릿
+  '/salary/plan/:id': planData, // W-01 영수증
+  '/salary/archive': monthArchiveData, // W-21 지난 달 모아보기
+  '/assets': assetsData, // F-01 자산 관리
+  '/calendar': calendarData, // Y-04 달력
+};
+
+/**
+ * 위 표대로 loader를 붙인 경로 표(app.tsx가 라우터를 만들 때 한 번).
+ * `started`는 앱을 켜며 처음 그리는 중인지 알려 준다(그때는 기다리지 않는다, shared/screen-load.ts).
+ */
+export const makeRoutes = (qc: QueryClient, started: () => boolean): RouteObject[] =>
+  routes.map((r): RouteObject => {
+    if (!r.children) return r;
+    const children = r.children.map((c): RouteObject => {
+      const data = c.path ? SCREEN_DATA[c.path] : undefined;
+      return data ? { ...c, loader: screenLoader(qc, data, started) } : c;
+    });
+    return { ...r, children };
+  });

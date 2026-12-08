@@ -4,6 +4,7 @@ import {
   fetchGoalSaved,
   fetchGoals,
   fetchMe,
+  fetchPastChecklists,
   fetchPartner,
   fetchSpace,
   fetchSplits,
@@ -37,6 +38,47 @@ export const usePartner = () => useQuery({ queryKey: qk.partner, queryFn: fetchP
 export const useSplits = () => useQuery({ queryKey: qk.splits, queryFn: fetchSplits });
 /** 저금 항목별 모은 금액(체크한 저금 합, 06 4장) */
 export const useGoalSaved = () => useQuery({ queryKey: qk.goalSaved, queryFn: fetchGoalSaved });
+
+/**
+ * 화면을 지우지 않는 로딩(2026-12-08, shared/screen-load.ts)이 미리 받아 둘 것.
+ * **화면이 처음 그릴 때 기다리는 것과 같아야** 뼈대 없이 바로 내용이 나온다 — 화면 쪽 기다림을 바꾸면 여기도 바꾼다.
+ */
+// W-02 이번 달 월급 체크(w-02-payday-confirm: me·space·goals·이번 사이클 확인 목록)
+export const paydayCheckData = (qc: QueryClient) => [
+  qc.ensureQueryData({ queryKey: qk.me, queryFn: fetchMe }),
+  qc.ensureQueryData({ queryKey: qk.space, queryFn: fetchSpace }),
+  qc.ensureQueryData({ queryKey: qk.goals, queryFn: fetchGoals }),
+  qc.ensureQueryData({
+    queryKey: qk.checklists(todayKst()),
+    queryFn: () => fetchChecklistsEnsured(todayKst()),
+  }),
+];
+// W-01t 월급 템플릿·W-01 영수증(me·space·goals·템플릿)
+export const planData = (qc: QueryClient) => [
+  qc.ensureQueryData({ queryKey: qk.me, queryFn: fetchMe }),
+  qc.ensureQueryData({ queryKey: qk.space, queryFn: fetchSpace }),
+  qc.ensureQueryData({ queryKey: qk.goals, queryFn: fetchGoals }),
+  qc.ensureQueryData({ queryKey: qk.splits, queryFn: fetchSplits }),
+];
+
+// W-21 지난 달 모아보기(w-21-month-archive: me·space·이번 사이클 확인 목록 → 그 앞 사이클들).
+// 지난 사이클 키는 이번 사이클 시작일로 정해져서 둘을 이어서 받는다(화면과 같은 차례)
+export const monthArchiveData = (qc: QueryClient) => [
+  qc.ensureQueryData({ queryKey: qk.me, queryFn: fetchMe }),
+  qc.ensureQueryData({ queryKey: qk.space, queryFn: fetchSpace }),
+  (async () => {
+    const today = todayKst();
+    const lists = await qc.ensureQueryData({
+      queryKey: qk.checklists(today),
+      queryFn: () => fetchChecklistsEnsured(today),
+    });
+    const from = lists.find((c) => c.owner_user_id === null)?.cycle_start ?? today;
+    return qc.ensureQueryData({
+      queryKey: qk.pastChecklists(null, from),
+      queryFn: () => fetchPastChecklists(null, from),
+    });
+  })(),
+];
 
 /**
  * 지금 사이클 체크리스트들(각자 = 사람마다, 합쳐서 = 하나). 기준일이 지나 처음 열면

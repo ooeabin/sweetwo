@@ -16,6 +16,21 @@ export function useDelayed(ms = 300) {
   return on;
 }
 
+/**
+ * 화면을 지우지 않는 로딩(2026-12-08 사용자 결정, 13 공통 상태 5번): 다음 화면 데이터를 받는 동안
+ * 보던 화면을 그대로 두고 맨 위 2px 막대만 보여 준다(화면 전체를 막는 로딩 원은 없다).
+ * 0.15초 안에 끝나는 이동에는 그리지 않는다(깜빡임). 막대는 그림이라 뜻은 화면 읽기용 글자로도 전한다.
+ */
+export function TopLoading({ label }: { label: string }) {
+  const show = useDelayed(150);
+  if (!show) return null;
+  return (
+    <div className="hg-toploading" role="status">
+      <span className="hg-sr">{label}</span>
+    </div>
+  );
+}
+
 /** 회색 뼈대 한 조각 */
 export function Skel({
   w,
