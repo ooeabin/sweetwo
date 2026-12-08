@@ -23,8 +23,6 @@ import {
   Badge,
   Button,
   Icon,
-  Illustration,
-  Lead,
   ListRow,
   PageHeader,
   SectionHeader,
@@ -178,10 +176,6 @@ export function S11Me() {
         )}
         {(sp.marriage_status === 'married' || sp.marriage_status === 'engaged') && (
           <ListRow
-            // 2026-12-03 사용자 결정 “결혼한 날, 연애를 시작한 날 앞에 아이콘 넣어 줘”(온보딩 O-11 선택지와 같은 크레용 그림)
-            lead={
-              <Lead art={<Illustration name={married ? 'choice-married' : 'choice-engaged'} />} />
-            }
             label={copy.weddingDay[married ? 'married' : 'engaged']}
             value={weddingText}
             soft
@@ -191,7 +185,6 @@ export function S11Me() {
         {/* 2026-11-30 사용자 수정: 연애를 시작한 날 줄은 모든 사이에서 늘 보임(S-11h ?ask=dating) */}
         {sp.marriage_status && (
           <ListRow
-            lead={<Lead art={<Illustration name="choice-dating" />} />}
             label={copy.datingStart}
             value={
               sp.dating_start_date ? formatDateFull(sp.dating_start_date) : copy.weddingDateNone
