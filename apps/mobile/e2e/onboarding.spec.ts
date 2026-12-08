@@ -211,10 +211,15 @@ test('합류 전 로그인: 공간을 받기 전에 홈 틀을 그리지 않고 
     await held;
     await route.fallback();
   });
+  // 계정(app_user)도 늦춰 ‘아직 아무것도 모르는 동안’을 길게 만든다
+  await page.route('**/rest/v1/app_user*', async (route) => {
+    await new Promise((r) => setTimeout(r, 900));
+    await route.fallback();
+  });
   await page.goto('/', { waitUntil: 'commit' });
   // 화면이 자리를 잡을 때까지(라우트 묶음 불러오기 포함) 넉넉히 기다린 뒤 본다
   await page.waitForTimeout(2000);
-  // 공간을 기다리는 동안 홈 틀이 보이면 안 됨(예전에는 여기서 회색 홈 바탕 + 워드마크가 번쩍였음)
+  // 기다리는 동안 홈 틀이 보이면 안 됨(예전에는 여기서 회색 홈 바탕 + 워드마크가 1초쯤 보였음)
   await expect(page.locator('.hg-frame--alt')).toHaveCount(0);
   await expect(page.locator('.hg-mhead__logo')).toHaveCount(0);
   release();

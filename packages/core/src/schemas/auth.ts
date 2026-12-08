@@ -86,6 +86,11 @@ export const LoginState = z.discriminatedUnion('state', [
     provider: AuthProvider,
     onboarding_done: z.boolean(),
     onboarding_step: z.string().nullable(),
+    /**
+     * 공간 상태(2026-12-08). 로그인 직후 갈 곳을 정할 때 쓴다 — 합류 전이면 홈을 거치지 않고
+     * 바로 합류 대기(O-70)로. 삭제 요청 상태나 공간이 아직 없으면 없음
+     */
+    couple_state: z.enum(['not_joined', 'connected', 'unlink_pending', 'solo']).nullish(),
   }),
 ]);
 export type LoginState = z.infer<typeof LoginState>;
