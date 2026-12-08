@@ -1,17 +1,16 @@
 import {
-  confirmPayday,
-  ConfirmBlocked,
   fetchMoneyInPeriod,
   fetchMoneyIns,
   fetchPastChecklists,
+  isOnline,
   qk,
+  saveSplit,
   type PayChecklist,
   type PayCheckLine,
 } from '@sweetwo/api';
-import { isOnline } from '@sweetwo/api';
 import {
+  activePlanTemplate,
   chipCounts,
-  confirmableLines,
   lineIsMine,
   lineOwnerSide,
   doneState,
@@ -22,9 +21,8 @@ import {
   periodNeeded,
   savedSum,
   savingLineNote,
+  checkLinesFor,
   type CheckChip,
-  confirmFinish,
-  splitCheckLines,
   kstDateOf,
   todayKst,
 } from '@sweetwo/core';
@@ -32,24 +30,21 @@ import {
   BottomSheet,
   Button,
   GuideEmpty,
-  StickyBar,
   Icon,
   IconButton,
-  Illustration,
   PageHeader,
   ReceiptRows,
   LineTabs,
   SectionHeader,
   TransferRow,
 } from '@sweetwo/ui';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
 import { spoken } from '../../../shared/masked-text';
-import { useFlip } from '../../../shared/flip';
 import { toast } from '../../../shared/toast';
 import { MainFrame } from '../../frame';
 import { CheckLine, checkToast, goalLineName, isPast, lineName } from '../check-line';
@@ -63,9 +58,6 @@ import {
   useShownPayday,
 } from '../cycle';
 import {
-  markLocalState,
-  markLocalWrite,
-  refreshChecks,
   useChangedLines,
   useCheck,
   useChecklists,
@@ -74,7 +66,9 @@ import {
   usePartner,
   useSpace,
   useSplits,
+  useSplitWrite,
 } from '../data';
+import { recommendedDraft } from '../split-draft';
 import { incomeOf, MonthHero, ShareLink } from '../month-parts';
 import { salaryPaths, savingListPath, savingPaths, togetherPaths } from '../paths';
 import { IncomeLine } from '../money-in-rows';
@@ -85,15 +79,13 @@ import { LastMonthNote, lateLines, lateOpen } from './w-02-last-month';
 import { W02aOtherAmount } from './w-02a-other-amount';
 
 // W-02 월급날 확인(20 ‘월급 탭 v2.2’ W-02, ADR 0009 결정 2) = 월급 탭 첫 화면 ‘이번 달’.
-// 제목 “11월 25일 월급” + 기간 + 진행 막대 → 접힌 묶음 “자동으로 나가는 것 n개”(펼치면 “자동 26일” / “자동 확인”)
-// → “확인할 것 n개”(손 줄, 저금·지출 묶음 카드) → 주 버튼 “모두 계획대로 됐어요”(confirm_payday, 손 줄이 남았을 때만).
-// 줄 시트: ‘계획대로 했어요’ / ‘다른 금액으로 했어요’(W-02a) / “이번 달은 건너뛸게요” + 저금은 ‘저금 보기’. 자동 줄도 같은 시트.
+// 날짜 → 월급 금액 → 상태 탭 → 확인할 줄 → 수입 한 줄.
+// 줄 시트에서 ‘계획대로 했어요’ / ‘다른 금액으로 했어요’ / ‘이번 달은 건너뛸게요’를 고른다.
 // ‹ › 지난 달(늦은 확인은 다음 사이클 끝까지, w-02-last-month). `?cycle=id`·`?cycle=last`면 그 지난 달.
 // 각자 + 연결이면 사람 탭(파트너 탭은 보기만). 첫 확인 목록 전(소급 없음)은 “11월 25일 첫 월급날에 확인해요”,
 // 날짜 없는 사람은 확인 목록 없이 H-13 기간 한 줄 + 저금 목록.
 export function W02PaydayConfirm() {
   const nav = useNavigate();
-  const qc = useQueryClient();
   const me = useMe();
   const space = useSpace();
   const goals = useGoals();
@@ -104,11 +96,8 @@ export function W02PaydayConfirm() {
   const [ago, setAgo] = useState(0);
   const [hidden, setHidden] = useState<string | null>(null);
   const [madeHidden, setMadeHidden] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [chip, setChip] = useState<CheckChip>('all');
-  const [foldOpen, setFoldOpen] = useState(false);
   const [pickDate, setPickDate] = useState(false);
-  const listRef = useRef<HTMLDivElement>(null);
   const cycleParam = params.get('cycle');
   // W-21 지난 달 모아보기에서 열었으면(2026-11-17): 머리는 ‹ 지난 달 모아보기(뒤로 = 모아보기), 구간 탭 없음
   const fromArchive = (loc.state as { from?: string } | null)?.from === 'archive';
@@ -118,6 +107,8 @@ export function W02PaydayConfirm() {
   const saving = useSavingItems();
   const { masked } = useMask();
   const check = useCheck('w02');
+  const write = useSplitWrite();
+  const [making, setMaking] = useState(false);
   const today = todayKst();
   const paydayNone = !!me.data?.payday_none;
   const period = useQuery({
@@ -156,9 +147,6 @@ export function W02PaydayConfirm() {
   }, [cycleParam, past.data, params, setParams, loc.state]);
   const changed = useChangedLines(ago === 0 ? list?.pay_check_line : undefined);
 
-  useFlip(listRef, [
-    (lists.data ?? []).flatMap((c) => c.pay_check_line.map((l) => l.id + l.state)).join(),
-  ]);
   const loads = [me, space, goals, lists];
   if (loads.some((q) => q.isError && !q.data))
     return (
@@ -196,13 +184,55 @@ export function W02PaydayConfirm() {
 
   // 수입 기본값(프로필 월급)은 W-20b 맨 위로 옮김(2026-11-23 바탕 기준). W-02는 한 줄 IncomeLine만
   const meIncome = me.data.monthly_income ?? 0;
+  // 첫 월급 계획 템플릿은 둘이 같이 고르는 한 번의 선택(2026-12-07 ADR 0013 결정 3): 추천값(추천 지출·저축·투자 줄)
+  // 또는 빈 템플릿을 그 자리에서 만들고 그 영수증(W-01)으로 간다. 예전 ‘조용히 자동 생성’(useEnsureSplit)은 없앴다.
+  const meData = me.data;
+  const goalsData = goals.data;
+  const startPlan = (recommended: boolean) => {
+    if (making) return;
+    if (sp.couple_state === 'unlink_pending') {
+      toast(copy.splitPending);
+      return;
+    }
+    if (!isOnline()) {
+      toast(sharedCopy.needOnline);
+      return;
+    }
+    // 이미 줄이 있는 월급 계획 템플릿이 있으면(첫 월급날 전 미리 보기 등 드문 경우) 덮어쓰지 않고 그 영수증으로
+    const joints = splits.data?.filter((x) => x.owner_user_id === null) ?? [];
+    const active = activePlanTemplate(joints);
+    if (active && active.split_line.length > 0) {
+      nav(salaryPaths.planOf(active.id), { state: { from: 'month' } });
+      return;
+    }
+    setMaking(true);
+    // write()는 finally에서 splits를 새로 읽은 뒤에야 끝나므로, 이동은 그 뒤에(W-01이 새 템플릿을 바로 보게)
+    write(async () => {
+      const id = await saveSplit(
+        recommended
+          ? recommendedDraft(meData, goalsData, { partner: partner.data ?? null, spend: true })
+          : [],
+      );
+      track('plan_template_added', { source: recommended ? 'recommended' : 'empty', count: 1 });
+      return id;
+    })
+      .then((id) => nav(salaryPaths.planOf(id), { state: { from: 'month' } }))
+      .catch(() => toast(sharedCopy.saveFailed))
+      .finally(() => setMaking(false));
+  };
   const emptyPlan = (tag: ReactNode) => (
-    <EmptyPlan tag={tag} onFill={() => nav(salaryPaths.plan, { state: { from: 'month' } })} />
+    <EmptyPlan
+      tag={tag}
+      busy={making}
+      onRecommended={() => startPlan(true)}
+      onManual={() => startPlan(false)}
+    />
   );
   const page = { title };
-  const frame = (body: ReactNode) => (
+  const frame = (body: ReactNode, paper = false) => (
     <MainFrame
       current="salary"
+      tone={paper ? 'alt' : undefined}
       sub={fromArchive ? 'detail' : undefined}
       page={fromArchive ? undefined : page}
       columns={[
@@ -215,7 +245,7 @@ export function W02PaydayConfirm() {
               onBack={() => nav(-1)}
             />
           ) : null}
-          <div className="hg-page">{body}</div>
+          <div className={paper ? 'hg-page hg-w02page' : 'hg-page'}>{body}</div>
         </div>,
       ]}
     />
@@ -349,45 +379,48 @@ export function W02PaydayConfirm() {
           : undefined;
     return frame(
       <>
-        <MonthHero
-          pill={
-            <span className="hg-datepill">
-              {firstDay ? cycleName(firstDay) : copy.firstWaitNoDate}
-            </span>
-          }
-          // 큰 금액 = 그 사이클 월급(월급 계획 템플릿과 같은 숫자, 합쳐서면 두 사람 합, 0원이면 “0원”).
-          // 줄이 하나도 없으면(월급 0원 포함) 큰 금액·보조 줄 없이 아래 한 줄(2026-11-19 사용자 결정)
-          amount={
-            ordered.length > 0 ? money(incomeOf(owner, me.data, partner.data), masked) : undefined
-          }
-          meta={
-            firstDay && ordered.length > 0
-              ? heroMeta({ preview: { today, payday: firstDay, count: ordered.length } })
-              : undefined
-          }
-        />
-        {preview.length > 0 && (
-          <div className="hg-checklist__list hg-list--preview">
-            {ordered.map((l) => (
-              <TransferRow
-                key={l.id}
-                label={previewName(l)}
-                meta={noteOf(l)}
-                amount={money(l.amount, masked)}
-                done={false}
-                checkLabel={copy.previewCheck(previewName(l))}
-                status={{
-                  tone: 'wait',
-                  ariaLabel: copy.waitLabel(
-                    previewName(l),
-                    money(l.amount, masked),
-                    copy.previewWhen,
-                  ),
-                }}
-              />
-            ))}
-          </div>
-        )}
+        <PaydayPaper>
+          <MonthHero
+            pill={
+              <span className="hg-datepill">
+                {firstDay ? cycleName(firstDay) : copy.firstWaitNoDate}
+              </span>
+            }
+            // 큰 금액 = 그 사이클 월급(월급 계획 템플릿과 같은 숫자, 합쳐서면 두 사람 합, 0원이면 “0원”).
+            // 줄이 하나도 없으면(월급 0원 포함) 큰 금액·보조 줄 없이 아래 한 줄(2026-11-19 사용자 결정)
+            amount={
+              ordered.length > 0 ? money(incomeOf(owner, me.data, partner.data), masked) : undefined
+            }
+            meta={
+              firstDay && ordered.length > 0
+                ? heroMeta({ preview: { today, payday: firstDay, count: ordered.length } })
+                : undefined
+            }
+          />
+          {preview.length > 0 && (
+            <div className="hg-checklist__list hg-list--preview">
+              {ordered.map((l) => (
+                <TransferRow
+                  key={l.id}
+                  label={previewName(l)}
+                  meta={noteOf(l)}
+                  amount={money(l.amount, masked)}
+                  done={false}
+                  checkLabel={copy.previewCheck(previewName(l))}
+                  status={{
+                    tone: 'wait',
+                    paper: true,
+                    ariaLabel: copy.waitLabel(
+                      previewName(l),
+                      money(l.amount, masked),
+                      copy.previewWhen,
+                    ),
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </PaydayPaper>
         {meId && (
           <IncomeLine
             ownerId={meId}
@@ -400,11 +433,11 @@ export function W02PaydayConfirm() {
           />
         )}
       </>,
+      true,
     );
   }
 
   const shown = shownList ?? list;
-  const ordered = [...shown.pay_check_line].sort((a, b) => a.sort - b.sort);
   const late = ago > 0 && lateOpen(shown, today, base, shownPayday);
   // 지난 달은 읽기 전용, 늦은 확인 기간이면 남은 손 줄만 체크(07 4장)
   const readOnly = (ago > 0 || isPast(shown.cycle_end)) && !late;
@@ -413,7 +446,6 @@ export function W02PaydayConfirm() {
   // 남의 몫 손 줄은 같은 목록에 보기만(20 ‘월급 탭 v3’ 줄 주인 4번). 칩 숫자·다 확인 상태는 내 줄만 셈
   const mineOpt = { ownerId: owner, meId: meId ?? '' };
   // 2026-12-02 자동 줄을 없애 모든 줄이 사람이 확인하는 줄
-  const manual = ordered;
   const mineLines = shown.pay_check_line.filter((l) => l.auto || lineIsMine(l, mineOpt));
   // 줄 주인 꼬리표: 저축·투자는 저금 항목 주인, 그 밖은 줄 주인. 용돈 줄은 이름에 사람이 있어 없음
   const partnerName = partner.data?.nickname || copy.partnerFallback;
@@ -532,38 +564,11 @@ export function W02PaydayConfirm() {
       />
     );
   };
-  // “모두 계획대로 됐어요”(confirm_payday): 남은(미확인) 손 줄 중 내가 확인할 수 있는 것. 이번 달·지난 달(늦은 확인) 같은 기준,
-  // 서버가 닫을 때 건너뜀으로 바꾼 줄만 남았으면 버튼 없음(2026-11-19). 건너뜀 줄은 줄 시트로 다시 확인
-  const confirmable = readOnly && !late ? [] : confirmableLines(shown.pay_check_line, mineOpt);
-  const confirm = async () => {
-    if (busy || !confirmable.length) return;
-    if (!isOnline()) return toast(sharedCopy.needOnline);
-    setBusy(true);
-    const ids = confirmable.map((l) => l.id);
-    try {
-      for (const id of ids) markLocalWrite(id);
-      await confirmPayday(shown.id);
-      for (const id of ids) markLocalState(id, 'checked');
-      track('payday_confirmed', {
-        method: 'one_tap',
-        manual_lines: manual.length,
-        late: shown.cycle_end < today,
-      });
-      const after = shown.pay_check_line.map((l) =>
-        ids.includes(l.id) ? { ...l, state: 'checked' } : l,
-      );
-      await refreshChecks(qc);
-      // 2026-12-04 사용자 결정: Toast ‘되돌리기’ 없앰(줄마다 다시 눌러 체크를 풀 수 있음)
-      toast(copy.monthFinished(start, confirmFinish(after) ?? 'all'));
-    } catch (e) {
-      toast(e instanceof ConfirmBlocked && e.reason === 'closed' ? copy.closed : copy.failed);
-    } finally {
-      setBusy(false);
-    }
-  };
   // 한 목록(2026-11-19 확정 시안): 칩 필터, 남은 줄 먼저 → 확인한 줄 아래. 줄이 자리를 옮기면 짧은 이동 애니메이션
   const counts = chipCounts(mineLines);
-  const { open: openLines, done: doneLines } = splitCheckLines(shown.pay_check_line, chip);
+  // 종이라 확인해도 줄이 자리를 옮기지 않음(core checkLinesFor). 다 확인 상태에서는 거르지 않고 모두 보임
+  const visibleRows = checkLinesFor(shown.pay_check_line, finished ? 'all' : chip);
+
   const cycles = [list, ...(past.data ?? [])];
   const pick = (i: number) => {
     setAgo(i);
@@ -613,59 +618,42 @@ export function W02PaydayConfirm() {
       ]}
     />
   );
-  const rowsList = (
-    <div className="hg-checklist__list" ref={listRef}>
-      {[...openLines, ...doneLines].map((l) => (
-        <div key={l.id} data-flip={l.id}>
-          {row(l)}
-        </div>
-      ))}
-    </div>
-  );
+  const rowsList = <div className="hg-checklist__list">{visibleRows.map(row)}</div>;
   const finishedAll = finished === 'all';
-  // 지난 달 보기(‹ › 또는 W-21에서 연 화면)는 “이번 달” 대신 그 달 이름(2026-11-23)
+  // 지난 달 보기(‹ › 또는 W-21에서 연 화면)는 “이번 달” 대신 그 달 이름.
   const pastView = ago > 0;
+  const finishTitle = pastView
+    ? (finishedAll ? copy.heroTitleAllOf : copy.heroTitleMixedOf)(Number(start.slice(5, 7)))
+    : finishedAll
+      ? copy.heroTitleAll
+      : copy.heroTitleMixed;
 
   return frame(
     <>
       <AchieveWatch from="checklist" />
-      <HeroWithBurst
-        listId={list.id + ago}
-        finished={!!finished}
-        render={(burst) =>
-          ownEmpty ? null : (
-            <MonthHero
-              pill={datePill}
-              // 파트너 탭은 월급 금액을 못 볼 때(‘저축·투자만’ 공개 등) “0원”을 큰 금액으로 두지 않고 줄 개수만(2026-11-23)
-              amount={noLines ? undefined : planned}
-              done={
-                finished
-                  ? {
-                      title: pastView
-                        ? (finishedAll ? copy.heroTitleAllOf : copy.heroTitleMixedOf)(
-                            Number(start.slice(5, 7)),
-                          )
-                        : finishedAll
-                          ? copy.heroTitleAll
-                          : copy.heroTitleMixed,
-                      saved:
-                        saved > 0 ? (
-                          <>
-                            {copy.savedBefore} <b>{money(saved, masked)}</b> {copy.savedAfter}
-                          </>
-                        ) : undefined,
-                      art: <Illustration name="w02-done" className="hg-sceneart" motion />,
-                      extra: share ? (
-                        <ShareLink list={shown} income={income} masked={masked} share={share} />
-                      ) : undefined,
-                      burst,
-                    }
-                  : undefined
-              }
-            />
-          )
-        }
-      />
+      {noLines && !ownEmpty && <MonthHero pill={datePill} />}
+      {!noLines && (
+        <PaydayPaper>
+          <MonthHero pill={datePill} amount={planned} />
+          {finished ? (
+            <div className="hg-w02paper__finish">
+              <h2>{finishTitle}</h2>
+              <p>{foldText(shown.pay_check_line)}</p>
+            </div>
+          ) : filters}
+          {rowsList}
+          {finished && (
+            <div className="hg-w02paper__foot">
+              {saved > 0 && (
+                <p className="hg-w02hero__saved">
+                  <span>{copy.savedBefore} <b>{money(saved, masked)}</b> {copy.savedAfter}</span>
+                </p>
+              )}
+              <ShareLink list={shown} income={income} masked={masked} share={share} />
+            </div>
+          )}
+        </PaydayPaper>
+      )}
       {late && <LastMonthNote />}
       {showMade && (
         <div className="hg-row" style={{ gap: 'var(--space-2)', alignItems: 'center' }}>
@@ -685,22 +673,8 @@ export function W02PaydayConfirm() {
           <IconButton icon="x" label={copy.close} ghost onClick={dismiss} />
         </div>
       )}
-      {finished ? (
-        <>
-          <button
-            type="button"
-            className="hg-foldrow"
-            aria-expanded={foldOpen}
-            onClick={() => setFoldOpen((x) => !x)}
-          >
-            <span>{foldText(shown.pay_check_line)}</span>
-            <Icon name={foldOpen ? 'chevron-up' : 'chevron-down'} size={16} />
-          </button>
-          {foldOpen && rowsList}
-        </>
-      ) : noLines ? (
-        // 템플릿 줄이 하나도 없으면 칩·목록 없이 안내(2026-11-19 회귀 수정). 내 이번 달은 한 덩어리 안내 + 주 버튼(2026-11-20)
-        ownEmpty ? (
+      {noLines &&
+        (ownEmpty ? (
           emptyPlan(
             cycles.length > 1 ? datePill : <span className="hg-guide__tag">{dateName}</span>,
           )
@@ -708,13 +682,7 @@ export function W02PaydayConfirm() {
           <section className="hg-card hg-card--fill hg-stack">
             <p className="hg-card__meta">{copy.emptyPlan}</p>
           </section>
-        )
-      ) : (
-        <>
-          {filters}
-          {rowsList}
-        </>
-      )}
+        ))}
       {meId && !ownEmpty && (
         <IncomeLine
           ownerId={meId}
@@ -726,13 +694,6 @@ export function W02PaydayConfirm() {
           fallback={incomeDefault ? meIncome : undefined}
           onOpen={() => nav(togetherPaths.moneyInList)}
         />
-      )}
-      {confirmable.length > 0 && (
-        <StickyBar>
-          <Button variant="primary" block loading={busy} onClick={() => void confirm()}>
-            {copy.confirmAll}
-          </Button>
-        </StickyBar>
       )}
       {pickDate && (
         <BottomSheet title={copy.cyclePick} onClose={() => setPickDate(false)}>
@@ -752,41 +713,37 @@ export function W02PaydayConfirm() {
         </BottomSheet>
       )}
     </>,
+    !noLines,
+  );
+}
+
+function PaydayPaper({ children }: { children: ReactNode }) {
+  return (
+    <div className="hg-w02paper">
+      <span className="hg-w02paper__pin" aria-hidden="true" />
+      {children}
+    </div>
   );
 }
 
 /**
- * 마지막 줄을 확인해 다 확인 상태가 된 순간에만 한 번 축하 조각(같은 달에서 안 끝남 → 끝남으로 바뀔 때. 다시 들어오면 정적)
- */
-function HeroWithBurst({
-  listId,
-  finished,
-  render,
-}: {
-  listId: string;
-  finished: boolean;
-  render: (burst: boolean) => ReactNode;
-}) {
-  const prev = useRef<{ id: string; finished: boolean } | null>(null);
-  const [burst, setBurst] = useState(false);
-  useEffect(() => {
-    const was = prev.current;
-    prev.current = { id: listId, finished };
-    if (was && was.id === listId && !was.finished && finished) {
-      setBurst(true);
-      const t = window.setTimeout(() => setBurst(false), 1300);
-      return () => window.clearTimeout(t);
-    }
-  }, [listId, finished]);
-  return <>{render(burst)}</>;
-}
-
-/**
  * 월급 계획이 없어 템플릿 줄이 하나도 없을 때(20 W-02 0b, 2026-11-25 사용자 확정 B안): 작은 날짜 태그 + 큰 제목 +
- * 번호 3줄(설명 줄 없음) + 흐려지는 예시 판(aria-hidden) + 아래 고정 주 버튼 “월급 계획 세우기”(→ W-01).
- * 2026-12-03 사용자 결정으로 모양은 공용 `GuideEmpty`(자산 관리 F-01 빈 상태와 같은 뼈대)
+ * 번호 3줄(설명 줄 없음) + 흐려지는 예시 판(aria-hidden) + 아래 고정 버튼.
+ * 2026-12-03 사용자 결정으로 모양은 공용 `GuideEmpty`(자산 관리 F-01 빈 상태와 같은 뼈대).
+ * 2026-12-07 ADR 0013 결정 3: 주 버튼 ‘추천값으로 시작하기’ + 아래 글자 버튼 ‘직접 만들게요’
+ * (합류 뒤 첫 템플릿을 둘이 같이 고르는 한 번의 선택). 예전 단일 버튼 ‘월급 계획 세우기’는 없앴다.
  */
-function EmptyPlan({ tag, onFill }: { tag: ReactNode; onFill: () => void }) {
+function EmptyPlan({
+  tag,
+  busy,
+  onRecommended,
+  onManual,
+}: {
+  tag: ReactNode;
+  busy: boolean;
+  onRecommended: () => void;
+  onManual: () => void;
+}) {
   return (
     <GuideEmpty
       tag={tag}
@@ -797,7 +754,8 @@ function EmptyPlan({ tag, onFill }: { tag: ReactNode; onFill: () => void }) {
       sampleSr={copy.guideSampleSr}
       rows={copy.guideSample}
       dots
-      action={{ label: copy.fillPlan, onClick: onFill }}
+      action={{ label: copy.startRecommended, onClick: onRecommended, loading: busy }}
+      secondary={{ label: copy.startManual, onClick: onManual }}
     />
   );
 }

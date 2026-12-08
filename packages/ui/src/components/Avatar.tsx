@@ -1,10 +1,11 @@
 import { avatarInitialCount, avatarInitials, avatarPhotoSrc } from '@sweetwo/core';
 import { useState } from 'react';
+import blackCat from '../assets/illustrations/avatar-cat-black.webp';
+import yellowCat from '../assets/illustrations/avatar-cat-yellow.webp';
 import { cx } from './cx';
 import { Icon } from './Icon';
 
-// 사람 표시(Avatar) 하나. 사용자가 직접 올린 사진이 있으면 사진, 없으면 사람 색 원 + 닉네임 앞 최대 3자(2026-11-18).
-// 닉네임이 없거나 파트너 빈 자리면 사람 아이콘. 소셜 계정 사진은 쓰지 않는다. docs/design/components/Avatar.md
+// 앱 사용자 기본 프로필은 공간을 시작한 사람은 노랑, 합류한 사람은 검정. docs/design/components/Avatar.md
 export type AvatarSize = 'sm' | 'md' | 'lg' | 'xl';
 
 export interface AvatarProps {
@@ -30,22 +31,26 @@ const SIZE: Record<AvatarSize, string | false> = {
   xl: 'hg-avatar--xl',
 };
 
-export function Avatar({ name, no = 1, size = 'md', src, empty, alt, className }: AvatarProps) {
-  // 사진이 안 열리면(주소 만료, 소셜 주소 등) 깨진 그림 대신 글자 원(2026-11-24). 모든 사용처가 여기서 한 번에 처리
+const catFor = { 1: yellowCat, 2: blackCat };
+
+export function Avatar({ name, no, size = 'md', src, empty, alt, className }: AvatarProps) {
   const [failed, setFailed] = useState<string | null>(null);
   const base = cx('hg-avatar', SIZE[size], className);
   const photo = avatarPhotoSrc(src, { empty, failed });
-  if (photo)
+  const cat = !empty && no ? catFor[no] : undefined;
+  const image = photo ?? cat;
+  if (image)
     return (
       <span className={cx(base, 'hg-avatar--photo')} aria-hidden={alt ? undefined : true}>
-        <img src={photo} alt={alt ?? ''} onError={() => setFailed(photo)} />
+        <img src={image} alt={alt ?? ''} onError={photo ? () => setFailed(photo) : undefined} />
       </span>
     );
+  const personColor = `hg-avatar--p${no ?? 1}`;
   const initials = empty ? '' : avatarInitials(name);
   if (!initials)
     return (
       <span
-        className={cx(base, empty ? 'hg-avatar--empty' : `hg-avatar--p${no}`)}
+        className={cx(base, empty ? 'hg-avatar--empty' : personColor)}
         aria-hidden="true"
       >
         <Icon name="user" />
@@ -53,7 +58,7 @@ export function Avatar({ name, no = 1, size = 'md', src, empty, alt, className }
     );
   return (
     <span
-      className={cx(base, `hg-avatar--p${no}`, `hg-avatar--n${avatarInitialCount(name)}`)}
+      className={cx(base, personColor, `hg-avatar--n${avatarInitialCount(name)}`)}
       aria-hidden="true"
     >
       {initials}

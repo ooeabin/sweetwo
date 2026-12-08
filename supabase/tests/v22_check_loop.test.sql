@@ -169,10 +169,15 @@ select throws_ok(format('select public.check_pay_line(%L, %L)', (select l.id fro
   '42501', 'not_owner', '④ 합쳐서 남의 용돈 줄은 체크 못 함(B7)');
 select cmp_ok(public.confirm_payday(current_setting('test.jl')::uuid), '>', 0, '④ 합쳐서: 파트너도 한 번 확인');
 reset role;
+-- ADR 0013(2026-12-07): ‘같이’ 줄은 사람마다 한 줄이라 한 번 확인으로 끝나는 건 자기 몫뿐이다.
+-- 예빈이 확인한 뒤 남는 줄은 찬우 몫 ‘같이’ 줄 넷 + 찬우 용돈 줄 하나
 select results_eq(
-  $$ select count(*) filter (where state = 'wait')::int, (select confirmed_by from public.pay_checklist
-       where id = current_setting('test.jl')::uuid) from public.pay_check_line where checklist_id = current_setting('test.jl')::uuid $$,
-  $$ values (1, '22222222-2222-2222-2222-222222222222'::uuid) $$, '④ 찬우 용돈 줄만 남음, 확인한 사람 기록');
+  $$ select count(*) filter (where state = 'wait' and user_id = '11111111-1111-1111-1111-111111111111')::int,
+            count(*) filter (where state = 'wait' and user_id is distinct from '11111111-1111-1111-1111-111111111111')::int,
+            (select confirmed_by from public.pay_checklist where id = current_setting('test.jl')::uuid)
+     from public.pay_check_line where checklist_id = current_setting('test.jl')::uuid $$,
+  $$ values (5, 0, '22222222-2222-2222-2222-222222222222'::uuid) $$,
+  '④ 남은 줄은 모두 찬우 몫, 확인한 사람 기록');
 select is((select state from public.pay_check_line where checklist_id = current_setting('test.jl')::uuid
   and kind = 'custom' and name = '용돈' and user_id = '11111111-1111-1111-1111-111111111111'), 'wait', '④ 남의 용돈 줄은 그대로');
 

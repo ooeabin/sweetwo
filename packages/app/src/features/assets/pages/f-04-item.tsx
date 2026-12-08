@@ -412,7 +412,6 @@ export function F04Item() {
             value={
               <span className="hg-row" style={{ gap: 'var(--space-2)' }}>
                 {o.name}
-                {o.proxy && <Badge kind="temp">{copy.proxy}</Badge>}
               </span>
             }
           />

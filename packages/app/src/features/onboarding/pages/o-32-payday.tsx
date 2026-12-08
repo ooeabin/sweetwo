@@ -1,6 +1,5 @@
 import { Checkbox, PaydayPicker, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useState } from 'react';
-import { saveRecommendedSplit } from '../auto-split';
 import { copy } from '../copy';
 import { saveMe } from '../data';
 import { useStep } from '../step';
@@ -32,7 +31,6 @@ export function O32Payday() {
               payday_none: false,
             },
       );
-      await saveRecommendedSplit();
     });
   return (
     <QuestionLayout

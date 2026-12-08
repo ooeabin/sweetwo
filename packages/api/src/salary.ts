@@ -246,11 +246,19 @@ const failSplit = (e: { message?: string } | null) => {
 
 /**
  * 줄 하나 금액·이름(이름은 직접 추가 줄만). category: 지출 묶음(직접 추가 줄만, 없으면 그대로).
- * memo: 줄 메모 한 줄(40자, 2026-12-03). 빈 글자를 주면 지움
+ * memo: 줄 메모 한 줄(40자, 2026-12-03). 빈 글자를 주면 지움.
+ * starter: ‘같이’ 줄의 시작한 사람 몫(2026-12-07 ADR 0013, core `sharesToSave`가 amount와 함께 낸다).
+ * 주인 있는 줄에 주면 서버가 거절한다. 주지 않으면 비율이 그대로 유지된다
  */
 export async function setSplitLine(
   line: string,
-  o: { amount?: number; name?: string; category?: SpendCategory; memo?: string | null },
+  o: {
+    amount?: number;
+    name?: string;
+    category?: SpendCategory;
+    memo?: string | null;
+    starter?: number;
+  },
 ) {
   const { error } = await supabase().rpc('split_line_set', {
     p_line: line,
@@ -259,6 +267,7 @@ export async function setSplitLine(
     p_category: o.category,
     p_memo: o.memo ?? undefined,
     p_clear_memo: o.memo === null || o.memo === '' ? true : undefined,
+    p_starter: o.starter,
   });
   failSplit(error);
 }
@@ -371,25 +380,6 @@ export function subscribeSplits(spaceId: string, on: () => void) {
 }
 
 // ─────────────────────────── v2.2 확인 루프(07, 서버 20261201090000_v22_check_loop) ───────────────────────────
-
-/** 확인 목록 한 번 확인을 못 함: 남의 각자 목록, 해제 대기 공동 목록, 늦은 확인 기간도 지남 */
-export class ConfirmBlocked extends Error {
-  constructor(readonly reason: 'not_owner' | 'unlink_pending' | 'closed') {
-    super(reason);
-  }
-}
-
-/**
- * W-02 “모두 계획대로 됐어요”(confirm_payday): 남은 손 줄을 계획 금액으로 체크 + confirmed_at/by.
- * 지난 사이클이면 늦은 확인(다음 사이클 끝까지). 합쳐서 남의 용돈 줄은 서버가 건너뜀. 체크한 줄 수
- */
-export async function confirmPayday(checklist: string): Promise<number> {
-  const { data, error } = await supabase().rpc('confirm_payday', { p_checklist: checklist });
-  for (const r of ['not_owner', 'unlink_pending', 'closed'] as const)
-    if (error?.message?.includes(r)) throw new ConfirmBlocked(r);
-  fail(error);
-  return typeof data === 'number' ? data : 0;
-}
 
 /**
  * 줄 설정 여러 줄 한 번에(split_lines_configure: W-01 줄 설정, W-01d 자동 줄 고르기, W-11e). 키가 없으면 그대로.

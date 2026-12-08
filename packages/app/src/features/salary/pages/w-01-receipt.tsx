@@ -23,6 +23,7 @@ import {
   joinLineNote,
   lineOwnerOk,
   lineOwnerSide,
+  lineShares,
   ownerChoiceShown,
   planSummary,
   planTemplateLabel,
@@ -71,7 +72,6 @@ import { salaryPaths, savingPaths, togetherPaths } from '../paths';
 import { sharePlan, type PlanImageModel } from '../receipt-image';
 import { IncomeSheet, PlanSheet } from '../receipt-parts';
 import { W01eSpendAdd } from './w-01e-spend-add';
-import { useEnsureSplit } from '../ensure-split';
 import { SalaryLoadError, SalaryLoading } from '../salary-tab';
 import { SavingAskSheet } from '../saving-parts';
 import { useSavingItems } from '../saving';
@@ -217,14 +217,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     setAskLater(null);
   }, [fresh, askLater]);
   const planReady = !!(me.data && space.data && goals.data && splits.data);
-  // 월급 계획 템플릿이 아직 없으면(월급 0원 포함) 막는 카드 없이 그 자리에서 만듦(2026-11-19 사용자 결정)
-  useEnsureSplit({
-    // 템플릿이 하나도 없을 때만 만든다(없는 id로 들어오면 만들지 않고 보관함으로, 2026-12-03)
-    enabled: planReady && joints.length === 0 && !pending,
-    me: m,
-    partner: p,
-    goals: goals.data,
-  });
   // 주소 `#saving`이나 방금 만든 줄이면 저축·투자 묶음으로 스크롤(한 번)
   useEffect(() => {
     if (!planReady || scrolled.current) return;
@@ -274,13 +266,18 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       />
     );
   if (!m || !sp || !goals.data || !splits.data) return <SalaryLoading value="plan" />;
-  // 없는 템플릿 id(지운 템플릿의 옛 주소·북마크)면 보관함으로(2026-12-03 ADR 0012)
-  if (templateId && joints.length > 0 && !split) return <Navigate to={salaryPaths.templates} replace />;
+  // 템플릿이 하나도 없으면(첫 사용) 보관함으로 — 첫 템플릿은 W-02 빈 상태에서 둘이 같이 만든다
+  // (2026-12-07 ADR 0013 결정 3, 예전 ‘그 자리에서 자동 생성’은 없앰). 없는 템플릿 id(지운 템플릿의 옛 주소·북마크)도 보관함으로
+  if (joints.length === 0 || (templateId && !split))
+    return <Navigate to={salaryPaths.templates} replace />;
 
   // 줄 주인 ‘누구 몫’(20 ‘월급 탭 v3’ 줄 주인, 2026-11-30 ADR 0011): 저축·투자는 저금 항목 주인, 그 밖은 줄 주인(null = 같이)
   const partnerName = p?.nickname || copy.partnerFallback;
   // 내 몫 이름 = 내 닉네임(2026-12-01 사용자 결정, 예전 ‘나’), 없으면 ‘나’
   const myName = m.nickname || copy.ownerMeFallback;
+  // ‘같이’ 줄 사람별 금액(2026-12-07 ADR 0013): 연결된 두 사람만, starterId = 공간을 만든 사람
+  const connected = sp.couple_state === 'connected' && !!p;
+  const starterId = sp.created_by;
   const ownerOf = (l: SplitLine) =>
     l.kind === 'saving'
       ? (goals.data.find((g) => g.id === l.goal_id)?.owner_user_id ?? l.user_id ?? null)
@@ -372,10 +369,14 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     from?: 'saving_detail',
     owner?: LineOwnerSide,
     memo?: string,
+    starter?: number,
   ) =>
     run(async () => {
       const renamed = l.kind === 'custom' && rawName !== '' && rawName !== l.name;
-      const moved = amount !== l.amount;
+      // ‘같이’ 줄 두 칸 저장(2026-12-07 ADR 0013): 총액이 같아도 사람별 몫이 바뀌면 저장
+      const curStarter = l.starter_amount ?? Math.floor(l.amount / 2);
+      const starterMoved = starter !== undefined && starter !== curStarter;
+      const moved = amount !== l.amount || starterMoved;
       // 2026-12-03 메모(지출 줄만): 빈 글자면 지움
       const memoed = memo !== undefined && (memo || null) !== (l.memo ?? null);
       // 누구 몫 바꾸기(20 ‘월급 탭 v3’ 줄 주인 7번): 다른 저장 뒤 맨 마지막(상대 몫이 되면 그 뒤로 못 고침)
@@ -407,6 +408,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           amount: moved ? amount : undefined,
           name: renamed ? rawName : undefined,
           memo: memoed ? memo || null : undefined,
+          starter: starter !== undefined && moved ? starter : undefined,
         }),
       );
       await saveOwner();
@@ -613,10 +615,26 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       // 2026-12-03: 메모가 있으면 보조 줄로 보여 줌(저금은 모은 금액 줄 다음)
       const memo = l.memo?.trim() || (si ? (si.goal.memo?.trim() ?? undefined) : undefined);
       const note = joinLineNote(undefined, [savedNote, memo]);
+      // ‘같이’ 줄(연결)은 오른쪽 금액 아래 사람별 금액 한 줄(시작한 사람 먼저, 2026-12-07 ADR 0013)
+      const amountSub =
+        connected && ownerOf(l) == null
+          ? (() => {
+              const starterAmt = l.starter_amount ?? Math.floor(l.amount / 2);
+              const starterName = starterId === m.id ? myName : partnerName;
+              const joinerName = starterId === m.id ? partnerName : myName;
+              return copy.lineShareSub(
+                starterName,
+                won(starterAmt),
+                joinerName,
+                won(l.amount - starterAmt),
+              );
+            })()
+          : undefined;
       return {
         id: l.id,
         name: nameOf(l),
         amount: won(l.amount),
+        amountSub,
         owner: ownerTag(l),
         label: si
           ? spoken(
@@ -726,10 +744,19 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
 
   const sheetLine = sheet && 'line' in sheet ? sheet.line : null;
   const sheetIncome = !!sheet && 'income' in sheet;
+  // ‘같이’ 줄(연결)이면 금액 시트에 내 몫·상대 몫 두 칸(2026-12-07 ADR 0013)
+  const sheetShares =
+    sheetLine && connected && ownerOf(sheetLine) == null
+      ? (() => {
+          const s = lineShares(sheetLine, { me: m.id, starterId });
+          return s ? { ...s, myName, partnerName, iAmStarter: starterId === m.id } : undefined;
+        })()
+      : undefined;
   const sheetEl = sheetLine ? (
     <PlanSheet
       title={copy.lineAmount(nameOf(sheetLine))}
       amount={sheetLine.amount}
+      shares={sheetShares}
       name={sheetLine.name ?? undefined}
       // 2026-12-04 사용자 결정 “지출 세부 항목 바텀시트가 저축·투자 것과 다름, 통일해 줘”:
       // 두 시트 모두 금액 + ‘상세 보기’ 하나. 이름·메모·누구 몫·지우기는 각 상세 화면(W-01d·W-10)으로
@@ -738,8 +765,16 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       confirmLabel={copy.ok}
       busy={busy}
       onClose={() => setSheet(null)}
-      onConfirm={(v, n, who, memo) =>
-        void change(sheetLine, v, n, sheet && 'line' in sheet ? sheet.from : undefined, who, memo)
+      onConfirm={(v, n, who, memo, starter) =>
+        void change(
+          sheetLine,
+          v,
+          n,
+          sheet && 'line' in sheet ? sheet.from : undefined,
+          who,
+          memo,
+          starter,
+        )
       }
       onFixIncome={openIncome}
       onItem={

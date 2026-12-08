@@ -114,7 +114,7 @@ export interface AppFrameProps {
 }
 
 function Person({ p }: { p: AppFramePerson }) {
-  // 파트너 빈 자리: 사람 아이콘. 사진(직접 올린 것)이 있으면 사진, 없으면 닉네임 앞 최대 3자(2026-11-18)
+  // 파트너 빈 자리: 사람 아이콘. 사진(직접 올린 것)이 있으면 사진, 없으면 기본 고양이
   return <Avatar name={p.name} no={p.no} src={p.src} empty={p.empty} />;
 }
 

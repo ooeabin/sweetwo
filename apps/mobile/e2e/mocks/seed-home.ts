@@ -26,12 +26,14 @@ export function seed(db: MemDb) {
   db.space = {
     id: 'space-1',
     created_by: chanwoo.id,
-    couple_state: 'not_joined',
+    // 2026-12-07 ADR 0013: 앱은 둘이어야 시작한다. 온보딩을 마친 사람이 홈에 있으면 늘 연결된 상태라
+    // 공통 시드의 기본값도 ‘연결됨’이다(혼자 쓰기를 보는 테스트는 couple_state를 solo로 바꿔 쓴다)
+    couple_state: 'connected',
     marriage_status: 'married',
     wedding_date: '2025-05-17',
     joint_cycle_day: null,
     holiday_shift: true,
-    partner_nickname: null,
+    partner_nickname: '예빈',
     split_ratio: null,
     partner_income: null,
     partner_income_unknown: false,

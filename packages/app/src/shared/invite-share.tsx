@@ -1,4 +1,4 @@
-import { Button, CodeCells, IconButton } from '@sweetwo/ui';
+import { Button, CodeCells } from '@sweetwo/ui';
 import { track } from './analytics';
 import { toast } from './toast';
 
@@ -9,7 +9,6 @@ import { toast } from './toast';
 export const inviteCopy = {
   codeLabel: '초대 코드',
   copyLink: '링크 복사',
-  copyCode: '코드 복사', // 코드 상자 옆 복사 아이콘 버튼의 접근성 이름(2026-11-16, 예전 글 “눌러서 복사”)
   sendKakao: '카톡으로 보내기',
   copied: '복사했어요', // [확인 필요] 복사 토스트
   copyFailed: '복사하지 못했어요. 코드를 직접 입력해서 보내 주세요', // [확인 필요] 2026-11-11 S3-12
@@ -77,8 +76,10 @@ export function inviteActions(o: {
 /** 6자 코드 상자(O-07과 같은 모양, D9). 2026-11-11 한 글자씩 칸(CodeCells, 넣는 칸과 같은 모양). 누르면 복사.
  * 2026-11-16: 아래 “눌러서 복사” 글 대신 상자 옆 복사 아이콘 버튼(접근성 이름 ‘코드 복사’) */
 export function InviteCodeBox({ code, onCopy }: { code: string | undefined; onCopy: () => void }) {
+  // 2026-12-07 사용자 결정 “복사 아이콘 필요 없어 보임”: 칸 묶음 자체가 누르면 복사되는 버튼이고
+  // 바로 아래 ‘링크 복사’도 있어 옆 복사 아이콘 버튼은 같은 일을 한 번 더 했다
   return (
-    <div className="hg-row" style={{ alignItems: 'center', gap: 'var(--space-2)' }}>
+    <div className="hg-row" style={{ alignItems: 'center' }}>
       <button
         type="button"
         className="hg-invite-code"
@@ -91,13 +92,6 @@ export function InviteCodeBox({ code, onCopy }: { code: string | undefined; onCo
       >
         <CodeCells value={code ?? ''} />
       </button>
-      <IconButton
-        icon="copy"
-        label={inviteCopy.copyCode}
-        ghost
-        disabled={!code}
-        onClick={() => code && onCopy()}
-      />
     </div>
   );
 }

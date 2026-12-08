@@ -231,8 +231,8 @@ export function CheckLine({
               ? copy.skippedLabel(said)
               : copy.checkLabel(said)
         }
-        onToggle={readOnly || viewOnly ? undefined : () => void toggle()}
-        status={button ? { tone, ariaLabel: stateLabel, busy: !!pending } : undefined}
+        onToggle={readOnly || viewOnly || early ? undefined : () => void toggle()}
+        status={button ? { tone, ariaLabel: stateLabel, busy: !!pending, paper: true } : undefined}
         disabled={readOnly}
         viewOnly={viewOnly}
         meta={meta}

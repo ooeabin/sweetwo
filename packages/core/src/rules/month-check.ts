@@ -30,21 +30,21 @@ export function chipCounts(lines: readonly ConfirmLine[]) {
 export type CheckChip = 'all' | 'left' | 'done';
 
 /**
- * 한 목록 정렬: 남은 줄(대기, 손 줄·자동 줄) 먼저, 확인한 줄(체크, 건너뜀) 아래. 각 안에서는 템플릿 순서(sort) 그대로
- * (sort가 없으면 들어온 순서). 칩이 ‘남음’이면 남은 줄만, ‘완료’면 확인한 줄만, ‘전체’면 둘 다(남은 줄 먼저)
+ * 한 목록 정렬(2026-12-04 ‘핀에 꽂힌 체크리스트’): 종이에 적어 둔 목록이라 확인해도 줄이 자리를 옮기지 않는다.
+ * 늘 템플릿 순서(sort) 그대로(sort가 없으면 들어온 순서)이고, 칩이 ‘남음’이면 대기 줄만, ‘완료’면 확인·건너뛴 줄만.
+ * (예전 `splitCheckLines`는 남은 줄을 위로 올렸는데, 종이에서는 줄이 뛰어 어디를 체크했는지 놓쳤다)
  */
-export function splitCheckLines<T extends CheckLineLike>(
+export function checkLinesFor<T extends CheckLineLike>(
   lines: readonly T[],
   chip: CheckChip = 'all',
-): { open: T[]; done: T[] } {
+): T[] {
   const ordered = lines
     .map((l, i) => ({ l, i }))
     .sort((a, b) => (a.l.sort ?? 0) - (b.l.sort ?? 0) || a.i - b.i)
     .map((x) => x.l);
-  return {
-    open: chip === 'done' ? [] : ordered.filter((l) => l.state === 'wait'),
-    done: chip === 'left' ? [] : ordered.filter((l) => l.state !== 'wait'),
-  };
+  if (chip === 'left') return ordered.filter((l) => l.state === 'wait');
+  if (chip === 'done') return ordered.filter((l) => l.state !== 'wait');
+  return ordered;
 }
 
 /**

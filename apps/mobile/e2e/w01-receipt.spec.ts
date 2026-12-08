@@ -417,7 +417,11 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   await addSpend(page);
   await expect(chips.getByRole('button', { name: '관리비' })).toHaveCount(0);
   await pickName(page, '관리비');
+  // 2026-12-07 사용자 결정: 0원은 못 넣으므로(칸 아래 안내 + 주 버튼 막힘) 금액을 넣고 이름 검사를 본다
   await fillAmount(page, '매달 얼마씩?', 0);
+  await expect(page.getByText('0원보다 큰 금액을 넣어 주세요')).toBeVisible();
+  await expect(page.getByRole('button', { name: '추가하기' })).toBeDisabled();
+  await fillAmount(page, '매달 얼마씩?', 10000);
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByText('이미 있는 이름이에요')).toBeVisible();
   // 2026-12-02 스테퍼: ‹는 한 겹씩(2단계 → 1단계 → 화면 닫기), 닫는 겹은 입력한 게 있으면 물어봄
@@ -1081,7 +1085,7 @@ test('지출 묶음(2026-11-27 ‘대분류 안 소분류’): 묶음 소제목 
   await addSpend(page);
   // 2026-12-02: ‘직접 정하기’는 질문 줄 오른쪽 버튼 → 이름 시트 → ‘다음’
   await pickName(page, '세차');
-  await fillAmount(page, '매달 얼마씩?', 0);
+  await fillAmount(page, '매달 얼마씩?', 10000); // 2026-12-07 사용자 결정: 0원 줄은 만들 수 없음
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByText('세차를 추가했어요')).toBeVisible();
   expect(lineOf(db, 'custom', '세차')?.category ?? null).toBeNull();

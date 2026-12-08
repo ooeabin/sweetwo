@@ -2,10 +2,11 @@ import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { chanwoo, mockOnboarding, mockSaving, newSavingDb, seed, YEBIN } from './mocks';
 import { homeTask, homeTaskTexts } from './home-tasks';
+import { checkRow } from './w02-row';
 
 // 큰 흐름 한 번(ADR 0009·0011): 찬우·예빈 두 계정이 같은 흉내 표를 나눠 씀. 월급 계획은 늘 둘이 하나(2026-11-30).
 // 첫 저금이 있는 찬우(온보딩 끝) → 초대 코드 → 예빈 합류(합류 화면 자체는 join-replan.spec) →
-// 찬우 월급날 확인 한 번(공동 확인 목록) → 예빈도 같은 저금을 봄 → 예빈 수입 입력하기 → 연결 해제
+// 찬우 월급날 항목별 확인(공동 확인 목록) → 예빈도 같은 저금을 봄 → 예빈 수입 입력하기 → 연결 해제
 // → 찬우에게 내 몫 줄·주인이 나인 저금으로 혼자 계획이 남음(20270112090000 계약 5).
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 const axe = async (page: Page) => {
@@ -34,7 +35,7 @@ test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월급날 
   const s = newSavingDb();
   const db = await mockOnboarding(c, { now: NOW });
   seed(db);
-  Object.assign(db.space ?? {}, { couple_state: 'not_joined', partner_nickname: null });
+  Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   db.partner = null;
   // 해제 뒤 남는지 보려고 ‘내 집 마련’은 찬우 몫(주인 = 찬우)
   Object.assign(db.goals.find((g) => g.id === 'goal-h') ?? {}, { owner_user_id: chanwoo.id });
@@ -46,7 +47,9 @@ test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월급날 
   expect(await homeTaskTexts(c)).toContain('같이 모을 사람을 초대해 보세요');
   await (await homeTask(c, '같이 모을 사람을 초대해 보세요')).click();
   await expect(c).toHaveURL(/\/settings\/couple/);
-  // 띠 ‘초대하기’ = S-12 코드 상자를 바로 엶(?invite=1)
+  // 2026-12-07 ADR 0013: 혼자 쓰기(solo)는 S-12에서 ‘새로 초대하기’를 골라 코드를 만든다
+  // (합류 전만 ?invite=1로 코드를 바로 띄운다 — 그 상태는 이제 합류 대기 O-70에서만 닿는다)
+  await c.getByRole('button', { name: '새로 초대하기' }).click();
   await expect(c.getByRole('button', { name: /초대 코드 K 7 M 2 Q X/ })).toContainText('K7M2QX');
   await axe(c);
 
@@ -103,10 +106,12 @@ test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월급날 
   });
   await mockSaving(y, ydb, s, YEBIN);
 
-  // 3. 찬우 월급날 확인 한 번(W-02 “모두 계획대로 됐어요”) → 저금 줄 95만이 모은 금액에
+  // 3. 찬우 월급날 항목별 확인(W-02) → 저금 줄 95만이 모은 금액에
   await c.goto('/salary');
   await expect(c.locator('.hg-datepill')).toHaveText('9월 25일 월급');
-  await c.getByRole('button', { name: '모두 계획대로 됐어요' }).click();
+  for (const name of ['청약', '찬우 몫, 내 집 마련', '식비', '공과금', '용돈']) {
+    await checkRow(c, name);
+  }
   await expect(c.locator('.hg-toast')).toContainText('9월 25일 월급, 계획대로 됐어요');
   const lines = (db.checklists[0]?.pay_check_line ?? []) as Record<string, unknown>[];
   expect(lines.every((l) => l.state === 'checked')).toBe(true);

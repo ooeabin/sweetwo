@@ -117,7 +117,15 @@ export function A01Launch() {
           !prefs.returnTo()
         )
           prefs.setReturnTo(here + loc.search);
-        if (PUBLIC.has(here) || r.to !== paths.home || SIGNUP.has(here))
+        // 갈 곳이 ‘첫 화면’(홈 또는 합류 대기)이면 지금 보던 화면을 빼앗지 않는다 — 깊은 링크로 연 화면은 그대로 둔다.
+        // 단 홈에서 출발했는데 갈 곳이 합류 대기면 넘긴다(2026-12-08: 홈을 그렸다가 되돌리면 홈이 번쩍인다)
+        const landing = r.to === paths.home || r.to === paths.waiting;
+        if (
+          PUBLIC.has(here) ||
+          SIGNUP.has(here) ||
+          !landing ||
+          (here === paths.home && r.to !== here)
+        )
           nav(r.to, { replace: true, state: r.state });
       } catch {
         if (!stale()) setPhase('ready'); // 서버 오류: 지금 화면 그대로(화면이 각자 오류를 보여 준다)

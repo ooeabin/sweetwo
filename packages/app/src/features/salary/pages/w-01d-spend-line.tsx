@@ -2,14 +2,16 @@ import { deleteSplitLine, qk, setLineOwner, setSplitLine } from '@sweetwo/api';
 import {
   leftover,
   lineOwnerSide,
+  lineShares,
   ownerChangeable,
   planInputCheck,
   quickChips,
+  sharesToSave,
   type LineOwnerSide,
 } from '@sweetwo/core';
 import { FormAmount, FormFold, FormFolds, FormSection, PageHeader } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
 import { useRemoveConfirm } from '../../../shared/confirm';
@@ -18,7 +20,7 @@ import { money, useMask } from '../../../shared/mask';
 import { carryToast, toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
-import { useMe, usePartner, useSplits } from '../data';
+import { useMe, usePartner, useSpace, useSplits } from '../data';
 import { NameSheet } from '../name-sheet';
 import { MemoSheet, OwnerChoice } from '../receipt-parts';
 import { salaryPaths } from '../paths';
@@ -35,12 +37,17 @@ export function W01dSpendLine() {
   const splits = useSplits();
   const me = useMe();
   const partner = usePartner();
+  const space = useSpace();
   const { masked } = useMask();
   const [fold, setFold] = useState<'name' | 'memo' | null>(null);
+  // 2026-12-07 사용자 결정: 줄 금액 0원 불가. 0원을 넣으면 저장하지 않고 칸 아래로 안내 한 줄
+  const [zeroAmount, setZeroAmount] = useState(false);
+  // ‘같이’ 줄 두 칸(2026-12-07 ADR 0013): 두 onChange(좁은 창 시트는 둘을 잇달아 커밋)를 한 번의 저장으로 모음
+  const pending = useRef<{ mine: number; partner: number } | null>(null);
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기는 늘 확인창(줄은 되살릴 수 없음)
   const removeAsk = useRemoveConfirm({ body: sharedCopy.removeForeverBody });
   const back = useBackOr(salaryPaths.plan);
-  if (!splits.data || !me.data) return <LoadingFrame current="salary" sub="detail" />;
+  if (!splits.data || !me.data || !space.data) return <LoadingFrame current="salary" sub="detail" />;
   const split = splits.data.find((s) => s.split_line.some((l) => l.id === id));
   const line = split?.split_line.find((l) => l.id === id);
   if (!line) return <Navigate to={salaryPaths.plan} replace />;
@@ -65,10 +72,38 @@ export function W01dSpendLine() {
     }
   };
   const saveAmount = (v: number) => {
-    if (v === line.amount) return;
+    // 2026-12-07 사용자 결정: 줄 금액 0원은 저장하지 않고 안내만(칸 아래 “0원보다 큰 금액을 넣어 주세요”)
+    setZeroAmount(v <= 0);
+    if (v <= 0 || v === line.amount) return;
     // 늘려서 월급을 넘으면 저장하지 않음(06 3-3, core planInputCheck)
     if (planInputCheck({ left0, before: line.amount, after: v }).blocked) return;
     void save({ amount: v }, copy.lineChanged(line.name ?? '', m(v)));
+  };
+  // ‘같이’ 줄(연결)이면 내 몫·상대 몫 두 칸(2026-12-07 ADR 0013)
+  const meId = me.data.id;
+  const connected = space.data.couple_state === 'connected' && !!partner.data;
+  const starterId = space.data.created_by;
+  const myName = me.data.nickname || copy.ownerMeFallback;
+  const partnerName = partner.data?.nickname || copy.partnerFallback;
+  const sh = connected && line.user_id == null ? lineShares(line, { me: meId, starterId }) : null;
+  // 두 칸 저장: 어느 칸이 바뀌든 둘을 합쳐 총액·시작한 사람 몫으로 한 번 저장(좁은 창 시트의 잇단 커밋을 마이크로태스크로 모음).
+  // 총액이 1만 원 단위가 아니면 저장하지 않음(각 칸은 1만 원 단위가 아니어도 됨)
+  const saveShares = (patch: { mine?: number; partner?: number }) => {
+    const base = pending.current ?? { mine: sh?.mine ?? 0, partner: sh?.partner ?? 0 };
+    pending.current = { ...base, ...patch };
+    queueMicrotask(() => {
+      const p = pending.current;
+      if (!p) return;
+      pending.current = null;
+      const total = p.mine + p.partner;
+      setZeroAmount(total <= 0);
+      if (total <= 0 || total % 10_000 !== 0) return;
+      const saveVals = sharesToSave({ mine: p.mine, partner: p.partner }, { me: meId, starterId });
+      const curStarter = line.starter_amount ?? Math.floor(line.amount / 2);
+      if (saveVals.amount === line.amount && saveVals.starter === curStarter) return;
+      if (planInputCheck({ left0, before: line.amount, after: total }).blocked) return;
+      void save(saveVals, copy.lineChanged(line.name ?? '', m(total)));
+    });
   };
   const owner = partner.data
     ? { value: lineOwnerSide(line.user_id, me.data.id), partnerName: partner.data.nickname ?? '', myName: me.data.nickname ?? '' }
@@ -85,14 +120,27 @@ export function W01dSpendLine() {
         <div className="hg-form hg-form--inline">
           <FormSection title={copy.formMonthlyQ}>
             <FormAmount
-              label={copy.formMonthlyQ}
+              label={sh ? myName : copy.formMonthlyQ}
+              showLabel={!!sh}
               sheetTitle={copy.formMonthlyKeypad}
               closeLabel={copy.close}
               confirmLabel={copy.ok}
-              value={line.amount}
-              onChange={(v) => saveAmount(v ?? 0)}
-              quick={quickChips.spend}
-              allowZero
+              value={sh ? sh.mine : line.amount}
+              onChange={sh ? (v) => saveShares({ mine: v ?? 0 }) : (v) => saveAmount(v ?? 0)}
+              second={
+                sh
+                  ? {
+                      label: partnerName,
+                      value: sh.partner,
+                      onChange: (v) => saveShares({ partner: v ?? 0 }),
+                      allowZero: true,
+                    }
+                  : undefined
+              }
+              quick={sh ? undefined : quickChips.spend}
+              allowZero={false}
+              invalid={zeroAmount}
+              error={zeroAmount ? copy.zeroAmount : undefined}
             />
           </FormSection>
           <FormFolds>

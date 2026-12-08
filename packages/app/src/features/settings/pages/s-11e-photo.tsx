@@ -16,7 +16,7 @@ import { useSettingsData } from '../data';
 // 사진이 있으면 아래 ‘사진 지우기’ 글자 버튼) → 자르기(정사각 틀, 확대,
 // 원형 미리보기) → “저장할게요”: 정사각 512px JPEG로 다시 그려(EXIF 위치 정보 없음) 저장 → S-11, “사진을 바꿨어요”.
 // 고르기·자르기는 shared/photo-pick. 설정 하위 화면과 같은 QuestionLayout.
-// 2026-11-05 지정 아바타 고르기 격자 없앰(사진이 없으면 닉네임 글자. 소셜 계정 사진은 받지도 쓰지도 않음, 2026-11-18)
+// 사용자가 이 화면에서 고른 사진을 저장한다. 사진이 없으면 기본 고양이를 써요.
 export function S11ePhoto() {
   const qc = useQueryClient();
   const d = useSettingsData();

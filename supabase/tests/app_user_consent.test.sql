@@ -2,7 +2,7 @@
 -- 찬우(카카오, 이메일 있음, 구글도 같은 이메일로 연결됨), 예빈(카카오, 이메일 제공 거부)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'ChanWoo@Example.com'),
@@ -61,6 +61,16 @@ select throws_ok(
 reset role;
 
 select is((select onboarding_step from public.app_user where id = '22222222-2222-2222-2222-222222222222'), null, '찬우는 예빈 행을 못 바꿨다');
+
+-- 2026-12-08: 로그인 직후 갈 곳을 정할 때 쓰는 공간 상태를 함께 준다(합류 전이면 홈을 거치지 않고 O-70)
+select is(public.login_state() ->> 'couple_state', null, '공간을 아직 안 만들었으면 없음');
+select public.ensure_my_space();
+select is(public.login_state() ->> 'couple_state', 'not_joined', '공간을 만들면 그 상태(합류 전)');
+-- 앱 역할은 couple_state를 직접 못 바꾼다(서버 함수만) — 합류한 뒤 모습은 역할을 잠깐 풀고 만든다
+reset role;
+update public.couple_space set couple_state = 'connected';
+set local role authenticated;
+select is(public.login_state() ->> 'couple_state', 'connected', '합류하면 연결됨');
 
 select * from finish();
 rollback;

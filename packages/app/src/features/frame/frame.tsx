@@ -14,7 +14,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { create } from 'zustand';
 import { track } from '../../shared/analytics';
 import { useMask } from '../../shared/mask';
-import { usePeopleArt, useSocialAvatar } from '../../shared/person';
+import { usePeopleArt } from '../../shared/person';
 import { useCacheInfo } from '../../shared/offline-cache';
 import { useOnline } from '../../shared/online';
 import {
@@ -109,8 +109,6 @@ export function MainFrame(
   // 알림(14): 종 점, 넓은 창 패널 / 좁은 창 화면, Realtime, 푸시
   useNotiRealtime(me.data?.id);
   usePushRegistration(me.data?.id);
-  // 소셜 계정에서 직접 지정한 프로필 사진 한 번 가져오기(25 S-11e ‘처음 사진’, 2026-11-18)
-  useSocialAvatar(me.data?.id, me.data?.space_id);
   const unread = useHasUnread();
   // 종 화면 읽기 이름: 새 알림 점이 있으면 “알림, 새 알림이 있어요”(2026-11-11 QA 4구간 S4-06)
   const notiLabel = unread.data ? copy.notiNew : copy.noti;
@@ -125,7 +123,7 @@ export function MainFrame(
   const saving = useSyncExternalStore(subscribeSaving, isSaving);
   const c = me.data && space.data ? coupleOf(me.data, space.data, partner.data ?? null) : null;
   const name = c?.myName ?? '';
-  // 두 사람 그림(올린 사진 → 지정 아바타 그림, 없으면 첫 글자. 2026-11-03)
+  // 두 사람 사진 주소. 사진이 없으면 Avatar에서 기본 고양이를 보여 줌.
   const art = usePeopleArt();
   const mySrc = art(me.data?.id);
   const partnerSrc = art(partner.data?.id);

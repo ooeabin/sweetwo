@@ -236,8 +236,14 @@ export const copy = {
   locked: '보기만 할 수 있어요',
   // 줄 주인 ‘누구 몫’(2026-11-30 ADR 0011, 20 ‘월급 탭 v3’ 줄 주인 1~7번) [확인 필요]
   // 2026-12-01 사용자 결정: 고르기·꼬리표 ‘같이’ → ‘반반’, ‘나’ → 내 닉네임(상대는 상대 닉네임, 없으면 ‘파트너’)
+  // 2026-12-07 ADR 0013: ‘반반’을 ‘같이’로 되돌림 — ‘같이’ 줄이 사람별 금액을 갖게 되어
+  // 금액이 반반이 아닐 수 있다(3 : 2도 ‘같이 내는 줄’이라는 뜻은 그대로 맞다)
+  /** 2026-12-07 사용자 결정: 월급 계획 줄 금액 0원 불가. 터치 화면은 칸이 시트 버튼이라 칸 아래로 같은 말을 보임 */
+  zeroAmount: '0원보다 큰 금액을 넣어 주세요',
   ownerQ: '누구 몫이에요?',
-  ownerTogether: '반반',
+  ownerTogether: '같이',
+  /** ‘같이’ 줄 오른쪽 금액 아래 사람별 금액 한 줄(2026-12-07 ADR 0013, 시작한 사람 먼저, 원 단위 전체) */
+  lineShareSub: (a: string, aAmt: string, b: string, bAmt: string) => `${a} ${aAmt} / ${b} ${bAmt}`,
   /** 내 닉네임이 없을 때 내 몫 이름(예전 ‘나’) */
   ownerMeFallback: '나',
   /** 줄 화면 읽기 이름 앞(“예빈 몫, 공과금 880,000원”, 내 몫도 “찬우 몫, …”) */
@@ -324,7 +330,10 @@ export const copy = {
     { name: '여행', value: '200,000원' },
     { name: '월세', value: '700,000원' },
   ],
-  fillPlan: '월급 계획 세우기',
+  // 2026-12-07 ADR 0013 결정 3: 합류 뒤 첫 템플릿을 둘이 같이 고르는 한 번의 선택.
+  // 주 버튼 ‘추천값으로 시작하기’(추천 지출·저축·투자 줄로 템플릿 생성 → W-01), 아래 글자 버튼 ‘직접 만들게요’(빈 템플릿 → W-01)
+  startRecommended: '추천값으로 시작하기',
+  startManual: '직접 만들게요',
   // W-02a 다른 금액
   howMuch: '얼마를 보냈어요?',
   howMuchFor: (line: string) => `${line}, 이번 달은 얼마였어요?`, // [확인 필요] 2026-11-13 W-02a
@@ -543,7 +552,6 @@ export const copy = {
   autoLabel: (name: string, day: string) => `${name}, 자동, ${day}에 나가요`, // 화면 읽기
   autoDoneLabel: (name: string) => `${name}, 자동으로 확인했어요`,
   autoGroupHelp: '안 나간 게 있으면 눌러서 바꿔 주세요',
-  confirmAll: '모두 계획대로 됐어요', // W-02 4번(버튼 말투 예외 Q2)
   lateHelp: '다음 월급날 전까지 언제든 확인할 수 있어요', // W-02 8번
   lateTitle: (start: string) => `${formatMonthDay(start)} 월급`,
   firstWait: (start: string) => `${formatMonthDay(start)} 첫 월급날에 확인해요`, // W-02 첫 확인 목록 전

@@ -2,6 +2,7 @@ import { goOffline, goOnline } from './offline';
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding } from './mocks';
+import { settled } from './motion';
 
 // 알림 센터(docs/spec/14-notifications.md N-01~N-03). 찬우(시작한 사람)의 센터, 예빈(합류)이 바꾼 저금 항목·경조사·월급 전 확인
 
@@ -176,6 +177,7 @@ test('알림 센터: 종 점, 오늘·이번 주·이전, 누르면 읽음 + 그
   await expect(today.locator('.hg-noti__time').first()).toHaveCSS('font-size', '13px');
   if (narrow) {
     // 좁은 창 알림 화면: 줄 글자는 다른 흰 화면처럼 왼쪽 24에서 시작(예전 44). 맨 아래 ‘알림 설정’ 줄은 없앰(2026-11-27 ‘버튼·색 정리’)
+    await settled(page); // 화면 전환(2026-12-08)이 끝난 뒤에 재야 옆으로 밀린 중간 위치를 읽지 않는다
     expect(await msg0.evaluate((e) => Math.round(e.getBoundingClientRect().left))).toBe(24);
     await expect(panel.getByRole('button', { name: '알림 설정' })).toHaveCount(0);
   }
@@ -191,8 +193,9 @@ test('알림 센터: 종 점, 오늘·이번 주·이전, 누르면 읽음 + 그
 
   // 누르면 읽음 + 그 화면
   await today.getByRole('button').first().click();
-  // 옛 링크 /salary/split → 월급 탭 ‘계획’(2026-11-09)
-  await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
+  // 옛 링크 /salary/split → 월급 탭 ‘계획’(2026-11-09). 2026-12-07 ADR 0013: 템플릿이 있으면 그 영수증 /:id,
+  // 없으면 보관함 /salary/plan(예전엔 useEnsureSplit이 그 자리에서 만들어 늘 영수증이었음)
+  await expect(page).toHaveURL(/\/salary\/plan(\/[^/?#]+)?$/);
   await expect.poll(() => db.notifications[0]?.read_at).not.toBeNull();
   await expect(page.getByRole('complementary', { name: '알림' })).toHaveCount(0);
 
