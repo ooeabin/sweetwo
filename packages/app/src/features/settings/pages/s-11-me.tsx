@@ -281,6 +281,7 @@ export function S11Me() {
         </div>
         <Toggle
           label={copy.holidayShift}
+          help={copy.holidayShiftHelp}
           checked={sp.holiday_shift}
           onChange={async (on) => {
             try {
