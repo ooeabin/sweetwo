@@ -7,7 +7,7 @@ import { initSession } from './features/auth';
 import { restoreCache, startCacheSaver } from './shared/offline-cache';
 import { onSessionReset } from './shared/session-reset';
 import type { Platform } from './platform';
-import { routes } from './routes';
+import { makeRoutes } from './routes';
 import { trackWidgetTap } from './features/home';
 import { qk } from '@sweetwo/api';
 import { startAnalytics, type AnalyticsPerson } from './shared/analytics-ga';
@@ -30,7 +30,12 @@ export function App({ platform }: { platform: Platform }) {
     bindQueryOnline();
     return new QueryClient();
   });
-  const [router] = useState(() => createBrowserRouter(routes));
+  // 라우터가 첫 화면을 다 그린 뒤부터(state.initialized) 화면을 지우지 않는 로딩이 동작한다(shared/screen-load.ts)
+  const [router] = useState(() => {
+    let r: ReturnType<typeof createBrowserRouter> | null = null;
+    r = createBrowserRouter(makeRoutes(queryClient, () => r?.state.initialized ?? false));
+    return r;
+  });
   // 로그아웃하면 앞 계정 화면 데이터를 메모리에서 모두 비움(features/auth sign-out.ts, 2026-11-10)
   useEffect(() => onSessionReset(() => queryClient.clear()), [queryClient]);
   useSystemTheme();

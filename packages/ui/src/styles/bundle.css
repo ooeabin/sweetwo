@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (cc83e154). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (34d3914b). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -575,6 +575,15 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-empty__body { font: var(--text-body-sm); color: var(--slate); max-width: 280px; word-break: keep-all; text-wrap: balance; }  /* 2026-11-24 구역 4: 한 글자만 다음 줄로 넘지 않게 */
 .hg-empty--page { min-height: 45dvh; justify-content: center; }  /* 2026-11-23 화면 전체가 빈 목록(W-21, W-14)이면 왼쪽 위에 붙지 않고 화면 가운데쯤 */
 .hg-empty--list .hg-empty__title { color: var(--slate); }  /* 2026-11-20 목록 자리의 빈 안내(공지 N-04, 휴지통, 문의, 선물 기록, 자산·부채 목록): 제목 글자를 slate로 */
+
+/* 화면을 지우지 않는 로딩(2026-12-08 사용자 결정, DESIGN ‘움직임’·13 공통 상태 5번): 다음 화면 데이터를 받는 동안
+   보던 화면을 그대로 두고 맨 위 2px 막대만. 화면 전체를 막는 로딩 원은 없다(13 공통 상태 5번).
+   서랍·시트 위에서도 보이게 z는 막(scrim)보다 위, 안전 영역만큼 내려 그린다 */
+.hg-toploading { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 2px; z-index: 70; overflow: hidden; pointer-events: none; }
+.hg-toploading::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; border-radius: var(--radius-full); background: var(--accent-app); }
+@media (prefers-reduced-motion: no-preference) { .hg-toploading::after { animation: hg-toploading 1.1s linear infinite; } }
+@media (prefers-reduced-motion: reduce) { .hg-toploading::after { width: 100%; opacity: .6; } }  /* 움직이지 않고 막대만 */
+@keyframes hg-toploading { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
 /* Skeleton */
 .hg-skel { display: block; border-radius: var(--radius-md); background: var(--hairline-soft); position: relative; overflow: hidden; }

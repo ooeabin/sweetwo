@@ -6,12 +6,13 @@ import {
 } from '@sweetwo/api';
 import { checkOnline } from '@sweetwo/api';
 import { formatKstDateTime, isBelowMin } from '@sweetwo/core';
-import { AuthLayout, Button, Icon, Wordmark } from '@sweetwo/ui';
+import { AuthLayout, Button, Icon, TopLoading, Wordmark } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Outlet, useLocation, useNavigate, useNavigation } from 'react-router-dom';
 import type { SignOutReason } from '../../../platform';
 import { track } from '../../../shared/analytics';
+import { sharedCopy } from '../../../shared/copy';
 import { ToastHost } from '../../../shared/toast';
 import { copy } from '../copy';
 import { isWaitScreenOpen, paths, routeAfterLogin } from '../flow';
@@ -53,6 +54,8 @@ const appVersion = () =>
 export function A01Launch() {
   const nav = useNavigate();
   const loc = useLocation();
+  // 다음 화면 데이터를 미리 받는 중인지(routes.tsx SCREEN_DATA의 화면으로 갈 때만 'loading')
+  const routing = useNavigation();
   const [phase, setPhase] = useState<Phase>('checking');
   const [slow, setSlow] = useState(false);
   const [verySlow, setVerySlow] = useState(false);
@@ -331,6 +334,9 @@ export function A01Launch() {
   }
   return (
     <>
+      {/* 화면을 지우지 않는 로딩(2026-12-08 사용자 결정, 13 공통 상태 5번): 다음 화면 데이터를 미리 받는 동안
+          (routes.tsx SCREEN_DATA) 보던 화면을 그대로 두고 맨 위 얇은 막대만. 0.15초 안에 끝나면 안 그림 */}
+      {routing.state === 'loading' && <TopLoading label={sharedCopy.loading} />}
       <LockGate active={signedIn}>
         <Outlet />
       </LockGate>

@@ -28,7 +28,7 @@ import {
   type MoneyDate,
   withinDays,
 } from '@sweetwo/core';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { track } from '../../shared/analytics';
 import { baseDayOf } from '../salary';
@@ -48,6 +48,25 @@ export function useCareRealtime(spaceId: string | null | undefined) {
     });
   }, [spaceId, qc]);
 }
+
+/**
+ * 화면을 지우지 않는 로딩(2026-12-08, shared/screen-load.ts)이 미리 받아 둘 것.
+ * **Y-04가 처음 그릴 때 기다리는 것(아래 `loading`)과 같아야** 뼈대 없이 바로 내용이 나온다.
+ */
+export const calendarData = (qc: QueryClient) => [
+  qc.ensureQueryData({ queryKey: qk.me, queryFn: fetchMe }),
+  qc.ensureQueryData({ queryKey: qk.space, queryFn: fetchSpace }),
+  qc.ensureQueryData({ queryKey: qk.partner, queryFn: fetchPartner }),
+  qc.ensureQueryData({ queryKey: qk.assets, queryFn: fetchAssets }),
+  qc.ensureQueryData({ queryKey: qk.goals, queryFn: fetchGoals }),
+  qc.ensureQueryData({ queryKey: qk.careDays, queryFn: fetchCareDays }),
+  qc.ensureQueryData({ queryKey: qk.careRecords, queryFn: fetchCareRecords }),
+  qc.ensureQueryData({ queryKey: qk.holidays, queryFn: fetchHolidays, staleTime: 24 * 3_600_000 }),
+  qc.ensureQueryData({
+    queryKey: qk.checklists(todayKst()),
+    queryFn: () => fetchChecklistsEnsured(todayKst()),
+  }),
+];
 
 /** 쓸 곳 메모 날짜를 읽는 범위(앞뒤로 넉넉히, KST 날짜) */
 const NOTE_FROM = '2000-01-01';
