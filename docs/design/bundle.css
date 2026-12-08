@@ -1951,6 +1951,22 @@ div.hg-admin__alert { cursor: default; }  /* 2026-11-12 그 메뉴를 볼 수 �
 /* AppFrame: 넓은 창 = 왼쪽 사이드바 + 흰 바탕(canvas) 위 테두리·옅은 그림자 카드, 좁은 창 = 머리 + 하단 탭 막대 */
 .hg-frame { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; background: var(--canvas); display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: start; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }  /* 2026-11-10 안전 영역 */
 .hg-frame__main { min-width: 0; }
+/* 화면 전환(2026-12-08 사용자 결정 ‘‹ 화면만, CSS로만’, DESIGN ‘움직임’): ‹가 있는 화면(홈 밖)이 들어올 때만 가볍게 밀려 들어온다.
+   움직이는 것은 앱 틀이 아니라 그 바깥 화면 칸(`hg-screen`)이다 — 불러오는 중 뼈대와 내용은 서로 다른 틀이라
+   앱 틀에 걸면 내용이 올 때 애니메이션이 끊긴다(빠른 화면은 20px 어긋난 채 툭 바뀜).
+   이름이 두 벌(`-b`)인 까닭: 같은 방향으로 잇따라 들어올 때 클래스가 그대로면 애니메이션이 다시 시작되지 않아 번갈아 쓴다.
+   옆으로 밀리는 20px이 가로 스크롤을 만들지 않게 바깥 칸에서 가로만 자른다(`clip`은 sticky를 깨지 않는다) */
+.hg-screens { overflow-x: clip; }
+@media (prefers-reduced-motion: no-preference) {
+  .hg-screen--fwd { animation: hg-screen-fwd var(--dur-slow) var(--ease-out); }
+  .hg-screen--fwd-b { animation: hg-screen-fwd-b var(--dur-slow) var(--ease-out); }
+  .hg-screen--back { animation: hg-screen-back var(--dur-slow) var(--ease-out); }
+  .hg-screen--back-b { animation: hg-screen-back-b var(--dur-slow) var(--ease-out); }
+}
+@keyframes hg-screen-fwd { from { opacity: 0; transform: translateX(20px); } }
+@keyframes hg-screen-fwd-b { from { opacity: 0; transform: translateX(20px); } }
+@keyframes hg-screen-back { from { opacity: 0; transform: translateX(-20px); } }
+@keyframes hg-screen-back-b { from { opacity: 0; transform: translateX(-20px); } }
 .hg-appside { align-self: stretch; background: var(--surface); border-right: 1px solid var(--hairline-soft); }
 .hg-appside__in { position: sticky; top: env(safe-area-inset-top, 0px); height: 100vh; height: calc(100dvh - env(safe-area-inset-top, 0px)); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-6) var(--space-3) var(--space-4); overflow-y: auto; }
 .hg-appside__logo { display: flex; padding: 0 var(--space-3) var(--space-6); }

@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useDelayed } from '@sweetwo/ui';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { track } from '../../shared/analytics';
-import { LoadingFrame, queryFailed, RouteLoadingFrame } from '../frame';
+import { LoadingFrame, queryFailed, RouteLoadingFrame, ScreenTransition } from '../frame';
 import { isJoinScreen } from '../pairing';
 import { useMe, useSpace } from './data';
 import { firstSavingPath } from './first-saving-resume';
@@ -158,7 +158,8 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
       return <Navigate to={WAITING_PATH} replace />;
     // 온보딩은 마쳤지만 첫 저금 흐름(W-11)을 마치지 않고 앱을 닫았으면 실행 뒤 홈에서 한 번 /onboarding/resume으로
     if (savingResume) return <Navigate to="/onboarding/resume" replace />;
-    return <>{children}</>;
+    // 화면 전환(2026-12-08): 앱 화면을 모두 감싸는 칸이 화면이 바뀌어도 그대로 남아 전환을 끝까지 보여 준다
+    return <ScreenTransition>{children}</ScreenTransition>;
   }
   if (!resumed && step !== FIRST && isOnboardingScreen(step)) {
     resumed = true;
