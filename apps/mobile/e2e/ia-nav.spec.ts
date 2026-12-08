@@ -26,6 +26,29 @@ function seed(db: MemDb) {
     marriage_status: 'married',
     base_day: 25,
   } as MemDb['space'];
+  // 2026-12-07 ADR 0013 결정 3: W-01을 열어도 템플릿이 저절로 생기지 않는다(첫 벌은 W-02 빈 상태에서 둘이 같이).
+  // 이 테스트는 영수증 머리(제목 = 템플릿 이름)를 보는 것이라 템플릿 한 벌을 직접 심는다
+  db.splits.push({
+    id: 'split-1',
+    owner_user_id: null,
+    name: '기본 템플릿',
+    is_active: true,
+    split_line: [
+      {
+        id: 'split-1-line-0',
+        split_id: 'split-1',
+        kind: 'custom',
+        goal_id: null,
+        user_id: null,
+        name: '공과금',
+        amount: 880_000,
+        sort: 0,
+        in_checklist: true,
+        auto_pay: false,
+        auto_day: null,
+      },
+    ],
+  } as unknown as MemDb['splits'][number]);
 }
 
 test('알림 화면 제목은 h1, 빈 상태 ‘알림 종류 고르기’ → 알림 설정에서 ‹는 알림으로, 설정 첫 줄은 내 정보', async ({

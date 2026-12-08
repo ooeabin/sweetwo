@@ -21,6 +21,7 @@ export function GuideEmpty({
   rows,
   dots,
   action,
+  secondary,
 }: {
   /** 제목 위 작은 글자(W-02는 “11월 30일 월급”). 없으면 제목만 */
   tag?: ReactNode;
@@ -37,7 +38,9 @@ export function GuideEmpty({
   rows: readonly { name: string; value: string }[];
   /** 줄 앞 확인 점(W-02 ‘확인할 것’ 목록만. 자산 목록에는 점이 없다) */
   dots?: boolean;
-  action: { label: string; onClick: () => void };
+  action: { label: string; onClick: () => void; loading?: boolean };
+  /** 주 버튼 아래 회색 글자 버튼(W-02 ‘직접 만들게요’). 없으면 주 버튼만 */
+  secondary?: { label: string; onClick: () => void };
 }) {
   return (
     <>
@@ -72,10 +75,15 @@ export function GuideEmpty({
           ))}
         </div>
       </section>
-      <StickyBar>
-        <Button variant="primary" block onClick={action.onClick}>
+      <StickyBar pair={!!secondary}>
+        <Button variant="primary" block loading={action.loading} onClick={action.onClick}>
           {action.label}
         </Button>
+        {secondary && (
+          <Button variant="link" block onClick={secondary.onClick}>
+            {secondary.label}
+          </Button>
+        )}
       </StickyBar>
     </>
   );
