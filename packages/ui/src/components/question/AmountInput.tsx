@@ -156,7 +156,6 @@ export function AmountInput({
   bands,
   unsureLabel = '잘 모르겠어요',
   onBand,
-  zeroLink,
   extra,
   second,
   showLabel,
@@ -177,7 +176,6 @@ export function AmountInput({
   unsureLabel?: string;
   onBand?: (b: AmountBand) => void;
   /** ‘없어요’ 같은 0원 링크 */
-  zeroLink?: { label: string; onClick: () => void };
   /** 빠른 금액·링크 바로 아래(키패드 위)에 둘 것(O-31 ‘매달 금액이 달라요’) */
   extra?: ReactNode;
   /**
@@ -342,24 +340,17 @@ export function AmountInput({
           ))}
         </div>
       )}
-      {(bands || zeroLink) && (
+      {bands && (
         <div className="hg-amountin__links">
-          {bands && (
-            <button
-              type="button"
-              className="hg-btn hg-btn--link"
-              aria-expanded={showBands}
-              onClick={() => setShowBands(!showBands)}
-            >
-              {unsureLabel}
-            </button>
-          )}
-          {zeroLink && (
-            <button type="button" className="hg-btn hg-btn--link" onClick={zeroLink.onClick}>
-              {zeroLink.label}
-            </button>
-          )}
-          {showBands && bands && (
+          <button
+            type="button"
+            className="hg-btn hg-btn--link"
+            aria-expanded={showBands}
+            onClick={() => setShowBands(!showBands)}
+          >
+            {unsureLabel}
+          </button>
+          {showBands && (
             <div className="hg-quick" role="group" aria-label={unsureLabel}>
               {bands.map((b) => (
                 <Chip key={b.label} small onClick={() => onBand?.(b)}>

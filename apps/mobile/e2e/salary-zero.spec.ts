@@ -5,7 +5,7 @@ import { pickDate } from './wheel';
 import { emptyV22, type MemDb, mockOnboarding, mockV22Settings, seed } from './mocks';
 
 // 월급 0원도 막지 않음(2026-11-19 사용자 결정): 온보딩에서 넣은 월급은 W-01 맨 위 ‘월급’ 줄에 그대로,
-// ‘지금은 월급이 없어요’는 0원으로 보이고 둘 다 줄을 눌러 바로 고침. W-02는 막는 카드 없이, 홈 월급 상자는 평소 줄 둘.
+// 월급 0원(O-31에서 0원 입력, 2026-12-08)은 0원으로 보이고 둘 다 줄을 눌러 바로 고침. W-02는 막는 카드 없이, 홈 월급 상자는 평소 줄 둘.
 // 찬우가 시작(각자, 미합류). 오늘 2026-10-07
 
 const NOW = new Date('2026-10-07T10:00:00+09:00');
@@ -75,7 +75,7 @@ test('온보딩에서 넣은 월급은 W-01 월급 줄에 그대로, 줄을 누�
   void v;
 });
 
-test('‘지금은 월급이 없어요’: W-01은 월급 0원 줄을 보여 주고 고칠 수 있고, W-02는 막는 카드 없이 안내 한 줄, 홈은 평소 줄', async ({
+test('월급 0원: W-01은 월급 0원 줄을 보여 주고 고칠 수 있고, W-02는 막는 카드 없이 안내 한 줄, 홈은 평소 줄', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -84,11 +84,8 @@ test('‘지금은 월급이 없어요’: W-01은 월급 0원 줄을 보여 주
   db.v22 = emptyV22();
   await mockV22Settings(page, db, NOW);
   await toSalary(page);
-  await page.getByRole('button', { name: '지금은 월급이 없어요' }).click();
-  await page
-    .getByRole('alertdialog', { name: '월급 없이 시작할까요?' })
-    .getByRole('button', { name: '월급 없이 시작할게요' })
-    .click();
+  await page.getByLabel('한 달 실수령액은 얼마예요?').fill('0');
+  await page.getByRole('button', { name: '다음' }).click();
   await heading(page, /알려 드릴까요\?$/);
   await page.getByRole('button', { name: '나중에 할게요' }).click();
   await heading(page, '찬우님, 준비가 끝났어요');

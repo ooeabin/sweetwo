@@ -219,12 +219,15 @@ test('합류: 월급(공개 고지 고정 한 줄) → 월급날 → 공동 월�
   expect(db.me.birth_year).toBe(1995);
 });
 
-test('‘지금은 월급이 없어요’: 0원으로 합류(P-05b 없이), 월급날 알림 없음', async ({ page }) => {
+// 2026-12-08 사용자 결정: ‘지금은 월급이 없어요’ 글자 버튼은 없앰 — 0원을 입력한다
+test('월급 0원: 0원으로 합류(P-05b 없이), 월급날 알림 없음', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   joining(db);
   await answerBasics(page);
-  await page.getByRole('button', { name: '지금은 월급이 없어요' }).click();
+  await expect(page.getByRole('button', { name: '지금은 월급이 없어요' })).toHaveCount(0);
+  await page.getByLabel('한 달 실수령액은 얼마예요?').fill('0');
+  await page.getByRole('button', { name: '다음' }).click();
   await celebrate(page);
   expect(db.joinCalls.map((c) => c.fn)).toEqual(['complete_join']);
   expect(db.me).toMatchObject({ monthly_income: 0, payday: null });

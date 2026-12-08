@@ -1,5 +1,5 @@
 import { MAX_WON, quickChips, formatWon } from '@sweetwo/core';
-import { AmountInput, Checkbox, Modal, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
+import { AmountInput, Checkbox, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useState } from 'react';
 import { useConfirmOnce } from '../confirm';
 import { copy } from '../copy';
@@ -12,14 +12,14 @@ const HIGH = 100_000_000;
 
 // O-31 월급 금액(17 온보딩 ② v2.2) → O-32 월급날. ‘매달 금액이 달라요’면 보통 들어오는 금액(더 들어오면 W-20).
 // 주 버튼 위 공개 고지 한 줄(5번)은 없앰(2026-12-01 사용자 결정).
-// ‘지금은 월급이 없어요’ = 확인 대화상자(S2-02) → 금액 0, 월급날 없음 → 0원 월급 계획을 만들고 O-55.
+// 월급이 없으면 **0원을 입력**한다(2026-12-08 사용자 결정 “0원 입력도 되니 버튼은 없앰”):
+// 0원이면 월급날을 묻지 않고(O-32 건너뜀) 0원 월급 계획을 만들고 O-55로. 예전 ‘지금은 월급이 없어요’ 글자 버튼과 확인 대화상자는 없앰.
 // 금액 칸에 처음 포커스(S2-12, 기기 숫자 자판), 999억 넘으면 다음 비활성(S2-06)
 export function O31Salary() {
   const s = useStep('o-31');
   const me = s.state.me;
   const [amount, setAmount] = useState<number | null | undefined>(undefined);
   const [variable, setVariable] = useState<boolean | undefined>(undefined);
-  const [asking, setAsking] = useState(false);
   const ok = useConfirmOnce();
   if (!s.ready)
     return <QuestionSkeleton title={copy.salary} chapter={s.chapter} onBack={s.onBack ?? null} />;
@@ -27,7 +27,8 @@ export function O31Salary() {
   const saved = me?.monthly_income ? me.monthly_income : null;
   const value = amount === undefined ? saved : amount;
   const isVariable = variable ?? me?.income_variable ?? false;
-  const valid = value !== null && value > 0 && value <= MAX_WON;
+  // 0원도 답이다(월급 없음). 999억 넘으면 다음 비활성(S2-06)
+  const valid = value !== null && value >= 0 && value <= MAX_WON;
 
   const save = (income: number) =>
     s.done(
@@ -62,14 +63,16 @@ export function O31Salary() {
     <QuestionLayout
       chapter={s.chapter}
       title={copy.salary}
-      help={isVariable ? copy.salaryVariableHelp : copy.salaryHelp}
+      help={isVariable ? copy.salaryVariableHelp : undefined}
       onBack={s.onBack}
       primary={{ label: copy.next, disabled: !valid, loading: s.saving }}
-      onSubmit={() =>
-        valid &&
-        ok.check(value < LOW || value > HIGH, copy.checkSalary(formatWon(value))) &&
-        void save(value)
-      }
+      onSubmit={() => {
+        if (!valid) return;
+        // 0원은 ‘월급 없음’이라 이상값 확인을 하지 않는다(10만 원 미만 확인은 1원 이상일 때만)
+        if (value === 0) return void noSalary();
+        if (ok.check(value < LOW || value > HIGH, copy.checkSalary(formatWon(value))))
+          void save(value);
+      }}
     >
       <AmountInput
         label={copy.salary}
@@ -81,25 +84,9 @@ export function O31Salary() {
         quick={quickChips.small.slice(1)}
         embedded
         autoFocus
-        zeroLink={{ label: copy.noSalary, onClick: () => setAsking(true) }}
         extra={<Checkbox label={copy.salaryVariable} checked={isVariable} onChange={setVariable} />}
       />
       {ok.banner}
-      {asking && (
-        <Modal
-          tone="primary"
-          title={copy.noSalaryQ}
-          body={copy.noSalaryHelp}
-          confirmLabel={copy.noSalaryYes}
-          cancelLabel={copy.noSalaryNo}
-          busy={s.saving}
-          onCancel={() => setAsking(false)}
-          onConfirm={() => {
-            setAsking(false);
-            void noSalary();
-          }}
-        />
-      )}
     </QuestionLayout>
   );
 }

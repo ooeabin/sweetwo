@@ -105,10 +105,8 @@ export const copy = {
 
   // P-05 내 월급(O-31과 같음)
   salary: '한 달 실수령액은 얼마예요?',
-  salaryHelp: '세금 떼고 통장에 들어오는 금액이에요', // [확인 필요] 2026-11-09 ‘들어오는 돈’ 대신
   salaryVariable: '매달 금액이 달라요',
   salaryVariableHelp: '보통 들어오는 금액을 입력해 주세요. 더 들어온 달은 그때 입력하면 돼요', // O-31과 같음(2026-11-13)
-  noSalary: '지금은 월급이 없어요',
   payday: '월급날',
   paydayTitle: '월급날은 며칠이에요?',
   paydayLast: '말일',

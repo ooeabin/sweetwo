@@ -367,18 +367,18 @@ test('이어하기: 가장 멀리 간 화면으로, 뺀 화면(O-06·O-07·O-13�
   await expect(page).toHaveURL(/\/onboarding\/o-31$/);
 });
 
-test('‘지금은 월급이 없어요’: 확인 대화상자, O-32 없이 O-55, 준비 끝은 한 줄, 뒤로 와서 월급을 넣어도 템플릿은 없음', async ({
+// 월급이 없으면 0원을 입력한다(2026-12-08 사용자 결정: ‘지금은 월급이 없어요’ 글자 버튼과 확인 대화상자는 없앰)
+test('월급 0원: 확인 대화상자 없이 O-32 없이 O-55, 준비 끝은 한 줄, 뒤로 와서 월급을 넣어도 템플릿은 없음', async ({
   page,
 }) => {
   test.setTimeout(60_000);
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   await start(page, '결혼 준비 중이에요');
-  await page.getByRole('button', { name: '지금은 월급이 없어요' }).click();
-  const dialog = page.getByRole('alertdialog', { name: '월급 없이 시작할까요?' });
-  await expect(dialog).toBeVisible();
+  await expect(page.getByRole('button', { name: '지금은 월급이 없어요' })).toHaveCount(0);
+  await amount(page).fill('0');
   await axe(page);
-  await dialog.getByRole('button', { name: '월급 없이 시작할게요' }).click();
+  await next(page); // 0원은 이상값 확인(10만 원 미만)도 하지 않고 바로 넘어간다
   await heading(page, '경조사와 금융 일정 일주일 전에 알려 드릴까요?');
   await page.getByRole('button', { name: '나중에 할게요' }).click();
   await heading(page, '찬우님, 준비가 끝났어요');
@@ -695,7 +695,7 @@ test('O-31 오프라인에서 ‘다음’: Toast “인터넷에 연결되면 �
   expect(db.me.monthly_income ?? null).not.toBe(3_500_000);
 });
 
-test('O-31 월급 읽기 줄 자리를 미리 잡음(칩이 안 밀림), ‘지금은 월급이 없어요’는 글자 버튼(hg-btn--link)', async ({
+test('O-31 월급 읽기 줄 자리를 미리 잡음(칩이 안 밀림)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -713,9 +713,6 @@ test('O-31 월급 읽기 줄 자리를 미리 잡음(칩이 안 밀림), ‘지�
   await expect(page.getByText('350만 원', { exact: true })).toBeVisible();
   await settled();
   expect((await chip.boundingBox())?.y ?? -1).toBe(before);
-  const link = page.getByRole('button', { name: '지금은 월급이 없어요' });
-  await expect(link).toHaveClass(/hg-btn--link/);
-  expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
 });
 
 test('질문 선택지 카드(O-11 등): 안 고르면 빈 원, 고르면 흰 판 + 오른쪽 오렌지 체크 원, 고르면 바로 넘어감', async ({

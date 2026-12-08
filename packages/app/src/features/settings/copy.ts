@@ -93,9 +93,6 @@ export const copy = {
 
   // S-11c 내 월급(O-31과 같음)
   salaryQ: '한 달 실수령액은 얼마예요?',
-  salaryHelp: '세금 떼고 통장에 들어오는 금액이에요', // [확인 필요] 2026-11-09 ‘들어오는 돈’ 대신
-  salaryVariableHelp: '가장 적게 들어온 달을 기준으로 입력해 주세요',
-  noSalary: '지금은 월급이 없어요',
   payday: '월급날',
   salarySaved: '월급을 바꿨어요', // [확인 필요]
 

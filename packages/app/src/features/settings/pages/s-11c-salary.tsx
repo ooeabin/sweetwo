@@ -182,25 +182,14 @@ export function S11cSalary() {
         }}
         onSubmit={() => void save()}
       >
-        <FormSection
-          title={copy.salaryQ}
-          aside={
-            <button type="button" className="hg-btn hg-btn--link" onClick={() => setAmount(0)}>
-              {copy.noSalary}
-            </button>
-          }
-        >
+        {/* 2026-12-08 사용자 결정: ‘지금은 월급이 없어요’ 글자 버튼은 없앰 — 0원을 바로 입력하면 된다 */}
+        <FormSection title={copy.salaryQ}>
           <FormAmount
             label={copy.salaryQ}
             sheetTitle={copy.salaryQ}
             value={value}
             onChange={setAmount}
             quick={quickChips.small.slice(1)}
-            below={
-              <p className="hg-form__hint">
-                {isVariable ? copy.salaryVariableHelp : copy.salaryHelp}
-              </p>
-            }
           />
           <button
             type="button"
