@@ -325,8 +325,7 @@ test('도넛 범례(2026-11-26 그린 L1 + 세로 목록): 320·375 모두 도�
   await axe(page);
 });
 
-// 2026-12-03 사용자 결정 ‘W-01 빈 계획 미리보기’: 줄이 하나도 없으면 있을 때와 같은 뼈대 + 임의 값 블러(20 W-01)
-test('계획이 하나도 없으면: 요약은 임의 값 도넛·범례를 흐리게(화면 읽기에서 숨김), 빈 묶음은 ‘아직 없어요’', async ({
+test('계획이 하나도 없으면: 블러 없이 미계획 0원과 월급 입력 안내, 빈 묶음은 ‘아직 없어요’', async ({
   page,
 }) => {
   const { db, go } = await open(page);
@@ -337,9 +336,10 @@ test('계획이 하나도 없으면: 요약은 임의 값 도넛·범례를 흐�
   await go();
   const sum = page.locator('.hg-plansum');
   await expect(sum.locator('.hg-plansum__amt')).toHaveText('0원'); // 월급 금액은 진짜 값
-  // 2026-12-04 사용자 결정 “블러 다 빼고”: 흐린 미리보기는 없앰 — 문장·도넛·범례 없이 금액 + 행동 버튼만
+  // 2026-12-04 사용자 결정 “블러 다 빼고”: 실제 미계획 금액만 표시
   await expect(sum.locator('.hg-preview')).toHaveCount(0);
   await expect(sum.locator('.hg-plansum__donut, .hg-plansum__legend')).toHaveCount(0);
+  await expect(sum.locator('.hg-plansum__table li')).toHaveText(['미계획0원']);
   await expect(sum.getByText('월급을 입력하면')).toBeVisible();
   await expect(sum.getByRole('button', { name: '월급 입력하기' })).toHaveClass(
     /hg-plan__block--soft/,
@@ -481,6 +481,32 @@ test('지출 줄 지우기는 상세 화면 + 확인창, 저금 줄은 W-10 ⋯ 
   await page.goto('/salary/plan/current');
   await expect.poll(() => names(page, '저축·투자')).toEqual(['내 집 마련']);
   await expect(page.getByRole('button', { name: '그만 모은 것 1개' })).toBeVisible();
+});
+
+test('저축·투자 항목을 지우면 열었던 템플릿에 남음', async ({ page }) => {
+  const { db, go } = await open(page, '/salary/plan/split-draft');
+  const current = db.splits[0];
+  if (!current) throw new Error('seed');
+  db.splits.push({
+    ...current,
+    id: 'split-draft',
+    name: '검토할 템플릿',
+    is_active: false,
+    split_line: current.split_line
+      .filter((line) => line.goal_id === 'goal-h')
+      .map((line) => ({ ...line, id: 'draft-saving', split_id: 'split-draft' })),
+  });
+  await go();
+  const saving = page.getByRole('region', { name: '저축·투자', exact: true });
+  await saving.getByRole('button', { name: /^내 집 마련/ }).click();
+  await page.getByRole('button', { name: '상세 보기' }).click();
+  await page.getByRole('button', { name: /항목 지우기$/ }).click();
+  await page
+    .getByRole('alertdialog', { name: '내 집 마련을 지울까요?' })
+    .getByRole('button', { name: '지울게요' })
+    .click();
+  await expect(page).toHaveURL(/\/salary\/plan\/split-draft$/);
+  await expect(saving.getByRole('button', { name: /^내 집 마련/ })).toHaveCount(0);
 });
 
 test('순서 바꾸기(2026-11-26, 예전 편집 모드): 키보드 위·아래로 순서 → 머리 ‘완료’에서 한 번에 저장, 줄 지우기 버튼 없음', async ({
@@ -921,57 +947,35 @@ test('빈 상태(저축·투자도 지출도 0줄): ⋯ 비었다가 줄이 생�
   expect(await planItems(page)).toEqual(expect.arrayContaining(['순서 바꾸기', '공유하기']));
 });
 
-test('저축·투자 줄이 없으면 그래프 없이 작은 표(2026-12-04), 0원인 줄이라도 있으면 도넛', async ({
-  page,
-}) => {
+test('0원보다 큰 저축·투자나 지출 줄이 하나라도 있으면 도넛', async ({ page }) => {
   const { db, go } = await open(page);
   Object.assign(db.me, { monthly_income: 4_000_000 });
-  db.goals.length = 0;
-  const sp0 = db.splits[0];
-  if (sp0)
-    sp0.split_line = sp0.split_line
-      .filter((l) => l.name === '용돈')
-      .map((l) => ({ ...l, amount: 400_000 }));
+  const template = db.splits[0];
+  const spend = template?.split_line.find((line) => line.name === '용돈');
+  const saving = template?.split_line.find((line) => line.goal_id === 'goal-h');
+  if (!template || !spend || !saving) throw new Error('seed');
+
+  template.split_line = [{ ...spend, amount: 400_000 }];
   await go();
   const sum = page.locator('.hg-plansum');
-  // 저축·투자 줄이 없으면 예전처럼 작은 표(“저축·투자 없는 템플릿은 그래프 없이 미계획 금액만”)
-  await expect(sum.locator('.hg-plansum__donut')).toHaveCount(0);
-  await expect(sum.locator('.hg-plansum__table li')).toHaveText([
-    '지출400,000원',
-    '미계획3,600,000원',
-  ]);
+  const donut = sum.locator('.hg-plansum__donut');
+  await expect(donut.locator('.hg-plansum__slice--spend')).toBeVisible();
+  await expect(sum.locator('.hg-plansum__table')).toHaveCount(0);
   await axe(page);
-  // 0원인 저축·투자 줄이라도 있으면 도넛(“항목이 있는데도 그래프가 안 보이는 경우가 있음”)
-  db.goals.push({
-    id: 'goal-z',
-    space_id: 'space-1',
-    name: '여행',
-    target_amount: null,
-    deadline: null,
-    start_saved: 0,
-    created_at: '2026-10-01T00:00:00Z',
-    created_by: db.me.id,
-    owner_user_id: null,
-    priority: 0,
-  } as (typeof db.goals)[number]);
-  if (sp0)
-    sp0.split_line = [
-      ...sp0.split_line,
-      {
-        ...(sp0.split_line[0] as (typeof sp0.split_line)[number]),
-        id: 'line-z',
-        kind: 'saving',
-        goal_id: 'goal-z',
-        name: '여행',
-        amount: 0,
-      },
-    ];
+
+  template.split_line = [{ ...spend, amount: 0 }, { ...saving, amount: 0 }];
   await page.reload();
-  await expect(sum.locator('.hg-plansum__donut')).toBeVisible();
+  await expect(donut).toHaveCount(0);
+  await expect(sum.locator('.hg-plansum__table li')).toHaveText(['미계획4,000,000원']);
+  await expect(sum.locator('.hg-preview')).toHaveCount(0);
+
+  Object.assign(db.me, { monthly_income: 0 });
+  template.split_line = [{ ...saving, amount: 100_000 }];
+  await page.reload();
+  await expect(donut.locator('.hg-plansum__slice--saving')).toBeVisible();
   await expect(sum.locator('.hg-plansum__table')).toHaveCount(0);
 });
 
-// 2026-12-03 ‘W-01 빈 계획 미리보기’: 줄이 아예 0개면 미계획 표 대신 임의 값 도넛을 흐리게(아래 ‘계획이 하나도 없으면’)
 test('저축·투자 0원 + 0원인 지출 줄만: 미계획 한 줄만(0원인 지출 줄은 표에 없음, 2026-12-02 행동 줄 없앰)', async ({
   page,
 }) => {

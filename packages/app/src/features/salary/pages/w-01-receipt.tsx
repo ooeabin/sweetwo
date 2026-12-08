@@ -523,23 +523,21 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       // 2026-11-26 화면과 같은 문장: 퍼센트만 700 chart-save, 넘친 금액만 danger(나머지 ink)
       sentence: summary.empty
         ? [{ text: `${copy.summaryEmpty[0]} ${copy.summaryEmpty[1]}` }]
-        : summary.over
+        : showChart && summary.over
           ? [
               { text: copy.overPlan[0] },
               { text: won(-summary.left), tone: 'over' },
               { text: copy.overPlan[1] },
             ]
-          : summary.noSaving
-            ? [] // 2026-11-27 ‘저축·투자 0원 요약 ①’: 문장 없음, 아래 지출 / 미계획 표만(행동 줄은 이미지에 안 그림)
+          : !showChart || summary.noSaving
+            ? []
             : [
                 { text: copy.summarySaving[0] },
                 { text: copy.summaryPct(summary.share), tone: 'save' },
                 { text: copy.summarySaving[1] },
               ],
-      chart: summary.chart && !zeroSaving,
-      table: zeroSaving
-        ? zeroTable.map((r) => ({ name: r.name, value: won(r.value), short: r.short }))
-        : undefined,
+      chart: showChart,
+      table: showChart ? undefined : [{ ...remaining, value: won(remaining.value) }],
       bar: [
         { kind: 'saving', percent: summary.bar.saving },
         { kind: 'spend', percent: summary.bar.spend },
@@ -665,14 +663,14 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         go: !lineLocked && (!!(si && l.goal_id) || canEdit),
         onOpen: lineLocked
           ? si && l.goal_id
-            ? () => nav(savingPaths.item(l.goal_id as string))
+            ? () => nav(savingPaths.item(l.goal_id as string), { state: { templateId: split?.id } })
             : () => toast(copy.notOwner(partnerName))
           : canEdit
             ? () => {
                 if (!offline()) setSheet({ line: l });
               }
             : si && l.goal_id
-              ? () => nav(savingPaths.item(l.goal_id as string))
+              ? () => nav(savingPaths.item(l.goal_id as string), { state: { templateId: split?.id } })
               : undefined,
       };
     });
@@ -781,7 +779,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       onFixIncome={openIncome}
       onItem={
         sheetLine.kind === 'saving' && sheetLine.goal_id
-          ? () => nav(savingPaths.item(sheetLine.goal_id ?? ''))
+          ? () => nav(savingPaths.item(sheetLine.goal_id ?? ''), { state: { templateId: split?.id } })
           : () => nav(salaryPaths.line(sheetLine.id))
       }
     />
@@ -809,18 +807,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     spend: spendSum,
     lines: savingLines.length + spendLines.length,
   });
-  // 2026-11-27 ‘저축·투자 0원 요약 ①’ + 2026-12-04 사용자 결정 둘:
-  // “저축·투자 없는 템플릿은 예전처럼 그래프 없이 미계획 금액만” + “저축·투자 항목이 있는데도 그래프가 안 보이는 경우가 있음”.
-  // 그래서 기준을 금액 합(0원)이 아니라 **줄이 있는지**로 바꿈 — 0원인 저축·투자 줄이 있어도 그래프를 그린다
-  const zeroSaving = !summary.empty && savingLines.length === 0;
-  const zeroTable = [
-    ...(spendSum !== 0
-      ? [{ key: 'spend', name: copy.spendGroup, value: spendSum, short: false }]
-      : []),
-    ...(left !== 0
-      ? [{ key: 'free', name: copy.legendFreeName, value: left, short: summary.over }]
-      : []),
-  ];
+  const showChart = summary.chart;
+  const remaining = { key: 'free', name: copy.legendFreeName, value: left, short: summary.over };
   // 빈 지출 카드: 고정지출·생활비·직접 추가 줄이 하나도 없을 때(용돈·보내기 줄은 셈하지 않음). ‘+ 지출 추가’가 W-01e를 첫 달 칩(월세 …)으로 엶(spendAsk)
   const spendEmpty = !edit && canEdit && !spendLines.some((l) => l.kind === 'custom');
   if (spendEmpty && !spendAsk) setSpendAsk(true);
@@ -829,9 +817,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   // 순서 바꾸기는 같은 묶음 안에서만이라, 줄이 둘 이상인 묶음이 하나라도 있어야 바꿀 게 있다
   // (2026-12-04 사용자 제보: 저축·투자 1줄 + 지출 1줄이면 합이 2라도 옮길 곳이 없는데 메뉴에 보였음)
   const reorderable = [savingLines, ...spendBlocks].some((g) => g.length >= 2);
-  // 2026-12-03 사용자 결정 “계획이 하나도 없을 때도 있을 때와 같은 모습으로, 그래프와 비어 있는 값은 임의 값으로 블러”:
-  // 줄이 하나도 없으면 요약 문장·도넛·범례 자리에 임의 비율을 흐리게 깐다(월급 금액과 ‘월급 입력하기’는 그대로 선명)
-  // 빈 묶음(2026-12-03 사용자 결정 “비어 있으면 블러 말고 비어 있다고 표시”): 임의 값 대신 한 줄
   const emptyNote = <p className="hg-plancard__empty">{copy.groupEmpty}</p>;
   const column = (
     <div key="l" className="hg-stack">
@@ -874,13 +859,13 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
             title={
               // 2026-11-26 사용자 결정: 저축·투자가 0원일 때 “월급을 어떻게 나눌지 정해 보세요”는 없앰(막대·범례만).
               // 2026-12-04 사용자 결정 “블러 다 빼고”: 줄이 없을 때 흐린 임의 값 미리보기도 없앰
-              summary.over ? (
+              showChart && !summary.empty && summary.over ? (
                 <>
                   {copy.overPlan[0]}
                   <span className="hg-over">{shown(won(-summary.left))}</span>
                   {copy.overPlan[1]}
                 </>
-              ) : summary.noSaving ? undefined : (
+              ) : !showChart || summary.empty || summary.noSaving ? undefined : (
                 <>
                   {copy.summarySaving[0]}
                   <em>{copy.summaryPct(summary.share)}</em>
@@ -889,7 +874,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
               )
             }
             bar={
-              summary.chart
+              showChart
                   ? [
                       { kind: 'saving', percent: summary.bar.saving },
                       { kind: 'spend', percent: summary.bar.spend },
@@ -899,7 +884,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
             }
             barLabel={spoken(copy.ratioLabel(ratio.saving, ratio.spend, legend[2]?.text ?? ''))}
             legend={
-              summary.chart
+              showChart
                   ? [
                       // 2026-11-26 ‘W-01 정리 A안’: 범례는 금액 없이 이름 + 회색 퍼센트(금액 가리기에도 그대로).
                       // 미계획만 퍼센트 대신 금액(“0원”, 모자라면 “−300,000원” 빨강)
@@ -919,11 +904,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
                     ]
                   : undefined
             }
-            // 2026-12-02 사용자 결정: 저축·투자가 0원이면 도넛·범례 없이 지출 / 미계획 표만.
-            // 예전 행동 줄(‘저축·투자 정하고 …’, 2026-11-27)은 없앰 — 바로 아래 묶음의 ‘+ 저축·투자 추가’와 같은 곳으로 감
-            table={
-              zeroSaving ? zeroTable.map((r) => ({ ...r, amount: shown(won(r.value)) })) : undefined
-            }
+            table={showChart ? undefined : [{ ...remaining, amount: shown(won(remaining.value)) }]}
           />
           {/* 2026-11-27 ‘W-01 빈 묶음 A안’: 합계가 0원이면 머리 합계를 숨김(저축·투자·지출 공통) */}
           <PlanCard
@@ -971,7 +952,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
                   key={g.id}
                   label={g.name}
                   value={won(saved.data?.[g.id] ?? 0)}
-                  onClick={() => nav(savingPaths.item(g.id))}
+                  onClick={() => nav(savingPaths.item(g.id), { state: { templateId: split?.id } })}
                 />
               ))}
           </PlanCard>
