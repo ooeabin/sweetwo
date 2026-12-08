@@ -73,7 +73,10 @@ test('사진 주소가 안 열리면 깨진 그림 대신 기본 고양이: 설�
 
   await page.goto('/settings');
   const row = page.getByRole('button', { name: /^내 정보/ });
-  await expect(row.locator('.hg-avatar img')).toHaveAttribute('src', /avatar-cat-yellow/);
+  const profile = row.locator('.hg-avatar');
+  await expect(profile).toHaveCSS('width', '40px');
+  await expect(profile).toHaveCSS('height', '40px');
+  await expect(profile.locator('img')).toHaveAttribute('src', /avatar-cat-yellow/);
 
   await page.goto('/settings/me');
   const big = page.locator('.hg-avatar-edit .hg-avatar');
