@@ -183,6 +183,44 @@ test('결혼했어요: 이름부터 준비 끝까지(템플릿·첫 확인 목�
   await expect(page).not.toHaveURL(/onboarding/);
 });
 
+// 2026-12-08 사용자 제보 “로그인하면 홈이 살짝 보였다가 ‘파트너를 기다리고 있어요’로 넘어감”:
+// 어디로 보낼지는 공간을 받아야 정해진다. 받기 전에 홈 틀(회색 바탕 + 워드마크 머리)을 그렸다가 넘기면 안 된다
+test('합류 전 로그인: 공간을 받기 전에 홈 틀을 그리지 않고 바로 합류 대기로', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  Object.assign(db.me, {
+    nickname: '찬우',
+    space_id: 'space-1',
+    onboarding_done_at: NOW.toISOString(),
+    onboarding_step: 'O-60',
+    monthly_income: 3_500_000,
+    payday: 25,
+  });
+  db.space = {
+    id: 'space-1',
+    couple_state: 'not_joined',
+    marriage_status: 'married',
+    version: 1,
+  } as MemDb['space'];
+  // 공간 응답을 붙잡아 ‘아직 어디로 갈지 모르는 동안’을 만든다(시점에 기대지 않게 직접 풀어 준다)
+  let release = () => {};
+  const held = new Promise<void>((r) => {
+    release = r;
+  });
+  await page.route('**/rest/v1/couple_space*', async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  // 화면이 자리를 잡을 때까지(라우트 묶음 불러오기 포함) 넉넉히 기다린 뒤 본다
+  await page.waitForTimeout(2000);
+  // 공간을 기다리는 동안 홈 틀이 보이면 안 됨(예전에는 여기서 회색 홈 바탕 + 워드마크가 번쩍였음)
+  await expect(page.locator('.hg-frame--alt')).toHaveCount(0);
+  await expect(page.locator('.hg-mhead__logo')).toHaveCount(0);
+  release();
+  await heading(page, '파트너를 기다리고 있어요');
+});
+
 test('O-32 ‘날짜가 정해져 있지 않아요’(매달 달라요일 때만): 날짜 없음 문구, 확인 목록 없음', async ({
   page,
 }) => {
