@@ -9,7 +9,7 @@ import { LoadErrorCard } from './load-error';
  * 2026-11-06 화면 제목 줄(page)이 따로 있는 화면의 본문만: rows = 줄 카드(자산·부채, 캘린더 목록),
  * tiles = 요약 카드 + 2열 타일, calendar = 달력 카드 + 줄 카드(Y-04)
  */
-export type SkelShape = 'list' | 'home' | 'cards' | 'rows' | 'tiles' | 'calendar';
+export type SkelShape = 'list' | 'home' | 'cards' | 'rows' | 'tiles' | 'calendar' | 'paper';
 
 const card = (k: string) => (
   <div key={k} className="hg-card hg-stack" aria-hidden="true">
@@ -84,6 +84,26 @@ function shapeBody(s: SkelShape) {
           </div>
         </>
       );
+    case 'paper':
+      // W-02 이번 달 월급 체크(2026-12-04 종이 체크리스트, 2026-12-08 뼈대 모양 점검):
+      // 회색 바탕 위 흰 종이 한 장 — 날짜 알약 + 큰 금액 + 밑줄 탭 + 확인 줄.
+      // 종이와 줄은 **실제 화면과 같은 클래스**라 내용이 들어올 때 자리가 튀지 않는다
+      return (
+        <div className="hg-skelpaper" aria-hidden="true">
+          <Skel w={96} h={32} round />
+          <Skel w={200} h={28} style={{ marginTop: 'var(--space-3)' }} />
+          <Skel w={160} h={18} style={{ marginTop: 'var(--space-5)' }} />
+          <div className="hg-checklist__list" style={{ marginTop: 'var(--space-2)' }}>
+            {['a', 'b', 'c', 'd', 'e'].map((k) => (
+              <div key={k} className="hg-skelpaper__row">
+                <Skel w={24} h={24} />
+                <Skel w="40%" />
+                <Skel w={88} />
+              </div>
+            ))}
+          </div>
+        </div>
+      );
     case 'calendar':
       return (
         <>
@@ -133,6 +153,7 @@ export function LoadingFrame({
   current,
   sub,
   shape,
+  tone,
   failed,
   onRetry,
 }: {
@@ -140,18 +161,21 @@ export function LoadingFrame({
   /** 상세·설정 하위 화면(앱 머리 없이 ‹ 제목) */
   sub?: 'detail' | 'settings';
   shape?: SkelShape;
+  /** 회색 바탕 화면(홈 말고도 W-02·W-01t, 2026-12-08 뼈대 모양 점검). 넘기지 않으면 홈만 회색 */
+  tone?: 'alt';
   /** 못 받음(받아 둔 것도 없음): 뼈대 대신 오류 카드 */
   failed?: boolean;
   onRetry?: () => void;
 }) {
   const s = shape ?? (sub ? 'list' : current === 'month' ? 'home' : 'cards');
-  // 홈만 회색 바탕(2026-11-24 사용자 결정, 그 밖은 모두 흰 바탕)
-  const tone = !sub && current === 'month' ? 'alt' : undefined;
+  // 바탕은 실제 화면과 같아야 한다(2026-12-08): 홈·W-02·W-01t는 회색, 그 밖은 흰 바탕.
+  // 달라지면 내용이 들어오는 순간 바탕색이 바뀌어 번쩍인다(2026-11-24 사용자 결정 ‘홈 빼고 흰 바탕’)
+  const alt = tone ?? (!sub && current === 'month' ? 'alt' : undefined);
   return (
     <MainFrame
       current={current}
       sub={sub}
-      tone={tone}
+      tone={alt}
       columns={[
         failed && onRetry ? (
           <LoadErrorCard key="l" onRetry={onRetry} />
@@ -171,7 +195,13 @@ export function RouteLoadingFrame({ failed, onRetry }: { failed?: boolean; onRet
   const { pathname } = useLocation();
   const p = { failed, onRetry };
   if (pathname === '/') return <LoadingFrame current="month" {...p} />;
-  if (pathname === '/salary' || pathname.startsWith('/salary/plan'))
+  // 월급 탭(2026-12-08 뼈대 모양 점검): W-02는 회색 바탕 위 종이 한 장, W-01t는 회색 바탕 위 템플릿 상자들,
+  // 영수증(W-01, /salary/plan/:id)만 흰 바탕
+  if (pathname === '/salary')
+    return <LoadingFrame current="salary" shape="paper" tone="alt" {...p} />;
+  if (pathname === '/salary/plan')
+    return <LoadingFrame current="salary" shape="cards" tone="alt" {...p} />;
+  if (pathname.startsWith('/salary/plan'))
     return <LoadingFrame current="salary" shape="cards" {...p} />;
   if (pathname === '/assets') return <LoadingFrame current="assets" shape="cards" {...p} />;
   if (pathname === '/calendar') return <LoadingFrame current="calendar" shape="calendar" {...p} />;

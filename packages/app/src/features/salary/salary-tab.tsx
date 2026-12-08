@@ -1,5 +1,5 @@
 import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { LoadErrorCard, MainFrame, SkelBody } from '../frame';
+import { LoadErrorCard, MainFrame, SkelBody, type SkelShape } from '../frame';
 import { copy } from './copy';
 import {
   useCheckRealtime,
@@ -95,15 +95,30 @@ export function useSalaryTitle(view: 'month' | 'plan') {
 /**
  * 월급 탭 불러오는 중(13 공통 상태 5번, 2026-11-12 QA 5구간 S5-11): 구간 탭은 그대로 두고 본문 자리만 뼈대
  */
-export function SalaryLoading({ value }: { value: 'month' | 'plan' }) {
+/**
+ * 월급 탭 불러오는 중. 뼈대 모양·바탕은 **실제 화면과 같게**(2026-12-08 뼈대 모양 점검):
+ * W-02는 회색 바탕 위 종이 한 장, W-01t 템플릿 목록도 회색 바탕, 영수증(W-01)만 흰 바탕 카드.
+ */
+export function SalaryLoading({
+  value,
+  tone,
+  shape = 'cards',
+}: {
+  value: 'month' | 'plan';
+  /** 회색 바탕 화면(W-01t 템플릿 목록). W-02는 늘 회색이라 넘기지 않아도 된다 */
+  tone?: 'alt';
+  shape?: SkelShape;
+}) {
   const title = useSalaryTitle(value);
+  const month = value === 'month';
   return (
     <MainFrame
       current="salary"
       page={{ title }}
+      tone={month ? 'alt' : tone}
       columns={[
         <div key="l" className="hg-stack">
-          <SkelBody shape="cards" />
+          <SkelBody shape={month ? 'paper' : shape} />
         </div>,
       ]}
     />

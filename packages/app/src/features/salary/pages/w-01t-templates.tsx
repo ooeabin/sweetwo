@@ -81,7 +81,8 @@ export function W01tTemplates() {
         }}
       />
     );
-  if (!ready) return <SalaryLoading value="plan" />;
+  // 템플릿 목록은 회색 바탕 위 흰 상자(2026-11-24 바탕 결정) — 뼈대도 같은 바탕(2026-12-08)
+  if (!ready) return <SalaryLoading value="plan" tone="alt" />;
 
   const guard = async (job: () => Promise<void>) => {
     if (!isOnline()) return toast(sharedCopy.needOnline);

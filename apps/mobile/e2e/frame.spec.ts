@@ -202,10 +202,14 @@ test('좁은 창 머리(2026-11-09 홈 허브): 홈은 워드마크 + 알림 + �
     await head.getByRole('button', { name: '홈으로' }).click();
     await expect(page).toHaveURL(/\/$/);
   }
-  // 바탕(2026-11-24): 홈만 회색, 월급·캘린더·자산 관리는 흰색
+  // 바탕(2026-11-24 ‘홈 빼고 흰 바탕’ + 2026-12-04 W-02 종이 체크리스트): 회색은 홈·W-01t·W-02 종이,
+  // 자산 관리·캘린더는 흰 바탕. 뼈대도 같은 바탕이라(2026-12-08 뼈대 모양 점검) 뼈대가 지나간 뒤에 잰다
   await page.goto('/salary');
-  await expect(page.locator('.hg-frame')).not.toHaveClass(/hg-frame--alt/);
+  await expect(page.locator('.hg-skel')).toHaveCount(0);
+  await expect(page.locator('.hg-w02paper')).toBeVisible();
+  await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
   await page.goto('/assets');
+  await expect(page.locator('.hg-skel')).toHaveCount(0);
   await expect(page.locator('.hg-frame')).not.toHaveClass(/hg-frame--alt/);
 });
 
