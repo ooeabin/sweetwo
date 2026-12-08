@@ -103,7 +103,8 @@ test.describe('키패드 시트', () => {
     for (const to of ['end', 'top'] as const) {
       await body.evaluate((el, t) => el.scrollTo(0, t === 'end' ? el.scrollHeight : 0), to);
       const b = await body.boundingBox();
-      const amount = await dialog.locator('.hg-amount').boundingBox();
+      // 2026-12-07 ADR 0013: ‘같이’ 줄은 금액 칸이 둘(내 몫·상대 몫)이라 위 칸을 본다
+      const amount = await dialog.locator('.hg-amount').first().boundingBox();
       const key1 = await dialog.getByRole('button', { name: '1', exact: true }).boundingBox();
       const bTop = b?.y ?? 0;
       const bBottom = bTop + (b?.height ?? 0);
