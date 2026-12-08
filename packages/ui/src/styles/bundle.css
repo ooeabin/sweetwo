@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (da194bbc). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (cc83e154). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -238,8 +238,13 @@ a.hg-btn { box-sizing: border-box; max-width: 100%; text-decoration: none; }
 /* Toast */
 /* 작은 알약, 화면 아래 가운데(2026-11-02). 글자 길이만큼, 되돌리기는 글자 옆 굵은 링크 */
 .hg-toast { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--space-3); width: fit-content; max-width: min(440px, 100%); align-self: center; margin-inline: auto; min-height: 44px; padding: var(--space-2) var(--space-5); border-radius: var(--radius-full); background: var(--ink); color: var(--on-ink); box-shadow: var(--shadow-3); font: var(--weight-medium) 15px/20px var(--font-sans); }
+.hg-toast { position: relative; }
+.hg-toast__dismiss { appearance: none; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.hg-toast__dismiss::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-full); }
+.hg-toast__dismiss:focus-visible { outline: none; }
+.hg-toast__dismiss:focus-visible::after { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-toast__msg { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; word-break: keep-all; }  /* 2026-11-11 QA 3구간 S3-33: 두 줄까지(320px에서 오류 문구가 잘리던 것), 넘치면 말줄임(화면 읽기는 전체를 읽음) */
-.hg-toast .hg-btn--link { flex: none; color: var(--on-ink); font: var(--text-label); font-weight: 700; text-decoration: none; }
+.hg-toast .hg-btn--link { position: relative; z-index: 1; flex: none; color: var(--on-ink); font: var(--text-label); font-weight: 700; text-decoration: none; }
 .hg-toast { animation: hg-toast-in var(--dur-base) var(--ease-out); }
 @keyframes hg-toast-in { from { transform: translateY(16px); } }  /* 투명도는 바꾸지 않음: 나타나는 동안에도 글자 대비 유지 */
 /* 토스트 자리: 화면 아래 가운데. 좁은 창에서 아래 탭 막대가 있으면 그 위 */
@@ -2115,7 +2120,7 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
 .hg-auth__alert > .hg-ico { flex: none; margin-top: 2px; color: var(--ink-2); }
 /* 버튼 위 알약 토스트: 버튼 묶음 위에 떠 있고 자리를 차지하지 않음 */
 .hg-auth__actions { position: relative; }
-.hg-auth__toast { position: absolute; left: 50%; bottom: calc(100% + var(--space-4)); transform: translateX(-50%); width: max-content; max-width: 100%; box-sizing: border-box; min-height: 0; padding: var(--space-2) var(--space-4); border-radius: var(--radius-full); font: var(--text-label); font-weight: var(--weight-medium); text-align: center; word-break: keep-all; white-space: normal; animation: hg-auth-toast var(--dur-base) var(--ease-out); }
+.hg-auth__toast { position: absolute; left: 50%; bottom: calc(100% + var(--space-4)); transform: translateX(-50%); width: max-content; max-width: 100%; box-sizing: border-box; padding: var(--space-2) var(--space-4); border-radius: var(--radius-full); font: var(--text-label); font-weight: var(--weight-medium); text-align: center; word-break: keep-all; white-space: normal; animation: hg-auth-toast var(--dur-base) var(--ease-out); }
 @keyframes hg-auth-toast { from { opacity: 0; transform: translate(-50%, 8px); } }
 @media (prefers-reduced-motion: reduce) { .hg-auth__toast { animation: none; } }
 /* 이메일 충돌: 그 제공자 버튼은 제 색 그대로 + 2px ink 테두리 */

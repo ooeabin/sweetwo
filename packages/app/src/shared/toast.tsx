@@ -108,22 +108,13 @@ export function ToastHost() {
     return () => clearTimeout(t);
   }, [current, hide]);
   if (!current) return null;
-  // 행동(‘다시 시도’ 등)을 누르면 바로 닫음(2026-11-12 QA 5구간 S5-03: 남아 있으면 두 번 눌려 같은 일이 두 번)
-  const action = current.action;
   return (
     <div aria-live="polite" className="hg-toasts">
       <Toast
         key={current.id}
         message={speakMasked(current.message)}
-        action={
-          action && {
-            label: action.label,
-            onClick: () => {
-              hide();
-              action.onClick();
-            },
-          }
-        }
+        onDismiss={hide}
+        action={current.action}
       />
     </div>
   );

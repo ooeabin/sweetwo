@@ -20,6 +20,7 @@ import {
 export function DevUiGallery() {
   const [tab, setTab] = useState<'a' | 'b'>('a');
   const [chip, setChip] = useState(false);
+  const [showToast, setShowToast] = useState(true);
   return (
     <main
       className="hg-stack"
@@ -54,7 +55,7 @@ export function DevUiGallery() {
       </List>
       <SectionHeader title={`그림 ${Object.keys(illustrations).length}개`} />
       <SceneMedia />
-      <Toast message="저장했어요" />
+      {showToast && <Toast message="저장했어요" onDismiss={() => setShowToast(false)} />}
     </main>
   );
 }

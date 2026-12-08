@@ -1,6 +1,6 @@
 import { webAuth } from '@sweetwo/api';
 import { authProviders, type AuthProvider } from '@sweetwo/core';
-import { AuthLayout, Avatar, Illustration, ProviderButton } from '@sweetwo/ui';
+import { AuthLayout, Avatar, Illustration, ProviderButton, TOAST_MS } from '@sweetwo/ui';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
@@ -25,7 +25,7 @@ export function A02Login() {
   const [flash, setFlash] = useState(st.toast ? st.notice : undefined);
   useEffect(() => {
     if (!flash) return;
-    const t = setTimeout(() => setFlash(undefined), 4000);
+    const t = setTimeout(() => setFlash(undefined), TOAST_MS.plain);
     return () => clearTimeout(t);
   }, [flash]);
   const entry: Entry = st.entry ?? (recent ? 'revisit' : 'first_run');
@@ -94,7 +94,7 @@ export function A02Login() {
         </>
       }
       alert={!online ? copy.offline : st.conflict ? undefined : notice}
-      toast={online ? flash : undefined}
+      toast={online && flash ? { message: flash, onDismiss: () => setFlash(undefined) } : undefined}
     />
   );
 }
