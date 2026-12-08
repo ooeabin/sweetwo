@@ -592,6 +592,10 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 /* 2026-11-04 로딩 상태(Skeleton.md): 실제 모양 뼈대(B), 질문 화면 뼈대(D), 처리 중(E) */
 .hg-skelcard { box-sizing: border-box; padding: var(--space-2) var(--space-5); border: 1px solid var(--hairline-soft); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-1); }
 .hg-skelcard__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 56px; }
+/* W-02 종이 체크리스트 뼈대(2026-12-08 뼈대 모양 점검): 종이는 실제 종이와 같은 규칙(`hg-w02paper, .hg-skelpaper`),
+   줄도 실제 확인 줄과 같은 칸·높이라 내용이 들어와도 자리가 안 튄다 */
+.hg-skelpaper__row { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: var(--space-3); min-height: 57px; border-bottom: 1px solid var(--hairline-soft); }
+.hg-skelpaper__row:last-child { border-bottom: 0; }
 .hg-skelq { min-height: 56px; }
 .hg-busy { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); min-height: 60vh; padding: 0 var(--space-6); text-align: center; }
 .hg-busy__art { display: grid; place-items: center; width: 112px; height: 112px; margin-bottom: var(--space-2); border-radius: var(--radius-full); background: var(--surface-alt); color: var(--ink-2); }
@@ -2809,7 +2813,7 @@ button.hg-datepill { cursor: pointer; }
 
 /* W-02: 홈과 같은 바탕 위 체크리스트 한 장. 체크와 상세 열기는 각각 누른다. */
 .hg-w02page { gap: var(--gap-box); padding-top: var(--gap-box); }  /* 회색 바탕 위 흰 상자: 머리 아래 16(홈·W-01t와 같음). `.hg-page > *`가 자식 margin-block을 0으로 만들어 안쪽 여백으로 둠 */
-.hg-w02paper { position: relative; display: flex; flex-direction: column; min-width: 0; padding: var(--gap-box-in) var(--space-5) var(--space-4); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-1); }  /* 회색 바탕 위 흰 상자라 머리 아래 16 + 안쪽 24(홈·W-01t와 같은 간격) */
+.hg-w02paper, .hg-skelpaper { position: relative; display: flex; flex-direction: column; min-width: 0; padding: var(--gap-box-in) var(--space-5) var(--space-4); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-1); }  /* 회색 바탕 위 흰 상자라 머리 아래 16 + 안쪽 24(홈·W-01t와 같은 간격) */
 .hg-w02paper__pin { position: absolute; top: calc(-1 * var(--space-2)); left: 50%; width: var(--space-3); height: var(--space-4); transform: translateX(-50%) rotate(12deg); pointer-events: none; }
 .hg-w02paper__pin::before, .hg-w02paper__pin::after { content: ""; position: absolute; left: 50%; transform: translateX(-50%); }
 .hg-w02paper__pin::before { bottom: 0; width: 2px; height: var(--space-2); border-radius: var(--radius-full); background: var(--stone); }
