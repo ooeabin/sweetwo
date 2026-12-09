@@ -8,17 +8,14 @@ const axe = async (page: Page) => {
     r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
   ).toEqual([]);
 };
-const heading = (page: Page, name: string | RegExp) =>
-  expect(page.getByRole('heading', { name }).first()).toBeVisible();
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 
-// 가이드(S-01~S-03), 체크리스트 할 일, 내 답 다시 보기(S-17). 찬우, 예빈 합류 전, 신혼 첫해.
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
 );
 
-// 프로필 사진(docs/spec/25-settings.md S-11e). 찬우, 예빈 합류 전.
+// 내 정보(S-11) 프로필 사진
 function seed(db: MemDb) {
   Object.assign(db.me, {
     nickname: '찬우',
@@ -52,64 +49,77 @@ function seed(db: MemDb) {
   };
 }
 
-test('프로필 사진(S-11e): 너무 큰 사진은 막음 → 고르기 → 자르기 → 저장 → 사진, 지우기', async ({
-  page,
-}) => {
+test('프로필 사진은 내 정보에서 바로 저장하고 확인 후 지운다', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/settings/me');
-  await expect(page.locator('.hg-avatar--xl img')).toHaveAttribute('src', /avatar-cat-yellow/);
-  await page.getByRole('button', { name: '사진 바꾸기' }).click();
-  await heading(page, '프로필 사진');
-  // 2026-12-03 사용자 결정으로 고지 줄은 없앰
-  await expect(page.getByText('나만 볼 수 있어요')).toHaveCount(0);
-  await axe(page);
 
-  const input = page.getByLabel('사진 고르기', { exact: true });
-  await input.setInputFiles({
+  const avatar = page.locator('.hg-avatar-edit img');
+  await expect(avatar).toHaveAttribute('src', /avatar-cat-yellow/);
+  const firstChooser = page.waitForEvent('filechooser');
+  await avatar.click();
+  const picker = await firstChooser;
+  await picker.setFiles({
     name: 'big.jpg',
     mimeType: 'image/jpeg',
     buffer: Buffer.alloc(11 * 1024 * 1024),
   });
   await expect(page.getByRole('alert')).toHaveText('10MB 이하 사진만 올릴 수 있어요');
+
+  const input = page.locator('input[type=file]');
   await input.setInputFiles({ name: 'a.gif', mimeType: 'image/gif', buffer: PNG });
   await expect(page.getByRole('alert')).toHaveText(
     '이 파일은 올릴 수 없어요. 사진 파일을 골라 주세요',
   );
-
-  await input.setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PNG });
-  const stage = page.getByRole('group', { name: '사진 위치, 화살표로 옮겨요' });
-  await expect(stage).toBeVisible();
-  await stage.focus();
-  await page.keyboard.press('+');
-  await page.keyboard.press('ArrowLeft');
-  await expect(page.getByRole('slider', { name: '확대' })).toHaveAttribute('aria-valuenow', '110');
-  await expect(page.getByRole('img', { name: '미리보기' })).toBeVisible();
-  await axe(page);
-  await page.getByRole('button', { name: '저장할게요' }).click();
-  await expect(page.getByText('사진을 바꿨어요')).toBeVisible();
+  const file = { name: 'me.png', mimeType: 'image/png', buffer: PNG };
+  await input.setInputFiles(file);
+  await expect(avatar).toHaveAttribute('alt', '찬우');
   await expect(page).toHaveURL(/\/settings\/me$/);
-  expect(db.me.avatar_path).toBe(`space-1/${db.me.id}.jpg`);
-  expect(db.storage).toEqual([`/storage/v1/object/avatars/space-1/${db.me.id}.jpg`]);
-  await expect(page.getByRole('img', { name: '찬우' })).toBeVisible();
+  const path = `space-1/${db.me.id}.jpg`;
+  expect(db.me.avatar_path).toBe(path);
+  expect(db.storage).toEqual([`/storage/v1/object/avatars/${path}`]);
 
-  // 2026-12-03 사용자 결정: ‘사진 바꾸기·지우기’ 글자 버튼을 없애고 사진 위 카메라 하나로. 지우기는 사진 화면 안에서
-  await page.getByRole('button', { name: '사진 바꾸기' }).click();
-  await heading(page, '프로필 사진');
-  // 2026-12-04 ‘확인창 기준’: 지우기는 늘 확인창
-  await page.getByRole('button', { name: '사진 지우기' }).click();
-  await page
-    .getByRole('alertdialog', { name: '사진을 지울까요?' })
-    .getByRole('button', { name: '지울게요' })
-    .click();
-  await expect(page.getByText('사진을 지웠어요')).toBeVisible();
+  const profile = page.getByRole('button', { name: '프로필 사진' });
+  await profile.focus();
+  await page.keyboard.press('Enter');
+  const options = page.getByRole('dialog', { name: '프로필 사진' });
+  await expect(options).toBeFocused();
+  const replacement = page.waitForEvent('filechooser');
+  await options.getByRole('button', { name: '사진 바꾸기' }).click();
+  await (await replacement).setFiles([]);
+  await expect(options).toHaveCount(0);
+  await expect(avatar).toHaveAttribute('alt', '찬우');
+  expect(db.storage).toHaveLength(1);
+
+  const prevSrc = await avatar.getAttribute('src');
+  expect(prevSrc).toBeTruthy();
+  await profile.click();
+  const replaceChooser = page.waitForEvent('filechooser');
+  await options.getByRole('button', { name: '사진 바꾸기' }).click();
+  const replaced = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/storage/v1/object/avatars/${path}`) &&
+      response.request().method() === 'POST',
+  );
+  await (await replaceChooser).setFiles(file);
+  expect((await replaced).ok()).toBe(true);
+  await expect(avatar).not.toHaveAttribute('src', prevSrc ?? '');
+
+  await profile.click();
+  await options.getByRole('button', { name: '사진 지우기' }).click();
+  const confirm = page.getByRole('alertdialog', { name: '사진을 지울까요?' });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole('button', { name: '그대로 둘게요' }).click();
+  await expect(profile).toBeFocused();
+  expect(db.me.avatar_path).toBe(path);
+
+  await profile.click();
+  await options.getByRole('button', { name: '사진 지우기' }).click();
+  await confirm.getByRole('button', { name: '지울게요' }).click();
+  await expect(avatar).toHaveAttribute('src', /avatar-cat-yellow/);
   await expect(page).toHaveURL(/\/settings\/me$/);
   expect(db.me.avatar_path).toBeNull();
-  await expect(page.locator('.hg-avatar--xl img')).toHaveAttribute('src', /avatar-cat-yellow/);
-  // 사진이 없으면 그 화면에 ‘사진 지우기’도 없음
-  await page.getByRole('button', { name: '사진 바꾸기' }).click();
-  await expect(page.getByRole('button', { name: '사진 지우기' })).toHaveCount(0);
 });
 
 test('소셜 프로필 사진이 있어도 자동으로 가져오지 않고 기본 고양이를 표시', async ({ page }) => {
@@ -126,32 +136,26 @@ test('소셜 프로필 사진이 있어도 자동으로 가져오지 않고 기�
     .toBeGreaterThan(0);
   await axe(page);
 
-  await page.getByRole('button', { name: '사진 바꾸기' }).click();
-  await heading(page, '프로필 사진');
-  await expect(page.getByRole('button', { name: '사진 지우기' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '사진 고르기' })).toBeVisible();
   expect(db.socialCalls ?? 0).toBe(0);
   expect(db.me.avatar_path ?? null).toBeNull();
   expect(db.storage ?? []).toEqual([]);
 });
 
-// 2026-12-03 사용자 제보: ‘내 정보 → 프로필 사진’에서 ‹를 누르면 두 화면이 무한 왕복했다.
-// ‹가 경로를 새로 쌓지 않고 온 곳으로 돌아가는지(useBackOr) 본다. DEV_GUIDE ‘머리 ‹(뒤로)’
-test('‹는 온 곳으로: 프로필 사진에서 ‹ → 내 정보, 기기 뒤로는 사진 화면으로 돌아오지 않음', async ({
-  page,
-}) => {
+test('사진 선택은 내 정보의 뒤로 가기 기록을 추가하지 않는다', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/settings');
-  // 넓은 창에서는 줄 앞 사람 원 글자가 이름 앞에 붙어 ‘찬우내 정보…’가 되므로 ^로 묶지 않는다
-  await page.getByRole('button', { name: /내 정보/ }).first().click();
+  await page
+    .getByRole('button', { name: /내 정보/ })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/settings\/me$/);
-  await page.getByRole('button', { name: '사진 바꾸기' }).click();
-  await heading(page, '프로필 사진');
-  // 좁은 창은 머리 ‹(‘뒤로’), 넓은 창은 아래 ‘이전’ 버튼
-  await page.getByRole('button', { name: /^(뒤로|이전)$/ }).locator('visible=true').first().click();
-  await expect(page).toHaveURL(/\/settings\/me$/);
-  // 기기 뒤로는 그 위 화면(설정)으로. 예전처럼 쌓았으면 여기서 사진 화면으로 되돌아왔다
+
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: '사진 고르기' }).click();
+  await (await chooser).setFiles([]);
   await page.goBack();
   await expect(page).toHaveURL(/\/settings$/);
 });

@@ -62,7 +62,6 @@ import {
   S12hUnlinked,
   S11aNickname,
   S11bNotifyEmail,
-  S11ePhoto,
   S01Guides,
   S02ChecklistItem,
   S03Guide,
@@ -530,14 +529,8 @@ export const routes: RouteObject[] = [
       }, // S-11b 알림 이메일
       {
         path: '/settings/me/photo',
-        element: (
-          <RequireAccount>
-            <OnboardingGate>
-              <S11ePhoto />
-            </OnboardingGate>
-          </RequireAccount>
-        ),
-      }, // S-11e 프로필 사진
+        element: <Navigate to="/settings/me" replace />,
+      }, // 이전 프로필 사진 주소
       {
         path: '/settings/me/plan-day',
         element: (

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   cancelSalaryChange,
-  fetchAvatars,
   fetchLoginEmail,
   fetchSalaryChanges,
   qk,
@@ -19,10 +18,8 @@ import {
   type BaseDay,
 } from '@sweetwo/core';
 import {
-  Avatar,
   Badge,
   Button,
-  Icon,
   ListRow,
   PageHeader,
   SectionHeader,
@@ -38,8 +35,9 @@ import { LoadingFrame, MainFrame } from '../../frame';
 import { salaryPaths } from '../../salary';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
+import { ProfilePhoto } from '../profile-photo';
 
-// S-11 내 정보와 월급(25, 재기획): 프로필 사진(→ S-11e), 이름(→ S-11a), 로그인, 알림 이메일(→ S-11b),
+// S-11 내 정보와 월급(25, 재기획): 프로필 사진(이 화면에서 저장), 이름(→ S-11a), 로그인, 알림 이메일(→ S-11b),
 // 두 사람 사이(→ S-11g), 결혼한 날·예정일(→ S-11h), 출생연도(→ S-11i).
 // 월급: 내 월급(→ S-11c, 합류 뒤 파트너 값 보기만), 체크리스트 만드는 날(→ S-11d, 파트너 합류),
 // 주말·공휴일 앞당기기(두 사람 공통, 바로), 월급 계획 열기(→ W-01, 목록 줄), 로그아웃(맨 아래 목록 줄). 해제 대기 중엔 만드는 날 비활성.
@@ -49,7 +47,6 @@ export function S11Me() {
   const goBack = useBackOr('/settings');
   const qc = useQueryClient();
   const d = useSettingsData();
-  const avatars = useQuery({ queryKey: qk.avatars, queryFn: fetchAvatars });
   const loginEmail = useQuery({ queryKey: qk.loginEmail, queryFn: fetchLoginEmail });
   const changes = useQuery({ queryKey: qk.salaryChanges, queryFn: fetchSalaryChanges });
   const [cancelling, setCancelling] = useState(false);
@@ -98,9 +95,6 @@ export function S11Me() {
     }
   };
 
-  // 프로필 사진(직접 올린 사진 또는 처음 가져온 소셜 계정 사진). 없으면 이름 첫 글자(2026-11-05 지정 아바타 없앰)
-  const photo = avatars.data?.photos[me.id] ?? null;
-  const shown = photo;
   const body = (
     <div className="hg-stack">
       <PageHeader
@@ -109,37 +103,7 @@ export function S11Me() {
         backTo={copy.title}
         onBack={goBack}
       />
-      {/* 1번 프로필 사진: 사진 → 이름 첫 글자. 사진 위 카메라를 누르면 S-11e(바꾸기·지우기 모두 그 화면에서).
-          2026-12-03 사용자 결정 “사진 바꾸기, 사진 지우기 버튼은 제거해도 되지 않아?”: 옆 글자 버튼 둘을 없애고 카메라 하나로 */}
-      <div className="hg-row" style={{ gap: 'var(--space-4)', alignItems: 'center' }}>
-        <span
-          className="hg-avatar-edit"
-          // 1번: Avatar 자리에 사진을 끌어 놓으면 그 사진으로 S-11e(자르기)
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            const file = e.dataTransfer.files[0];
-            if (file) nav('/settings/me/photo', { state: { file } });
-          }}
-        >
-          <Avatar
-            name={c.myName}
-            no={c.starter ? 1 : 2}
-            size="xl"
-            src={shown ?? undefined}
-            alt={shown ? c.myName : undefined}
-          />
-          {/* 사진 위 카메라가 사진을 바꾸는 하나뿐인 입구(2026-12-03): 화면 읽기 이름도 “사진 바꾸기” */}
-          <button
-            type="button"
-            className="hg-avatar-edit__btn"
-            aria-label={copy.photoChange}
-            onClick={() => nav('/settings/me/photo')}
-          >
-            <Icon name="camera" />
-          </button>
-        </span>
-      </div>
+      <ProfilePhoto me={me} spaceId={sp.id} name={c.myName} starter={c.starter} />
       <div className="hg-list">
         <ListRow
           label={copy.nickname}

@@ -446,7 +446,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           })
         : route.fulfill({ status: 204, headers: cors });
     }
-    // 저장소(S-11e 프로필 사진): 올리기, 서명 주소, 사진 받기, 지우기
+    // 저장소(S-11 프로필 사진): 올리기, 서명 주소, 사진 받기, 지우기
     if (path.startsWith('/storage/v1/')) {
       const cors = { 'Access-Control-Allow-Origin': '*' };
       if (path.startsWith('/storage/v1/object/sign/') && method === 'POST') {

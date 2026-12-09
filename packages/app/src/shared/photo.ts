@@ -1,8 +1,10 @@
 import { fetchPhotoUrls, qk } from '@sweetwo/api';
 import { useQuery } from '@tanstack/react-query';
 
-// 사진 올리기 공통(25 S-11e, 22 목표 사진, 24 Y-08c): 형식·크기 검사, 기기에서 줄여 JPEG로 다시 그림(EXIF 위치 정보 없음), 서명 주소.
+// 사진 올리기 공통(25 S-11, 22 목표 사진, 24 Y-08c): 형식·크기 검사, 기기에서 줄여 JPEG로 다시 그림(EXIF 위치 정보 없음), 서명 주소.
 const TYPES = ['image/jpeg', 'image/png', 'image/heic', 'image/heif', 'image/webp'];
+export const PHOTO_ACCEPT =
+  '.jpg,.jpeg,.png,.heic,.heif,.webp,image/jpeg,image/png,image/heic,image/heif,image/webp';
 export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 
 /** 고른 파일 검사: 지원하지 않는 형식이면 'type', 10MB 초과면 'size' */
@@ -33,7 +35,7 @@ export async function shrinkPhoto(file: Blob, longEdge = 1600): Promise<Blob> {
   }
 }
 
-/** 가운데를 정사각으로 잘라 size px JPEG로 다시 그림(EXIF 위치 정보 없음). 소셜 계정 프로필 사진(25 S-11e)에 씀 */
+/** 가운데를 정사각으로 잘라 size px JPEG로 다시 그림(EXIF 위치 정보 없음). 프로필 사진(25 S-11)에 씀 */
 export async function squarePhoto(file: Blob, size = 512): Promise<Blob> {
   const url = URL.createObjectURL(file);
   try {

@@ -561,7 +561,7 @@ Worker 3개(대시보드 → Workers & Pages → Create → Import a repository 
 - 아직: 핵심 알림 메일(연결 해제 등)과 ‘푸시를 받을 수 없는 사람’ 판단, 방해 금지 끝나는 시각에 다시 보내기, 묶음 알림의 바뀐 것 목록 화면. 모바일 앱 링크는 코드(앱 구독, 확인 파일, associated-domains, intent-filter)가 있고 Apple Team ID·Play 서명 SHA-256 값만 남음(34 출시 준비)
 - 모바일 푸시는 서버(20261104120000): 기기 토큰은 `push_device`(앱이 `register_push_device`로 등록, 로그아웃 때 `unregister_push_device`, 같은 토큰은 마지막 등록한 사람 것, 등록한 세션 `session_id`(JWT session_id, 20270104090000, 다른 세션에서 다시 등록하면 갱신, 옛 토큰은 null)). `kick_push()`(pg_cron `kick-push` 1분마다, 보낼 것이 있을 때만 pg_net, Vault `push_function_url`·`push_cron_secret`) → Edge Function `send-push`가 `claim_push`(만든 지 `noti_send_window` 안 = 12시간, 방해 금지가 그보다 길면 방해 금지 길이 + 1시간(2026-11-12 QA 10구간 S10-04, 19~9시 같은 긴 방해 금지도 끝나면 나감, 대신 메일 `mail_missed_notifications`도 같음), `push_wanted` = S-14 받는 방법·묶음, 인앱만(silent) 빼고, 방해 금지는 끝날 때까지 미룸, 보안·계정은 바로, 꺼낼 때 `notification.pushed_at`) → iOS APNs HTTP/2(.p8 토큰, `_shared/push.ts`), Android FCM HTTP v1(서비스 계정 OAuth) → 410·UNREGISTERED 토큰은 `drop_push_tokens`. `PUSH_DRIVER`=`send`일 때만 보냄(그 밖은 로그만). 서프라이즈는 `push_title`과 본문 숨김 그대로. 새 기기 로그인(`new_device`, 링크 ‘/new-device/{세션}’)은 그 세션에서 등록한 토큰을 빼고 보냄(기존 기기만, 2026-11-26, `session_id`가 null인 옛 토큰은 보냄, 다른 종류는 모든 토큰, pgTAP `new_device_push_own.test.sql`)
 - 사진(20261105090000): 저장소 `photos` 버킷(비공개, JPEG, 3MB). 경로는 무작위 `g/{uuid}.jpg`(목표, 정사각 512px)·`r/{uuid}.jpg`(경조사 기록, 긴 변 1600px). 앱이 줄이고 다시 그려 올린 뒤(`packages/app/src/shared/photo.ts`, EXIF 위치 정보 없음) `set_goal_photo`·`add_care_photo`로 붙임(내가 올린 파일만). 읽기는 `photo` 행을 볼 수 있을 때만(목표 공개 범위, 비밀 경조사 그대로), 보여 줄 때 1시간 서명 주소. 지우기: `photo` 행이 지워지면(목표·기록·우리 둘 공간과 함께) `storage_purge`에 쌓고, 계정 삭제 요청 때 프로필 사진도 쌓음 → `kick_purge()`(pg_cron `kick-purge` 10분마다, 지울 것이 있을 때만, Vault `purge_function_url`·`purge_cron_secret`) → Edge Function `purge-storage`가 Storage API로 지움(하루 넘게 붙지 않은 파일 포함)
-- 프로필 사진: 앱에서 사용자가 고른 사진만 새로 저장. S-11e에서 정사각 512px JPEG로 자르고, `uploadAvatar`가 `avatars/{공간}/{사람}.jpg`에 저장. `fetchAvatars`는 이 모양의 경로에 서명 주소를 만들고, URL이 없으면 기본 고양이. 로그인은 사진을 가져오기 위해 제공자 토큰을 읽거나 전송하지 않음. 옛 앱이 호출하는 Edge Function `social-avatar`는 호환을 위해 204만 반환. `avatar_social_checked_at`과 `mark_social_avatar_checked()`는 옛 앱 호환으로 유지.
+- 프로필 사진: 앱에서 사용자가 고른 사진만 새로 저장. S-11 내 정보에서 파일을 고르면 가운데를 정사각 512px JPEG로 잘라 `uploadAvatar`로 `avatars/{공간}/{사람}.jpg`에 바로 저장. `fetchAvatars`는 이 모양의 경로에 서명 주소를 만들고, URL이 없으면 기본 고양이. 로그인은 사진을 가져오기 위해 제공자 토큰을 읽거나 전송하지 않음. 옛 앱이 호출하는 Edge Function `social-avatar`는 호환을 위해 204만 반환. `avatar_social_checked_at`과 `mark_social_avatar_checked()`는 옛 앱 호환으로 유지.
   - 앱: 브리지 `push`(`apps/mobile/src/native/push.ts`, `@capacitor/push-notifications`). 로그인한 뒤 허용돼 있으면 토큰 등록(`usePushRegistration`), 허용 묻기는 합류 직후 1회(P-11)와 S-14 ‘푸시 알림’ 켤 때. 앱이 화면에 떠 있으면 OS 알림 없이(capacitor.config `presentationOptions: []`) 앱 안 토스트, 누르면 그 알림 읽음 + 그 화면
 - 메일로 대신: 모바일 푸시 기기가 없고 앱 접속 신호(`touch_app`)도 최근 10분간 없을 때(`mail_missed_notifications`가 `push_device`를 봄)
 - 앱 안 알림센터에는 항상 기록
@@ -657,7 +657,7 @@ packages/app/src/
     assets/               F 화면
     calendar/             Y 화면
     notifications/        N 화면
-    settings/             S 화면 (프로필 사진 S-11e 포함)
+    settings/             S 화면 (S-11 내 정보에서 프로필 사진 수정)
   shared/                 여러 기능이 쓰는 훅, 레이아웃
 
 packages/app/src/features/salary/    한 기능 폴더의 생김새

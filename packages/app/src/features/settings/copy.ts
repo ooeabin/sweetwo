@@ -523,24 +523,15 @@ export const copy = {
   askChild: '아이 계획이 있으세요?',
   askSplit: '공동 지출 나누는 방식, 괜찮아요?', // [확인 필요] 2026-11-09 ‘같이 쓰는 돈’ 대신
   savedAnswer: '바꿨어요',
-  // S-11e 프로필 사진
+  // S-11 프로필 사진
   photo: '프로필 사진',
   photoChange: '사진 바꾸기',
   photoRemove: '사진 지우기',
   /** 지우기 확인창 제목에 쓰는 이름(“사진을 지울까요?”, 2026-12-04) */
   photoThing: '사진',
-  photoRemoved: '사진을 지웠어요', // [확인 필요]
-  photoDrop: '사진을 끌어 놓거나 골라 주세요',
   photoPick: '사진 고르기',
-  photoHelp: 'JPG, PNG, HEIC, WebP, 10MB 이하',
   photoTooBig: '10MB 이하 사진만 올릴 수 있어요',
   photoBadType: '이 파일은 올릴 수 없어요. 사진 파일을 골라 주세요',
-  photoStage: '사진 위치, 화살표로 옮겨요',
-  photoZoom: '확대', // [확인 필요] 화면 읽기용
-  photoPreview: '미리보기', // [확인 필요] 화면 읽기용
-  photoAgain: '다시 고르기',
-  photoSave: '저장할게요',
-  photoSaved: '사진을 바꿨어요',
 
   // ───────── v2.2(2026-11-13, ADR 0009, 25 ‘설정 v2.2’) ─────────
   // S-11c 예약 표시(S-11 월급 줄 아래 회색) [확인 필요]

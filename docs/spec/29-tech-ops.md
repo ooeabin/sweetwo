@@ -18,7 +18,7 @@
 | 서버 작업 | Postgres 함수(버전 판정·충돌 규칙) + pg\_cron + Edge Functions | 월급날(기준일) 0시 체크리스트 생성과 지난 체크리스트 닫기(체크 안 한 줄 ‘못 함’), 알림 예약(월급날 오전 9시, 다음 월급날 3일 전 오후 8시)(→ 동기화 5장, 핵심 규칙 › 월 사이클), 비교 통계 월 1회 계산(출시 후, 기준 다시 정함 [확인 필요]), 공휴일 받기(매년 12월 다음 해, 매주 1회 다시), 연결 해제(요청 + 14일 지나면 확정하고 커플 공간 데이터를 보관본으로 옮김, 확정 + 30일 지나면 보관본 영구 삭제 → 보안·개인정보 4장) |
 | 로그인 | Supabase Auth. 카카오·구글·애플 모두 기본 제공 공급자 사용 | 기준 → 보안·개인정보 2장 ‘로그인’ |
 | 필드 암호화 | Edge Functions에서 AES-256-GCM, 키 = AWS KMS 서울. 메모·가족 정보만 | 범위 → 보안·개인정보 2장 |
-| 사진 | Supabase Storage 서울. 서버 저장·저장 시 암호화, 커플 공간 권한(두 사람만 열람). 지울 때는 지울 목록에 쌓고 서버 함수가 10분마다 Storage에서 지움(하루 넘게 붙지 않은 파일 포함) | 경조사 기록, 목표 사진(직접 만든 목표), 프로필 사진(→ 설정 S-11e) |
+| 사진 | Supabase Storage 서울. 서버 저장·저장 시 암호화, 커플 공간 권한(두 사람만 열람). 지울 때는 지울 목록에 쌓고 서버 함수가 10분마다 Storage에서 지움(하루 넘게 붙지 않은 파일 포함) | 경조사 기록, 목표 사진(직접 만든 목표), 프로필 사진(→ 설정 S-11) |
 | 메일 발송 | Amazon SES 서울 리전 | 알림·주간 요약·초대 메일 |
 | 고객 메일 수신 | 네이버웍스 + Cloudflare Email Routing | help@sweetwo.kr(고객센터, S-19a 문의 사본 포함), privacy@sweetwo.kr(개인정보 보호책임자) 수신, 같은 주소로 답장. help@로 온 메일은 네이버웍스 자동 전달 → inbound@in.sweetwo.kr(Cloudflare Email Routing, 하위 도메인 in.sweetwo.kr만, 루트 MX는 네이버웍스) → 메일 Worker(apps/mail-worker) → Edge Function inbound-mail → 어드민 AD-06 이메일 문의(문의 번호 발급, 회원은 이메일 정확히 일치로 연결). 받기 비용 없음(Email Routing 무료, Workers 무료 요금제). 어드민 답변은 SES 연결 뒤부터 help@에서 같은 주소로 답장(Re: 제목 [문의 번호], 같은 대화로 이어짐), 그 전에는 네이버웍스 help@에서 직접 답장. 앱 문의 사본(X-Sweetwo-Copy)과 sweetwo.kr 주소에서 온 메일은 문의로 만들지 않음. 첨부 파일은 받지 않음(네이버웍스 받은편지함에서 확인). 구성원 1명(관리자), help@와 privacy@는 그룹 메일 주소로 받음. SPF는 TXT 한 줄에 네이버웍스와 Amazon SES를 함께 넣음(SPF 레코드는 하나만). DKIM은 네이버웍스와 SES 각각, DMARC는 p=none으로 시작 |
 | 웹사이트 | Astro 정적 사이트(확정) | apps/site, Cloudflare Workers 정적 자산(→ 화면 설계 › 웹사이트, ADR 0002) |
