@@ -37,6 +37,7 @@ import {
   LineTabs,
   SectionHeader,
   TransferRow,
+  useSkeletonHold,
 } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -103,6 +104,9 @@ export function W02PaydayConfirm() {
   const fromArchive = (loc.state as { from?: string } | null)?.from === 'archive';
   const title = useSalaryTitle('month');
   const splits = useSplits();
+  const skel = useSkeletonHold(
+    !me.data || !space.data || !goals.data || lists.isLoading,
+  );
   const shownPayday = useShownPayday();
   const saving = useSavingItems();
   const { masked } = useMask();
@@ -157,8 +161,8 @@ export function W02PaydayConfirm() {
         }}
       />
     );
-  if (!me.data || !space.data || !goals.data || lists.isLoading)
-    return <SalaryLoading value="month" />;
+  // 뼈대는 한 번 그리면 0.4초 유지(2026-12-08 사용자 결정, ui useSkeletonHold)
+  if (skel || !me.data || !space.data || !goals.data) return <SalaryLoading value="month" />;
   const sp = space.data;
   const personName = (id: string | null) =>
     id === meId ? (me.data?.nickname ?? '') : (partner.data?.nickname ?? null);

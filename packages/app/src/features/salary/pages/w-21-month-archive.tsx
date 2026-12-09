@@ -1,6 +1,13 @@
 import { fetchMoneyIns, fetchPastChecklists, qk } from '@sweetwo/api';
 import { archiveRow, formatMonthDay, pastPeriods, todayKst } from '@sweetwo/core';
-import { Button, EmptyState, ListRow, PageHeader, SkelRows } from '@sweetwo/ui';
+import {
+  Button,
+  EmptyState,
+  ListRow,
+  PageHeader,
+  SkelRows,
+  useSkeletonHold,
+} from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -56,6 +63,7 @@ export function W21MonthArchive() {
     ?.split_line.some((l) => l.in_checklist && l.amount > 0);
   const rowCount = periodMode ? periods.length : (past.data?.length ?? 0);
   const loaded = periodMode ? ins.isSuccess : past.isSuccess;
+  const skel = useSkeletonHold(!me.data || !space.data);
   const sent = useRef(false);
   useEffect(() => {
     if (!loaded || sent.current) return;
@@ -66,7 +74,8 @@ export function W21MonthArchive() {
     });
   }, [loaded, periodMode, rowCount]);
 
-  if (!me.data || !space.data) return <LoadingFrame current="salary" sub="detail" />;
+  // 뼈대는 한 번 그리면 0.4초 유지(2026-12-08 사용자 결정, ui useSkeletonHold)
+  if (skel || !me.data || !space.data) return <LoadingFrame current="salary" sub="detail" />;
   const m = (v: number) => money(v, masked);
   const sp = space.data;
   const base = baseDayOf(me.data, sp);

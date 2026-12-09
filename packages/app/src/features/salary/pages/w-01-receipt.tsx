@@ -42,6 +42,7 @@ import {
   PlanSummary,
   ReceiptRows,
   type ReceiptLine,
+  useSkeletonHold,
 } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -139,6 +140,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   const m = me.data;
   const sp = space.data;
   const p = partner.data ?? null;
+  // 뼈대는 한 번 그리면 0.4초 유지(2026-12-08 사용자 결정, ui useSkeletonHold)
+  const skel = useSkeletonHold(!m || !sp || !goals.data || !splits.data);
   const pending = sp?.couple_state === 'unlink_pending';
   // 보관함에서 고른 템플릿(2026-12-03 ADR 0012). id가 없으면 이번 달 쓰는 템플릿
   // (월급 계획은 늘 둘이 하나 = owner_user_id null, ADR 0011. 벌 수만 여럿)
@@ -265,7 +268,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         }}
       />
     );
-  if (!m || !sp || !goals.data || !splits.data) return <SalaryLoading value="plan" />;
+  // 뼈대는 한 번 그리면 0.4초 유지(2026-12-08 사용자 결정, ui useSkeletonHold)
+  if (skel || !m || !sp || !goals.data || !splits.data) return <SalaryLoading value="plan" />;
   // 템플릿이 하나도 없으면(첫 사용) 보관함으로 — 첫 템플릿은 W-02 빈 상태에서 둘이 같이 만든다
   // (2026-12-07 ADR 0013 결정 3, 예전 ‘그 자리에서 자동 생성’은 없앰). 없는 템플릿 id(지운 템플릿의 옛 주소·북마크)도 보관함으로
   if (joints.length === 0 || (templateId && !split))

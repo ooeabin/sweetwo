@@ -691,70 +691,14 @@ export const copy = {
   nextCustom: '직접 정할게요', // [확인 필요]
   savingEmptyCustom: '직접 정하기', // [확인 필요] W-11a 이름 칩 끝(누르면 이름 칸). 2026-11-27 ‘W-01 빈 묶음 A안’: W-01 빈 묶음 칩은 없앰, W-11 안에만
   addNameChips: '이름 고르기', // [확인 필요] W-11a 칩 묶음 화면 읽기 이름
+  // 19 ‘이름 칩 표’ [확인 필요]. 2026-12-09 사용자 결정: 저축·투자 종류 6개만(예전 생활·집·가족·취미·결혼 묶음 칩과 묶음 이름은 없앰)
   chipNames: {
-    wedding: '결혼 비용',
-    newlywed_home: '신혼집',
-    honeymoon: '신혼여행',
-    dowry: '혼수',
-    emergency: '비상금',
-    home: '내 집 마련',
-    travel: '여행',
-    car: '차',
-    childcare: '육아',
-    retire: '노후',
-    moving: '이사',
-    appliance: '가전',
-    anniv_gift: '기념일 선물',
-    date: '데이트 비용',
     lump: '목돈',
-    birth: '출산',
-    furniture: '가구',
-    child_edu: '자녀 교육',
-    self_dev: '자기계발',
-    family_event: '경조사',
-    holiday: '명절',
-    housing_sub: '주택청약',
     installment: '적금',
     invest: '투자',
-    pension: '연금',
-    // 2026-12-02 사용자 결정 ‘구체적인 항목’(‘스드메’는 스튜디오·드레스·메이크업으로 풀어 씀)
-    wedding_hall: '예식장',
-    studio: '스튜디오',
-    dress: '드레스',
-    makeup: '메이크업',
-    jewelry: '예물',
-    yedan: '예단',
-    jeonse: '전세금',
-    interior: '인테리어',
-    repair: '집수리',
-    postpartum: '산후조리',
-    parents_trip: '효도 여행',
-    parents_gift: '부모님 선물',
-    pet: '반려동물',
-    hobby: '취미',
-    exercise: '운동',
-    device: '전자기기',
-    checkup: '건강검진',
-    license: '자격증',
-    language: '어학연수',
     stock: '주식',
     gold: '금',
-    camping: '캠핑',
-    golf: '골프',
-    instrument: '악기',
-  }, // 19 ‘이름 칩 표’ [확인 필요]. 2026-11-27 칩 이름은 한 가지만: ‘출산·육아’ → ‘육아’(+ ‘출산’), ‘가전·가구’ → ‘가전’(+ ‘가구’)
-  /** 예전 칩 이름 → 칩(이미 저장된 이름을 칩으로 알아봄, 2026-11-27) */
-  chipAliases: { '출산·육아': 'childcare', '가전·가구': 'appliance' } as const,
-  /** W-11a 칩 묶음 제목(2026-11-27 사용자 결정, 한 주제 한 단어) [확인 필요] */
-  // 2026-12-02 사용자 결정 ‘대분류 한 줄’: 주제 탭이 한 줄에 들어가게 합침(‘우리 둘’·‘큰 지출’·‘비상금’·‘노후’는 없앰)
-  chipGroupNames: {
-    top: '추천',
-    finance: '재테크',
-    living: '생활',
-    house: '집',
-    family: '가족',
-    hobby: '취미',
-    marriage: '결혼',
+    pension: '연금',
   },
   // W-14 쓸 곳 메모, W-14a
   notesTitle: (name: string) => `쓸 곳 메모 ${name}`, // [확인 필요] 제목 “쓸 곳 메모” + 저금 이름

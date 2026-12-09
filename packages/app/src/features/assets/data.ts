@@ -16,6 +16,7 @@ import {
   withKindNames,
   type AssetSide,
 } from '@sweetwo/core';
+import { useSkeletonHold } from '@sweetwo/ui';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { netWorthOf, useAssetRealtime } from '../frame';
 import { copy } from './copy';
@@ -47,12 +48,14 @@ export function useAssetsData() {
   // 2026-11-12 S8-19 안 쓰던 저금 항목·통장·투자 원칙 쿼리를 뺌(불러오기 기다림에서도). S8-06 상대가 고치면 바로 다시 읽음
   useAssetRealtime(space.data?.id);
   const all = [me, space, partner, assets, sums, history];
+  const hold = useSkeletonHold(all.some((q) => q.isLoading));
   const c = me.data && space.data ? coupleOf(me.data, space.data, partner.data ?? null) : null;
   const items = assets.data ?? [];
   // 2026-11-13 v2.2 평가금액 기준(net). 2026-11-30 ‘원금으로 보기’ 전환은 없앰(늘 평가금액)
   const nw = netWorthOf(items, sums.data ?? []);
   return {
-    loading: all.some((q) => q.isLoading),
+    // 뼈대는 한 번 그리면 0.4초 유지(2026-12-08 사용자 결정, ui useSkeletonHold): 떴다 사라지는 깜빡임 없음
+    loading: hold,
     failed: [me, space, assets, sums].some((q) => q.isError),
     retry: () => all.forEach((q) => void q.refetch()),
     me: me.data ?? null,

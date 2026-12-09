@@ -93,7 +93,7 @@ export function H10SaveTogether({
   // 칸 왼쪽 그림 40px(파일이 없으면 Illustration이 null → 자리 없음, 2026-11-26)
   const art = (name: string) => (
     <Illustration
-      name={savingArtKey(name, salaryCopy.chipNames, salaryCopy.chipAliases)}
+      name={savingArtKey(name, salaryCopy.chipNames)}
       className="hg-together__art"
     />
   );

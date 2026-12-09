@@ -103,6 +103,14 @@ sweetwo/
 - api만 Supabase를 앎. 화면은 api 훅만 부름
 - 모바일 전용 기능(보안 저장소, 잠금, 푸시, 공유)은 apps/mobile이 여는 브리지로만 씀
 
+### 화면 이동과 뒤로 가기
+
+- 머리 ‹는 `useBackOr(fallback)`: 앱 안에서 왔으면 뒤로, 바로 열렸으면(딥링크·새로고침) 위 화면으로.
+- **저장하면 끝나는 화면(고치기·추가·여러 단계 질문)은 흐름을 기록에 남기지 않는다**(2026-12-08 사용자 제보 “이전 버튼이 이상한 화면으로 간다”): 끝낼 때 `shared/flow-exit.ts` `useFlowExit(fallback)`로 **되돌아간다**(`nav(-n)`). 돌아갈 화면으로 `replace`하면 들어올 때 쌓인 기록이 그대로 남아, 뒤로가 중간 단계(고르는 화면)로 돌아가거나 같은 화면을 한 번 더 보여 준다.
+  - 단계가 여럿이면 다음 단계로 밀 때 `state: flowStep(location.state)`로 쌓인 수를 넘긴다(S-11g → S-11h).
+  - 들어오는 길이 여럿이고 끝나는 곳이 온 곳과 다른 화면(W-11 저축·투자 추가처럼 홈 띠에서도 들어옴)은 그대로 `replace`.
+  - 흐름 안에서 뒤로는 평소처럼 직전 단계로 간다(일반적인 뒤로 동작).
+
 ### 데이터 흐름
 
 1. 화면이 api 훅으로 읽음 (TanStack Query 캐시)
@@ -730,7 +738,7 @@ supabase/
 ### 홈과 월급 체크리스트 구조
 
 > 2026-11-17 홈 순서: core `homeOrder`는 띠 → H-10 → H-15 월급 상자(2026-11-26 H-12 `wedding` 블록·`h-12-wedding.tsx` 지움) → 타일 둘(2026-11-20부터 모은 금액과 상관없이 고정, 예전 0원이면 월급 상자가 H-10 위였던 `heroZero`는 없앰). 월급날 확인은 할 일 띠 5b(core `monthCheck`)가 맡음. 아래 줄에서 H-07·H-09·H-11·H-13·H-14는 기록.
-> 2026-11-18: H-10은 누를 수 없는 정보 상자(`SaveTogetherSlide`에 `onClick` 없음, `SaveTogetherEmpty`·`more` 칸 없앰, 분석 `home_box_tapped` box `together`·`more`·`chip` 없앰)이고 `heroes`가 0개면 홈이 안 그림(`homeOrder({ heroNone })`, `heroZero`는 항목이 있을 때만). 첫 저축·투자 띠 7번은 `/salary/plan?from=home#saving`, 띠 13번은 내 저금 0개일 때 7일 제한 없이(`bundleInviteGoal(…, { anyAge: savingCount === 0 })`). ~~W-01 저축·투자 빈 묶음(`w-01-receipt.tsx`)이 칩(`savingStartChips`)을 보임.~~ 2026-11-27 ‘W-01 빈 묶음 A안’: W-01 빈 묶음은 칩 없이 `AddRow block` 한 줄(`savingStartChips`는 지움), 이름 칩은 W-11a(`savingChips` + ‘직접 정하기’)와 W-01e(빈 지출 카드면 `copy.spendEmpty.chips`)에만. 묶음 머리 합계 0원은 `PlanCard sum` 없이. W-11은 a → b → e → c → d → f(`saving-preview.tsx` 미리 보기 후 저장).
+> 2026-11-18: H-10은 누를 수 없는 정보 상자(`SaveTogetherSlide`에 `onClick` 없음, `SaveTogetherEmpty`·`more` 칸 없앰, 분석 `home_box_tapped` box `together`·`more`·`chip` 없앰)이고 `heroes`가 0개면 홈이 안 그림(`homeOrder({ heroNone })`, `heroZero`는 항목이 있을 때만). 첫 저축·투자 띠 7번은 `/salary/plan?from=home#saving`, 띠 13번은 내 저금 0개일 때 7일 제한 없이(`bundleInviteGoal(…, { anyAge: savingCount === 0 })`). ~~W-01 저축·투자 빈 묶음(`w-01-receipt.tsx`)이 칩(`savingStartChips`)을 보임.~~ 2026-11-27 ‘W-01 빈 묶음 A안’: W-01 빈 묶음은 칩 없이 `AddRow block` 한 줄(`savingStartChips`는 지움), 이름 칩은 W-11a(2026-12-09부터 core `savingKinds` 종류 6개 + ‘직접 정하기’, W-12b도 같은 6개)와 W-01e(빈 지출 카드면 `copy.spendEmpty.chips`)에만. 묶음 머리 합계 0원은 `PlanCard sum` 없이. W-11은 a → b → e → c → d → f(`saving-preview.tsx` 미리 보기 후 저장).
 > 2026-11-13(ADR 0009): 홈은 H-10 같이 모으기(`h-10-save-together.tsx`) + H-15 월급 상자(`h-15-salary-box.tsx`, 2026-11-17, 이번 달 월급 체크(core `pickMonthLine`, 날짜 없음 기간 포함)·월급 계획 템플릿 정보 줄 둘, 줄마다 따로 이동(2026-11-18: 이번 달 월급 체크 → W-02, 월급 계획 템플릿 → W-01, 줄마다 › 하나, 분석 box `salary_month`·`salary_plan`), ui `HubBox`) + H-12(`h-12-wedding.tsx`) + (H-11 이번 달 한 줄 `h-11-month-line.tsx`·H-14 이번 달 우리 둘 `h-14-month-us.tsx`는 2026-11-17 지움. 서버 `month_us_card`·`dismiss_month_us`와 매일 09:00 `send_month_us` 알림은 그대로 두고 앱은 카드를 안 부름) + 할 일 띠 16순서(core `pickTopTask`, 닫기·끝냄은 서버 `home_task_state`, 기기 저장 아님) + 타일. H-03 큰 상자·H-02 저금 상자는 없앰(아래는 그 전 구조 기록). W-02는 `w-02-payday-confirm.tsx`(줄마다 `check_pay_line`으로 확인. 2026-12-04 일괄 확인 버튼 없앰. `confirm_payday` 서버 함수는 기존 앱과의 호환을 위해 유지), 지난 달 늦은 확인 `w-02-last-month.tsx`, W-05 화면은 2026-11-15 없앰(`/salary/review`는 `/salary`로 Navigate, 홈 H-11·할 일 띠·캘린더 띠는 `/salary`). 새 W 화면 파일 → 20 ‘월급 탭 v2.2’.
 >
 > 2026-11-13 실구동 사용성 B(20261212090000_ux_b_home_notify): ‘이 사람이 확인을 맡은 손 줄’은 서버 `pay_line_mine(kind, user, owner, space, uid)` = core `lineIsMine`(`confirmableLines`에 `managerId`) 한 규칙. 한 사람 관리형 관리하지 않는 쪽은 자기 줄만(월급날·월급 전 확인·진행 소식 알림, `check_pay_line`·`confirm_payday`, 홈 H-11 수, W-02 “{이름}님이 확인해요” 보기만 묶음). 홈 띠는 `pickTopTasks`(두 칸), 알림 다시 묻기 기간 `pushReaskOpen`. 보여 줄 월급날(앞당기기)은 salary `useShownPayday`(W-02 제목·기간, H-11). 같이 쓰는 통장 줄 이름은 salary `useAccountNames`(`shared_account_id` → 분담 이름). `partner_activity`는 인앱만(`noti_inapp_only`). pgTAP `ux_b_home_notify`

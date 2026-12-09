@@ -28,6 +28,7 @@ import {
   type MoneyDate,
   withinDays,
 } from '@sweetwo/core';
+import { useSkeletonHold } from '@sweetwo/ui';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { track } from '../../shared/analytics';
@@ -100,8 +101,10 @@ export function useCalendarData() {
     enabled: !!me.data?.onboarding_done_at,
   });
   const all = [me, space, partner, assets, goals, cares, records, holidays];
-  const loading =
-    all.some((q) => q.isLoading) || (!!me.data?.onboarding_done_at && lists.isPending);
+  // 뼈대는 한 번 그리면 0.4초 유지(2026-12-08 사용자 결정, ui useSkeletonHold)
+  const loading = useSkeletonHold(
+    all.some((q) => q.isLoading) || (!!me.data?.onboarding_done_at && lists.isPending),
+  );
   // 못 불러옴(13 공통 상태 7번, 2026-11-12 QA 9구간 S9-02): 빈 상태·목록으로 튕기기 대신 오류 카드 + ‘다시 시도’
   const failed = all.some((q) => q.isError);
   const retry = () => all.forEach((q) => void q.refetch());

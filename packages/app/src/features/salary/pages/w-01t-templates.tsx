@@ -28,6 +28,7 @@ import {
   SegChoice,
   ShortText,
   type MenuAction,
+  useSkeletonHold,
 } from '@sweetwo/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -65,6 +66,8 @@ export function W01tTemplates() {
   // 템플릿이 하나도 없으면(첫 사용) 아래 ‘+ 템플릿 추가’로 빈/복사 템플릿을 만든다.
   // 추천값 한 벌은 W-02 빈 상태 ‘추천값으로 시작하기’에서(2026-12-07 ADR 0013 결정 3, 예전 자동 생성은 없앰)
   const ready = !!(me.data && space.data && goals.data && splits.data);
+  // 뼈대는 한 번 그리면 0.4초 유지(2026-12-08 사용자 결정, ui useSkeletonHold)
+  const skel = useSkeletonHold(!ready);
   const list = sortPlanTemplates((splits.data ?? []).filter((x) => x.owner_user_id === null));
   // 월급 = 두 사람 합(ADR 0011). 비율 보조 줄에만 씀
   const income = (me.data?.monthly_income ?? 0) + (partner.data?.monthly_income ?? 0);
@@ -82,7 +85,7 @@ export function W01tTemplates() {
       />
     );
   // 템플릿 목록은 회색 바탕 위 흰 상자(2026-11-24 바탕 결정) — 뼈대도 같은 바탕(2026-12-08)
-  if (!ready) return <SalaryLoading value="plan" tone="alt" />;
+  if (skel || !ready) return <SalaryLoading value="plan" tone="alt" />;
 
   const guard = async (job: () => Promise<void>) => {
     if (!isOnline()) return toast(sharedCopy.needOnline);
