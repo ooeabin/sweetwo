@@ -27,6 +27,9 @@ for (const name of [
   'SUIT-Variable.woff2',
   'HakgyoansimDunggeunmiso-R.woff2',
   'OFL-HakgyoansimDunggeunmiso.txt',
+  // 2026-12-09 초대 편지 한 문장 전용 손글씨(subset, OFL)
+  'GamjaFlower-subset.woff2',
+  'OFL-GamjaFlower.txt',
 ]) {
   copyFileSync(`docs/design/fonts/${name}`, `packages/ui/src/styles/fonts/${name}`);
 }

@@ -1,4 +1,4 @@
-/* docs/design/tokens.css에서 복사 (d3af5ff1). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/tokens.css에서 복사 (df7818ae). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo — generated from tokens.json */
 :root, [data-theme="light"] {
   --surface: #ffffff; /* 앱 바탕과 기본 카드 바탕. 모든 본문 글자는 이 위에서 읽혀야 함. */
@@ -208,6 +208,7 @@
   --ease-out: cubic-bezier(0.2, 0, 0, 1); /* 나타남(들어옴). */
   --ease-in: cubic-bezier(0.4, 0, 1, 1); /* 사라짐(나감). */
   --font-sans: "Hakgyoansim Dunggeunmiso", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; /* 2026-11-30 사용자 결정 ‘글꼴 둥근미소’: 사용자 앱 글꼴은 학교안심 둥근미소 Regular 한 굵기(OFL, KERIS). 아래 --text-* 의 700은 남기되 같은 Regular로 그려짐(굵은 글꼴 파일 없음 + bundle.css font-synthesis: none). 어드민·웹사이트는 아래 묶음에서 SUIT 그대로. */
+  --font-hand: "Gamja Flower", "Hakgyoansim Dunggeunmiso", cursive; /* 2026-12-09 사용자 결정 ‘초대 편지’: 초대 카드의 편지 한 문장에만 쓰는 손글씨(감자꽃 subset, OFL, 윤디자인). 글꼴 하나 규칙의 유일한 예외라 다른 자리에 쓰지 않는다. 같은 날 후보 다섯을 비교해 사용자가 고름(나눔손글씨 펜은 “쫌 올드한 기분”). */
   --font-sans-suit: "SUIT Variable", SUIT, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; /* 어드민·웹사이트 글꼴(2026-11-30 전 앱 글꼴) */
   --text-display: 700 28px/36px var(--font-sans); /* 온보딩 결과·순자산 같은 화면의 핵심 숫자 1개. 2026-11-09 40/48 → 32/40, 2026-11-23 바탕 기준 34/44(= amount-xl), 2026-11-26 사용자 결정 ‘큰 금액 ③’ 28/36(letter-spacing −0.4px, 비례 숫자). */
   --text-number-lg: 700 22px/30px var(--font-sans); /* 카드 안 대표 금액. tabular-nums. 2026-11-09 28/36 → 24/32, 2026-11-23 바탕 기준 22/30(= amount-lg). */
@@ -353,6 +354,16 @@
   font-family: "Hakgyoansim Dunggeunmiso";
   src: url("fonts/HakgyoansimDunggeunmiso-R.woff2") format("woff2");
   font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+/* 2026-12-09 사용자 결정 ‘초대 편지’: 초대 카드(A-07·P-01)의 **편지 한 문장에만** 쓰는 손글씨.
+   글꼴은 둥근미소 하나라는 2026-11-30 결정의 유일한 예외다(다른 화면·다른 문장에 쓰지 않는다).
+   문구가 고정이라 그 글자만 남긴 subset 파일(13KB, 감자꽃 Gamja Flower, OFL, 라이선스 fonts/OFL-GamjaFlower.txt) */
+@font-face {
+  font-family: "Gamja Flower";
+  src: url("fonts/GamjaFlower-subset.woff2") format("woff2");
+  font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
