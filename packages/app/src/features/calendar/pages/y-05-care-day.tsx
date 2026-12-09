@@ -46,6 +46,8 @@ const statusOf = (c: CareDay, date: string | null) =>
 // 2026-11-24 구역 4: 기록을 마친 회차는 준비 상황·‘다녀왔어요’ 없이 기록 요약 + ‘기록 고치기’(→ Y-08 고치기), ‘다녀왔어요’·‘기록하기’는 아래 고정 주 버튼 하나(StickyBar), 준비 상황은 SegChoice, 메모는 밑줄 입력.
 export function Y05CareDay() {
   const nav = useNavigate();
+  // ‹는 온 곳으로. 알림·딥링크로 바로 열렸으면 달력으로(앱 밖으로 나가지 않게, shared/back-or.ts)
+  const goBack = useBackOr('/calendar');
   const qc = useQueryClient();
   const { id = '' } = useParams();
   const c = useCalendarData();
@@ -58,7 +60,7 @@ export function Y05CareDay() {
   const removeAsk = useRemoveConfirm({ body: sharedCopy.removeTrashBody });
   const photos = useQuery({ queryKey: qk.carePhotos, queryFn: fetchCarePhotos });
   // 못 불러오면 목록으로 튕기지 않고 오류 카드 + ‘다시 시도’(2026-11-12 S9-02)
-  if (c.failed) return <CareDayError onBack={() => nav(-1)} onRetry={c.retry} />;
+  if (c.failed) return <CareDayError onBack={goBack} onRetry={c.retry} />;
   if (c.loading) return <LoadingFrame sub="detail" current={'calendar'} />;
   const care = c.cares.find((x) => x.id === id);
   if (!care) return <Navigate to="/calendar" replace />;
@@ -125,7 +127,7 @@ export function Y05CareDay() {
     <PageHeader
       title={care.name}
       backLabel={copy.back}
-      onBack={() => nav(-1)}
+      onBack={goBack}
       action={
         <Menu
           label={copy.menu}

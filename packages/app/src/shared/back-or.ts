@@ -11,8 +11,18 @@ import { useLocation, useNavigate } from 'react-router-dom';
 export function useBackOr(fallback: string) {
   const nav = useNavigate();
   const { key } = useLocation();
-  return useCallback(
-    () => (key !== 'default' ? nav(-1) : nav(fallback)),
-    [nav, key, fallback],
-  );
+  return useCallback(() => (canGoBack(key) ? nav(-1) : nav(fallback)), [nav, key, fallback]);
 }
+
+/** 지금 기록 자리(react-router가 history.state.idx에 넣어 둔다). 모르면 null */
+const histIdx = (): number | null => {
+  const st: unknown = typeof window === 'undefined' ? null : window.history.state;
+  return st && typeof st === 'object' && 'idx' in st && typeof st.idx === 'number' ? st.idx : null;
+};
+
+/**
+ * 뒤로 갈 기록이 있나(2026-12-09 ‹ 점검):
+ * `key`만 보면 **리다이렉트를 거쳐 들어온 첫 화면**이 걸린다(`<Navigate replace>`가 키를 새로 만든다).
+ * 그러면 ‹가 앱 밖으로 나가(브라우저는 빈 화면, 웹뷰는 앱이 닫힘) 버려서, 기록 자리(idx)가 0인지도 같이 본다.
+ */
+const canGoBack = (key: string) => key !== 'default' && (histIdx() ?? 0) > 0;

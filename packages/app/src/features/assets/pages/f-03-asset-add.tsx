@@ -37,6 +37,7 @@ import { useLeaveConfirm } from '../../../shared/confirm';
 import { money, useMask } from '../../../shared/mask';
 import { NameChipGroups } from '../../../shared/name-chips';
 import { carryToast, toast } from '../../../shared/toast';
+import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
 import { useAssetGroups, useAssetsData, useRefreshAssets } from '../data';
 import { assetFolds, assetFormReady, assetHero, type AssetFold } from '../form-logic';
@@ -53,6 +54,8 @@ type Sheet = AssetFold | 'visibility' | 'unsure';
 export function F03AssetAdd() {
   const [params] = useSearchParams();
   const nav = useNavigate();
+  // ‹는 온 곳으로. 바로 열렸으면(알림·딥링크) 아래 자리로(shared/back-or.ts)
+  const goBack = useBackOr('/assets');
   const d = useAssetsData();
   const refresh = useRefreshAssets();
   const qc = useQueryClient();
@@ -248,7 +251,7 @@ export function F03AssetAdd() {
     <>
       <FormScreen
         title={copy.formTitle[side]}
-        onBack={() => leaveAsk.tryLeave(dirty, () => nav(-1))}
+        onBack={() => leaveAsk.tryLeave(dirty, goBack)}
         hero={
           <FormHero
             lines={assetHero({

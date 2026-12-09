@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { carryToast, toast } from '../../../shared/toast';
+import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
 import { useAssetsData, useRefreshAssets } from '../data';
 import { F03eShare, type ShareVis } from './f-03e-share';
@@ -29,6 +30,8 @@ const QUICK: { key: QuickKey; side: AssetSide; grp: string; kind: string }[] = [
  */
 export function F03qQuick() {
   const nav = useNavigate();
+  // ‹는 온 곳으로. 바로 열렸으면(알림·딥링크) 아래 자리로(shared/back-or.ts)
+  const goBack = useBackOr('/assets');
   const d = useAssetsData();
   const qc = useQueryClient();
   const refresh = useRefreshAssets();
@@ -96,7 +99,7 @@ export function F03qQuick() {
   return (
     <QuestionLayout
       title={copy.quickTitle}
-      onBack={() => nav(-1)}
+      onBack={goBack}
       primary={{
         label: needShare ? copy.next : copy.quickSave,
         disabled: !filled.length,

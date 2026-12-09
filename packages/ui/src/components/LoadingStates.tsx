@@ -105,6 +105,13 @@ export function SkelRows({ rows }: { rows: [number, number?][] }) {
  * 질문 화면 불러오는 중(D): 제목·도움말은 바로(정해진 문구), 입력 칸과 아래 버튼만 뼈대.
  * 제목이 데이터에 따라 바뀌면 title을 비우면 제목도 뼈대.
  */
+/** 기록이 있을 때만 뒤로(react-router가 history.state.idx에 기록 자리를 넣어 둔다) */
+const backIfPossible = () => {
+  const st: unknown = typeof window === 'undefined' ? null : window.history.state;
+  const idx = st && typeof st === 'object' && 'idx' in st && typeof st.idx === 'number' ? st.idx : 0;
+  if (idx > 0) window.history.back();
+};
+
 export function QuestionSkeleton({
   title,
   help,
@@ -127,8 +134,10 @@ export function QuestionSkeleton({
       title={title ?? (show ? <Skel w="70%" h={28} /> : <span aria-hidden="true">&nbsp;</span>)}
       help={help}
       chapter={chapter}
-      // 뒤로 갈 곳을 모르면 이전 화면으로
-      onBack={onBack === null ? undefined : (onBack ?? (() => window.history.back()))}
+      // 뒤로 갈 곳을 모르면 이전 화면으로(2026-12-09 ‹ 점검: 기록이 없으면 아무 데도 가지 않는다 —
+      // 알림·딥링크로 바로 연 화면에서 그냥 뒤로 가면 브라우저는 빈 화면, 웹뷰는 앱이 닫혔다.
+      // 뼈대는 잠깐이고, 화면이 다 그려지면 그 화면의 ‹(useBackOr)가 제자리로 보낸다)
+      onBack={onBack === null ? undefined : (onBack ?? backIfPossible)}
     >
       <div className="hg-stack hg-skelq" aria-busy="true" style={{ gap: 'var(--space-3)' }}>
         {show &&

@@ -21,12 +21,13 @@ import {
 } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { create } from 'zustand';
 import { checkPhoto, shrinkPhoto } from '../../../shared/photo';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { carryToast, toast } from '../../../shared/toast';
 import { useFlowExit } from '../../../shared/flow-exit';
+import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
 import { track } from '../../../shared/analytics';
 import { careEventType, useCalendarData, vsBudget } from '../data';
@@ -76,9 +77,10 @@ const useDraft = create<{ d: Draft; set: (p: Partial<Draft>) => void }>((set, ge
 onSessionReset(() => useDraft.setState({ d: blank('', null) }));
 
 export function Y08Record() {
-  const nav = useNavigate();
   const qc = useQueryClient();
   const { id = '' } = useParams();
+  // ‹는 온 곳으로. 바로 열렸으면(알림·딥링크) 아래 자리로(shared/back-or.ts)
+  const goBack = useBackOr(`/calendar/day/${id}`);
   // 그 날 상세(Y-05)에서 들어왔으면 저장하고 되돌아간다(흐름을 기록에 남기지 않음).
   // 홈 띠·달력에서 바로 열면 전처럼 그 날 상세로 바꿔치기(shared/flow-exit.ts `marked`)
   const exit = useFlowExit(`/calendar/day/${id}`, { marked: true });
@@ -276,7 +278,7 @@ export function Y08Record() {
   return (
     <FormScreen
       title={d.editOf ? copy.formTitleRecordEdit : copy.formTitleRecord}
-      onBack={() => leaveAsk.tryLeave(dirty, () => nav(-1))}
+      onBack={() => leaveAsk.tryLeave(dirty, goBack)}
       hero={<FormHero lines={[[{ text: help }]]} />}
       primary={{ label: copy.save, loading: saving }}
       onSubmit={() => void save()}

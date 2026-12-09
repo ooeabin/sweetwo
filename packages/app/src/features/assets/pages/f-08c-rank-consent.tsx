@@ -12,6 +12,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { carryToast, toast } from '../../../shared/toast';
 import { RANK_PATH } from '../../frame';
+import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
 import { useAssetsData } from '../data';
 
@@ -24,6 +25,8 @@ import { useAssetsData } from '../data';
 export function F08cRankConsent() {
   const { id } = useParams();
   const nav = useNavigate();
+  // ‹는 온 곳으로. 바로 열렸으면(알림·딥링크) 아래 자리로(shared/back-or.ts)
+  const goBack = useBackOr('/assets/rank');
   const qc = useQueryClient();
   const d = useAssetsData();
   const req = useQuery({ queryKey: qk.rankRequest, queryFn: fetchOpenRankRequest });
@@ -39,7 +42,7 @@ export function F08cRankConsent() {
       <QuestionLayout
         title={copy.consentSendTitle}
         help={copy.consentSendHelp(partner)}
-        onBack={() => nav(-1)}
+        onBack={goBack}
         primary={{ label: copy.consentSend, loading: busy === 'yes', disabled: !d.couple.joined }}
         onSubmit={async () => {
           if (busy) return;
@@ -91,7 +94,7 @@ export function F08cRankConsent() {
     <QuestionLayout
       title={copy.consentAskTitle(partner)}
       help={copy.consentAskHelp}
-      onBack={() => nav(-1)}
+      onBack={goBack}
       primary={{ label: copy.consentYes, loading: busy === 'yes' }}
       secondary={{
         label: copy.consentNo,

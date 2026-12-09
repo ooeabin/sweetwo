@@ -46,6 +46,7 @@ import { trackSharedGoal, useSavingItems } from '../saving';
 import { speakMasked } from '../../../shared/masked-text';
 import { SavingQuestionError } from '../saving-parts';
 import { toDraft } from '../split-editor';
+import { useBackOr } from '../../../shared/back-or';
 
 type Field = 'amount' | 'deadline' | 'name' | 'monthly' | 'memo';
 type Patch = Partial<Pick<Goal, 'name' | 'target_amount' | 'deadline' | 'memo'>>;
@@ -72,6 +73,8 @@ export function W10aSavingEdit() {
   const { masked } = useMask();
   const [monthly, setMonthly] = useState<number | null | undefined>(undefined);
   const nav = useNavigate();
+  // ‹는 온 곳으로. 바로 열렸으면 그 저금 상세로(shared/back-or.ts)
+  const goBack = useBackOr(savingPaths.item(id));
   const { state } = useLocation();
   const qc = useQueryClient();
   const d = useSavingItems();
@@ -93,7 +96,7 @@ export function W10aSavingEdit() {
   }, [live, opened, field]);
   const back = () => nav(savingPaths.item(id), { replace: true, state });
   // 못 불러오면 오류 + 다시 시도(13 공통 상태 7번, 2026-11-12 S7-04)
-  if (!d.ready && d.failed) return <SavingQuestionError onBack={() => nav(-1)} onRetry={d.retry} />;
+  if (!d.ready && d.failed) return <SavingQuestionError onBack={goBack} onRetry={d.retry} />;
   if (!d.ready) return <QuestionSkeleton />;
   const g = (opened?.field === field ? opened.goal : undefined) ?? live;
   const f = field as Field;
