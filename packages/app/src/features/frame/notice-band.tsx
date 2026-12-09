@@ -1,6 +1,6 @@
 import { fetchActiveNotices, fetchNoticeHistory, qk } from '@sweetwo/api';
 import { Button, Icon, type IconName } from '@sweetwo/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../shared/analytics';
@@ -38,6 +38,9 @@ const historyQuery = {
   queryFn: () => fetchNoticeHistory(detectPlatform(), window.sweetwo?.appVersion),
   staleTime: 10 * 60_000,
 };
+
+/** N-04 공지 화면이 처음 그릴 때 기다리는 것(화면을 지우지 않는 로딩, shared/screen-load.ts) */
+export const noticesData = (qc: QueryClient) => [qc.ensureQueryData(historyQuery)];
 
 /** N-04 공지 목록(들어올 때마다 다시 받음) */
 export function useNoticeHistory(fresh = false) {

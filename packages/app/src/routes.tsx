@@ -19,6 +19,7 @@ import {
 } from './features/auth';
 import {
   assetsData,
+  rankData,
   F03AssetAdd,
   F01Summary,
   F02Items,
@@ -73,12 +74,16 @@ import {
   S22WidgetSettings,
   S14Notifications,
   S14aQuiet,
+  settingsData,
+  trashData,
 } from './features/settings';
+import { noticesData } from './features/frame';
 import { N02Notifications, N04Notices } from './features/notifications';
 import { H01Home } from './features/home';
 import {
   monthArchiveData,
   paydayCheckData,
+  savingItemData,
   planData,
   AchieveWatch,
   DoneRedirect,
@@ -775,8 +780,14 @@ const SCREEN_DATA: Record<string, ScreenData> = {
   '/salary/plan': planData, // W-01t 월급 템플릿
   '/salary/plan/:id': planData, // W-01 영수증
   '/salary/archive': monthArchiveData, // W-21 지난 달 모아보기
+  '/salary/items/:id': savingItemData, // W-10 저금 항목 상세
   '/assets': assetsData, // F-01 자산 관리
+  '/assets/rank': rankData, // F-08 자산 순위
   '/calendar': calendarData, // Y-04 달력
+  '/calendar/gifts': calendarData, // Y-09 선물 기록(캘린더와 같은 재료)
+  '/settings': settingsData, // S-10 설정
+  '/settings/trash': trashData, // S-21 휴지통
+  '/notices': noticesData, // N-04 공지
 };
 
 /**

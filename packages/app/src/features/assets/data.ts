@@ -1,6 +1,9 @@
 import {
   fetchAssetKindNames,
   fetchAssets,
+  fetchOpenRankRequest,
+  fetchRankPair,
+  fetchRankViewed,
   fetchMe,
   fetchNetWorthHistory,
   fetchPartner,
@@ -32,6 +35,14 @@ export const assetsData = (qc: QueryClient) => [
   qc.ensureQueryData({ queryKey: qk.assets, queryFn: fetchAssets }),
   qc.ensureQueryData({ queryKey: qk.partnerAssetSums, queryFn: fetchPartnerAssetSums }),
   qc.ensureQueryData({ queryKey: qk.netWorthHistory, queryFn: () => fetchNetWorthHistory(120) }),
+];
+
+/** F-08 자산 순위가 처음 그릴 때 기다리는 것(순자산 + 순위 결과 + 같이 보기 요청) */
+export const rankData = (qc: QueryClient) => [
+  ...assetsData(qc),
+  qc.ensureQueryData({ queryKey: qk.rankPair, queryFn: fetchRankPair }),
+  qc.ensureQueryData({ queryKey: qk.rankViewed, queryFn: fetchRankViewed }),
+  qc.ensureQueryData({ queryKey: qk.rankRequest, queryFn: fetchOpenRankRequest }),
 ];
 
 // 자산 관리 데이터. 공개 범위는 서버가 거른 값만 온다(행 = 내가 볼 수 있는 것, 파트너 합계만 = 묶음 합계)
