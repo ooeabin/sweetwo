@@ -587,6 +587,11 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 
 /* Skeleton */
 .hg-skel { display: block; border-radius: var(--radius-md); background: var(--hairline-soft); position: relative; overflow: hidden; }
+/* 뼈대 깜빡임 없애기(2026-12-08 사용자 결정 ‘0.2초 지연 + 0.4초 최소’, 13 공통 상태 5번):
+   0.2초 안에 데이터가 오면 뼈대를 못 보게 투명하게 두고(자리는 그대로라 내용이 들어와도 안 튄다) 그 뒤에 천천히 보인다.
+   한 번 보인 뒤 0.4초는 유지하는 것은 화면 쪽(app `useSkeletonHold`). ‘동작 줄이기’면 바로 보임 */
+@media (prefers-reduced-motion: no-preference) { .hg-skel { animation: hg-skel-in var(--dur-fast) var(--ease-out) 200ms both; } }
+@keyframes hg-skel-in { from { opacity: 0; } to { opacity: 1; } }
 .hg-skel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--surface-sunk), transparent); transform: translateX(-100%); animation: hg-shimmer 1.4s ease-in-out infinite; }
 @keyframes hg-shimmer { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .hg-skel::after { animation: none; display: none; } }

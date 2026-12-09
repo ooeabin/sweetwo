@@ -30,6 +30,8 @@ async function open(page: Page, path: string, prep?: (db: MemDb) => void) {
   const sv = newSavingDb();
   await mockSaving(page, db, sv, String(db.me.id));
   await page.goto(path);
+  // 자리를 재는 검사라 뼈대가 지나간 뒤에 잰다(2026-12-08 ‘0.2초 지연 + 0.4초 최소’)
+  await expect(page.locator('.hg-skel')).toHaveCount(0);
 }
 /** 각자 엔진으로 연결된 예빈(사람 탭이 보임) */
 const withPartner = (db: MemDb) => {

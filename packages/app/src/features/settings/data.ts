@@ -1,3 +1,4 @@
+import { useSkeletonHold } from '@sweetwo/ui';
 import { fetchMe, fetchPartner, fetchSpace, qk } from '@sweetwo/api';
 import { coupleOf } from '@sweetwo/core';
 import { useQuery } from '@tanstack/react-query';
@@ -7,7 +8,8 @@ export function useSettingsData() {
   const me = useQuery({ queryKey: qk.me, queryFn: fetchMe });
   const space = useQuery({ queryKey: qk.space, queryFn: fetchSpace });
   const partner = useQuery({ queryKey: qk.partner, queryFn: fetchPartner });
-  const loading = me.isLoading || space.isLoading || partner.isLoading;
+  // 뼈대는 한 번 그리면 0.4초 유지(2026-12-08 사용자 결정, ui useSkeletonHold)
+  const loading = useSkeletonHold(me.isLoading || space.isLoading || partner.isLoading);
   const c = me.data && space.data ? coupleOf(me.data, space.data, partner.data ?? null) : null;
   return {
     loading,
