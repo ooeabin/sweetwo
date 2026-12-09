@@ -32,7 +32,6 @@ import { track } from '../../../shared/analytics';
 import { carryToast, toast } from '../../../shared/toast';
 import { signOut } from '../../auth';
 import { LoadingFrame, MainFrame } from '../../frame';
-import { salaryPaths } from '../../salary';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
 import { ProfilePhoto } from '../profile-photo';
@@ -40,7 +39,8 @@ import { ProfilePhoto } from '../profile-photo';
 // S-11 내 정보와 월급(25, 재기획): 프로필 사진(이 화면에서 저장), 이름(→ S-11a), 로그인, 알림 이메일(→ S-11b),
 // 두 사람 사이(→ S-11g), 결혼한 날·예정일(→ S-11h), 출생연도(→ S-11i).
 // 월급: 내 월급(→ S-11c, 합류 뒤 파트너 값 보기만), 체크리스트 만드는 날(→ S-11d, 파트너 합류),
-// 주말·공휴일 앞당기기(두 사람 공통, 바로), 월급 계획 열기(→ W-01, 목록 줄), 로그아웃(맨 아래 목록 줄). 해제 대기 중엔 만드는 날 비활성.
+// 주말·공휴일 앞당기기(두 사람 공통, 바로), 로그아웃(맨 아래 목록 줄). 해제 대기 중엔 만드는 날 비활성.
+// ‘월급 계획 열기’ 줄은 2026-12-09 사용자 결정으로 없앰: 월급 계획은 메뉴 서랍·홈 월급 상자로 가는 곳이고, 설정은 값을 고치는 곳이다.
 // 관리 방식 줄(예전 7번)은 2026-11-30 없앰(ADR 0011). 예약한 월급 변경은 월급 줄 아래 회색 “2027년 3월부터 160만 원” + ‘취소’(S-11c 4번).
 export function S11Me() {
   const nav = useNavigate();
@@ -249,10 +249,6 @@ export function S11Me() {
             }
           }}
         />
-        {/* 10번 월급 계획: 2026-11-04 다른 줄과 같은 목록 줄로 */}
-        <div className="hg-list">
-          <ListRow label={copy.openSplit} nav onClick={() => nav(salaryPaths.plan)} />
-        </div>
       </section>
       {/* 11번 로그아웃: 2026-11-04 맨 아래 목록 줄 */}
       <div className="hg-list">
