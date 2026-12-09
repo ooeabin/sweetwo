@@ -300,7 +300,7 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-sheet__actions { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
 @media (prefers-reduced-motion: no-preference) { .hg-scrim--sheet > .hg-sheet { animation: hg-sheet-in var(--dur-base) var(--ease-out); } }
 @keyframes hg-sheet-in { from { transform: translateY(24px); } }
-/* 초대 코드(O-07, S-12): 큰 숫자, 글자 사이를 띄움, 누르면 복사 */
+/* 초대 코드(O-70, S-12. 2026-12-07 ADR 0013 전에는 O-07): 큰 숫자, 글자 사이를 띄움, 누르면 복사 */
 .hg-invite-code { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: var(--space-3); width: 100%; margin: 0; padding: var(--space-2) 0; border: 0; border-radius: var(--radius-lg); background: none; color: var(--ink); cursor: pointer; }  /* 2026-11-11 QA 3구간 디자인: 회색 큰 상자 대신 한 글자씩 칸(CodeCells) + 아래 “눌러서 복사”. 넣는 칸(CodeInput)과 같은 모양 */
 .hg-invite-code__code { display: contents; }
 .hg-invite-code__tap { display: inline-flex; align-items: center; gap: var(--space-1); font: var(--text-caption); font-weight: var(--weight-semibold); color: var(--slate); }

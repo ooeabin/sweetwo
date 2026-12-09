@@ -47,19 +47,12 @@ import { carryToast, toast } from '../../../shared/toast';
 import { money, useMask } from '../../../shared/mask';
 import { copy } from '../copy';
 import { useMe, usePartner, useSpace, useSplits } from '../data';
-import { salaryPaths, savingPaths } from '../paths';
+import { salaryPaths } from '../paths';
 import { NameSheet } from '../name-sheet';
 import { readDraft, writeDraft, type SavingDraft } from '../saving-draft';
 import { formHero, savingFormReady } from '../form-logic';
 import { MemoSheet, OwnerChoice, PlanLeftHint } from '../receipt-parts';
 import { trackSharedGoal, useSavingItems } from '../saving';
-import { useHardwareBack } from '../../auth';
-import {
-  AFTER_FIRST_SAVING_PATH,
-  clearFirstSaving,
-  markFirstSaving,
-  ONBOARDING_READY_PATH,
-} from '../../onboarding';
 
 // W-11 저금 항목 추가(20, ADR 0007, 2026-11-23 한 화면 입력 FormScreen). 예전 W-11a~e 단계(이름 → 매달 → 자동 → 목표 금액 → 기한)를 한 화면으로:
 // 맨 위 요약 문장(고르는 대로 바뀜) + “무엇을 모아요?” 칩 + “매달 얼마씩?” + “어떻게 챙겨요?” 구간 + 접힌 선택 줄(목표 금액, 기한, 이미 모은 금액) + 아래 “추가하기”.
@@ -68,7 +61,8 @@ import {
 // 이미 모은 금액은 만들 때만 넣는 시작값. 목표 금액보다 적어야 함. 기한은 목표 금액이 있을 때만.
 // 들어온 곳(32 saving_item_created entry, 2026-11-12 S7-16): home·salary = 첫 저금 빈 줄(홈·W-02), salary_row = W-02 저금 묶음
 // ‘+ 저금 추가’ 줄, salary_wide = W-02 넓은 창 제목 줄 버튼, split = W-01, list = W-13, add_menu = 홈 ‘추가’ 메뉴,
-// palette = 검색 ‘바로 하기’, shortcut = Ctrl(⌘)+N, onboarding = O-60 ‘첫 저금 만들기’(2026-11-13), 그 밖 direct
+// palette = 검색 ‘바로 하기’, shortcut = Ctrl(⌘)+N, 그 밖 direct.
+// onboarding(O-60 ‘첫 저금 만들기’, 2026-11-13)은 2026-12-07 ADR 0013으로 없앰: 온보딩에서 저축·투자를 만들지 않는다
 const ENTRIES = [
   'home',
   'salary',
@@ -79,7 +73,6 @@ const ENTRIES = [
   'list',
   'add_menu',
   'shortcut',
-  'onboarding',
   'next',
 ] as const;
 type Entry = (typeof ENTRIES)[number] | 'direct';
@@ -120,19 +113,8 @@ export function W11SavingAdd() {
   const entry: Entry = (ENTRIES as readonly string[]).includes(params.get('from') ?? '')
     ? (params.get('from') as Entry)
     : 'direct';
-  // 첫 저금 흐름(O-60 뒤)이면 이어하기 주소를 남김: 앱을 닫았다 열면 /onboarding/resume → 여기로(2026-11-13 실구동)
-  useEffect(() => {
-    if (entry === 'onboarding') markFirstSaving(`${savingPaths.add}?${params}`);
-  }, [entry, params]);
-  const leave = useBackOr(salaryPaths.checklist);
-  const back = () => {
-    if (entry === 'onboarding') {
-      // 첫 저금 흐름(2026-11-17): ‹ = O-60 ‘준비 끝’(이어하기는 지움)
-      clearFirstSaving();
-      return nav(ONBOARDING_READY_PATH, { replace: true, state: { backToReady: true } });
-    }
-    return leave();
-  };
+  // 첫 저금 흐름(O-60 뒤) 이어하기와 ‹ = O-60으로 돌아가는 길은 2026-12-07 ADR 0013으로 없앰
+  const back = useBackOr(salaryPaths.checklist);
   // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준, 2026-12-02 사용자 결정)
   const dirty =
     draft.name.trim() !== '' ||
@@ -151,7 +133,6 @@ export function W11SavingAdd() {
     if (!atPick) return setAtPick(true);
     return leaveAsk.tryLeave(dirty, quitNow);
   };
-  useHardwareBack(goBack, entry === 'onboarding'); // 안드로이드 뒤로도 ‹와 같게
   if (!me.data || !space.data || !splits.data) return <QuestionSkeleton title={copy.formTitle} />;
   // 공동 월급 계획 하나(2026-11-30 ADR 0011). 템플릿이 없으면(첫 사용) 빈 계획으로 폼을 열고
   // 저장할 때 빈 템플릿을 먼저 만든다(2026-12-07 ADR 0013 결정 3, 예전 ‘그 자리에서 자동 생성’ useEnsureSplit은 없앰)
@@ -211,24 +192,20 @@ export function W11SavingAdd() {
       // 같이 쓰는 저금(연결, 32 4-6, 2026-11-12 S7-16)
       trackSharedGoal({ joined: space.data?.couple_state === 'connected' });
       writeDraft(null);
-      // 저장했으면 첫 저금 흐름은 끝, 남은 건 초대 시트(O-07)라 거기부터 이어 가게(2026-11-16 r5)
-      if (entry === 'onboarding') markFirstSaving(AFTER_FIRST_SAVING_PATH);
       await Promise.all(
         [qk.goals, qk.splits, ['pay_checklist'], qk.goalSaved].map((k) =>
           qc.invalidateQueries({ queryKey: k }),
         ),
       );
       carryToast(copy.added);
-      // O-60 ‘첫 저금 만들기’로 왔으면 끝에 미합류 초대 시트(O-07) → A-06 → 홈(16 v2.2, onboarding AFTER_FIRST_SAVING_PATH)
-      // 그 밖(20 W-11 고친 점): 미합류면 초대(‘같이 모을까요?’ W-15는 2026-11-30 없앰). W-01이 시트로 물음
+      // 20 W-11 고친 점: 미합류면 초대(‘같이 모을까요?’ W-15는 2026-11-30 없앰). W-01이 시트로 물음
       const ask = space.data?.couple_state === 'not_joined' ? 'invite' : null;
       // 2026-11-18: 만든 뒤 W-01 월급 계획 템플릿의 저축·투자 묶음으로(새 줄 잠깐 강조 + Toast), 물음은 거기서
       const to = new URLSearchParams({ new: id });
       if (ask) to.set('ask', ask);
       // 2026-12-03 ADR 0012: 저금 줄은 이번 달 쓰는 템플릿에 생기므로 그 템플릿 영수증으로 바로
       // (`/salary/plan/current`를 거치면 넘기는 이동이 한 번 더라 carryToast가 사라짐). splitId = 방금 넣은 활성 템플릿
-      const planTo = `${salaryPaths.planOf(splitId)}?${to}#saving`;
-      nav(entry === 'onboarding' ? AFTER_FIRST_SAVING_PATH : planTo, { replace: true });
+      nav(`${salaryPaths.planOf(splitId)}?${to}#saving`, { replace: true });
     } catch (e) {
       toast(
         e instanceof SavingItemBlocked && e.reason === 'unlink_pending'
@@ -375,15 +352,11 @@ export function W11SavingAdd() {
                   <>
                     {monthly !== null && over.left < 0 ? (
                       // 월급을 넘으면 “월급보다 300,000원 많아요”(금액만 빨강) + ‘월급 고치기’ → W-01 월급 금액 시트(입력값은 기기에 남아 이어서).
-                      // 첫 저축·투자 흐름(O-60 뒤)은 흐름을 벗어나지 않게 문구만
+                      // 예전 예외(첫 저축·투자 흐름 O-60 뒤는 문구만)는 2026-12-07 ADR 0013으로 없앰
                       <PlanLeftHint
                         left={over.left}
                         text={shown}
-                        onFixIncome={
-                          entry === 'onboarding'
-                            ? undefined
-                            : () => nav(`${salaryPaths.plan}?income=1`)
-                        }
+                        onFixIncome={() => nav(`${salaryPaths.plan}?income=1`)}
                       />
                     ) : (
                       left <= 0 && (

@@ -107,12 +107,7 @@ import {
   PlanCurrentRedirect,
   SavingListRedirect,
 } from './features/salary';
-import {
-  AFTER_FIRST_SAVING_PATH,
-  O07InviteSheet,
-  OnboardingGate,
-  OnboardingRoute,
-} from './features/onboarding';
+import { OnboardingGate, OnboardingRoute } from './features/onboarding';
 import { JoinRoute, P01CodeEntry, P01JoinStart } from './features/pairing';
 import { CS19NotFound, RouteError } from './shared/cs-19-not-found';
 
@@ -139,17 +134,8 @@ export const routes: RouteObject[] = [
           </RequireAccount>
         ),
       }, // 홈 H-01~06
-      {
-        path: AFTER_FIRST_SAVING_PATH, // O-07 첫 저금 직후 초대 시트(홈 위) → A-06 → 홈(2026-11-13)
-        element: (
-          <RequireAccount>
-            <OnboardingGate>
-              <H01Home />
-              <O07InviteSheet />
-            </OnboardingGate>
-          </RequireAccount>
-        ),
-      },
+      // O-07 첫 저금 직후 초대 시트(`/welcome`, 홈 위)는 2026-12-07 ADR 0013으로 없앰:
+      // 온보딩에서 첫 저축·투자를 만들지 않고, 초대는 합류 대기 O-70이 맡는다
       ...(
         [
           ['/salary/split', <SplitRedirect key="w01r" />], // 옛 W-01 주소 → /salary/plan(2026-11-18)

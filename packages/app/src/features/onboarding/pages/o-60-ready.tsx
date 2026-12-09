@@ -8,15 +8,8 @@ import { useSplits } from '../data';
 import { firstPaydayLabel } from '../first-payday';
 import { secondsSinceStart, useStep } from '../step';
 
-/**
- * 2026-12-07 ADR 0013 전까지 O-60 ‘첫 저금 만들기’가 열던 W-11a(entry onboarding).
- * 이제 온보딩에서 저축·투자도 템플릿도 만들지 않아(둘이 같이 만든다) 온보딩에서는 쓰지 않는다.
- * 주소 자체는 첫 저금 이어하기(first-saving-resume)와 W-11 분석이 아직 쓴다
- */
-export const FIRST_SAVING_PATH = '/salary/items/new?from=onboarding';
-
-/** W-11a 뒤로가 돌아오는 O-60(2026-11-17) */
-export const ONBOARDING_READY_PATH = '/onboarding/o-60';
+// O-60 ‘첫 저금 만들기’가 열던 W-11a 주소(`FIRST_SAVING_PATH`)와 W-11a 뒤로가 돌아오던 O-60 주소
+// (`ONBOARDING_READY_PATH`)는 2026-12-07 ADR 0013으로 없앰: 온보딩에서 저축·투자도 템플릿도 만들지 않는다.
 
 // O-60 준비 끝(17 ‘O-60 준비 끝 (고친 점)’, 2026-11-13, 2026-12-07 ADR 0013으로 고침).
 // 해 둔 것: “11월 25일 월급날에 처음 확인해요”(날짜 없음 “수입은 월급 ‘이번 달’에서 입력해요”), 월급이 없으면 한 줄만.
@@ -36,7 +29,8 @@ export function O60Ready() {
     ? [date ? copy.readyDone.firstCheck(date) : copy.readyDone.noDate]
     : [copy.readyDone.salary];
   const completed = () => {
-    if (me?.onboarding_done_at) return; // W-11a 뒤로 다시 온 O-60(2026-11-17): 완료 이벤트는 처음 한 번
+    // 마친 뒤 이 화면으로 되돌아오는 길(W-11a 뒤로, 2026-11-17)이 2026-12-07 ADR 0013으로 없어져
+    // 완료 이벤트 중복 방지 분기도 없앰(마친 사람은 OnboardingRoute가 홈으로 보냄)
     const income = me?.monthly_income ?? 0;
     const mine = splits.data?.find((x) => x.owner_user_id === null);
     const total = income + (s.state.partner?.monthly_income ?? 0);
