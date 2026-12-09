@@ -12,8 +12,9 @@ import {
 } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useFlowExit } from '../../../shared/flow-exit';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
@@ -36,7 +37,8 @@ const REASONS: Reason[] = ['used', 'interest', 'fix', 'custom'];
  */
 export function W10bAdjust() {
   const { id = '' } = useParams();
-  const nav = useNavigate();
+  // 저장하고 나갈 때는 되돌아간다(흐름을 기록에 남기지 않음, shared/flow-exit.ts)
+  const exit = useFlowExit(savingPaths.item(id));
   const goBack = useBackOr(savingPaths.item(id));
   const qc = useQueryClient();
   const d = useSavingItems();
@@ -79,7 +81,7 @@ export function W10bAdjust() {
       await refreshSaving(qc);
       // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장(잘못 넣었으면 반대로 한 번 더 바로잡기)
       carryToast(copy.adjusted);
-      nav(savingPaths.item(id), { replace: true });
+      exit();
     } catch (e) {
       toast(
         e instanceof SavingAdjustBlocked && e.reason === 'below_zero'

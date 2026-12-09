@@ -15,6 +15,7 @@ import { track } from '../../../shared/analytics';
 import { useLeaveConfirm, useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { carryToast, toast } from '../../../shared/toast';
+import { useFlowExit } from '../../../shared/flow-exit';
 import { copy } from '../copy';
 import { useNoteTarget } from './w-14-notes';
 import { useSavingNotes } from '../together';
@@ -26,6 +27,8 @@ import { useSavingNotes } from '../together';
 export function W14aNoteEdit() {
   const { id = '', note = 'new' } = useParams();
   const nav = useNavigate();
+  // 저장하고 나갈 때는 되돌아간다(흐름을 기록에 남기지 않음, shared/flow-exit.ts)
+  const exit = useFlowExit(listPath(id));
   const qc = useQueryClient();
   const t = useNoteTarget(id);
   const notes = useSavingNotes({ goalId: id });
@@ -47,7 +50,7 @@ export function W14aNoteEdit() {
   };
   const done = () => {
     void qc.invalidateQueries({ queryKey: ['saving_note'] });
-    nav(listPath(id), { replace: true });
+    exit();
   };
   const save = async (o: { amount: number | null; date: string | null }) => {
     if (busy || !t.d.ready) return;

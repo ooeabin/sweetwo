@@ -12,8 +12,9 @@ import {
 import { FormAmount, FormFold, FormFolds, FormSection, PageHeader } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useFlowExit } from '../../../shared/flow-exit';
 import { useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
@@ -32,7 +33,9 @@ import { salaryPaths } from '../paths';
  */
 export function W01dSpendLine() {
   const { id = '' } = useParams();
-  const nav = useNavigate();
+  // 저장하고 나갈 때는 되돌아간다(흐름을 기록에 남기지 않음, shared/flow-exit.ts).
+  // 바로 열렸을 때 돌아갈 곳은 템플릿 목록(어느 템플릿인지는 아직 모름)
+  const exit = useFlowExit(salaryPaths.plan);
   const qc = useQueryClient();
   const splits = useSplits();
   const me = useMe();
@@ -192,7 +195,7 @@ export function W01dSpendLine() {
                   .then(() => {
                     carryToast(copy.lineDeleted(line.name ?? ''));
                     // carryToast는 화면 하나까지만 따라가므로 /current(한 번 더 넘김) 대신 그 템플릿으로 바로
-                    nav(split ? salaryPaths.planOf(split.id) : salaryPaths.plan, { replace: true });
+                    exit();
                     return refresh();
                   })
                   .catch(() => toast(copy.saveFailed)),
