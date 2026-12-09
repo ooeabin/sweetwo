@@ -41,7 +41,7 @@ export function F01Summary() {
       </div>
     );
   } else if (d.loading) {
-    body = <SkelBody shape="cards" />;
+    body = <SkelBody shape="networth" />;
   } else {
     const nw = d.nw;
     const any = d.items.length > 0 || d.sums.length > 0;

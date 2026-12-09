@@ -8,8 +8,12 @@ import { LoadErrorCard } from './load-error';
  * list = 설정·상세 하위(머리 + 줄 카드), home = 홈(숫자 자리 + 카드), cards = 그 밖.
  * 2026-11-06 화면 제목 줄(page)이 따로 있는 화면의 본문만: rows = 줄 카드(자산·부채, 캘린더 목록),
  * tiles = 요약 카드 + 2열 타일, calendar = 달력 카드 + 줄 카드(Y-04)
+ * 2026-12-08 뼈대 모양 점검 1차: paper = W-02 종이 체크리스트.
+ * 2026-12-09 2차: networth = F-01 자산 관리(순자산 + 막대 + 종류별 합계 묶음),
+ * form = W-10 저축·투자 상세처럼 ‹ 머리 + 금액 칸 + 접힌 줄인 화면
  */
-export type SkelShape = 'list' | 'home' | 'cards' | 'rows' | 'tiles' | 'calendar' | 'paper';
+export type SkelShape =
+  'list' | 'home' | 'cards' | 'rows' | 'tiles' | 'calendar' | 'paper' | 'networth' | 'form';
 
 const card = (k: string) => (
   <div key={k} className="hg-card hg-stack" aria-hidden="true">
@@ -30,6 +34,36 @@ const rows = (
       ]}
     />
   </>
+);
+
+/**
+ * F-01 자산·부채 묶음 뼈대(2026-12-09 뼈대 모양 점검 2차): 묶음 머리(제목 + 합계) + 종류 줄 + ‘+ 추가’ 줄.
+ * 실제 화면과 같은 클래스라 줄 높이(56)와 묶음 사이 띠 규칙이 그대로 산다
+ */
+const skelGroup = (k: string, rows: number) => (
+  <section key={k} className="hg-stack" aria-hidden="true">
+    <div className="hg-sechead">
+      <Skel w={32} h={20} />
+      <Skel w={96} h={18} />
+    </div>
+    <div className="hg-list">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="hg-listrow">
+          <span />
+          <span className="hg-listrow__text">
+            <Skel w={72} h={24} />
+            <Skel w={24} h={18} />
+          </span>
+          <Skel w={104} h={24} />
+          <span className="hg-chevron" />
+        </div>
+      ))}
+    </div>
+    <div className="hg-addrow hg-addrow--block">
+      <span className="hg-addrow__icon" />
+      <Skel w={72} h={20} />
+    </div>
+  </section>
 );
 
 function shapeBody(s: SkelShape) {
@@ -104,6 +138,99 @@ function shapeBody(s: SkelShape) {
           </div>
         </div>
       );
+    case 'networth':
+      // F-01 자산 관리(23 F-01, 2026-12-09 뼈대 모양 점검 2차): 순자산 이름표 + 큰 금액 + 지난달 문장
+      // → 달마다 순자산 막대 → 띠 → ‘자산’·‘부채’ 묶음(머리 + 종류 줄 + ‘+ 추가’ 줄) → 띠 → 순위 줄.
+      // 묶음·줄·막대는 **실제 화면과 같은 클래스**(hg-networth·hg-mbars·hg-sechead·hg-list·hg-listrow)라
+      // 내용이 들어올 때 자리가 튀지 않는다(막대만 회색으로, hg-mbars--skel)
+      return (
+        <>
+          <section className="hg-stack hg-networth" aria-hidden="true">
+            <span className="hg-networth__label">
+              <Skel w={48} h={18} />
+            </span>
+            <span className="hg-networth__value">
+              <Skel w={200} h={36} />
+            </span>
+            <span className="hg-networth__delta">
+              <Skel w={168} h={20} />
+            </span>
+            <div className="hg-mbars hg-mbars--skel">
+              {[56, 64, 72, 80, 88, 96].map((h) => (
+                <span key={h} className="hg-mbars__col">
+                  <span className="hg-mbars__v" />
+                  <i className="hg-skel" style={{ height: h }} />
+                  <small>
+                    <Skel w={24} h={12} />
+                  </small>
+                </span>
+              ))}
+            </div>
+          </section>
+          {/* 순자산 묶음 아래만 띠를 직접 둔다(실제 화면의 Band와 같은 자리). 묶음끼리·순위 줄 사이 띠는
+              흰 바탕 기본 규칙이 저절로 긋는다(bundle.css ‘이어진 묶음 사이 띠’) */}
+          <hr className="hg-band" aria-hidden="true" />
+          {skelGroup('a', 3)}
+          {skelGroup('b', 2)}
+          <div className="hg-list" aria-hidden="true">
+            <div className="hg-listrow">
+              <span />
+              <span className="hg-listrow__text">
+                <Skel w={140} h={20} />
+              </span>
+              <span />
+              <span className="hg-chevron" />
+            </div>
+          </div>
+        </>
+      );
+    case 'form':
+      // W-10 저축·투자 상세(20 W-10, 2026-12-09 뼈대 모양 점검 2차): ‹ 머리(가운데 제목 + ⋯)
+      // → 질문 한 줄 + 금액 칸 + 빠른 칩 셋 → 접힌 줄 넷. 머리·칸·줄 모두 실제 화면과 같은 클래스라
+      // 내용이 들어와도 칸이 그대로 있고, 아래 띠(hg-form__folds::before)까지 자리가 같다.
+      // 머리는 **본문 스택의 첫 자식**이어야 화면 맨 위 0에 붙는다(bundle.css 머리 규칙, 아래 SkelBody가 감싸는 스택이 그 자리)
+      return (
+        <>
+          <header className="hg-pagehead" aria-hidden="true">
+            <span className="hg-iconbtn hg-iconbtn--ghost hg-pagehead__icon hg-back">
+              <Skel w={20} h={20} round />
+            </span>
+            <span className="hg-pagehead__text">
+              <Skel w={120} h={24} />
+            </span>
+            <span className="hg-iconbtn hg-iconbtn--ghost">
+              <Skel w={20} h={20} round />
+            </span>
+          </header>
+          <div className="hg-page hg-page--w10" aria-hidden="true">
+            <div className="hg-form hg-form--inline">
+              <section className="hg-form__sec">
+                <div className="hg-form__q">
+                  <Skel w={88} h={22} />
+                </div>
+                <div className="hg-amountin">
+                  <span className="hg-amount">
+                    <Skel w={160} h={36} />
+                  </span>
+                  <div className="hg-quick">
+                    {['a', 'b', 'c'].map((k) => (
+                      <Skel key={k} h={40} />
+                    ))}
+                  </div>
+                </div>
+              </section>
+              <div className="hg-form__folds">
+                {['a', 'b', 'c', 'd'].map((k) => (
+                  <div key={k} className="hg-form__fold">
+                    <Skel w={72} h={22} />
+                    <Skel w={96} h={22} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </>
+      );
     case 'calendar':
       return (
         <>
@@ -126,8 +253,9 @@ function shapeBody(s: SkelShape) {
  * 빈 틀 → 뼈대 → 내용으로 상태가 세 번 바뀌어 화면 이동이 어색했다. 들어올 자리를 처음부터 잡아 준다
  */
 export function SkelBody({ shape }: { shape: SkelShape }) {
+  // form 모양은 이 스택이 실제 화면의 바깥 스택(hg-goaldetail) 자리라 머리가 첫 자식이 된다(화면 맨 위 0)
   return (
-    <div className="hg-stack" aria-busy="true">
+    <div className={shape === 'form' ? 'hg-stack hg-goaldetail' : 'hg-stack'} aria-busy="true">
       {shapeBody(shape)}
     </div>
   );
@@ -191,6 +319,9 @@ export function LoadingFrame({
  * 화면 문(OnboardingGate)이 계정을 처음 받는 동안(13 공통 상태 5번, 2026-11-25 구역 7 CS-05): 빈 화면 대신 주소로 알 수 있는 화면 모양 뼈대.
  * 탭 첫 화면(홈·월급·자산 관리·캘린더)은 그 탭 모양, 그 밖은 상세 모양. 못 받으면(failed) 같은 틀에 오류 + 다시 시도
  */
+/** W-10 저축·투자 상세(/salary/items/:id). 추가(/salary/items/new)와 그 아래 하위 화면은 뺀다 */
+const SAVING_ITEM = /^\/salary\/items\/(?!new$)[^/]+$/;
+
 export function RouteLoadingFrame({ failed, onRetry }: { failed?: boolean; onRetry?: () => void }) {
   const { pathname } = useLocation();
   const p = { failed, onRetry };
@@ -203,7 +334,10 @@ export function RouteLoadingFrame({ failed, onRetry }: { failed?: boolean; onRet
     return <LoadingFrame current="salary" shape="cards" tone="alt" {...p} />;
   if (pathname.startsWith('/salary/plan'))
     return <LoadingFrame current="salary" shape="cards" {...p} />;
-  if (pathname === '/assets') return <LoadingFrame current="assets" shape="cards" {...p} />;
+  // 저축·투자 상세(W-10, 2026-12-09 뼈대 모양 점검 2차): ‹ 머리 + 금액 칸 + 접힌 줄. 추가(new)는 질문 흐름이라 뺀다
+  if (SAVING_ITEM.test(pathname))
+    return <LoadingFrame current="salary" sub="detail" shape="form" {...p} />;
+  if (pathname === '/assets') return <LoadingFrame current="assets" shape="networth" {...p} />;
   if (pathname === '/calendar') return <LoadingFrame current="calendar" shape="calendar" {...p} />;
   return (
     <LoadingFrame
