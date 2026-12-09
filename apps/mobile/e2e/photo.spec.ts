@@ -110,6 +110,7 @@ test('프로필 사진은 내 정보에서 바로 저장하고 확인 후 지운
   await options.getByRole('button', { name: '사진 지우기' }).click();
   const confirm = page.getByRole('alertdialog', { name: '사진을 지울까요?' });
   await expect(confirm).toBeVisible();
+  await expect(confirm.getByText('지우면 되돌릴 수 없어요')).toHaveCount(0);
   await confirm.getByRole('button', { name: '그대로 둘게요' }).click();
   await expect(profile).toBeFocused();
   expect(db.me.avatar_path).toBe(path);
