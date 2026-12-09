@@ -1,4 +1,5 @@
 import { Button, CodeCells, IconButton } from '@sweetwo/ui';
+import { useId } from 'react';
 import { track } from './analytics';
 import { toast } from './toast';
 
@@ -10,6 +11,7 @@ export const inviteCopy = {
   codeLabel: '초대 코드',
   copyLink: '링크 복사',
   sendKakao: '카톡으로 보내기',
+  recommended: '추천!!', // 보내기 버튼 위 검정 꼬리표(2026-12-09 사용자 결정, A-02 ‘최근 사용’과 같은 모양)
   copied: '복사했어요', // [확인 필요] 복사 토스트
   copyFailed: '복사하지 못했어요. 코드를 직접 입력해서 보내 주세요', // [확인 필요] 2026-11-11 S3-12
   making: '초대 코드를 만드는 중',
@@ -131,13 +133,25 @@ export function InviteButtons({
   onShare: () => void;
   size?: 'sm';
 }) {
+  // 2026-12-09 사용자 결정: 보내는 길이 둘(코드·링크)이라 권하는 쪽을 검정 꼬리표로 알려 준다
+  // (A-02 ‘최근 사용’과 같은 모양 `hg-auth__recent`, 읽는 이름은 aria-describedby로)
+  const tipId = useId();
   return (
     <div className="hg-row hg-row--fill">
       <Button variant="secondary" size={size} disabled={disabled} onClick={onLink}>
         {inviteCopy.copyLink}
       </Button>
-      <Button variant="primary" size={size} disabled={disabled} onClick={onShare}>
+      <Button
+        variant="primary"
+        size={size}
+        disabled={disabled}
+        aria-describedby={tipId}
+        onClick={onShare}
+      >
         {inviteCopy.sendKakao}
+        <span id={tipId} className="hg-auth__recent hg-auth__recent--away" aria-hidden="true">
+          {inviteCopy.recommended}
+        </span>
       </Button>
     </div>
   );

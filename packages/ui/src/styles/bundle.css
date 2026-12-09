@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (b4c5b3da). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (d3af5ff1). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2187,8 +2187,14 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
 .hg-auth--login .hg-btn--kakao .hg-btn__mark { width: 24px; height: 24px; }
 .hg-auth--login .hg-consent__label { font-size: 13px; line-height: 18px; color: var(--slate); }
 .hg-auth--login .hg-checkbox { width: 18px; height: 18px; }
-.hg-auth--login .hg-auth__recent { position: absolute; right: var(--space-4); bottom: calc(100% - var(--space-2)); z-index: 1; padding: 2px 8px; border-radius: var(--radius-full); background: var(--ink); color: var(--on-ink); font: var(--weight-semibold) 11px/16px var(--font-sans); white-space: nowrap; pointer-events: none; }
-.hg-auth--login .hg-auth__recent::after { content: ""; position: absolute; top: 100%; right: 14px; border: 5px solid transparent; border-bottom: 0; border-top-color: var(--ink); }
+/* 검정 꼬리표: A-02 ‘최근 사용’과 O-70 ‘추천’이 같은 모양(2026-12-09 사용자 결정 “최근 로그인에 붙는 그 검정 태그”).
+   버튼 위에 붙으므로 놓이는 버튼은 position: relative(.hg-auth__actions .hg-btn) */
+.hg-auth__recent { position: absolute; right: var(--space-4); bottom: calc(100% - var(--space-2)); z-index: 1; padding: 2px 8px; border-radius: var(--radius-full); background: var(--ink); color: var(--on-ink); font: var(--weight-semibold) 11px/16px var(--font-sans); white-space: nowrap; pointer-events: none; }
+.hg-auth__recent::after { content: ""; position: absolute; top: 100%; right: 14px; border: 5px solid transparent; border-bottom: 0; border-top-color: var(--ink); }
+/* 버튼에서 조금 더 띄운 자리(O-70 ‘추천!!’, 2026-12-09 사용자 피드백 “버튼이랑 너무 가까운데”):
+   A-02 ‘최근 사용’은 말풍선이 버튼 위로 8px 걸치지만, 보내기 버튼 위에서는 말풍선이 버튼 바로 위에 놓이고
+   꼬리만 버튼에 닿는다(4px 더 띄웠더니 “너무 떨어져 있다”는 피드백) */
+.hg-auth__recent--away { bottom: 100%; }
 /* 이메일 충돌 말풍선: 버튼 위 가운데 흰 말풍선, 13px, 넉넉한 여백, 꼬리 아래 */
 .hg-auth--login .hg-auth__bubble { position: absolute; left: 50%; bottom: calc(100% + var(--space-3)); transform: translateX(-50%); z-index: 1; padding: var(--space-2) var(--space-4); border: 1px solid var(--hairline-soft); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-2); font: var(--weight-medium) 12px/18px var(--font-sans); white-space: nowrap; pointer-events: none; }
 .hg-auth--login .hg-auth__bubble::after { content: ""; position: absolute; left: 50%; top: 100%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-right: 1px solid var(--hairline-soft); border-bottom: 1px solid var(--hairline-soft); background: var(--surface); transform: rotate(45deg); }

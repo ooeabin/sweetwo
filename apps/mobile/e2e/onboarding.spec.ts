@@ -156,6 +156,9 @@ test('결혼했어요: 이름부터 준비 끝까지(템플릿·첫 확인 목�
   await expect(codeLine).toContainText(/초대 코드 [A-HJ-NP-Z2-9]{6}/);
   await expect(codeLine.getByRole('button', { name: /초대 코드 .*누르면 복사/ })).toBeVisible();
   await expect(page.getByRole('button', { name: '링크 복사' })).toBeEnabled();
+  // 보내는 길이 둘이라 권하는 쪽에 검정 꼬리표(2026-12-09 사용자 결정, A-02 ‘최근 사용’과 같은 모양)
+  const kakao = page.getByRole('button', { name: '카톡으로 보내기' });
+  await expect(kakao.locator('.hg-auth__recent')).toHaveText('추천!!');
   await expect(page.getByRole('button', { name: '설정 보기' })).toBeVisible();
   await expect(page.getByRole('button', { name: '둘러보기' })).toHaveCount(0);
   await page.waitForTimeout(400);
