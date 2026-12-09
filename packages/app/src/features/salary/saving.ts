@@ -1,5 +1,15 @@
 import type { Goal, PayCheckLine } from '@sweetwo/api';
 import {
+  fetchChecklistsEnsured,
+  fetchGoals,
+  fetchGoalSaved,
+  fetchMe,
+  fetchSpace,
+  fetchSplits,
+  qk,
+} from '@sweetwo/api';
+import type { QueryClient } from '@tanstack/react-query';
+import {
   dateToYm,
   leftover,
   savingBar,
@@ -8,6 +18,7 @@ import {
   savingNeed,
   savingPct,
   savingState,
+  todayKst,
   type SavingState,
   type YearMonth,
 } from '@sweetwo/core';
@@ -64,6 +75,22 @@ export interface SavingItem {
 
 /** 저금 항목 줄 순서(홈 H-02, W-01 접힌 목록): 내 것 → 파트너 것 → 우리 둘 것, 묶음 안은 만든 순서 */
 const RANK: Record<SavingOwner, number> = { mine: 0, partner: 1, ours: 2 };
+
+/**
+ * 화면을 지우지 않는 로딩(2026-12-08, shared/screen-load.ts)이 미리 받아 둘 것.
+ * **아래 `useSavingItems`가 기다리는 것과 같아야** 뼈대 없이 바로 내용이 나온다.
+ */
+export const savingItemData = (qc: QueryClient) => [
+  qc.ensureQueryData({ queryKey: qk.me, queryFn: fetchMe }),
+  qc.ensureQueryData({ queryKey: qk.space, queryFn: fetchSpace }),
+  qc.ensureQueryData({ queryKey: qk.goals, queryFn: fetchGoals }),
+  qc.ensureQueryData({ queryKey: qk.splits, queryFn: fetchSplits }),
+  qc.ensureQueryData({ queryKey: qk.goalSaved, queryFn: fetchGoalSaved }),
+  qc.ensureQueryData({
+    queryKey: qk.checklists(todayKst()),
+    queryFn: () => fetchChecklistsEnsured(todayKst()),
+  }),
+];
 
 export function useSavingItems() {
   const me = useMe();

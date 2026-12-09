@@ -12,6 +12,7 @@ export {
   LineBand,
   markNoticeRead,
   useNoticeBand,
+  noticesData,
   useNoticeHistory,
   useReadNotices,
   type NoticeBand,
