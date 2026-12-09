@@ -81,7 +81,6 @@ export const copy = {
   holidayShift: '주말·공휴일 앞당기기', // 기획서 25 9번 요소 이름 그대로
   holidayShiftHelp: '월급날이 쉬는 날이면 앞당겨 보여 줘요',
   holidayShiftLabel: '주말·공휴일 앞당기기', // [확인 필요] 줄 이름
-  openSplit: '월급 계획 열기',
   logout: '로그아웃',
   loggedOut: '로그아웃했어요',
   failed: '잠시 문제가 생겼어요. 다시 시도해 주세요',

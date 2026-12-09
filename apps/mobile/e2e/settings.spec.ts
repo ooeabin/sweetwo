@@ -174,7 +174,8 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   await expect.poll(() => db.me.notify_email).toBe('new@example.com');
   await expect(page).toHaveURL(/\/settings\/me$/);
   await expect(page.getByRole('button', { name: /알림 이메일/ })).toContainText('new@example.com');
-  await expect(page.getByRole('button', { name: '월급 계획 열기' })).toBeVisible();
+  // 2026-12-09 사용자 결정: ‘월급 계획 열기’ 줄은 없앰(설정은 값을 고치는 곳, 이동은 서랍·홈으로)
+  await expect(page.getByRole('button', { name: '월급 계획 열기' })).toHaveCount(0);
   // 앞당기기 끄기(두 사람 공통)
   // 2026-12-08: 이름 자리는 짧은 이름, 문장은 보조 줄(설정 기준)
   const shift = page.getByRole('switch', { name: '주말·공휴일 앞당기기' });
