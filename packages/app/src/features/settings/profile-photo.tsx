@@ -4,7 +4,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import { track } from '../../shared/analytics';
 import { useRemoveConfirm } from '../../shared/confirm';
-import { sharedCopy } from '../../shared/copy';
 import { checkPhoto, PHOTO_ACCEPT, squarePhoto } from '../../shared/photo';
 import { toast } from '../../shared/toast';
 import { copy } from './copy';
@@ -27,7 +26,7 @@ export function ProfilePhoto({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const closeOptions = useCallback(() => setOptionsOpen(false), []);
-  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeForeverBody });
+  const removeAsk = useRemoveConfirm();
   const hasPhoto = isAvatarPath(me.avatar_path);
   const photo = hasPhoto ? avatars.data?.photos[me.id] : undefined;
 
@@ -129,8 +128,9 @@ export function ProfilePhoto({
       )}
       {optionsOpen && (
         <BottomSheet title={copy.photo} onClose={closeOptions}>
-          <div className="hg-list">
+          <div className="hg-list hg-list--plain">
             <ListRow
+              icon="image"
               label={copy.photoChange}
               chevron={false}
               onClick={() => {
@@ -139,6 +139,7 @@ export function ProfilePhoto({
               }}
             />
             <ListRow
+              icon="trash-2"
               label={copy.photoRemove}
               chevron={false}
               onClick={() => {
