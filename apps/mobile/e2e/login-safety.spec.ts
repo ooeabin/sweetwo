@@ -43,7 +43,9 @@ test('초대 링크(S1-01): 앱이 링크로 열리면 A-07, 실행 중에 들�
   await expect(page.getByText('찬우님이 보낸 초대예요')).toBeVisible();
   await emitInvite(page, 'abcdef');
   await expect(page).toHaveURL(/\/i\/abcdef$/);
-  await expect(page.getByText('ABCDEF', { exact: true })).toBeVisible();
+  // 받은 사람 화면은 편지와 수락 하나뿐(2026-12-09 ‘초대 코드는 한 줄로’: 코드 6칸은 안 보임)
+  await expect(page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' })).toBeVisible();
+  await expect(page.locator('.hg-invite-code')).toHaveCount(0);
 });
 
 test('초대 링크(S1-01): 잠겨 있으면 잠금을 푼 뒤 A-07', async ({ page }) => {

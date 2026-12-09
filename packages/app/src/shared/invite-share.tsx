@@ -8,6 +8,7 @@ import { toast } from './toast';
 
 export const inviteCopy = {
   codeLabel: '초대 코드',
+  copyShort: '복사', // 조용한 코드 한 줄의 글자 버튼(2026-12-09)
   copyLink: '링크 복사',
   sendKakao: '카톡으로 보내기',
   copied: '복사했어요', // [확인 필요] 복사 토스트
@@ -94,6 +95,29 @@ export function InviteCodeBox({ code, onCopy }: { code: string | undefined; onCo
         <CodeCells value={code ?? ''} />
       </button>
     </div>
+  );
+}
+
+/**
+ * 조용한 초대 코드 한 줄(2026-12-09 사용자 결정 ‘초대 코드는 한 줄로’): 보내기 버튼 아래
+ * “초대 코드 E9RXG4 복사”. 주인공은 보내기(링크·카톡)이고, 코드는 링크를 못 쓰는 사람을 위한
+ * 보조 수단이라 13px 회색 한 줄로 둔다(설정 S-12의 초대 관리 카드는 코드가 주제라 칸 묶음 그대로).
+ * 코드를 아직 못 만들었으면 줄 자체를 그리지 않는다(빈 자리를 두지 않음)
+ */
+export function InviteCodeLine({ code, onCopy }: { code: string | undefined; onCopy: () => void }) {
+  if (!code) return null;
+  return (
+    <p className="hg-invite-codeline">
+      <span>{`${inviteCopy.codeLabel} ${code}`}</span>
+      <button
+        type="button"
+        className="hg-btn hg-btn--link"
+        aria-label={`${inviteCopy.codeLabel} ${code.split('').join(' ')}, 누르면 복사`}
+        onClick={onCopy}
+      >
+        {inviteCopy.copyShort}
+      </button>
+    </p>
   );
 }
 

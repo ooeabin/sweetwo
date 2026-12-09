@@ -220,10 +220,9 @@ export function P01JoinStart() {
       primary={{ label: copy.joinYes, loading: busy }}
       onSubmit={() => void join()}
     >
-      <p className="hg-invite-code hg-invite-code--static">
-        <span className="hg-sr">{`${copy.codeLabel} ${code.split('').join(' ')}`}</span>
-        <CodeCells value={code} />
-      </p>
+      {/* 2026-12-09 사용자 결정 ‘초대 코드는 한 줄로’: 받은 사람 화면에서는 코드 6칸을 보이지 않는다
+          (링크로 들어왔으면 코드는 이미 주소에 있고, 화면이 할 일은 편지와 수락 하나뿐).
+          막힌 초대·합류 불가 화면에서는 어떤 코드가 막혔는지 알아야 해서 그대로 보인다(위) */}
       {signedIn.data && me.data && (
         <p className="hg-help">
           {copy.joinAs(providerName[me.data.provider])}{' '}
