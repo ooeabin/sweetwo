@@ -9,6 +9,7 @@ import {
   quickChips,
   SAVING_ART,
   savingKinds,
+  savingKindByName,
   savingItemInput,
   savingEta,
   savingLate,
@@ -452,6 +453,11 @@ export function W11SavingAdd() {
             setDraft({ ...draft, custom: false, name: c.name });
             setNameSheet(false);
             setAtPick(false);
+          }}
+          // 2026-12-09 사용자 결정: 종류 칩 이름과 완전히 같은 이름은 직접 정하지 않고 칩에서 고르게
+          blocked={(v) => {
+            const c = savingKindByName(v, copy.chipNames);
+            return c ? copy.nameIsKindChip(copy.chipNames[c]) : undefined;
           }}
           onConfirm={(v) => {
             setDraft({ ...draft, custom: true, name: v });
