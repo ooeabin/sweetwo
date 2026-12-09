@@ -140,10 +140,12 @@ test('결혼했어요: 이름부터 준비 끝까지(템플릿·첫 확인 목�
   await expect(page).toHaveURL(/\/onboarding\/o-70$/);
   expect(db.me.onboarding_done_at).toBeTruthy();
   await heading(page, '파트너를 기다리고 있어요');
-  // 제목 위 기다리는 편지봉투(크레용 결, 2026-12-09 사용자 결정 ‘점을 빼고 봉투로’). 뜻은 제목이 전하므로 화면 읽기에서는 숨김
-  await expect(page.locator('.hg-waitletter')).toBeVisible();
-  await expect(page.locator('.hg-waitletter__flap')).toHaveCount(1);
-  await expect(page.locator('.hg-waitletter')).toHaveAttribute('aria-hidden', 'true');
+  // 제목 위 기다리는 편지봉투(96px 크레용 그림 status-invite-sent, 2026-12-09 사용자 결정 ‘점을 빼고 봉투로’).
+  // 장식이라 alt는 빈 문자열, 점 셋은 없어졌다
+  const letter = page.locator('img.hg-waitletter');
+  await expect(letter).toBeVisible();
+  await expect(letter).toHaveAttribute('alt', '');
+  await expect(letter).toHaveAttribute('src', /status-invite-sent/);
   await expect(page.locator('.hg-waitdots')).toHaveCount(0);
   // 코드 상자(칸 묶음 자체가 복사 버튼) + 보내기 + ‘설정 보기’. 보조 문구와 ‘둘러보기’는 없다(2026-12-07 사용자 결정)
   await expect(page.getByText('초대 코드를 보내 주세요')).toBeVisible();
