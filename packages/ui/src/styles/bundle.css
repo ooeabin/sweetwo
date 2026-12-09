@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (d5b8f363). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (ff62f418). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3352,6 +3352,8 @@ button.hg-datepill { cursor: pointer; }
    쓰는 곳: PickSheet 연도(hg-picksheet__yearhead), DateSheet 달(hg-calsheet__head), DatePicker 달(hg-datepick__head). 배치는 각 자리 그대로.
    달력 Y-04 머리는 같은 날 사용자 결정으로 ‹ ›를 없앰(달 이름 ⌄ + 연·월 칸 시트만) */
 .hg-chevnav { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-full); background: none; color: var(--ink-2); cursor: pointer; }
+/* 2026-12-08 사용자 결정 “이중으로 ‹ ›가 생기는 유아이가 별로다”: 안에 또 ‹ ›가 있는 칸을 펼치면 바깥 ‹ ›는 숨긴다(자리는 그대로) */
+.hg-chevnav.is-hidden { visibility: hidden; }
 .hg-chevnav > .hg-ico { width: 24px; height: 24px; }
 .hg-chevnav:disabled { color: var(--stone); cursor: default; }
 .hg-chevnav:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

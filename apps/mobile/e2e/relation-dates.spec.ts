@@ -208,3 +208,32 @@ test('홈 머리: 연애를 시작한 날이 없으면(예전 사용자) 결혼�
   await expect(head.getByRole('img', { name: 'sweeTwo' })).toBeVisible();
   await expect(head.locator('.hg-mhead__dday')).toHaveCount(0);
 });
+
+// 2026-12-08 사용자 결정 “이중으로 ‹ ›가 생기는 유아이가 별로다”:
+// 달력 시트에서 연·월 칸을 펼치면 달 넘기는 ‹ ›는 숨고(자리는 그대로), 칸 안 연도 ‹ ›만 보인다
+test('달력 시트: 연·월 칸을 펼치면 달 ‹ ›는 숨음(‹ ›가 두 줄로 겹치지 않음)', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  await mockOnboarding(page, { now: NOW });
+  await toRelation(page);
+  await page.getByRole('radio', { name: '결혼했어요' }).click();
+  await heading(page, '연애를 시작한 날은 언제예요?');
+  await page.getByRole('button', { name: /^연애를 시작한 날은 언제예요\?, / }).click();
+  const dlg = page.getByRole('dialog', { name: '연애를 시작한 날은 언제예요?' });
+  const head = dlg.getByRole('button', { name: /연·월 고르기/ });
+  const back = dlg.getByRole('button', { name: /^이전/ });
+  await expect(back).toHaveCount(1);
+  await expect(back).toHaveAccessibleName('이전 달');
+  const headX = (await head.boundingBox())?.x;
+
+  // 연·월 칸을 펼치면 ‹ ›는 한 줄만(칸 안 연도 것) — 달 ‹ ›는 자리만 남기고 숨는다
+  await head.click();
+  await expect(back).toHaveCount(1);
+  await expect(back).toHaveAccessibleName('이전 해');
+  await expect(dlg.locator('.hg-calsheet__head .hg-chevnav.is-hidden')).toHaveCount(2);
+  expect((await head.boundingBox())?.x).toBe(headX); // 자리는 그대로라 제목이 안 움직임
+
+  // 다시 접으면 달 ‹ ›가 돌아온다
+  await head.click();
+  await expect(back).toHaveCount(1);
+  await expect(back).toHaveAccessibleName('이전 달');
+});

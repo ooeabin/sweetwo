@@ -3351,6 +3351,8 @@ button.hg-datepill { cursor: pointer; }
    쓰는 곳: PickSheet 연도(hg-picksheet__yearhead), DateSheet 달(hg-calsheet__head), DatePicker 달(hg-datepick__head). 배치는 각 자리 그대로.
    달력 Y-04 머리는 같은 날 사용자 결정으로 ‹ ›를 없앰(달 이름 ⌄ + 연·월 칸 시트만) */
 .hg-chevnav { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-full); background: none; color: var(--ink-2); cursor: pointer; }
+/* 2026-12-08 사용자 결정 “이중으로 ‹ ›가 생기는 유아이가 별로다”: 안에 또 ‹ ›가 있는 칸을 펼치면 바깥 ‹ ›는 숨긴다(자리는 그대로) */
+.hg-chevnav.is-hidden { visibility: hidden; }
 .hg-chevnav > .hg-ico { width: 24px; height: 24px; }
 .hg-chevnav:disabled { color: var(--stone); cursor: default; }
 .hg-chevnav:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

@@ -277,12 +277,14 @@ export function DateSheet({
             ]}
           />
         )}
+        {/* 2026-12-08 사용자 결정 “이중으로 ‹ ›가 생기는 유아이가 별로다”: 연·월 칸을 펼치면
+            달 넘기는 ‹ ›를 숨긴다(칸 안에 연도 ‹ ›가 따로 있다). 자리는 그대로 둬서 제목이 안 움직인다 */}
         <div className="hg-calsheet__head">
           <button
             type="button"
-            className="hg-chevnav"
+            className={ymOpen ? 'hg-chevnav is-hidden' : 'hg-chevnav'}
             aria-label={labels.prevMonth}
-            disabled={!canPrev}
+            disabled={!canPrev || ymOpen}
             onClick={() => go(-1)}
           >
             <Icon name="chevron-left" size={24} />
@@ -301,9 +303,9 @@ export function DateSheet({
           </button>
           <button
             type="button"
-            className="hg-chevnav"
+            className={ymOpen ? 'hg-chevnav is-hidden' : 'hg-chevnav'}
             aria-label={labels.nextMonth}
-            disabled={!canNext}
+            disabled={!canNext || ymOpen}
             onClick={() => go(1)}
           >
             <Icon name="chevron-right" size={24} />
