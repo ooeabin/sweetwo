@@ -25,7 +25,6 @@ export * from './rules/pay-confirm';
 export * from './rules/money-in-period';
 export * from './rules/salary-change';
 export * from './rules/next-saving';
-export * from './rules/name-chip-like';
 export * from './rules/relation-date';
 export * from './rules/spend-category';
 export * from './rules/calendar';

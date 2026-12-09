@@ -251,7 +251,7 @@ export function W11SavingAdd() {
   // 무엇을 위해 모으는지(여행·내 집 마련 …)는 이름 시트에서 직접 씀(2026-12-09: 그 이름은 공통 그림 하나)
   const chips = savingKinds().filter(free);
   const name = draft.name;
-  // 이어 쓰기 판정·이름 시트 ‘비슷한 이름’은 같은 종류 칩 6개로(2026-12-09 칩 표 = 종류 6개)
+  // 이어 쓰기 판정(고른 칩 표시)은 같은 종류 칩 6개로(2026-12-09 칩 표 = 종류 6개)
   const allChips = savingKinds().map((c) => ({ key: c, name: copy.chipNames[c] }));
   const picked = draft.custom ? null : (allChips.find((c) => c.name === name)?.key ?? null);
   const monthly = draft.monthly;
@@ -447,18 +447,9 @@ export function W11SavingAdd() {
           placeholder={copy.nameExampleSaving}
           // 칩에 없는 이름(직접 정한 이름·이어하기)이면 그 이름을 채워서 엶
           initial={picked === null ? draft.name : ''}
-          chips={allChips.map((c) => ({ ...c, art: SAVING_ART[c.key as SavingChip] }))}
           onClose={() => setNameSheet(false)}
-          onPickChip={(c) => {
-            setDraft({ ...draft, custom: false, name: c.name });
-            setNameSheet(false);
-            setAtPick(false);
-          }}
-          // 2026-12-09 사용자 결정: 종류 칩 이름과 완전히 같은 이름은 직접 정하지 않고 칩에서 고르게
-          blocked={(v) => {
-            const c = savingKindByName(v, copy.chipNames);
-            return c ? copy.nameIsKindChip(copy.chipNames[c]) : undefined;
-          }}
+          // 2026-12-09 사용자 결정: 종류 칩 이름과 완전히 같은 이름은 “이미 있는 항목이에요”로 막음(칩에서 고르게)
+          blocked={(v) => (savingKindByName(v, copy.chipNames) ? copy.nameIsKindChip : undefined)}
           onConfirm={(v) => {
             setDraft({ ...draft, custom: true, name: v });
             setNameSheet(false);
