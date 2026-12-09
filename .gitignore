@@ -18,5 +18,7 @@ playwright-report/
 
 # Claude Code 로컬 설정(개인·머신 전용)
 .claude/settings.local.json
+# 에이전트 작업용 임시 worktree(도구가 만들고 지움)
+.claude/worktrees/
 scripts/brand-icons/__pycache__/
 scripts/brand-icons/wordmark-master.png
