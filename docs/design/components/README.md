@@ -54,7 +54,7 @@
 | [DateWheel](DateWheel.md) | Inputs | (없앰 2026-11-26) → PickSheet |
 | [PaydayPicker](PaydayPicker.md) | Inputs | 월급날 고르기(칩 10·15·20·21·25일·말일 + ‘다른 날 직접 입력하기’ 칸, 2026-11-25 A안). O-32·P-05b·S-11c·W-01 월급 금액 시트가 씀 |
 | [FileAttach](FileAttach.md) | Inputs | 파일 첨부 칸 |
-| [ImageCrop](ImageCrop.md) | Inputs | 프로필 사진 올리기와 자르기(S-11e) |
+| [ImageCrop](ImageCrop.md) | Inputs | 사진 올리기와 자르기 |
 | [Input](Input.md) | Inputs | 글자 입력 칸과 금액 입력 |
 | [Search](Search.md) | Inputs | 찾기 칸 + 결과 목록 + 결과 없음 |
 | [Select](Select.md) | Inputs | 목록에서 하나 고르기(React `Select`: 버튼 + listbox, 2026-11-17) |

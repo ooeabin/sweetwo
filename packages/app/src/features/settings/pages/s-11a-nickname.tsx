@@ -42,7 +42,7 @@ export function S11aNickname() {
         }
       }}
     >
-      <ShortText label={copy.nickname} value={v} onChange={setValue} max={10} />
+      <ShortText label={copy.nickname} value={v} onChange={setValue} max={10} autoFocus={false} />
       {leaveAsk.modal}
     </QuestionLayout>
   );

@@ -30,5 +30,4 @@ export { S11iBirthYear } from './pages/s-11i-birth-year';
 export { S01Guides } from './pages/s-01-guides';
 export { S02ChecklistItem } from './pages/s-02-checklist-item';
 export { S03Guide } from './pages/s-03-guide';
-export { S11ePhoto } from './pages/s-11e-photo';
 export { checkPath, GUIDES, readPath } from './guides';

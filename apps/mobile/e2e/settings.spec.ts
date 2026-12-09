@@ -187,7 +187,12 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   // 이름(S-11a)
   await page.getByRole('button', { name: /이름/ }).click();
   await expect(page.getByRole('heading', { name: '내 이름이나 애칭을 알려 주세요' })).toBeVisible();
-  await page.getByLabel('이름').fill('찬우씨');
+  const nickname = page.getByRole('textbox', { name: '이름', exact: true });
+  await expect(nickname).toHaveValue('찬우');
+  await expect(nickname).not.toBeFocused();
+  await nickname.click();
+  await expect(nickname).toBeFocused();
+  await nickname.fill('찬우씨');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/settings\/me$/);
   expect(db.me.nickname).toBe('찬우씨');

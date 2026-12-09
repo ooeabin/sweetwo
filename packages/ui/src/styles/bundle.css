@@ -989,8 +989,9 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-avatar--photo { overflow: hidden; background: var(--surface-alt); padding: 0; }
 .hg-avatar--photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .hg-avatar--xl { --avatar: 72px; }
-.hg-avatar-edit { position: relative; display: inline-block; }
-.hg-avatar-edit__btn { position: absolute; right: -2px; bottom: -2px; display: inline-grid; place-items: center; box-sizing: border-box; padding: 0; width: 28px; height: 28px; border-radius: var(--radius-full); background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--hairline), var(--shadow-1); border: 0; cursor: pointer; }
+.hg-avatar-edit { position: relative; display: inline-flex; padding: 0; border: 0; border-radius: var(--radius-full); background: transparent; cursor: pointer; }
+.hg-avatar-edit[aria-disabled="true"] { cursor: wait; }
+.hg-avatar-edit__btn { position: absolute; right: -2px; bottom: -2px; display: inline-grid; place-items: center; box-sizing: border-box; padding: 0; width: 28px; height: 28px; border-radius: var(--radius-full); background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--hairline), var(--shadow-1); }
 .hg-avatar-edit.is-drop .hg-avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
 /* ArtPick(2026-11-03): 지정 그림 고르기. 목표 지정 사진(G-02p, 둥근 네모). 원 모양(--round)은 2026-11-05 프로필 지정 아바타를 없애 지금은 안 씀. 그림 파일이 없으면 회색 빈 자리 + 아이콘 */
 .hg-artpick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
@@ -2781,8 +2782,8 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 /* 2026-11-16 메뉴·화면 점검 PR-1 ─────────────────────────────────────────────
    작은 누르는 칸(구간 알약, 작은 글자 알약 버튼 ‘모두 읽음’ ‘사진 바꾸기’ ‘켜기’, ‘달력 ›’, 36px 이하 아이콘 버튼(달력 이전·다음 달, 지우기),
    눌러서 고치는 큰 금액 ‘내 월급 고치기’)은 보이는 크기는 그대로 두고 보이지 않는 44px 칸을 덧댐. 어드민은 제 규칙 그대로 */
-:where(.hg-btn--sm, .hg-seg__item, .hg-sechead__more, .hg-iconbtn:not(.hg-iconbtn--dot), .hg-datepill, .hg-linetab):not(.hg-admin *) { position: relative; }  /* 2026-11-27 ‘버튼·색 정리’ 결정 9: W-02 날짜 알약(28), S-11 카메라 배지(28, 자리는 absolute 그대로라 position 목록에서 뺌), 두 글자 밑줄 탭(폭 26)도 44 */
-:where(.hg-btn--sm, .hg-seg__item, .hg-sechead__more, .hg-iconbtn:not(.hg-iconbtn--dot), .hg-datepill, .hg-avatar-edit__btn, .hg-linetab):not(.hg-admin *)::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+:where(.hg-btn--sm, .hg-seg__item, .hg-sechead__more, .hg-iconbtn:not(.hg-iconbtn--dot), .hg-datepill, .hg-linetab):not(.hg-admin *) { position: relative; }  /* 2026-11-27 ‘버튼·색 정리’ 결정 9: W-02 날짜 알약(28), 두 글자 밑줄 탭(폭 26)도 44 */
+:where(.hg-btn--sm, .hg-seg__item, .hg-sechead__more, .hg-iconbtn:not(.hg-iconbtn--dot), .hg-datepill, .hg-linetab):not(.hg-admin *)::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 /* W-02 이번 달 월급 체크 새 구조(2026-11-19 사용자 확정 시안): 가운데 날짜 알약 + 큰 금액 + 보조 한 줄, 필터 칩, 줄(이름 + 종류 한 줄 / 금액 + 상태 버튼), 수입 상자, 아래 고정 주 버튼, 다 확인 상태 */
 .hg-w02hero { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-3) 0 var(--space-4); text-align: center; }
 .hg-datepill { display: inline-flex; align-items: center; gap: var(--space-1); height: 32px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: var(--surface-alt); color: var(--ink-2); font: var(--weight-semibold) 13px/18px var(--font-sans); }

@@ -1,6 +1,6 @@
 # ImageCrop
 
-프로필 사진 올리기와 자르기(S-11e). 사진을 고르거나 끌어 놓고, 정사각 틀 안에서 옮기고 키워 원으로 저장.
+사진 올리기와 수동 자르기. 사진을 고르거나 끌어 놓고, 정사각 틀 안에서 옮기고 키워 원으로 저장.
 
 - 소비자가 주는 것: 고른 파일(또는 끌어 놓은 파일), 확대 비율, 위치, 오류 종류.
 - 올리기 칸(`hg-drop`): 이미지 아이콘 → “사진을 끌어 놓거나 골라 주세요” → 보조 버튼 “사진 고르기” → 도움말 “JPG, PNG, HEIC, 10MB 이하”. 끌어 오는 동안 `is-over`(실선 `ink` 테두리 + `surface-alt`).
@@ -12,6 +12,6 @@
 - 키보드: 무대에 포커스하면 ←↑→↓로 8px씩 옮김, +와 −로 확대. 무대 `aria-label` “사진 위치, 화살표로 옮겨요”.
 - 사진 지우기는 S-11 Menu의 “사진 지우기”, 지우면 닉네임 글자 Avatar(2026-11-18, 예전 빵모자 실루엣).
 
-쓰는 곳: 설정 S-11 내 정보 → S-11e 사진 바꾸기. 좁은 창은 BottomSheet, 넓은 창은 Modal 안.
+S-11 프로필 사진은 기기에서 가운데를 자동으로 잘라 저장한다.
 
-- React 래퍼 `ImageCrop`(packages/ui): `src`(object URL), `labels`, `size`(기본 512), `onCancel`, `onSave(jpeg)`. 올리기 칸(`hg-drop`)은 화면(S-11e)이 그림.
+- React 래퍼 `ImageCrop`(packages/ui): `src`(object URL), `labels`, `size`(기본 512), `onCancel`, `onSave(jpeg)`. 올리기 칸(`hg-drop`)은 이 컴포넌트를 쓰는 화면이 그린다.

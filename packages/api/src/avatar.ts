@@ -1,7 +1,7 @@
 import { AuthCallError } from './auth';
 import { supabase } from './client';
 
-// 프로필 사진(25 S-11e). 저장소 avatars/{space_id}/{user_id}.jpg, 같은 공간 두 사람만 읽음. 보여 줄 때는 1시간짜리 서명 주소.
+// 프로필 사진(25 S-11). 저장소 avatars/{space_id}/{user_id}.jpg, 같은 공간 두 사람만 읽음. 보여 줄 때는 1시간짜리 서명 주소.
 const fail = (e: { message?: string } | null) => {
   if (e) throw new AuthCallError(e.message?.includes('fetch') ? 'network' : 'unknown');
 };
@@ -43,6 +43,7 @@ export async function uploadAvatar(spaceId: string, userId: string, jpeg: Blob) 
   fail(up.error);
   const { error } = await supabase().rpc('set_avatar', { p_path: path });
   fail(error);
+  return path;
 }
 
 /** 사진 지우기 → 기본 고양이 아바타 */

@@ -47,7 +47,6 @@ const TABLE: [RegExp, string][] = [
   [/^\/settings\/me\/email$/, 'S-11b'],
   [/^\/settings\/me\/salary$/, 'S-11c'],
   [/^\/settings\/me\/plan-day$/, 'S-11d'],
-  [/^\/settings\/me\/photo$/, 'S-11e'],
   [/^\/settings\/me\/marriage$/, 'S-11g'],
   [/^\/settings\/me\/wedding$/, 'S-11h'],
   [/^\/settings\/me\/birth-year$/, 'S-11i'],

@@ -85,6 +85,9 @@ test('사진 주소가 안 열리면 깨진 그림 대신 기본 고양이: 설�
   await expect
     .poll(() => big.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
+  await page.getByRole('button', { name: '프로필 사진' }).click();
+  const options = page.getByRole('dialog', { name: '프로필 사진' });
+  await expect(options.getByRole('button', { name: '사진 지우기' })).toBeVisible();
   await axe(page);
 });
 

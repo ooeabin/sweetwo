@@ -2,13 +2,13 @@ import { Button, Icon, ImageCrop } from '@sweetwo/ui';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { checkPhoto } from './photo';
 
-// 사진 하나 고르기 → 정사각 자르기(디자인 ImageCrop). 프로필 사진(S-11e)과 목표 사진(22 G-02)이 같이 씀.
+// 사진 하나 고르기 → 정사각 자르기(디자인 ImageCrop).
 // 올리기 칸(고르기·끌어 놓기 + 고지 한 줄) → 자르기(정사각 틀, 확대, 미리보기) → 저장: 정사각 512px JPEG(EXIF 위치 정보 없음)
 export interface PhotoPickLabels {
   drop: string;
   pick: string;
   help: string;
-  /** 2026-12-03 사용자 결정으로 사진 화면 고지 줄은 없앰. 다른 곳(ArtChoose)에서만 씀 */
+  /** ArtChoose에서 사용하는 고지 문구 */
   notice?: string;
   tooBig: string;
   badType: string;
