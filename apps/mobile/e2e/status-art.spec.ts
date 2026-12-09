@@ -181,6 +181,26 @@ test('A-07 합류 불가: 빨간 티켓 그림 status-invite-blocked 96px, axe',
   await axe(page);
 });
 
+test('A-07 내가 만든 초대 코드는 제목 아래 작은 한 줄로 표시', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  await page.route(`${SB}/rest/v1/rpc/join_space`, (route) =>
+    route.fulfill({ status: 200, json: 'own_code', headers: { 'Access-Control-Allow-Origin': '*' } }),
+  );
+
+  await page.goto('/i/E9RXG4');
+  await page.getByRole('button', { name: '좋아, 함께 해보자' }).click();
+  await heading(page, '내가 만든 초대 코드예요');
+  const code = page.getByText('초대 코드 E9RXG4', { exact: true });
+  await expect(code).toBeVisible();
+  await expect(code).toHaveCSS('font-size', '13px');
+  await expect(page.locator('.hg-codecells')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '홈으로 가기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '코드 다시 입력하기' })).toBeVisible();
+  await axe(page);
+});
+
 test('A-07 이미 시작한 기록: 서류철 그림 status-has-records 96px, axe', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
