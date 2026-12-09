@@ -1,11 +1,10 @@
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useDelayed } from '@sweetwo/ui';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { track } from '../../shared/analytics';
 import { LoadingFrame, queryFailed, RouteLoadingFrame, ScreenTransition } from '../frame';
 import { isJoinScreen } from '../pairing';
 import { useMe, useSpace } from './data';
-import { firstSavingPath } from './first-saving-resume';
 import { current, FIRST } from './flow';
 import { justFinishedTo } from './step';
 import { O03MyNickname } from './pages/o-03-my-nickname';
@@ -20,7 +19,7 @@ import { O70Waiting, WAITING_PATH } from './pages/o-70-waiting';
 
 // /onboarding/:screen → 화면 파일. 화면 id = 기획서 화면 ID(소문자).
 // 2026-11-10 QA 2구간: O-10·O-12·O-13을 뺌(O-12는 2026-11-30 두 사람 날짜로 다시 씀), 2026-11-13 O-06 초대 화면을 뺌, 2026-11-30 O-30·O-30b·O-30c를 뺌(옛 주소와 멈춘 기록은 flow.ts current로 옮김).
-// O-07 초대 시트는 첫 저금 직후 홈 위(/welcome, routes)
+// O-07 초대 시트(/welcome)는 2026-12-07 ADR 0013으로 없앰(초대는 합류 대기 O-70이 맡음)
 const SCREENS: Record<string, () => ReactNode> = {
   'o-03': () => <O03MyNickname />,
   'o-11': () => <O11Relation />,
@@ -57,29 +56,16 @@ const hoursSinceSeen = () => {
 
 export function OnboardingRoute() {
   const { screen = FIRST } = useParams();
-  const loc = useLocation();
   const me = useMe();
   markSeen();
-  // 첫 저금 흐름(O-60 뒤 W-11)을 마치지 않고 앱을 닫았으면 멈춘 단계로(2026-11-13 실구동)
-  if (screen === 'resume' && me.data?.onboarding_done_at) {
-    const saving = firstSavingPath();
-    if (saving) {
-      track('onboarding_resumed', { screen_id: 'W-11', hours_since_last: hoursSinceSeen() });
-      return <Navigate to={saving} replace />;
-    }
-  }
   // 합류 대기(O-70, 2026-12-07 ADR 0013): 온보딩을 마쳤고 아직 둘이 아닐 때만 보인다
   if (screen === WAITING_SCREEN) {
     if (!me.data) return null;
     return me.data.onboarding_done_at ? <O70Waiting /> : <Navigate to="/onboarding/resume" replace />;
   }
-  // 온보딩을 마친 뒤 뒤로(하드웨어 뒤로, 웹뷰 기록)로 돌아오면 홈으로(2026-11-10 S2-01: 끝난 온보딩 화면을 다시 열지 않음)
-  // 예외(2026-11-17): 첫 저금 W-11a에서 뒤로 오면 O-60 ‘준비 끝’은 다시 보임(거기서 ‘나중에 할게요’ → A-06 → 홈)
-  if (me.data?.onboarding_done_at) {
-    if (screen === 'o-60' && (loc.state as { backToReady?: boolean } | null)?.backToReady)
-      return <div key={screen}>{SCREENS['o-60']?.()}</div>;
-    return <Navigate to={justFinishedTo() ?? '/'} replace />;
-  }
+  // 온보딩을 마친 뒤 뒤로(하드웨어 뒤로, 웹뷰 기록)로 돌아오면 홈으로(2026-11-10 S2-01: 끝난 온보딩 화면을 다시 열지 않음).
+  // 예전 예외(첫 저금 W-11a에서 뒤로 오면 O-60을 다시 보여 줌, 2026-11-17)는 2026-12-07 ADR 0013으로 없앰
+  if (me.data?.onboarding_done_at) return <Navigate to={justFinishedTo() ?? '/'} replace />;
   // /onboarding/resume(홈 띠 waiting_joiner, core pickTopTask): 가장 멀리 간 화면으로(2026-11-13)
   if (screen === 'resume') {
     if (me.isLoading) return null;
@@ -97,8 +83,6 @@ export function OnboardingRoute() {
 
 // 이번 실행에서 이어하기를 이미 기록했는지(앱을 다시 열 때만 한 번)
 let resumed = false;
-// 이번 실행에서 첫 저금 흐름 이어하기를 이미 했는지(홈으로 들어올 때 한 번만)
-let savingResumeChecked = false;
 
 /**
  * 온보딩을 마치지 않았으면 가장 멀리 간 화면으로 바로(이어하기, 2026-11-10 Q4: “이어서 할까요?” 질문 화면은 없앰).
@@ -110,15 +94,6 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   const loc = useLocation();
   // 공간을 기다리는 동안 0.3초가 넘었는지(그 전에는 아무것도 그리지 않는다, 2026-12-08)
   const slow = useDelayed();
-  // 첫 저금 흐름 이어하기는 실행마다 한 번: 그린 뒤(커밋) 표시해 두 번 그리기(StrictMode)에도 Navigate가 남게
-  const savingResume =
-    !savingResumeChecked &&
-    !!me.data?.onboarding_done_at &&
-    loc.pathname === '/' &&
-    firstSavingPath() !== null;
-  useEffect(() => {
-    if (me.data) savingResumeChecked = true;
-  }, [me.data]);
   // 모든 화면을 감싸는 문이라 어느 화면인지는 주소로(2026-11-25 구역 7: 빈 화면 대신 화면 모양 뼈대, 0.3초 안이면 아무것도 안 보임).
   // 계정을 못 받았고 받아 둔 것도 없으면(서버 오류) 같은 틀에 오류 + 다시 시도(13 공통 상태 7번)
   if (!me.data && (me.isLoading || me.isError))
@@ -156,8 +131,6 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
       !loc.pathname.startsWith('/settings')
     )
       return <Navigate to={WAITING_PATH} replace />;
-    // 온보딩은 마쳤지만 첫 저금 흐름(W-11)을 마치지 않고 앱을 닫았으면 실행 뒤 홈에서 한 번 /onboarding/resume으로
-    if (savingResume) return <Navigate to="/onboarding/resume" replace />;
     // 화면 전환(2026-12-08): 앱 화면을 모두 감싸는 칸이 화면이 바뀌어도 그대로 남아 전환을 끝까지 보여 준다
     return <ScreenTransition>{children}</ScreenTransition>;
   }

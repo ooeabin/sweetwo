@@ -248,7 +248,7 @@ export type AnalyticsEvent =
           | 'list'
           | 'add_menu'
           | 'shortcut'
-          | 'onboarding'
+          // onboarding(O-60 ‘첫 저금 만들기’)은 2026-12-07 ADR 0013으로 없앰
           | 'next'
           | 'direct';
         monthly_band: AmountBand;
