@@ -147,11 +147,18 @@ test('결혼했어요: 이름부터 준비 끝까지(템플릿·첫 확인 목�
   await expect(letter).toHaveAttribute('alt', '');
   await expect(letter).toHaveAttribute('src', /status-invite-sent/);
   await expect(page.locator('.hg-waitdots')).toHaveCount(0);
-  // 코드 상자(칸 묶음 자체가 복사 버튼) + 보내기 + ‘설정 보기’. 보조 문구와 ‘둘러보기’는 없다(2026-12-07 사용자 결정)
-  await expect(page.getByText('초대 코드를 보내 주세요')).toBeVisible();
+  // 제목 바로 아래 조용한 코드 한 줄 + 보내기 + ‘설정 보기’. 6칸 코드 상자도 보조 문구도 없다
+  // (2026-12-09 사용자 결정 ‘초대 코드는 한 줄로’ + “보조 문구 자리에 코드 줄을”)
+  await expect(page.getByText('초대 코드를 보내 주세요')).toHaveCount(0);
   await expect(page.getByText('파트너가 들어오면 바로 시작해요')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /초대 코드 .*누르면 복사/ })).toBeVisible();
+  await expect(page.locator('.hg-invite-code')).toHaveCount(0);
+  const codeLine = page.locator('.hg-invite-codeline');
+  await expect(codeLine).toContainText(/초대 코드 [A-HJ-NP-Z2-9]{6}/);
+  await expect(codeLine.getByRole('button', { name: /초대 코드 .*누르면 복사/ })).toBeVisible();
   await expect(page.getByRole('button', { name: '링크 복사' })).toBeEnabled();
+  // 보내는 길이 둘이라 권하는 쪽에 검정 꼬리표(2026-12-09 사용자 결정, A-02 ‘최근 사용’과 같은 모양)
+  const kakao = page.getByRole('button', { name: '카톡으로 보내기' });
+  await expect(kakao.locator('.hg-auth__recent')).toHaveText('추천!!');
   await expect(page.getByRole('button', { name: '설정 보기' })).toBeVisible();
   await expect(page.getByRole('button', { name: '둘러보기' })).toHaveCount(0);
   await page.waitForTimeout(400);

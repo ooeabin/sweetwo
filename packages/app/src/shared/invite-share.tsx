@@ -1,4 +1,5 @@
-import { Button, CodeCells } from '@sweetwo/ui';
+import { Button, CodeCells, IconButton } from '@sweetwo/ui';
+import { useId } from 'react';
 import { track } from './analytics';
 import { toast } from './toast';
 
@@ -10,6 +11,7 @@ export const inviteCopy = {
   codeLabel: '초대 코드',
   copyLink: '링크 복사',
   sendKakao: '카톡으로 보내기',
+  recommended: '추천!!', // 보내기 버튼 위 검정 꼬리표(2026-12-09 사용자 결정, A-02 ‘최근 사용’과 같은 모양)
   copied: '복사했어요', // [확인 필요] 복사 토스트
   copyFailed: '복사하지 못했어요. 코드를 직접 입력해서 보내 주세요', // [확인 필요] 2026-11-11 S3-12
   making: '초대 코드를 만드는 중',
@@ -97,6 +99,28 @@ export function InviteCodeBox({ code, onCopy }: { code: string | undefined; onCo
   );
 }
 
+/**
+ * 조용한 초대 코드 한 줄(2026-12-09 사용자 결정 ‘초대 코드는 한 줄로’): 보내기 버튼 아래
+ * “초대 코드 E9RXG4 복사”. 주인공은 보내기(링크·카톡)이고, 코드는 링크를 못 쓰는 사람을 위한
+ * 보조 수단이라 13px 회색 한 줄로 둔다(설정 S-12의 초대 관리 카드는 코드가 주제라 칸 묶음 그대로).
+ * 코드를 아직 못 만들었으면 줄 자체를 그리지 않는다(빈 자리를 두지 않음)
+ */
+export function InviteCodeLine({ code, onCopy }: { code: string | undefined; onCopy: () => void }) {
+  if (!code) return null;
+  return (
+    <p className="hg-invite-codeline">
+      <span>{`${inviteCopy.codeLabel} ${code}`}</span>
+      {/* 2026-12-09 사용자 결정 “복사는 아이콘으로”: 글자 버튼 대신 조용한 아이콘(누르는 칸 44px) */}
+      <IconButton
+        icon="copy"
+        ghost
+        label={`${inviteCopy.codeLabel} ${code.split('').join(' ')}, 누르면 복사`}
+        onClick={onCopy}
+      />
+    </p>
+  );
+}
+
 /** ‘링크 복사’(보조) + ‘카톡으로 보내기’(주) 한 줄(O-07 2026-11-03) */
 export function InviteButtons({
   disabled,
@@ -109,13 +133,25 @@ export function InviteButtons({
   onShare: () => void;
   size?: 'sm';
 }) {
+  // 2026-12-09 사용자 결정: 보내는 길이 둘(코드·링크)이라 권하는 쪽을 검정 꼬리표로 알려 준다
+  // (A-02 ‘최근 사용’과 같은 모양 `hg-auth__recent`, 읽는 이름은 aria-describedby로)
+  const tipId = useId();
   return (
     <div className="hg-row hg-row--fill">
       <Button variant="secondary" size={size} disabled={disabled} onClick={onLink}>
         {inviteCopy.copyLink}
       </Button>
-      <Button variant="primary" size={size} disabled={disabled} onClick={onShare}>
+      <Button
+        variant="primary"
+        size={size}
+        disabled={disabled}
+        aria-describedby={tipId}
+        onClick={onShare}
+      >
         {inviteCopy.sendKakao}
+        <span id={tipId} className="hg-auth__recent hg-auth__recent--away" aria-hidden="true">
+          {inviteCopy.recommended}
+        </span>
       </Button>
     </div>
   );

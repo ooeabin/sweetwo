@@ -3,7 +3,7 @@ import { AuthLayout, Button, WaitLetter } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { InviteButtons, InviteCodeBox, inviteActions } from '../../../shared/invite-share';
+import { InviteButtons, InviteCodeLine, inviteActions } from '../../../shared/invite-share';
 import { copy } from '../copy';
 import { useSpace } from '../data';
 
@@ -40,7 +40,7 @@ export function O70Waiting() {
       // (보낸 초대가 상대에게 가 있다는 뜻, 아주 천천히 떠오름)
       media={<WaitLetter />}
       title={copy.waitTitle}
-      help={copy.waitHelp}
+      // 2026-12-09 사용자 결정: 보조 줄 “초대 코드를 보내 주세요”를 빼고 그 자리에 코드 한 줄을 둔다
       actions={
         <>
           {!invite.isError && (
@@ -64,7 +64,11 @@ export function O70Waiting() {
         </>
       }
     >
-      {invite.isError ? (
+      {/* 2026-12-09 사용자 결정 ‘초대 코드는 한 줄로’ + “보조 문구 자리에 코드 줄을”:
+          6칸 코드 상자와 보조 문구를 빼고 제목 바로 아래 조용한 한 줄. 링크를 못 쓰는 사람
+          (설치 뒤 iOS, 다른 기기, 말로 불러 주기)을 위한 보조 수단이라 코드 자체는 남겨 둔다 */}
+      {!invite.isError && <InviteCodeLine code={code} onCopy={() => void act.copyCode()} />}
+      {invite.isError && (
         <div className="hg-banner hg-banner--info" role="alert">
           <span>{copy.inviteFailed}</span>
           <Button
@@ -76,8 +80,6 @@ export function O70Waiting() {
             {copy.retry}
           </Button>
         </div>
-      ) : (
-        <InviteCodeBox code={code} onCopy={() => void act.copyCode()} />
       )}
     </AuthLayout>
   );
