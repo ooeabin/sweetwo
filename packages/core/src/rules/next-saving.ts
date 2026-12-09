@@ -58,9 +58,20 @@ export const SAVING_ART_KEYS = [...Object.values(SAVING_ART), SAVING_ART_CUSTOM]
  * 칩 이름은 앱 copy가 정하므로 인자로 받음
  */
 export function savingArtKey(name: string, chipNames: Record<SavingChip, string>): string {
-  const n = name.trim();
-  const chip = SAVING_KINDS.find((c) => chipNames[c] === n);
+  const chip = savingKindByName(name, chipNames);
   return chip ? SAVING_ART[chip] : SAVING_ART_CUSTOM;
+}
+
+/**
+ * 이름이 종류 칩 6개 이름 중 하나와 앞뒤 공백을 빼고 완전히 같으면 그 칩, 아니면 null.
+ * W-11 ‘직접 정하기’ 이름 시트는 이 이름을 막고 칩에서 고르게 한다(2026-12-09 사용자 결정, 앱 입력 검사만)
+ */
+export function savingKindByName(
+  name: string,
+  chipNames: Record<SavingChip, string>,
+): SavingChip | null {
+  const n = name.trim();
+  return SAVING_KINDS.find((c) => chipNames[c] === n) ?? null;
 }
 
 export interface NextSavingGoal {

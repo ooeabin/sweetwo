@@ -171,7 +171,7 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
 
   // 선택 줄을 안 정하면 목표 금액 없이 바로 저장
   await page.goto('/salary/items/new');
-  await pickName(page, '적금');
+  await pickName(page, '적금', true);
   await fillAmount(page, '매달 얼마씩?', 100000);
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page).toHaveURL(/\/salary\/plan/);
