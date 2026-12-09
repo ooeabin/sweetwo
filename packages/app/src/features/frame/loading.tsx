@@ -255,7 +255,11 @@ function shapeBody(s: SkelShape) {
 export function SkelBody({ shape }: { shape: SkelShape }) {
   // form 모양은 이 스택이 실제 화면의 바깥 스택(hg-goaldetail) 자리라 머리가 첫 자식이 된다(화면 맨 위 0)
   return (
-    <div className={shape === 'form' ? 'hg-stack hg-goaldetail' : 'hg-stack'} aria-busy="true">
+    // hg-skelpart: 뼈대는 누를 수 없다(실제 화면과 같은 클래스를 써서 줄·‘+ 추가’처럼 보이지만 자리표시다, 2026-12-09)
+    <div
+      className={shape === 'form' ? 'hg-stack hg-goaldetail hg-skelpart' : 'hg-stack hg-skelpart'}
+      aria-busy="true"
+    >
       {shapeBody(shape)}
     </div>
   );

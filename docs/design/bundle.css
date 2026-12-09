@@ -585,6 +585,9 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 @keyframes hg-toploading { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
 /* Skeleton */
+/* 뼈대는 누를 수 없다(2026-12-09): 실제 화면과 같은 클래스를 써서 줄·‘+ 추가’처럼 보이지만 자리표시다.
+   누르기가 통하면 사람이 헛손질하고(아무 일도 안 일어남) 화면 검사도 자리표시를 진짜 버튼으로 잡는다 */
+.hg-skelpart { pointer-events: none; }
 .hg-skel { display: block; border-radius: var(--radius-md); background: var(--hairline-soft); position: relative; overflow: hidden; }
 /* 뼈대 깜빡임 없애기(2026-12-08 사용자 결정 ‘0.2초 지연 + 0.4초 최소’, 13 공통 상태 5번):
    0.2초 안에 데이터가 오면 뼈대를 못 보게 투명하게 두고(자리는 그대로라 내용이 들어와도 안 튄다) 그 뒤에 천천히 보인다.

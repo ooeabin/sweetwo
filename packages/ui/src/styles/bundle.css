@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (1de733b8). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (f64e4228). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -586,6 +586,9 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 @keyframes hg-toploading { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
 /* Skeleton */
+/* 뼈대는 누를 수 없다(2026-12-09): 실제 화면과 같은 클래스를 써서 줄·‘+ 추가’처럼 보이지만 자리표시다.
+   누르기가 통하면 사람이 헛손질하고(아무 일도 안 일어남) 화면 검사도 자리표시를 진짜 버튼으로 잡는다 */
+.hg-skelpart { pointer-events: none; }
 .hg-skel { display: block; border-radius: var(--radius-md); background: var(--hairline-soft); position: relative; overflow: hidden; }
 /* 뼈대 깜빡임 없애기(2026-12-08 사용자 결정 ‘0.2초 지연 + 0.4초 최소’, 13 공통 상태 5번):
    0.2초 안에 데이터가 오면 뼈대를 못 보게 투명하게 두고(자리는 그대로라 내용이 들어와도 안 튄다) 그 뒤에 천천히 보인다.
