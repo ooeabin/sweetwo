@@ -128,7 +128,24 @@ test('1단계 칩(2026-12-02 ‘종류만’): 주제 탭 없이 저축·투자 
     'placeholder',
     '예: 여행 자금',
   );
-  await sheet2.getByLabel('항목 이름', { exact: true }).fill('제주 여행');
+  const field = sheet2.getByLabel('항목 이름', { exact: true });
+  const next = sheet2.getByRole('button', { name: '다음' });
+  // 2026-12-09: 종류 칩 이름과 완전히 같은 이름은 ‘다음’을 막고 칸 아래 오류 한 줄(앞뒤 공백은 빼고 봄)
+  await field.fill(' 적금 ');
+  await expect(sheet2.getByText('칩에서 ‘적금’을 골라 주세요')).toBeVisible();
+  await expect(next).toBeDisabled();
+  await field.fill('금');
+  await expect(sheet2.getByText('칩에서 ‘금’을 골라 주세요')).toBeVisible();
+  await expect(next).toBeDisabled();
+  // 한 글자 칩 ‘금’은 띄어쓰기 낱말로만 비슷한 이름(‘비상금’은 아님, ‘금 투자’는 금·투자)
+  await field.fill('비상금');
+  await expect(sheet2.getByText('비슷한 이름')).toHaveCount(0);
+  await expect(next).toBeEnabled();
+  await field.fill('금 투자');
+  await expect(sheet2.getByRole('button', { name: '금', exact: true })).toBeVisible();
+  await expect(sheet2.getByRole('button', { name: '투자', exact: true })).toBeVisible();
+  await expect(next).toBeEnabled();
+  await field.fill('제주 여행');
   await expect(sheet2.getByText('비슷한 이름')).toHaveCount(0);
   await sheet2.getByRole('button', { name: '다음' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(

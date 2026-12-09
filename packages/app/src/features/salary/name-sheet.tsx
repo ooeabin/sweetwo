@@ -1,3 +1,4 @@
+import { nameChipLike } from '@sweetwo/core';
 import { BottomSheet, Button, Chip, Illustration, ShortText } from '@sweetwo/ui';
 import { useState } from 'react';
 import type { NameChip } from '../../shared/name-chips';
@@ -23,6 +24,7 @@ export function NameSheet({
   onClose,
   onPickChip,
   onConfirm,
+  blocked,
 }: {
   /** 시트 제목 = 그 화면의 질문(“어떤 저축·투자예요?” / “어떤 지출이에요?”) */
   title: string;
@@ -36,23 +38,31 @@ export function NameSheet({
   /** 비슷한 이름 칩을 눌렀을 때 */
   onPickChip: (c: NameChip) => void;
   onConfirm: (name: string) => void;
+  /** 이 이름으로는 넘어갈 수 없으면 칸 아래 오류 한 줄(W-11: 종류 칩 이름과 같은 이름, 2026-12-09) */
+  blocked?: (name: string) => string | undefined;
 }) {
   const [v, setV] = useState(initial);
   const name = v.trim();
-  // 친 글자가 들어 있거나, 친 이름 안에 칩 이름이 들어 있는 것(‘여행비’ → ‘여행’).
-  // 같은 칩이 ‘추천’과 제 주제 묶음 양쪽에 있어 key로 한 번만
+  // 친 글자가 들어 있거나, 친 이름 안에 칩 이름이 들어 있는 것(‘여행비’ → ‘여행’, core nameChipLike:
+  // 한 글자 칩 ‘금’은 띄어쓰기 낱말로만, 2026-12-09). 같은 칩이 ‘추천’과 제 주제 묶음 양쪽에 있어 key로 한 번만
   const like = name
     ? [...new Map(chips.map((c) => [c.key, c])).values()]
-        .filter((c) => c.name.includes(name) || name.includes(c.name))
+        .filter((c) => nameChipLike(name, c.name))
         .slice(0, SUGGEST_MAX)
     : [];
+  const error = name ? blocked?.(name) : undefined;
   return (
     <BottomSheet
       title={title}
       onClose={onClose}
       closeLabel={copy.close}
       actions={
-        <Button block variant="primary" disabled={name === ''} onClick={() => onConfirm(name)}>
+        <Button
+          block
+          variant="primary"
+          disabled={name === '' || error !== undefined}
+          onClick={() => onConfirm(name)}
+        >
           {copy.next}
         </Button>
       }
@@ -64,6 +74,7 @@ export function NameSheet({
           onChange={setV}
           max={NAME_MAX}
           placeholder={placeholder}
+          error={error}
         />
         {/* 2026-12-02 사용자 결정: 안내 한 줄(‘목록에 없는 이름을 직접 입력해요’)은 뺌 — 자리표시가 이미 보기를 보여 줌 */}
         {like.length > 0 && (
