@@ -6,8 +6,10 @@ import { sharedCopy } from '../../shared/copy';
 const who = (name: string) => (name ? `${name}님이` : '파트너가');
 
 export const copy = {
-  // P-10 합류 축하(2026-11-11 D7) [확인 필요] 문구
-  joinedTitle: (starter: string) => (starter ? `${starter}님과 연결됐어요` : '파트너와 연결됐어요'),
+  // P-10 합류 축하(2026-11-11 D7). 2026-12-09 사용자 결정 ‘초대 흐름’ 3번: 수락 직후 첫 화면은
+  // 연결됐다는 사실 대신 둘이 함께 할 일을 말한다(“~님과 미래를 도모해나가요!”, 이름까지 넣음)
+  joinedTitle: (starter: string) =>
+    starter ? `${starter}님과 미래를 도모해나가요!` : '파트너와 미래를 도모해나가요!',
   joinedHelp: '이제 월급과 저축·투자를 같이 봐요', // [확인 필요] 2026-11-30 v3(18 P-10, ADR 0011)
   joinedWaitHelp: (starter: string) => `${who(starter)} 월급 계획을 만들면 알려 드릴게요`, // [확인 필요] 홈 대기 카드와 같음
   toHomeAfter: '홈으로 가기',
@@ -41,9 +43,12 @@ export const copy = {
   failed: '잠시 문제가 생겼어요. 다시 시도해 주세요', // 저장이 아닌 실패(‘알려 주기’), 13 공통 상태 7번
   estimated: '추정',
 
-  // P-01 / A-07
-  invited: (inviter: string) => `${inviter}님이 초대했어요`,
-  invitedHelp: '둘이 같이 쓰는 공간에 합류해요',
+  // P-01 / A-07 초대 카드(2026-12-09 사용자 결정 ‘초대 흐름’ 1·6번): 파트너가 보낸 편지 한 문장이
+  // 제목이고(모든 초대가 같은 **고정 문구** — 보내는 사람이 고치지 않는다), 누가 보냈는지는 보조 줄로.
+  // 편지 문장과 그 대답(주 버튼)만 반말이다(파트너의 말이고 그 말에 답하는 자리라서, 15 A-07 1번 예외)
+  invitedLetter: '우리 이제 미래를 좀 도모해 볼까 해…',
+  invitedFrom: (inviter: string) => `${inviter ? `${inviter}님이` : '파트너가'} 보낸 초대예요`,
+  joinYes: '좋아, 함께 해보자',
   codeLabel: '초대 코드',
   // P-01 코드 직접 입력(O-01 ‘코드 입력하기’)
   codeTitle: '받은 초대 코드를 넣어 주세요',

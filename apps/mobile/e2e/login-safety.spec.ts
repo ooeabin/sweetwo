@@ -39,7 +39,8 @@ test('초대 링크(S1-01): 앱이 링크로 열리면 A-07, 실행 중에 들�
   await page.addInitScript(() => localStorage.setItem('sweetwo.pin-asked', '1'));
   await page.goto('/');
   await expect(page).toHaveURL(/\/i\/K7M2QX$/);
-  await expect(page.getByRole('heading', { name: '찬우님이 초대했어요' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' })).toBeVisible();
+  await expect(page.getByText('찬우님이 보낸 초대예요')).toBeVisible();
   await emitInvite(page, 'abcdef');
   await expect(page).toHaveURL(/\/i\/abcdef$/);
   await expect(page.getByText('ABCDEF', { exact: true })).toBeVisible();
@@ -49,9 +50,9 @@ test('초대 링크(S1-01): 잠겨 있으면 잠금을 푼 뒤 A-07', async ({ p
   await signedInHome(page, { invite: 'K7M2QX', locked: true });
   await page.goto('/');
   await expect(lockHeading(page)).toBeVisible();
-  await expect(page.getByRole('heading', { name: '찬우님이 초대했어요' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' })).toBeHidden();
   await page.keyboard.type('258036');
-  await expect(page.getByRole('heading', { name: '찬우님이 초대했어요' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' })).toBeVisible();
   await expect(page).toHaveURL(/\/i\/K7M2QX$/);
 });
 
@@ -205,7 +206,7 @@ test('A-07 합류 불가(S1-06·S1-27·S1-35): 막다른 화면 없이 코드 �
   await expect(
     page.getByRole('heading', { name: '초대가 만료됐어요. 새 코드를 요청해 주세요' }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: '합류하기' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '좋아, 함께 해보자' })).toHaveCount(0);
   await axe(page);
   await page.getByRole('button', { name: '코드 다시 입력하기' }).click();
   await expect(page).toHaveURL(/\/i$/);
@@ -220,7 +221,7 @@ test('A-07 합류 불가(S1-06·S1-27·S1-35): 막다른 화면 없이 코드 �
   expect(asked).toBe(before);
 });
 
-test('A-07 초대 정보를 못 불러옴(S1-07): 합류하기 대신 오류 + 다시 시도', async ({ page }) => {
+test('A-07 초대 정보를 못 불러옴(S1-07): 수락 버튼 대신 오류 + 다시 시도', async ({ page }) => {
   await mockSupabase(page);
   await page.route(`${SB}/rest/v1/rpc/invite_preview`, (route) =>
     route.fulfill({ status: 500, body: '{}', headers: { 'Access-Control-Allow-Origin': '*' } }),
@@ -229,7 +230,7 @@ test('A-07 초대 정보를 못 불러옴(S1-07): 합류하기 대신 오류 + �
   await expect(page.getByRole('heading', { name: '잠시 문제가 생겼어요' })).toBeVisible({
     timeout: 15_000,
   });
-  await expect(page.getByRole('button', { name: '합류하기' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '좋아, 함께 해보자' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '다시 시도' })).toBeVisible();
 });
 

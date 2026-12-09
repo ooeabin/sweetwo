@@ -24,16 +24,16 @@ const mockPreview = (page: Page) =>
     }),
   );
 
-test('로그인 전: 초대한 사람을 보여 주고, 합류하기 → 로그인 뒤 돌아올 자리 기억', async ({
+test('로그인 전: 초대한 사람을 보여 주고, 수락 → 로그인 뒤 돌아올 자리 기억', async ({
   page,
 }) => {
   await mockSupabase(page);
   await mockPreview(page);
   await page.goto('/i/K7M2QX');
-  await heading(page, '찬우님이 초대했어요');
-  await expect(page.getByText('둘이 같이 쓰는 공간에 합류해요')).toBeVisible();
+  await heading(page, '우리 이제 미래를 좀 도모해 볼까 해…');
+  await expect(page.getByText('찬우님이 보낸 초대예요')).toBeVisible();
   await axe(page);
-  await page.getByRole('button', { name: '합류하기' }).click();
+  await page.getByRole('button', { name: '좋아, 함께 해보자' }).click();
   await heading(page, '찬우님 공간에 합류할 계정을 골라요');
   await axe(page);
   const back = await page.evaluate(
@@ -42,7 +42,7 @@ test('로그인 전: 초대한 사람을 보여 주고, 합류하기 → 로그�
   expect(back).toBe('/i/K7M2QX?go=1');
 });
 
-test('O-01 ‘코드 입력하기’ → P-01 코드 입력 → 초대 확인 → 합류하기 → A-02 초대 문구', async ({
+test('O-01 ‘코드 입력하기’ → P-01 코드 입력 → 초대 확인 → 수락 → A-02 초대 문구', async ({
   page,
 }) => {
   await mockSupabase(page);
@@ -65,11 +65,11 @@ test('O-01 ‘코드 입력하기’ → P-01 코드 입력 → 초대 확인 �
   await input.fill('k7m2qx');
   await input.press('Enter');
   await expect(page).toHaveURL(/\/i\/K7M2QX$/);
-  await heading(page, '찬우님이 초대했어요');
-  await page.getByRole('button', { name: '합류하기' }).click();
+  await heading(page, '우리 이제 미래를 좀 도모해 볼까 해…');
+  await page.getByRole('button', { name: '좋아, 함께 해보자' }).click();
   await heading(page, '찬우님 공간에 합류할 계정을 골라요');
   await page.getByRole('button', { name: /^(뒤로|이전)/ }).click();
-  await heading(page, '찬우님이 초대했어요');
+  await heading(page, '우리 이제 미래를 좀 도모해 볼까 해…');
 });
 
 // 2026-11-13 v2.2(15 O-01, 18 P-01): 첫 실행에 설치 리퍼러(Android)·클립보드(iOS)에 초대 코드가 있으면 시트로 먼저 물음.
@@ -91,7 +91,7 @@ test('첫 실행 초대 코드 자동 입력: 시트 → 합류하기 한 번으
   await expect(sheet.getByText('초대 코드 K 7 M 2 Q X')).toHaveCount(1);
   await axe(page);
   await sheet.getByRole('button', { name: '합류하기' }).click();
-  // 시트에서 한 번 눌렀으니 P-01 ‘합류하기’를 다시 누르지 않고 바로 A-02 초대 문구(2026-11-13 실구동)
+  // 시트에서 한 번 눌렀으니 P-01 수락 버튼을 다시 누르지 않고 바로 A-02 초대 문구(2026-11-13 실구동)
   await heading(page, '찬우님 공간에 합류할 계정을 골라요');
   expect(
     await page.evaluate(
@@ -102,7 +102,7 @@ test('첫 실행 초대 코드 자동 입력: 시트 → 합류하기 한 번으
   // 뒤로 오면 P-01(다시 넘어가지 않음)
   await page.getByRole('button', { name: /^(뒤로|이전)/ }).click();
   await expect(page).toHaveURL(/\/i\/K7M2QX$/);
-  await heading(page, '찬우님이 초대했어요');
+  await heading(page, '우리 이제 미래를 좀 도모해 볼까 해…');
   expect(ev).toContainEqual([
     '[analytics]',
     'invite_code_autofilled',

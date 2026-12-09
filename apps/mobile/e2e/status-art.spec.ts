@@ -206,7 +206,7 @@ test('A-07 이미 시작한 기록: 서류철 그림 status-has-records 96px, ax
     deleted_at: null,
   });
   await page.goto('/i/K7M2QX');
-  await page.getByRole('button', { name: '합류하기' }).click();
+  await page.getByRole('button', { name: '좋아, 함께 해보자' }).click();
   const title = '이미 시작한 기록이 있어요';
   await heading(page, title);
   await expectArt(page, art(page), 'status-has-records', title);

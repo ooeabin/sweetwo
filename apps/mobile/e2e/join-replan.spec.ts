@@ -78,10 +78,10 @@ async function answerBasics(page: Page) {
   await expect(page.getByRole('heading', { name: '찬우님이 이렇게 골랐어요' })).toHaveCount(0);
 }
 
-/** 합류 축하(P-10, 2026-11-11 D7): 축하 배경 + 그림 자리 + “찬우님과 연결됐어요” → P-11 알림 종류 */
+/** 합류 축하(P-10, 2026-11-11 D7): 축하 배경 + 그림 자리 + “찬우님과 미래를 도모해나가요!” → P-11 알림 종류 */
 async function celebrate(page: Page, help = '이제 월급과 저축·투자를 같이 봐요') {
   await expect(page).toHaveURL(/\/join\/p-10$/);
-  await expect(page.getByRole('heading', { name: '찬우님과 연결됐어요' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '찬우님과 미래를 도모해나가요!' })).toBeVisible();
   await expect(page.getByText(help)).toBeVisible();
   await expect(page.locator('main.hg-celebrate-bg')).toHaveCount(1);
   await axe(page);
@@ -333,7 +333,7 @@ test('P-02a 혼자 쓰던 기록 옮기기: 이미 시작한 기록 → 합류�
     deleted_at: null,
   });
   await page.goto('/i/K7M2QX');
-  await page.getByRole('button', { name: '합류하기' }).click();
+  await page.getByRole('button', { name: '좋아, 함께 해보자' }).click();
   await expect(page.getByRole('heading', { name: '이미 시작한 기록이 있어요' })).toBeVisible();
   await page.getByRole('button', { name: '합류하기' }).click();
   await expect(page.getByRole('heading', { name: '내 정보만 옮겨요' })).toBeVisible();
@@ -446,8 +446,9 @@ test('초대 코드로 가입: 로그인 전에 연 P-01 뒤 가입을 마치고
   freshJoiner(db);
   await fakeBridge(page, { signedIn: false });
   await page.goto('/i/K7M2QX');
-  await expect(page.getByRole('heading', { name: '찬우님이 초대했어요' })).toBeVisible();
-  await page.getByRole('button', { name: '합류하기' }).click();
+  await expect(page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' })).toBeVisible();
+  await expect(page.getByText('찬우님이 보낸 초대예요')).toBeVisible();
+  await page.getByRole('button', { name: '좋아, 함께 해보자' }).click();
   await expect(
     page.getByRole('heading', { name: '찬우님 공간에 합류할 계정을 골라요' }),
   ).toBeVisible();
@@ -562,7 +563,7 @@ test('A-07 이미 다른 파트너와 연결됨: 버튼은 ‘홈으로 가기�
     }),
   );
   await page.goto('/i/K7M2QX');
-  await page.getByRole('button', { name: '합류하기' }).click();
+  await page.getByRole('button', { name: '좋아, 함께 해보자' }).click();
   await expect(
     page.getByRole('heading', { name: '이미 우리 둘 공간이 연결돼 있어요' }),
   ).toBeVisible();

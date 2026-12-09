@@ -13,9 +13,11 @@ export const inviteCopy = {
   copied: '복사했어요', // [확인 필요] 복사 토스트
   copyFailed: '복사하지 못했어요. 코드를 직접 입력해서 보내 주세요', // [확인 필요] 2026-11-11 S3-12
   making: '초대 코드를 만드는 중',
-  /** 공유 글(2026-11-10 S2-05). 호칭이 없으면 ‘파트너가’ */
-  shareText: (name: string, code: string, link: string) =>
-    `${name ? `${name}님이` : '파트너가'} sweeTwo에 초대했어요. 초대 코드 ${code} ${link}`, // [확인 필요]
+  /** 공유 글(2026-11-10 S2-05, 2026-12-09 사용자 결정 ‘초대 흐름’ 1번): 보내는 사람의 말로 건네는
+   * **고정 문구** 한 줄(보내는 사람이 고치지 않는다) + 코드 + 링크. 카톡 미리보기 제목이 누가 보냈는지 말해 주고
+   * (28 ‘초대 링크’), 앱 P-01도 같은 문장을 제목으로 보여 준다 */
+  shareText: (code: string, link: string) =>
+    `우리 이제 미래를 좀 도모해 볼까 해…\nsweeTwo 초대 코드 ${code}\n${link}`,
 };
 
 /** 초대 링크(웹 A-07). 앱이 깔려 있으면 sweetwo://i/{code}로도 열린다. */
@@ -38,7 +40,6 @@ async function copyText(t: string) {
 /** 보내기 동작 셋. 보낸 뒤(복사, 공유 성공) onSent + invite_sent(32 4-3) */
 export function inviteActions(o: {
   code: string | undefined;
-  nickname: string;
   entry: InviteEntry;
   onSent?: (channel: Channel) => void;
 }) {
@@ -55,7 +56,7 @@ export function inviteActions(o: {
     share: async () => {
       if (!o.code) return;
       const url = inviteLink(o.code);
-      const text = inviteCopy.shareText(o.nickname, o.code, url);
+      const text = inviteCopy.shareText(o.code, url);
       const bridge = typeof window === 'undefined' ? undefined : window.sweetwo;
       if (bridge?.shareText) {
         if ((await bridge.shareText({ text })) === 'shared') sent('share');
