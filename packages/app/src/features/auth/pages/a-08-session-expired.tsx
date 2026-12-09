@@ -1,4 +1,5 @@
 import { AuthLayout, Button } from '@sweetwo/ui';
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { copy } from '../copy';
 import { paths } from '../flow';
@@ -11,6 +12,7 @@ export type ExpiredReason = keyof typeof copy.expiredReason;
 // ‘다른 계정으로 로그인’ → 이 기기 데이터(캐시, 최근 사용 방법, PIN, 돌아갈 화면)를 지우고 A-02.
 export function A08SessionExpired() {
   const nav = useNavigate();
+  const [busy, setBusy] = useState(false);
   const reason = (useLocation().state as { reason?: ExpiredReason } | null)?.reason ?? 'expired';
   return (
     <AuthLayout
@@ -29,11 +31,14 @@ export function A08SessionExpired() {
           <Button
             variant="secondary"
             block
-            onClick={() =>
+            loading={busy}
+            onClick={() => {
+              // 로그아웃하는 동안 버튼 안 로딩 + 두 번 누르기 막음(2026-12-09)
+              setBusy(true);
               void signOut({ accountChange: true }).finally(() =>
                 nav(paths.login, { replace: true, state: { entry: 'session_expired' } }),
-              )
-            }
+              );
+            }}
           >
             {copy.otherAccount}
           </Button>

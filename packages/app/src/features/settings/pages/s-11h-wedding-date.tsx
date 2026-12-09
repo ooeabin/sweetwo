@@ -83,7 +83,7 @@ export function S11hWeddingDate() {
       onSubmit={() => dv && !err && void save(dv)}
       later={
         ask === 'wedding_done' && changedStatus
-          ? { label: copy.relationDateLater, onClick: () => void save(null) }
+          ? { label: copy.relationDateLater, onClick: () => void save(null), loading: saving }
           : undefined
       }
     >
@@ -104,7 +104,7 @@ export function S11hWeddingDate() {
         </p>
       )}
       {ask === 'wedding_planned' && (
-        <Button variant="secondary" block onClick={() => void save(null)}>
+        <Button variant="secondary" block loading={saving} onClick={() => void save(null)}>
           {copy.weddingUndecided}
         </Button>
       )}

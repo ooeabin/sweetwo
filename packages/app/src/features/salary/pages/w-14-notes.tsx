@@ -199,7 +199,12 @@ export function W14Notes() {
           onClose={() => setPaying(null)}
           actions={
             <div className="hg-row" style={{ gap: 'var(--space-2)' }}>
-              <Button block variant="secondary" onClick={() => void pay(paying, false, null)}>
+              <Button
+                block
+                variant="secondary"
+                loading={busy}
+                onClick={() => void pay(paying, false, null)}
+              >
                 {copy.notePayKeep}
               </Button>
               <Button

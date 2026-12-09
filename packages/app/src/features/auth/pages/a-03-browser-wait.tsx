@@ -40,6 +40,7 @@ export function A03BrowserWait() {
     back?: LoginEntryState;
   };
   const [openFailed, setOpenFailed] = useState(!!st.failed);
+  const [busy, setBusy] = useState(false);
   const bridge = session.bridge;
   const p = st.provider;
   const toLogin = (n?: LoginNotice) =>
@@ -88,9 +89,16 @@ export function A03BrowserWait() {
 
   if (!bridge || !p) return <Navigate to={paths.login} replace />;
 
+  // 누르는 동안은 버튼 안 로딩 + 두 번 누르기 막음(2026-12-09, 13 공통 상태 5번)
   const retry = async () => {
-    const r = await (openFailed ? bridge.auth.start(p) : bridge.auth.reopen());
-    setOpenFailed(!r.ok);
+    if (busy) return;
+    setBusy(true);
+    try {
+      const r = await (openFailed ? bridge.auth.start(p) : bridge.auth.reopen());
+      setOpenFailed(!r.ok);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -108,10 +116,10 @@ export function A03BrowserWait() {
       help={openFailed ? undefined : copy.waitHelp}
       actions={
         <>
-          <Button variant="secondary" block onClick={() => void retry()}>
+          <Button variant="secondary" block loading={busy} onClick={() => void retry()}>
             {openFailed ? copy.retry : copy.reopen}
           </Button>
-          <Button variant="ghost" block onClick={() => void cancel()}>
+          <Button variant="ghost" block loading={busy} onClick={() => void cancel()}>
             {copy.cancel}
           </Button>
         </>

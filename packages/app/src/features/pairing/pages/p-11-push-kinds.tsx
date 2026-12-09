@@ -49,7 +49,7 @@ export function P11PushKinds() {
       title={copy.kindsTitle}
       primary={{ label: copy.pushAllow, loading: busy }}
       onSubmit={() => void leave(true)}
-      later={{ label: copy.later, onClick: () => void leave(false) }}
+      later={{ label: copy.later, onClick: () => void leave(false), loading: busy }}
     >
       <section className="hg-card hg-stack" aria-label={copy.kindsTitle}>
         {rows.map((r) => {
