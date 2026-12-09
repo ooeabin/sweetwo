@@ -1,11 +1,22 @@
 // Cloudflare Workers 정적 자산 배포(개발 서버, ADR 0002). 대시보드 Worker 이름과 같아야 함
 // 빌드는 저장소 루트에서 pnpm --filter, 배포는 npx wrangler deploy --config apps/site/wrangler.jsonc
 // 운영 브랜치는 develop(대시보드 Settings → Build → Branch control). 설정을 바꾼 뒤에는 develop에 새 커밋이 들어와야 그 브랜치로 빌드됨
+// 2026-12-09: 초대 링크 /i/{코드}의 공유 미리보기 제목에 초대한 사람 호칭을 넣으려고 Worker(src/worker.ts)를 앞에 둠
+// (28 공통 ‘초대 링크’). /i/* 만 Worker가 먼저 받고(run_worker_first) 나머지는 지금처럼 정적 자산이 바로 처리
 {
   "name": "sweetwo-site",
+  "main": "./src/worker.ts",
   "compatibility_date": "2026-10-01",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
+    "run_worker_first": ["/i/*"],
+  },
+  "vars": {
+    // 공개 값(앱의 .env.development와 같은 스테이징 값). 운영 프로젝트가 생기면 그 주소·키로.
+    // 비밀 값(service role)은 여기에 넣지 않는다 — Worker는 anon 키로 호칭 하나만 받는다
+    "SUPABASE_URL": "https://xxofyzgzrjrcrcxvftpn.supabase.co",
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh4b2Z5emd6cmpyY3JjeHZmdHBuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIwMDU3NzEsImV4cCI6MjEwNzU4MTc3MX0.5IMIO4lKrin_9QMWvH7q_UylELVIIZyFKmi1gRewvRc",
   },
 }
