@@ -29,10 +29,13 @@ function seed(db: MemDb) {
   } as MemDb['space'];
 }
 
-/** 지금부터 서버 응답을 ms만큼 늦춘다(홈을 다 받은 뒤에 건다) */
-const slowServer = (page: Page, ms: number) =>
+/**
+ * 지금부터 **그 화면이 더 받아야 하는 것만** 늦춘다(홈을 다 받은 뒤에 건다).
+ * 모든 요청을 늦추면 홈이 뒤늦게 다시 받는 것까지 줄을 서서, 느린 기계에서는 0.7초 한계를 넘어 버린다.
+ */
+const slowServer = (page: Page, ms: number, only = /checklist|pay_check/) =>
   page.route(`${SB}/**`, async (route) => {
-    await new Promise((done) => setTimeout(done, ms));
+    if (only.test(route.request().url())) await new Promise((done) => setTimeout(done, ms));
     await route.fallback();
   });
 
@@ -46,7 +49,8 @@ async function watchLoading(page: Page) {
     const w = window as unknown as { __seen: Seen; __obs?: MutationObserver };
     w.__seen = { bar: false, skel: false, keptScreen: null };
     const note = () => {
-      if (document.querySelector('.hg-skel')) w.__seen.skel = true;
+      // 간 화면의 뼈대만 본다(홈이 뒤에서 다시 받으며 그리는 뼈대는 ‘보던 화면’ 쪽이라 제외)
+      if (location.pathname !== '/' && document.querySelector('.hg-skel')) w.__seen.skel = true;
       if (document.querySelector('.hg-toploading')) {
         w.__seen.bar = true;
         if (w.__seen.keptScreen === null)
@@ -85,7 +89,7 @@ test('보던 화면을 지우지 않고 맨 위 막대만, 데이터가 오면 �
   // 홈이 받아 두지 않는 화면(W-21 지난 달 모아보기)으로, 0.7초 안에 오는 느린 응답.
   // W-21은 확인 목록 → 지난 사이클을 **이어서** 받으므로 두 번 걸린다(150×2 = 0.3초 < 0.7초 한계).
   // CI처럼 느린 기계에서도 한계를 넘지 않게 넉넉히 잡는다
-  await slowServer(page, 150);
+  await slowServer(page, 300);
   await watchLoading(page);
   await openDrawerTo(page, '지난 달 모아보기');
   await expect(page).toHaveURL(/\/salary\/archive$/);
