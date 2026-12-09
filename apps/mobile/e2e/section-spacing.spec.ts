@@ -229,7 +229,11 @@ for (const path of ['/settings', '/salary/items/goal-h', '/settings/visibility']
   test(`띠 하나(${path}): 두께 8, 화면 끝까지, 보이는 위 32 · 아래 24`, async ({ page }) => {
     await open(page, path, path === '/settings/visibility' ? withPartner : undefined);
     await expect(page.locator('.hg-frame')).toBeVisible();
-    await expect.poll(async () => (await bandGaps(page)).length).toBeGreaterThan(0);
+    // 띠가 생겼더라도 **위 내용이 다 그려진 뒤**에 잰다: 줄이 뒤늦게 붙으면 첫 띠 위에 글자가 없어
+    // 간격이 Infinity로 잡힌다(2026-12-09, 받아 두는 화면이 늘며 드러난 깜빡임)
+    await expect
+      .poll(async () => (await bandGaps(page))[0]?.above ?? Number.POSITIVE_INFINITY)
+      .toBeLessThan(1_000);
     const bands = await bandGaps(page);
     for (const b of bands) {
       expect(b.height).toBe(8);
