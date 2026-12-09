@@ -68,13 +68,14 @@ test('뼈대는 0.2초 뒤에 천천히 보인다(그 안에 오면 못 보고 �
   await page.goto('/salary');
   await expect(page.locator('.hg-skel').first()).toBeVisible();
   // 0.2초 지연 뒤에 천천히 나타난다(‘동작 줄이기’면 바로 보임).
-  // 요소를 그때그때 다시 찾는다 — 화면 문 뼈대가 화면 뼈대로 바뀌며 앞의 요소는 떨어져 나간다
+  // 요소를 그때그때 다시 찾고(화면 문 뼈대 → 화면 뼈대로 바뀌며 앞의 요소는 떨어져 나간다),
+  // **돌고 있는 애니메이션이 아니라 CSS 값**을 본다 — 느린 기계에서는 벌써 끝나 있을 수 있다
   const anim = await page.evaluate(() => {
     const e = document.querySelector('.hg-skel');
     if (!e) return null;
-    const t = e.getAnimations()[0]?.effect?.getComputedTiming();
-    return { name: getComputedStyle(e).animationName, delay: t?.delay ?? -1 };
+    const cs = getComputedStyle(e);
+    return { name: cs.animationName, delay: cs.animationDelay };
   });
   expect(anim?.name).toBe('hg-skel-in');
-  expect(anim?.delay).toBe(200);
+  expect(anim?.delay).toBe('0.2s');
 });

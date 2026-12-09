@@ -83,10 +83,10 @@ export function W10SavingItem() {
   const back = useBackOr(returnTo);
   // 못 불러오면 오류 카드 + 다시 시도(13 공통 상태 7번, 2026-11-12 S7-04)
   if (!d.ready && d.failed) return <SavingLoadError onBack={back} onRetry={d.retry} />;
-  if (!d.ready) return <LoadingFrame current="salary" sub="detail" />;
+  if (!d.ready) return <LoadingFrame current="salary" sub="detail" shape="form" />;
   const i = d.byId(id);
   // 방금 추가한 항목은 목록을 다시 받을 때까지 기다림
-  if (!i && d.fetching) return <LoadingFrame current="salary" sub="detail" />;
+  if (!i && d.fetching) return <LoadingFrame current="salary" sub="detail" shape="form" />;
   if (!i) return <Navigate to={templateId ? returnTo : salaryPaths.checklist} replace />;
   const g = i.goal;
   const ask = params.get('ask');
