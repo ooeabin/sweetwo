@@ -2342,6 +2342,11 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
 /* 목표 달성(G-05, 2026-11-03): 카드 틀 없이 QuestionLayout 가운데 배치 */
 .hg-celebrate__hero--plain { height: 220px; padding-top: 0; }
 .hg-q__title .hg-celebrate__eyebrow, .hg-q__title .hg-celebrate__title { display: block; text-align: center; }
+/* 초대 편지 속지(A-07·P-01 초대 카드, 2026-12-09 사용자 결정 “편지 속지에 글씨체로”):
+   크림색 종이 한 장 위에 손글씨 한 문장. 종이는 그림 파일이 아니라 UI 면(W-02 종이 체크리스트와 같은 생각),
+   줄은 글자 줄 높이(32px)에 맞춘 아주 옅은 가로선. 살짝 기울여 책상에 놓인 편지처럼 보이게.
+   손글씨(`--font-hand`)는 이 문장에만 쓴다(글꼴 하나 규칙의 유일한 예외, tokens.css) */
+.hg-letter { display: block; box-sizing: border-box; width: 100%; max-width: 248px; min-height: 132px; margin: 0 auto; padding: var(--space-5) var(--space-5) var(--space-4); border-radius: var(--radius-md); background-color: color-mix(in srgb, var(--brand-soft) 64%, var(--surface)); background-image: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--ink) 7%, transparent) 31px 32px); background-position: 0 var(--space-5); box-shadow: var(--shadow-1); transform: rotate(-1.4deg); font: 400 26px/32px var(--font-hand); letter-spacing: 0; color: var(--ink); text-align: left; }
 .hg-q__title .hg-celebrate__eyebrow { margin-bottom: var(--space-1); }
 .hg-celebrate__body--plain { padding: 0; }
 .hg-celebrate__body--plain .hg-celebrate__story { margin: 0 !important; text-align: center; }

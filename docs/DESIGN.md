@@ -67,6 +67,7 @@ sweeTwo(스위투). “둘이서 만드는 달콤한 자산파이.” 두 사람
 > **2026-11-30 사용자 결정 ‘글꼴 둥근미소’**: 사용자 앱 글꼴은 **학교안심 둥근미소(Hakgyoansim Dunggeunmiso) Regular 한 굵기**다(KERIS 배포 오픈폰트, SIL OFL 1.1, 파일 `design/fonts/HakgyoansimDunggeunmiso-R.woff2`, 라이선스 `design/fonts/OFL-HakgyoansimDunggeunmiso.txt`, `pnpm ds:sync`가 `packages/ui/src/styles/fonts/`로 복사). 비교 캡처 C2(굵은 자리도 Regular, 숫자도 이 글꼴 그대로)를 사용자가 고름.
 > - 글자 크기 단계(28/22/17/15/13)와 토큰은 그대로. `--text-*`의 굵기 숫자 700(그리고 머리 제목 500)은 **남기되 같은 Regular로 그려진다**: `@font-face`가 Regular 파일 하나를 굵기 100~900 전체에 걸고, 사용자 앱 루트(`.hg-root[data-platform]`, 시트가 붙는 body)는 `font-synthesis: none`이라 브라우저가 가짜 굵게를 만들지 않는다. 그래서 코드·e2e의 굵기 값(`font-weight: 700`)은 ‘역할’ 표시로 남고, 보이는 굵기는 하나다. Bold 파일은 넣지 않는다.
 > - 강약은 크기와 색으로(아래 ‘강약 기준’ 8번 ‘글꼴 하나일 때 위계’). 둥근미소에는 Light가 없어 얇은 글자는 쓰지 않는다(가짜 얇게 금지).
+> - **예외 하나(2026-12-09 사용자 결정 ‘초대 편지’, “편지 속지에 글씨체로”)**: 초대 카드(A-07·P-01)의 편지 한 문장 “우리 이제 미래를 좀 도모해 볼까 해…”만 손글씨로 그린다. 토큰 `--font-hand`(나눔손글씨 펜, SIL OFL, 파일 `design/fonts/NanumPenScript-subset.woff2` 36KB — 문구가 고정이라 그 글자만 남긴 subset, 라이선스 `design/fonts/OFL-NanumPenScript.txt`). **다른 화면·다른 문장에는 쓰지 않는다.** 글자는 진짜 제목 그대로라 화면 읽기·복사·번역은 달라지지 않고, 종이(`hg-letter`)는 그림 파일이 아니라 UI 면이다(W-02 종이 체크리스트와 같은 생각).
 > - 숫자: 둥근미소에는 고정폭 숫자(`tnum`)가 없다. ‘1’만 좁고 나머지 숫자는 폭이 같아, `tabular-nums`는 그대로 두되(다른 글꼴로 나올 때를 위해) 효과는 없다. 줄을 맞추는 숫자(키패드, 달력, 칸 시트)는 칸 가운데 정렬이라 그대로 둔다.
 > - 세로 자리: 둥근미소는 글자 몸이 SUIT보다 조금 작고(대문자 높이 약 0.66em, SUIT 0.72em) 위아래 여백 비율이 달라도, 줄 높이를 px로 정해 두어 줄 상자 가운데에 글자 가운데가 오는 것은 같다(줄·버튼 높이 그대로).
 > - 둥근미소에 없는 글자(› ‹ · − ✓ 등)는 다음 글꼴(기기 기본)로 나온다. 화면의 ›·✓는 대부분 Phosphor 아이콘이라 영향 없음.

@@ -214,7 +214,9 @@ export function P01JoinStart() {
   return (
     <QuestionLayout
       hero={<Illustration name="scene-invite" className="hg-sceneart hg-sceneart--tall" motion />}
-      title={copy.invitedLetter}
+      // 2026-12-09 사용자 결정 “편지 속지에 글씨체로”: 편지 문장은 크림색 종이 위 손글씨(hg-letter).
+      // 글자는 진짜 제목 그대로라 화면 읽기·복사는 달라지지 않는다
+      title={<span className="hg-letter">{copy.invitedLetter}</span>}
       help={copy.invitedFrom(p?.inviter ?? '')}
       center
       primary={{ label: copy.joinYes, loading: busy }}

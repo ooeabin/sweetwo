@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (d3af5ff1). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (9cd66931). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2343,6 +2343,11 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
 /* 목표 달성(G-05, 2026-11-03): 카드 틀 없이 QuestionLayout 가운데 배치 */
 .hg-celebrate__hero--plain { height: 220px; padding-top: 0; }
 .hg-q__title .hg-celebrate__eyebrow, .hg-q__title .hg-celebrate__title { display: block; text-align: center; }
+/* 초대 편지 속지(A-07·P-01 초대 카드, 2026-12-09 사용자 결정 “편지 속지에 글씨체로”):
+   크림색 종이 한 장 위에 손글씨 한 문장. 종이는 그림 파일이 아니라 UI 면(W-02 종이 체크리스트와 같은 생각),
+   줄은 글자 줄 높이(32px)에 맞춘 아주 옅은 가로선. 살짝 기울여 책상에 놓인 편지처럼 보이게.
+   손글씨(`--font-hand`)는 이 문장에만 쓴다(글꼴 하나 규칙의 유일한 예외, tokens.css) */
+.hg-letter { display: block; box-sizing: border-box; width: 100%; max-width: 248px; min-height: 132px; margin: 0 auto; padding: var(--space-5) var(--space-5) var(--space-4); border-radius: var(--radius-md); background-color: color-mix(in srgb, var(--brand-soft) 64%, var(--surface)); background-image: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--ink) 7%, transparent) 31px 32px); background-position: 0 var(--space-5); box-shadow: var(--shadow-1); transform: rotate(-1.4deg); font: 400 26px/32px var(--font-hand); letter-spacing: 0; color: var(--ink); text-align: left; }
 .hg-q__title .hg-celebrate__eyebrow { margin-bottom: var(--space-1); }
 .hg-celebrate__body--plain { padding: 0; }
 .hg-celebrate__body--plain .hg-celebrate__story { margin: 0 !important; text-align: center; }
