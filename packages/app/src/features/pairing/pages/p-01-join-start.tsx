@@ -168,21 +168,19 @@ export function P01JoinStart() {
 
   // 합류 불가(15 A-07 7번, 2026-11-10 S1-06): 제목 = 예외 문구, 위에 상태 그림 자리. 막다른 화면 없이
   // ‘코드 다시 입력하기’(P-01 코드 입력) + 로그인 전 ‘처음으로’(A-02), 로그인됨 ‘홈으로 가기’(2026-11-11 D4).
-  // 잘못된 코드면 코드 상자를 보이지 않음(이상한 글자를 크게 보여 주지 않게)
+  // 내 코드는 제목 밑 보조 한 줄. 잘못된 코드는 형식 안내만.
   if (blocked) {
     const connected = blocked === 'already_connected';
+    const ownCode = blocked === 'own_code';
+    let help: string | undefined;
+    if (ownCode) help = `${copy.codeLabel} ${code}`;
+    if (blocked === 'invalid') help = /[01IO]/i.test(code) ? copy.codeConfusable : copy.codeRule;
+
     return (
       <QuestionLayout
         hero={<StatusArt name="status-invite-blocked" />}
         title={copy.errors[blocked]}
-        // 잘못된 코드면 이유 한 줄(2026-11-15 3차 검토): 헷갈리는 글자가 있으면 그것, 아니면 코드 모양
-        help={
-          blocked === 'invalid'
-            ? /[01IO]/i.test(code)
-              ? copy.codeConfusable
-              : copy.codeRule
-            : undefined
-        }
+        help={help}
         center
         // 이미 다른 파트너와 연결됨은 코드를 다시 넣어도 소용없어서 ‘홈으로 가기’ 하나(2026-11-25 구역 6, 15 A-07 7번 예외)
         primary={{ label: connected ? copy.toHome : copy.reenterCode }}
@@ -199,7 +197,7 @@ export function P01JoinStart() {
             : nav(paths.joinCode, { state: { from: loggedIn ? '/' : paths.login } })
         }
       >
-        {blocked !== 'invalid' && (
+        {!ownCode && blocked !== 'invalid' && (
           <p className="hg-invite-code hg-invite-code--static">
             <span className="hg-sr">{`${copy.codeLabel} ${code.split('').join(' ')}`}</span>
             <CodeCells value={code} />
