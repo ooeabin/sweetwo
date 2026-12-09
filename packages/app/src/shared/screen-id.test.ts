@@ -14,6 +14,7 @@ const REDIRECTS = new Set([
   '/salary/split/*',
   '/salary/bundles/*',
   '/settings/me/salary-mode',
+  '/settings/me/photo', // 옛 S-11e → S-11
   // 2026-11-30 없앤 S-11f·S-11j·S-13p(ADR 0011) 옛 주소
   '/settings/couple/style',
   '/settings/couple/style/request/:id',

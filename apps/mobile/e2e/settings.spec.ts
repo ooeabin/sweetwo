@@ -1199,10 +1199,7 @@ test('내 정보(S-11): 로그인 줄은 이름 ‘로그인’ + 값 제공자 
   await expect(login.locator('.hg-listrow__sub')).toHaveText('chanwoo@kakao.example');
   // 제공자는 값 자리에 칩으로(2026-12-03 사용자 결정 “원래처럼 칩으로 보이는 게 괜찮았는데”)
   await expect(login.locator('.hg-listrow__value .hg-badge')).toHaveText('카카오');
-  // ‘사진 바꾸기’ 글자 버튼은 없애고 사진 위 카메라 하나(화면 읽기 이름은 그대로)
-  await expect(page.getByRole('button', { name: '사진 바꾸기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '사진 고르기' })).toBeVisible();
   await expect(page.getByRole('button', { name: '사진 지우기' })).toHaveCount(0);
   await axe(page);
-  await page.getByRole('button', { name: '사진 바꾸기' }).click();
-  await expect(page).toHaveURL(/\/settings\/me\/photo$/);
 });
