@@ -31,6 +31,7 @@ export function A06LockSetup() {
   const [value, setValue] = useState('');
   const [error, setError] = useState<string>();
   const [bioKind, setBioKind] = useState<'touch' | 'face' | 'fingerprint'>('touch');
+  const [bioBusy, setBioBusy] = useState(false);
 
   const finish = () => {
     prefs.setPinAsked(true);
@@ -90,7 +91,15 @@ export function A06LockSetup() {
             </Button>
             <Button
               variant="primary"
-              onClick={() => void bridge.lock.setTouchId(true).then(finish)}
+              loading={bioBusy}
+              onClick={() => {
+                // 기기에 묻는 동안 버튼 안 로딩 + 두 번 누르기 막음(2026-12-09)
+                setBioBusy(true);
+                void bridge.lock
+                  .setTouchId(true)
+                  .then(finish)
+                  .finally(() => setBioBusy(false));
+              }}
             >
               {copy.touchIdYes(bioKind)}
             </Button>

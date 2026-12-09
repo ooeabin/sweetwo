@@ -51,7 +51,7 @@ export function N04Notices() {
         <EmptyState
           title={copy.noticesLoadFailed}
           action={
-            <Button variant="secondary" onClick={() => void q.refetch()}>
+            <Button variant="secondary" loading={q.isFetching} onClick={() => void q.refetch()}>
               {copy.retry}
             </Button>
           }
