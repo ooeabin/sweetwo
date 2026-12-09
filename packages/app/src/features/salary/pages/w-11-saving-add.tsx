@@ -8,7 +8,6 @@ import {
   planInputCheck,
   quickChips,
   SAVING_ART,
-  SAVING_CHIPS_ALL,
   savingKinds,
   savingItemInput,
   savingEta,
@@ -240,7 +239,7 @@ export function W11SavingAdd() {
     }
   };
 
-  // 이름 칩(19 ‘이름 칩 표’, 2026-11-18): 두 사람 사이마다 6개 + ‘직접 정하기’. 이미 모으는 중인 이름은 뺌(2026-11-23, W-12b와 같음)
+  // 이름 칩(19 ‘이름 칩 표’, 2026-12-09 종류 6개) + ‘직접 정하기’. 이미 모으는 중인 이름은 뺌(2026-11-23, W-12b와 같음)
   const taken = new Set(
     items.ready
       ? items.live.filter((x) => x.state === 'saving').map((x) => x.goal.name.trim())
@@ -248,11 +247,11 @@ export function W11SavingAdd() {
   );
   const free = (c: SavingChip) => !taken.has(copy.chipNames[c]);
   // 2026-12-02 사용자 결정: 1단계는 주제 묶음 없이 저축·투자 **종류** 칩 한 줄(core savingKinds).
-  // 무엇을 위해 모으는지(여행·내 집 마련 …)는 이름 시트에서 직접 씀(그 이름도 칩 표에 있으면 그림이 붙음)
+  // 무엇을 위해 모으는지(여행·내 집 마련 …)는 이름 시트에서 직접 씀(2026-12-09: 그 이름은 공통 그림 하나)
   const chips = savingKinds().filter(free);
   const name = draft.name;
-  // 그림·이어 쓰기 판정은 칩 표 전체로(직접 쓴 이름이 칩 이름과 같으면 그 칩으로 봄)
-  const allChips = SAVING_CHIPS_ALL.map((c) => ({ key: c, name: copy.chipNames[c] }));
+  // 이어 쓰기 판정·이름 시트 ‘비슷한 이름’은 같은 종류 칩 6개로(2026-12-09 칩 표 = 종류 6개)
+  const allChips = savingKinds().map((c) => ({ key: c, name: copy.chipNames[c] }));
   const picked = draft.custom ? null : (allChips.find((c) => c.name === name)?.key ?? null);
   const monthly = draft.monthly;
   const unit = monthly !== null && monthly % 10_000 !== 0;

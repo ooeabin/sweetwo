@@ -97,7 +97,7 @@
 | `asset_share_answered` | share(`all` / `sum` / `private`), count(바꾼 자산 수). F-03e 연결할 때(2026-11-16 5차 검토 B5) |
 | `auto_pay_asked` | screen_id(W-11, W-01d, W-01 줄 추가·줄 설정), answer |
 | `savings_reconciled` | count, diff_sign(`plus`/`minus`/`zero`, 맞춘 차이 합), diff_band(차이 없으면 null) |
-| `next_saving_prompt_viewed` / `_chosen` | from(achieved/deadline), chip_code(viewed는 null, chosen은 칩 코드·`redeadline`·`custom`·`later`) |
+| `next_saving_prompt_viewed` / `_chosen` | from(achieved/deadline), chip_code(viewed는 null, chosen은 칩 코드 `lump`·`installment`·`invest`·`stock`·`gold`·`pension`(2026-12-09 종류 6개만)·`redeadline`·`custom`·`later`) |
 | `bundle_percent_only_toggled`, `adjust_summary_hidden` | on |
 | `salary_change_scheduled` / `_applied` / `_cancelled` | months_ahead, has_until |
 | `salary_line_edit_opened` | joint, was_zero. W-01 ‘월급’ 줄을 눌러 금액 시트를 엶, 금액·이름 없음(2026-11-19). 저장은 `fact_value_changed`(field income, source_screen W-01) |
