@@ -1,4 +1,4 @@
-import { Button, CodeCells } from '@sweetwo/ui';
+import { Button, CodeCells, IconButton } from '@sweetwo/ui';
 import { track } from './analytics';
 import { toast } from './toast';
 
@@ -8,7 +8,6 @@ import { toast } from './toast';
 
 export const inviteCopy = {
   codeLabel: '초대 코드',
-  copyShort: '복사', // 조용한 코드 한 줄의 글자 버튼(2026-12-09)
   copyLink: '링크 복사',
   sendKakao: '카톡으로 보내기',
   copied: '복사했어요', // [확인 필요] 복사 토스트
@@ -109,14 +108,13 @@ export function InviteCodeLine({ code, onCopy }: { code: string | undefined; onC
   return (
     <p className="hg-invite-codeline">
       <span>{`${inviteCopy.codeLabel} ${code}`}</span>
-      <button
-        type="button"
-        className="hg-btn hg-btn--link"
-        aria-label={`${inviteCopy.codeLabel} ${code.split('').join(' ')}, 누르면 복사`}
+      {/* 2026-12-09 사용자 결정 “복사는 아이콘으로”: 글자 버튼 대신 조용한 아이콘(누르는 칸 44px) */}
+      <IconButton
+        icon="copy"
+        ghost
+        label={`${inviteCopy.codeLabel} ${code.split('').join(' ')}, 누르면 복사`}
         onClick={onCopy}
-      >
-        {inviteCopy.copyShort}
-      </button>
+      />
     </p>
   );
 }
