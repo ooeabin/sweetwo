@@ -64,9 +64,7 @@ test('진입점(2026-11-27 A안): 빈 묶음은 ‘+ 저축·투자 추가’ �
   await expect(page).toHaveURL(/\/salary\/items\/new\?from=split$/);
   const chips = page.getByRole('group', { name: '이름 고르기' });
   await chips.getByRole('button', { name: '목돈', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '목돈을 매달 얼마씩 모을까요?',
-  );
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('목돈을 매달 얼마씩 모을까요?');
   // 2026-12-02: 2단계에는 이름 칸이 없고, 쌓인 답 줄로 1단계에 돌아가 ‘직접 정하기’ 시트에서 이름을 넣음
   await expect(page.getByLabel('항목 이름', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '어떤 저축·투자예요? 목돈' }).click();
@@ -77,9 +75,7 @@ test('진입점(2026-11-27 A안): 빈 묶음은 ‘+ 저축·투자 추가’ �
   await sheet.getByLabel('항목 이름', { exact: true }).fill('목돈 통장');
   await expect(sheet.getByText('비슷한 이름')).toBeVisible();
   await sheet.getByRole('button', { name: '목돈', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '목돈을 매달 얼마씩 모을까요?',
-  );
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('목돈을 매달 얼마씩 모을까요?');
 });
 
 test('선택 항목 접힌 줄: 목표 금액을 정하면 기한 줄이 생기고 지우면 사라짐', async ({ page }) => {
@@ -123,7 +119,8 @@ test('1단계 칩(2026-12-02 ‘종류만’): 주제 탭 없이 저축·투자 
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('연금을 매달 얼마씩 모을까요?');
   await axe(page);
 
-  // 직접 정하기 시트: 자리표시는 보기(“예: 여행 자금”), 이미 쓰는 이름을 치면 비슷한 이름 칩
+  // 직접 정하기 시트: 자리표시는 보기(“예: 여행 자금”). 2026-12-09 칩 표가 종류 6개뿐이라
+  // ‘제주 여행’은 비슷한 칩이 없음(예전 ‘여행’ 칩은 없앰)
   await page.getByRole('button', { name: '어떤 저축·투자예요? 연금' }).click();
   await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
   const sheet2 = page.getByRole('dialog', { name: '어떤 저축·투자예요?' });
@@ -131,11 +128,11 @@ test('1단계 칩(2026-12-02 ‘종류만’): 주제 탭 없이 저축·투자 
     'placeholder',
     '예: 여행 자금',
   );
-  await sheet2.getByLabel('항목 이름', { exact: true }).fill('여행 자금');
-  await expect(sheet2.getByText('비슷한 이름')).toBeVisible();
+  await sheet2.getByLabel('항목 이름', { exact: true }).fill('제주 여행');
+  await expect(sheet2.getByText('비슷한 이름')).toHaveCount(0);
   await sheet2.getByRole('button', { name: '다음' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '여행 자금을 매달 얼마씩 모을까요?',
+    '제주 여행을 매달 얼마씩 모을까요?',
   );
 });
 

@@ -107,6 +107,16 @@ test('달성 되돌린 뒤 같은 화면에서 다시 체크하면 다시 W-12(�
   await expect(page).toHaveURL(/\/salary\/items\/goal-h\/next\?why=achieved&back=checklist$/);
   await expect(page.getByText('목표 금액을 지우고 계속 모을게요')).toBeVisible();
   await expect(page.getByRole('heading', { name: '다음엔 뭘 같이 모을까요?' })).toBeVisible();
+  // 2026-12-09: 칩은 W-11과 같은 저축·투자 종류 6개 + ‘직접 정할게요’(두 사람 사이별 추천 칩은 없앰)
+  await expect(page.getByRole('radio')).toHaveText([
+    '목돈',
+    '적금',
+    '투자',
+    '주식',
+    '금',
+    '연금',
+    '직접 정할게요',
+  ]);
   await page.getByRole('button', { name: '나중에 할게요' }).click();
   await expect(page).toHaveURL(/\/salary$/);
   // 이제 달성이 아니면 W-12 주소는 저금 상세로
