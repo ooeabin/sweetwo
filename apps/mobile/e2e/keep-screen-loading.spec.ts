@@ -82,8 +82,10 @@ test('보던 화면을 지우지 않고 맨 위 막대만, 데이터가 오면 �
   await page.goto('/');
   await homeReady(page);
 
-  // 홈이 받아 두지 않는 화면(W-21 지난 달 모아보기)으로, 0.7초 안에 오는 느린 응답
-  await slowServer(page, 400);
+  // 홈이 받아 두지 않는 화면(W-21 지난 달 모아보기)으로, 0.7초 안에 오는 느린 응답.
+  // W-21은 확인 목록 → 지난 사이클을 **이어서** 받으므로 두 번 걸린다(150×2 = 0.3초 < 0.7초 한계).
+  // CI처럼 느린 기계에서도 한계를 넘지 않게 넉넉히 잡는다
+  await slowServer(page, 150);
   await watchLoading(page);
   await openDrawerTo(page, '지난 달 모아보기');
   await expect(page).toHaveURL(/\/salary\/archive$/);

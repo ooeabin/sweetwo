@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { mockOnboarding, seed, mockV22Settings, type MemDb } from './mocks';
+import { mockOnboarding, seed, mockV22Settings } from './mocks';
 
 // 뒤로 가기(2026-12-08 사용자 제보 “이전 버튼이 이상한 화면으로 가는 경우가 있다”):
 // 고치기·추가처럼 저장하면 끝나는 화면은 **흐름을 기록에 남기지 않는다** — 저장한 뒤 뒤로를 누르면

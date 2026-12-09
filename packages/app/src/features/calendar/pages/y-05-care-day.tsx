@@ -28,6 +28,7 @@ import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
 import { carryToast, toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
+import { flowStart } from '../../../shared/flow-exit';
 import { copy } from '../copy';
 import { trackCareShared, useCalendarData } from '../data';
 import { CalendarLoadError } from '../frame';
@@ -65,8 +66,11 @@ export function Y05CareDay() {
   const lunar = care.date_rule === 'lunar_yearly' && date ? solarToLunar(date) : null;
   const st = statusOf(care, date);
   const overdue = c.overdue.find((x) => x.care.id === care.id)?.date ?? null;
+  // 기록 화면(Y-08)으로. 저장하면 여기로 되돌아오게 흐름 표시를 넘긴다(shared/flow-exit.ts)
   const record = (on?: string, edit = false) =>
-    nav(`/calendar/day/${care.id}/record/a${on ? `?on=${on}${edit ? '&edit=1' : ''}` : ''}`);
+    nav(`/calendar/day/${care.id}/record/a${on ? `?on=${on}${edit ? '&edit=1' : ''}` : ''}`, {
+      state: flowStart(),
+    });
   // 이번 회차를 기록했는지(기록이 있거나 상태가 ‘다녀왔어요’): 했으면 준비 상황·‘다녀왔어요’ 대신 기록 요약
   const rec = date
     ? c.records.find((r) => r.care_day_id === care.id && r.occurs_on === date)
