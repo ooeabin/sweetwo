@@ -2346,7 +2346,13 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
    크림색 종이 한 장 위에 손글씨 한 문장. 종이는 그림 파일이 아니라 UI 면(W-02 종이 체크리스트와 같은 생각),
    줄은 글자 줄 높이(32px)에 맞춘 아주 옅은 가로선. 살짝 기울여 책상에 놓인 편지처럼 보이게.
    손글씨(`--font-hand`)는 이 문장에만 쓴다(글꼴 하나 규칙의 유일한 예외, tokens.css) */
-.hg-letter { display: block; box-sizing: border-box; width: 100%; max-width: 248px; min-height: 132px; margin: 0 auto; padding: var(--space-5) var(--space-5) var(--space-4); border-radius: var(--radius-md); background-color: color-mix(in srgb, var(--brand-soft) 64%, var(--surface)); background-image: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--ink) 7%, transparent) 31px 32px); background-position: 0 var(--space-5); box-shadow: var(--shadow-1); transform: rotate(-1.4deg); font: 400 26px/32px var(--font-hand); letter-spacing: 0; color: var(--ink); text-align: left; }
+.hg-letter { position: relative; display: block; box-sizing: border-box; width: 100%; max-width: 248px; min-height: 132px; margin: 0 auto; padding: var(--space-5) var(--space-5) var(--space-4); border-radius: var(--radius-md); background-color: color-mix(in srgb, var(--brand-soft) 64%, var(--surface)); background-image: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--ink) 7%, transparent) 31px 32px); background-position: 0 var(--space-5); box-shadow: var(--shadow-1); transform: rotate(-1.4deg); font: 400 23px/32px var(--font-hand); letter-spacing: 0; color: var(--ink); text-align: left; }
+/* 편지를 봉한 하트 스티커(2026-12-09 사용자 결정 “핀 대신 프라이머리 하트 스티커로”, 같은 날
+   “그림체가 안 맞는다”로 Phosphor 아이콘 대신 크레용 그림 `sticker-heart`):
+   종이 위 가운데에 포인트 색 하트 하나. 종이와 같이 기울어진다(핀은 같은 날 없앰) */
+.hg-letter__seal { position: absolute; top: calc(-1 * var(--space-3)); left: 50%; width: 24px; height: 24px; object-fit: contain; transform: translateX(-50%) rotate(-8deg); }
+/* 편지 아래 “{이름}님이 보낸 초대예요”는 종이에 붙지 않게 조금 띄운다(2026-12-09 사용자 피드백) */
+.hg-q__title:has(> .hg-letter) + .hg-q__help { padding-top: var(--space-2); }
 .hg-q__title .hg-celebrate__eyebrow { margin-bottom: var(--space-1); }
 .hg-celebrate__body--plain { padding: 0; }
 .hg-celebrate__body--plain .hg-celebrate__story { margin: 0 !important; text-align: center; }
@@ -3814,6 +3820,11 @@ button.hg-plansum__sal { cursor: pointer; }
    (덩치 62% 규칙의 결과). 제목과의 간격이 다른 화면과 같아 보이게 그만큼 당긴다
    (2026-12-09 사용자 피드백 “문구 사이가 다른 화면보다 멀어 보인다”) */
 .hg-waitletter { margin-bottom: -6px; }
+/* 봉투를 봉한 하트 스티커(2026-12-09 사용자 결정): 봉투 그림 가운데(입구 끝이 몸과 만나는 자리)에
+   같은 크레용 그림 `sticker-heart` 하나. 봉투 그림 파일은 그대로 두고 그 위에 얹는다(확정한 그림을 고치지 않는다) */
+.hg-waitletter { position: relative; display: grid; place-items: center; }
+.hg-waitletter__art { width: 96px; height: 96px; object-fit: contain; }
+.hg-waitletter__seal { position: absolute; top: 52%; left: 50%; width: 20px; height: 20px; object-fit: contain; transform: translate(-50%, -50%) rotate(-8deg); }
 @media (prefers-reduced-motion: no-preference) {
   /* 되풀이하는 움직임이라 들어옴·나감 토큰(ease-out/in) 대신 양쪽이 부드러운 ease-in-out */
   .hg-waitletter { animation: hg-pop .32s ease-out both, hg-waitletter-float 2.6s ease-in-out .32s infinite; }
