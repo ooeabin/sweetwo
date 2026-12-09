@@ -193,16 +193,17 @@ export function S12Couple() {
         </div>
       </div>
     ) : live ? (
-      <div className="hg-card hg-stack" style={{ gap: 'var(--space-4)' }}>
-        <InviteCodeBox code={live.code} onCopy={() => void act.copyCode()} />
-        <p className="hg-q__help" style={{ textAlign: 'center' }}>
-          {copy.inviteUntil(formatMonthDay(todayKst(new Date(live.expiresAt))))}
-        </p>
-        {/* 2026-11-24 구역 5: ‘카톡으로 보내기’(주)는 화면 아래 고정, 링크 복사는 카드 안 보조 */}
-        <Button variant="secondary" block onClick={() => void act.copyLink()}>
-          {inviteCopy.copyLink}
-        </Button>
-        <div className="hg-row" style={{ justifyContent: 'center' }}>
+      <div className="hg-card hg-stack hg-invite-panel">
+        <div>
+          <InviteCodeBox code={live.code} onCopy={() => void act.copyCode()} />
+          <time className="hg-help hg-invite-panel__until" dateTime={live.expiresAt}>
+            {copy.inviteUntil(formatMonthDay(todayKst(new Date(live.expiresAt))))}
+          </time>
+        </div>
+        <div className="hg-row hg-invite-panel__actions">
+          <Button variant="secondary" size="sm" onClick={() => void act.copyLink()}>
+            {inviteCopy.copyLink}
+          </Button>
           <Button variant="link" loading={busy} onClick={() => void make(true)}>
             {copy.newCode}
           </Button>

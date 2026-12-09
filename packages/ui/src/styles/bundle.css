@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (1de733b8). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (d0455564). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -307,6 +307,10 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-invite-code__tap { display: inline-flex; align-items: center; gap: var(--space-1); font: var(--text-caption); font-weight: var(--weight-semibold); color: var(--slate); }
 .hg-invite-code:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
 .hg-invite-code--static { cursor: default; }  /* 보여 주기만(P-01 합류 시작, A-07) */
+/* S-12 초대 중: 코드와 만료일을 묶고, 본문 동작 두 개는 한 줄에 둔다. */
+.hg-invite-panel { gap: var(--space-4); }
+.hg-invite-panel__until { display: block; margin: 0; text-align: center; }
+.hg-invite-panel__actions { justify-content: center; column-gap: var(--space-6); }
 /* 코드 칸(CodeCells, 2026-11-11): 6칸 한 줄, 칸마다 회색 판 + 굵은 글자. 넓이는 줄을 나눠 갖되 52px까지 */
 .hg-codecells { display: flex; justify-content: center; gap: var(--space-2); width: 100%; }
 .hg-codecell { box-sizing: border-box; display: grid; place-items: center; flex: 1 1 0; min-width: 0; max-width: 52px; height: auto; aspect-ratio: 13 / 15; border-radius: var(--radius-lg); background: var(--plate); color: var(--ink); font: 700 22px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
