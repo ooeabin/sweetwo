@@ -3,8 +3,8 @@ import { EMAIL_MAX, NotifyEmail } from '@sweetwo/core';
 import { Field, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useFlowExit } from '../../../shared/flow-exit';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
@@ -12,7 +12,8 @@ import { useSettingsData } from '../data';
 
 // S-11b 알림 이메일(Q5, 2026-11-04 S-11 줄 → 이 화면). 형식 검사만, 인증 메일 없음. 공백 제거·소문자 저장(NotifyEmail) → S-11
 export function S11bNotifyEmail() {
-  const nav = useNavigate();
+  // 저장하고 나갈 때는 되돌아간다(흐름을 기록에 남기지 않음, shared/flow-exit.ts)
+  const exit = useFlowExit('/settings/me');
   const goBack = useBackOr('/settings/me');
   const qc = useQueryClient();
   const d = useSettingsData();
@@ -38,7 +39,7 @@ export function S11bNotifyEmail() {
           await updateMe({ notify_email: parsed.data });
           await qc.invalidateQueries({ queryKey: qk.me });
           carryToast(copy.saved);
-          nav('/settings/me', { replace: true });
+          exit();
         } catch {
           toast(copy.failed);
         } finally {

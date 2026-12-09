@@ -11,8 +11,9 @@ import {
 import { Button, DateField, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useFlowExit } from '../../../shared/flow-exit';
 import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
@@ -23,12 +24,13 @@ import { useSettingsData } from '../data';
 // S-11g에서 사이를 바꿨으면 ?status=로 와서 사이와 날짜를 함께 저장하고, 결혼했어요는 ‘나중에 입력할게요’ = 날짜 없이 사이만.
 // 저장 + Toast ‘되돌리기’(상대 알림은 서버), 캘린더 결혼기념일·연애를 시작한 날은 서버(sync_wedding_care, sync_dating_care)가 맞춤.
 export function S11hWeddingDate() {
-  const nav = useNavigate();
   const qc = useQueryClient();
   const [params] = useSearchParams();
   // 훅은 이른 return 앞에서만 부를 수 있어 저장된 사이와 견주지 않고 ?status= 유무로 봄
   // (바로 열렸을 때만 쓰는 값이고, 그 값은 S-11g에서 올 때만 붙음)
   const goBack = useBackOr(params.get('status') ? '/settings/me/marriage' : '/settings/me');
+  // 저장하고 나갈 때는 흐름(S-11g → S-11h)만큼 되돌아간다(shared/flow-exit.ts)
+  const exit = useFlowExit('/settings/me');
   const d = useSettingsData();
   const [date, setDate] = useState<string | null | undefined>(undefined);
   const [saving, setSaving] = useState(false);
@@ -65,7 +67,7 @@ export function S11hWeddingDate() {
       await Promise.all([qk.space, qk.careDays].map((k) => qc.invalidateQueries({ queryKey: k })));
       // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장(되돌리기 Toast 없앰)
       carryToast(copy.saved);
-      nav('/settings/me', { replace: true });
+      exit();
     } catch {
       toast(copy.saveFailed);
     } finally {

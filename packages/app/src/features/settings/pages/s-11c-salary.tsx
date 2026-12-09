@@ -23,8 +23,8 @@ import {
 } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useFlowExit } from '../../../shared/flow-exit';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { changeBand, track } from '../../../shared/analytics';
 import { carryToast, toast } from '../../../shared/toast';
@@ -47,7 +47,8 @@ const ymOf = (ym: string) => ({ y: Number(ym.slice(0, 4)), m: Number(ym.slice(5,
 // → schedule_salary_change(이번 사이클이면 서버가 바로 적용, 미래면 예약. 예약은 S-11 월급 줄 아래 회색 + ‘취소’).
 // 월급날·매달 달라요만 바뀌면 바로 저장. 저장 → Toast ‘되돌리기’(바로 적용 = 옛 금액으로 다시, 예약 = 예약 취소).
 export function S11cSalary() {
-  const nav = useNavigate();
+  // 저장하고 나갈 때는 되돌아간다(흐름을 기록에 남기지 않음, shared/flow-exit.ts)
+  const exit = useFlowExit('/settings/me');
   const back = useBackOr('/settings/me');
   const qc = useQueryClient();
   const d = useSettingsData();
@@ -128,7 +129,7 @@ export function S11cSalary() {
         await refresh();
         // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장(되돌리기 Toast 없앰)
         if (before) carryToast(copy.salarySaved);
-        return nav('/settings/me', { replace: true });
+        return exit();
       }
       const old = me.monthly_income ?? 0;
       const untilM = hasUntil ? until : null;
@@ -155,7 +156,7 @@ export function S11cSalary() {
         const { y, m } = ymOf(from);
         carryToast(copy.salaryScheduledToast(y, m));
       }
-      nav('/settings/me', { replace: true });
+      exit();
     } catch (e) {
       toast(
         e instanceof SalaryChangeBlocked && e.reason === 'bad_month' ? copy.fromPast : copy.failed,

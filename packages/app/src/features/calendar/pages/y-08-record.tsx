@@ -26,6 +26,7 @@ import { create } from 'zustand';
 import { checkPhoto, shrinkPhoto } from '../../../shared/photo';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { carryToast, toast } from '../../../shared/toast';
+import { useFlowExit } from '../../../shared/flow-exit';
 import { copy } from '../copy';
 import { track } from '../../../shared/analytics';
 import { careEventType, useCalendarData, vsBudget } from '../data';
@@ -78,6 +79,9 @@ export function Y08Record() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const { id = '' } = useParams();
+  // 그 날 상세(Y-05)에서 들어왔으면 저장하고 되돌아간다(흐름을 기록에 남기지 않음).
+  // 홈 띠·달력에서 바로 열면 전처럼 그 날 상세로 바꿔치기(shared/flow-exit.ts `marked`)
+  const exit = useFlowExit(`/calendar/day/${id}`, { marked: true });
   const [params] = useSearchParams();
   const c = useCalendarData();
   const { d, set } = useDraft();
@@ -195,7 +199,7 @@ export function Y08Record() {
       x.photos.forEach((p) => URL.revokeObjectURL(p.url));
       set(blank('', null));
       carryToast(x.editOf ? copy.edited : copy.recorded);
-      nav(`/calendar/day/${care.id}`, { replace: true });
+      exit();
     } catch {
       toast(copy.loadFailed);
     } finally {

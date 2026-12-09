@@ -2,8 +2,8 @@ import { qk, updateMe } from '@sweetwo/api';
 import { HourField, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useFlowExit } from '../../../shared/flow-exit';
 import { toast } from '../../../shared/toast';
 import { copy, hourLabel } from '../copy';
 import { useSettingsData } from '../data';
@@ -11,7 +11,8 @@ import { useSettingsData } from '../data';
 // S-14a 방해 금지 시간(Q4 시각): 시작·끝 시(한국 시간). 기본 밤 10시 ~ 아침 8시. 저장 → S-14
 // 2026-11-26 시작·끝 한 줄 두 개를 나란히, 누르면 시(0~23) 칸 시트(예전 휠)
 export function S14aQuiet() {
-  const nav = useNavigate();
+  // 저장하고 나갈 때는 되돌아간다(흐름을 기록에 남기지 않음, shared/flow-exit.ts)
+  const exit = useFlowExit('/settings/notifications');
   const goBack = useBackOr('/settings/notifications');
   const qc = useQueryClient();
   const d = useSettingsData();
@@ -31,7 +32,7 @@ export function S14aQuiet() {
         try {
           await updateMe({ quiet_start: cur.start, quiet_end: cur.end });
           await qc.invalidateQueries({ queryKey: qk.me });
-          nav('/settings/notifications', { replace: true });
+          exit();
         } catch {
           toast(copy.failed);
         } finally {

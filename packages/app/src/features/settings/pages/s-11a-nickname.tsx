@@ -2,8 +2,8 @@ import { qk, updateMe } from '@sweetwo/api';
 import { QuestionLayout, ShortText, QuestionSkeleton } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useFlowExit } from '../../../shared/flow-exit';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { toast } from '../../../shared/toast';
 import { copy } from '../copy';
@@ -11,7 +11,8 @@ import { useSettingsData } from '../data';
 
 // S-11a 호칭(Q5): “내 이름이나 애칭을 알려 주세요”, O-03 규칙(10자). 바꾸면 파트너 화면 호칭도 바뀜 → S-11
 export function S11aNickname() {
-  const nav = useNavigate();
+  // 저장하고 나갈 때는 되돌아간다(흐름을 기록에 남기지 않음, shared/flow-exit.ts)
+  const exit = useFlowExit('/settings/me');
   const goBack = useBackOr('/settings/me');
   const qc = useQueryClient();
   const d = useSettingsData();
@@ -34,7 +35,7 @@ export function S11aNickname() {
         try {
           await updateMe({ nickname: v.trim() });
           await qc.invalidateQueries({ queryKey: qk.me });
-          nav('/settings/me', { replace: true });
+          exit();
         } catch {
           toast(copy.saveFailed);
         } finally {

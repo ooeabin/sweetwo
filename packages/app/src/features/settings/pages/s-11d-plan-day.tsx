@@ -3,8 +3,8 @@ import { coupleBaseDay, partnerLabel, type BaseDay } from '@sweetwo/core';
 import { ChoiceCards, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useFlowExit } from '../../../shared/flow-exit';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { carryToast, toast } from '../../../shared/toast';
 import { copy } from '../copy';
@@ -16,7 +16,8 @@ const label = (d: BaseDay) => (d === 'last' ? copy.lastDay : copy.dayN(d));
 // S-11d 체크리스트 만드는 날(Q1, 합쳐서 + 파트너 합류만): 찬우 월급날 / 예빈 월급날, 기본 = 늦은 날.
 // 바로 적용 + 상대 알림(서버). 이번 사이클 끝 = 새 기준일 전날, 다음 체크리스트는 새 기준일에(07 3장). 해제 대기 중엔 못 바꿈.
 export function S11dPlanDay() {
-  const nav = useNavigate();
+  // 저장하고 나갈 때는 되돌아간다(흐름을 기록에 남기지 않음, shared/flow-exit.ts)
+  const exit = useFlowExit('/settings/me');
   const goBack = useBackOr('/settings/me');
   const qc = useQueryClient();
   const d = useSettingsData();
@@ -57,7 +58,7 @@ export function S11dPlanDay() {
             [qk.space, ['pay_checklist']].map((k) => qc.invalidateQueries({ queryKey: k })),
           );
           carryToast(copy.planDaySaved);
-          nav('/settings/me', { replace: true });
+          exit();
         } catch {
           toast(copy.saveFailed);
         } finally {
