@@ -27,7 +27,9 @@ const StatusArt = ({ name }: { name: string }) => (
   <Illustration name={name} className="hg-auth__art" />
 );
 
-// P-01 합류 시작(A-07 초대 링크 진입). 로그인 전에도 초대한 사람을 보여 주고, ‘합류하기’ → 로그인(P-02) 뒤 이어서.
+// P-01 합류 시작(A-07 초대 링크 진입). 로그인 전에도 초대한 사람을 보여 주고, 수락 버튼 → 로그인(P-02) 뒤 이어서.
+// 2026-12-09 사용자 결정 ‘초대 흐름’: 제목은 파트너가 보낸 편지 한 문장(고정 문구), 보조 줄이 누가 보냈는지,
+// 버튼은 수락 하나뿐(거절 버튼을 두지 않는다 — 받은 사람은 그냥 닫으면 된다).
 // 혼자 시작한 기록이 있으면(A-07 6번) “이미 시작한 기록이 있어요” + 합류하기 / 취소 → P-02a 옮기기.
 export function P01JoinStart() {
   const { code: rawCode = '' } = useParams();
@@ -212,10 +214,10 @@ export function P01JoinStart() {
   return (
     <QuestionLayout
       hero={<Illustration name="scene-invite" className="hg-sceneart hg-sceneart--tall" motion />}
-      title={p?.inviter ? copy.invited(p.inviter) : copy.join}
-      help={copy.invitedHelp}
+      title={copy.invitedLetter}
+      help={copy.invitedFrom(p?.inviter ?? '')}
       center
-      primary={{ label: copy.join, loading: busy }}
+      primary={{ label: copy.joinYes, loading: busy }}
       onSubmit={() => void join()}
     >
       <p className="hg-invite-code hg-invite-code--static">

@@ -2194,8 +2194,8 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
   .hg-auth > .hg-auth__art { margin-top: auto; }
   .hg-auth > .hg-auth__art + .hg-auth__head { margin-top: 0; }
   /* 기다리는 점 셋(O-70)도 그림 자리와 같이 제목과 한 묶음으로(제목 바로 위, 2026-12-07 사용자 결정) */
-  .hg-auth > .hg-waitdots { margin-top: auto; }
-  .hg-auth > .hg-waitdots + .hg-auth__head { margin-top: 0; }
+  .hg-auth > .hg-waitletter { margin-top: auto; }
+  .hg-auth > .hg-waitletter + .hg-auth__head { margin-top: 0; }
   .hg-auth > .hg-auth__art + .hg-auth__provider + .hg-auth__head { margin-top: 0; }  /* A-03 그림 자리 + 제공자 줄 + 제목을 한 묶음으로 */
   .hg-auth__alert + .hg-auth__actions { margin-top: 0; }
   .hg-auth > .hg-auth__alert { margin-top: auto; }
@@ -3786,26 +3786,27 @@ button.hg-plansum__sal { cursor: pointer; }
 :is(.hg-auth__title, .hg-auth__help, .hg-auth__note, .hg-auth__toast, .hg-q--center .hg-q__title, .hg-q--center .hg-q__help, .hg-q--center > .hg-help, .hg-empty__title, .hg-empty__body, .hg-busy__title, .hg-busy__sub, .hg-lock__title, .hg-lock__sub, .hg-hubwait, .hg-toast__msg) { word-break: keep-all; overflow-wrap: break-word; text-wrap: balance; }
 :is(.hg-help, .hg-q__help, .hg-q__hint, .hg-q__note, .hg-modal__title, .hg-modal__body, .hg-text, .hg-text--sub, .hg-payday__hint, .hg-drop__help, .hg-kv__note, .hg-pagehead__sub, .hg-conflict__body, .hg-sheet__body > p) { word-break: keep-all; overflow-wrap: break-word; }
 
-/* 기다리는 점 셋(O-70 합류 대기, 2026-12-07 사용자 결정 “파트너를 기다리고 있어요 위에 ‘…’을 우리 그림체로,
-   점 하나씩 보이는 로딩되듯이”): 크레용 그림과 같은 결 — 테두리 없는 면 색, 살짝 불규칙한 가장자리,
-   아주 옅은 명암. 색은 브랜드 오렌지(`accent-app`) — 조용한 바탕 위의 작은 그래픽 원이라 저금 진행 원과 같은 자리다
-   (2026-12-07 사용자 결정 ‘점 색상 바꾸기’, 넓은 면을 칠하는 것이 아님). 움직이는 그림은 화면당 1개 규칙을 지킨다 */
-.hg-waitdots { display: flex; align-items: center; justify-content: center; gap: var(--space-2); flex: none; }
-.hg-waitdots span {
-  width: 10px; height: 10px;
-  /* 크레용으로 그린 듯 살짝 찌그러진 동그라미 + 한쪽이 옅은 아주 약한 명암 */
-  border-radius: 48% 52% 51% 49% / 52% 48% 52% 48%;
-  background: radial-gradient(circle at 36% 32%, color-mix(in srgb, var(--accent-app) 78%, transparent), var(--accent-app) 72%);
-  opacity: .28;
+/* 기다리는 편지봉투(O-70 합류 대기, 2026-12-09 사용자 결정 “점을 빼고 봉투로 기다림을 표현하자”):
+   보낸 초대가 상대에게 가 있다는 뜻을 봉투 하나로 전한다. 크레용 그림과 같은 결 — 테두리 없는 면 색,
+   살짝 찌그러진 모서리, 한쪽이 옅은 아주 약한 명암. 색은 그 물건에 자연스러운 종이색(옅은 오렌지 판 `brand-soft`,
+   라이트 크림 · 다크 짙은 갈색)이고 입구만 한 단계 진하게. 아주 천천히 떠오르며 기다림을 보인다
+   (움직이는 그림은 화면당 1개·96px 이상 주인공 자리 규칙 안, 점 셋 `hg-waitdots`를 대신함) */
+.hg-waitletter { position: relative; width: 112px; height: 80px; flex: none; }
+.hg-waitletter__body, .hg-waitletter__flap { position: absolute; inset: 0; }
+.hg-waitletter__body {
+  /* 크레용으로 그린 듯 모서리가 조금씩 다른 네모 + 왼쪽 위가 밝은 아주 약한 명암 */
+  border-radius: 10px 13px 11px 14px / 13px 10px 14px 11px;
+  background: radial-gradient(120% 120% at 32% 24%, var(--brand-soft), color-mix(in srgb, var(--accent-app) 14%, var(--brand-soft)) 78%);
 }
-.hg-waitdots span:nth-child(2) { border-radius: 52% 48% 49% 51% / 48% 52% 48% 52%; }
-.hg-waitdots span:nth-child(3) { border-radius: 50% 50% 53% 47% / 51% 49% 51% 49%; }
+.hg-waitletter__flap {
+  /* 봉투 입구(접힌 삼각형). 양 끝이 살짝 어긋나 손으로 그린 결 */
+  clip-path: polygon(1% 1%, 99% 2%, 51% 58%, 49% 58%);
+  background: color-mix(in srgb, var(--accent-app) 34%, var(--brand-soft));
+}
 @media (prefers-reduced-motion: no-preference) {
-  .hg-waitdots span { animation: hg-waitdot 1.4s var(--ease-out) infinite; }
-  .hg-waitdots span:nth-child(2) { animation-delay: .2s; }
-  .hg-waitdots span:nth-child(3) { animation-delay: .4s; }
+  .hg-waitletter { animation: hg-waitletter-float 3.2s var(--ease-out) infinite; }
 }
-@keyframes hg-waitdot {
-  0%, 60%, 100% { opacity: .28; transform: translateY(0); }
-  30% { opacity: 1; transform: translateY(-4px); }
+@keyframes hg-waitletter-float {
+  0%, 100% { transform: translateY(0) rotate(-1.2deg); }
+  50% { transform: translateY(-6px) rotate(1.2deg); }
 }

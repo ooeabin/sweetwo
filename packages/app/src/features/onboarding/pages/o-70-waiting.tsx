@@ -1,11 +1,11 @@
 import { createInvite } from '@sweetwo/api';
-import { AuthLayout, Button, WaitDots } from '@sweetwo/ui';
+import { AuthLayout, Button, WaitLetter } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { InviteButtons, InviteCodeBox, inviteActions } from '../../../shared/invite-share';
 import { copy } from '../copy';
-import { useMe, useSpace } from '../data';
+import { useSpace } from '../data';
 
 /** 온보딩을 마친 사람이 상대를 기다리는 자리(ADR 0013 결정 1) */
 export const WAITING_PATH = '/onboarding/o-70';
@@ -17,7 +17,6 @@ export const WAITING_PATH = '/onboarding/o-70';
 // 코드 상자·보내기 버튼은 O-07·S-12와 같은 공통(shared/invite-share).
 export function O70Waiting() {
   const nav = useNavigate();
-  const me = useMe();
   const space = useSpace();
   const joined = space.data?.couple_state === 'connected';
   const invite = useQuery({
@@ -33,13 +32,13 @@ export function O70Waiting() {
   const code = invite.data?.code;
   const act = inviteActions({
     code,
-    nickname: me.data?.nickname ?? '',
     entry: 'onboarding',
   });
   return (
     <AuthLayout
-      // 2026-12-07 사용자 결정: 제목 위에 크레용 결의 “…”이 점 하나씩 떠오름(기다리는 중)
-      media={<WaitDots />}
+      // 2026-12-09 사용자 결정 ‘초대 흐름’ 2번: 점 셋을 빼고 **편지봉투**로 기다림을 보임
+      // (보낸 초대가 상대에게 가 있다는 뜻, 아주 천천히 떠오름)
+      media={<WaitLetter />}
       title={copy.waitTitle}
       help={copy.waitHelp}
       actions={
