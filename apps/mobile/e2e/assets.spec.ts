@@ -5,10 +5,11 @@ import { pickYear } from './wheel';
 import { fillAmount, fillAssetName, foldAmount, openFold, pickAssetKind } from './form';
 
 /** 추가 입구: 넓은 창은 제목 줄 버튼, 좁은 창은 화면 안 회색 ‘+ … 추가’ 줄(AddRow, 2026-11-09 + 버튼 대신) */
+// ‘+ … 추가’ 줄. 뼈대(hg-skelpart)의 자리표시 줄은 빼고 본다(2026-12-09 뼈대 모양 2차)
 const addEntry = (page: Page, name: string) =>
   page
     .getByRole('button', { name, exact: true })
-    .or(page.locator('.hg-addrow'))
+    .or(page.locator('.hg-addrow:not(.hg-skelpart *)'))
     .locator('visible=true')
     .first();
 
