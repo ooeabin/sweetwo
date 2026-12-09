@@ -10,12 +10,13 @@ import {
 } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { useLeaveConfirm, useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { carryToast, toast } from '../../../shared/toast';
 import { useFlowExit } from '../../../shared/flow-exit';
+import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
 import { useNoteTarget } from './w-14-notes';
 import { useSavingNotes } from '../together';
@@ -26,7 +27,8 @@ import { useSavingNotes } from '../together';
  */
 export function W14aNoteEdit() {
   const { id = '', note = 'new' } = useParams();
-  const nav = useNavigate();
+  // ‹는 온 곳으로. 바로 열렸으면(알림·딥링크) 아래 자리로(shared/back-or.ts)
+  const goBack = useBackOr(listPath(id));
   // 저장하고 나갈 때는 되돌아간다(흐름을 기록에 남기지 않음, shared/flow-exit.ts)
   const exit = useFlowExit(listPath(id));
   const qc = useQueryClient();
@@ -89,7 +91,7 @@ export function W14aNoteEdit() {
   return (
     <FormScreen
       title={old ? copy.noteTitleEdit : copy.noteTitleNew}
-      onBack={() => leaveAsk.tryLeave(dirty, () => nav(-1))}
+      onBack={() => leaveAsk.tryLeave(dirty, goBack)}
       primary={{ label: copy.noteSave, disabled: !v.name.trim() || !!err, loading: busy }}
       onSubmit={() => void save({ amount: v.amount || null, date: v.date })}
     >

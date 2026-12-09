@@ -78,6 +78,7 @@ import { useSavingItems } from '../saving';
 import { AchieveWatch } from '../saving-parts';
 import { LastMonthNote, lateLines, lateOpen } from './w-02-last-month';
 import { W02aOtherAmount } from './w-02a-other-amount';
+import { useBackOr } from '../../../shared/back-or';
 
 // W-02 월급날 확인(20 ‘월급 탭 v2.2’ W-02, ADR 0009 결정 2) = 월급 탭 첫 화면 ‘이번 달’.
 // 날짜 → 월급 금액 → 상태 탭 → 확인할 줄 → 수입 한 줄.
@@ -104,6 +105,8 @@ export function W02PaydayConfirm() {
   const fromArchive = (loc.state as { from?: string } | null)?.from === 'archive';
   const title = useSalaryTitle('month');
   const splits = useSplits();
+  // ‹·닫기는 온 곳으로. 바로 열렸으면(지난 사이클 주소·알림) 지난 달 모아보기로(shared/back-or.ts)
+  const goBack = useBackOr(salaryPaths.archive);
   const skel = useSkeletonHold(
     !me.data || !space.data || !goals.data || lists.isLoading,
   );
@@ -182,7 +185,7 @@ export function W02PaydayConfirm() {
         goalName={other.kind === 'saving' ? goalName(other.goal_id) : undefined}
         personName={personName}
         entry="w02"
-        onClose={() => nav(-1)}
+        onClose={goBack}
       />
     );
 
@@ -246,7 +249,7 @@ export function W02PaydayConfirm() {
               title={copy.archiveTitle}
               backLabel={copy.back}
               backTo={copy.archiveTitle}
-              onBack={() => nav(-1)}
+              onBack={goBack}
             />
           ) : null}
           <div className={paper ? 'hg-page hg-w02page' : 'hg-page'}>{body}</div>

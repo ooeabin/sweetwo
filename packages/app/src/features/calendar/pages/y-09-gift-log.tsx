@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { money, useMask } from '../../../shared/mask';
 import { usePhotoUrls } from '../../../shared/photo';
 import { LoadingFrame, MainFrame } from '../../frame';
+import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
 import { useCalendarData } from '../data';
 import { startCareAdd } from './y-07-care-add';
@@ -26,6 +27,8 @@ const readView = (): View => {
 // 사진(Y-08c)이 있으면 행 앞에 첫 사진 미리보기 + “사진 3장” [확인 필요]
 export function Y09GiftLog() {
   const nav = useNavigate();
+  // ‹는 온 곳으로. 바로 열렸으면 달력으로(shared/back-or.ts)
+  const goBack = useBackOr('/calendar');
   const c = useCalendarData();
   const { masked } = useMask();
   const m = (x: number) => money(x, masked);
@@ -62,7 +65,7 @@ export function Y09GiftLog() {
 
   const body = (
     <div className="hg-stack">
-      <PageHeader title={copy.gifted} backLabel={copy.back} onBack={() => nav(-1)} />
+      <PageHeader title={copy.gifted} backLabel={copy.back} onBack={goBack} />
       <LineTabs<View>
         label={copy.giftedViewsLabel}
         value={view}

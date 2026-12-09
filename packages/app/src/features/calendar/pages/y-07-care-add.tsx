@@ -28,6 +28,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { create } from 'zustand';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { carryToast, toast } from '../../../shared/toast';
+import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
 import { trackCareShared, useCalendarData } from '../data';
 import { onSessionReset } from '../../../shared/session-reset';
@@ -131,6 +132,8 @@ const KIND: Record<ChipKey, string> = {
 
 export function Y07CareAdd() {
   const nav = useNavigate();
+  // ‹는 온 곳으로. 바로 열렸으면(알림·딥링크) 아래 자리로(shared/back-or.ts)
+  const goBack = useBackOr('/calendar');
   const qc = useQueryClient();
   const c = useCalendarData();
   const { d, set } = useDraft();
@@ -257,7 +260,7 @@ export function Y07CareAdd() {
   return (
     <FormScreen
       title={editing ? copy.formTitleEdit : copy.formTitle}
-      onBack={() => leaveAsk.tryLeave(dirty, () => nav(-1))}
+      onBack={() => leaveAsk.tryLeave(dirty, goBack)}
       primary={{
         label: recordMode ? copy.recordNow : editing ? copy.save : copy.addOk,
         disabled: !ok,

@@ -37,6 +37,7 @@ import {
   useRank,
   type RankNavState,
 } from '../../frame';
+import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
 import { useAssetsData } from '../data';
 
@@ -52,6 +53,8 @@ type Shown = { pct: number; net: number; open: boolean; month: string };
 // 예전 6번 연령대 비교 문장, ‘우리 자산은 전체 가구 중’, 매번 광고는 없앰.
 export function F08Rank() {
   const nav = useNavigate();
+  // ‹는 온 곳으로. 바로 열렸으면(알림·딥링크) 아래 자리로(shared/back-or.ts)
+  const goBack = useBackOr('/assets');
   const loc = useLocation();
   const qc = useQueryClient();
   const r = useRank();
@@ -112,7 +115,7 @@ export function F08Rank() {
   }, [r, hasShown, needFirst, nav0]);
 
   if (!r || d.loading || needFirst) return <LoadingFrame sub="detail" current="assets" />;
-  const header = <PageHeader title={copy.rankTitle} backLabel={copy.back} onBack={() => nav(-1)} />;
+  const header = <PageHeader title={copy.rankTitle} backLabel={copy.back} onBack={goBack} />;
 
   // 자산이 하나도 없으면 순위를 만들지 않음(2026-11-24, F-01 순위 줄과 같은 안내 + 자산 입력하러 가기). 직접 주소로 열어도 같음
   if (r.state.kind === 'empty' && r.pair.mode === 'pair') {
