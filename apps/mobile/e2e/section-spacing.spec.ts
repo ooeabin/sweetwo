@@ -229,6 +229,10 @@ for (const path of ['/settings', '/salary/items/goal-h', '/settings/visibility']
   test(`띠 하나(${path}): 두께 8, 화면 끝까지, 보이는 위 32 · 아래 24`, async ({ page }) => {
     await open(page, path, path === '/settings/visibility' ? withPartner : undefined);
     await expect(page.locator('.hg-frame')).toBeVisible();
+    // 설정 뼈대에도 띠가 있어 실제 내 정보 줄이 그려질 때까지 기다린다.
+    if (path === '/settings') {
+      await expect(page.getByRole('button', { name: /^내 정보/ })).toBeVisible();
+    }
     await expect.poll(async () => (await bandGaps(page)).length).toBeGreaterThan(0);
     const bands = await bandGaps(page);
     for (const b of bands) {
