@@ -3888,6 +3888,7 @@ export type Database = {
         Args: { p_key: string; p_kind: string; p_limit: number }
         Returns: boolean
       }
+      invite_og: { Args: { p_code: string; p_ip_hash: string }; Returns: string }
       invite_preview:
         | {
             Args: { p_code: string }
