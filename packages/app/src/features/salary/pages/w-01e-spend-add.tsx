@@ -263,13 +263,7 @@ export function W01eSpendAdd({
           placeholder={copy.nameExampleSpend}
           // 칩에 없는 이름(직접 정한 이름)이면 그 이름을 채워서 엶
           initial={chip === null ? name : ''}
-          chips={all.filter(free).map((c) => ({ key: c.code, name: c.name }))}
           onClose={() => setNameSheet(false)}
-          onPickChip={(c) => {
-            pickChip({ name: c.name, code: c.key });
-            setNameSheet(false);
-            setAtPick(false);
-          }}
           onConfirm={(v) => {
             setCustom(true);
             setChip(null);

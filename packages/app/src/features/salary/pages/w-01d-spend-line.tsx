@@ -50,7 +50,8 @@ export function W01dSpendLine() {
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기는 늘 확인창(줄은 되살릴 수 없음)
   const removeAsk = useRemoveConfirm({ body: sharedCopy.removeForeverBody });
   const back = useBackOr(salaryPaths.plan);
-  if (!splits.data || !me.data || !space.data) return <LoadingFrame current="salary" sub="detail" />;
+  if (!splits.data || !me.data || !space.data)
+    return <LoadingFrame current="salary" sub="detail" />;
   const split = splits.data.find((s) => s.split_line.some((l) => l.id === id));
   const line = split?.split_line.find((l) => l.id === id);
   if (!line) return <Navigate to={salaryPaths.plan} replace />;
@@ -62,9 +63,7 @@ export function W01dSpendLine() {
     lines.map((l) => ({ kind: l.kind, amount: l.id === id ? 0 : l.amount, goalId: l.goal_id })),
   );
   const refresh = () =>
-    Promise.all(
-      [qk.splits, ['pay_checklist']].map((k) => qc.invalidateQueries({ queryKey: k })),
-    );
+    Promise.all([qk.splits, ['pay_checklist']].map((k) => qc.invalidateQueries({ queryKey: k })));
   const save = async (patch: Parameters<typeof setSplitLine>[1], text: string) => {
     try {
       await setSplitLine(id, patch);
@@ -109,7 +108,11 @@ export function W01dSpendLine() {
     });
   };
   const owner = partner.data
-    ? { value: lineOwnerSide(line.user_id, me.data.id), partnerName: partner.data.nickname ?? '', myName: me.data.nickname ?? '' }
+    ? {
+        value: lineOwnerSide(line.user_id, me.data.id),
+        partnerName: partner.data.nickname ?? '',
+        myName: me.data.nickname ?? '',
+      }
     : null;
   const body = (
     <div key="l" className="hg-stack">
@@ -167,7 +170,14 @@ export function W01dSpendLine() {
                 onChange={(v: LineOwnerSide) => {
                   void (async () => {
                     try {
-                      await setLineOwner(id, v === 'together' ? null : v === 'me' ? (me.data?.id ?? null) : (partner.data?.id ?? null));
+                      await setLineOwner(
+                        id,
+                        v === 'together'
+                          ? null
+                          : v === 'me'
+                            ? (me.data?.id ?? null)
+                            : (partner.data?.id ?? null),
+                      );
                       await refresh();
                     } catch {
                       toast(copy.saveFailed);
@@ -211,9 +221,7 @@ export function W01dSpendLine() {
           title={copy.newLineName}
           placeholder={copy.nameExampleSpend}
           initial={line.name ?? ''}
-          chips={[]}
           onClose={() => setFold(null)}
-          onPickChip={() => setFold(null)}
           onConfirm={(v) => {
             setFold(null);
             void save({ name: v }, copy.nameChanged);
