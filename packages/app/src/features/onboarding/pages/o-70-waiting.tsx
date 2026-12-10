@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { InviteButtons, InviteCodeLine, inviteActions } from '../../../shared/invite-share';
 import { copy } from '../copy';
-import { useSpace } from '../data';
+import { useMe, useSpace } from '../data';
 
 /** 온보딩을 마친 사람이 상대를 기다리는 자리(ADR 0013 결정 1) */
 export const WAITING_PATH = '/onboarding/o-70';
@@ -17,6 +17,7 @@ export const WAITING_PATH = '/onboarding/o-70';
 // 코드 상자·보내기 버튼은 O-07·S-12와 같은 공통(shared/invite-share).
 export function O70Waiting() {
   const nav = useNavigate();
+  const me = useMe();
   const space = useSpace();
   const joined = space.data?.couple_state === 'connected';
   const invite = useQuery({
@@ -32,6 +33,7 @@ export function O70Waiting() {
   const code = invite.data?.code;
   const act = inviteActions({
     code,
+    nickname: me.data?.nickname ?? '',
     entry: 'onboarding',
   });
   return (

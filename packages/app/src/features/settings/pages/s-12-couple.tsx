@@ -168,6 +168,7 @@ export function S12Couple() {
 
   const act = inviteActions({
     code: live?.code,
+    nickname: c.myName,
     entry: wantInvite ? 'home' : 'settings',
   });
   const haveCode = (

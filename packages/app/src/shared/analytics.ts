@@ -102,7 +102,7 @@ export type AnalyticsEvent =
   | {
       // O-07 초대 코드 보내기(32 4-3). share = 기기 공유 창(카카오톡 등)
       name: 'invite_sent';
-      props: { channel: 'code' | 'link' | 'share'; entry: 'onboarding' | 'home' | 'settings' };
+      props: { channel: 'code' | 'link' | 'share' | 'kakao'; entry: 'onboarding' | 'home' | 'settings' };
     }
   | {
       // P-01 ‘합류하기’로 코드를 잡음(32 4-3). hours_since_sent는 앱이 모름(null, 서버 이벤트로)

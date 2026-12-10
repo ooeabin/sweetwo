@@ -1,32 +1,22 @@
 import { Button, CodeCells, IconButton } from '@sweetwo/ui';
 import { useId } from 'react';
 import { track } from './analytics';
+import { shareInviteKakao } from './kakao-share';
+import { inviteCopy } from './invite-copy';
 import { toast } from './toast';
 
 // 초대 코드 보내기(16 O-07, 25 S-12 공통, 2026-11-11 QA 3구간 D6·D9): 6자 코드 상자(누르면 복사) + ‘링크 복사’ + ‘카톡으로 보내기’.
 // 공유: 모바일 앱은 브리지 shareText(Android WebView에는 navigator.share가 없음), 브라우저는 navigator.share, 둘 다 없으면 링크 복사.
 // 복사를 못 하면 Toast(아무 반응 없던 것, S3-12)
 
-export const inviteCopy = {
-  codeLabel: '초대 코드',
-  copyLink: '링크 복사',
-  sendKakao: '카톡으로 보내기',
-  recommended: '추천!!', // 보내기 버튼 위 검정 꼬리표(2026-12-09 사용자 결정, A-02 ‘최근 사용’과 같은 모양)
-  copied: '복사했어요', // [확인 필요] 복사 토스트
-  copyFailed: '복사하지 못했어요. 코드를 직접 입력해서 보내 주세요', // [확인 필요] 2026-11-11 S3-12
-  making: '초대 코드를 만드는 중',
-  /** 공유 글(2026-11-10 S2-05, 2026-12-09 사용자 결정 ‘초대 흐름’ 1번): 보내는 사람의 말로 건네는
-   * **고정 문구** 한 줄(보내는 사람이 고치지 않는다) + 코드 + 링크. 카톡 미리보기 제목이 누가 보냈는지 말해 주고
-   * (28 ‘초대 링크’), 앱 P-01도 같은 문장을 제목으로 보여 준다 */
-  shareText: (code: string, link: string) =>
-    `우리 이제 미래를 좀 도모해 볼까 해…\nsweeTwo 초대 코드 ${code}\n${link}`,
-};
+export { inviteCopy } from './invite-copy';
+
 
 /** 초대 링크(웹 A-07). 앱이 깔려 있으면 sweetwo://i/{code}로도 열린다. */
 export const inviteLink = (code: string) => `https://app.sweetwo.kr/i/${code}`;
 
 export type InviteEntry = 'onboarding' | 'home' | 'settings';
-type Channel = 'code' | 'link' | 'share';
+type Channel = 'code' | 'link' | 'share' | 'kakao';
 
 async function copyText(t: string) {
   try {
@@ -42,6 +32,8 @@ async function copyText(t: string) {
 /** 보내기 동작 셋. 보낸 뒤(복사, 공유 성공) onSent + invite_sent(32 4-3) */
 export function inviteActions(o: {
   code: string | undefined;
+  /** 카카오톡 카드 제목에 들어갈 내 호칭(없으면 ‘파트너가’) */
+  nickname?: string;
   entry: InviteEntry;
   onSent?: (channel: Channel) => void;
 }) {
@@ -59,6 +51,12 @@ export function inviteActions(o: {
       if (!o.code) return;
       const url = inviteLink(o.code);
       const text = inviteCopy.shareText(o.code, url);
+      // 2026-12-10 사용자 결정 “카톡으로 보내기 누르면 카톡으로 연결돼야지”: 먼저 카카오톡 공유를 연다.
+      // 키가 없거나(설정 전) 못 열면 예전 길(기기 공유 창 → 링크 복사)로 내려간다
+      if (await shareInviteKakao({ name: o.nickname ?? '', code: o.code, link: url })) {
+        sent('kakao');
+        return;
+      }
       const bridge = typeof window === 'undefined' ? undefined : window.sweetwo;
       if (bridge?.shareText) {
         if ((await bridge.shareText({ text })) === 'shared') sent('share');
