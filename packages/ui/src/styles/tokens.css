@@ -1,4 +1,4 @@
-/* docs/design/tokens.css에서 복사 (96b7e05a). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/tokens.css에서 복사 (c3401232). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo — generated from tokens.json */
 :root, [data-theme="light"] {
   --surface: #ffffff; /* 앱 바탕과 기본 카드 바탕. 모든 본문 글자는 이 위에서 읽혀야 함. */
@@ -74,6 +74,7 @@
   --shadow-1: 0px 1px 2px 0px rgba(26,27,28,0.05); /* 누를 수 있는 카드의 쉼 상태. */
   --shadow-2: 0px 4px 12px 0px rgba(26,27,28,0.07); /* 떠 있는 카드, 드롭다운. */
   --shadow-3: 0px 16px 40px -8px rgba(26,27,28,0.14); /* 모달, 바텀시트, 토스트. */
+  --letter-paper: #fffdf8; /* 초대 편지 종이(A-07·P-01): 흰색에 아주 옅은 크림. 다크에서도 종이는 흰 종이라 테마와 상관없이 고정 */
   --letter-ink: #1a1b1c; /* 초대 편지(A-07·P-01) 손글씨: 그림 속 편지지가 다크에서도 흰색이라 글자색은 테마와 상관없이 고정(= 라이트 ink) */
   --letter-ink-2: #5b5c60; /* 같은 편지의 끝 서명 “From. {이름}”(= 라이트 ink-2 계열, 종이 위 4.5:1 이상) */
   --choice-plate: var(--surface-alt); /* 2026-11-24 고르기·선택지 카드 판(F ‘떠 있는 흰 알약’). 회색 바탕 화면은 hairline-soft로 한 단계 진하게. */

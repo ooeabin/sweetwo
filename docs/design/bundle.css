@@ -2342,18 +2342,15 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
 /* 목표 달성(G-05, 2026-11-03): 카드 틀 없이 QuestionLayout 가운데 배치 */
 .hg-celebrate__hero--plain { height: 220px; padding-top: 0; }
 .hg-q__title .hg-celebrate__eyebrow, .hg-q__title .hg-celebrate__title { display: block; text-align: center; }
-/* 초대 편지(A-07·P-01 초대 카드, 2026-12-10 사용자 결정 ‘봉투에서 꺼낸 느낌, 힉스필드로 새로’):
-   봉투에서 편지 한 장이 꺼내진 크레용 그림(`invite-letter`) 위에, 그 편지지 자리에 손글씨 한 문장과
-   끝 서명 “From. {이름}”을 얹는다. 글자는 진짜 제목이라 화면 읽기·복사·번역은 그대로다.
-   그림이 종이 질감을 내므로 CSS로 종이·봉투를 그리지 않는다(2026-12-10 사용자 피드백 “질감이 기존거랑 다른데”).
-   글씨 자리는 그림 안 흰 편지지의 안전 영역(가로 16~84%, 세로 5~33%)에 맞춘 비율값이다.
-   2026-12-09~10에 없앤 것: 가로줄 종이, 기울기, 하트 스티커, 종이 밖 “{이름}님이 보낸 초대예요”.
+/* 초대 편지(A-07·P-01 초대 카드, 2026-12-09 “편지 속지에 글씨체로” + 2026-12-10 사용자 결정 ‘편지지만’):
+   편지 한 장 위에 손글씨 한 문장과 끝 서명 “From. {이름}”. 봉투는 두지 않는다(같은 날 그려 본
+   ‘봉투에서 꺼낸 편지’ 그림은 편지지 모양이 어색하고 커서 뺌, Illustrations ‘안 쓰는 그림’).
+   종이는 그림 파일이 아니라 UI 면이다(W-02 종이 체크리스트와 같은 생각: 흰 면 + shadow-1).
+   2026-12-09~10에 없앤 것: 가로줄, 기울기, 하트 스티커, 종이 밖 “{이름}님이 보낸 초대예요”.
    손글씨(`--font-hand`)는 이 두 줄에만 쓴다(글꼴 하나 규칙의 유일한 예외, tokens.css) */
-.hg-letterwrap { position: relative; display: block; width: 216px; max-width: 100%; margin: 0 auto; }
-.hg-letterwrap__art { display: block; width: 100%; height: auto; }
-.hg-letter { position: absolute; left: 16%; right: 16%; top: 5%; height: 28%; display: flex; flex-direction: column; font: 400 13px/18px var(--font-hand); letter-spacing: 0; color: var(--letter-ink); text-align: left; }
+.hg-letter { position: relative; display: flex; flex-direction: column; gap: var(--space-3); box-sizing: border-box; width: 100%; max-width: 208px; min-height: 104px; margin: 0 auto; padding: var(--space-4) var(--space-4) var(--space-3); border-radius: var(--radius-sm); background-color: var(--letter-paper); box-shadow: var(--shadow-1); font: 400 15px/22px var(--font-hand); letter-spacing: 0; color: var(--letter-ink); text-align: left; }
 .hg-letter__text { display: block; }
-.hg-letter__from { display: block; margin-top: auto; font-size: 11px; color: var(--letter-ink-2); text-align: right; }
+.hg-letter__from { display: block; margin-top: auto; font-size: 12px; color: var(--letter-ink-2); text-align: right; }
 .hg-q__title .hg-celebrate__eyebrow { margin-bottom: var(--space-1); }
 .hg-celebrate__body--plain { padding: 0; }
 .hg-celebrate__body--plain .hg-celebrate__story { margin: 0 !important; text-align: center; }

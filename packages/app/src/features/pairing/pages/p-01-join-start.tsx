@@ -216,13 +216,9 @@ export function P01JoinStart() {
       // 2026-12-10 사용자 결정: 종이를 다시 짜고(줄·기울기·하트 스티커 없앰) 보낸 사람은
       // 종이 **안쪽 오른쪽 아래**에 같은 손글씨로 “From. {이름}”(예전 종이 밖 “{이름}님이 보낸 초대예요”)
       title={
-        <span className="hg-letterwrap">
-          {/* 봉투에서 편지가 꺼내진 크레용 그림(2026-12-10). 글씨는 그 편지지 자리에 얹는다 */}
-          <Illustration name="invite-letter" className="hg-letterwrap__art" />
-          <span className="hg-letter">
-            <span className="hg-letter__text">{copy.invitedLetter}</span>
-            <span className="hg-letter__from">{copy.invitedFrom(p?.inviter ?? '')}</span>
-          </span>
+        <span className="hg-letter">
+          <span className="hg-letter__text">{copy.invitedLetter}</span>
+          <span className="hg-letter__from">{copy.invitedFrom(p?.inviter ?? '')}</span>
         </span>
       }
       center
