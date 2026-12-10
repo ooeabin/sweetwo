@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (df7818ae). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (60fbf749). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3821,11 +3821,6 @@ button.hg-plansum__sal { cursor: pointer; }
    (덩치 62% 규칙의 결과). 제목과의 간격이 다른 화면과 같아 보이게 그만큼 당긴다
    (2026-12-09 사용자 피드백 “문구 사이가 다른 화면보다 멀어 보인다”) */
 .hg-waitletter { margin-bottom: -6px; }
-/* 봉투를 봉한 하트 스티커(2026-12-09 사용자 결정): 봉투 그림 가운데(입구 끝이 몸과 만나는 자리)에
-   같은 크레용 그림 `sticker-heart` 하나. 봉투 그림 파일은 그대로 두고 그 위에 얹는다(확정한 그림을 고치지 않는다) */
-.hg-waitletter { position: relative; display: grid; place-items: center; }
-.hg-waitletter__art { width: 96px; height: 96px; object-fit: contain; }
-.hg-waitletter__seal { position: absolute; top: 52%; left: 50%; width: 20px; height: 20px; object-fit: contain; transform: translate(-50%, -50%) rotate(-8deg); }
 @media (prefers-reduced-motion: no-preference) {
   /* 되풀이하는 움직임이라 들어옴·나감 토큰(ease-out/in) 대신 양쪽이 부드러운 ease-in-out */
   .hg-waitletter { animation: hg-pop .32s ease-out both, hg-waitletter-float 2.6s ease-in-out .32s infinite; }
