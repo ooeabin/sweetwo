@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { askPush, markPushAsked } from '../../../shared/push-ask';
 import { afterSetupPath } from '../../auth';
+import { nextScreen } from '../../frame';
 import { copy } from '../copy';
 import { useJoinData } from '../data';
 import { pushKindRows } from '../push-kinds';
@@ -42,7 +43,7 @@ export function P11PushKinds() {
       kinds_on: Object.keys(kinds).filter((k) => kinds[k]),
     });
     clearJoinAfter();
-    nav(await afterSetupPath(), { replace: true });
+    nav(await afterSetupPath(), nextScreen());
   };
   return (
     <QuestionLayout

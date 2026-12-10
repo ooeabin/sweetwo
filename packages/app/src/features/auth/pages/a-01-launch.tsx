@@ -20,6 +20,7 @@ import { prefs } from '../prefs';
 import { session } from '../session';
 import { clearLocalSession } from '../sign-out';
 import { useAuthStore } from '../store';
+import { ScreenTransition } from '../../frame';
 import { LockGate } from './a-06-lock';
 
 // 로그인 없이 볼 수 있는 화면
@@ -338,7 +339,12 @@ export function A01Launch() {
           (routes.tsx SCREEN_DATA) 보던 화면을 그대로 두고 맨 위 얇은 막대만. 0.15초 안에 끝나면 안 그림 */}
       {routing.state === 'loading' && <TopLoading label={sharedCopy.loading} />}
       <LockGate active={signedIn}>
-        <Outlet />
+        {/* 화면 전환 칸 하나로 앱 전체를 감싼다(2026-12-10 ‘전환 공통 정리’): 앱 틀 안 화면만이 아니라
+            로그인·온보딩·합류 화면도 같은 전환으로 들어온다. 칸이 화면이 바뀌어도 남아 있어야
+            뼈대 → 내용으로 바뀔 때 애니메이션이 끊기지 않는다(ScreenTransition 주석) */}
+        <ScreenTransition>
+          <Outlet />
+        </ScreenTransition>
       </LockGate>
       <ToastHost />
     </>

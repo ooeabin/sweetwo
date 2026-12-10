@@ -3,6 +3,7 @@ import { AuthLayout, Button, LockScreen, Modal } from '@sweetwo/ui';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
+import { nextScreen } from '../../frame';
 import { copy } from '../copy';
 import { paths } from '../flow';
 import { prefs } from '../prefs';
@@ -35,11 +36,11 @@ export function A06LockSetup() {
 
   const finish = () => {
     prefs.setPinAsked(true);
-    if (next?.startsWith('/')) return nav(next, { replace: true });
+    if (next?.startsWith('/')) return nav(next, nextScreen());
     // 로그인 전에 열려던 화면(초대 링크 P-01, 만료 전 화면)이 있으면 그리로
     const back = prefs.returnTo();
     prefs.setReturnTo(null);
-    nav(back ?? paths.home, { replace: true });
+    nav(back ?? paths.home, nextScreen());
   };
   if (!bridge) return null;
 

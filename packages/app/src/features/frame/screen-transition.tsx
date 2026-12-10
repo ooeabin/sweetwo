@@ -5,6 +5,17 @@ import { useLocation, useNavigationType } from 'react-router-dom';
 export type ScreenEnter = 'fwd' | 'back';
 
 /**
+ * 흐름의 다음 화면으로 보낼 때 쓰는 이동 옵션(2026-12-10 사용자 결정 ‘전환 공통 정리’):
+ * 뒤로 돌아갈 수 없어 주소를 바꿔치지만(replace) 사람이 눌러 넘어간 것이라 앞으로 밀려 들어온다.
+ * 가입 → 온보딩, 온보딩 마지막 → A-06·O-70, A-06 → 다음, 합류 마지막 → P-09계가 이걸 쓴다.
+ * 안내를 같이 넘길 때는 `nextScreen({ notice })`처럼 상태를 합친다
+ */
+export const nextScreen = (state?: Record<string, unknown>) => ({
+  replace: true as const,
+  state: { ...state, enter: 'fwd' as const },
+});
+
+/**
  * 화면 전환(2026-12-08 사용자 결정 ‘‹ 화면만, CSS로만’, DESIGN ‘움직임’):
  * ‹가 있는 화면(홈 밖)이 들어올 때만 옆에서 가볍게 밀려 들어온다. 움직임은 CSS가 다 하고(`hg-screen--*`)
  * 여기서는 방향만 정한다. 나가는 화면은 라우터가 곧바로 지우니 들어오는 쪽만 움직인다.
