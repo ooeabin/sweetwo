@@ -447,7 +447,7 @@ test('초대 코드로 가입: 로그인 전에 연 P-01 뒤 가입을 마치고
   await fakeBridge(page, { signedIn: false });
   await page.goto('/i/K7M2QX');
   await expect(page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' })).toBeVisible();
-  await expect(page.getByText('찬우님이 보낸 초대예요')).toBeVisible();
+  await expect(page.getByText('From. 찬우')).toBeVisible(); // 2026-12-10 편지 끝 서명
   await page.getByRole('button', { name: '좋아, 함께 해보자' }).click();
   await expect(
     page.getByRole('heading', { name: '찬우님 공간에 합류할 계정을 골라요' }),
