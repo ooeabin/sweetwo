@@ -91,5 +91,5 @@ export const prefs = {
   setJoinAfter: (uid: string | null, screen: string | null) =>
     set('sweetwo.join-after', uid && screen ? `${uid}|${screen}` : null),
   // 첫 저금 흐름·초대 시트 이어하기(`sweetwo.firstSavingAt`, 2026-11-16 r5)는 2026-12-07 ADR 0013으로 없앰:
-  // 온보딩이 저축·투자도 템플릿도 만들지 않아 O-60 뒤에 이어 갈 단계가 없다
+  // 온보딩이 저축·투자도 템플릿도 만들지 않아 마지막 화면(O-55) 뒤에 이어 갈 단계가 없다
 };

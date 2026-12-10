@@ -34,7 +34,7 @@ export const secondsSinceStart = () => {
 };
 
 /**
- * 방금 온보딩을 마치고 가는 곳(O-60 ‘첫 저금 만들기’ → W-11, ‘나중에 할게요’ → A-06). 마친 사람이 온보딩 주소에 있으면
+ * 방금 온보딩을 마치고 가는 곳(O-55 → A-06 → 합류 대기 O-70). 마친 사람이 온보딩 주소에 있으면
  * OnboardingRoute가 홈으로 보내는데, 마친 직후 몇 초는 이 곳으로(홈으로 보내기가 이동을 덮지 않게)
  */
 let finishedTo: { path: string; at: number } | null = null;
@@ -126,7 +126,7 @@ export function useStep(id: string) {
   };
 
   /**
-   * 온보딩을 마침(O-60). before를 먼저. 완료 시각을 남기고 to로(기본 홈).
+   * 온보딩을 마침(O-55, 2026-12-10 O-60 없앰). before를 먼저. 완료 시각을 남기고 to로(기본 홈).
    * to가 함수면 다 마친 뒤 갈 곳을 고름(A-06 앱 잠금 권장 등)
    */
   const finish = async (
@@ -138,7 +138,7 @@ export function useStep(id: string) {
     setSaving(true);
     try {
       await before?.();
-      // 이미 마친 사람이 O-60에 다시 오면(W-11a 뒤로, 2026-11-17) 완료 시각을 다시 쓰지 않음
+      // 이미 마친 사람이 마지막 화면에 다시 오면 완료 시각을 다시 쓰지 않음
       const doneAt = me.data?.onboarding_done_at ?? new Date().toISOString();
       if (!me.data?.onboarding_done_at)
         await saveMe({ onboarding_step: id.toUpperCase(), onboarding_done_at: doneAt });

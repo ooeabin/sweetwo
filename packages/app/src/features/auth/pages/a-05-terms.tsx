@@ -48,7 +48,7 @@ export function A05Terms() {
       // 마케팅 받기에 동의했으면 처리 결과(날짜, 동의, 보낸 곳)를 알림(31 5-1). 알림 센터에도 남음(서버)
       if (checked.marketing)
         carryToast(sharedCopy.marketingResult(true, formatDateFull(todayKst())));
-      // 온보딩 O-03(2026-11-10 O-10 없앰). 앱 잠금(A-06)은 2026-11-13부터 가입 직후가 아니라 온보딩 O-60 흐름·합류 뒤에 권장.
+      // 온보딩 O-03(2026-11-10 O-10 없앰). 앱 잠금(A-06)은 2026-11-13부터 가입 직후가 아니라 온보딩 마지막 화면(O-55) 뒤·합류 뒤에 권장.
       // 초대 링크(P-01)에서 왔으면 그리로 돌아가 합류를 이어 간다
       // 앱을 다시 열어 sessionStorage가 비었어도 이 기기에 남긴 초대로(2026-11-14 R2)
       const back = prefs.returnTo() ?? pendingInvitePath();

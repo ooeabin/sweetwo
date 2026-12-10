@@ -19,8 +19,8 @@ const st = (
 });
 
 describe('screens', () => {
-  it('처음: O-03 → O-11 → O-12(사이를 아직 안 골랐으면 연애를 시작한 날) → O-31 → O-32 → O-55 → O-60(O-30계 없음)', () => {
-    expect(screens(st())).toEqual(['o-03', 'o-11', 'o-12', 'o-31', 'o-32', 'o-55', 'o-60']);
+  it('처음: O-03 → O-11 → O-12(사이를 아직 안 골랐으면 연애를 시작한 날) → O-31 → O-32 → O-55에서 끝(2026-12-10 O-60 없앰)', () => {
+    expect(screens(st())).toEqual(['o-03', 'o-11', 'o-12', 'o-31', 'o-32', 'o-55']);
   });
   it('날짜는 한 번만(2026-12-10): 결혼했어요·준비 중이면 O-12b만, 연애 중이면 O-12만', () => {
     const married = screens(st({ space: { marriage_status: 'married' } }));
@@ -45,18 +45,18 @@ describe('screens', () => {
 
 describe('앞뒤', () => {
   const list = screens(st());
-  it('첫 화면 O-03과 O-60은 뒤로 없음', () => {
+  it('첫 화면 O-03만 뒤로 없음(마지막 O-55는 뒤로 있음)', () => {
     expect(prevOf('o-03', list)).toBeUndefined();
-    expect(prevOf('o-60', list)).toBeUndefined();
+    expect(prevOf('o-55', list)).toBe('o-32');
   });
   it('O-31 뒤로는 O-12(연애 중) / O-12b(결혼했어요·준비 중)', () => {
     expect(prevOf('o-31', list)).toBe('o-12');
     expect(prevOf('o-31', screens(st({ space: { marriage_status: 'married' } })))).toBe('o-12b');
   });
-  it('진행 막대: O-03 = 1/6, O-55 = 6/6, O-60 없음', () => {
+  it('진행 막대: O-03 = 1/6, 마지막 O-55 = 6/6(2026-12-10 O-60 없앰)', () => {
     expect(progressOf('o-03', list)?.steps).toEqual({ total: 6, done: 1 });
+    expect(progressOf('o-55', list)?.steps).toEqual({ total: 6, done: 6 });
     expect(progressOf('o-55', list)?.fill).toBe(100);
-    expect(progressOf('o-60', list)).toBeUndefined();
   });
 });
 
@@ -75,6 +75,7 @@ describe('이어하기 기록', () => {
     expect(current('O-12')).toBe('o-12'); // 2026-11-30 두 사람 날짜로 다시 씀
     expect(current('O-13')).toBe('o-31');
     expect(current('O-50')).toBe('o-31');
+    expect(current('O-60')).toBe('o-55'); // 2026-12-10 준비 끝 없앰
     expect(current('O-23-1')).toBe('o-31');
     expect(current('O-30')).toBe('o-31');
     expect(current('O-30B')).toBe('o-31');

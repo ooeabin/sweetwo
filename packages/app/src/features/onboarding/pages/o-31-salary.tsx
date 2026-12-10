@@ -44,7 +44,7 @@ export function O31Salary() {
         replan: income !== me?.monthly_income,
       },
     );
-  // 월급이 없으면 월급날도 없음: 0원 월급 계획을 만들고 O-60 준비 끝으로
+  // 월급이 없으면 월급날도 없음: 0원으로 저장하고 O-32를 건너뛰어 O-55로
   const noSalary = () =>
     s.done(
       async () => {

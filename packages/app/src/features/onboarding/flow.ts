@@ -19,10 +19,13 @@ export interface FlowState {
 }
 
 /** 모든 화면의 순서(답에 따라 빠지는 화면 포함). 이어하기의 ‘가장 멀리 간 화면’과 목록에 없는 화면의 앞뒤를 이 순서로 셈 */
-export const ORDER = ['o-03', 'o-11', 'o-12', 'o-12b', 'o-31', 'o-32', 'o-55', 'o-60'] as const;
+export const ORDER = ['o-03', 'o-11', 'o-12', 'o-12b', 'o-31', 'o-32', 'o-55'] as const;
 
-/** 마지막 화면(O-60 준비 끝). 여기서 온보딩을 마친다 */
-export const LAST = 'o-60';
+/**
+ * 마지막 화면(O-55 알림 받기). 여기서 온보딩을 마치고 A-06(권장)을 거쳐 합류 대기 O-70으로 간다.
+ * O-60 준비 끝은 2026-12-10 사용자 결정으로 없앰(“이 화면 그냥 제거하고 파트너를 기다리고 있어요로 바로”)
+ */
+export const LAST = 'o-55';
 
 /** 처음 화면(진행 막대 첫 칸, 뒤로 없음) */
 export const FIRST = 'o-03';
@@ -32,13 +35,14 @@ const rank = (id: string) => (ORDER as readonly string[]).indexOf(id);
 /**
  * 온보딩에서 뺀 화면에 멈춰 있던 사람을 옮길 곳: O-10 → O-03(2026-11-10), O-06·O-07 → O-11(2026-11-13 초대 화면 없앰),
  * O-13(2026-11-10)과 O-21·O-23·O-24(ADR 0007), O-30·O-30b·O-30c(2026-11-30 ADR 0011), O-50(ADR 0005) → O-31
- * (O-12는 2026-11-30 두 사람 날짜로 다시 씀). 그 밖은 그대로
+ * (O-12는 2026-11-30 두 사람 날짜로 다시 씀), O-60(2026-12-10 없앰) → O-55. 그 밖은 그대로
  */
 export function current(id: string): string {
   const x = id.toLowerCase();
   if (x === 'o-10') return FIRST;
   if (x === 'o-06' || x === 'o-07') return 'o-11';
   if (x === 'o-50') return 'o-31';
+  if (x === 'o-60') return LAST;
   if (/^o-13$|^o-21$|^o-23-\d+$|^o-24$|^o-30[bc]?$/.test(x)) return 'o-31';
   return x;
 }
@@ -46,7 +50,7 @@ export function current(id: string): string {
 /**
  * O-03 → O-11 → **날짜 한 번만**(2026-12-10 사용자 결정): 결혼했어요 → O-12b 결혼한 날,
  * 결혼 준비 중 → O-12b 결혼식, 연애 중 → O-12 연애를 시작한 날. 그 뒤 O-31
- * → (O-32: 월급이 있을 때) → O-55 → O-60(O-30계는 2026-11-30 ADR 0011로 없앰).
+ * → (O-32: 월급이 있을 때) → O-55에서 마침(O-30계는 2026-11-30 ADR 0011, O-60 준비 끝은 2026-12-10 없앰).
  * 예전에는 모든 사이에서 O-12를 묻고 결혼했어요·준비 중이면 O-12b를 한 번 더 물었다(2026-11-30).
  * 연결 해제 뒤(예전 S-12h → O-30)는 서버가 혼자 월급 계획을 만들어 홈으로 감. 혹시 온보딩에 들어오면 O-31부터
  */
@@ -57,7 +61,7 @@ export function screens(s: FlowState): string[] {
   list.push('o-31');
   // ‘지금은 월급이 없어요’(0원)면 월급날을 묻지 않음
   if (s.me?.monthly_income !== 0) list.push('o-32');
-  list.push('o-55', LAST);
+  list.push(LAST);
   return list;
 }
 
@@ -70,10 +74,9 @@ function withCurrent(list: string[], id: string) {
   return out;
 }
 
-/** 진행 막대 하나(챕터 없음): O-03~O-55 질문 중 지금까지. O-60은 없음 */
+/** 진행 막대 하나(챕터 없음): O-03~O-55 질문 중 지금까지(2026-12-10 O-60을 없애 마지막 O-55에서 막대가 끝까지 참) */
 export function progressOf(id: string, list: string[]) {
-  if (id === LAST) return undefined;
-  const qs = withCurrent(list, id).filter((x) => x !== LAST);
+  const qs = withCurrent(list, id);
   const done = Math.max(qs.indexOf(id), 0) + 1;
   return {
     index: 1,
@@ -89,9 +92,8 @@ export const nextOf = (id: string, list: string[]) => {
   return l[l.indexOf(id) + 1] ?? LAST;
 };
 
-/** 뒤로. 목록 첫 화면(O-03, 연결 해제 뒤 O-30)과 O-60은 뒤로 없음 */
+/** 뒤로. 목록 첫 화면(O-03, 연결 해제 뒤 O-31)만 뒤로 없음 */
 export const prevOf = (id: string, list: string[]) => {
-  if (id === LAST) return undefined;
   const l = withCurrent(list, id);
   const i = l.indexOf(id);
   return i <= 0 ? undefined : l[i - 1];

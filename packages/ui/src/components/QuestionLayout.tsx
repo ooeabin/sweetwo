@@ -194,7 +194,7 @@ export function QuestionLayout({
   summary?: ReactNode;
   /** 버튼 바로 위 가운데 정렬 안내 한 줄(2026-11-03, S-11e·G-02p ‘올린 사진은 …’) */
   note?: ReactNode;
-  /** 제목 위 주인공 자리(그림 또는 완료 표시). 결과 화면(O-60)처럼 가운데 배치와 같이 씀 */
+  /** 제목 위 주인공 자리(그림 또는 완료 표시). 결과 화면(W-12 달성 축하 등)처럼 가운데 배치와 같이 씀 */
   hero?: ReactNode;
   /** 축하·보상 화면 배경(화면 위 40~50% brand-soft → surface, `hg-celebrate-bg`, DESIGN.md ‘색’ 예외). 움직이는 그림 자리가 있는 축하 화면만 */
   celebrate?: boolean;

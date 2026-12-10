@@ -6,7 +6,7 @@ import { pickDate } from './wheel';
 
 // 상태·완료 그림 4장(2026-12-02, docs/design/assets/Illustrations.md 1번 표): 크레용 질감 물건 그림이 들어와
 // 숨겨 두던 96px 자리가 다시 그려짐. A-03 대기 `status-wait`(찻잔), A-06 앱 잠금 묻기·A-08 `status-lock`(자물쇠),
-// O-60 준비 끝 `done-check`(출발 깃발), O-55 알림 허용 `status-push`(종). 3배 파일 + @2x(srcset), 다크 전용 파일 없음.
+// O-55 알림 허용 `status-push`(종). O-60 준비 끝 `done-check`는 2026-12-10 그 화면과 함께 없앰(W-12·F-04b DoneMark는 그대로). 3배 파일 + @2x(srcset), 다크 전용 파일 없음.
 // 장식이라 alt 빈 값, 뜻은 제목.
 // 2026-12-02 두 번째 묶음 10장(같은 크기 맞춤): A-01 업데이트 `status-update`(오렌지 도는 화살표, 2026-12-03)·점검 `status-maintenance`(렌치)·
 // 오프라인 `status-offline`(구름), A-07 오류 `status-error`(라바콘)·합류 불가 `status-invite-blocked`(티켓)·
@@ -94,7 +94,7 @@ async function toPush(page: Page) {
   await page.getByRole('button', { name: '다음' }).click();
 }
 
-test('O-55 알림 허용 종 그림 status-push, O-60 준비 끝 깃발 그림 done-check 96px, axe', async ({
+test('O-55 알림 허용 종 그림 status-push 96px, axe', async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -105,11 +105,6 @@ test('O-55 알림 허용 종 그림 status-push, O-60 준비 끝 깃발 그림 d
   const push = /알려 드릴까요\?$/;
   await heading(page, push);
   await expectArt(page, page.locator('img.hg-auth__art'), 'status-push', push);
-  await axe(page);
-  await page.getByRole('button', { name: '나중에 할게요' }).click();
-  const ready = '찬우님, 준비가 끝났어요';
-  await heading(page, ready);
-  await expectArt(page, page.locator('img.hg-doneart'), 'done-check', ready);
   await axe(page);
 });
 
