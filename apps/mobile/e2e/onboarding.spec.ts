@@ -142,12 +142,12 @@ test('결혼했어요: 이름부터 준비 끝까지(템플릿·첫 확인 목�
   await heading(page, '파트너를 기다리고 있어요');
   // 제목 위 기다리는 편지봉투(96px 크레용 그림 status-invite-sent, 2026-12-09 사용자 결정 ‘점을 빼고 봉투로’).
   // 장식이라 alt는 빈 문자열, 점 셋은 없어졌다
-  const letter = page.locator('img.hg-waitletter__art');
+  const letter = page.locator('img.hg-waitletter');
   await expect(letter).toBeVisible();
   await expect(letter).toHaveAttribute('alt', '');
   await expect(letter).toHaveAttribute('src', /status-invite-sent/);
-  // 봉투를 봉한 하트 스티커(2026-12-09 사용자 결정 “핀 대신 프라이머리 하트 스티커로”, 크레용 그림)
-  await expect(page.locator('img.hg-waitletter__seal')).toHaveAttribute('src', /sticker-heart/);
+  // 2026-12-10 사용자 결정으로 봉투 위 하트 스티커는 뺌(“봉투에 하트가 잘 안 어울림”, 편지 속지에는 그대로)
+  await expect(page.locator('.hg-waitletter__seal')).toHaveCount(0);
   await expect(page.locator('.hg-waitdots')).toHaveCount(0);
   // 제목 바로 아래 조용한 코드 한 줄 + 보내기 + ‘설정 보기’. 6칸 코드 상자도 보조 문구도 없다
   // (2026-12-09 사용자 결정 ‘초대 코드는 한 줄로’ + “보조 문구 자리에 코드 줄을”)
