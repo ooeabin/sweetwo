@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (c3401232). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (4e64349c). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2349,7 +2349,17 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
    종이는 그림 파일이 아니라 UI 면이다(W-02 종이 체크리스트와 같은 생각: 흰 면 + shadow-1).
    2026-12-09~10에 없앤 것: 가로줄, 기울기, 하트 스티커, 종이 밖 “{이름}님이 보낸 초대예요”.
    손글씨(`--font-hand`)는 이 두 줄에만 쓴다(글꼴 하나 규칙의 유일한 예외, tokens.css) */
-.hg-letter { position: relative; display: flex; flex-direction: column; gap: var(--space-3); box-sizing: border-box; width: 100%; max-width: 208px; min-height: 104px; margin: 0 auto; padding: var(--space-4) var(--space-4) var(--space-3); border-radius: var(--radius-sm); background-color: var(--letter-paper); box-shadow: var(--shadow-1); font: 400 15px/22px var(--font-hand); letter-spacing: 0; color: var(--letter-ink); text-align: left; }
+.hg-letter { position: relative; display: flex; flex-direction: column; gap: var(--space-3); box-sizing: border-box; width: 100%; max-width: 208px; min-height: 104px; margin: 0 auto; padding: var(--space-4) var(--space-4) var(--space-3); border-radius: var(--radius-sm); background-color: var(--letter-paper); box-shadow: var(--shadow-2); font: 400 15px/22px var(--font-hand); letter-spacing: 0; color: var(--letter-ink); text-align: left; }
+/* 흰 화면 위 흰 종이라 잘 안 보인다는 피드백(2026-12-10): 종이 색을 한 단계 크림으로, 그림자는 떠 있는 카드 단계로.
+   둥실둥실 떠 있는 움직임은 O-70 봉투(`hg-waitletter-float`)와 같은 결로 한 번 더 쓴다
+   (움직이는 그림은 화면당 1개·주인공 자리만 — 이 화면의 주인공이 편지다). ‘동작 줄이기’면 멈춘다 */
+@media (prefers-reduced-motion: no-preference) {
+  .hg-letter { animation: hg-pop 0.32s ease-out both, hg-letter-float 3.4s ease-in-out 0.32s infinite; }
+}
+@keyframes hg-letter-float {
+  0%, 100% { transform: translateY(4px) rotate(-1.2deg); }
+  50% { transform: translateY(-4px) rotate(1.2deg); }
+}
 .hg-letter__text { display: block; }
 .hg-letter__from { display: block; margin-top: auto; font-size: 12px; color: var(--letter-ink-2); text-align: right; }
 .hg-q__title .hg-celebrate__eyebrow { margin-bottom: var(--space-1); }
