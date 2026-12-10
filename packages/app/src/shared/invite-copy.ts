@@ -26,9 +26,9 @@ export const inviteCardCopy = {
   title: () => '우리 이제 미래를 좀 도모해 볼까 해…',
   button: '초대 열어보기', // [확인 필요]
   /**
-   * 카드 그림(2026-12-10): 크림 바탕 + 크레용 편지봉투 + 워드마크, 1200×600.
-   * 파일은 웹사이트가 들고 있다(`apps/site/public/og-invite.png`, `scripts/brand-icons/two.py`가 만듦).
+   * 카드 그림(2026-12-10 사용자와 같이 고른 그림): 공원에서 노트에 뭔가 적는 검정 고양이, 1200×600(2:1).
+   * 파일은 웹사이트가 들고 있다(`apps/site/public/og-invite.jpg`, 원본은 Illustrations.md ‘초대 카드 그림’).
    * 카카오가 **공개 주소에서 받아 가므로** 운영 도메인이 뜨기 전에는 카드에 그림이 안 보인다(글만 보임).
    */
-  image: 'https://sweetwo.kr/og-invite.png',
+  image: 'https://sweetwo.kr/og-invite.jpg',
 };
