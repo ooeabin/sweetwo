@@ -10,7 +10,7 @@ describe('카카오톡 공유(16 O-07, 키가 없을 때)', () => {
 
   it('키가 없으면 스크립트를 받지 않고 false', async () => {
     expect(
-      await shareInviteKakao({ name: '찬우', code: 'K7M2QX', link: 'https://x/i/K7M2QX' }),
+      await shareInviteKakao({ code: 'K7M2QX', link: 'https://x/i/K7M2QX' }),
     ).toBe(false);
   });
 });

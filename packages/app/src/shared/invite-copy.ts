@@ -21,9 +21,14 @@ export const inviteCopy = {
  * 굵게 보이는 윗줄이 **편지 문장**이고, 누가 보냈는지는 아랫줄.
  */
 export const inviteCardCopy = {
+  // 2026-12-10 사용자 결정 “카톡 미리보기에서는 그 문구만 보였으면”: 카드에 글은 편지 한 문장뿐.
+  // 누가 보냈는지는 카톡 대화방이 이미 말해 주고, 앱 P-01 보조 줄도 말한다
   title: () => '우리 이제 미래를 좀 도모해 볼까 해…',
-  body: (name: string) => `${name ? `${name}님이` : '파트너가'} 진지하게 할 말이 있대요`,
   button: '초대 열어보기', // [확인 필요]
-  /** 카드 그림(웹사이트 공유 이미지, 공개 주소) */
-  image: 'https://sweetwo.kr/og.png',
+  /**
+   * 카드 그림(2026-12-10): 크림 바탕 + 크레용 편지봉투 + 워드마크, 1200×600.
+   * 파일은 웹사이트가 들고 있다(`apps/site/public/og-invite.png`, `scripts/brand-icons/two.py`가 만듦).
+   * 카카오가 **공개 주소에서 받아 가므로** 운영 도메인이 뜨기 전에는 카드에 그림이 안 보인다(글만 보임).
+   */
+  image: 'https://sweetwo.kr/og-invite.png',
 };

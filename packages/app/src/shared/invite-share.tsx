@@ -32,8 +32,6 @@ async function copyText(t: string) {
 /** 보내기 동작 셋. 보낸 뒤(복사, 공유 성공) onSent + invite_sent(32 4-3) */
 export function inviteActions(o: {
   code: string | undefined;
-  /** 카카오톡 카드 제목에 들어갈 내 호칭(없으면 ‘파트너가’) */
-  nickname?: string;
   entry: InviteEntry;
   onSent?: (channel: Channel) => void;
 }) {
@@ -53,7 +51,7 @@ export function inviteActions(o: {
       const text = inviteCopy.shareText(o.code, url);
       // 2026-12-10 사용자 결정 “카톡으로 보내기 누르면 카톡으로 연결돼야지”: 먼저 카카오톡 공유를 연다.
       // 키가 없거나(설정 전) 못 열면 예전 길(기기 공유 창 → 링크 복사)로 내려간다
-      if (await shareInviteKakao({ name: o.nickname ?? '', code: o.code, link: url })) {
+      if (await shareInviteKakao({ code: o.code, link: url })) {
         sent('kakao');
         return;
       }

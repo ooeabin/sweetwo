@@ -51,11 +51,7 @@ function loadSdk(): Promise<KakaoSdk | null> {
  * 초대를 카카오톡으로 보냄. 보냈으면 true, 못 하면 false(부르는 쪽이 예전 길로).
  * ‘보냈다’는 것은 카카오 창을 열었다는 뜻이고, 상대를 고르지 않고 닫았는지는 알 수 없다(카카오가 알려 주지 않음).
  */
-export async function shareInviteKakao(o: {
-  name: string;
-  code: string;
-  link: string;
-}): Promise<boolean> {
+export async function shareInviteKakao(o: { code: string; link: string }): Promise<boolean> {
   if (!KEY) return false;
   try {
     const sdk = await loadSdk();
@@ -65,7 +61,6 @@ export async function shareInviteKakao(o: {
       objectType: 'feed',
       content: {
         title: inviteCardCopy.title(),
-        description: inviteCardCopy.body(o.name),
         imageUrl: inviteCardCopy.image,
         link: { mobileWebUrl: o.link, webUrl: o.link },
       },

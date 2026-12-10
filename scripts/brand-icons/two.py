@@ -99,6 +99,18 @@ def extras():
     gap = 56; total = 260 + gap + wm.width; x0 = (1200 - total) // 2
     og.alpha_composite(ic, (x0, (630 - 260) // 2)); og.alpha_composite(wm, (x0 + 260 + gap, (630 - wh) // 2 + 6))
     og.convert('RGB').save(p('apps/site/public/og.png'), optimize=True)
+    # 초대 카드 그림 1200×600(2:1, 2026-12-10): 크림 바탕 + 크레용 편지봉투 + 작은 워드마크.
+    # 카카오톡 공유 카드(16 O-07)와 초대 링크 미리보기가 같이 쓴다. 글자는 넣지 않는다(카드가 문구를 따로 보여 줌)
+    card = Image.new('RGBA', (1200, 600), (255, 242, 232, 255))
+    env = Image.open(p('packages/ui/src/assets/illustrations/status-invite-sent.webp')).convert('RGBA')
+    env = env.crop(env.getbbox())
+    eh = 300; env = env.resize((round(env.width * eh / env.height), eh), Image.LANCZOS)
+    card.alpha_composite(env, ((1200 - env.width) // 2, 150))
+    wm2 = Image.open(WORDMARK_CRAYON if os.path.exists(WORDMARK_CRAYON) else WORDMARK).convert('RGBA')
+    wm2 = wm2.crop(wm2.getbbox()); wh2 = 56
+    wm2 = wm2.resize((round(wm2.width * wh2 / wm2.height), wh2), Image.LANCZOS)
+    card.alpha_composite(wm2, ((1200 - wm2.width) // 2, 480))
+    card.convert('RGB').save(p('apps/site/public/og-invite.png'), optimize=True)
 
 if __name__ == '__main__':
     main()
