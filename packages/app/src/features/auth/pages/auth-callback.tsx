@@ -1,5 +1,5 @@
 import { webAuth } from '@sweetwo/api';
-import { AuthLayout } from '@sweetwo/ui';
+import { AuthLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
@@ -68,8 +68,11 @@ export function AuthCallback() {
   }, [deepLink, nav, p]);
 
   // 2026-12-10 사용자 제보 “로그인 클릭 → 약관 동의로 넘어갈 때 빈 화면이 보임”: 세션을 만들고 갈 곳을
-  // 정하는 동안 아무것도 그리지 않고 있었다. A-03과 같은 기다리는 그림(찻잔) + 한 줄로 기다린다(13 공통 상태 5번)
-  if (!deepLink) return <AuthLayout art="status-wait" title={copy.signingIn} />;
+  // 정하는 동안 아무것도 그리지 않고 있었다. 다음이 질문 화면(A-04·A-05)이라 그 모양 뼈대로 기다린다
+  // (13 공통 상태 5번, 2026-11-25 구역 7. 0.3초 안에 끝나면 아무것도 안 보여 깜빡이지 않는다).
+  // 기다리는 그림(찻잔 `status-wait`)은 A-03 ‘브라우저에서 로그인 중이에요’ 그림이라 여기서는 쓰지 않는다
+  // (2026-12-10 사용자 제보 “찻잔..?”)
+  if (!deepLink) return <QuestionSkeleton onBack={null} fields={2} />;
   return (
     <AuthLayout
       title={copy.doneTitle}
