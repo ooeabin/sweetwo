@@ -1,7 +1,6 @@
 import { dismissHomeTask, fetchMailBounced, fetchUnlinkPartnerName, qk } from '@sweetwo/api';
 import {
   addDays,
-  relationDday,
   daysBetween,
   formatDateWeekday,
   formatMonthDay,
@@ -39,7 +38,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { track, type AnalyticsEvent } from '../../../shared/analytics';
-import { useDdayPref } from '../../../shared/dday-pref';
 import { money, moneyShort, useMask } from '../../../shared/mask';
 import { speakMasked } from '../../../shared/masked-text';
 import { PersonDot } from '../../../shared/person';
@@ -103,7 +101,6 @@ import { H15SalaryBox } from './h-15-salary-box';
 type Box = Extract<AnalyticsEvent, { name: 'home_box_tapped' }>['props']['box'];
 
 export function H01Home() {
-  const { on: ddayOn } = useDdayPref();
   const nav = useNavigate();
   const qc = useQueryClient();
   const me = useMe();
@@ -721,25 +718,13 @@ export function H01Home() {
     ) : null,
   };
 
-  // 홈 머리 D-day 한 줄(2026-11-30 사용자 결정·수정, 19 홈 머리): 좁은 창 워드마크 자리. 하트 두 개 그림
-  // (choice-dating, 장식) + 연애를 시작한 날 기준 D+n.
-  // 2026-12-03 사용자 결정 “홈 헤더는 로고만, 디데이 보이게 하는 건 설정 쪽에 따로”: 기본은 워드마크만이고
-  // 설정(S-10 ‘만난 지 보기’)을 켠 기기에서만 보인다. 연애를 시작한 날이 없으면 켜도 워드마크 그대로
-  const dd = ddayOn ? relationDday(sp, today) : null;
-  const ddText = dd === null ? null : copy.headDday(dd.toLocaleString('ko-KR'));
-  const homeHead = ddText ? (
-    <p className="hg-mhead__dday">
-      <Illustration name="choice-dating" className="hg-mhead__dday-art" />
-      <span aria-hidden="true">{ddText.shown}</span>
-      <span className="hg-sr">{ddText.said}</span>
-    </p>
-  ) : undefined;
+  // 홈 머리는 늘 워드마크 하나(2026-12-10 사용자 결정 “그냥 영어 로고 항상 고정”, 19 홈 머리).
+  // 2026-11-30에 넣었던 머리 D-day 한 줄과 설정 S-10 ‘만난 지 보기’ 스위치는 없앴다
 
   return (
     <MainFrame
       current="month"
       tone="alt"
-      homeHead={homeHead}
       today={{
         plain: true,
         date: formatDateWeekday(today),

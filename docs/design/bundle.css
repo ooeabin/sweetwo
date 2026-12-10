@@ -3789,13 +3789,6 @@ button.hg-plansum__sal { cursor: pointer; }
 .hg-hubtile--point .hg-hubtile__sub--hint { color: var(--on-accent-app-sub); }
 .hg-amountin > .hg-help { font: var(--text-note); }  /* 금액 칸 아래 읽기 한 줄(“350만 원”)은 설명이 아니라 한 줄 보조라 13/18 그대로(자리를 미리 잡은 18 높이와 같게, 칩이 안 밀림) */
 
-/* 2026-11-30 홈 머리 D-day 한 줄(사용자 결정, 19 홈 머리): 좁은 창 홈 머리 워드마크 자리. 날짜가 없으면 워드마크 그대로.
-   24px 하트 두 개 크레용 그림 + “D+n”(연애를 시작한 날 기준, 2026-11-30 사용자 수정으로 하나로 통일). 글자는 15/700 ink 하나(2026-11-30 사용자 수정: 17에서 한 단계 내림,
-   숫자도 ink, 오렌지 강조 없음). 화면 읽기는 뜻 문장(hg-sr).
-   넓은 창 사이드바 워드마크는 그대로 */
-.hg-mhead__dday { margin: 0; min-width: 0; display: flex; align-items: center; gap: var(--space-2); color: var(--ink); font: var(--text-body-strong); letter-spacing: 0; white-space: nowrap; overflow: hidden; }
-.hg-mhead__dday-art { flex: none; width: 24px; height: 24px; object-fit: contain; }  /* 앞 그림: 크레용 선택지 그림을 24px로(장식, alt 빈 값). 하트 두 개 = choice-dating */
-
 /* 2026-12-01 줄 주인 꼬리표(ADR 0011, 20 ‘월급 탭 v3’ 줄 주인 2번, ReceiptCard.md ‘줄 주인’): 이름 바로 앞 작은 회색 “나” / “{이름}”.
    13/400 slate, 이름과 4, 알약·바탕 없음. W-01 줄(ReceiptRows), W-02·W-10 확인 줄(TransferRow 이름 안)에서 같은 모양. ‘같이’ 줄은 없음 */
 .hg-receipt__owner { display: inline-block; margin-right: var(--space-1); font: var(--text-note); color: var(--slate); text-decoration: none; vertical-align: baseline; }

@@ -6,7 +6,7 @@ import { events } from './analytics';
 import { pickDate } from './wheel';
 
 // 온보딩 v4(docs/spec/16·17 ‘온보딩 ② v4’, ADR 0013, 2026-12-07):
-// O-03 → O-11(3지선다) → O-12(→ O-12b) → O-31 → O-32(날짜 없음) → O-55 알림 → O-60 ‘다음’
+// O-03 → O-11(3지선다) → O-12 또는 O-12b(날짜 한 번만, 2026-12-10) → O-31 → O-32(날짜 없음) → O-55 알림 → O-60 ‘다음’
 // → A-06 앱 잠금 권장(앱) → 합류 대기 O-70. O-06 초대 화면 없음, 첫 확인 목록은 다음 월급날(소급 없음).
 // 첫 저금 W-11과 O-07 초대 시트는 온보딩에서 없앰(템플릿도 저축·투자도 둘이 합류한 뒤 같이 만든다).
 // 찬우가 처음 시작하고 예빈은 아직 미합류. 기획서 예시: 실수령 350만, 월급날 25일. 오늘 2026-10-07.
@@ -30,22 +30,24 @@ const back = (page: Page) =>
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 
 /**
- * O-12 연애를 시작한 날(2026-11-30, 꼭 입력) → (O-12b 결혼했어요 ‘나중에 입력할게요’ / 준비 중 ‘아직 안 정했어요’)
+ * 두 사람 날짜 한 번만(2026-12-10 사용자 결정): 결혼했어요 → 결혼한 날(‘나중에 입력할게요’),
+ * 결혼 준비 중 → 결혼식(‘아직 안 정했어요’), 연애 중 → 연애를 시작한 날(꼭 입력)
  */
 async function skipDate(page: Page, relation = '결혼했어요') {
-  await heading(page, '연애를 시작한 날은 언제예요?');
-  await pickDate(page, '연애를 시작한 날은 언제예요?', '2024-03-02');
-  await next(page);
   if (relation === '결혼했어요') {
     await heading(page, '결혼한 날은 언제예요?');
     await page.getByRole('button', { name: '나중에 입력할게요' }).click();
   } else if (relation === '결혼 준비 중이에요') {
     await heading(page, '결혼식은 언제예요?');
     await page.getByRole('button', { name: '아직 안 정했어요' }).click();
+  } else {
+    await heading(page, '연애를 시작한 날은 언제예요?');
+    await pickDate(page, '연애를 시작한 날은 언제예요?', '2024-03-02');
+    await next(page);
   }
 }
 
-/** O-03 → O-11(두 사람 사이) → O-12(날짜 건너뜀) → O-31 */
+/** O-03 → O-11(두 사람 사이) → 날짜 한 번(건너뛰거나 입력) → O-31 */
 async function start(page: Page, relation = '결혼했어요') {
   await page.goto('/');
   await heading(page, '내 이름이나 애칭을 알려 주세요');
@@ -90,10 +92,10 @@ test('결혼했어요: 이름부터 준비 끝까지(템플릿·첫 확인 목�
   await expect(page.getByRole('heading', { name: '같이 쓸 사람을 초대할까요?' })).toHaveCount(0);
   await axe(page);
   await radio(page, '결혼했어요');
-  // O-12 연애를 시작한 날(2026-11-30, 꼭 입력) → O-12b 결혼한 날(건너뛸 수 있음)
-  await heading(page, '연애를 시작한 날은 언제예요?');
-  await expect(page.getByRole('button', { name: '다음' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: '나중에 입력할게요' })).toHaveCount(0);
+  // 2026-12-10 사용자 결정: 결혼했어요면 결혼한 날만 묻고 연애를 시작한 날은 묻지 않는다
+  await heading(page, '결혼한 날은 언제예요?');
+  await expect(page.getByRole('heading', { name: '연애를 시작한 날은 언제예요?' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '나중에 입력할게요' })).toBeVisible();
   await axe(page);
   await skipDate(page);
   // O-30계(관리 형태 세 질문)는 없음(2026-11-30 ADR 0011): O-12b 다음 바로 O-31
@@ -191,7 +193,8 @@ test('결혼했어요: 이름부터 준비 끝까지(템플릿·첫 확인 목�
     income_band: '300-1000만',
     no_income: false,
   });
-  expect(ev.filter((e) => e.name === 'onboarding_step_viewed').length).toBeGreaterThanOrEqual(8);
+  // 2026-12-10 날짜 한 번만: 결혼했어요는 O-12를 거치지 않아 화면이 하나 줄었다
+  expect(ev.filter((e) => e.name === 'onboarding_step_viewed').length).toBeGreaterThanOrEqual(7);
   // 끝난 뒤 뒤로(웹뷰 기록)로 온보딩 화면에 오면 홈으로
   await page.goto('/onboarding/o-32');
   await expect(page).not.toHaveURL(/onboarding/);
@@ -756,8 +759,6 @@ test('질문 선택지 카드(O-11 등): 안 고르면 빈 원, 고르면 흰 �
   // 뒤로 와서 보면 고른 카드: 오렌지 체크 원 + 700
   await back(page);
   await heading(page, '결혼한 날은 언제예요?');
-  await back(page);
-  await heading(page, '연애를 시작한 날은 언제예요?');
   await back(page);
   await heading(page, '두 사람은 어떤 사이예요?');
   const on = page.getByRole('radio', { name: '결혼했어요' });

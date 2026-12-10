@@ -1,7 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { fillAmount, pickName } from './form';
-import { pickDate } from './wheel';
 import { emptyV22, type MemDb, mockOnboarding, mockV22Settings, seed } from './mocks';
 
 // 월급 0원도 막지 않음(2026-11-19 사용자 결정): 온보딩에서 넣은 월급은 W-01 맨 위 ‘월급’ 줄에 그대로,
@@ -27,16 +26,14 @@ const finish = (db: MemDb) => {
   Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
 };
 
-/** 이름 → 관계 → O-12·O-12b → O-31(O-30계 없음, 2026-11-30) */
+/** 이름 → 관계 → O-12b → O-31(날짜는 한 번만, 2026-12-10) */
 async function toSalary(page: Page) {
   await page.goto('/');
   await heading(page, '내 이름이나 애칭을 알려 주세요');
   await page.getByLabel('내 이름이나 애칭을 알려 주세요').fill('찬우');
   await next(page);
   await radio(page, '결혼했어요');
-  // O-12 연애를 시작한 날(2026-11-30, 꼭 입력) → O-12b 결혼한 날은 건너뜀
-  await pickDate(page, '연애를 시작한 날은 언제예요?', '2024-03-02');
-  await next(page);
+  // 결혼했어요는 O-12b 결혼한 날만 묻고(2026-12-10) 여기서는 건너뜀
   await page.getByRole('button', { name: '나중에 입력할게요' }).click();
   await heading(page, '한 달 실수령액은 얼마예요?');
 }
