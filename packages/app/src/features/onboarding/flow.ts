@@ -44,14 +44,16 @@ export function current(id: string): string {
 }
 
 /**
- * O-03 → O-11 → O-12(연애를 시작한 날, 2026-11-30) → (O-12b 결혼한 날·결혼식: 결혼했어요·준비 중일 때만) → O-31
+ * O-03 → O-11 → **날짜 한 번만**(2026-12-10 사용자 결정): 결혼했어요 → O-12b 결혼한 날,
+ * 결혼 준비 중 → O-12b 결혼식, 연애 중 → O-12 연애를 시작한 날. 그 뒤 O-31
  * → (O-32: 월급이 있을 때) → O-55 → O-60(O-30계는 2026-11-30 ADR 0011로 없앰).
+ * 예전에는 모든 사이에서 O-12를 묻고 결혼했어요·준비 중이면 O-12b를 한 번 더 물었다(2026-11-30).
  * 연결 해제 뒤(예전 S-12h → O-30)는 서버가 혼자 월급 계획을 만들어 홈으로 감. 혹시 온보딩에 들어오면 O-31부터
  */
 export function screens(s: FlowState): string[] {
   const afterUnlink = !!s.space?.unlinked_from;
-  const list: string[] = afterUnlink ? [] : ['o-03', 'o-11', 'o-12'];
-  if (!afterUnlink && relationWeddingAsk(s.space?.marriage_status)) list.push('o-12b');
+  const list: string[] = afterUnlink ? [] : ['o-03', 'o-11'];
+  if (!afterUnlink) list.push(relationWeddingAsk(s.space?.marriage_status) ? 'o-12b' : 'o-12');
   list.push('o-31');
   // ‘지금은 월급이 없어요’(0원)면 월급날을 묻지 않음
   if (s.me?.monthly_income !== 0) list.push('o-32');

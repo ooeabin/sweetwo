@@ -19,18 +19,19 @@ const st = (
 });
 
 describe('screens', () => {
-  it('처음: O-03 → O-11 → O-12(사이를 아직 안 골랐으면 O-12b 없음) → O-31 → O-32 → O-55 → O-60(O-30계 없음)', () => {
+  it('처음: O-03 → O-11 → O-12(사이를 아직 안 골랐으면 연애를 시작한 날) → O-31 → O-32 → O-55 → O-60(O-30계 없음)', () => {
     expect(screens(st())).toEqual(['o-03', 'o-11', 'o-12', 'o-31', 'o-32', 'o-55', 'o-60']);
   });
-  it('결혼했어요·준비 중이면 O-12 다음 O-12b(결혼한 날·결혼식), 연애 중이면 없음(2026-11-30)', () => {
-    expect(screens(st({ space: { marriage_status: 'married' } })).slice(1, 5)).toEqual([
-      'o-11',
-      'o-12',
-      'o-12b',
-      'o-31',
-    ]);
-    expect(screens(st({ space: { marriage_status: 'engaged' } }))).toContain('o-12b');
-    expect(screens(st({ space: { marriage_status: 'dating' } }))).not.toContain('o-12b');
+  it('날짜는 한 번만(2026-12-10): 결혼했어요·준비 중이면 O-12b만, 연애 중이면 O-12만', () => {
+    const married = screens(st({ space: { marriage_status: 'married' } }));
+    expect(married.slice(1, 4)).toEqual(['o-11', 'o-12b', 'o-31']);
+    expect(married).not.toContain('o-12');
+    const engaged = screens(st({ space: { marriage_status: 'engaged' } }));
+    expect(engaged).toContain('o-12b');
+    expect(engaged).not.toContain('o-12');
+    const dating = screens(st({ space: { marriage_status: 'dating' } }));
+    expect(dating).toContain('o-12');
+    expect(dating).not.toContain('o-12b');
   });
   it('월급 없음(0원)이면 O-32 없이 O-55', () => {
     const l = screens(st({ me: { monthly_income: 0 } }));

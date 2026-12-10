@@ -3,8 +3,9 @@ import { axe as runAxe } from './axe';
 import { emptyV22, type MemDb, mockOnboarding, mockV22Settings, seed } from './mocks';
 import { pickDate } from './wheel';
 
-// 두 사람 날짜(2026-11-30 사용자 결정·수정): O-12 연애를 시작한 날(모든 사이, 꼭 입력) → O-12b 결혼한 날·결혼식
-// (결혼했어요·준비 중만, 건너뛸 수 있음). S-11h 같은 규칙, S-11 ‘연애를 시작한 날’ 줄은 늘 보임.
+// 두 사람 날짜(2026-12-10 사용자 결정 ‘날짜는 한 번만’): 연애 중 → O-12 연애를 시작한 날(꼭 입력),
+// 결혼했어요·준비 중 → O-12b 결혼한 날·결혼식만(건너뛸 수 있음, O-12를 거치지 않음).
+// S-11h에는 모든 사이에서 두 줄이 다 보이고, S-11 ‘연애를 시작한 날’ 줄은 늘 보임.
 // 홈 머리 D-day는 모든 사이에서 하트 두 개 + D+n(연애를 시작한 날 = D+1), 없으면 워드마크. 오늘 2026-10-07.
 // 캡처: SHOTS=/tmp/shots 이면 dday-o-date.png, dday-home.png(좁은 창)
 
@@ -32,59 +33,46 @@ async function toRelation(page: Page) {
   await heading(page, '두 사람은 어떤 사이예요?');
 }
 
-test('O-12 연애를 시작한 날은 꼭 입력(건너뛰기 없음, 오늘까지) → 결혼 준비 중이면 O-12b 결혼식', async ({
+test('결혼 준비 중: O-12 없이 바로 O-12b 결혼식(내일부터, ‘아직 안 정했어요’)', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   await toRelation(page);
   await page.getByRole('radio', { name: '결혼 준비 중이에요' }).click();
-  await heading(page, '연애를 시작한 날은 언제예요?');
-  await expect(page.getByRole('button', { name: '다음' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: '나중에 입력할게요' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '아직 안 정했어요' })).toHaveCount(0);
-  await pickDate(page, '연애를 시작한 날은 언제예요?', '2026-10-20');
-  await expect(page.getByRole('alert')).toHaveText('오늘까지의 날짜를 넣어 주세요');
-  await expect(page.getByRole('button', { name: '다음' })).toBeDisabled();
-  await pickDate(page, '연애를 시작한 날은 언제예요?', '2024-03-02');
-  await expect(page.getByRole('alert')).toHaveCount(0);
-  await axe(page);
-  if (info.project.name === 'narrow') await shot(page, 'dday-o-date');
-  await next(page);
-  // O-12b 결혼식: 내일부터, ‘아직 안 정했어요’ = 날짜 없이 다음
+  // 2026-12-10 날짜 한 번만: 연애를 시작한 날은 묻지 않는다
+  await expect(page.getByRole('heading', { name: '연애를 시작한 날은 언제예요?' })).toHaveCount(0);
   await heading(page, '결혼식은 언제예요?');
+  await expect(page.getByRole('button', { name: '나중에 입력할게요' })).toHaveCount(0);
   await pickDate(page, '결혼식은 언제예요?', '2026-10-07');
   await expect(page.getByRole('alert')).toHaveText('내일부터의 날짜를 넣어 주세요');
   await axe(page);
+  if (info.project.name === 'narrow') await shot(page, 'dday-o-date');
   await page.getByRole('button', { name: '아직 안 정했어요' }).click();
   await heading(page, '한 달 실수령액은 얼마예요?');
-  expect(db.space).toMatchObject({
-    marriage_status: 'engaged',
-    wedding_date: null,
-    dating_start_date: '2024-03-02',
-  });
+  expect(db.space).toMatchObject({ marriage_status: 'engaged', wedding_date: null });
+  expect(db.space?.dating_start_date ?? null).toBe(null);
 });
 
-test('O-12b 결혼했어요: 결혼한 날은 오늘까지, 고르면 저장(연애를 시작한 날은 그대로)', async ({
-  page,
-}) => {
+test('O-12b 결혼했어요: O-12 없이 결혼한 날만(오늘까지), 고르면 저장', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   await toRelation(page);
   await page.getByRole('radio', { name: '결혼했어요' }).click();
-  await pickDate(page, '연애를 시작한 날은 언제예요?', '2022-01-15');
-  await next(page);
+  // 2026-12-10 날짜 한 번만: 연애를 시작한 날은 묻지 않고(설정 S-11h에서 넣음) 결혼한 날만 묻는다
+  await expect(page.getByRole('heading', { name: '연애를 시작한 날은 언제예요?' })).toHaveCount(0);
   await heading(page, '결혼한 날은 언제예요?');
   await expect(page.getByRole('button', { name: '아직 안 정했어요' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '나중에 입력할게요' })).toBeVisible();
+  await pickDate(page, '결혼한 날은 언제예요?', '2026-10-20');
+  await expect(page.getByRole('alert')).toHaveText('오늘까지의 날짜를 넣어 주세요');
   await pickDate(page, '결혼한 날은 언제예요?', '2025-05-17');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await axe(page);
   await next(page);
   await heading(page, '한 달 실수령액은 얼마예요?');
-  expect(db.space).toMatchObject({
-    marriage_status: 'married',
-    wedding_date: '2025-05-17',
-    dating_start_date: '2022-01-15',
-  });
+  expect(db.space).toMatchObject({ marriage_status: 'married', wedding_date: '2025-05-17' });
+  expect(db.space?.dating_start_date ?? null).toBe(null);
 });
 
 test('O-12 연애 중: 연애를 시작한 날 다음 바로 O-31(O-12b 없음, O-30계 없음)', async ({ page }) => {
@@ -215,7 +203,7 @@ test('달력 시트: 연·월 칸을 펼치면 달 ‹ ›는 숨음(‹ ›가 
   await page.clock.setFixedTime(NOW);
   await mockOnboarding(page, { now: NOW });
   await toRelation(page);
-  await page.getByRole('radio', { name: '결혼했어요' }).click();
+  await page.getByRole('radio', { name: '연애 중이에요' }).click();
   await heading(page, '연애를 시작한 날은 언제예요?');
   await page.getByRole('button', { name: /^연애를 시작한 날은 언제예요\?, / }).click();
   const dlg = page.getByRole('dialog', { name: '연애를 시작한 날은 언제예요?' });
