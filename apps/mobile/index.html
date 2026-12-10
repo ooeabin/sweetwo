@@ -8,7 +8,49 @@
     <title>sweeTwo</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!--
+      앱이 뜨기 전 자리(2026-12-10 사용자 제보 “로그인 버튼 → 약관 동의로 넘어갈 때 빈 화면”):
+      소셜 로그인에서 돌아올 때는 앱을 통째로 다시 읽어 React가 그리기 전까지 흰 화면이다
+      (앱은 네이티브 스플래시가 가리지만 브라우저는 그대로 보인다). 그 사이를 질문 화면 뼈대 모양으로 채운다.
+      13 공통 상태 5번대로 0.3초 안에 끝나면 보이지 않고(animation-delay), React가 그리면 통째로 지워진다.
+      토큰 CSS는 아직 안 읽혔으니 여기서만 값을 직접 쓴다(hairline-soft #edeef0, 다크 #222324).
+    -->
+    <style>
+      .hg-boot {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 480px;
+        min-height: 100dvh;
+        margin: 0 auto;
+        padding: 24px 16px;
+        opacity: 0;
+        animation: hg-boot-in 120ms ease-out 300ms both;
+      }
+      .hg-boot i {
+        display: block;
+        border-radius: 12px;
+        background: #edeef0;
+      }
+      .hg-boot .t { width: 70%; height: 28px; }
+      .hg-boot .f { height: 56px; }
+      .hg-boot .b { height: 56px; margin-top: auto; }
+      @keyframes hg-boot-in { to { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .hg-boot { animation-duration: 1ms; } }
+      @media (prefers-color-scheme: dark) {
+        .hg-boot i { background: #222324; }
+        body { background: #0a0a0b; }
+      }
+    </style>
+    <div id="root">
+      <div class="hg-boot" aria-hidden="true">
+        <i class="t"></i>
+        <i class="f"></i>
+        <i class="b"></i>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
