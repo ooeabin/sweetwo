@@ -73,8 +73,12 @@ export function OnboardingRoute() {
   }
   if (current(screen) !== screen) return <Navigate to={`/onboarding/${current(screen)}`} replace />;
   const render = SCREENS[screen];
+  // 질문 사이도 앱의 다른 화면과 같은 전환(2026-12-10 사용자 제보 “가입 → 온보딩이 순식간에 전환됨”):
+  // ‘다음’은 옆에서 밀려 들어오고 뒤로는 반대로. 가입에서 올 때는 A-05가 state.enter로 방향을 준다
   return render ? (
-    <div key={screen}>{render()}</div>
+    <ScreenTransition>
+      <div key={screen}>{render()}</div>
+    </ScreenTransition>
   ) : (
     <Navigate to={`/onboarding/${FIRST}`} replace />
   );

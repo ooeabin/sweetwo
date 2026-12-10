@@ -69,7 +69,8 @@ export function A05Terms() {
           staleTime: Infinity,
         }),
       ]).catch(() => undefined); // 못 받아도 화면에서 다시 받는다
-      nav(back ?? paths.onboarding, { replace: true });
+      // 뒤로 돌아갈 수 없는 이동이라 replace지만 사람이 ‘다음’을 누른 흐름이라 전환은 앞으로(2026-12-10)
+      nav(back ?? paths.onboarding, { replace: true, state: { enter: 'fwd' } });
     } catch {
       setSaving(false);
       toast(copy.signupFailed, { label: copy.retry, onClick: () => void submit() });
