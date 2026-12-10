@@ -72,7 +72,8 @@ export function AuthCallback() {
   // (13 공통 상태 5번, 2026-11-25 구역 7. 0.3초 안에 끝나면 아무것도 안 보여 깜빡이지 않는다).
   // 기다리는 그림(찻잔 `status-wait`)은 A-03 ‘브라우저에서 로그인 중이에요’ 그림이라 여기서는 쓰지 않는다
   // (2026-12-10 사용자 제보 “찻잔..?”)
-  if (!deepLink) return <QuestionSkeleton onBack={null} fields={2} />;
+  // 다음이 A-05 약관 동의라 그 모양에 맞춘다: 머리 ‹ + 제목 + ‘모두 동의해요’ 판과 동의 줄들 + 아래 주 버튼
+  if (!deepLink) return <QuestionSkeleton fields={5} />;
   return (
     <AuthLayout
       title={copy.doneTitle}

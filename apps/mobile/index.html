@@ -34,8 +34,11 @@
         border-radius: 12px;
         background: #edeef0;
       }
+      .hg-boot .n { width: 24px; height: 24px; border-radius: 8px; }
       .hg-boot .t { width: 70%; height: 28px; }
+      .hg-boot .rows { display: flex; flex-direction: column; gap: 12px; }
       .hg-boot .f { height: 56px; }
+      .hg-boot .f:last-child { width: 60%; }
       .hg-boot .b { height: 56px; margin-top: auto; }
       @keyframes hg-boot-in { to { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { .hg-boot { animation-duration: 1ms; } }
@@ -46,8 +49,15 @@
     </style>
     <div id="root">
       <div class="hg-boot" aria-hidden="true">
+        <i class="n"></i>
         <i class="t"></i>
-        <i class="f"></i>
+        <div class="rows">
+          <i class="f"></i>
+          <i class="f"></i>
+          <i class="f"></i>
+          <i class="f"></i>
+          <i class="f"></i>
+        </div>
         <i class="b"></i>
       </div>
     </div>
