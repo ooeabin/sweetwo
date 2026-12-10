@@ -1,10 +1,8 @@
 import {
-  ensureSpace,
   fetchAccounts,
   fetchFixedExpenses,
   fetchMe,
   fetchPartner,
-  fetchSpace,
   fetchSplits,
   qk,
   updateMe,
@@ -15,19 +13,15 @@ import {
   type Space,
 } from '@sweetwo/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { spaceQuery } from '../../shared/space-query';
 
 // 온보딩 데이터: 서버 값(react-query) + 이 탭에서만 쓰는 값(zustand).
 export function useMe() {
   return useQuery({ queryKey: qk.me, queryFn: fetchMe });
 }
 export function useSpace() {
-  return useQuery({
-    queryKey: qk.space,
-    queryFn: async () => {
-      await ensureSpace();
-      return fetchSpace();
-    },
-  });
+  // 가입 직후 A-05가 미리 받아 두는 것과 같은 질의(shared/space-query.ts)
+  return useQuery(spaceQuery);
 }
 /** 합류한 파트너(합류 전 null). 시작한 사람이 온보딩 중에 파트너가 먼저 합류할 수 있음 */
 export function usePartner(joined: boolean) {

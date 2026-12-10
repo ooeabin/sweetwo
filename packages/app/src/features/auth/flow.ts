@@ -21,6 +21,7 @@ export const paths = {
   callback: '/auth/callback',
   restore: '/account/restore', // A-02 ‘계정 삭제를 취소할까요?’
   home: '/', // 이번 달(온보딩이 생기면 멈춘 화면부터)
+  onboarding: '/onboarding/o-03', // O-03 온보딩 첫 화면(가입 직후 바로. 홈을 거치면 홈 틀이 한 번 그려짐)
   waiting: '/onboarding/o-70', // O-70 합류 대기(ADR 0013 결정 1, 온보딩을 마쳤는데 아직 혼자)
 } as const;
 
