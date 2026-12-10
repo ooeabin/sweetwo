@@ -1,4 +1,4 @@
-import { completeSignup, fetchMe, qk } from '@sweetwo/api';
+import { completeSignup, fetchMe, fetchSocialName, qk } from '@sweetwo/api';
 import { formatDateFull, todayKst } from '@sweetwo/core';
 import { ConsentGroup, QuestionLayout } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -62,6 +62,12 @@ export function A05Terms() {
       await Promise.all([
         qc.fetchQuery({ queryKey: qk.me, queryFn: fetchMe }),
         qc.fetchQuery(spaceQuery),
+        // O-03이 미리 채우는 소셜 이름도 같이(나중에 들어오면 빈 칸이 뒤늦게 채워지며 움직인다)
+        qc.fetchQuery({
+          queryKey: ['social-name'],
+          queryFn: fetchSocialName,
+          staleTime: Infinity,
+        }),
       ]).catch(() => undefined); // 못 받아도 화면에서 다시 받는다
       nav(back ?? paths.onboarding, { replace: true });
     } catch {

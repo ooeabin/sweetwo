@@ -72,6 +72,7 @@ export const copy = {
   waitHelp: '로그인을 마치면 앱으로 돌아와요',
   reopen: '브라우저 다시 열기',
   cancel: '취소',
+  signingIn: '로그인하고 있어요', // 복귀 페이지에서 세션을 만드는 동안(2026-12-10 사용자 제보 ‘빈 화면’)
   doneTitle: '로그인을 마쳤어요',
   doneHelp: 'sweeTwo 앱으로 돌아가요',
   openApp: 'sweeTwo 열기',
