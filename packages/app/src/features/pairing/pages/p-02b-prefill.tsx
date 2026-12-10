@@ -16,7 +16,8 @@ export function P02bPrefill() {
   const items = d.ctx.prefill;
   return (
     <QuestionLayout
-      title={copy.prefillTitle(starter)}
+      title={copy.prefillTitle}
+      help={copy.prefillHelp(starter)}
       primary={{ label: copy.prefillOk, loading: s.saving }}
       later={{
         label: copy.prefillClear,

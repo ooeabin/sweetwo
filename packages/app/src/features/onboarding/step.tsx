@@ -4,6 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../shared/analytics';
+import { nextScreen } from '../frame';
+import { WAITING_PATH } from './pages/o-70-waiting';
 import { toast } from '../../shared/toast';
 import { copy } from './copy';
 import { saveMe, useMe, usePartner, useSpace } from './data';
@@ -143,7 +145,11 @@ export function useStep(id: string) {
       if (!me.data?.onboarding_done_at)
         await saveMe({ onboarding_step: id.toUpperCase(), onboarding_done_at: doneAt });
       after?.();
-      const dest = typeof to === 'string' ? to : await to();
+      const asked = typeof to === 'string' ? to : await to();
+      // 앱은 둘이어야 시작한다(ADR 0013): 아직 혼자면 홈이 아니라 합류 대기로 **바로** 보낸다.
+      // 홈으로 보내면 문(OnboardingGate)이 O-70으로 되돌리느라 전환이 끊기고 홈이 한 번 그려진다(2026-12-10)
+      const dest =
+        asked === '/' && space.data?.couple_state === 'not_joined' ? WAITING_PATH : asked;
       // 다시 읽기 전에 캐시를 고치고 같은 틱에 이동(온보딩 화면이 먼저 홈으로 보내 갈 곳을 덮지 않게 justFinishedTo)
       finishedTo = { path: dest, at: performance.now() };
       if (me.data)
@@ -153,7 +159,7 @@ export function useStep(id: string) {
           onboarding_done_at: doneAt,
         });
       setSaving(false);
-      nav(dest, { replace: true });
+      nav(dest, nextScreen()); // 온보딩 마지막 → A-06·O-70도 앞으로 밀려 들어온다(2026-12-10)
       void qc.invalidateQueries({ queryKey: qk.me });
     } catch {
       setSaving(false);

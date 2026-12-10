@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe } from './axe';
 import { mockSupabase } from './mocks';
+import { settled } from './motion';
 
 // A-02는 빵 차에 있는 고양이 그림(hero-couple)을 라이트·다크에서 함께 쓴다.
 // 장식이라 alt는 빈 값이고, 뜻은 캐치프레이즈가 전한다.
@@ -20,6 +21,8 @@ async function expectHero(page: Page) {
     .toBeGreaterThan(0);
   // 워드마크는 A-02 히어로에서 빠짐
   await expect(page.locator('.hg-auth--hero').getByRole('img', { name: 'sweeTwo' })).toHaveCount(0);
+  // 2026-12-10: 로그인·온보딩 화면도 전환 칸 안이라 들어오는 동안 20px 밀려 있다. 자리를 재기 전에 멈춤을 기다린다
+  await settled(page);
   // 화면 너비별 크기와 비율 600:357. 가로 가운데
   const vw = page.viewportSize()?.width ?? 0;
   const r = await box.boundingBox();

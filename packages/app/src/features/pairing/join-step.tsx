@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { nextScreen } from '../frame';
 import { toast } from '../../shared/toast';
 import { copy } from './copy';
 import { saveMe, useJoinData } from './data';
@@ -95,7 +96,7 @@ export function useJoinStep(id: string) {
       setSaving(false);
       // 합류를 마치면 모은 금액(P-09, 더할 공동 저금이 없으면 그 화면이 바로 넘김) → 짧은 축하(P-10) → 알림 종류(P-11)
       // → A-06 권장 → 홈(2026-11-11 D7, 2026-11-13, 3차 검토 D2, 2026-11-30 v3)
-      if (!to) nav(joinPath(afterJoinScreen()), { replace: true });
+      if (!to) nav(joinPath(afterJoinScreen()), nextScreen());
       else nav(joinPath(to));
     } catch {
       setSaving(false);

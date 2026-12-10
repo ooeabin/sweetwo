@@ -212,15 +212,15 @@ export function P01JoinStart() {
   return (
     <QuestionLayout
       hero={<Illustration name="scene-invite" className="hg-sceneart hg-sceneart--tall" motion />}
-      // 2026-12-09 사용자 결정 “편지 속지에 글씨체로”: 편지 문장은 크림색 종이 위 손글씨(hg-letter).
-      // 글자는 진짜 제목 그대로라 화면 읽기·복사는 달라지지 않는다
+      // 2026-12-09 사용자 결정 “편지 속지에 글씨체로”: 편지 문장은 종이 한 장 위 손글씨(hg-letter).
+      // 2026-12-10 사용자 결정: 종이를 다시 짜고(줄·기울기·하트 스티커 없앰) 보낸 사람은
+      // 종이 **안쪽 오른쪽 아래**에 같은 손글씨로 “From. {이름}”(예전 종이 밖 “{이름}님이 보낸 초대예요”)
       title={
         <span className="hg-letter">
-          <Illustration name="sticker-heart" className="hg-letter__seal" />
-          {copy.invitedLetter}
+          <span className="hg-letter__text">{copy.invitedLetter}</span>
+          <span className="hg-letter__from">{copy.invitedFrom(p?.inviter ?? '')}</span>
         </span>
       }
-      help={copy.invitedFrom(p?.inviter ?? '')}
       center
       primary={{ label: copy.joinYes, loading: busy }}
       onSubmit={() => void join()}

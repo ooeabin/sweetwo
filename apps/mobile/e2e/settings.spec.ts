@@ -555,7 +555,7 @@ test('연결 해제 요청 받음(S-12, S-12d) → 해제할게요 → 해제 �
   await axe(page);
   await page.getByRole('button', { name: '확인하기' }).click();
   await expect(
-    page.getByRole('heading', { name: '예빈님이 연결 해제를 요청했어요' }),
+    page.getByRole('heading', { name: '연결을 끊을까요?' }), // 2026-12-10 제목 줄임
   ).toBeVisible();
   await expect(page.getByText('10월 19일에 해제돼요')).toBeVisible();
   await expect(

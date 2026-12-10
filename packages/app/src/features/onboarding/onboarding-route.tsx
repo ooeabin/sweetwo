@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useDelayed } from '@sweetwo/ui';
 import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { track } from '../../shared/analytics';
-import { LoadingFrame, queryFailed, RouteLoadingFrame, ScreenTransition } from '../frame';
+import { LoadingFrame, queryFailed, RouteLoadingFrame } from '../frame';
 import { isJoinScreen } from '../pairing';
 import { useMe, useSpace } from './data';
 import { current, FIRST } from './flow';
@@ -64,7 +64,10 @@ export function OnboardingRoute() {
   }
   // 온보딩을 마친 뒤 뒤로(하드웨어 뒤로, 웹뷰 기록)로 돌아오면 홈으로(2026-11-10 S2-01: 끝난 온보딩 화면을 다시 열지 않음).
   // 예전 예외(첫 저금 W-11a에서 뒤로 오면 O-60을 다시 보여 줌, 2026-11-17)는 2026-12-07 ADR 0013으로 없앰
-  if (me.data?.onboarding_done_at) return <Navigate to={justFinishedTo() ?? '/'} replace />;
+  // 방금 마쳤으면(justFinishedTo) 사람이 눌러 넘어간 흐름이라 전환 방향을 같이 준다(2026-12-10 ‘전환 공통 정리’):
+  // 마치는 순간 캐시를 먼저 고치기 때문에 이 줄이 step.finish의 이동보다 먼저 닿는다
+  if (me.data?.onboarding_done_at)
+    return <Navigate to={justFinishedTo() ?? '/'} replace state={{ enter: 'fwd' }} />;
   // /onboarding/resume(홈 띠 waiting_joiner, core pickTopTask): 가장 멀리 간 화면으로(2026-11-13)
   if (screen === 'resume') {
     if (me.isLoading) return null;
@@ -73,12 +76,9 @@ export function OnboardingRoute() {
   }
   if (current(screen) !== screen) return <Navigate to={`/onboarding/${current(screen)}`} replace />;
   const render = SCREENS[screen];
-  // 질문 사이도 앱의 다른 화면과 같은 전환(2026-12-10 사용자 제보 “가입 → 온보딩이 순식간에 전환됨”):
-  // ‘다음’은 옆에서 밀려 들어오고 뒤로는 반대로. 가입에서 올 때는 A-05가 state.enter로 방향을 준다
+  // 질문 사이도 앱의 다른 화면과 같은 전환으로 들어온다(전환 칸은 A-01 Outlet 한 곳)
   return render ? (
-    <ScreenTransition>
-      <div key={screen}>{render()}</div>
-    </ScreenTransition>
+    <div key={screen}>{render()}</div>
   ) : (
     <Navigate to={`/onboarding/${FIRST}`} replace />
   );
@@ -134,8 +134,8 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
       !loc.pathname.startsWith('/settings')
     )
       return <Navigate to={WAITING_PATH} replace />;
-    // 화면 전환(2026-12-08): 앱 화면을 모두 감싸는 칸이 화면이 바뀌어도 그대로 남아 전환을 끝까지 보여 준다
-    return <ScreenTransition>{children}</ScreenTransition>;
+    // 화면 전환 칸은 2026-12-10부터 앱 전체를 감싸는 한 곳(A-01 Outlet)에 있다
+    return <>{children}</>;
   }
   if (!resumed && step !== FIRST && isOnboardingScreen(step)) {
     resumed = true;

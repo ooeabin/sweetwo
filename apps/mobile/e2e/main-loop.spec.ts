@@ -149,7 +149,7 @@ test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월급날 
   });
   await c.goto('/settings/couple');
   await c.getByRole('button', { name: '확인하기' }).click();
-  await expect(c.getByRole('heading', { name: '예빈님이 연결 해제를 요청했어요' })).toBeVisible();
+  await expect(c.getByRole('heading', { name: '연결을 끊을까요?' })).toBeVisible(); // 2026-12-10 제목 줄임
   await c.getByRole('button', { name: '해제할게요' }).click();
   await c.getByRole('alertdialog').getByRole('button', { name: '해제할게요' }).click();
   await expect(c.getByRole('heading', { name: '연결이 해제됐어요' })).toBeVisible();

@@ -29,6 +29,8 @@ for (const name of [
   'OFL-HakgyoansimDunggeunmiso.txt',
   // 2026-12-09 초대 편지 한 문장 전용 손글씨(subset, OFL)
   'GamjaFlower-subset.woff2',
+  // 2026-12-10 편지 끝 ‘From. {이름}’까지 손글씨로(상용 한글 2,350자 + 라틴)
+  'GamjaFlower-ks.woff2',
   'OFL-GamjaFlower.txt',
 ]) {
   copyFileSync(`docs/design/fonts/${name}`, `packages/ui/src/styles/fonts/${name}`);

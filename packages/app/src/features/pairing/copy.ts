@@ -47,7 +47,8 @@ export const copy = {
   // 제목이고(모든 초대가 같은 **고정 문구** — 보내는 사람이 고치지 않는다), 누가 보냈는지는 보조 줄로.
   // 편지 문장과 그 대답(주 버튼)만 반말이다(파트너의 말이고 그 말에 답하는 자리라서, 15 A-07 1번 예외)
   invitedLetter: '우리 이제 미래를 좀 도모해 볼까 해…',
-  invitedFrom: (inviter: string) => `${inviter ? `${inviter}님이` : '파트너가'} 보낸 초대예요`,
+  /** 편지 끝 보낸 사람(2026-12-10 사용자 결정 “편지 끝에 글씨체로 From. 찬우 이런 식으로”). 이름이 없으면 ‘파트너’ */
+  invitedFrom: (inviter: string) => `From. ${inviter || '파트너'}`,
   joinYes: '좋아, 함께 해보자',
   codeLabel: '초대 코드',
   // P-01 코드 직접 입력(O-01 ‘코드 입력하기’)
@@ -97,7 +98,9 @@ export const copy = {
   moveCopy: '사본 내려받기',
 
   // P-02b
-  prefillTitle: (starter: string) => `${who(starter)} 미리 입력해 둔 내 정보가 있어요`,
+  // 2026-12-10 사용자 결정 ‘긴 제목 줄이기’: 제목에서 이름을 빼 한 줄로(누가 넣었는지는 아래 보조 줄)
+  prefillTitle: '미리 입력해 둔 내 정보가 있어요',
+  prefillHelp: (starter: string) => `${who(starter)} 합류 전에 넣어 둔 내 명의예요`,
   prefillIncome: '월 수입', // [확인 필요] 항목명
   prefillOk: '확인하고 이어 쓸게요',
   prefillClear: '지우고 새로 입력할게요',
