@@ -3,7 +3,6 @@ import {
   relationDateError,
   relationDatePatch,
   relationDateRange,
-  relationDday,
   relationWeddingAsk,
 } from './relation-date';
 
@@ -40,12 +39,4 @@ it('저장 값: 연애를 시작한 날과 결혼 날짜는 따로', () => {
     wedding_date_estimated: false,
   });
   expect(relationDatePatch('wedding_planned', null)).toMatchObject({ wedding_date: null });
-});
-
-it('홈 머리 D-day(19): 연애를 시작한 날 기준 D+n 하나(그날 = D+1), 없거나 미래면 없음', () => {
-  expect(relationDday({ dating_start_date: today }, today)).toBe(1);
-  expect(relationDday({ dating_start_date: '2026-11-29' }, today)).toBe(2);
-  expect(relationDday({ dating_start_date: '2025-11-30' }, today)).toBe(366);
-  expect(relationDday({ dating_start_date: null }, today)).toBeNull();
-  expect(relationDday({ dating_start_date: '2026-12-01' }, today)).toBeNull();
 });

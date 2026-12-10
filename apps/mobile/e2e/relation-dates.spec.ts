@@ -6,7 +6,7 @@ import { pickDate } from './wheel';
 // 두 사람 날짜(2026-12-10 사용자 결정 ‘날짜는 한 번만’): 연애 중 → O-12 연애를 시작한 날(꼭 입력),
 // 결혼했어요·준비 중 → O-12b 결혼한 날·결혼식만(건너뛸 수 있음, O-12를 거치지 않음).
 // S-11h에는 모든 사이에서 두 줄이 다 보이고, S-11 ‘연애를 시작한 날’ 줄은 늘 보임.
-// 홈 머리 D-day는 모든 사이에서 하트 두 개 + D+n(연애를 시작한 날 = D+1), 없으면 워드마크. 오늘 2026-10-07.
+// 홈 머리는 늘 워드마크 하나(2026-12-10 D-day 없앰). 오늘 2026-10-07.
 // 캡처: SHOTS=/tmp/shots 이면 dday-o-date.png, dday-home.png(좁은 창)
 
 const NOW = new Date('2026-10-07T10:00:00+09:00');
@@ -143,7 +143,7 @@ test('S-11: 연애를 시작한 날 줄은 늘 보이고(결혼했어요도), S-
   await expect(row).toContainText('2022년 1월 15일');
 });
 
-test('홈 머리 D-day(설정에서 켠 기기만): 하트 두 개 + D+n(연애를 시작한 날 기준), 화면 읽기는 뜻 문장', async ({
+test('홈 머리는 늘 워드마크 하나(2026-12-10 사용자 결정 “그냥 영어 로고 항상 고정”)', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'narrow');
@@ -151,50 +151,17 @@ test('홈 머리 D-day(설정에서 켠 기기만): 하트 두 개 + D+n(연애�
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   db.v22 = emptyV22();
-  // 결혼했어요여도 결혼한 날이 아니라 연애를 시작한 날 기준(2026-11-30 사용자 수정)
+  // 연애를 시작한 날이 있어도(예전에는 D-day가 보였음) 머리는 워드마크, 설정에도 ‘만난 지 보기’ 줄이 없다
   Object.assign(db.space ?? {}, { marriage_status: 'married', dating_start_date: '2026-01-01' });
-  // 2026-12-03 사용자 결정: 홈 머리는 기본이 로고(워드마크)이고 설정 ‘만난 지 보기’를 켠 기기에서만 D-day
-  await page.goto('/');
-  await expect(
-    page.locator('.hg-frame__mhead').getByRole('img', { name: 'sweeTwo' }),
-  ).toBeVisible();
-  await expect(page.locator('.hg-mhead__dday')).toHaveCount(0);
-  await page.goto('/settings');
-  await page.getByRole('switch', { name: '만난 지 보기' }).click();
-  await page.goto('/');
-  const head = page.locator('.hg-frame__mhead');
-  const line = head.locator('.hg-mhead__dday');
-  await expect(line.locator('[aria-hidden="true"]')).toHaveText('D+280');
-  await expect(line.locator('.hg-sr')).toHaveText('만난 지 280일째');
-  await expect(line).toHaveCSS('font-size', '15px');
-  const img = line.locator('img');
-  expect(await img.getAttribute('src')).toContain('choice-dating');
-  expect(await img.getAttribute('alt')).toBe('');
-  await expect
-    .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
-    .toBeGreaterThan(0);
-  expect(Math.round((await img.boundingBox())?.width ?? 0)).toBe(24);
-  await expect(head.getByRole('img', { name: 'sweeTwo' })).toHaveCount(0);
-  await axe(page);
-  await shot(page, 'dday-home');
-});
-
-test('홈 머리: 연애를 시작한 날이 없으면(예전 사용자) 결혼한 날이 있어도 워드마크', async ({
-  page,
-}, info) => {
-  test.skip(info.project.name !== 'narrow');
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  seed(db);
-  db.v22 = emptyV22();
-  Object.assign(db.space ?? {}, { marriage_status: 'married', dating_start_date: null });
-  // 연애를 시작한 날이 없으면 설정에 ‘만난 지 보기’ 줄도 없음(켜도 보일 게 없어서, 2026-12-03)
   await page.goto('/settings');
   await expect(page.getByRole('switch', { name: '만난 지 보기' })).toHaveCount(0);
   await page.goto('/');
   const head = page.locator('.hg-frame__mhead');
   await expect(head.getByRole('img', { name: 'sweeTwo' })).toBeVisible();
   await expect(head.locator('.hg-mhead__dday')).toHaveCount(0);
+  await expect(head).not.toContainText('D+');
+  await axe(page);
+  await shot(page, 'dday-home');
 });
 
 // 2026-12-08 사용자 결정 “이중으로 ‹ ›가 생기는 유아이가 별로다”:

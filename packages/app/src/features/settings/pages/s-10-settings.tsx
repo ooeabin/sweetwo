@@ -4,7 +4,6 @@ import { Badge, ListRow, Toggle } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { detectPlatform, isApp } from '../../../platform';
-import { useDdayPref } from '../../../shared/dday-pref';
 import { useMask } from '../../../shared/mask';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
@@ -23,9 +22,6 @@ export function S10Settings() {
   const d = useSettingsData();
   const ck = useChecklist(d.space);
   const mask = useMask();
-  const dday = useDdayPref();
-  // 연애를 시작한 날이 있어야 D-day를 그릴 수 있음(core relationDday)
-  const hasDating = !!d.space?.dating_start_date;
   const [pushPerm] = usePushPermission();
   const platform = detectPlatform();
   const app = isApp(platform);
@@ -119,18 +115,6 @@ export function S10Settings() {
             onChange={() => mask.toggle()}
           />
         </div>
-        {/* 홈 머리 D-day 보기(2026-12-03 사용자 결정: 홈 헤더는 로고만, 켜는 자리는 여기. 기기마다 기억).
-            연애를 시작한 날이 없으면 켜도 보일 게 없어 줄을 숨김 */}
-        {hasDating && (
-          <div className="hg-listrow hg-listrow--toggle">
-            <Toggle
-              label={copy.rows.dday}
-              help={copy.rows.ddayHelp}
-              checked={dday.on}
-              onChange={() => dday.toggle()}
-            />
-          </div>
-        )}
       </div>
       <div className="hg-list">
         {/* 위젯(S-22): 모바일 앱(위젯 브리지)에서만 */}

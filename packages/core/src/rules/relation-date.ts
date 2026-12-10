@@ -1,4 +1,4 @@
-import { addDays, daysBetween } from '../date';
+import { addDays } from '../date';
 import { normalizeMarriage, type MarriageStatus } from './next-saving';
 
 // 두 사람 날짜(2026-11-30 사용자 결정, 같은 날 수정): O-12·O-12b, S-11h, 홈 머리 D-day가 같이 쓰는 규칙 한 곳.
@@ -43,14 +43,3 @@ export function relationDatePatch(ask: RelationDateAsk, date: string | null) {
     : { wedding_date: date, wedding_month: null, wedding_date_estimated: false };
 }
 
-/**
- * 홈 머리 D-day 한 줄(19 홈 머리, 2026-11-30 사용자 수정): 모든 사이에서 연애를 시작한 날 기준 D+n 하나(그날 = D+1).
- * 연애를 시작한 날이 없거나 아직 오지 않았으면 null(워드마크 그대로). 결혼한 날·결혼식은 캘린더 기념일로만
- */
-export function relationDday(
-  s: { dating_start_date: string | null | undefined },
-  today: string,
-): number | null {
-  if (!s.dating_start_date || s.dating_start_date > today) return null;
-  return daysBetween(s.dating_start_date, today) + 1;
-}
