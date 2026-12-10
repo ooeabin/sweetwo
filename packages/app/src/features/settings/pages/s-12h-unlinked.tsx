@@ -25,7 +25,7 @@ export function S12hUnlinked() {
         if (busy) return;
         setBusy(true);
         try {
-          await updateMe({ onboarding_step: 'O-60' });
+          await updateMe({ onboarding_step: 'O-55' });  // 온보딩 마지막 화면(2026-12-10 O-60 없앰)
           await qc.invalidateQueries();
           nav('/', { replace: true });
         } catch {

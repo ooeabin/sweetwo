@@ -67,7 +67,9 @@ export function AuthCallback() {
       });
   }, [deepLink, nav, p]);
 
-  if (!deepLink) return null;
+  // 2026-12-10 사용자 제보 “로그인 클릭 → 약관 동의로 넘어갈 때 빈 화면이 보임”: 세션을 만들고 갈 곳을
+  // 정하는 동안 아무것도 그리지 않고 있었다. A-03과 같은 기다리는 그림(찻잔) + 한 줄로 기다린다(13 공통 상태 5번)
+  if (!deepLink) return <AuthLayout art="status-wait" title={copy.signingIn} />;
   return (
     <AuthLayout
       title={copy.doneTitle}

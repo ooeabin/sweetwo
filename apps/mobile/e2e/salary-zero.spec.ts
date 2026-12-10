@@ -22,7 +22,7 @@ const radio = (page: Page, name: string | RegExp) => page.getByRole('radio', { n
 /** 준비 끝 화면까지 온 사람이 첫 저축·투자는 나중에(온보딩을 마친 상태로 다른 화면을 엶) */
 // 온보딩을 마친 것으로 두고, 2026-12-07 ADR 0013대로 상대가 합류한 상태로(아니면 게이트가 O-70으로 보낸다)
 const finish = (db: MemDb) => {
-  Object.assign(db.me, { onboarding_done_at: NOW.toISOString(), onboarding_step: 'O-60' });
+  Object.assign(db.me, { onboarding_done_at: NOW.toISOString(), onboarding_step: 'O-55' });
   Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
 };
 
@@ -50,8 +50,8 @@ test('온보딩에서 넣은 월급은 W-01 월급 줄에 그대로, 줄을 누�
   await next(page);
   await heading(page, '월급날은 며칠이에요?');
   await next(page);
-  await page.getByRole('button', { name: '나중에 할게요' }).click();
-  await heading(page, '찬우님, 준비가 끝났어요');
+  await page.getByRole('button', { name: '나중에 할게요' }).click(); // O-55에서 마침(2026-12-10 O-60 없앰)
+  await expect(page).toHaveURL(/\/onboarding\/o-70$/);
   finish(db);
 
   // 2026-12-07 ADR 0013 결정 3: 온보딩은 템플릿을 만들지 않는다. 합류 뒤 W-02 빈 상태 ‘추천값으로 시작하기’로 추천 템플릿을 만든다
@@ -84,8 +84,8 @@ test('월급 0원: W-01은 월급 0원 줄을 보여 주고 고칠 수 있고, W
   await page.getByLabel('한 달 실수령액은 얼마예요?').fill('0');
   await page.getByRole('button', { name: '다음' }).click();
   await heading(page, /알려 드릴까요\?$/);
-  await page.getByRole('button', { name: '나중에 할게요' }).click();
-  await heading(page, '찬우님, 준비가 끝났어요');
+  await page.getByRole('button', { name: '나중에 할게요' }).click(); // O-55에서 마침(2026-12-10 O-60 없앰)
+  await expect(page).toHaveURL(/\/onboarding\/o-70$/);
   finish(db);
 
   // W-02: 막는 카드 없음, 템플릿이 없으니 빈 상태 안내. ‘추천값으로 시작하기’로 템플릿을 만든다(월급 0원이라 빈 계획)

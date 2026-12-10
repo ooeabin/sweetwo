@@ -18,7 +18,7 @@ export function seed(db: MemDb) {
     nickname: '찬우',
     space_id: 'space-1',
     onboarding_done_at: '2026-10-01T00:00:00Z',
-    onboarding_step: 'O-60',
+    onboarding_step: 'O-55',
     monthly_income: 3_500_000,
     payday: 25,
     birth_year: 1994,

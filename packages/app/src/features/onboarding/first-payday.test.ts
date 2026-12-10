@@ -2,7 +2,7 @@ import { businessDayOnOrBefore } from '@sweetwo/core';
 import { describe, expect, it } from 'vitest';
 import { firstPaydayLabel } from './first-payday';
 
-// O-55·O-60 첫 월급날(2026-11-16 5차 검토 B2): 앞당기기(07 1장)를 반영
+// O-55 첫 월급날(2026-11-16 5차 검토 B2): 앞당기기(07 1장)를 반영
 describe('firstPaydayLabel', () => {
   const me = { monthly_income: 3_000_000, payday: 25, payday_last: false, payday_none: false };
   const now = new Date('2026-12-10T03:00:00Z');

@@ -296,6 +296,10 @@ test('A-05 약관 보기(S1-18·S1-19): 이용약관은 앱 안 브라우저, �
   await expect(page).toHaveURL(/\/signup\/terms$/); // Esc가 시트만 닫고 가입은 그대로
   await page.getByRole('checkbox', { name: '모두 동의해요(선택 포함)' }).click();
   await page.getByRole('button', { name: '동의하고 계속하기' }).click();
+  // 2026-12-10 사용자 제보 “약관 동의 → 이름 화면 깜빡거림”: 홈을 거치지 않고 온보딩 첫 화면으로 바로 간다
+  await expect(page).toHaveURL(/\/onboarding\/o-03$/);
+  await expect(page.getByRole('heading', { name: '내 이름이나 애칭을 알려 주세요' })).toBeVisible();
+  await expect(page.locator('.hg-frame')).toHaveCount(0); // 홈 틀을 한 번도 그리지 않음
   await expect(page.getByText(/sweeTwo 마케팅 정보 받기에 동의했어요/)).toBeVisible();
 });
 

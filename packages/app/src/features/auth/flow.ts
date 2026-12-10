@@ -21,6 +21,7 @@ export const paths = {
   callback: '/auth/callback',
   restore: '/account/restore', // A-02 ‘계정 삭제를 취소할까요?’
   home: '/', // 이번 달(온보딩이 생기면 멈춘 화면부터)
+  onboarding: '/onboarding/o-03', // O-03 온보딩 첫 화면(가입 직후 바로. 홈을 거치면 홈 틀이 한 번 그려짐)
   waiting: '/onboarding/o-70', // O-70 합류 대기(ADR 0013 결정 1, 온보딩을 마쳤는데 아직 혼자)
 } as const;
 
@@ -84,8 +85,8 @@ export async function routeAfterLogin(
     if (after) return { to: `/join/${after}` };
   }
   // 첫 저금(W-11)·초대 시트(O-07) 이어하기(2026-11-16 r5)는 2026-12-07 ADR 0013으로 없앰:
-  // 온보딩은 저축·투자도 템플릿도 만들지 않아 O-60 뒤에 이어 갈 단계가 없다
-  // 앱 잠금 권장(A-06, 2026-11-13): 온보딩·합류를 마친 계정만 로그인 직후 한 번. 마치기 전이면 O-60 흐름·P-11 뒤에 물음
+  // 온보딩은 저축·투자도 템플릿도 만들지 않아 마지막 화면(O-55) 뒤에 이어 갈 단계가 없다
+  // 앱 잠금 권장(A-06, 2026-11-13): 온보딩·합류를 마친 계정만 로그인 직후 한 번. 마치기 전이면 온보딩 마지막 화면(O-55)·P-11 뒤에 물음
   if (session.bridge && s.onboarding_done) {
     const lock = await session.bridge.lock.status();
     if (!lock.hasPin && !prefs.pinAsked()) return { to: paths.pinSetup };

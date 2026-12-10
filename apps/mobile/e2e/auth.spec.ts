@@ -59,7 +59,14 @@ test('신규 가입: 카카오 이메일 거부 → A-04 → A-05 → 온보딩 
     signup: (b) => (signup = b),
   });
   await asReturningFromProvider(page, 'kakao');
+  // 복귀 페이지는 세션을 만드는 동안 빈 화면이 아니라 기다리는 화면(2026-12-10 사용자 제보)
+  await page.route('**/auth/v1/token*', async (r) => {
+    await new Promise((ok) => setTimeout(ok, 600));
+    await r.fallback();
+  });
   await page.goto('/auth/callback?code=e2e-code');
+  await expect(page.getByRole('heading', { name: '로그인하고 있어요' })).toBeVisible();
+  await expect(page.locator('img.hg-auth__art')).toHaveAttribute('src', /status-wait/);
 
   await expect(page.getByRole('heading', { name: '알림 받을 이메일을 알려 주세요' })).toBeVisible();
   const next = page.getByRole('button', { name: '다음' });

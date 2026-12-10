@@ -1,10 +1,12 @@
-import { completeSignup } from '@sweetwo/api';
+import { completeSignup, fetchMe, fetchSocialName, qk } from '@sweetwo/api';
 import { formatDateFull, todayKst } from '@sweetwo/core';
 import { ConsentGroup, QuestionLayout } from '@sweetwo/ui';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
+import { spaceQuery } from '../../../shared/space-query';
 import { carryToast, toast } from '../../../shared/toast';
 import { useHardwareBack } from '../back';
 import { ConsentDocSheet, openPolicy, type ConsentDocKey } from '../consent-doc';
@@ -21,6 +23,7 @@ const REQUIRED = ['adult', 'terms', 'privacy', 'spaceSharing'] as const;
 // 뒤로(꺾쇠, Esc, Android 하드웨어 뒤로) = 가입 취소: 로그아웃하고 A-02(계정은 만들지 않음, 2026-11-10)
 export function A05Terms() {
   const nav = useNavigate();
+  const qc = useQueryClient();
   const clearSignup = useAuthStore((s) => s.clearSignup);
   // 화면에 들어올 때의 가입 값. 가입이 끝나 store를 비워도 이 화면이 A-02로 튀지 않게.
   const [signup] = useState(() => useAuthStore.getState().signup);
@@ -48,12 +51,25 @@ export function A05Terms() {
       // 마케팅 받기에 동의했으면 처리 결과(날짜, 동의, 보낸 곳)를 알림(31 5-1). 알림 센터에도 남음(서버)
       if (checked.marketing)
         carryToast(sharedCopy.marketingResult(true, formatDateFull(todayKst())));
-      // 온보딩 O-03(2026-11-10 O-10 없앰). 앱 잠금(A-06)은 2026-11-13부터 가입 직후가 아니라 온보딩 O-60 흐름·합류 뒤에 권장.
+      // 온보딩 O-03(2026-11-10 O-10 없앰). 앱 잠금(A-06)은 2026-11-13부터 가입 직후가 아니라 온보딩 마지막 화면(O-55) 뒤·합류 뒤에 권장.
       // 초대 링크(P-01)에서 왔으면 그리로 돌아가 합류를 이어 간다
       // 앱을 다시 열어 sessionStorage가 비었어도 이 기기에 남긴 초대로(2026-11-14 R2)
       const back = prefs.returnTo() ?? pendingInvitePath();
       prefs.setReturnTo(null);
-      nav(back ?? paths.home, { replace: true });
+      // 2026-12-10 사용자 제보 “약관 동의 → 이름 화면으로 넘어갈 때 깜빡거림”: 홈(`/`)으로 보내면
+      // 게이트가 계정을 받는 동안 홈 틀을 그렸다가 온보딩으로 되돌렸다. 갓 만든 계정이라 캐시가 비어 있으니
+      // 버튼이 아직 로딩인 동안 계정과 공간을 미리 받아 두고 **온보딩 첫 화면으로 바로** 간다(뼈대도 안 보임)
+      await Promise.all([
+        qc.fetchQuery({ queryKey: qk.me, queryFn: fetchMe }),
+        qc.fetchQuery(spaceQuery),
+        // O-03이 미리 채우는 소셜 이름도 같이(나중에 들어오면 빈 칸이 뒤늦게 채워지며 움직인다)
+        qc.fetchQuery({
+          queryKey: ['social-name'],
+          queryFn: fetchSocialName,
+          staleTime: Infinity,
+        }),
+      ]).catch(() => undefined); // 못 받아도 화면에서 다시 받는다
+      nav(back ?? paths.onboarding, { replace: true });
     } catch {
       setSaving(false);
       toast(copy.signupFailed, { label: copy.retry, onClick: () => void submit() });
