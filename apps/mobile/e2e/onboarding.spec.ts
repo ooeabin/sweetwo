@@ -116,6 +116,11 @@ test('결혼했어요: 이름부터 준비 끝까지(템플릿·첫 확인 목�
   await heading(page, '10월 23일 월급날 아침에 알려 드릴까요?');
   await expect(page.getByText('경조사 일주일 전에도 알려 드려요')).toBeVisible();
   await axe(page);
+  // 2026-12-10 사용자 결정: O-55는 진행 막대 단계에서 뺀다(값을 받는 질문이 아님). 뒤로는 그대로
+  await expect(page.getByRole('progressbar', { name: '온보딩 진행' })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: /^(뒤로|이전)(, 이전)?$/ }).first(),
+  ).toBeVisible(); // 넓은 창은 아래 ‘이전’, 좁은 창은 머리 ‹
   // 2026-12-10 사용자 결정: O-60 준비 끝 화면을 없애 O-55에서 바로 합류 대기(O-70)로 간다
   await page.getByRole('button', { name: '나중에 할게요' }).click();
   await expect(page).toHaveURL(/\/onboarding\/o-70$/);

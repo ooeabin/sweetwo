@@ -53,10 +53,11 @@ describe('앞뒤', () => {
     expect(prevOf('o-31', list)).toBe('o-12');
     expect(prevOf('o-31', screens(st({ space: { marriage_status: 'married' } })))).toBe('o-12b');
   });
-  it('진행 막대: O-03 = 1/6, 마지막 O-55 = 6/6(2026-12-10 O-60 없앰)', () => {
-    expect(progressOf('o-03', list)?.steps).toEqual({ total: 6, done: 1 });
-    expect(progressOf('o-55', list)?.steps).toEqual({ total: 6, done: 6 });
-    expect(progressOf('o-55', list)?.fill).toBe(100);
+  it('진행 막대: 질문 다섯(O-03~O-32)만 세고 O-55에는 막대 없음(2026-12-10)', () => {
+    expect(progressOf('o-03', list)?.steps).toEqual({ total: 5, done: 1 });
+    expect(progressOf('o-32', list)?.steps).toEqual({ total: 5, done: 5 });
+    expect(progressOf('o-32', list)?.fill).toBe(100);
+    expect(progressOf('o-55', list)).toBeUndefined();
   });
 });
 

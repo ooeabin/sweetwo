@@ -74,9 +74,14 @@ function withCurrent(list: string[], id: string) {
   return out;
 }
 
-/** 진행 막대 하나(챕터 없음): O-03~O-55 질문 중 지금까지(2026-12-10 O-60을 없애 마지막 O-55에서 막대가 끝까지 참) */
+/**
+ * 진행 막대 하나(챕터 없음): 답을 받는 질문(O-03~O-32) 중 지금까지.
+ * 마지막 O-55 알림 허용에는 막대가 없다(2026-12-10 사용자 결정 “이 화면은 프로그레스바 단계에서 빼도 될 것 같은데”:
+ * 값을 받는 질문이 아니라 OS 권한을 묻는 화면이라 단계로 세지 않는다). 뒤로는 그대로 있다
+ */
 export function progressOf(id: string, list: string[]) {
-  const qs = withCurrent(list, id);
+  if (id === LAST) return undefined;
+  const qs = withCurrent(list, id).filter((x) => x !== LAST);
   const done = Math.max(qs.indexOf(id), 0) + 1;
   return {
     index: 1,
