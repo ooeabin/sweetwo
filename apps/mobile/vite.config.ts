@@ -13,11 +13,12 @@ function csp(supabaseUrl: string | undefined): Plugin {
   const ws = sb.replace(/^http/, 'ws');
   const policy = [
     "default-src 'self'",
-    "script-src 'self'",
+    // 카카오톡 공유 SDK(2026-12-10): 스크립트는 카카오 CDN 한 곳에서만, 연결은 카카오 API로만
+    "script-src 'self' https://t1.kakaocdn.net",
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: ${sb}`.trim(),
+    `img-src 'self' data: blob: ${sb} https://t1.kakaocdn.net`.trim(),
     "font-src 'self' data:",
-    `connect-src 'self' ${sb} ${ws}`.trim(),
+    `connect-src 'self' ${sb} ${ws} https://sharer.kakao.com https://t1.kakaocdn.net https://dapi.kakao.com`.trim(),
     "media-src 'self' data: blob:",
     "worker-src 'self' blob:",
     "frame-src 'none'",

@@ -160,6 +160,7 @@ Worker 3개(대시보드 → Workers & Pages → Create → Import a repository 
 - 스테이징 소셜 로그인: Supabase → Authentication → Providers에서 켜고, 각 콘솔 앱에 콜백 `https://xxofyzgzrjrcrcxvftpn.supabase.co/auth/v1/callback` 등록
   - 구글: 켜짐(2026-10-23). Google Cloud 프로젝트 sweetwo-staging, 웹 애플리케이션 클라이언트, 자바스크립트 원본 `https://sweetwo-app.yeabin0909.workers.dev`(Supabase를 거치는 로그인이라 새 주소를 넣지 않아도 됨). 동의 화면이 ‘테스트 중’이라 로그인할 계정은 대상 → 테스트 사용자에 넣어야 함
   - 카카오: 켜짐(2026-10-23). 로컬과 같은 카카오 앱(Redirect URI에 로컬·스테이징 콜백 둘 다), 이메일 선택 동의, Supabase ‘Allow users without an email’ 켬(거부하면 A-04)
+  - 카카오톡 공유(2026-12-10, 16 O-07 ‘카톡으로 보내기’): 로그인에 쓰는 **같은 카카오 앱**에서 ① ‘카카오톡 공유’(메시지) 켜기 ② 플랫폼 등록 — Web 도메인(`http://localhost:5173`, `https://dev-app.sweetwo.kr`, 운영 `https://app.sweetwo.kr`), iOS 번들 ID, Android 패키지명 + 키해시 ③ **앱 키 > JavaScript 키**(공개 값)를 `apps/mobile/.env.development`(스테이징)·`.env.production`(운영)의 `VITE_KAKAO_JS_KEY`에 넣기. 키가 비어 있으면 카카오 공유를 끄고 기기 공유 창 → 링크 복사로 내려간다(코드 `packages/app/src/shared/kakao-share.ts`). 앱 CSP는 `apps/mobile/vite.config.ts`에 카카오 CDN·API만 더해 둠. **앱(WebView)에서 카톡을 바로 여는 것은 네이티브 연동이 더 필요**하다(카카오가 `kakaolink://`로 앱을 열므로 iOS `LSApplicationQueriesSchemes`·Android `queries` + 스킴 처리): 그 전까지 앱에서는 기기 공유 창으로 내려간다
   - 애플: 아직. Apple Developer 개인 가입 뒤(2026-12-07 사용자 결정: 애플은 개인, 구글 플레이만 D-U-N-S로 조직 계정, 기획서 34 4장). 그때까지 개발 서버의 ‘Apple로 시작하기’는 오류
 
 ## 로컬 개발 환경
