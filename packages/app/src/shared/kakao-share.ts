@@ -64,8 +64,8 @@ export async function shareInviteKakao(o: {
     sdk.Share.sendDefault({
       objectType: 'feed',
       content: {
-        title: inviteCardCopy.title(o.name),
-        description: inviteCardCopy.body,
+        title: inviteCardCopy.title(),
+        description: inviteCardCopy.body(o.name),
         imageUrl: inviteCardCopy.image,
         link: { mobileWebUrl: o.link, webUrl: o.link },
       },
