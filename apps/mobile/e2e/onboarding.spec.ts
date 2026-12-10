@@ -732,7 +732,7 @@ test('O-31 월급 읽기 줄 자리를 미리 잡음(칩이 안 밀림)', async 
   expect((await chip.boundingBox())?.y ?? -1).toBe(before);
 });
 
-test('질문 선택지 카드(O-11 등): 안 고르면 빈 원, 고르면 흰 판 + 오른쪽 오렌지 체크 원, 고르면 바로 넘어감', async ({
+test('질문 선택지 카드(O-11 등, 2026-12-10 테두리형): 흰 카드 + 테두리, 고르면 오렌지 테두리·옅은 오렌지 판 + 체크 원, 고르면 바로 넘어감', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -747,9 +747,25 @@ test('질문 선택지 카드(O-11 등): 안 고르면 빈 원, 고르면 흰 �
   const first = cards.first();
   const box = await first.boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(56);
-  expect(await first.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(
-    'rgba(0, 0, 0, 0)',
-  );
+  // 2026-12-10 사용자 결정 ‘테두리형’: 안 고른 카드는 바탕 색(surface) + 1px hairline 테두리(라이트·다크 같은 규칙)
+  const token = (name: string) =>
+    page.evaluate(
+      (n) => {
+        const el = document.createElement('span');
+        el.style.color = `var(${n})`;
+        document.body.append(el);
+        const v = getComputedStyle(el).color;
+        el.remove();
+        return v;
+      },
+      name,
+    );
+  expect(
+    await first.evaluate((el) => {
+      const c = getComputedStyle(el);
+      return { width: c.borderTopWidth, border: c.borderTopColor, bg: c.backgroundColor };
+    }),
+  ).toEqual({ width: '1px', border: await token('--hairline'), bg: await token('--surface') });
   expect(await first.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('16px');
   const mark = first.locator('.hg-option__mark');
   const empty = await mark.evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -767,6 +783,21 @@ test('질문 선택지 카드(O-11 등): 안 고르면 빈 원, 고르면 흰 �
     .locator('.hg-option__mark')
     .evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(filled).not.toBe(empty);
+  // 고른 카드는 오렌지 테두리(보이는 2px: 1px 테두리 + 같은 색 inset 1px) + 옅은 오렌지 판
+  expect(
+    await on.evaluate((el) => {
+      const c = getComputedStyle(el);
+      return {
+        border: c.borderTopColor,
+        bg: c.backgroundColor,
+        inset: c.boxShadow.includes('inset'),
+      };
+    }),
+  ).toEqual({
+    border: await token('--accent-app'),
+    bg: await token('--accent-app-soft'),
+    inset: true,
+  });
   expect(await on.evaluate((el) => getComputedStyle(el).fontWeight)).toBe('400');
   expect(
     await on.locator('.hg-option__label').evaluate((el) => getComputedStyle(el).fontWeight),
