@@ -98,7 +98,9 @@ export const copy = {
   moveCopy: '사본 내려받기',
 
   // P-02b
-  prefillTitle: (starter: string) => `${who(starter)} 미리 입력해 둔 내 정보가 있어요`,
+  // 2026-12-10 사용자 결정 ‘긴 제목 줄이기’: 제목에서 이름을 빼 한 줄로(누가 넣었는지는 아래 보조 줄)
+  prefillTitle: '미리 입력해 둔 내 정보가 있어요',
+  prefillHelp: (starter: string) => `${who(starter)} 합류 전에 넣어 둔 내 명의예요`,
   prefillIncome: '월 수입', // [확인 필요] 항목명
   prefillOk: '확인하고 이어 쓸게요',
   prefillClear: '지우고 새로 입력할게요',

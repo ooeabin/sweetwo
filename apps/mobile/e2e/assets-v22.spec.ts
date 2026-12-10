@@ -365,7 +365,7 @@ test('F-08c 받는 쪽(예빈 요청) ‘좋아요’ → (가) 첫 결과는 �
   };
   await page.goto('/assets/rank/consent/rq-1');
   await expect(
-    page.getByRole('heading', { name: '예빈님이 자산 순위를 같이 보자고 해요' }),
+    page.getByRole('heading', { name: '자산 순위를 같이 볼까요?' }), // 2026-12-10 제목 줄임
   ).toBeVisible();
   await expect(page.getByText('숨긴 자산은 빼고 합쳐요')).toBeVisible();
   await axe(page);

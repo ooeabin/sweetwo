@@ -66,8 +66,8 @@ export function S12dUnlinkReview() {
     <>
       <QuestionLayout
         hero={avatars}
-        title={copy.requestedBy(c.partnerName)}
-        help={copy.unlinkOn(md)}
+        title={copy.requestedBy}
+        help={copy.requestedByHelp(c.partnerName, md)}
         onBack={goBack}
         primary={{ label: copy.exportFirst }}
         onSubmit={() =>

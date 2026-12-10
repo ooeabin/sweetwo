@@ -92,8 +92,8 @@ export function F08cRankConsent() {
   };
   return (
     <QuestionLayout
-      title={copy.consentAskTitle(partner)}
-      help={copy.consentAskHelp}
+      title={copy.consentAskTitle}
+      help={copy.consentAskHelp(partner)}
       onBack={goBack}
       primary={{ label: copy.consentYes, loading: busy === 'yes' }}
       secondary={{

@@ -162,7 +162,10 @@ export const copy = {
   unlinkWhen: (name: string) => `${name}님이 확인하거나 14일이 지나면 해제돼요`, // [확인 필요]
   exportFirst: '먼저 내보내기',
   next: '다음',
-  requestedBy: (name: string) => `${name}님이 연결 해제를 요청했어요`,
+  // 2026-12-10 사용자 결정 ‘긴 제목 줄이기’: S-12d 제목은 짧은 질문, 누가 요청했는지는 보조 줄
+  // (홈 띠·설정 줄에서 쓰는 ‘{이름}님이 연결 해제를 요청했어요’ 문구는 그대로)
+  requestedBy: '연결을 끊을까요?',
+  requestedByHelp: (name: string, md: string) => `${name}님이 요청했어요. ${md}에 해제돼요`,
   unlinkOn: (md: string) => `${md}에 해제돼요`, // [확인 필요]
   unlinkYes: '해제할게요', // [확인 필요] 2026-11-13 S-12d 보조(주 버튼은 ‘먼저 내보내기’)
   unlinkNowQ: '지금 연결을 해제할까요?', // [확인 필요] D3 확인 Modal

@@ -300,8 +300,9 @@ export const copy = {
   consentSendHelp: (name: string) => `${name}님도 좋다고 하면 보여요`, // [확인 필요]
   consentSend: '같이 보자고 하기', // [확인 필요]
   consentSent: (name: string) => `${name}님에게 물어봤어요`, // [확인 필요]
-  consentAskTitle: (name: string) => `${name}님이 자산 순위를 같이 보자고 해요`, // [확인 필요]
-  consentAskHelp: '숨긴 자산은 빼고 합쳐요', // [확인 필요]
+  // 2026-12-10 사용자 결정 ‘긴 제목 줄이기’: 제목은 짧은 질문, 누가 청했는지는 보조 줄
+  consentAskTitle: '자산 순위를 같이 볼까요?',
+  consentAskHelp: (name: string) => `${name}님이 같이 보자고 했어요. 숨긴 자산은 빼고 합쳐요`, // [확인 필요]
   consentYes: '좋아요', // [확인 필요]
   consentNo: '괜찮아요', // [확인 필요]
   consentAccepted: '이제 자산 순위를 같이 봐요', // [확인 필요] 서버 알림 문구와 같음
