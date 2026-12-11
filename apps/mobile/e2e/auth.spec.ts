@@ -59,15 +59,16 @@ test('신규 가입: 카카오 이메일 거부 → A-04 → A-05 → 온보딩 
     signup: (b) => (signup = b),
   });
   await asReturningFromProvider(page, 'kakao');
-  // 복귀 페이지는 세션을 만드는 동안 빈 화면이 아니라 기다리는 화면(2026-12-10 사용자 제보).
-  // 2026-12-11 사용자 제보 “여전히 비는 시간이 조금 있는데”: 뼈대를 0.3초 미룬 만큼이 빈 화면이었다.
-  // 토큰을 0.25초 만에 내주게 해, 뼈대가 **마운트하자마자**(instant) 그려지지 않으면 못 보게 만든다
+  // 복귀 페이지는 세션을 만드는 동안 빈 화면이 아니라 기다리는 자리(2026-12-10·12-11 사용자 제보).
+  // 토큰을 0.25초 만에 내주게 해, 그 자리가 **마운트하자마자** 그려지지 않으면 못 보게 만든다.
+  // 2026-12-11: 그 자리는 질문 화면 뼈대가 아니라 첫 자리와 같은 바(.hg-boot)다 — 바 → 질문 뼈대 →
+  // 화면으로 두 번 바뀌면 깜빡이기 때문(skeleton-flicker.spec.ts에서 따로 지킨다)
   await page.route('**/auth/v1/token*', async (r) => {
     await new Promise((ok) => setTimeout(ok, 250));
     await r.fallback();
   });
   await page.goto('/auth/callback?code=e2e-code');
-  await expect(page.locator('.hg-skelq .hg-skel').first()).toBeVisible(); // 빈 화면이 아니라 다음 질문 화면 뼈대
+  await expect(page.locator('.hg-boot')).toBeVisible(); // 빈 화면이 아니라 첫 자리와 같은 바
 
   await expect(page.getByRole('heading', { name: '알림 받을 이메일을 알려 주세요' })).toBeVisible();
   const next = page.getByRole('button', { name: '다음' });
