@@ -6,7 +6,7 @@ import {
 } from '@sweetwo/api';
 import { checkOnline } from '@sweetwo/api';
 import { formatKstDateTime, isBelowMin } from '@sweetwo/core';
-import { AuthLayout, Button, Icon, QuestionSkeleton, TopLoading, Wordmark } from '@sweetwo/ui';
+import { AuthLayout, Button, Icon, TopLoading, Wordmark } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate, useNavigation } from 'react-router-dom';
@@ -325,9 +325,23 @@ export function A01Launch() {
       // 웹: 앱을 통째로 다시 읽고 들어오는 길(소셜 로그인 복귀 등)이라 `index.html`의 첫 자리(.hg-boot)가
       // 먼저 보이다가 React가 그 자리를 지운다. 여기서 0.3초를 기다렸다 그리면 그 사이가 빈 화면이라
       // ‘뼈대가 생겼다 없어지고 다시 생기는’ 번쩍임이 된다(2026-12-11 사용자 제보).
-      // 그래서 기다리지 않고, .hg-boot과 같은 모양(‹ + 제목 + 줄 다섯 + 아래 버튼)을 바로 이어 그린다
+      // 그래서 **그 첫 자리와 똑같은 것**을 그대로 이어 그린다(같은 클래스, 스타일은 index.html에 있고
+      // #root 밖이라 남아 있다. --on은 다시 나타나는 애니메이션만 끈다).
+      // 질문 화면 뼈대(QuestionSkeleton)를 쓰지 않는 까닭: 그건 제목(h1)을 가져서 ‘화면이 준비됐다’로
+      // 보인다 — 판단 중인 자리는 제목 없이 화면 밖(aria-hidden)이어야 한다
       <>
-        <QuestionSkeleton instant onBack={null} fields={5} />
+        <div className="hg-boot hg-boot--on" aria-hidden="true">
+          <i className="n" />
+          <i className="t" />
+          <div className="rows">
+            <i className="f" />
+            <i className="f" />
+            <i className="f" />
+            <i className="f" />
+            <i className="f" />
+          </div>
+          <i className="b" />
+        </div>
         {banner}
       </>
     );

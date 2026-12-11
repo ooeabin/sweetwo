@@ -45,6 +45,8 @@
       .hg-boot .f:last-child { width: 60%; }
       .hg-boot .b { height: 56px; margin-top: auto; }
       @keyframes hg-boot-in { to { opacity: 1; } }
+      /* React가 이어서 그리는 같은 자리(A-01 판단 중): 이미 보이고 있던 것이라 다시 나타나지 않는다 */
+      .hg-boot--on { opacity: 1; animation: none; }
       @media (prefers-reduced-motion: reduce) { .hg-boot { animation-duration: 1ms; } }
       @media (prefers-color-scheme: dark) {
         .hg-boot i { background: #222324; }
