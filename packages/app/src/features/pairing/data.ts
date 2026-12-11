@@ -32,3 +32,4 @@ export type JoinData = ReturnType<typeof useJoinData>;
 
 export const saveMe = updateMe;
 export const saveSpace = updateSpace;
+

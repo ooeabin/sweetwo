@@ -242,7 +242,7 @@ test('합류 전 로그인: 공간을 받기 전에 홈 틀을 그리지 않고 
 // 2026-12-11 사용자 질문 “A가 B를 초대 후 기다림 → B 연결 완료 하면 A가 자동으로 홈으로 전환되게 되는거야? 어떻게??”:
 // O-70은 앱 틀 밖이라 틀의 알림 Realtime이 닿지 않아 예전에는 앱을 다시 켜야 바뀌었다. 이제 이 화면이
 // 직접 내 알림을 구독해 ‘합류했어요’가 오면 공간을 다시 읽고 그 자리에서 홈으로 넘어간다.
-test('O-70에서 상대가 합류하면 그 자리에서 ‘연결됐어요’를 잠깐 보여 주고 홈으로', async ({ page }) => {
+test('O-70에서 상대가 합류하면 ‘연결됐어요’ + 버튼을 눌러야 홈으로(자동 전환 아님)', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const rt = await mockRealtime(page);
   const db = await mockOnboarding(page, { now: NOW });
@@ -260,7 +260,7 @@ test('O-70에서 상대가 합류하면 그 자리에서 ‘연결됐어요’�
     marriage_status: 'married',
     version: 1,
   } as MemDb['space'];
-  // 지나간 제목을 모아 둔다(1.8초짜리 ‘연결됐어요’를 놓치지 않게)
+  // 지나간 제목을 모아 둔다(흐름을 통째로 보기 위해)
   await page.addInitScript(() => {
     const w = window as unknown as { __seen: string[] };
     w.__seen = [];
@@ -298,13 +298,15 @@ test('O-70에서 상대가 합류하면 그 자리에서 ‘연결됐어요’�
     created_at: NOW.toISOString(),
     read_at: null,
   });
-  // 2026-12-11 사용자 제보 “기다리는 화면에서 홈 넘어갈 때 너무 갑자기 넘어가는 느낌”:
-  // 바로 던지지 않고 합류한 사람이 보는 축하(P-10)와 같은 장면을 잠깐 보여 준 뒤 홈으로.
-  // 1.8초짜리 자리라 ‘그 순간에 보기’로 재면 느린 기계에서 놓친다 — 지나간 제목을 모아 두고 뒤에서 확인한다
+  // 2026-12-11 사용자 결정: 바로 홈으로 던지지 않고 ‘연결됐어요’를 보여 주되,
+  // **스스로 넘어가지 않고 버튼을 눌러야** 홈으로 간다(기다리던 사람이 화면을 안 보고 있을 수 있어서).
+  // 이 축하는 초대한 사람만 본다(합류한 사람 쪽 P-10은 없앰)
+  await heading(page, '예빈님과 연결됐어요!');
+  await expect(page.locator('.hg-joined .hg-avatar')).toHaveCount(2);
+  await page.waitForTimeout(2500);
+  await expect(page).toHaveURL(/\/onboarding\/o-70$/); // 저절로 넘어가지 않음
+  await page.getByRole('button', { name: '홈으로 가기' }).click();
   await expect(page).toHaveURL(/\/$/);
-  expect(await page.evaluate(() => (window as unknown as { __seen: string[] }).__seen)).toContain(
-    '예빈님과 연결됐어요!',
-  );
   await expect(page.getByRole('region', { name: '한눈에 보기' })).toBeVisible();
 });
 

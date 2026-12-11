@@ -19,12 +19,13 @@ export const WAITING_PATH = '/onboarding/o-70';
 const WAIT_POLL_MS = 30_000;
 
 /**
- * 합류한 순간 잠깐 보여 주는 ‘연결됐어요’ 자리(2026-12-11 사용자 제보 “기다리는 화면에서 홈 넘어갈 때
+ * 합류한 순간 보여 주는 ‘연결됐어요’ 자리(2026-12-11 사용자 제보 “기다리는 화면에서 홈 넘어갈 때
  * 너무 갑자기 넘어가는 느낌이 있음, ~님 입장 완료! 하면서 잠시 보여 주고 홈 가는 거 어때”).
- * 합류한 사람이 보는 축하(P-10)와 **같은 모양·같은 문장**이라 두 사람이 같은 장면을 본다.
- * 누를 것이 없는 자리라 스스로 홈으로 넘어간다
+ * **초대한 사람만 본다**(같은 날 사용자 결정 “초대 받은 계정은 이 화면 제거, 초대한 계정만”):
+ * 합류한 사람은 자기 흐름 안에서 이미 여러 화면을 지나왔고, 기다린 쪽에게만 알려 줄 일이다.
+ * **스스로 넘어가지 않는다**(같은 결정 “자동 전환이 아니라 하단 버튼을 클릭해야”): 기다리던 사람이
+ * 화면을 보고 있지 않을 수 있어, 눌러서 넘어가야 소식을 놓치지 않는다
  */
-const JOINED_MS = 1800;
 const joinedOf = (s: { couple_state?: string | null } | null | undefined) =>
   s?.couple_state === 'connected';
 
@@ -55,13 +56,10 @@ export function O70Waiting() {
     retry: false,
     enabled: !!space.data && !joined,
   });
-  // 상대가 합류하는 순간 바로 홈으로 던지지 않고, 같은 자리에서 ‘연결됐어요’를 잠깐 보여 준 뒤 홈으로
+  // 상대가 합류하는 순간 바로 홈으로 던지지 않고, 같은 자리에서 ‘연결됐어요’를 보여 준다(버튼으로 넘어감)
   useEffect(() => {
-    if (!joined) return;
-    setGreet(true);
-    const t = setTimeout(() => nav('/', nextScreen()), JOINED_MS);
-    return () => clearTimeout(t);
-  }, [joined, nav]);
+    if (joined) setGreet(true);
+  }, [joined]);
   if (greet) {
     const partnerName = partner.data?.nickname ?? space.data?.partner_nickname ?? '';
     return (
@@ -80,6 +78,8 @@ export function O70Waiting() {
         }
         title={pairingCopy.joinedTitle(partnerName)}
         center
+        primary={{ label: pairingCopy.toHomeAfter }}
+        onSubmit={() => nav('/', nextScreen())}
       />
     );
   }

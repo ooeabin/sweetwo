@@ -1,6 +1,9 @@
+import { qk } from '@sweetwo/api';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { nextScreen } from '../frame';
+import { spaceQuery } from '../../shared/space-query';
 import { toast } from '../../shared/toast';
 import { copy } from './copy';
 import { saveMe, useJoinData } from './data';
@@ -8,7 +11,7 @@ import { finishJoin } from './join-split';
 
 export const joinPath = (id: string) => `/join/${id}`;
 
-/** 합류를 마친 다음 화면: P-09 모은 금액(더할 공동 저금이 없으면 그 화면이 바로 P-10으로 넘김, 18 ‘P-09 v3’) */
+/** 합류를 마친 다음 화면: P-09 모은 금액(더할 공동 저금이 없으면 그 화면이 바로 알림 질문으로 넘김, 18 ‘P-09 v3’) */
 export const afterJoinScreen = () => 'p-09';
 
 /**
@@ -18,7 +21,7 @@ export const afterJoinScreen = () => 'p-09';
 const BAR = ['p-03', 'p-05', 'p-05b'];
 
 /**
- * 합류 화면 순서(18 ‘파트너 합류 v3’): P-03 → P-05 → P-05b → 합류 완료 → (P-09) → P-10 → P-11.
+ * 합류 화면 순서(18 ‘파트너 합류 v3’): P-03 → P-05 → P-05b → 합류 완료 → (P-09) → P-11(2026-12-11 P-10 축하 없앰).
  * 월급이 없으면 P-05b 없이 끝. 시작한 사람이 아직 온보딩 중이어도 같은 순서(합류만 하고 홈 대기)
  */
 export function joinScreens(): string[] {
@@ -33,6 +36,9 @@ export const JOIN_REMOVED: Readonly<Record<string, string>> = {
   'p-06': 'p-03',
   'p-04': 'p-03',
   'p-05c': 'p-05',
+  // 2026-12-11 사용자 결정 “초대 받은 계정은 홈으로 이동 전에 ‘~님과 연결됐어요!’ 화면 제거”:
+  // 축하 자리는 초대한 사람(O-70)만 본다. 여기 멈춰 있던 사람은 앞 화면 다음(= 알림 질문 P-11)으로
+  'p-10': 'p-05b',
 };
 
 /** 뺀 화면에 멈춘 사람이 갈 곳: 앞 화면의 다음 화면. 뺀 화면이 아니면 null */
@@ -61,6 +67,7 @@ export const joinChapter = (id: string, list: readonly string[] = BAR) => {
 /** 합류 화면 하나: 멈춘 화면 기록, 저장 뒤 다음(마지막이면 합류를 마치고 (P-09) → P-10), 뒤로 */
 export function useJoinStep(id: string) {
   const nav = useNavigate();
+  const qc = useQueryClient();
   const d = useJoinData();
   const [saving, setSaving] = useState(false);
   const list = joinScreens();
@@ -93,9 +100,17 @@ export function useJoinStep(id: string) {
         }
       }
       await d.refetch().catch(() => undefined);
+      // 합류를 마쳤으면 **우리 둘 공간을 다시 받아 두고** 넘어간다(2026-12-11): 이 값이 낡아 있으면
+      // 다음 화면에서 홈으로 갈 때 화면 문이 아직 ‘합류 전’으로 보고 합류 대기(O-70)로 되돌린다.
+      // 예전에는 축하 화면(P-10)에서 사람이 버튼을 누르는 동안 저절로 새로 받아져 드러나지 않았다
+      if (!to)
+        await Promise.all([
+          qc.fetchQuery(spaceQuery).catch(() => undefined),
+          qc.invalidateQueries({ queryKey: qk.partner }),
+        ]);
       setSaving(false);
-      // 합류를 마치면 모은 금액(P-09, 더할 공동 저금이 없으면 그 화면이 바로 넘김) → 짧은 축하(P-10) → 알림 종류(P-11)
-      // → A-06 권장 → 홈(2026-11-11 D7, 2026-11-13, 3차 검토 D2, 2026-11-30 v3)
+      // 합류를 마치면 모은 금액(P-09, 더할 공동 저금이 없으면 그 화면이 바로 넘김) → 알림(P-11)
+      // → A-06 권장 → 홈(2026-12-11 사용자 결정으로 축하 P-10은 없앰: 축하는 초대한 사람 O-70만)
       if (!to) nav(joinPath(afterJoinScreen()), nextScreen());
       else nav(joinPath(to));
     } catch {
