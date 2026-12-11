@@ -31,7 +31,9 @@ const AFTER = new Set(['p-09', 'p-10', 'p-11']);
 function Moved({ id }: { id: string }) {
   const d = useJoinData();
   if (!d.ready)
-    return <QuestionSkeleton chapter={joinChapter(JOIN_REMOVED[id] ?? 'p-03')} onBack={null} />;
+    return (
+      <QuestionSkeleton chapter={joinChapter(JOIN_REMOVED[id] ?? 'p-03')} onBack={null} instant />
+    );
   // 합류를 마친 계정은 홈(18 ‘뺀 화면에 멈춘 사람’, 2026-11-25)
   if (d.me?.onboarding_done_at) return <Navigate to="/" replace />;
   return <Navigate to={joinPath(movedJoinScreen(id) ?? 'p-03')} replace />;
@@ -77,7 +79,10 @@ function Guard({ id, children }: { id: string; children: ReactNode }) {
     if (uid) markJoinAfter(uid, id);
   }, [uid, id]);
   if (AFTER.has(id)) return <>{children}</>;
-  if (!d.ready) return <QuestionSkeleton onBack={null} />;
+  // instant(2026-12-11 사용자 제보 “스켈레톤이 생겼다가 번쩍이면서 없어지고 다시 생기는”):
+  // 가입을 막 마치고 들어오는 길이라 받아 둔 것이 없어 늘 서버를 한 번 다녀온다.
+  // 0.3초 지연은 그만큼 빈 화면이 됐다가 뼈대가 뒤늦게 나타나 번쩍여 보인다(흐름 안 이동은 이미 받아 둬 뼈대 자체가 안 뜬다)
+  if (!d.ready) return <QuestionSkeleton onBack={null} instant />;
   if (d.ended) return <JoinEnded />;
   return <>{children}</>;
 }

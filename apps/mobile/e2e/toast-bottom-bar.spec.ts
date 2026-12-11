@@ -65,3 +65,48 @@ test('W-21 지난 달 없음: 공통 빈 상태, 화면 가운데쯤, slate', as
   });
   expect(color).toBe(slate);
 });
+
+// 2026-12-11 사용자 결정 “토스트 뜨고 그 외 화면 터치하면 토스트 없어지게, 공통으로”:
+// 공통 Toast 하나가 맡는다(앱·로그인·어드민 모두). 유예 0.4초, 행동 버튼이 있는 토스트는 제외.
+// 바깥 터치 자리는 **아무 일도 안 하는 곳**(머리 제목)이라야 한다: 누를 수 있는 것을 누르면
+// 화면이 바뀌어 토스트가 그 때문에 닫히고, 테스트가 아무것도 못 잡는다
+test('토스트 바깥을 누르면 닫힘: 0.4초 유예가 지난 뒤부터', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install({ time: NOW });
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  await page.goto('/salary');
+  const title = page.getByRole('heading', { name: '이번 달 월급 체크' });
+  await expect(title).toBeVisible();
+  await page.locator('.hg-transfer__open', { hasText: '식비' }).click();
+  await page.getByRole('button', { name: '계획대로 했어요' }).click();
+  const toast = page.locator('.hg-toast');
+  await expect(toast).toBeVisible();
+
+  // 유예 안(시계를 멈춰 둠): 누른 손가락이 떨어지며 바로 닫히지 않는다
+  await title.click();
+  await expect(toast).toBeVisible({ timeout: 1000 });
+
+  // 0.4초가 지나면 바깥 터치로 닫힌다(저절로 사라지는 4초보다 훨씬 전)
+  await page.clock.runFor(500);
+  await title.click();
+  await expect(toast).toHaveCount(0, { timeout: 1000 });
+});
+
+test('행동 버튼이 있는 토스트(다시 시도)는 바깥을 눌러도 안 닫힘', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install({ time: NOW });
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  await page.route('**/rest/v1/rpc/check_pay_line', (r) => r.fulfill({ status: 500, body: '{}' }));
+  await page.goto('/salary');
+  const title = page.getByRole('heading', { name: '이번 달 월급 체크' });
+  await page.locator('.hg-transfer__open', { hasText: '식비' }).click();
+  await page.getByRole('button', { name: '계획대로 했어요' }).click();
+  const toast = page.locator('.hg-toast', { hasText: '다시 시도' });
+  await expect(toast).toBeVisible();
+  await page.clock.runFor(500);
+  await title.click();
+  // 바깥을 눌러 닫히면 다시 시도할 기회가 사라진다
+  await expect(toast).toBeVisible({ timeout: 1000 });
+});
