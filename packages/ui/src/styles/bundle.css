@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (6de5cf0b). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (6932cae6). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -539,6 +539,7 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-option__body { flex: 1; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .hg-option__icon { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-md); overflow: hidden; }  /* 2026-11-17 선택지 그림은 문구 앞 36px(그림 파일이 있을 때만 그림). 오른쪽 › 는 없앰 */
 .hg-option__icon > img { width: 100%; height: 100%; object-fit: contain; }
+.hg-option__icon > .hg-illu { width: 100%; height: 100%; }  /* 2026-12-11 다크 전용 파일이 있는 그림(W-12b ‘직접 정할게요’ saving-custom)은 Illustration이 hg-illu로 두 장을 감싸므로 그 틀도 36px 꽉 */
 .hg-option__label { font-weight: var(--weight-semibold); }
 .hg-option__mark { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; box-sizing: border-box; border-radius: var(--radius-full); border: 2px solid var(--border-control); color: transparent; }
 .hg-option--card.is-on .hg-option__mark { border-color: var(--accent-app); background: var(--accent-app); color: var(--on-accent-app); }  /* 2026-11-09 고른 동그라미는 체크(hg-check)와 같은 오렌지 원 + 체크 */

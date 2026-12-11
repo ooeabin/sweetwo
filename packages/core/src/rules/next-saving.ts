@@ -37,9 +37,12 @@ export const savingKinds = (): readonly SavingChip[] => SAVING_KINDS;
  * 저축·투자 그림 키 표(2026-11-26 사용자 결정, docs/spec/19 H-10 ‘그림 자리’, Illustrations.md ‘나중 과제’ 11번).
  * 종류 칩마다 하나 + 직접 정한 이름은 공통 키 하나(2026-12-09: 칩 6개 + 공통 1개).
  * 키 = 파일 이름(`packages/ui/src/assets/illustrations/<키>.webp`).
- * 파일이 없으면 그 자리를 그리지 않음(`Illustration` null). 쓰는 곳: 홈 H-10 같이 모으기 칸 왼쪽, W-11 칩 안
+ * 파일이 없으면 그 자리를 그리지 않음(`Illustration` null). 쓰는 곳: 홈 H-10 같이 모으기 칸 왼쪽 40px, W-11 1단계 칩 안 20px,
+ * W-12b 선택지 문구 앞 36px(2026-12-11 7장 들어옴, Illustrations.md 11번)
  */
-export const SAVING_ART: Record<SavingChip, string> = {
+/** 저축·투자 그림 키(= 파일 이름). ui `ChoiceCards` `icon`도 이 타입을 받음(W-12b) */
+export type SavingArtKey = `saving-${SavingChip | 'custom'}`;
+export const SAVING_ART: Record<SavingChip, SavingArtKey> = {
   lump: 'saving-lump',
   installment: 'saving-installment',
   invest: 'saving-invest',
@@ -48,7 +51,7 @@ export const SAVING_ART: Record<SavingChip, string> = {
   pension: 'saving-pension',
 };
 /** 직접 정한 이름(종류 칩으로 고르지 않은 저축·투자) */
-export const SAVING_ART_CUSTOM = 'saving-custom';
+export const SAVING_ART_CUSTOM: SavingArtKey = 'saving-custom';
 export const SAVING_ART_KEYS = [...Object.values(SAVING_ART), SAVING_ART_CUSTOM] as const;
 
 /**
@@ -57,7 +60,7 @@ export const SAVING_ART_KEYS = [...Object.values(SAVING_ART), SAVING_ART_CUSTOM]
  * 2026-12-09 사용자 결정: 예전 칩 표(여행·내 집 마련 …)·예전 이름 별칭으로 그림을 붙이던 것은 없앰.
  * 칩 이름은 앱 copy가 정하므로 인자로 받음
  */
-export function savingArtKey(name: string, chipNames: Record<SavingChip, string>): string {
+export function savingArtKey(name: string, chipNames: Record<SavingChip, string>): SavingArtKey {
   const chip = savingKindByName(name, chipNames);
   return chip ? SAVING_ART[chip] : SAVING_ART_CUSTOM;
 }

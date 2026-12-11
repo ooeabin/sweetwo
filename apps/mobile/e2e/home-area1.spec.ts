@@ -411,8 +411,9 @@ test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월급 줄은 이름표
   await axe(page);
 });
 
-// 2026-11-26 사용자 결정: H-10 칸 왼쪽 = 저축·투자 그림(파일이 없으면 자리째 없음), 사람 원은 머리 제목 오른쪽 작은 Avatar
-test('H-10 그림 자리는 파일이 없으면 그리지 않고, 사람 원은 머리 “같이 모으기” 바로 오른쪽 sm(연결이면 둘)', async ({
+// 2026-11-26 사용자 결정: H-10 칸 왼쪽 = 저축·투자 그림(파일이 없으면 자리째 없음), 사람 원은 머리 제목 오른쪽 작은 Avatar.
+// 2026-12-11 그림 7장이 들어와 칸 왼쪽에 40px 그림(직접 정한 이름 ‘내 집 마련’은 공통 통장, 종류별은 saving-art.spec)
+test('H-10 칸 왼쪽은 그 저축·투자 그림 40px(회색 빈 자리·사람 원 없음), 사람 원은 머리 “같이 모으기” 바로 오른쪽 sm(연결이면 둘)', async ({
   page,
 }) => {
   await open(page, (d) => {
@@ -423,8 +424,14 @@ test('H-10 그림 자리는 파일이 없으면 그리지 않고, 사람 원은 
   const box = page.locator('.hg-together');
   const slide = box.locator('.hg-together__slide').first();
   await expect(slide).toBeVisible();
-  // 그림 파일이 아직 없어 그림·회색 빈 자리·사람 원 모두 칸 안에 없음
-  await expect(slide.locator('img, .hg-artslot, .hg-avatar, .hg-ico')).toHaveCount(0);
+  // 칸 안에는 그림 한 자리만(회색 빈 자리·사람 원·아이콘 없음)
+  await expect(slide.locator('.hg-artslot, .hg-avatar, .hg-ico')).toHaveCount(0);
+  const art = slide.locator('.hg-together__art');
+  await expect(art).toHaveCount(1);
+  const ab = await art.boundingBox();
+  expect(Math.round(ab?.width ?? 0)).toBe(40);
+  expect(Math.round(ab?.height ?? 0)).toBe(40);
+  await expect(art.locator('img').first()).toHaveAttribute('src', /saving-custom/);
   const owners = box.locator('.hg-together__titlerow .hg-together__owners .hg-avatar');
   await expect(owners).toHaveCount(2);
   for (const a of await owners.all())
