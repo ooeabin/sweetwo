@@ -73,7 +73,9 @@ export function AuthCallback() {
   // 기다리는 그림(찻잔 `status-wait`)은 A-03 ‘브라우저에서 로그인 중이에요’ 그림이라 여기서는 쓰지 않는다
   // (2026-12-10 사용자 제보 “찻잔..?”)
   // 다음이 A-05 약관 동의라 그 모양에 맞춘다: 머리 ‹ + 제목 + ‘모두 동의해요’ 판과 동의 줄들 + 아래 주 버튼
-  if (!deepLink) return <QuestionSkeleton fields={5} />;
+  // instant: 이 길은 전체 페이지 로드 + 토큰 교환 + 내 정보·공간 받기라 0.3초 안에 끝나는 법이 없다.
+  // 지연을 두면 그만큼 빈 화면이다(2026-12-11 사용자 제보)
+  if (!deepLink) return <QuestionSkeleton fields={5} instant />;
   return (
     <AuthLayout
       title={copy.doneTitle}

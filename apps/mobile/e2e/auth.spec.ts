@@ -59,9 +59,11 @@ test('신규 가입: 카카오 이메일 거부 → A-04 → A-05 → 온보딩 
     signup: (b) => (signup = b),
   });
   await asReturningFromProvider(page, 'kakao');
-  // 복귀 페이지는 세션을 만드는 동안 빈 화면이 아니라 기다리는 화면(2026-12-10 사용자 제보)
+  // 복귀 페이지는 세션을 만드는 동안 빈 화면이 아니라 기다리는 화면(2026-12-10 사용자 제보).
+  // 2026-12-11 사용자 제보 “여전히 비는 시간이 조금 있는데”: 뼈대를 0.3초 미룬 만큼이 빈 화면이었다.
+  // 토큰을 0.25초 만에 내주게 해, 뼈대가 **마운트하자마자**(instant) 그려지지 않으면 못 보게 만든다
   await page.route('**/auth/v1/token*', async (r) => {
-    await new Promise((ok) => setTimeout(ok, 600));
+    await new Promise((ok) => setTimeout(ok, 250));
     await r.fallback();
   });
   await page.goto('/auth/callback?code=e2e-code');
