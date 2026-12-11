@@ -7,7 +7,7 @@ import {
   type JoinResult,
 } from '@sweetwo/api';
 import { isOnline } from '@sweetwo/api';
-import { CodeCells, Illustration, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
+import { CodeCells, Illustration, QuestionLayout, QuestionSkeleton, WaitLetter } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -211,16 +211,12 @@ export function P01JoinStart() {
   // 2026-11-10 그림 + 제목 + 코드 상자 + 안내를 가운데 정렬(다른 상태 화면과 같게)
   return (
     <QuestionLayout
-      hero={<Illustration name="scene-invite" className="hg-sceneart hg-sceneart--tall" motion />}
-      // 2026-12-09 사용자 결정 “편지 속지에 글씨체로”: 편지 문장은 종이 한 장 위 손글씨(hg-letter).
-      // 2026-12-10 사용자 결정: 종이를 다시 짜고(줄·기울기·하트 스티커 없앰) 보낸 사람은
-      // 종이 **안쪽 오른쪽 아래**에 같은 손글씨로 “From. {이름}”(예전 종이 밖 “{이름}님이 보낸 초대예요”)
-      title={
-        <span className="hg-letter">
-          <span className="hg-letter__text">{copy.invitedLetter}</span>
-          <span className="hg-letter__from">{copy.invitedFrom(p?.inviter ?? '')}</span>
-        </span>
-      }
+      // 2026-12-11 사용자 결정 ‘편지 컨셉 버리고 O-70과 같은 구도로’: 종이·손글씨·서명을 빼고
+      // 합류 대기(O-70)와 같은 96px 편지봉투 + 제목 + 조용한 보조 한 줄 + 아래 버튼 하나로 맞춘다
+      // (보낸 쪽과 받는 쪽이 같은 그림을 보게 되고, 비어 보이던 화면도 그림이 채운다)
+      hero={<WaitLetter />}
+      title={copy.invitedLetter}
+      help={copy.invitedFrom(p?.inviter ?? '')}
       center
       primary={{ label: copy.joinYes, loading: busy }}
       onSubmit={() => void join()}
