@@ -31,7 +31,6 @@ import {
   HubBand,
   HubTile,
   HubUpcoming,
-  Illustration,
   ListRow,
 } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -228,31 +227,11 @@ export function H01Home() {
   // 연결 해제 확정 뒤 처음 열면 해제 안내(25 S-12h)
   if (me.data.onboarding_step === 'S-12H')
     return <Navigate to="/settings/couple/unlinked" replace />;
-  // 합류했는데 시작한 사람이 아직 온보딩 중(18, 상태 변형 ‘시작한 사람을 기다림’): 월급 계획이 생기면 대기를 끝내고 홈(v3), 그 전엔 대기
-  if (me.data.onboarding_step === 'P-WAIT') {
-    if (splits.isLoading || waitDone) return <LoadingFrame current="month" />;
-    const starter = partner.data?.nickname ?? sp.partner_nickname ?? '';
-    return (
-      <MainFrame
-        current="month"
-        columns={[
-          <section
-            key="w"
-            className="hg-hubwait"
-            role="status"
-            aria-label={copy.waitTitle(starter)}
-          >
-            <Illustration name="status-waiting" className="hg-auth__art" />
-            <b className="hg-hubwait__title">{copy.waitTitle(starter)}</b>
-            <span className="hg-hubwait__sub">{copy.waitCard(starter)}</span>
-            {/* 2026-11-13 v2.2 ‘알려 주기’(시작한 사람에게 알림, 24시간에 1번) */}
-            <WaitNudge starter={starter} />
-          </section>,
-        ]}
-      />
-    );
-  }
-
+  // 합류했는데 시작한 사람이 아직 온보딩 중(18, 상태 변형 ‘시작한 사람을 기다림’):
+  // 2026-12-11 사용자 결정 “홈도 다 들어갈 수 있는 게 자연스럽지 않아?”: 예전에는 홈 전체를 대기 화면이
+  // 덮었는데, 서랍으로는 월급·자산·캘린더·설정이 다 열리고 월급 탭에서 계획까지 만들 수 있어 말과 실제가
+  // 달랐다. 이제 홈은 평소대로 열고 기다리는 안내는 **맨 위 상자 하나**로 둔다(아래 waitBox).
+  // 월급 계획이 생기면 대기를 끝내고(useJoinWaitDone) 그 상자도 사라진다
   const myId = me.data.id;
   const m = (v: number) => money(v, masked);
   // 2026-12-01 사용자 결정 ‘타일 금액 짧은 표기’(11 공통 6장 예외 표): 반 칸 타일은 안쪽 24를 빼면
@@ -386,8 +365,13 @@ export function H01Home() {
         notes: notes.data ?? [],
         assetSharePending: h.assetSharePending,
         // 16 기다리는 합류자(18 v2.2, PR 8): 상대가 합류했는데 공동 월급 계획에 줄이 없음(상대는 대기 화면)
+        // ‘파트너가 기다리고 있어요. 월급 계획을 마저 만들어 볼까요?’는 **기다림을 받는 쪽**에만.
+        // 2026-12-11: 기다리는 쪽(P-WAIT, 맨 위 안내 상자를 보는 사람)에게는 띠를 띄우지 않는다
+        // (홈을 열면서 둘 다 보여 “누가 누구를 기다리는지”가 뒤집혀 보였다)
         waitingJoiner:
-          sp.couple_state === 'connected' && splitLines.length === 0
+          sp.couple_state === 'connected' &&
+          splitLines.length === 0 &&
+          me.data.onboarding_step !== 'P-WAIT'
             ? { name: partner.data?.nickname ?? null }
             : null,
       })
@@ -721,6 +705,21 @@ export function H01Home() {
   // 홈 머리는 늘 워드마크 하나(2026-12-10 사용자 결정 “그냥 영어 로고 항상 고정”, 19 홈 머리).
   // 2026-11-30에 넣었던 머리 D-day 한 줄과 설정 S-10 ‘만난 지 보기’ 스위치는 없앴다
 
+  // 시작한 사람을 기다리는 동안 맨 위에 두는 안내 상자(18 ‘시작한 사람을 기다림’, 2026-12-11)
+  const waitBox =
+    me.data.onboarding_step === 'P-WAIT' && !waitDone && !splits.isLoading ? (
+      <section
+        className="hg-hubbox hg-hubwait"
+        role="status"
+        aria-label={copy.waitTitle(partnerName)}
+      >
+        <b className="hg-hubwait__title">{copy.waitTitle(partnerName)}</b>
+        <span className="hg-hubwait__sub">{copy.waitCard(partnerName)}</span>
+        {/* 2026-11-13 v2.2 ‘알려 주기’(시작한 사람에게 알림, 24시간에 1번) */}
+        <WaitNudge starter={partnerName} />
+      </section>
+    ) : null;
+
   return (
     <MainFrame
       current="month"
@@ -739,6 +738,7 @@ export function H01Home() {
       columns={[
         <div key="hub" className="hg-stack" style={{ gap: 'var(--space-3)' }}>
           <AchieveWatch quiet />
+          {waitBox}
           <Hub label={copy.hubLabel}>{order.map((b) => blocks[b])}</Hub>
           {taskList}
         </div>,

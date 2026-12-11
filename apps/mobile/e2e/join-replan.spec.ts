@@ -268,7 +268,12 @@ test('시작한 사람이 아직 온보딩 중: 합류만 하고 홈 대기 + �
   await salary(page);
   await celebrate(page, '찬우님이 월급 계획을 만들면 알려 드릴게요');
   await page.getByRole('button', { name: '나중에 할게요' }).click();
+  // 2026-12-11 사용자 결정 ‘홈도 다 들어갈 수 있게’: 기다리는 동안에도 홈은 평소대로 열리고
+  // 안내는 맨 위 상자 하나다(예전에는 홈 전체가 대기 화면이었다)
   await expect(page.getByText('찬우님이 시작하고 있어요')).toBeVisible();
+  await expect(page.getByRole('region', { name: '한눈에 보기' })).toBeVisible();
+  await expect(page.locator('.hg-hubtile')).toHaveText([/^자산 관리/, /^캘린더/]);
+  await expect(page.getByText('파트너가 기다리고 있어요', { exact: false })).toHaveCount(0);
   expect(db.joinCalls.at(-1)).toMatchObject({ fn: 'complete_join' });
   expect(db.me.onboarding_step).toBe('P-WAIT');
   await page.getByRole('button', { name: '알려 주기' }).click();

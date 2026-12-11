@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (62fe10ff). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (8baea148). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -577,8 +577,9 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-conflict__actions .hg-btn small { font: var(--text-caption); color: var(--slate); }
 
 /* EmptyState */
-/* 홈 대기(H-01 P-WAIT, 2026-11-11): 합류했는데 시작한 사람이 아직 온보딩 중. 카드 없이 그림 자리 + 제목 + 한 줄을 화면 가운데 */
-.hg-hubwait { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); min-height: 70dvh; padding: var(--space-6); text-align: center; word-break: keep-all; }
+/* 시작한 사람을 기다리는 안내(홈 맨 위 상자, 2026-12-11 사용자 결정 “홈도 다 들어갈 수 있는 게 자연스럽지 않아?”):
+   예전에는 홈 전체를 덮는 70dvh 자리였는데, 이제 홈은 평소대로 열고 이 안내만 상자 하나로 둔다 */
+.hg-hubwait { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-5) var(--space-4); text-align: center; word-break: keep-all; }
 .hg-hubwait > * { margin: 0; }
 .hg-hubwait__title { font: var(--text-title-3); color: var(--ink); }
 .hg-hubwait__sub { font: var(--text-body-sm); color: var(--slate); }
