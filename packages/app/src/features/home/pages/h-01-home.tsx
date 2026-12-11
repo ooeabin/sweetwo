@@ -41,7 +41,7 @@ import { money, moneyShort, useMask } from '../../../shared/mask';
 import { speakMasked } from '../../../shared/masked-text';
 import { PersonDot } from '../../../shared/person';
 import { upcomingSchedules, useCalendarData } from '../../calendar';
-import { useJoinWaitDone, WaitNudge } from '../../pairing';
+import { useJoinWaitDone } from '../../pairing';
 import {
   AddMenu,
   LineBand,
@@ -705,20 +705,9 @@ export function H01Home() {
   // 홈 머리는 늘 워드마크 하나(2026-12-10 사용자 결정 “그냥 영어 로고 항상 고정”, 19 홈 머리).
   // 2026-11-30에 넣었던 머리 D-day 한 줄과 설정 S-10 ‘만난 지 보기’ 스위치는 없앴다
 
-  // 시작한 사람을 기다리는 동안 맨 위에 두는 안내 상자(18 ‘시작한 사람을 기다림’, 2026-12-11)
-  const waitBox =
-    me.data.onboarding_step === 'P-WAIT' && !waitDone && !splits.isLoading ? (
-      <section
-        className="hg-hubbox hg-hubwait"
-        role="status"
-        aria-label={copy.waitTitle(partnerName)}
-      >
-        <b className="hg-hubwait__title">{copy.waitTitle(partnerName)}</b>
-        <span className="hg-hubwait__sub">{copy.waitCard(partnerName)}</span>
-        {/* 2026-11-13 v2.2 ‘알려 주기’(시작한 사람에게 알림, 24시간에 1번) */}
-        <WaitNudge starter={partnerName} />
-      </section>
-    ) : null;
+  // 시작한 사람을 기다리는 안내는 없다(2026-12-11 사용자 결정 “기다리는 안내가 왜 필요한지 이해를 못함”):
+  // 홈이 평소대로 열리면 기다리는 사람도 월급 계획을 바로 만들 수 있어(W-02 빈 상태) 기다릴 일이 없고,
+  // 아직 아무것도 없다는 건 각 화면 빈 상태가 이미 말해 준다. ‘알려 주기’ 버튼도 같이 없앴다
 
   return (
     <MainFrame
@@ -738,7 +727,6 @@ export function H01Home() {
       columns={[
         <div key="hub" className="hg-stack" style={{ gap: 'var(--space-3)' }}>
           <AchieveWatch quiet />
-          {waitBox}
           <Hub label={copy.hubLabel}>{order.map((b) => blocks[b])}</Hub>
           {taskList}
         </div>,

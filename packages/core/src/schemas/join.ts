@@ -52,6 +52,4 @@ export const JoinContextSchema = z
   .nullable();
 export type JoinContext = NonNullable<z.infer<typeof JoinContextSchema>>;
 
-/** 대기 화면 ‘알려 주기’ nudge_starter 응답(18 v2.2) */
-export const NudgeResultSchema = z.enum(['sent', 'too_soon', 'not_waiting']);
-export type NudgeResult = z.infer<typeof NudgeResultSchema>;
+// 대기 화면 ‘알려 주기’ 응답(NudgeResultSchema)은 2026-12-11 사용자 결정으로 안내와 함께 없앰

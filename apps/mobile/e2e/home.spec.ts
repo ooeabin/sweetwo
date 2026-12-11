@@ -555,7 +555,7 @@ test('Realtime(S4-02): 파트너가 합류하면 초대 띠가 사라지고 H-10
   await expect(together(page).locator('.hg-together__owners .hg-avatar')).toHaveCount(2);
 });
 
-test('Realtime(S4-02): P-WAIT 대기 중 시작한 사람이 월급 계획을 만들면 바로 대기를 끝내고 홈(18 v3)', async ({
+test('Realtime(S4-02): P-WAIT 중 시작한 사람이 월급 계획을 만들면 멈춘 화면 기록이 P-06으로(18 v3)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -573,12 +573,12 @@ test('Realtime(S4-02): P-WAIT 대기 중 시작한 사람이 월급 계획을 �
   db.partner = { ...PARTNER, id: 'starter', nickname: '찬우' };
   Object.assign(db.me, { nickname: '예빈', onboarding_step: 'P-WAIT' });
   await page.goto('/');
-  await expect(page.getByText('찬우님이 시작하고 있어요')).toBeVisible();
+  // 2026-12-11: 대기 안내가 없어 홈은 처음부터 평소 홈이고, 월급 계획이 생기면 멈춘 화면 기록만 P-06
+  await expect(page.getByRole('region', { name: '한눈에 보기' })).toBeVisible();
   await expect.poll(() => rt.subscribed('salary_split')).toBeGreaterThan(0);
   db.splits.push(...splits);
   rt.emit('salary_split', 'INSERT', { id: 'split-new', space_id: 'space-1' });
   await expect.poll(() => db.me.onboarding_step).toBe('P-06');
-  await expect(page.getByText('찬우님이 시작하고 있어요')).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
 });
 

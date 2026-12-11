@@ -36,10 +36,7 @@ export const copy = {
   kinds: sharedCopy.notifKinds,
   kindsHelp: sharedCopy.notifKindsHelp,
   pushAllow: '알림 받기',
-  // 대기 화면 ‘알려 주기’(18 v2.2, 24시간에 1번) [확인 필요]
-  nudge: '알려 주기',
-  nudgeSent: (starter: string) => `${starter ? `${starter}님` : '파트너'}께 알렸어요`,
-  nudgeTooSoon: '내일 다시 알릴 수 있어요', // [확인 필요]
+  // 대기 화면 ‘알려 주기’(18 v2.2)는 2026-12-11 사용자 결정으로 기다리는 안내와 함께 없앰
   later: '나중에 할게요',
   next: '다음',
   retry: '다시 시도',

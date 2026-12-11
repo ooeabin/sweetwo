@@ -8,8 +8,6 @@ const nim = (name: string) => (name ? `${name}님` : '파트너');
 
 export const copy = {
   // 시작한 사람을 기다림(상태 변형 4)
-  waitTitle: (starter: string) => `${whoDid(starter)} 시작하고 있어요`,
-  waitCard: (starter: string) => `${whoDid(starter)} 월급 계획을 만들면 알려 드릴게요`, // [확인 필요] 2026-11-08
   homeTitle: '홈', // 2026-11-03 넓은 창 제목 줄(다른 메뉴와 같음)
   hubLabel: '한눈에 보기', // [확인 필요] 2026-11-09 홈 상자 묶음 이름(화면 읽기용)
   // H-10 같이 모으기 [모두 확인 필요]

@@ -3,9 +3,7 @@ import {
   JoinSavingOfferSchema,
   JoinSavingStartSchema,
   type JoinSavingOffer,
-  NudgeResultSchema,
   TERMS_VERSION,
-  type NudgeResult,
   type JoinContext,
   type Json,
   type SplitLineDraft,
@@ -134,12 +132,8 @@ export async function completeJoinWithoutPlan() {
   fail(error);
 }
 
-/** 대기 화면 ‘알려 주기’(18 v2.2, nudge_starter): 시작한 사람에게 알림, 24시간에 1번 */
-export async function nudgeStarter(): Promise<NudgeResult> {
-  const { data, error } = await supabase().rpc('nudge_starter');
-  fail(error);
-  return NudgeResultSchema.parse(data);
-}
+// 대기 화면 ‘알려 주기’(nudgeStarter)는 2026-12-11 사용자 결정으로 기다리는 안내와 함께 없앰.
+// DB 함수 nudge_starter는 ‘지우기는 2단계로’라 남겨 두고 부르지 않는다
 
 /** 사전 입력 확인(P-02b) 동의 기록 */
 export async function recordPrefillConsent(userId: string) {
