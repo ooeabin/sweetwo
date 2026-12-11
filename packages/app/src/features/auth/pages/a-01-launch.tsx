@@ -5,6 +5,7 @@ import {
   setReadOnly as setApiReadOnly,
 } from '@sweetwo/api';
 import { checkOnline } from '@sweetwo/api';
+import { BootBars } from '../../../shared/boot-bars';
 import { formatKstDateTime, isBelowMin } from '@sweetwo/core';
 import { AuthLayout, Button, Icon, TopLoading, Wordmark } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -330,18 +331,7 @@ export function A01Launch() {
       // 질문 화면 뼈대(QuestionSkeleton)를 쓰지 않는 까닭: 그건 제목(h1)을 가져서 ‘화면이 준비됐다’로
       // 보인다 — 판단 중인 자리는 제목 없이 화면 밖(aria-hidden)이어야 한다
       <>
-        <div className="hg-boot hg-boot--on" aria-hidden="true">
-          <i className="n" />
-          <i className="t" />
-          <div className="rows">
-            <i className="f" />
-            <i className="f" />
-            <i className="f" />
-            <i className="f" />
-            <i className="f" />
-          </div>
-          <i className="b" />
-        </div>
+        <BootBars />
         {banner}
       </>
     );

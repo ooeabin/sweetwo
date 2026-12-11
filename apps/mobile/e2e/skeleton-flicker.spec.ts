@@ -113,3 +113,46 @@ test('소셜 로그인 복귀: 첫 자리 → 뼈대로 빈 틈 없이 이어짐
   await expect(page.getByRole('heading', { name: '약관에 동의해 주세요' })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { __gap: boolean }).__gap)).toBe(false);
 });
+
+// 2026-12-11 사용자 제보 “카카오로 로그인 눌렀는데 스켈레톤 깜빡임 생김”(이미 로그인 정보가 있어
+// 제공자가 바로 돌려보내는 빠른 길): 첫 자리 바 → 질문 화면 뼈대 → 약관으로 **뼈대가 두 번 바뀌어**
+// 깜빡였다. 앱을 통째로 다시 읽고 들어오는 길은 처음 보인 바를 그대로 두고 한 번만 바뀌어야 한다.
+// 지나간 모양을 모아 두고(시간에 기대지 않음) ‘바 → 화면’ 한 번인지 본다
+test('소셜 로그인 복귀: 뼈대가 두 번 바뀌지 않음(바 → 화면 한 번)', async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('sweetwo.pending-provider', 'kakao');
+    localStorage.setItem('sb-session-code-verifier', JSON.stringify('e2e-verifier'));
+    localStorage.setItem('sweetwo.started', '1');
+    const w = window as unknown as { __shapes: string[] };
+    w.__shapes = [];
+    const check = () => {
+      if (!document.body) return;
+      const what = document.querySelector('.hg-boot')
+        ? 'boot'
+        : document.querySelector('.hg-skelq')
+          ? 'skelq'
+          : document.body.innerText.trim()
+            ? 'screen'
+            : 'blank';
+      if (w.__shapes[w.__shapes.length - 1] !== what) w.__shapes.push(what);
+    };
+    const start = () => {
+      check();
+      new MutationObserver(check).observe(document.documentElement, {
+        subtree: true,
+        childList: true,
+      });
+    };
+    if (document.documentElement) start();
+    else document.addEventListener('DOMContentLoaded', start);
+  });
+  await mockSupabase(page, { loginState: { state: 'new', needs_email: false } });
+  await page.goto('/auth/callback?code=e2e-code');
+  await expect(page.getByRole('heading', { name: '약관에 동의해 주세요' })).toBeVisible();
+  const shapes = await page.evaluate(
+    () => (window as unknown as { __shapes: string[] }).__shapes,
+  );
+  // 빈 화면도 없고, 바에서 화면으로 한 번만 바뀐다(질문 뼈대로 갈아타지 않는다)
+  expect(shapes).not.toContain('blank');
+  expect(shapes).not.toContain('skelq');
+});

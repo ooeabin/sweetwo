@@ -1,8 +1,9 @@
 import { webAuth } from '@sweetwo/api';
-import { AuthLayout, QuestionSkeleton } from '@sweetwo/ui';
+import { AuthLayout } from '@sweetwo/ui';
 import { useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
+import { BootBars } from '../../../shared/boot-bars';
 import { copy } from '../copy';
 import { nextScreen } from '../../frame';
 import { paths, routeAfterLogin } from '../flow';
@@ -77,9 +78,10 @@ export function AuthCallback() {
   // 기다리는 그림(찻잔 `status-wait`)은 A-03 ‘브라우저에서 로그인 중이에요’ 그림이라 여기서는 쓰지 않는다
   // (2026-12-10 사용자 제보 “찻잔..?”)
   // 다음이 A-05 약관 동의라 그 모양에 맞춘다: 머리 ‹ + 제목 + ‘모두 동의해요’ 판과 동의 줄들 + 아래 주 버튼
-  // instant: 이 길은 전체 페이지 로드 + 토큰 교환 + 내 정보·공간 받기라 0.3초 안에 끝나는 법이 없다.
-  // 지연을 두면 그만큼 빈 화면이다(2026-12-11 사용자 제보)
-  if (!deepLink) return <QuestionSkeleton fields={5} instant />;
+  // 첫 자리(.hg-boot)와 **같은 바를 그대로** 둔다(2026-12-11 사용자 제보 “카카오로 로그인 눌렀는데
+  // 스켈레톤 깜빡임 생김”): 이미 로그인 정보가 있어 금방 돌아오는 길에서는 바 → 질문 뼈대 → 약관으로
+  // 뼈대가 두 번 바뀌어 깜빡였다. 이제 바 → 약관, 한 번만 바뀐다
+  if (!deepLink) return <BootBars />;
   return (
     <AuthLayout
       title={copy.doneTitle}
