@@ -6,10 +6,10 @@ import { sharedCopy } from '../../shared/copy';
 const who = (name: string) => (name ? `${name}님이` : '파트너가');
 
 export const copy = {
-  // P-10 합류 축하(2026-11-11 D7). 2026-12-09 사용자 결정 ‘초대 흐름’ 3번: 수락 직후 첫 화면은
-  // 연결됐다는 사실 대신 둘이 함께 할 일을 말한다(“~님과 미래를 도모해나가요!”, 이름까지 넣음)
+  // P-10 합류 축하. 2026-12-11 사용자 결정 ‘UX 라이팅도 바꾸자’(한국 앱 완료 화면처럼 **무엇이 끝났는지**
+  // 를 제목이 못 박고, 무엇이 달라지는지는 보조 줄에): 예전 “~님과 미래를 도모해나가요!”는 결과를 말하지 않았다
   joinedTitle: (starter: string) =>
-    starter ? `${starter}님과 미래를 도모해나가요!` : '파트너와 미래를 도모해나가요!',
+    starter ? `${starter}님과 연결됐어요!` : '파트너와 연결됐어요!',
   joinedHelp: '이제 월급과 저축·투자를 같이 봐요', // [확인 필요] 2026-11-30 v3(18 P-10, ADR 0011)
   joinedWaitHelp: (starter: string) => `${who(starter)} 월급 계획을 만들면 알려 드릴게요`, // [확인 필요] 홈 대기 카드와 같음
   toHomeAfter: '홈으로 가기',
