@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { fakeBridge } from './fake-bridge';
-import { mockSupabase, SB } from './mocks';
+import { mockOnboarding, mockSupabase, SB } from './mocks';
 
 // 파트너 합류(docs/spec/18-partner-join.md). 예빈이 찬우의 초대 링크로 합류한다.
 
@@ -168,4 +168,30 @@ test('약관 → 합류: 넘어가는 동안 줄 없는 빈 뼈대를 거치지 
     await page.evaluate(() => (window as unknown as { __blankSkel: boolean }).__blankSkel),
   ).toBe(false);
   release();
+});
+
+// 2026-12-11 사용자 제보 “로그인하고 다음 화면인 애칭 입력 화면 넘어갈 때 중간에 다른 화면이 하나 뜨는 것 같아”:
+// 로그인·가입을 마치고 돌아오는 `?go=1`은 **지나가는 자리**인데, 이미 수락한 초대 카드를 다시 그려 놓고
+// 합류 요청이 끝나기를 기다렸다(재어 보니 초대 카드가 한 번 더 번쩍였다). 그동안은 뼈대로 지나간다
+test('로그인하고 돌아오는 길(?go=1): 수락한 초대 카드를 다시 보이지 않고 바로 합류 질문으로', async ({
+  page,
+}) => {
+  const db = await mockOnboarding(page, { now: new Date('2026-10-07T10:00:00+09:00') });
+  db.partner = { id: 'starter', nickname: '찬우' };
+  Object.assign(db.space ?? {}, { created_by: 'starter' });
+  // 합류 요청을 붙잡아 ‘지나가는 자리’가 무엇을 그리는지 드러나게 한다
+  let release = () => {};
+  const held = new Promise<void>((r) => {
+    release = r;
+  });
+  await page.route(`${SB}/rest/v1/rpc/join_space`, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto('/i/K7M2QX?go=1');
+  // 기다리는 동안 보이는 것은 뼈대뿐(초대 카드가 아니다)
+  await expect(page.locator('.hg-skelq .hg-skel').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: /도모해 볼까 해/ })).toHaveCount(0);
+  release();
+  await heading(page, '내 이름이나 애칭을 알려 주세요');
 });

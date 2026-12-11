@@ -59,6 +59,8 @@ export function P01JoinStart() {
   const [result, setResult] = useState<JoinResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [moving, setMoving] = useState(false);
+  // ?go=1 자동 합류가 실패하면(망 오류 등) 지나가는 자리를 멈추고 이 화면을 보여 준다(다시 누를 수 있게)
+  const [autoFailed, setAutoFailed] = useState(false);
 
   const afterJoin = async (r: JoinResult) => {
     if (r === 'joined' || r === 'resume') {
@@ -89,6 +91,7 @@ export function P01JoinStart() {
     try {
       await afterJoin(await joinSpace(code));
     } catch {
+      setAutoFailed(true);
       toast(copy.saveFailed, { label: copy.retry, onClick: () => void join() });
     } finally {
       setBusy(false);
@@ -118,6 +121,21 @@ export function P01JoinStart() {
     // instant: 초대를 처음 여는 길이라 늘 서버를 한 번 다녀온다(2026-12-11, join-route와 같은 이유)
     return <QuestionSkeleton instant />;
   const p = preview.data;
+  /**
+   * `?go=1`로 돌아온 길은 **지나가는 자리**다(로그인·가입을 마치고 돌아와 바로 합류하거나,
+   * 첫 실행 시트에서 이미 ‘합류하기’를 누른 길). 2026-12-11 사용자 제보
+   * “로그인하고 애칭 입력 화면으로 넘어갈 때 중간에 다른 화면이 하나 뜨는 것 같아”:
+   * 이미 수락한 초대 카드를 다시 그려 놓고 합류 요청이 끝나기를 기다리고 있었다.
+   * 그동안은 화면을 보여 주지 않고 뼈대로 지나간다(막힌 코드·실패는 아래에서 그대로 보여 준다)
+   */
+  if (
+    params.get('go') === '1' &&
+    !result &&
+    !autoFailed &&
+    (signedIn.data || p?.status === 'ok') &&
+    !(wellFormed && preview.isError)
+  )
+    return <QuestionSkeleton instant />;
   const blocked: ErrorKey | null = !wellFormed
     ? 'invalid'
     : result && result in copy.errors
