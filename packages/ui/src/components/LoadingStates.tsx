@@ -118,6 +118,7 @@ export function QuestionSkeleton({
   onBack,
   chapter,
   fields = 1,
+  instant = false,
 }: {
   title?: ReactNode;
   help?: ReactNode;
@@ -127,8 +128,15 @@ export function QuestionSkeleton({
   chapter?: ChapterProgress;
   /** 입력 칸 뼈대 수 */
   fields?: number;
+  /**
+   * 기다리지 않고 바로 그리기(2026-12-11 사용자 제보 “약관 넘어갈 때 여전히 비는 시간이 조금 있는데”).
+   * 0.3초 지연은 금방 끝나는 이동에서 뼈대가 번쩍이지 않게 하는 것이라, **절대 금방 끝나지 않는 길**
+   * (소셜 로그인에서 돌아와 토큰을 바꾸고 내 정보를 받는 A-01 콜백)에서는 그 지연이 빈 화면이 된다
+   */
+  instant?: boolean;
 }) {
-  const show = useDelayed();
+  const delayed = useDelayed();
+  const show = instant || delayed;
   return (
     <QuestionLayout
       title={title ?? (show ? <Skel w="70%" h={28} /> : <span aria-hidden="true">&nbsp;</span>)}

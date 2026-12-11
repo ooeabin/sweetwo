@@ -27,7 +27,11 @@
         margin: 0 auto;
         padding: 24px 16px;
         opacity: 0;
-        animation: hg-boot-in 120ms ease-out 300ms both;
+        /* 2026-12-11 사용자 제보 “여전히 쫌 비는 시간이 있는데”: 지연을 아예 없앴다(300ms → 150ms → 0).
+           이 자리는 첫 페인트부터 보여야 빈 흰 화면이 없다. 빨리 뜰 때 깜빡여 보이지 않게
+           지연 대신 짧은 페이드만 남긴다. 앱(Capacitor)은 네이티브 스플래시가 가려 어차피 안 보이고,
+           이 구간이 보이는 곳은 소셜 로그인에서 돌아오며 앱을 통째로 다시 읽는 브라우저뿐이다 */
+        animation: hg-boot-in 120ms ease-out both;
       }
       .hg-boot i {
         display: block;
