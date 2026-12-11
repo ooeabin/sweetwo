@@ -52,6 +52,16 @@ describe('splitSentences', () => {
       '3,000,000원 남았어요',
     ]);
   });
+  it('문구에 넣은 줄바꿈도 줄을 나눔(2026-12-11, A-06 PIN·P-01 초대 제목)', () => {
+    expect(splitSentences('앱을 열 때 쓸\nPIN 6자리를 정해 주세요')).toEqual([
+      '앱을 열 때 쓸',
+      'PIN 6자리를 정해 주세요',
+    ]);
+    expect(splitSentences('우리 이제 미래를 좀\n도모해 볼까 해…')).toEqual([
+      '우리 이제 미래를 좀',
+      '도모해 볼까 해…',
+    ]);
+  });
   it('초대 코드 안내(0, 1, I, O)', () => {
     expect(
       splitSentences('초대 코드에는 0, 1, I, O가 없어요. 받은 코드를 다시 확인해 주세요'),

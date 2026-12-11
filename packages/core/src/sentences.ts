@@ -11,11 +11,17 @@
 // - 뒤가 영문(“끝났어요. A안”), 문장부호 앞이 영문인데 뒤가 숫자(“e.g. 3”)
 const BREAK = /(?<=[^\d\s][.?!])\s+(?=["“‘'(]?[가-힣])|(?<=[가-힣][.?!])\s+(?=\d)/u;
 
-/** 문장으로 나눈 조각. 나눌 곳이 없으면 원문 하나 */
+/**
+ * 문장으로 나눈 조각. 나눌 곳이 없으면 원문 하나.
+ * 2026-12-11 사용자 결정 ‘제목 두 줄로’: 문구에 직접 넣은 줄바꿈(`\n`)도 그대로 줄을 나눈다.
+ * 한 문장인데 뜻 단위로 끊어 읽히게 해야 하는 자리(A-06 PIN 제목, P-01 초대 제목)에만 쓰고,
+ * 그리는 쪽은 그대로 ui `Sentences` 하나다(화면마다 `<br>`를 넣지 않는다).
+ */
 export function splitSentences(text: string): string[] {
   const parts = text
     .trim()
-    .split(BREAK)
+    .split(/\n+/)
+    .flatMap((line) => line.split(BREAK))
     .map((s) => s.trim())
     .filter(Boolean);
   return parts.length ? parts : [text];
