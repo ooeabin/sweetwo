@@ -4,6 +4,7 @@
 -- 첫 템플릿은 연결된 뒤 둘 중 누구나 W-02 빈 상태에서 같이 만든다.
 
 -- 1) complete_join: 줄을 넘기지 않아도 ‘대기’가 아니라 합류를 마친 것(P-06)
+-- (20270122090000_plan_templates.sql의 몸통을 그대로 두고 그 한 줄만 고침)
 create or replace function public.complete_join(p_lines jsonb DEFAULT NULL::jsonb, p_version integer DEFAULT NULL::integer)
  RETURNS void
  LANGUAGE plpgsql
@@ -12,21 +13,16 @@ create or replace function public.complete_join(p_lines jsonb DEFAULT NULL::json
 AS $function$
 declare
   uid uuid := auth.uid();
-  sid uuid;
+  sid uuid := public.joining_space();
   v integer;
-  merged jsonb;
+  merged jsonb := '[]'::jsonb;
   x jsonb;
   y jsonb;
   k text;
-  found_at integer;
   idx integer;
+  found_at integer;
 begin
-  select space_id into sid from public.join_reservation where user_id = uid and expires_at > now();
-  if sid is null then
-    raise exception 'no_reservation' using errcode = 'P0001';
-  end if;
-  select s.version into v from public.salary_split s
-    where s.space_id = sid and s.owner_user_id is null and s.is_active limit 1;
+  select version into v from public.salary_split where space_id = sid and owner_user_id is null and is_active;
   perform public._accept_join(sid);
   if p_lines is not null then
     if p_version is not null and v is distinct from p_version then
