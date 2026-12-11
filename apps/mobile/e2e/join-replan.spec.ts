@@ -258,7 +258,7 @@ test('예전 P-03a·P-04·P-05c에 멈춘 사람: 다시 열면 다음 화면(P-
   await expect(page).toHaveURL(/\/join\/p-05b$/);
 });
 
-test('시작한 사람이 아직 온보딩 중: 합류만 하고 바로 평소 홈(대기 안내 없음), 월급 계획이 생기면 멈춘 화면만 P-06', async ({
+test('시작한 사람이 아직 온보딩 중이어도 합류를 마치면 바로 평소 홈(2026-12-11 대기 없앰)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -266,23 +266,24 @@ test('시작한 사람이 아직 온보딩 중: 합류만 하고 바로 평소 �
   joining(db, false);
   await answerBasics(page);
   await salary(page);
-  await celebrate(page, '찬우님이 월급 계획을 만들면 알려 드릴게요');
+  // P-10 보조 줄은 월급 계획 유무와 상관없이 늘 하나(‘월급 계획을 만들면 알려 드릴게요’는 없앰)
+  await celebrate(page, '이제 월급과 저축·투자를 같이 봐요');
   await page.getByRole('button', { name: '나중에 할게요' }).click();
-  // 2026-12-11 사용자 결정 ‘기다리는 안내가 왜 필요한지 이해를 못함’: 홈은 평소대로 열리고
-  // 기다림을 알리는 상자·화면·‘알려 주기’·띠가 모두 없다(예전에는 홈 전체가 대기 화면이었다)
+  // 2026-12-11 사용자 결정 “기다린다는 개념 자체가 필요없지 않아?”: 홈은 평소대로 열리고
+  // 대기 화면·안내 상자·‘알려 주기’·‘파트너가 기다리고 있어요’ 띠가 모두 없다
   await expect(page.getByRole('region', { name: '한눈에 보기' })).toBeVisible();
   await expect(page.locator('.hg-hubtile')).toHaveText([/^자산 관리/, /^캘린더/]);
   await expect(page.getByText('찬우님이 시작하고 있어요')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '알려 주기' })).toHaveCount(0);
-  await expect(page.getByText('파트너가 기다리고 있어요', { exact: false })).toHaveCount(0);
+  await expect(page.getByText('기다리고 있어요', { exact: false })).toHaveCount(0);
   expect(db.joinCalls.at(-1)).toMatchObject({ fn: 'complete_join' });
-  expect(db.me.onboarding_step).toBe('P-WAIT');
+  // 줄을 안 넘겨도 합류를 마친 것(예전 P-WAIT)
+  expect(db.me.onboarding_step).toBe('P-06');
   await axe(page);
 
-  // 찬우가 월급 계획을 만들면 다음에 열 때 대기 없이 홈(18 v3, 예전 P-04 없음)
+  // 나중에 찬우가 월급 계획을 만들어도 홈은 그대로(이어서 갈 대기 단계가 없다)
   seed(db);
   for (const sp of db.splits) sp.owner_user_id = null;
-  Object.assign(db.me, { nickname: '예빈', onboarding_step: 'P-WAIT' });
   db.partner = {
     id: STARTER,
     nickname: '찬우',
@@ -292,8 +293,8 @@ test('시작한 사람이 아직 온보딩 중: 합류만 하고 바로 평소 �
   };
   Object.assign(db.space ?? {}, { created_by: STARTER });
   await page.reload();
-  await expect.poll(() => db.me.onboarding_step).toBe('P-06');
   await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('region', { name: '한눈에 보기' })).toBeVisible();
 });
 
 test('P-02a 혼자 쓰던 기록 옮기기: 이미 시작한 기록 → 합류하기 → 내 정보만(자산 공개 범위) → 다음 → P-03', async ({

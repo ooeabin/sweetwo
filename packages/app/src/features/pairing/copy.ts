@@ -11,7 +11,7 @@ export const copy = {
   joinedTitle: (starter: string) =>
     starter ? `${starter}님과 연결됐어요!` : '파트너와 연결됐어요!',
   joinedHelp: '이제 월급과 저축·투자를 같이 봐요', // [확인 필요] 2026-11-30 v3(18 P-10, ADR 0011)
-  joinedWaitHelp: (starter: string) => `${who(starter)} 월급 계획을 만들면 알려 드릴게요`, // [확인 필요] 홈 대기 카드와 같음
+  // 2026-12-11 대기 없앰: P-10 보조 줄은 늘 joinedHelp 하나(‘월급 계획을 만들면 알려 드릴게요’는 없앰)
   toHomeAfter: '홈으로 가기',
   // P-09 합류 때 모은 금액(18 ‘P-09 v3’, 2026-11-30: 상대가 만든 첫 공동 저금에 더함) [확인 필요]
   savedTitle: '지금까지 모은 금액을 알려 주세요',

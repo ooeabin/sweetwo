@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { fakeBridge, fb } from './fake-bridge';
-import { type MemDb, mockOnboarding } from './mocks';
+import { type MemDb, mockOnboarding, mockRealtime } from './mocks';
 import { events } from './analytics';
 import { pickDate } from './wheel';
 
@@ -237,6 +237,49 @@ test('합류 전 로그인: 공간을 받기 전에 홈 틀을 그리지 않고 
   await expect(page.locator('.hg-mhead__logo')).toHaveCount(0);
   release();
   await heading(page, '파트너를 기다리고 있어요');
+});
+
+// 2026-12-11 사용자 질문 “A가 B를 초대 후 기다림 → B 연결 완료 하면 A가 자동으로 홈으로 전환되게 되는거야? 어떻게??”:
+// O-70은 앱 틀 밖이라 틀의 알림 Realtime이 닿지 않아 예전에는 앱을 다시 켜야 바뀌었다. 이제 이 화면이
+// 직접 내 알림을 구독해 ‘합류했어요’가 오면 공간을 다시 읽고 그 자리에서 홈으로 넘어간다.
+test('O-70에서 상대가 합류하면 화면을 그대로 둔 채(다시 켜지 않고) 홈으로', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const rt = await mockRealtime(page);
+  const db = await mockOnboarding(page, { now: NOW });
+  Object.assign(db.me, {
+    nickname: '찬우',
+    space_id: 'space-1',
+    onboarding_done_at: NOW.toISOString(),
+    onboarding_step: 'O-55',
+    monthly_income: 3_500_000,
+    payday: 25,
+  });
+  db.space = {
+    id: 'space-1',
+    couple_state: 'not_joined',
+    marriage_status: 'married',
+    version: 1,
+  } as MemDb['space'];
+  await page.goto('/');
+  await heading(page, '파트너를 기다리고 있어요');
+  // 알림 구독이 붙을 때까지
+  await expect.poll(() => rt.subscribed('notification')).toBeGreaterThan(0);
+  // 예빈이 합류 → 서버가 찬우에게 ‘합류했어요’ 알림을 넣는다
+  Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
+  db.partner = { id: 'yebin', nickname: '예빈' };
+  rt.emit('notification', 'INSERT', {
+    id: 'n-joined',
+    user_id: db.me.id,
+    space_id: 'space-1',
+    kind: 'partner_joined',
+    title: '예빈님이 합류했어요',
+    body: null,
+    target: '/',
+    created_at: NOW.toISOString(),
+    read_at: null,
+  });
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('region', { name: '한눈에 보기' })).toBeVisible();
 });
 
 test('O-32 ‘날짜가 정해져 있지 않아요’(매달 달라요일 때만): 날짜 없음 문구, 확인 목록 없음', async ({

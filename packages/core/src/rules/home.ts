@@ -574,8 +574,6 @@ export interface TopTaskInput {
     paid: boolean;
     goal_id: string | null;
   }[];
-  /** 기다리는 합류자(합류자가 시작한 사람을 기다림, 시작한 사람 쪽) */
-  waitingJoiner?: { name: string | null } | null;
   /** 연결할 때 숨겨 둔 내 명의 자산이 있음(asset.share_pending, 서버 20261218090000 계약 4) */
   assetSharePending?: boolean;
 }
@@ -596,8 +594,7 @@ export type TopTask =
   | { kind: 'matured'; asset: string; key: string; to: string }
   | { kind: 'care'; name: string; date: string; key: string; to: string }
   | { kind: 'note'; name: string; date: string; key: string; to: string }
-  | { kind: 'invite'; key: string; to: string }
-  | { kind: 'waiting_joiner'; name: string | null; key: string; to: string };
+  | { kind: 'invite'; key: string; to: string };
 
 const openReq = (r: OpenRequest | null | undefined, i: TopTaskInput): r is OpenRequest => {
   if (!r || r.status !== 'open' || r.from === i.meId) return false;
@@ -768,16 +765,8 @@ function openTopTasks(i: TopTaskInput): TopTask[] {
       canInvite(i.coupleState)
         ? { kind: 'invite', key: 'invite', to: inviteTo(i.coupleState) }
         : null,
-    // 16 기다리는 합류자
-    () =>
-      i.waitingJoiner
-        ? {
-            kind: 'waiting_joiner',
-            name: i.waitingJoiner.name,
-            key: 'waiting_joiner',
-            to: '/onboarding/resume',
-          }
-        : null,
+    // 16 기다리는 합류자는 없앰(2026-12-11 사용자 결정 “기다린다는 개념 자체가 필요없지 않아?”):
+    // ADR 0013으로 첫 템플릿을 연결 뒤 둘이 같이 만들게 되어 ‘누가 누구를 기다린다’가 없다
   ];
   return steps.map((step) => step()).filter(ok);
 }
@@ -795,7 +784,6 @@ const PERSON_TASKS: readonly TopTask['kind'][] = [
   'reconnect',
   'rank_request',
   'invite',
-  'waiting_joiner',
 ];
 /** 홈 할 일 띠 최대 칸 수(2026-11-13 UX B M5) */
 export const TOP_TASK_MAX = 2;

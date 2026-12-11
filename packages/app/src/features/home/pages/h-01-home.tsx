@@ -41,7 +41,6 @@ import { money, moneyShort, useMask } from '../../../shared/mask';
 import { speakMasked } from '../../../shared/masked-text';
 import { PersonDot } from '../../../shared/person';
 import { upcomingSchedules, useCalendarData } from '../../calendar';
-import { useJoinWaitDone } from '../../pairing';
 import {
   AddMenu,
   LineBand,
@@ -108,10 +107,8 @@ export function H01Home() {
   const goals = useGoals();
   const lists = useChecklists();
   const splits = useSplits();
-  // 합류 대기(P-WAIT) 중 시작한 사람이 월급 계획을 만들면 대기 없이 홈(18 v3)
-  const waitDone =
-    me.data?.onboarding_step === 'P-WAIT' && !!splits.data?.some((x) => x.split_line.length);
-  useJoinWaitDone(waitDone);
+  // 합류 뒤 ‘대기’는 없다(2026-12-11 사용자 결정 “기다린다는 개념 자체가 필요없지 않아?”):
+  // 연결되면 둘 다 바로 평소 홈이고 첫 월급 계획은 누구나 W-02 빈 상태에서 만든다
   const saving = useSavingItems();
   const nw = useNetWorth(true);
   const { masked } = useMask();
@@ -287,8 +284,7 @@ export function H01Home() {
     firstPayday,
   });
 
-  // ── H-06 할 일 띠(core pickTopTask 16순서) ──
-  const splitLines = mySplit?.split_line ?? [];
+  // ── H-06 할 일 띠(core pickTopTask 순서) ──
   const live = saving.ready ? saving.live : [];
   // 공간의 모든 저금(2026-11-30 늘 공동)
   const mine = live;
@@ -364,16 +360,6 @@ export function H01Home() {
         cares: h.input.cares,
         notes: notes.data ?? [],
         assetSharePending: h.assetSharePending,
-        // 16 기다리는 합류자(18 v2.2, PR 8): 상대가 합류했는데 공동 월급 계획에 줄이 없음(상대는 대기 화면)
-        // ‘파트너가 기다리고 있어요. 월급 계획을 마저 만들어 볼까요?’는 **기다림을 받는 쪽**에만.
-        // 2026-12-11: 기다리는 쪽(P-WAIT, 맨 위 안내 상자를 보는 사람)에게는 띠를 띄우지 않는다
-        // (홈을 열면서 둘 다 보여 “누가 누구를 기다리는지”가 뒤집혀 보였다)
-        waitingJoiner:
-          sp.couple_state === 'connected' &&
-          splitLines.length === 0 &&
-          me.data.onboarding_step !== 'P-WAIT'
-            ? { name: partner.data?.nickname ?? null }
-            : null,
       })
     : [];
   // 해제 대기 띠가 있으면 같은 할 일(1번)은 빼고 맨 위 띠만. 띠는 두 칸까지(core pickTopTasks)
@@ -415,8 +401,6 @@ export function H01Home() {
         return homeText.todoCare(formatMonthDay(x.date), x.name);
       case 'invite':
         return copy.taskInvite;
-      case 'waiting_joiner':
-        return copy.taskWaiting(x.name);
     }
   };
   const tapTask = async (x: TopTask) => {
@@ -705,9 +689,6 @@ export function H01Home() {
   // 홈 머리는 늘 워드마크 하나(2026-12-10 사용자 결정 “그냥 영어 로고 항상 고정”, 19 홈 머리).
   // 2026-11-30에 넣었던 머리 D-day 한 줄과 설정 S-10 ‘만난 지 보기’ 스위치는 없앴다
 
-  // 시작한 사람을 기다리는 안내는 없다(2026-12-11 사용자 결정 “기다리는 안내가 왜 필요한지 이해를 못함”):
-  // 홈이 평소대로 열리면 기다리는 사람도 월급 계획을 바로 만들 수 있어(W-02 빈 상태) 기다릴 일이 없고,
-  // 아직 아무것도 없다는 건 각 화면 빈 상태가 이미 말해 준다. ‘알려 주기’ 버튼도 같이 없앴다
 
   return (
     <MainFrame

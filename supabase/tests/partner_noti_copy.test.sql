@@ -108,9 +108,8 @@ select public.answer_access_request((select id from public.access_request), true
 reset role;
 select alike(pg_temp.last('access_partner'), '운영자가 파트너 문의를 확인하고 있어요 / 파트너가 동의한 범위만, %까지 봐요', '열람 알림(파트너): ‘파트너’');
 
--- 첫 월급 계획 알림 본문(14)
-select is((select count(*)::int from pg_proc where proname = 'notify_first_goal'
-  and pg_get_functiondef(oid) like '%이제 월급 계획을 같이 볼 수 있어요%'), 1, '첫 월급 계획 본문(14)');
+-- 첫 월급 계획 알림은 2026-12-11 사용자 결정으로 끔(트리거 없음, 함수는 다음 단계에서 지움)
+select is((select count(*)::int from pg_trigger where tgname = 'app_user_first_goal' and not tgisinternal), 0, '첫 월급 계획 트리거 없음');
 
 -- 상대 계정 삭제(호칭 없음 → ‘파트너가’), 복구 본문
 select public.account_deletion_for('22222222-2222-2222-2222-222222222222');

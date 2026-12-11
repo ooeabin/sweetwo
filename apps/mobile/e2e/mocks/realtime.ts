@@ -1,7 +1,7 @@
 import type { Page, WebSocketRoute } from '@playwright/test';
 
 // 가짜 Supabase Realtime(웹소켓, Phoenix vsn 2.0.0 배열 메시지). 앱이 구독한 postgres_changes 채널에
-// 테스트가 바뀐 행 신호를 보냄(2026-11-11 QA 4구간 S4-02: 합류, P-WAIT, 합쳐서 상대 체크).
+// 테스트가 바뀐 행 신호를 보냄(2026-11-11 QA 4구간 S4-02: 합류, 합쳐서 상대 체크).
 // 메시지 꼴: [join_ref, ref, topic, event, payload]
 
 type Binding = { id: number; event: string; schema: string; table?: string; filter?: string };

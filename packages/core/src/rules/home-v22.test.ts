@@ -284,7 +284,6 @@ describe('pickTopTask(H-06 16순서)', () => {
           once_on: null,
         },
       ],
-      waitingJoiner: { name: '예빈' },
     };
     const order: string[] = [];
     let i = o;
@@ -294,13 +293,7 @@ describe('pickTopTask(H-06 16순서)', () => {
       order.push(t.kind);
       i = { ...i, closedKeys: [...(i.closedKeys ?? []), t.key] };
     }
-    expect(order).toEqual([
-      'push_reask',
-      'next_saving',
-      'care',
-      'invite',
-      'waiting_joiner',
-    ]);
+    expect(order).toEqual(['push_reask', 'next_saving', 'care', 'invite']);
   });
   it('쓸 곳 메모 날짜(7일 안, 안 낸 것)', () => {
     const notes = [
@@ -339,19 +332,15 @@ describe('pickTopTasks(띠 두 칸, 2026-11-13 UX B M5)', () => {
       savingCount: 1,
       monthCheck: null,
       rankRequest: req,
-      waitingJoiner: { name: '예빈' },
+      coupleState: 'not_joined',
     });
-    expect(t.map((x) => x.kind)).toEqual(['rank_request', 'waiting_joiner']);
-    const u = pickTopTasks({
-      ...base,
-      savingCount: 1,
-      waitingJoiner: { name: '예빈' },
-    });
-    expect(u.map((x) => x.kind)).toEqual(['waiting_joiner']);
+    expect(t.map((x) => x.kind)).toEqual(['rank_request', 'invite']);
+    const u = pickTopTasks({ ...base, savingCount: 1, coupleState: 'not_joined' });
+    expect(u.map((x) => x.kind)).toEqual(['invite']);
   });
   it('요청이 없으면 다음 순서', () => {
-    const t = pickTopTasks({ ...base, waitingJoiner: { name: '예빈' } });
-    expect(t.map((x) => x.kind)).toEqual(['first_saving', 'waiting_joiner']);
+    const t = pickTopTasks({ ...base, coupleState: 'not_joined' });
+    expect(t.map((x) => x.kind)).toEqual(['first_saving', 'invite']);
   });
   it('미합류 초대도 둘째 칸에', () => {
     const t = pickTopTasks({

@@ -301,7 +301,7 @@ export function useSplitWrite() {
   );
 }
 
-/** 상대가 월급 계획을 바꾸면(Realtime salary_split) 바로 다시 읽음. 월급 탭과 홈(P-WAIT 대기 포함)에서 한 번 */
+/** 상대가 월급 계획을 바꾸면(Realtime salary_split) 바로 다시 읽음. 월급 탭과 홈에서 한 번 */
 export function useSplitRealtime(spaceId: string | null | undefined) {
   const refresh = useSplitRefresh();
   useEffect(() => {

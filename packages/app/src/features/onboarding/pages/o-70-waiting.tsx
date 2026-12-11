@@ -3,12 +3,19 @@ import { AuthLayout, Button, WaitLetter } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useNotiRealtime } from '../../notifications';
+import { spaceQuery } from '../../../shared/space-query';
 import { InviteButtons, InviteCodeLine, inviteActions } from '../../../shared/invite-share';
 import { copy } from '../copy';
-import { useSpace } from '../data';
+import { useMe } from '../data';
 
 /** 온보딩을 마친 사람이 상대를 기다리는 자리(ADR 0013 결정 1) */
 export const WAITING_PATH = '/onboarding/o-70';
+
+/** 알림 Realtime을 못 받을 때(웹소켓 막힘 등)를 위한 공간 다시 읽기 간격 */
+const WAIT_POLL_MS = 30_000;
+const joinedOf = (s: { couple_state?: string | null } | null | undefined) =>
+  s?.couple_state === 'connected';
 
 // O-70 합류 대기(17 ‘온보딩 ② v4’ 1번, 2026-12-07 ADR 0013): 앱은 둘이어야 시작한다.
 // 온보딩을 마치면 홈이 아니라 이 화면으로 오고, 상대가 합류하는 순간(couple_state connected) 둘 다 홈으로 들어간다.
@@ -17,8 +24,17 @@ export const WAITING_PATH = '/onboarding/o-70';
 // 코드 상자·보내기 버튼은 O-07·S-12와 같은 공통(shared/invite-share).
 export function O70Waiting() {
   const nav = useNavigate();
-  const space = useSpace();
-  const joined = space.data?.couple_state === 'connected';
+  const me = useMe();
+  // 상대가 합류하는 순간 이 화면에서 홈으로 넘어가려면 앉아 있는 동안에도 공간을 다시 읽어야 한다.
+  // 이 화면은 앱 틀(MainFrame) 밖이라 틀의 Realtime이 닿지 않는다(2026-12-11 사용자 질문
+  // “A가 자동으로 홈으로 전환되게 되는거야? 어떻게??” — 예전에는 앱을 다시 켜거나 푸시를 눌러야 바뀌었다):
+  // ① 내 알림 Realtime(‘합류했어요’가 오면 공간 캐시를 지움) ② 못 받을 때를 위한 30초 다시 읽기.
+  useNotiRealtime(me.data?.id);
+  const space = useQuery({
+    ...spaceQuery,
+    refetchInterval: (q) => (joinedOf(q.state.data) ? false : WAIT_POLL_MS),
+  });
+  const joined = joinedOf(space.data);
   const invite = useQuery({
     queryKey: ['invite'],
     queryFn: createInvite,

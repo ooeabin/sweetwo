@@ -19,11 +19,8 @@ export function useJoinData() {
     error: ctx.isError,
     /** 시작한 사람 호칭(없으면 빈 글자, 문구가 ‘파트너’로 바꿈) */
     starterName: c?.starter_nickname ?? '',
-    /**
-     * 시작한 사람이 아직 온보딩 중(월급 계획이 없음): P-03 → P-05 → P-05b → 홈 대기(‘알려 주기’).
-     * 시작한 사람이 월급 계획을 만들면 대기 없이 홈(18 ‘파트너 합류 v3’)
-     */
-    waiting: !!c && !c.has_plan,
+    // 합류 뒤 ‘대기’는 없다(2026-12-11 사용자 결정): 월급 계획이 아직 없어도 합류를 마치면 바로 홈이고
+    // 첫 템플릿은 둘 중 누구나 W-02 빈 상태에서 만든다(ADR 0013). 월급 계획 유무는 join-split의 has_plan만 본다
     refetch: async () => {
       const [m, x] = await Promise.all([me.refetch(), ctx.refetch()]);
       if (x.isError) throw x.error;

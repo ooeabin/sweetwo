@@ -73,8 +73,6 @@ export const copy = {
   taskNextSaving: (name: string) => `‘${name}’ 기한이 지났어요. 다음엔 뭘 같이 모을까요?`,
   taskReconcile: '통장 잔액과 모은 금액을 맞춰 볼까요?',
   taskInvite: '같이 모을 사람을 초대해 보세요',
-  taskWaiting: (name: string | null) =>
-    `${name ? `${name}님이` : '파트너가'} 기다리고 있어요. 월급 계획을 마저 만들어 볼까요?`,
   inviteNow: '초대하기',
   // 띠 5b 월급날 확인(2026-11-17): 문장은 위 monthPayday·monthReview·lateLeft, 이동 글자는 goCheck
 

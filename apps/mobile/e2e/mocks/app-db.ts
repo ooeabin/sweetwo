@@ -947,7 +947,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         const lines = (jointSplit?.split_line ?? []) as Record<string, unknown>[];
         return json(route, {
           space_id: 'space-1',
-          member: !!db.me.onboarding_done_at && db.me.onboarding_step === 'P-WAIT',
+          member: !!db.me.onboarding_done_at && db.me.onboarding_step === 'P-06',
           reserved_until: '2026-10-09T00:00:00Z',
           starter_id: (db.partner?.id as string | undefined) ?? null,
           starter_nickname: (db.partner?.nickname as string | undefined) ?? '찬우',
@@ -1174,7 +1174,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         if (db.space) db.space.couple_state = 'connected';
         if (lines && joint0) joint0.version = Number(joint0.version ?? 1) + 1;
         Object.assign(db.me, {
-          onboarding_step: lines ? 'P-06' : 'P-WAIT',
+          onboarding_step: 'P-06',  // 2026-12-11 대기(P-WAIT) 없앰: 줄이 없어도 합류를 마친 것
           onboarding_done_at: new Date().toISOString(),
         });
         return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });

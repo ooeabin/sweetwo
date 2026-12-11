@@ -11,7 +11,7 @@ it('합류하면 우리 둘 상태·파트너·월급 계획·체크리스트를
     expect(list).toContainEqual(k);
 });
 
-it('첫 월급 계획·체크·월급 계획 바뀜이면 월급 계획과 체크리스트(P-WAIT 대기, 합쳐서 상대 체크)', () => {
+it('첫 월급 계획·체크·월급 계획 바뀜이면 월급 계획과 체크리스트(합쳐서 상대 체크)', () => {
   for (const kind of ['plan_ready', 'behalf_checked', 'partner_done', 'partner_change']) {
     const keys = notiKeys(kind);
     expect(keys).not.toBe('all');

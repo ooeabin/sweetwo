@@ -6,7 +6,7 @@ type Key = readonly unknown[];
 
 /**
  * 새 알림 종류별로 다시 읽을 데이터(2026-11-11 QA 4구간 S4-02). 알림만 새로 읽으면 홈이 그대로라
- * (합류 뒤 초대 띠가 남거나, P-WAIT 대기가 안 넘어가거나) 종류에 맞는 캐시도 같이 지움.
+ * (합류 뒤 초대 띠가 남거나) 종류에 맞는 캐시도 같이 지움.
  * 'all' = 공간이 바뀌어 전부
  */
 export function notiKeys(kind: string): readonly Key[] | 'all' {
@@ -19,7 +19,7 @@ export function notiKeys(kind: string): readonly Key[] | 'all' {
   // 해제 요청·취소·기한: 우리 둘 상태와 해제 기록, 파트너
   if (kind.startsWith('unlink_')) return [qk.space, qk.unlink, qk.partner];
   if (/^(access|inquiry)_/.test(kind)) return [qk.inquiries];
-  // 첫 월급 계획(P-WAIT 대기 → 홈), 체크·대신 체크·다 함, 월급 계획·기준일·저금 바뀜
+  // 월급 계획 준비, 체크·대신 체크·다 함, 월급 계획·기준일·저금 바뀜
   if (
     kind === 'plan_ready' ||
     kind === 'behalf_checked' ||
