@@ -88,17 +88,17 @@ async function celebrate(page: Page, help = '이제 월급과 저축·투자를 
   await expect(page.locator('.hg-joined .hg-avatar')).toHaveCount(2);
   await axe(page);
   await page.getByRole('button', { name: '다음' }).click();
-  await expect(page.getByRole('heading', { name: '이런 알림을 보내 드려요' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '알림을 받을까요?' })).toBeVisible();
 }
 
-/** P-11 알림 종류: 보이는 줄(이름 → 켬)을 확인하고 ‘나중에 할게요’ → 홈 */
-async function pushKinds(page: Page, rows: [string, boolean][]) {
-  const list = page.getByRole('region', { name: '이런 알림을 보내 드려요' });
-  await expect(list.getByRole('switch')).toHaveCount(rows.length);
-  // 테두리 카드 없이 흰 바탕 줄(2026-11-25 구역 6)
-  expect(await list.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px');
-  for (const [name, on] of rows)
-    await expect(list.getByRole('switch', { name })).toHaveAttribute('aria-checked', String(on));
+/**
+ * P-11 알림 허용(2026-12-11 사용자 결정으로 종류 고르기 없앰, O-55와 같은 모양):
+ * 종 그림 + 한 줄 + ‘나중에 할게요’ → 홈. 종류는 기본 켜짐이고 고르는 곳은 설정 S-14뿐
+ */
+async function pushKinds(page: Page) {
+  await expect(page.getByRole('heading', { name: '알림을 받을까요?' })).toBeVisible();
+  await expect(page.getByText('파트너가 확인하거나 바꾸면 바로 알려 드려요')).toBeVisible();
+  await expect(page.getByRole('switch')).toHaveCount(0);
   await axe(page);
   await page.getByRole('button', { name: '나중에 할게요' }).click();
   await expect(page).toHaveURL(/\/$/);
@@ -160,14 +160,7 @@ test('합류: 월급(공개 고지 고정 한 줄) → 월급날 → 공동 월�
     .toEqual({ entered: true, amount_band: '300-1000만', new_bundle: false });
 
   await celebrate(page);
-  await pushKinds(page, [
-    ['경조사가 다가올 때', true],
-    ['월급날 확인할 게 있을 때', true],
-    ['같이 모으기를 다 모았을 때', true],
-    ['찬우님이 같이 쓰는 걸 바꿨을 때', true],
-    ['진행 소식', true],
-    ['매달 우리 둘 소식', true],
-  ]);
+  await pushKinds(page);
   expect(await page.evaluate(() => localStorage.getItem('sweetwo.join-after'))).toBeNull();
   // 공동 월급 계획에 합류(넘긴 줄만 덮거나 더함). 예빈 용돈 줄은 만들지 않음(2026-12-01 사용자 결정, 예전 실수령 × 10%)
   const call = db.joinCalls.find((c) => c.fn === 'complete_join');
@@ -233,13 +226,7 @@ test('월급 0원: 0원으로 합류(P-05b 없이), 월급날 알림 없음', as
   await celebrate(page);
   expect(db.joinCalls.map((c) => c.fn)).toEqual(['complete_join']);
   expect(db.me).toMatchObject({ monthly_income: 0, payday: null });
-  await pushKinds(page, [
-    ['경조사가 다가올 때', true],
-    ['같이 모으기를 다 모았을 때', true],
-    ['찬우님이 같이 쓰는 걸 바꿨을 때', true],
-    ['진행 소식', true],
-    ['매달 우리 둘 소식', true],
-  ]);
+  await pushKinds(page);
 });
 
 test('예전 P-03a·P-04·P-05c에 멈춘 사람: 다시 열면 다음 화면(P-05, P-05c는 P-05b)', async ({
@@ -518,7 +505,7 @@ test('합류를 마치고 P-09에서 앱을 닫았다 열면 A-06 권장보다 P
   await page.reload();
   await expect(page).toHaveURL(/\/join\/p-10$/);
   await page.getByRole('button', { name: '다음' }).click();
-  await expect(page.getByRole('heading', { name: '이런 알림을 보내 드려요' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '알림을 받을까요?' })).toBeVisible();
   await page.getByRole('button', { name: '나중에 할게요' }).click();
   await expect(page).toHaveURL(/\/lock\/setup$/);
   await page.getByRole('button', { name: '나중에 할게요' }).click();
