@@ -1,4 +1,4 @@
-/* docs/design/tokens.css에서 복사 (6de5cf0b). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/tokens.css에서 복사 (4afa61b6). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo — generated from tokens.json */
 :root, [data-theme="light"] {
   --surface: #ffffff; /* 앱 바탕과 기본 카드 바탕. 모든 본문 글자는 이 위에서 읽혀야 함. */
@@ -205,6 +205,7 @@
   --dur-fast: 150ms; /* 색·투명도 바뀜, 토글, 체크. */
   --dur-base: 200ms; /* 드롭다운·툴팁 나타남, 아코디언. */
   --dur-slow: 250ms; /* 모달·바텀시트 열고 닫힘. */
+  --dur-screen: 320ms; /* 화면 전환(hg-screen, ‹ 화면이 옆에서 밀려 들어옴). 2026-12-11 사용자 제보 “화면 전환이 너무 빨라서 어색해 보이는 구간도 있음”으로 250ms에서 늘림. 화면은 모달보다 크게 움직이므로(20px + 페이드) 조금 더 길어야 끊겨 보이지 않는다. */
   --ease-out: cubic-bezier(0.2, 0, 0, 1); /* 나타남(들어옴). */
   --ease-in: cubic-bezier(0.4, 0, 1, 1); /* 사라짐(나감). */
   --font-sans: "Hakgyoansim Dunggeunmiso", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; /* 2026-11-30 사용자 결정 ‘글꼴 둥근미소’: 사용자 앱 글꼴은 학교안심 둥근미소 Regular 한 굵기(OFL, KERIS). 아래 --text-* 의 700은 남기되 같은 Regular로 그려짐(굵은 글꼴 파일 없음 + bundle.css font-synthesis: none). 어드민·웹사이트는 아래 묶음에서 SUIT 그대로. */

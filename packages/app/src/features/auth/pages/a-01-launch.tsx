@@ -6,7 +6,7 @@ import {
 } from '@sweetwo/api';
 import { checkOnline } from '@sweetwo/api';
 import { formatKstDateTime, isBelowMin } from '@sweetwo/core';
-import { AuthLayout, Button, Icon, TopLoading, Wordmark } from '@sweetwo/ui';
+import { AuthLayout, Button, Icon, QuestionSkeleton, TopLoading, Wordmark } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate, useNavigation } from 'react-router-dom';
@@ -322,15 +322,14 @@ export function A01Launch() {
         {banner}
       </main>
     ) : (
-      <main className="hg-auth" aria-busy="true">
-        {slow && (
-          <span
-            className="hg-skel"
-            style={{ width: '100%', maxWidth: 360, height: 'var(--space-14)' }}
-          />
-        )}
+      // 웹: 앱을 통째로 다시 읽고 들어오는 길(소셜 로그인 복귀 등)이라 `index.html`의 첫 자리(.hg-boot)가
+      // 먼저 보이다가 React가 그 자리를 지운다. 여기서 0.3초를 기다렸다 그리면 그 사이가 빈 화면이라
+      // ‘뼈대가 생겼다 없어지고 다시 생기는’ 번쩍임이 된다(2026-12-11 사용자 제보).
+      // 그래서 기다리지 않고, .hg-boot과 같은 모양(‹ + 제목 + 줄 다섯 + 아래 버튼)을 바로 이어 그린다
+      <>
+        <QuestionSkeleton instant onBack={null} fields={5} />
         {banner}
-      </main>
+      </>
     );
   }
   return (

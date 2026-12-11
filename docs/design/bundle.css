@@ -2002,10 +2002,10 @@ div.hg-admin__alert { cursor: default; }  /* 2026-11-12 그 메뉴를 볼 수 �
    옆으로 밀리는 20px이 가로 스크롤을 만들지 않게 바깥 칸에서 가로만 자른다(`clip`은 sticky를 깨지 않는다) */
 .hg-screens { overflow-x: clip; }
 @media (prefers-reduced-motion: no-preference) {
-  .hg-screen--fwd { animation: hg-screen-fwd var(--dur-slow) var(--ease-out); }
-  .hg-screen--fwd-b { animation: hg-screen-fwd-b var(--dur-slow) var(--ease-out); }
-  .hg-screen--back { animation: hg-screen-back var(--dur-slow) var(--ease-out); }
-  .hg-screen--back-b { animation: hg-screen-back-b var(--dur-slow) var(--ease-out); }
+  .hg-screen--fwd { animation: hg-screen-fwd var(--dur-screen) var(--ease-out); }
+  .hg-screen--fwd-b { animation: hg-screen-fwd-b var(--dur-screen) var(--ease-out); }
+  .hg-screen--back { animation: hg-screen-back var(--dur-screen) var(--ease-out); }
+  .hg-screen--back-b { animation: hg-screen-back-b var(--dur-screen) var(--ease-out); }
 }
 @keyframes hg-screen-fwd { from { opacity: 0; transform: translateX(20px); } }
 @keyframes hg-screen-fwd-b { from { opacity: 0; transform: translateX(20px); } }
