@@ -31,7 +31,6 @@ export function P10Joined() {
         </span>
       }
       title={copy.joinedTitle(d.starterName)}
-      help={copy.joinedHelp}
       center
       primary={{ label: ask ? copy.next : copy.toHomeAfter }}
       onSubmit={() =>

@@ -79,10 +79,11 @@ async function answerBasics(page: Page) {
 }
 
 /** 합류 축하(P-10): 흰 바탕 + 두 사람 아바타 + “찬우님과 연결됐어요”(2026-12-11) → P-11 알림 종류 */
-async function celebrate(page: Page, help = '이제 월급과 저축·투자를 같이 봐요') {
+async function celebrate(page: Page) {
   await expect(page).toHaveURL(/\/join\/p-10$/);
   await expect(page.getByRole('heading', { name: '찬우님과 연결됐어요!' })).toBeVisible();
-  await expect(page.getByText(help)).toBeVisible();
+  // 2026-12-11 사용자 결정 “이제 월급과 저축·투자를 같이 봐요는 별론데”: 보조 줄 없이 제목 하나
+  await expect(page.locator('.hg-q__help')).toHaveCount(0);
   // 2026-12-11 사용자 결정: 축하 배경 그라데이션을 빼고 두 사람 아바타로 연결을 보여 준다
   await expect(page.locator('main.hg-celebrate-bg')).toHaveCount(0);
   await expect(page.locator('.hg-joined .hg-avatar')).toHaveCount(2);
@@ -267,7 +268,7 @@ test('시작한 사람이 아직 온보딩 중이어도 합류를 마치면 바�
   await answerBasics(page);
   await salary(page);
   // P-10 보조 줄은 월급 계획 유무와 상관없이 늘 하나(‘월급 계획을 만들면 알려 드릴게요’는 없앰)
-  await celebrate(page, '이제 월급과 저축·투자를 같이 봐요');
+  await celebrate(page);
   await page.getByRole('button', { name: '나중에 할게요' }).click();
   // 2026-12-11 사용자 결정 “기다린다는 개념 자체가 필요없지 않아?”: 홈은 평소대로 열리고
   // 대기 화면·안내 상자·‘알려 주기’·‘파트너가 기다리고 있어요’ 띠가 모두 없다

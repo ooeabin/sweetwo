@@ -79,7 +79,6 @@ export function O70Waiting() {
           </span>
         }
         title={pairingCopy.joinedTitle(partnerName)}
-        help={pairingCopy.joinedHelp}
         center
       />
     );
