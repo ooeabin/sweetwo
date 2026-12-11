@@ -125,3 +125,47 @@ test('첫 실행 초대 코드: ‘아니요, 새로 시작할게요’면 시�
   await heading(page, '둘이서 만드는 달콤한 자산파이');
   await expect(page.getByRole('button', { name: '시작하기' })).toBeVisible();
 });
+
+// 2026-12-11 사용자 제보 “구글 계정으로 로그인하는데 화면 전환에 번쩍임이 있다 — 스켈레톤이 생겼다가
+// 번쩍이면서 없어지고 다시 생기는 등”: 흐름 화면의 뼈대가 0.3초 미뤄져 그만큼 **틀만 있고 줄이 없는**
+// 빈 화면이었다가 줄이 뒤늦게 들어왔다. 가입을 막 마치고 들어오는 길은 받아 둔 것이 없어 늘 서버를
+// 한 번 다녀오므로 그 지연은 깜빡임을 막는 게 아니라 깜빡임을 만든다(QuestionSkeleton instant).
+// 시간에 기대지 않고 재려고, 넘어가는 동안 DOM을 지켜보다가 ‘뼈대 틀은 있는데 줄이 0개’인 순간이
+// 한 번이라도 있었는지 잡는다(예전 코드에서는 그 순간이 0.3초 동안 이어진다)
+test('약관 → 합류: 넘어가는 동안 줄 없는 빈 뼈대를 거치지 않음', async ({ page }) => {
+  await mockSupabase(page, { loginState: { state: 'new', needs_email: false } });
+  await page.addInitScript(() => {
+    sessionStorage.setItem('sweetwo.pending-provider', 'google');
+    localStorage.setItem('sb-session-code-verifier', JSON.stringify('e2e-verifier'));
+    localStorage.setItem('sweetwo.started', '1');
+    localStorage.setItem('sweetwo.pending-invite', 'K7M2QX');
+  });
+  // 합류를 시작하는 요청을 붙잡아 ‘아직 다음 화면을 모르는 동안’을 길게 만든다
+  let release = () => {};
+  const held = new Promise<void>((r) => {
+    release = r;
+  });
+  await page.route(`${SB}/rest/v1/rpc/invite_preview`, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto('/auth/callback?code=e2e-code');
+  await expect(page.getByRole('heading', { name: '약관에 동의해 주세요' })).toBeVisible();
+  await page.getByRole('checkbox', { name: '모두 동의해요(선택 포함)' }).click();
+  await page.evaluate(() => {
+    const w = window as unknown as { __blankSkel: boolean };
+    w.__blankSkel = false;
+    const check = () => {
+      const q = document.querySelector('.hg-skelq');
+      if (q && q.querySelectorAll('.hg-skel').length === 0) w.__blankSkel = true;
+    };
+    check();
+    new MutationObserver(check).observe(document.body, { subtree: true, childList: true });
+  });
+  await page.getByRole('button', { name: '동의하고 계속하기' }).click();
+  await expect(page.locator('.hg-skelq .hg-skel').first()).toBeVisible();
+  expect(
+    await page.evaluate(() => (window as unknown as { __blankSkel: boolean }).__blankSkel),
+  ).toBe(false);
+  release();
+});

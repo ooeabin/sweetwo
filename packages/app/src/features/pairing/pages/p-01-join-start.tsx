@@ -115,7 +115,8 @@ export function P01JoinStart() {
   }, [me.data, signedIn.data, signedIn.isFetchedAfterMount, signedIn.isFetching, preview.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if ((wellFormed && preview.isLoading) || signedIn.isLoading || (signedIn.data && me.isLoading))
-    return <QuestionSkeleton />;
+    // instant: 초대를 처음 여는 길이라 늘 서버를 한 번 다녀온다(2026-12-11, join-route와 같은 이유)
+    return <QuestionSkeleton instant />;
   const p = preview.data;
   const blocked: ErrorKey | null = !wellFormed
     ? 'invalid'
