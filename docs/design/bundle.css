@@ -538,6 +538,7 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-option__body { flex: 1; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .hg-option__icon { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-md); overflow: hidden; }  /* 2026-11-17 선택지 그림은 문구 앞 36px(그림 파일이 있을 때만 그림). 오른쪽 › 는 없앰 */
 .hg-option__icon > img { width: 100%; height: 100%; object-fit: contain; }
+.hg-option__icon > .hg-illu { width: 100%; height: 100%; }  /* 2026-12-11 다크 전용 파일이 있는 그림(W-12b ‘직접 정할게요’ saving-custom)은 Illustration이 hg-illu로 두 장을 감싸므로 그 틀도 36px 꽉 */
 .hg-option__label { font-weight: var(--weight-semibold); }
 .hg-option__mark { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; box-sizing: border-box; border-radius: var(--radius-full); border: 2px solid var(--border-control); color: transparent; }
 .hg-option--card.is-on .hg-option__mark { border-color: var(--accent-app); background: var(--accent-app); color: var(--on-accent-app); }  /* 2026-11-09 고른 동그라미는 체크(hg-check)와 같은 오렌지 원 + 체크 */

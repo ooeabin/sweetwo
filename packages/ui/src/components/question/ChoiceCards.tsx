@@ -1,3 +1,4 @@
+import type { SavingArtKey } from '@sweetwo/core';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { cx } from '../cx';
 import { Icon } from '../Icon';
@@ -43,7 +44,9 @@ export type ChoiceArt =
   | 'choice-export-mine'
   | 'choice-export-joint'
   | 'choice-export-csv'
-  | 'choice-export-pdf';
+  | 'choice-export-pdf'
+  /** W-12b 다음 저축·투자 권유: 종류 칩 그림 6장 + 직접 정할게요 공통 그림(core `SAVING_ART`, 2026-12-11) */
+  | SavingArtKey;
 
 export function ChoiceCards<T extends string>({
   label,
