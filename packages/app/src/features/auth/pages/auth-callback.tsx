@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { copy } from '../copy';
+import { nextScreen } from '../../frame';
 import { paths, routeAfterLogin } from '../flow';
 import { prefs } from '../prefs';
 
@@ -60,7 +61,10 @@ export function AuthCallback() {
     void webAuth
       .exchange(p.code)
       .then(() => routeAfterLogin(provider))
-      .then((r) => nav(r.to, { replace: true, state: r.state }))
+      // 2026-12-11 사용자 제보 “화면 전환이 너무 빨라서 어색해 보이는 구간도 있음”: 소셜 로그인을
+      // 마치고 들어오는 이 이동은 사람이 ‘로그인’을 눌러 넘어온 흐름인데 REPLACE라 움직임 없이 툭 바뀌었다.
+      // 흐름이 방향을 주는 이동(nextScreen)으로 바꿔 다른 화면과 같은 전환으로 들어온다
+      .then((r) => nav(r.to, nextScreen(r.state as Record<string, unknown> | undefined)))
       .catch(() => {
         track('login_failed', { method: provider, reason: 'request_mismatch' });
         nav(paths.login, { replace: true, state: { notice: copy.relogin } });

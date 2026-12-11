@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
-import { mockOnboarding, seed as seedHome } from './mocks';
+import { mockOnboarding, mockSupabase, seed as seedHome } from './mocks';
 
 // 뼈대 깜빡임(2026-12-08 사용자 결정 ‘0.2초 지연 + 0.4초 최소’, 13 공통 상태 5번):
 // 데이터가 금방 와도 뼈대가 떴다 사라지지 않는다 — 0.2초 안에 오면 아예 안 보이고(CSS), 한 번 보였으면 0.4초는 유지한다.
@@ -78,4 +78,38 @@ test('뼈대는 0.2초 뒤에 천천히 보인다(그 안에 오면 못 보고 �
   });
   expect(anim?.name).toBe('hg-skel-in');
   expect(anim?.delay).toBe('0.2s');
+});
+
+// 2026-12-11 사용자 제보 “스켈레톤이 생겼다가 번쩍이면서 없어지고 다시 생기는 등”:
+// 웹에서 앱을 통째로 다시 읽고 들어올 때(소셜 로그인 복귀) `index.html`의 첫 자리(.hg-boot)를
+// React가 지운 뒤 A-01이 0.3초 동안 빈 화면을 그려 그 사이가 번쩍였다.
+// DOM을 지켜보다가 ‘첫 자리도 없고 뼈대도 없는’ 순간이 한 번이라도 있으면 실패한다
+test('소셜 로그인 복귀: 첫 자리 → 뼈대로 빈 틈 없이 이어짐', async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('sweetwo.pending-provider', 'google');
+    localStorage.setItem('sb-session-code-verifier', JSON.stringify('e2e-verifier'));
+    localStorage.setItem('sweetwo.started', '1');
+    const w = window as unknown as { __gap: boolean };
+    w.__gap = false;
+    const check = () => {
+      if (!document.body) return;
+      const boot = document.querySelector('.hg-boot');
+      const skel = document.querySelectorAll('.hg-skel').length;
+      // 첫 자리가 사라졌는데 뼈대도 글자도 없으면 그 순간이 빈 화면이다
+      if (!boot && skel === 0 && !document.body.innerText.trim()) w.__gap = true;
+    };
+    const start = () => {
+      check();
+      new MutationObserver(check).observe(document.documentElement, {
+        subtree: true,
+        childList: true,
+      });
+    };
+    if (document.documentElement) start();
+    else document.addEventListener('DOMContentLoaded', start);
+  });
+  await mockSupabase(page, { loginState: { state: 'new', needs_email: false } });
+  await page.goto('/auth/callback?code=e2e-code');
+  await expect(page.getByRole('heading', { name: '약관에 동의해 주세요' })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __gap: boolean }).__gap)).toBe(false);
 });

@@ -1,19 +1,31 @@
 import { createInvite } from '@sweetwo/api';
-import { AuthLayout, Button, WaitLetter } from '@sweetwo/ui';
+import { AuthLayout, Button, QuestionLayout, WaitLetter } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useNotiRealtime } from '../../notifications';
+import { nextScreen } from '../../frame';
+import { pairingCopy } from '../../pairing';
+import { PersonDot } from '../../../shared/person';
 import { spaceQuery } from '../../../shared/space-query';
 import { InviteButtons, InviteCodeLine, inviteActions } from '../../../shared/invite-share';
 import { copy } from '../copy';
-import { useMe } from '../data';
+import { useMe, usePartner } from '../data';
 
 /** 온보딩을 마친 사람이 상대를 기다리는 자리(ADR 0013 결정 1) */
 export const WAITING_PATH = '/onboarding/o-70';
 
 /** 알림 Realtime을 못 받을 때(웹소켓 막힘 등)를 위한 공간 다시 읽기 간격 */
 const WAIT_POLL_MS = 30_000;
+
+/**
+ * 합류한 순간 보여 주는 ‘연결됐어요’ 자리(2026-12-11 사용자 제보 “기다리는 화면에서 홈 넘어갈 때
+ * 너무 갑자기 넘어가는 느낌이 있음, ~님 입장 완료! 하면서 잠시 보여 주고 홈 가는 거 어때”).
+ * **초대한 사람만 본다**(같은 날 사용자 결정 “초대 받은 계정은 이 화면 제거, 초대한 계정만”):
+ * 합류한 사람은 자기 흐름 안에서 이미 여러 화면을 지나왔고, 기다린 쪽에게만 알려 줄 일이다.
+ * **스스로 넘어가지 않는다**(같은 결정 “자동 전환이 아니라 하단 버튼을 클릭해야”): 기다리던 사람이
+ * 화면을 보고 있지 않을 수 있어, 눌러서 넘어가야 소식을 놓치지 않는다
+ */
 const joinedOf = (s: { couple_state?: string | null } | null | undefined) =>
   s?.couple_state === 'connected';
 
@@ -35,16 +47,42 @@ export function O70Waiting() {
     refetchInterval: (q) => (joinedOf(q.state.data) ? false : WAIT_POLL_MS),
   });
   const joined = joinedOf(space.data);
+  const partner = usePartner(joined);
+  // 합류를 알아챈 순간부터 잠깐 ‘연결됐어요’를 보여 주고 홈으로
+  const [greet, setGreet] = useState(false);
   const invite = useQuery({
     queryKey: ['invite'],
     queryFn: createInvite,
     retry: false,
     enabled: !!space.data && !joined,
   });
-  // 상대가 합류하는 순간 홈으로(Realtime으로 공간이 다시 읽히면 여기로 들어옴)
+  // 상대가 합류하는 순간 바로 홈으로 던지지 않고, 같은 자리에서 ‘연결됐어요’를 보여 준다(버튼으로 넘어감)
   useEffect(() => {
-    if (joined) nav('/', { replace: true });
-  }, [joined, nav]);
+    if (joined) setGreet(true);
+  }, [joined]);
+  if (greet) {
+    const partnerName = partner.data?.nickname ?? space.data?.partner_nickname ?? '';
+    return (
+      <QuestionLayout
+        // P-10과 같은 겹침 규칙: 시작한 사람(나) 먼저, 그 위에 합류한 사람
+        hero={
+          <span className="hg-avatars hg-joined" aria-hidden="true">
+            <PersonDot name={me.data?.nickname ?? ''} starter size="lg" userId={me.data?.id} />
+            <PersonDot
+              name={partnerName}
+              starter={false}
+              size="lg"
+              userId={partner.data?.id ?? null}
+            />
+          </span>
+        }
+        title={pairingCopy.joinedTitle(partnerName)}
+        center
+        primary={{ label: pairingCopy.toHomeAfter }}
+        onSubmit={() => nav('/', nextScreen())}
+      />
+    );
+  }
   const code = invite.data?.code;
   const act = inviteActions({
     code,

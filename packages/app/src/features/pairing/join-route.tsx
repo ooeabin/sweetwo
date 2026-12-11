@@ -11,7 +11,6 @@ import { P03Name } from './pages/p-03-name';
 import { P05Salary } from './pages/p-05-salary';
 import { P05bPayday } from './pages/p-05b-payday';
 import { P09SavedSoFar } from './pages/p-09-saved-so-far';
-import { P10Joined } from './pages/p-10-joined';
 import { P11PushKinds } from './pages/p-11-push-kinds';
 
 // /join/:screen → 합류 화면(18 P-02b~P-05b, P-09 모은 금액, P-10 축하, P-11 알림 종류. P-04·P-05c는 2026-11-30 없앰). 화면 id = 기획서 화면 ID(소문자).
@@ -21,11 +20,10 @@ const SCREENS: Record<string, () => ReactNode> = {
   'p-05': () => <P05Salary />,
   'p-05b': () => <P05bPayday />,
   'p-09': () => <P09SavedSoFar />,
-  'p-10': () => <P10Joined />,
   'p-11': () => <P11PushKinds />,
 };
 /** 합류를 마친 뒤 화면(합류 중인지 따지지 않음) */
-const AFTER = new Set(['p-09', 'p-10', 'p-11']);
+const AFTER = new Set(['p-09', 'p-11']);  // 2026-12-11: p-10 축하 없앰
 
 /** 뺀 화면(P-03a, P-06, P-04, P-05c)에 멈춘 사람(이어하기): 화면을 그리지 않고 지금 흐름에서 그 앞 화면의 다음 화면으로 */
 function Moved({ id }: { id: string }) {

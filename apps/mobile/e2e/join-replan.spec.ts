@@ -6,7 +6,7 @@ import { pickYear } from './wheel';
 import { fakeBridge } from './fake-bridge';
 
 // 파트너 합류 v3(18 ‘파트너 합류 v3’, 2026-11-30 ADR 0011): P-03 이름 → P-05 월급(공개 고지 고정 한 줄) → P-05b 월급날
-// → 합류(공동 월급 계획에 더함, 용돈 줄은 만들지 않음) → (P-09 모은 금액) → P-10 축하 → P-11 알림 종류 → 홈. P-04 형태 확인·P-05c 용돈 없음.
+// → 합류(공동 월급 계획에 더함, 용돈 줄은 만들지 않음) → (P-09 모은 금액) → P-11 알림 → 홈(2026-12-11 P-10 축하 없앰: 축하는 초대한 사람 O-70만). P-04 형태 확인·P-05c 용돈 없음.
 // 2026-11-11 P-03a 출생연도를 뺌: 합류한 사람도 출생연도는 자산 순위 F-08 ‘출생연도 알려 주기’ → S-11i에서.
 // 이 테스트의 나(로그인 계정) = 합류하는 예빈, 시작한 사람 = 찬우(월급 계획 저금 항목 청약 44만, 내 집 마련 95만).
 const axe = async (page: Page) => {
@@ -78,19 +78,6 @@ async function answerBasics(page: Page) {
   await expect(page.getByRole('heading', { name: '찬우님이 이렇게 골랐어요' })).toHaveCount(0);
 }
 
-/** 합류 축하(P-10): 흰 바탕 + 두 사람 아바타 + “찬우님과 연결됐어요”(2026-12-11) → P-11 알림 종류 */
-async function celebrate(page: Page, help = '이제 월급과 저축·투자를 같이 봐요') {
-  await expect(page).toHaveURL(/\/join\/p-10$/);
-  await expect(page.getByRole('heading', { name: '찬우님과 연결됐어요!' })).toBeVisible();
-  await expect(page.getByText(help)).toBeVisible();
-  // 2026-12-11 사용자 결정: 축하 배경 그라데이션을 빼고 두 사람 아바타로 연결을 보여 준다
-  await expect(page.locator('main.hg-celebrate-bg')).toHaveCount(0);
-  await expect(page.locator('.hg-joined .hg-avatar')).toHaveCount(2);
-  await axe(page);
-  await page.getByRole('button', { name: '다음' }).click();
-  await expect(page.getByRole('heading', { name: '알림을 받을까요?' })).toBeVisible();
-}
-
 /**
  * P-11 알림 허용(2026-12-11 사용자 결정으로 종류 고르기 없앰, O-55와 같은 모양):
  * 종 그림 + 한 줄 + ‘나중에 할게요’ → 홈. 종류는 기본 켜짐이고 고르는 곳은 설정 S-14뿐
@@ -151,7 +138,8 @@ test('합류: 월급(공개 고지 고정 한 줄) → 월급날 → 공동 월�
   await axe(page);
   await page.getByLabel('지금까지 모은 금액').fill('4000000');
   await page.getByRole('button', { name: '더하기' }).click();
-  await expect(page).toHaveURL(/\/join\/p-10$/);
+  // 2026-12-11: 합류한 사람은 축하 없이 바로 알림 질문으로
+  await expect(page).toHaveURL(/\/join\/p-11$/);
   expect(db.v22?.calls.find((c) => c.fn === 'join_saving_start')?.body).toEqual({
     p_amount: 4_000_000,
   });
@@ -159,7 +147,6 @@ test('합류: 월급(공개 고지 고정 한 줄) → 월급날 → 공동 월�
     .poll(() => ev.find((e) => e.name === 'join_saved_answered')?.props)
     .toEqual({ entered: true, amount_band: '300-1000만', new_bundle: false });
 
-  await celebrate(page);
   await pushKinds(page);
   expect(await page.evaluate(() => localStorage.getItem('sweetwo.join-after'))).toBeNull();
   // 공동 월급 계획에 합류(넘긴 줄만 덮거나 더함). 예빈 용돈 줄은 만들지 않음(2026-12-01 사용자 결정, 예전 실수령 × 10%)
@@ -223,7 +210,8 @@ test('월급 0원: 0원으로 합류(P-05b 없이), 월급날 알림 없음', as
   await expect(page.getByRole('button', { name: '지금은 월급이 없어요' })).toHaveCount(0);
   await page.getByLabel('한 달 실수령액은 얼마예요?').fill('0');
   await page.getByRole('button', { name: '다음' }).click();
-  await celebrate(page);
+  // 2026-12-11: 축하(P-10) 없이 바로 알림 질문
+  await expect(page.getByRole('heading', { name: '알림을 받을까요?' })).toBeVisible();
   expect(db.joinCalls.map((c) => c.fn)).toEqual(['complete_join']);
   expect(db.me).toMatchObject({ monthly_income: 0, payday: null });
   await pushKinds(page);
@@ -266,8 +254,8 @@ test('시작한 사람이 아직 온보딩 중이어도 합류를 마치면 바�
   joining(db, false);
   await answerBasics(page);
   await salary(page);
-  // P-10 보조 줄은 월급 계획 유무와 상관없이 늘 하나(‘월급 계획을 만들면 알려 드릴게요’는 없앰)
-  await celebrate(page, '이제 월급과 저축·투자를 같이 봐요');
+  // 2026-12-11: 합류한 사람은 축하 화면 없이 알림 질문 → 홈
+  await expect(page.getByRole('heading', { name: '알림을 받을까요?' })).toBeVisible();
   await page.getByRole('button', { name: '나중에 할게요' }).click();
   // 2026-12-11 사용자 결정 “기다린다는 개념 자체가 필요없지 않아?”: 홈은 평소대로 열리고
   // 대기 화면·안내 상자·‘알려 주기’·‘파트너가 기다리고 있어요’ 띠가 모두 없다
@@ -502,11 +490,10 @@ test('합류를 마치고 P-09에서 앱을 닫았다 열면 A-06 권장보다 P
   ).toBeVisible();
   await expect(page.getByText('이 금액은 처음 한 번만 넣어요', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '나중에 할게요' }).click();
-  await expect(page).toHaveURL(/\/join\/p-10$/);
-  // 축하에서 다시 열어도 축하부터
+  await expect(page).toHaveURL(/\/join\/p-11$/);
+  // 알림 질문에서 다시 열어도 거기부터
   await page.reload();
-  await expect(page).toHaveURL(/\/join\/p-10$/);
-  await page.getByRole('button', { name: '다음' }).click();
+  await expect(page).toHaveURL(/\/join\/p-11$/);
   await expect(page.getByRole('heading', { name: '알림을 받을까요?' })).toBeVisible();
   await page.getByRole('button', { name: '나중에 할게요' }).click();
   await expect(page).toHaveURL(/\/lock\/setup$/);
