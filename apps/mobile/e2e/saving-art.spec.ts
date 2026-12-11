@@ -53,7 +53,10 @@ test('W-11 1단계: 종류 칩 6개 모두 칩 안 20px 그림, 칩 높이 그�
   await expect(chips).toHaveCount(6);
   for (const [name, key] of KINDS) {
     const chip = page.getByRole('button', { name, exact: true });
-    await expectArt(chip.locator('.hg-chip__art'), key, 20);
+    const src = await expectArt(chip.locator('.hg-chip__art'), key, 20);
+    // 남색 우산(연금)은 다크에서 묻혀 밝힌 다크 전용 파일(Illustrations 11번)
+    if (key === 'saving-pension')
+      expect(src.includes('saving-pension-dark')).toBe(await isDark(page));
     // 그림은 이름 왼쪽
     const art = await chip.locator('.hg-chip__art').boundingBox();
     const box = await chip.boundingBox();
