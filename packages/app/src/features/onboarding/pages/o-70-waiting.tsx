@@ -1,19 +1,30 @@
 import { createInvite } from '@sweetwo/api';
-import { AuthLayout, Button, WaitLetter } from '@sweetwo/ui';
+import { AuthLayout, Button, QuestionLayout, WaitLetter } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useNotiRealtime } from '../../notifications';
+import { nextScreen } from '../../frame';
+import { pairingCopy } from '../../pairing';
+import { PersonDot } from '../../../shared/person';
 import { spaceQuery } from '../../../shared/space-query';
 import { InviteButtons, InviteCodeLine, inviteActions } from '../../../shared/invite-share';
 import { copy } from '../copy';
-import { useMe } from '../data';
+import { useMe, usePartner } from '../data';
 
 /** 온보딩을 마친 사람이 상대를 기다리는 자리(ADR 0013 결정 1) */
 export const WAITING_PATH = '/onboarding/o-70';
 
 /** 알림 Realtime을 못 받을 때(웹소켓 막힘 등)를 위한 공간 다시 읽기 간격 */
 const WAIT_POLL_MS = 30_000;
+
+/**
+ * 합류한 순간 잠깐 보여 주는 ‘연결됐어요’ 자리(2026-12-11 사용자 제보 “기다리는 화면에서 홈 넘어갈 때
+ * 너무 갑자기 넘어가는 느낌이 있음, ~님 입장 완료! 하면서 잠시 보여 주고 홈 가는 거 어때”).
+ * 합류한 사람이 보는 축하(P-10)와 **같은 모양·같은 문장**이라 두 사람이 같은 장면을 본다.
+ * 누를 것이 없는 자리라 스스로 홈으로 넘어간다
+ */
+const JOINED_MS = 1800;
 const joinedOf = (s: { couple_state?: string | null } | null | undefined) =>
   s?.couple_state === 'connected';
 
@@ -35,16 +46,44 @@ export function O70Waiting() {
     refetchInterval: (q) => (joinedOf(q.state.data) ? false : WAIT_POLL_MS),
   });
   const joined = joinedOf(space.data);
+  const partner = usePartner(joined);
+  // 합류를 알아챈 순간부터 잠깐 ‘연결됐어요’를 보여 주고 홈으로
+  const [greet, setGreet] = useState(false);
   const invite = useQuery({
     queryKey: ['invite'],
     queryFn: createInvite,
     retry: false,
     enabled: !!space.data && !joined,
   });
-  // 상대가 합류하는 순간 홈으로(Realtime으로 공간이 다시 읽히면 여기로 들어옴)
+  // 상대가 합류하는 순간 바로 홈으로 던지지 않고, 같은 자리에서 ‘연결됐어요’를 잠깐 보여 준 뒤 홈으로
   useEffect(() => {
-    if (joined) nav('/', { replace: true });
+    if (!joined) return;
+    setGreet(true);
+    const t = setTimeout(() => nav('/', nextScreen()), JOINED_MS);
+    return () => clearTimeout(t);
   }, [joined, nav]);
+  if (greet) {
+    const partnerName = partner.data?.nickname ?? space.data?.partner_nickname ?? '';
+    return (
+      <QuestionLayout
+        // P-10과 같은 겹침 규칙: 시작한 사람(나) 먼저, 그 위에 합류한 사람
+        hero={
+          <span className="hg-avatars hg-joined" aria-hidden="true">
+            <PersonDot name={me.data?.nickname ?? ''} starter size="lg" userId={me.data?.id} />
+            <PersonDot
+              name={partnerName}
+              starter={false}
+              size="lg"
+              userId={partner.data?.id ?? null}
+            />
+          </span>
+        }
+        title={pairingCopy.joinedTitle(partnerName)}
+        help={pairingCopy.joinedHelp}
+        center
+      />
+    );
+  }
   const code = invite.data?.code;
   const act = inviteActions({
     code,
