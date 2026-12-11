@@ -78,12 +78,14 @@ async function answerBasics(page: Page) {
   await expect(page.getByRole('heading', { name: '찬우님이 이렇게 골랐어요' })).toHaveCount(0);
 }
 
-/** 합류 축하(P-10, 2026-11-11 D7): 축하 배경 + 그림 자리 + “찬우님과 미래를 도모해나가요!” → P-11 알림 종류 */
+/** 합류 축하(P-10): 흰 바탕 + 두 사람 아바타 + “찬우님과 연결됐어요”(2026-12-11) → P-11 알림 종류 */
 async function celebrate(page: Page, help = '이제 월급과 저축·투자를 같이 봐요') {
   await expect(page).toHaveURL(/\/join\/p-10$/);
-  await expect(page.getByRole('heading', { name: '찬우님과 미래를 도모해나가요!' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '찬우님과 연결됐어요!' })).toBeVisible();
   await expect(page.getByText(help)).toBeVisible();
-  await expect(page.locator('main.hg-celebrate-bg')).toHaveCount(1);
+  // 2026-12-11 사용자 결정: 축하 배경 그라데이션을 빼고 두 사람 아바타로 연결을 보여 준다
+  await expect(page.locator('main.hg-celebrate-bg')).toHaveCount(0);
+  await expect(page.locator('.hg-joined .hg-avatar')).toHaveCount(2);
   await axe(page);
   await page.getByRole('button', { name: '다음' }).click();
   await expect(page.getByRole('heading', { name: '이런 알림을 보내 드려요' })).toBeVisible();
