@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (62fe10ff). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (6de5cf0b). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -577,11 +577,7 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-conflict__actions .hg-btn small { font: var(--text-caption); color: var(--slate); }
 
 /* EmptyState */
-/* 홈 대기(H-01 P-WAIT, 2026-11-11): 합류했는데 시작한 사람이 아직 온보딩 중. 카드 없이 그림 자리 + 제목 + 한 줄을 화면 가운데 */
-.hg-hubwait { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); min-height: 70dvh; padding: var(--space-6); text-align: center; word-break: keep-all; }
-.hg-hubwait > * { margin: 0; }
-.hg-hubwait__title { font: var(--text-title-3); color: var(--ink); }
-.hg-hubwait__sub { font: var(--text-body-sm); color: var(--slate); }
+/* 홈 대기(hg-hubwait)는 없다: 2026-12-11 사용자 결정으로 기다리는 안내 자체를 없앴다(홈은 평소대로 열린다) */
 .hg-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-10) var(--space-6); text-align: center; }
 .hg-empty > * { margin: 0; }
 .hg-empty__title { font: var(--text-title-3); word-break: keep-all; }
@@ -3804,7 +3800,7 @@ button.hg-plansum__sal { cursor: pointer; }
    ③ 왼쪽 정렬 설명·본문(도움말, 시트·대화상자 본문, 질문 도움말): 어절만(keep-all). 문장별 줄바꿈과 balance는 쓰지 않음(긴 글이 들쭉날쭉해짐).
    Toast는 가운데 알약이지만 한 줄에 들어가면 한 줄로 두려고 문장별 줄바꿈 없이 ②만. */
 .hg-sent { display: block; }
-:is(.hg-auth__title, .hg-auth__help, .hg-auth__note, .hg-auth__toast, .hg-q--center .hg-q__title, .hg-q--center .hg-q__help, .hg-q--center > .hg-help, .hg-empty__title, .hg-empty__body, .hg-busy__title, .hg-busy__sub, .hg-lock__title, .hg-lock__sub, .hg-hubwait, .hg-toast__msg) { word-break: keep-all; overflow-wrap: break-word; text-wrap: balance; }
+:is(.hg-auth__title, .hg-auth__help, .hg-auth__note, .hg-auth__toast, .hg-q--center .hg-q__title, .hg-q--center .hg-q__help, .hg-q--center > .hg-help, .hg-empty__title, .hg-empty__body, .hg-busy__title, .hg-busy__sub, .hg-lock__title, .hg-lock__sub, .hg-toast__msg) { word-break: keep-all; overflow-wrap: break-word; text-wrap: balance; }
 :is(.hg-help, .hg-q__help, .hg-q__hint, .hg-q__note, .hg-modal__title, .hg-modal__body, .hg-text, .hg-text--sub, .hg-payday__hint, .hg-drop__help, .hg-kv__note, .hg-pagehead__sub, .hg-conflict__body, .hg-sheet__body > p) { word-break: keep-all; overflow-wrap: break-word; }
 
 /* 기다리는 편지봉투(O-70 합류 대기, 2026-12-09 사용자 결정 “점을 빼고 봉투로 기다림을 표현하자”,

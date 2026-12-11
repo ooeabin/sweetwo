@@ -1,4 +1,4 @@
--- pgTAP: 파트너 합류 재기획(18). 관리 방식 바꾸기(P-04), 합류 완료(P-06, 대기), 첫 월급 계획 알림. 찬우, 예빈
+-- pgTAP: 파트너 합류 재기획(18). 관리 방식 바꾸기(P-04), 합류 완료(P-06), 대기·첫 월급 계획 알림 없앰. 찬우, 예빈
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(12);
@@ -73,7 +73,8 @@ select is((select count(*) from public.pay_check_line l join public.pay_checklis
   where c.owner_user_id is null and l.kind = 'allowance'), 0::bigint,
   'v2.2(D2): 용돈 줄은 기본으로 확인 목록에 넣지 않음');
 
--- 시작한 사람이 아직 온보딩 중: P-05 저장 = 대기, 시작한 사람이 끝내면 “월급 계획을 만들었어요”
+-- 시작한 사람이 아직 온보딩 중이어도 합류를 마치면 P-06(2026-12-11 사용자 결정으로 대기 P-WAIT 없앰),
+-- 시작한 사람이 온보딩을 끝내도 ‘첫 월급 계획’ 알림은 가지 않는다(트리거를 끔, 20270130090000)
 select pg_temp.login_as('33333333-3333-3333-3333-333333333333');
 set local role authenticated;
 select public.complete_signup('kakao', null, false, 'v1');
@@ -86,10 +87,10 @@ set local role authenticated;
 select public.complete_signup('kakao', null, false, 'v1');
 select public.join_space(current_setting('test.code2'));
 select public.complete_join();
-select is((select onboarding_step from public.app_user where id = auth.uid()), 'P-WAIT', '대기');
+select is((select onboarding_step from public.app_user where id = auth.uid()), 'P-06', '줄이 없어도 합류 완료(대기 없음)');
 reset role;
 update public.app_user set onboarding_done_at = now() where id = '33333333-3333-3333-3333-333333333333';
-select is((select title from public.notification where kind = 'first_goal'), '시작님이 월급 계획을 만들었어요', '첫 월급 계획 알림');
+select is((select count(*)::int from public.notification where kind = 'first_goal'), 0, '첫 월급 계획 알림 없음');
 
 select * from finish();
 rollback;

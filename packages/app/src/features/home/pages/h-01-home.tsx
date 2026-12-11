@@ -31,7 +31,6 @@ import {
   HubBand,
   HubTile,
   HubUpcoming,
-  Illustration,
   ListRow,
 } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -42,7 +41,6 @@ import { money, moneyShort, useMask } from '../../../shared/mask';
 import { speakMasked } from '../../../shared/masked-text';
 import { PersonDot } from '../../../shared/person';
 import { upcomingSchedules, useCalendarData } from '../../calendar';
-import { useJoinWaitDone, WaitNudge } from '../../pairing';
 import {
   AddMenu,
   LineBand,
@@ -109,10 +107,8 @@ export function H01Home() {
   const goals = useGoals();
   const lists = useChecklists();
   const splits = useSplits();
-  // 합류 대기(P-WAIT) 중 시작한 사람이 월급 계획을 만들면 대기 없이 홈(18 v3)
-  const waitDone =
-    me.data?.onboarding_step === 'P-WAIT' && !!splits.data?.some((x) => x.split_line.length);
-  useJoinWaitDone(waitDone);
+  // 합류 뒤 ‘대기’는 없다(2026-12-11 사용자 결정 “기다린다는 개념 자체가 필요없지 않아?”):
+  // 연결되면 둘 다 바로 평소 홈이고 첫 월급 계획은 누구나 W-02 빈 상태에서 만든다
   const saving = useSavingItems();
   const nw = useNetWorth(true);
   const { masked } = useMask();
@@ -228,31 +224,11 @@ export function H01Home() {
   // 연결 해제 확정 뒤 처음 열면 해제 안내(25 S-12h)
   if (me.data.onboarding_step === 'S-12H')
     return <Navigate to="/settings/couple/unlinked" replace />;
-  // 합류했는데 시작한 사람이 아직 온보딩 중(18, 상태 변형 ‘시작한 사람을 기다림’): 월급 계획이 생기면 대기를 끝내고 홈(v3), 그 전엔 대기
-  if (me.data.onboarding_step === 'P-WAIT') {
-    if (splits.isLoading || waitDone) return <LoadingFrame current="month" />;
-    const starter = partner.data?.nickname ?? sp.partner_nickname ?? '';
-    return (
-      <MainFrame
-        current="month"
-        columns={[
-          <section
-            key="w"
-            className="hg-hubwait"
-            role="status"
-            aria-label={copy.waitTitle(starter)}
-          >
-            <Illustration name="status-waiting" className="hg-auth__art" />
-            <b className="hg-hubwait__title">{copy.waitTitle(starter)}</b>
-            <span className="hg-hubwait__sub">{copy.waitCard(starter)}</span>
-            {/* 2026-11-13 v2.2 ‘알려 주기’(시작한 사람에게 알림, 24시간에 1번) */}
-            <WaitNudge starter={starter} />
-          </section>,
-        ]}
-      />
-    );
-  }
-
+  // 합류했는데 시작한 사람이 아직 온보딩 중(18, 상태 변형 ‘시작한 사람을 기다림’):
+  // 2026-12-11 사용자 결정 “홈도 다 들어갈 수 있는 게 자연스럽지 않아?”: 예전에는 홈 전체를 대기 화면이
+  // 덮었는데, 서랍으로는 월급·자산·캘린더·설정이 다 열리고 월급 탭에서 계획까지 만들 수 있어 말과 실제가
+  // 달랐다. 이제 홈은 평소대로 열고 기다리는 안내는 **맨 위 상자 하나**로 둔다(아래 waitBox).
+  // 월급 계획이 생기면 대기를 끝내고(useJoinWaitDone) 그 상자도 사라진다
   const myId = me.data.id;
   const m = (v: number) => money(v, masked);
   // 2026-12-01 사용자 결정 ‘타일 금액 짧은 표기’(11 공통 6장 예외 표): 반 칸 타일은 안쪽 24를 빼면
@@ -308,8 +284,7 @@ export function H01Home() {
     firstPayday,
   });
 
-  // ── H-06 할 일 띠(core pickTopTask 16순서) ──
-  const splitLines = mySplit?.split_line ?? [];
+  // ── H-06 할 일 띠(core pickTopTask 순서) ──
   const live = saving.ready ? saving.live : [];
   // 공간의 모든 저금(2026-11-30 늘 공동)
   const mine = live;
@@ -385,11 +360,6 @@ export function H01Home() {
         cares: h.input.cares,
         notes: notes.data ?? [],
         assetSharePending: h.assetSharePending,
-        // 16 기다리는 합류자(18 v2.2, PR 8): 상대가 합류했는데 공동 월급 계획에 줄이 없음(상대는 대기 화면)
-        waitingJoiner:
-          sp.couple_state === 'connected' && splitLines.length === 0
-            ? { name: partner.data?.nickname ?? null }
-            : null,
       })
     : [];
   // 해제 대기 띠가 있으면 같은 할 일(1번)은 빼고 맨 위 띠만. 띠는 두 칸까지(core pickTopTasks)
@@ -431,8 +401,6 @@ export function H01Home() {
         return homeText.todoCare(formatMonthDay(x.date), x.name);
       case 'invite':
         return copy.taskInvite;
-      case 'waiting_joiner':
-        return copy.taskWaiting(x.name);
     }
   };
   const tapTask = async (x: TopTask) => {
@@ -720,6 +688,7 @@ export function H01Home() {
 
   // 홈 머리는 늘 워드마크 하나(2026-12-10 사용자 결정 “그냥 영어 로고 항상 고정”, 19 홈 머리).
   // 2026-11-30에 넣었던 머리 D-day 한 줄과 설정 S-10 ‘만난 지 보기’ 스위치는 없앴다
+
 
   return (
     <MainFrame
