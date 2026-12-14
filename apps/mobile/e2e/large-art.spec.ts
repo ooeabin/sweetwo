@@ -14,6 +14,9 @@ import { checkRow } from './w02-row';
 // - S-18 처리 중 = 그림 대신 처리 중 막대(BusyBar, role="progressbar")
 // 장식이라 alt 빈 값.
 
+// 라이트 파일 → 다크 파일 순서로 보므로 시작은 늘 라이트(dark 프로젝트에서도 같게)
+test.use({ colorScheme: 'light' });
+
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 
 const axe = async (page: Page) => {
