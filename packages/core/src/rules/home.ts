@@ -382,6 +382,12 @@ export interface MonthLineInput {
   firstPayday?: string | null;
   /** 월급날 앞당기기(07 1장, 앱 useShownPayday). 늦은 확인 마지막 날 계산에 씀 */
   shift?: (d: string) => string;
+  /**
+   * 확인 목록에 들어갈 줄(0원 아닌 줄)이 있는 월 수입 계획이 있는지.
+   * 2026-12-14 ADR 0014: 계획이 있으면 서버가 확인 목록을 미리 만들어 두므로, 목록이 없다는 것은
+   * 대개 **계획이 없다**는 뜻이다. 그때 홈은 ‘첫 월 수입날부터’가 아니라 ‘월 수입 계획 세우기’를 보여 준다
+   */
+  hasPlan?: boolean;
 }
 
 export type HomeMonthLine =
@@ -461,7 +467,12 @@ export function pickMonthLine(i: MonthLineInput): HomeMonthLine {
     };
   }
   const c = i.current;
-  if (!c) return { kind: 'first', date: i.firstPayday ?? null, to: SALARY_PATHS.checklist };
+  if (!c)
+    // 2026-12-14 ADR 0014(‘체크는 언제든’): 계획이 있으면 목록이 미리 만들어져 여기로 오지 않는다.
+    // 계획이 없어서 목록이 없는 것이면 ‘월 수입 계획 세우기’(W-02 빈 상태와 같은 말)
+    return i.hasPlan === false
+      ? { kind: 'empty', cycleStart: i.today, to: SALARY_PATHS.checklist }
+      : { kind: 'first', date: i.firstPayday ?? null, to: SALARY_PATHS.checklist };
   const late = lateLeft(i.previous, i.today, i.base, i.shift);
   const left = manualLeft(c.lines);
   if (reviewDue(i.today, c.cycle_end, c.lines))
