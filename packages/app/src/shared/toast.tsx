@@ -1,6 +1,6 @@
 import { lastOfflineBlock, lastReadOnlyBlock } from '@sweetwo/api';
 import { Toast, TOAST_MS } from '@sweetwo/ui';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { useLocation } from 'react-router-dom';
 import { create } from 'zustand';
 import { sharedCopy } from './copy';
@@ -93,6 +93,26 @@ export const quietly = (p: Promise<unknown>) => {
   void p.catch(() => toast(sharedCopy.saveFailed));
 };
 
+/**
+ * 떠 있는 토스트는 자리를 지킨다(2026-12-11 사용자 제보 “토스트가 없어졌다가 다시 뜸”).
+ * 토스트는 아래 고정 바 위에 뜨는데(`--hg-bottom-bar-h`), 화면이 바뀌는 **한 프레임** 동안
+ * 떠나는 화면의 바는 사라지고 새 화면의 바는 아직 없어 값이 빈다. 그때 토스트가 64px 아래로
+ * 뚝 떨어졌다 돌아와 ‘없어졌다 다시 뜨는’ 것처럼 보였다(재어 봄: 58ms 84px → 59ms 빈 값 → 65ms 84px).
+ * 그래서 **토스트가 뜬 순간의 값을 그 토스트에 붙여 두고** 사라질 때까지 그대로 쓴다.
+ * 화면마다 따로 처리하지 않는다 — 모든 토스트가 이 틀 하나를 거친다.
+ */
+const snapshots = new Map<number, string>();
+function barAtShow(id: number): CSSProperties {
+  let v = snapshots.get(id);
+  if (v === undefined) {
+    const root = typeof document === 'undefined' ? null : document.documentElement;
+    v = (root && getComputedStyle(root).getPropertyValue('--hg-bottom-bar-h').trim()) || '0px';
+    snapshots.clear(); // 토스트는 하나씩만 뜬다(새 것이 이전 것을 바꿈)
+    snapshots.set(id, v);
+  }
+  return { '--hg-bottom-bar-h': v } as CSSProperties;
+}
+
 export function ToastHost() {
   const { current, hide, routeChanged } = useToastStore();
   const { pathname } = useLocation();
@@ -109,7 +129,7 @@ export function ToastHost() {
   }, [current, hide]);
   if (!current) return null;
   return (
-    <div aria-live="polite" className="hg-toasts">
+    <div aria-live="polite" className="hg-toasts" style={barAtShow(current.id)}>
       <Toast
         key={current.id}
         message={speakMasked(current.message)}
