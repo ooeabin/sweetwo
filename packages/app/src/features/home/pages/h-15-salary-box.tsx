@@ -17,6 +17,7 @@ export function H15SalaryBox({
   line,
   won,
   plan,
+  progress,
   go,
   onRetry,
 }: {
@@ -24,6 +25,8 @@ export function H15SalaryBox({
   won: (v: number) => string;
   /** H-07 내용: 값(“미계획 200,000원”, 넘으면 “월급보다 300,000원 많아요”)과 보조. node = 보이는 값(금액만 빨강), value = 화면 읽기 글 */
   plan: { value?: string; sub?: string; node?: ReactNode };
+  /** 이번 사이클 내 줄의 확인 진행(확인·건너뜀 ÷ 전체). 줄이 없으면 total 0 */
+  progress?: { done: number; total: number };
   go: (box: 'salary_month' | 'salary_plan', to: string) => void;
   onRetry: () => void;
 }) {
@@ -37,7 +40,13 @@ export function H15SalaryBox({
     {
       key: 'month',
       name: copy.rowMonth,
-      art: 'hub-income-check',
+      // 2026-12-14 사용자 결정 “수입 체크·템플릿 앞 조그만 이모지는 지우고 이 영역 자체를 디자인틱하게”:
+      // 줄 앞 20px 그림을 빼고 이 줄을 상자의 주인공으로(값 28/700 + 확인 진행 막대)
+      hero: !periodEmpty,
+      progress:
+        progress && progress.total > 0
+          ? { ...progress, label: copy.checkCount(progress.done, progress.total) }
+          : undefined,
       ...(periodEmpty ? { action: month.value } : month),
       alert: monthLineUrgent(line),
       label: label(copy.rowMonth, month),
@@ -46,7 +55,6 @@ export function H15SalaryBox({
     {
       key: 'plan',
       name: copy.rowPlan,
-      art: 'hub-income-plan',
       value: plan.node ?? plan.value,
       sub: plan.sub,
       label: label(copy.rowPlan, plan),
