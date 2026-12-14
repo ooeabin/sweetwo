@@ -48,7 +48,15 @@ export const copy = {
   templateDeleted: '템플릿을 지웠어요',
   templateFull: '템플릿은 5개까지 만들 수 있어요',
   templateDeleteQ: (name: string) => `${object(name)} 지울까요?`,
+  // 2026-12-14 사용자 결정 “지우는 게 이번 달 쓰는 템플릿이면 컨펌창에서 좀 더 경고를 해 줘”:
+  // 제목이 **이번 달 쓰는 것**임을 먼저 못 박는다(본문은 무엇이 달라지는지)
+  templateDeleteActiveQ: (name: string) => `이번 달 쓰는 ${object(name)} 지울까요?`,
   templateDeleteBody: '이 템플릿의 줄만 지워요. 모은 금액과 확인한 기록은 그대로예요',
+  // 2026-12-14 사용자 결정 ‘다 지울 수 있게’: 이번 달 쓰는 템플릿을 지우면 무엇이 달라지는지 본문에 적는다
+  templateDeleteActiveBody:
+    '이번 달 쓰는 템플릿이라 다른 템플릿으로 바뀌어요. 이미 확인한 줄과 모은 금액은 그대로예요',
+  templateDeleteLastBody:
+    '이번 달 확인 목록에서 아직 확인하지 않은 줄이 사라져요. 이미 확인한 줄과 모은 금액은 그대로예요',
   templateDeleteOk: '지우기',
   templateUseNote: '이미 확인한 줄은 그대로 두고, 아직 확인 안 한 줄만 바뀌어요',
   everyMonth: (day: string) => `매달 ${day}`,

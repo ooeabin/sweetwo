@@ -1,9 +1,9 @@
 -- pgTAP: 월급 계획 템플릿 여러 벌과 ‘이번 달 쓰는 템플릿’(2026-12-03 ADR 0012, 20 ‘월급 템플릿 W-01t’). 찬우
 -- 처음 한 벌(기본·활성), 복사/새로 시작, 상한 5벌, 활성 아닌 템플릿은 확인 목록을 건드리지 않음,
--- 이번 달 쓰기(확인한 줄은 그대로·안 한 줄만 교체), 활성 템플릿은 못 지움, 이름 1~20자
+-- 이번 달 쓰기(확인한 줄은 그대로·안 한 줄만 교체), 2026-12-14부터 어떤 템플릿이든 지울 수 있음, 이름 1~20자
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(28);
 
 insert into auth.users (id, email) values ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com');
 insert into auth.identities (provider_id, user_id, identity_data, provider) values
@@ -112,9 +112,9 @@ select is(pg_temp.noti_title(), '예빈님이 월급 계획을 바꿨어요', '�
 select is(pg_temp.noti_line(), '이번 달 템플릿 기본 템플릿 → 보너스 달',
   '활동 기록 한 줄(금액 줄의 ‘0원’이 끼지 않음)');
 
--- 8) 이번 달 템플릿은 못 지움, 다른 템플릿은 지울 수 있고 확인 기록은 남음
-select throws_ok(format('select public.split_template_delete(%L)', pg_temp.active()), '42501', 'active_template',
-  '이번 달 템플릿은 못 지움');
+-- 8) 어떤 템플릿이든 지울 수 있다(2026-12-14 사용자 결정 ‘그냥 다 지울 수 있게 하자’).
+-- 이번 달 쓰는 템플릿을 지우면 남은 템플릿 중 하나로 옮기고, 하나도 없으면 대기 줄만 비운다.
+-- 이미 확인한 줄과 모은 금액은 어느 경우에도 그대로다(pay_check_line.split_line_id는 on delete set null)
 select lives_ok(format('select public.split_template_delete(%L)', pg_temp.tpl('기본 템플릿')), '다른 템플릿 지우기');
 select is((select state::text from public.pay_check_line where name = '월세'), 'checked',
   '지운 템플릿의 확인 기록은 남음(split_line_id만 비움)');
@@ -122,6 +122,15 @@ select is((select state::text from public.pay_check_line where name = '월세'),
 -- 9) 줄 통째로 저장(save_split)은 이번 달 템플릿에만
 select public.save_split(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'amount', 700000)));
 select is((select count(*)::int from public.split_line where split_id = pg_temp.active()), 1, '활성 템플릿만 바뀜');
+
+-- 10) 이번 달 쓰는 템플릿도 지울 수 있다(맨 뒤에 둔다: 지우고 나면 활성 템플릿이 없어 위 검사들을 못 한다)
+select lives_ok(format('select public.split_template_delete(%L)', pg_temp.active()), '이번 달 쓰는 템플릿도 지울 수 있음');
+select is((select count(*)::int from public.salary_split where owner_user_id is null), 0,
+  '마지막 한 벌까지 지워짐');
+select is((select count(*)::int from pg_temp.cl() where state = 'wait'), 0,
+  '템플릿이 없으면 확인 목록의 대기 줄은 비워짐');
+select is((select state::text from public.pay_check_line where name = '월세'), 'checked',
+  '이미 확인한 줄과 모은 금액은 그대로');
 
 select * from finish();
 rollback;

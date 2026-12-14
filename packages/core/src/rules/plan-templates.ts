@@ -56,11 +56,13 @@ export function canAddPlanTemplate(count: number): boolean {
 }
 
 /**
- * 지울 수 있나: 이번 달 쓰는 템플릿은 못 지우고(먼저 다른 템플릿을 지정), 한 벌뿐이면 지우기가 없다.
- * 서버도 활성 템플릿을 거절한다(`active_template`)
+ * 지울 수 있는 템플릿: **모두**(2026-12-14 사용자 결정 “그냥 다 지울 수 있게 하자”).
+ * 예전(ADR 0012 결정 6)에는 이번 달 쓰는 템플릿을 지울 수 없어, 한 벌뿐이면 지우는 길이 아예 없었다.
+ * 이번 달 쓰는 템플릿을 지우면 서버가 남은 템플릿 중 하나로 옮기고(없으면 확인 목록의 대기 줄만 비움)
+ * 이미 확인·건너뛴 줄은 그대로 둔다(모은 금액에 이미 반영된 기록이라, `split_template_delete`).
  */
-export function canDeletePlanTemplate(t: PlanTemplateLike, count: number): boolean {
-  return !t.is_active && count > 1;
+export function canDeletePlanTemplate(): boolean {
+  return true;
 }
 
 /**

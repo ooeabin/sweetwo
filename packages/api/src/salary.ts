@@ -176,14 +176,14 @@ export async function setJointCycleDay(day: number) {
 // ── 월급 계획 템플릿(2026-12-03 ADR 0012, 20 ‘월급 템플릿 W-01t’) ──
 // 공간마다 최대 5벌, 그중 한 벌만 ‘이번 달 쓰는 템플릿’(salary_split.is_active). 확인 목록·홈은 활성 템플릿만 본다.
 
-/** 템플릿을 더 만들 수 없음(5벌), 이번 달 템플릿은 못 지움, 이름 1~20자 */
-export type TemplateBlockReason = 'too_many_templates' | 'active_template' | 'bad_name';
+/** 템플릿을 더 만들 수 없음(5벌), 이름 1~20자. 2026-12-14부터 어떤 템플릿이든 지울 수 있어 `active_template`은 없앰 */
+export type TemplateBlockReason = 'too_many_templates' | 'bad_name';
 export class TemplateBlocked extends Error {
   constructor(readonly reason: TemplateBlockReason) {
     super(reason);
   }
 }
-const TEMPLATE_REASONS: TemplateBlockReason[] = ['too_many_templates', 'active_template', 'bad_name'];
+const TEMPLATE_REASONS: TemplateBlockReason[] = ['too_many_templates', 'bad_name'];
 const failTemplate = (e: { message?: string } | null) => {
   const r = TEMPLATE_REASONS.find((x) => e?.message?.includes(x));
   if (r) throw new TemplateBlocked(r);

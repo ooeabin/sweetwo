@@ -646,8 +646,23 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           sp.name = name;
         }
         if (fn === 'split_template_delete') {
-          if (sp.is_active !== false) return err('active_template', '42501');
+          // 2026-12-14 사용자 결정 ‘그냥 다 지울 수 있게 하자’(서버 20270131090000):
+          // 어떤 템플릿이든 지운다. 이번 달 쓰는 것이면 남은 템플릿 중 하나로 옮기고(가장 먼저 만든 것),
+          // 하나도 없으면 이번 사이클 확인 목록의 대기 줄만 비운다(확인·건너뛴 줄은 그대로)
+          const wasActive = sp.is_active !== false;
           db.splits = db.splits.filter((x) => x !== sp);
+          if (wasActive) {
+            const left = db.splits.filter((x) => x.owner_user_id === null);
+            const next = left[0];
+            if (next) {
+              next.is_active = true;
+              resync(next);
+            } else
+              for (const c of db.checklists)
+                c.pay_check_line = (c.pay_check_line as Record<string, unknown>[]).filter(
+                  (l) => l.state !== 'wait',
+                );
+          }
         }
         if (fn === 'split_template_use' && sp.is_active === false) {
           for (const x of joints) x.is_active = false;
