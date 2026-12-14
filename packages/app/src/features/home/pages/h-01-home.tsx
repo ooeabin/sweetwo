@@ -357,6 +357,9 @@ export function H01Home() {
     : [];
   // 해제 대기 띠가 있으면 같은 할 일(1번)은 빼고 맨 위 띠만. 띠는 두 칸까지(core pickTopTasks)
   const shownTasks = tasks0.filter((x) => !(x.kind === 'unlink' && h.unlink));
+  // 미계획 금액은 할 일 띠 문구(아래 taskText)와 월 수입 카드가 함께 쓰므로 먼저 구한다
+  const income = (me.data?.monthly_income ?? 0) + (partner.data?.monthly_income ?? 0);
+  const left = mySplit ? leftover(income, mySplit.split_line) : null;
   const taskText = (x: TopTask): string => {
     switch (x.kind) {
       case 'unlink':
@@ -380,7 +383,8 @@ export function H01Home() {
       case 'salary_changed':
         return copy.taskSalaryChanged;
       case 'first_saving':
-        return copy.taskFirstSaving;
+        // 아직 계획하지 않은 금액이 있으면 그 금액을 띠에 넣는다(2026-12-14 UX 라이팅 점검)
+        return left && left > 0 ? copy.taskFirstSaving(m(left)) : copy.taskFirstSavingPlain;
       case 'push_reask':
         return x.paydayNone ? copy.taskPushNoDate : copy.taskPush;
       case 'next_saving':
@@ -507,8 +511,6 @@ export function H01Home() {
 
   // ── H-15 ‘월급 계획 템플릿’ 줄(예전 H-07 타일 내용): 값은 한 줄만(2026-11-23 바탕 기준, “매달 25일” 삭제) —
   // 미계획 금액, 넘으면 “월급보다 300,000원 많아요”(2026-11-26 사용자 결정, 금액만 danger `hg-over`, 가리기 따름) ──
-  const income = (me.data.monthly_income ?? 0) + (partner.data?.monthly_income ?? 0);
-  const left = mySplit ? leftover(income, mySplit.split_line) : null;
   const plan: { value?: string; sub?: string; node?: ReactNode } =
     left !== null && left < 0
       ? {
@@ -571,7 +573,8 @@ export function H01Home() {
     tiles: (
       <Fragment key="tiles">
         <HubTile
-          point
+          /* 2026-12-14 사용자 결정 “자산 관리도 배경 맞춰”: 오렌지 채움(포인트 상자)을 없애고 캘린더 타일·월 수입 상자와
+             같은 바탕으로. 홈의 상자 셋이 한 바탕이고 색은 할 일 띠와 포인트(진행 막대·체크)만 — 2026-11-17 ‘자산 관리 포인트 타일’을 바꿈 */
           art="hub-assets-folder"
           stackArt
           title={copy.assetsTile}

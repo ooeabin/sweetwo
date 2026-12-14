@@ -21,14 +21,14 @@ test('브라우저가 거짓으로 오프라인이라 알려도(navigator.onLine
     Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false }),
   );
   await page.goto('/');
-  await expect(page.locator('.hg-hubbox')).toBeVisible();
+  await expect(page.locator('.hg-inchero')).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: '오프라인' })).toHaveCount(0);
 });
 
 test('실제로 끊기면(setOffline) 오프라인 띠, 다시 연결되면 사라짐', async ({ page }) => {
   await open(page);
   await page.goto('/');
-  await expect(page.locator('.hg-hubbox')).toBeVisible();
+  await expect(page.locator('.hg-inchero')).toBeVisible();
   await goOffline(page);
   await expect(page.getByRole('status').filter({ hasText: '오프라인' })).toBeVisible();
   await goOnline(page);

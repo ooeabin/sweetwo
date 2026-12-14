@@ -125,12 +125,12 @@ test('홈 H-15 ‘월 수입 계획 템플릿’ 줄: 넘으면 “월 수입보
   const db = await open(page);
   Object.assign(db.me, { monthly_income: 3_000_000 });
   await page.goto('/');
-  const row = page.locator('.hg-hubbox__row', { hasText: '월 수입 계획 템플릿' });
-  await expect(row.locator('.hg-hubbox__main')).toHaveText('월 수입보다 500,000원 많아요');
+  const row = page.locator('.hg-inccard', { hasText: '월 수입 계획 템플릿' });
+  await expect(row.locator('.hg-inccard__val')).toHaveText('월 수입보다 500,000원 많아요');
   const amt = row.locator('.hg-over');
   await expect(amt).toHaveText('500,000원');
   expect(await amt.evaluate((el) => getComputedStyle(el).color)).toBe(await danger(page));
-  const rest = await row.locator('.hg-hubbox__main').evaluate((el) => getComputedStyle(el).color);
+  const rest = await row.locator('.hg-inccard__val').evaluate((el) => getComputedStyle(el).color);
   expect(rest).not.toBe(await danger(page));
   await expect(row).toHaveAttribute('aria-label', '월 수입 계획 템플릿, 월 수입보다 500,000원 많아요');
   await axe(page);

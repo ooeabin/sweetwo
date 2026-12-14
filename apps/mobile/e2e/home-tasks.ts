@@ -6,7 +6,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 const isGroup = async (band: Locator) => (await band.locator('.hg-hubband__more').count()) > 0;
 
 /** 할 일 하나를 누를 곳: 띠가 하나면 그 띠, 둘이면 “할 일 n개” 띠를 눌러 연 시트의 그 줄 */
-export async function homeTask(page: Page, text: string): Promise<Locator> {
+export async function homeTask(page: Page, text: string | RegExp): Promise<Locator> {
   const band = page.locator('.hg-hubband').first();
   await expect(band).toBeVisible();
   if (!(await isGroup(band))) return band;

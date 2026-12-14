@@ -149,9 +149,16 @@ export function HubBox({
   title,
   rows,
   hideTitle = false,
+  paper = false,
 }: {
   title: string;
   rows: HubBoxRow[];
+  /**
+   * 뜯어 낸 공책 한 장(2026-12-14 사용자 결정 “홈에 월 수입 영역 자체를 특별한 디자인으로, 노트 디자인”):
+   * 찢긴 윗변 + 옅은 줄이 있는 종이. 핀은 같은 날 사용자 결정으로 뺐다(“핀은 일단 빼자”).
+   * 홈에서 이 상자 하나만 종이이고, 타일·띠는 그대로
+   */
+  paper?: boolean;
   /**
    * 제목을 눈에 안 보이게(화면 읽기에는 그대로). 2026-12-14 사용자 결정 ‘홈에 월 수입 타이틀 제거’:
    * 상자 안 줄 이름(‘이번 달 수입 체크’, ‘월 수입 계획 템플릿’)이 이미 무엇인지 말해 준다
@@ -160,7 +167,11 @@ export function HubBox({
 }) {
   return (
     <div
-      className={hideTitle ? 'hg-hubbox hg-hubbox--notitle hg-hub__wide' : 'hg-hubbox hg-hub__wide'}
+      className={cx(
+        'hg-hubbox hg-hub__wide',
+        hideTitle && 'hg-hubbox--notitle',
+        paper && 'hg-hubbox--paper',
+      )}
       role="group"
       aria-label={title}
     >
@@ -250,7 +261,7 @@ export function HubTile({
   action,
 }: {
   title: string;
-  /** 값 위 작은 이름표(13/400 `slate`, “순자산”) */
+  /** 값 아래 작은 이름표(13/400 `slate`, “순자산”) */
   sub?: ReactNode;
   /** 값이 없을 때 sub를 이동 안내 글자로(15/400 `ink-2`, “+ 쓸 곳 메모 추가”, “기념일을 입력해 보세요”, 2026-11-26 ‘홈 A안’) */
   hint?: boolean;
@@ -259,7 +270,7 @@ export function HubTile({
   value?: ReactNode;
   /** 값 아래 작은 줄(자산 관리 타일 “자산 4,200만 원, 부채 7,330만 원”, 2026-11-20). 두 줄까지 */
   foot?: ReactNode;
-  /** 타일 아래쪽에 보여 줄 장식용 그림 이름. 파일이 있을 때 그림이 있는 버튼 모양을 적용. */
+  /** 타일의 제목 왼쪽에 표시할 장식 그림 이름. */
   art?: string;
   /** 같은 그림을 세 겹으로 표시. */
   stackArt?: boolean;
@@ -306,7 +317,20 @@ export function HubTile({
       aria-label={label}
       onClick={onClick}
     >
-      <span className="hg-hubtile__title">{title}</span>
+      <span className="hg-hubtile__heading">
+        {illustrated &&
+          (stackArt ? (
+            <span className="hg-hubtile__art hg-hubtile__art--stack" aria-hidden="true">
+              <Illustration name={art} />
+              <Illustration name={art} />
+              <Illustration name={art} />
+            </span>
+          ) : (
+            <Illustration name={art} className="hg-hubtile__art" />
+          ))}
+        <span className="hg-hubtile__title">{title}</span>
+      </span>
+      {value !== undefined && <span className="hg-hubtile__value">{value}</span>}
       {badge ? (
         <span className="hg-hubtile__subrow">
           {sub && <span className="hg-hubtile__sub">{sub}</span>}
@@ -316,21 +340,7 @@ export function HubTile({
         sub && <span className={cx('hg-hubtile__sub', hint && 'hg-hubtile__sub--hint')}>{sub}</span>
       )}
       {sub2 && <span className="hg-hubtile__sub">{sub2}</span>}
-      {value !== undefined && <span className="hg-hubtile__value">{value}</span>}
       {foot && <span className="hg-hubtile__foot">{foot}</span>}
-      {illustrated && (
-        <span className="hg-hubtile__visual" aria-hidden="true">
-          {stackArt ? (
-            <span className="hg-hubtile__art hg-hubtile__art--stack">
-              <Illustration name={art} />
-              <Illustration name={art} />
-              <Illustration name={art} />
-            </span>
-          ) : (
-            <Illustration name={art} className="hg-hubtile__art" />
-          )}
-        </span>
-      )}
     </button>
   );
 }

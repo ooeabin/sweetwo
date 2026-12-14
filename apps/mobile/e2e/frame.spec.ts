@@ -225,7 +225,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
   Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   await page.goto('/');
   // 불러오는 중 틀이 홈 틀로 바뀐 뒤(☰ 버튼이 새로 그려짐)
-  await expect(page.locator('.hg-hubbox')).toBeVisible();
+  await expect(page.locator('.hg-inchero')).toBeVisible();
   const menuBtn = page.getByRole('button', { name: '메뉴', exact: true });
   await expect(menuBtn).toHaveAttribute('aria-expanded', 'false');
   await menuBtn.click();
@@ -320,7 +320,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     // 서랍은 홈에서 쌓으므로 뒤로 = 홈
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator('.hg-hubbox')).toBeVisible();
+    await expect(page.locator('.hg-inchero')).toBeVisible();
   }
   // S-20 도움말 안에 문의·앱 정보가 있음(서랍 ‘문의’·버전을 뺀 자리)
   await page.goto('/settings/help');
@@ -351,7 +351,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     platforms: ['desktop', 'web'],
   });
   await page.goto('/');
-  await expect(page.locator('.hg-hubbox')).toBeVisible();
+  await expect(page.locator('.hg-inchero')).toBeVisible();
   await menuBtn.click();
   // 안 읽은 노출 중 공지가 있으면 새 알림 점(화면 읽기 글자 “새 공지”)
   // 공지는 서랍을 연 뒤에 받아 오므로 올 때까지 기다림(한 번 읽고 비교하지 않음)
@@ -377,7 +377,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     payday_last: false,
   };
   await page.goto('/');
-  await expect(page.locator('.hg-hubbox')).toBeVisible();
+  await expect(page.locator('.hg-inchero')).toBeVisible();
   await menuBtn.click();
   // 연결 중: 서랍에는 ‘우리 둘’도 ‘초대하기’도 없음: 묶음 2개(메뉴 3개 + 하위 줄 / 도움말)
   await expect(drawer.getByRole('button', { name: '우리 둘', exact: true })).toHaveCount(0);
@@ -386,14 +386,14 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
   // 해제 대기: 없음
   Object.assign(db.space ?? {}, { couple_state: 'unlink_pending' });
   await page.reload();
-  await expect(page.locator('.hg-hubbox')).toBeVisible();
+  await expect(page.locator('.hg-inchero')).toBeVisible();
   await menuBtn.click();
   await expect(drawer.getByRole('button', { name: '초대하기' })).toHaveCount(0);
   await expect(drawer.locator('.hg-drawer__group')).toHaveCount(2);
   // 혼자 쓰기(2026-11-16): ‘초대하기’ 한 줄, 누르면 S-12(코드 자동 만들기 없이)
   Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   await page.reload();
-  await expect(page.locator('.hg-hubbox')).toBeVisible();
+  await expect(page.locator('.hg-inchero')).toBeVisible();
   await menuBtn.click();
   await expect(drawer.locator('.hg-drawer__group')).toHaveCount(3);
   await drawer.getByRole('button', { name: '초대하기' }).click();
@@ -412,7 +412,7 @@ test('메뉴 서랍 키보드만으로(2026-11-09): Enter로 열고, Tab은 서�
   Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   await page.goto('/');
   // 불러오는 중 틀이 홈 틀로 바뀐 뒤(☰ 버튼이 새로 그려짐)
-  await expect(page.locator('.hg-hubbox')).toBeVisible();
+  await expect(page.locator('.hg-inchero')).toBeVisible();
   const menuBtn = page.getByRole('button', { name: '메뉴', exact: true });
   await menuBtn.focus();
   await page.keyboard.press('Enter');
@@ -457,7 +457,7 @@ test('메뉴 서랍(2026-11-11 QA 4구간 S4-09·S4-15·S4-20): 열린 동안 �
   // 2026-12-07 ADR 0013: 서랍 ‘초대하기’ 줄은 혼자 쓰기(solo)에서 보인다
   Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   await page.goto('/');
-  await expect(page.locator('.hg-hubbox')).toBeVisible();
+  await expect(page.locator('.hg-inchero')).toBeVisible();
   await page.getByRole('button', { name: '메뉴', exact: true }).click();
   const drawer = page.getByRole('dialog', { name: '메뉴' });
   await expect(drawer).toBeVisible();
@@ -537,7 +537,7 @@ test('포커스 테두리(2026-11-11): 손가락·마우스로 서랍을 닫아 
   // 2026-12-07 ADR 0013: 서랍 ‘초대하기’ 줄은 혼자 쓰기(solo)에서 보인다
   Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   await page.goto('/');
-  await expect(page.locator('.hg-hubbox')).toBeVisible();
+  await expect(page.locator('.hg-inchero')).toBeVisible();
   const menuBtn = page.getByRole('button', { name: '메뉴', exact: true });
   const ring = () => menuBtn.evaluate((el) => getComputedStyle(el).outlineStyle);
   await menuBtn.click();

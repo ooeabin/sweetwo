@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (ac979dbb). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (d53ebea3). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2621,6 +2621,32 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-hub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: stretch; word-break: keep-all; overflow-wrap: anywhere; }  /* 2026-11-11 좁은 반 칸에서 글자가 음절 단위로 깨지지 않게 말 단위로 줄바꿈(아주 긴 말만 아무 데서나) */
 .hg-hub > .hg-hub__full { grid-column: 1 / -1; }
 .hg-hub > .hg-hub__wide { grid-column: span 2; }
+/* 월 수입 히어로(H-15, 2026-12-14 사용자 결정 “레퍼런스처럼 영역 자체를 큰 이미지 하나로 구성”
+   + 같은 날 “배경색 구분은 기존 배경색으로”): 홈이 쓰던 회색 바탕(surface-alt) 판 위에
+   두 줄 제목과 그 아래 흰 카드 둘. 그 아래 영역은 흰 바탕이라 둘이 나뉜다.
+   넓은 면을 오렌지로 칠하지 않는 규칙 그대로다 */
+.hg-inchero { position: relative; display: flex; flex-direction: column; min-width: 0; padding: var(--gap-box-in); border-radius: var(--radius-xl); background: var(--surface-alt); color: var(--ink); overflow: hidden; }
+.hg-inchero__title { margin: 0; font: var(--text-title-3); font-weight: 700; word-break: keep-all; }
+.hg-inchero__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-4); }
+.hg-inccard { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--space-2) var(--space-4); border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; }  /* 위 영역의 두 버튼에만 옅은 선 */
+.hg-inccard__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); color: var(--slate); }
+.hg-inccard__name { font: var(--text-note); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hg-inccard__val { font: var(--text-amount); color: var(--ink); overflow-wrap: anywhere; }
+.hg-inccard__sub { font: var(--text-note); color: var(--stone); overflow-wrap: anywhere; }  /* 값 아래 보조 한 줄(“지난달 2개 남음” 등) */
+.hg-inccard__bar { margin-top: var(--space-2); height: 4px; border-radius: var(--radius-full); background: var(--bar-track); overflow: hidden; }
+.hg-inccard__fill { display: block; height: 100%; border-radius: inherit; background: var(--accent-app); }
+/* 2026-12-14 사용자 결정 “월 수입 영역과 그 아래를 배경색으로 구분, 월 수입은 기존 색 그대로, 아래는 흰색”:
+   홈은 회색 바탕이 아니라 **흰 바탕**이고, 월 수입 히어로만 화면 끝까지 닿는 엷은 색 판이다(레퍼런스와 같은 구조).
+   그래서 히어로는 본문 여백만큼 밖으로 빼서 꽉 차게 그리고 아래 모서리만 둥글다 */
+.hg-frame--alt:has(.hg-inchero), html:has(.hg-inchero), body:has(.hg-inchero) { background: var(--surface); }
+/* 2026-12-14 사용자 결정 “위쪽 헤더까지 전체 다 적용”: 회색 영역은 머리(워드마크·알림·☰)부터 시작한다.
+   같은 날 “배경 구분에는 래디어스 없애고”: 두 영역은 둥근 모서리 없이 색으로만 나뉜다 */
+.hg-frame--alt:has(.hg-inchero) .hg-frame__mhead { background: var(--surface-alt); }
+/* 홈이 흰 바탕이 되며 맨 위 띠(공지·해제 대기)는 회색 판으로 둬야 보인다(예전에는 회색 바탕 위라 흰 판이었다) */
+.hg-frame--alt:has(.hg-inchero) .hg-banner--strip { background: var(--surface-alt); }
+.hg-inchero { margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0; padding: var(--space-4) var(--gap-box-in) var(--gap-box-in); border-radius: 0; }
+@media (min-width: 768px) { .hg-inchero { margin-inline: calc(-1 * var(--space-8)); margin-top: calc(-1 * var(--space-6)); } }
+/* 흰 바탕 위에서는 상자·타일이 묻히지 않게 그림자를 그대로 둔다(테두리 없음) */
 @media (min-width: 1100px) {
   .hg-hub { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .hg-hub > .hg-hubband { order: -1; }  /* 넓은 창은 할 일 띠를 맨 위 한 줄로 */
@@ -2635,7 +2661,7 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-hubband--group .hg-hubband__text { -webkit-line-clamp: 1; line-clamp: 1; }
 .hg-hubband__more { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 24px; padding: 0 var(--space-2); box-sizing: border-box; border-radius: var(--radius-full); background: color-mix(in srgb, var(--on-band-cocoa) 18%, transparent); font: var(--weight-semibold) 13px/1 var(--font-sans); }
 /* 타일(HubTile): 반 칸 상자. 큰 타일 164px(오른쪽 아래 72px 그림 자리), 작은 타일(--sm) 104px(값 한 줄) */
-.hg-hubtile { position: relative; container-type: inline-size; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; min-height: 164px; padding: 18px; box-sizing: border-box; border: 0; border-radius: var(--radius-xl); background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; overflow: hidden; }
+.hg-hubtile { position: relative; container-type: inline-size; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; min-height: 132px;  /* 2026-12-14 같은 결정으로 타일 높이도 한 단계 더(164 → 148 → 132) */ padding: 18px; box-sizing: border-box; border: 0; border-radius: var(--radius-xl); background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; overflow: hidden; }
 .hg-hubtile--sm { min-height: 104px; }
 .hg-hubtile__title { font: var(--text-title-3); font-weight: 700; }  /* 2026-11-10 목업처럼 700 */
 .hg-hubtile__sub { margin-top: 2px; font: var(--weight-medium) 13px/18px var(--font-sans); color: var(--slate); }
@@ -3103,6 +3129,20 @@ button.hg-datepill { cursor: pointer; }
 /* 주인공 줄 다음 줄은 옅은 구분선으로 묶음을 보여 준다(상자 안 한 벌이라는 것).
    줄 높이 64를 그대로 두려고 테두리가 아니라 안쪽 그림자로 긋는다 */
 .hg-hubbox__row--hero + .hg-hubbox__row { box-shadow: inset 0 1px 0 var(--hairline-soft); }
+/* 2026-12-14 사용자 결정 “홈에 월 수입 영역 자체를 특별한 디자인으로 보이면 좋을 듯, 노트 디자인??”
+   + 같은 날 ‘줄노트 선 + 찢긴 윗변’: 월 수입 상자를 **뜯어 낸 공책 한 장**으로 그린다.
+   W-02 종이 체크리스트와 같은 핀(hg-w02paper__pin)을 꽂고, 종이는 토큰 색만으로 CSS가 그린다(그림 파일 없음).
+   종이 바탕·줄·찢긴 윗변은 모두 ::before 한 겹이 그리고 글자는 그 위에 온다 — 찢긴 모양은 mask라 바탕이 비친다 */
+/* 월 수입 상자(2026-12-14 사용자 결정 “월 수입 배경을 자산·캘린더에 맞춰”): 반 칸 그림 타일과 **같은 바탕**.
+   같은 날 시험한 종이(찢긴 윗변·공책 줄)는 이 상자만 다른 모양이라 되돌렸다 — 홈의 상자 셋이 한 바탕이다.
+   주인공이라는 것은 크기(값 28/700)와 확인 진행 막대가 말한다 */
+.hg-hubbox--paper { background: var(--surface); }
+/* 2026-12-14 사용자 결정 “자산 관리, 캘린더는 버튼 자체에 배경색”: 흰 바탕 영역의 반 칸 타일은
+   회색 판(surface-alt)이 곧 버튼이다 — 색으로 구분하므로 그림자도 테두리도 두지 않는다.
+   (같은 날 ‘보더 말고 그림자로’는 상자가 모두 흰색이던 때의 결정이고, 배경이 나뉘며 필요 없어졌다) */
+/* 2026-12-14 사용자 결정 ‘버튼에 테두리는 빼’: 버튼은 색으로만 구분한다(테두리·그림자 없음) */
+.hg-hub .hg-hubtile { min-height: 104px; padding-block: var(--space-4); background: var(--plate); box-shadow: none; }
+.hg-hubbox--paper .hg-hubbox__row--hero + .hg-hubbox__row { box-shadow: inset 0 1px 0 var(--hairline-soft); }
 .hg-hubup__row { padding: var(--space-3) var(--space-6); }
 .hg-hubup__row + .hg-hubup__row { border-top: 0; }
 .hg-hubup__name { font: var(--text-name); }
@@ -3115,48 +3155,32 @@ button.hg-datepill { cursor: pointer; }
 .hg-hubtile__sub--hint { font: var(--text-value); color: var(--ink-2); }
 .hg-hubtile--point .hg-hubtile__sub--hint { color: var(--on-accent-app-text); }
 .hg-hubtile__value { margin-top: 0; font: var(--text-amount); }
-.hg-hubtile__title + .hg-hubtile__value { margin-top: var(--space-2); }
 .hg-hubtile__subrow > .hg-hubtile__sub { margin-top: 0; }
-/* H-04·H-08: 글자와 그림을 따로 배치하고 타일 아래 모서리에서 그림을 자른다. */
-.hg-hubtile--illustrated .hg-hubtile__title { font: var(--text-name); }
-.hg-hubtile--illustrated:not(.hg-hubtile--point) { background: var(--hub-calendar-surface); }
-.hg-hubtile__visual {
-  position: relative;
-  display: flex;
-  justify-content: flex-end;
-  align-self: stretch;
-  margin-block: auto calc(-1 * var(--gap-box-in));
-  margin-inline: calc(-1 * var(--gap-box-in));
-  padding-block-start: var(--space-1);
-  overflow: hidden;
-}
+/* H-04·H-08: 제목 왼쪽에 같은 크기의 장식 그림, 그 아래에 타일 값을 둔다. */
+.hg-hubtile__heading { display: flex; align-items: center; gap: var(--space-2); }
+.hg-hubtile--illustrated .hg-hubtile__title { font: var(--text-value); color: var(--ink-2); }
+.hg-hubtile__heading + :is(.hg-hubtile__sub, .hg-hubtile__value) { margin-block-start: var(--space-2); }
+.hg-hubtile__value + .hg-hubtile__sub { margin-block-start: 0; }
+.hg-hubtile--illustrated:not(.hg-hubtile--point) { background: var(--plate); }
 .hg-hubtile__art {
   display: block;
-  position: relative;
-  inline-size: min(144px, 100%);
-  aspect-ratio: 1;
-  margin-inline-end: calc(-1 * var(--space-6));
-  margin-block-end: calc(-1 * var(--space-8));
-  pointer-events: none;
+  box-sizing: border-box;
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
+  flex: none;
+  padding: calc(var(--space-1) / 4);
 }
-.hg-hubtile__art--stack { display: grid; }
-.hg-hubtile__art--stack > * { grid-area: 1 / 1; display: block; inline-size: 100%; }
+.hg-hubtile__art--stack { display: grid; align-items: center; padding: var(--space-1) 0 0; }
+.hg-hubtile__art--stack > * { grid-area: 1 / 1; display: block; inline-size: var(--space-5); }
 .hg-hubtile__art--stack > :first-child {
-  transform: translate(var(--space-4), calc(-1 * var(--space-8)));
-  filter: saturate(0.64) brightness(1.18);
+  transform: translate(var(--space-1), calc(-1 * var(--space-1)));
+  filter: saturate(0.93) brightness(0.7);
 }
 .hg-hubtile__art--stack > :nth-child(2) {
-  transform: translate(var(--space-2), calc(-1 * var(--space-4)));
-  filter: saturate(1.08) brightness(0.9);
+  transform: translate(calc(var(--space-1) / 2), calc(-1 * var(--space-1) / 2));
+  filter: saturate(0.98) brightness(0.86);
 }
 .hg-hubtile__art--stack > :last-child { z-index: 1; }
-.hg-hubtile--illustrated:not(.hg-hubtile--point) .hg-hubtile__visual::before {
-  position: absolute;
-  inset: var(--space-3) 0 0;
-  background: var(--hub-calendar-field);
-  clip-path: polygon(0 76%, 100% 20%, 100% 100%, 0 100%);
-  content: '';
-}
 
 .hg-hubline { padding: var(--space-3) var(--space-6); }
 .hg-hubline__main { font: var(--text-value); }

@@ -467,16 +467,17 @@ const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
 };
 
-test('H-04 빈 타일(둘): “아직 입력한 자산이 없어요” → F-01 빈 상태 종류 칩 → 금액만 → 저장 → 한 장 목록(순자산 + 종류 줄)', async ({
+test('H-04 빈 타일(둘): “자산을 입력해 볼까요?” → F-01 빈 상태 종류 칩 → 금액만 → 저장 → 한 장 목록(순자산 + 종류 줄)', async ({
   page,
 }) => {
   const db = await start(page, { withAssets: false });
   db.me.asset_share_default = 'sum';
   await page.goto('/');
-  await expect(tile(page)).toContainText('아직 입력한 자산이 없어요');
+  await expect(tile(page)).toContainText('자산을 입력해 볼까요?');
   await expect(tile(page)).not.toContainText('+ 자산 추가');
   await expect(tile(page)).not.toContainText('원');
-  await expect(tile(page)).toHaveClass(/hg-hubtile--point/);
+  // 2026-12-14 사용자 결정 ‘자산 관리도 배경 맞춰’: 홈에 오렌지 포인트 상자는 없다(흰 상자 셋 + 옅은 그림자)
+  await expect(tile(page)).not.toHaveClass(/hg-hubtile--point/);
   await shot(page, '1-home-empty-tile');
   await axe(page);
   // 2026-12-03 사용자 결정 “자산 관리 빈 상태일 때도 W-02 빈 상태처럼”: 한 장 목록 뼈대 대신
@@ -659,12 +660,12 @@ test('H-04 파트너가 숨기기만 입력했으면(서버가 아무것도 안 
 }) => {
   const db = await start(page, { withAssets: false });
   await page.goto('/');
-  await expect(tile(page)).toContainText('아직 입력한 자산이 없어요');
+  await expect(tile(page)).toContainText('자산을 입력해 볼까요?');
   await expect(tile(page)).not.toContainText('자산을 입력했어요');
   db.space = { ...db.space, couple_state: 'solo' };
   db.partner = null;
   await page.goto('/');
-  await expect(tile(page)).toContainText('아직 입력한 자산이 없어요');
+  await expect(tile(page)).toContainText('자산을 입력해 볼까요?');
   await expect(tile(page)).not.toContainText('우리 둘');
 });
 

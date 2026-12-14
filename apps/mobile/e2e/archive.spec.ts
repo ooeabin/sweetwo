@@ -54,7 +54,7 @@ test('지난 달 모아보기: 서랍 줄 → 최근 것부터 결과·모은 �
   past(db, 'jun', '2026-06-25', '2026-07-24', ['skipped', 'checked'], [300_000, 400_000]);
   if (info.project.name === 'narrow') {
     await page.goto('/');
-    await expect(page.locator('.hg-hubbox')).toBeVisible();
+    await expect(page.locator('.hg-inchero')).toBeVisible();
     await page.getByRole('button', { name: '메뉴', exact: true }).click();
     await page
       .getByRole('dialog', { name: '메뉴' })
