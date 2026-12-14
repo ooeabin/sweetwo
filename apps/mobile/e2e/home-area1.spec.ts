@@ -97,7 +97,7 @@ test('H-04 자산 관리 타일: 이름표 “순자산”, 마이너스 그대�
 test('H-04 자산 0개면 기존 동기 문구 그대로(이름표·작은 줄 없음)', async ({ page }) => {
   await open(page);
   const tile = page.getByRole('button', { name: /^자산 관리/ });
-  await expect(tile).toContainText('아직 입력한 자산이 없어요');
+  await expect(tile).toContainText('자산을 입력해 볼까요?');  // 2026-12-14 UX 라이팅 점검(다음 행동으로)
   await expect(tile.locator('.hg-hubtile__foot')).toHaveCount(0);
 });
 
@@ -206,8 +206,9 @@ test('홈 순서: 할 일 띠 → 월 수입 상자 → 자산 관리·캘린더
       .locator(sel)
       .first()
       .evaluate((el) => el.getBoundingClientRect().top);
-  expect(await top('.hg-hubband')).toBeLessThan(await top('.hg-hubbox'));
-  expect(await top('.hg-hubbox')).toBeLessThan(await top('.hg-hubtile'));
+  // 2026-12-14 사용자 결정 ‘할 일 띠는 자산 관리·캘린더 아래로’
+  expect(await top('.hg-hubband')).toBeGreaterThan(await top('.hg-inchero'));
+  expect(await top('.hg-inchero')).toBeLessThan(await top('.hg-hubtile'));
   await expect(page.locator('.hg-hubup')).toHaveCount(0);
 });
 
@@ -217,7 +218,7 @@ test('H-12 결혼 준비 메모 상자는 없앰(2026-11-26 사용자 결정): �
   await open(page, (d) => {
     Object.assign(d.space ?? {}, { marriage_status: 'engaged', wedding_date: '2027-03-01' });
   });
-  await expect(page.locator('.hg-hubbox')).toBeVisible();
+  await expect(page.locator('.hg-inchero')).toBeVisible();
   await expect(page.getByText(/결혼 준비 메모/)).toHaveCount(0);
   await expect(page.getByText('+ 쓸 곳 메모 추가')).toHaveCount(0);
   await expect(page.locator('.hg-hubtile.hg-hub__wide')).toHaveCount(0);
@@ -278,24 +279,19 @@ test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월 입금 줄은 이�
       });
   // 2026-12-14 사용자 결정으로 월 수입 상자 제목과 다가오는 날 상자는 홈에서 없앴다(제목은 화면 읽기에만)
   expect(await font('.hg-hubtile__title')).toBe('17px/400');
-  await expect(page.locator('.hg-hubbox__title')).toHaveCount(0);
-  expect(await font('.hg-hubbox__row .hg-hubbox__name')).toBe('13px/400');
-  // 주인공이 아닌 줄(템플릿)은 그대로 17/700, 높이 64
-  expect(await font('.hg-hubbox__row:not(.hg-hubbox__row--hero) .hg-hubbox__main')).toBe('17px/700');
-  const month = page.locator('.hg-hubbox__row').first();
-  await expect(month.locator('.hg-hubbox__name')).toHaveText('이번 달 수입 체크');
-  await expect(month.locator('.hg-hubbox__main')).toHaveText('5개 남음');
-  expect(
-    Math.round(
-      (await page.locator('.hg-hubbox__row:not(.hg-hubbox__row--hero)').first().boundingBox())
-        ?.height ?? 0,
-    ),
-  ).toBe(64);
-  // 주인공 줄은 그보다 크다(값 28 + 진행 막대)
-  expect((await month.boundingBox())?.height ?? 0).toBeGreaterThan(64);
+  // 2026-12-14 히어로 구성: 상자 제목 대신 기능 설명 한 문장(22/700)
+  expect(await font('.hg-inchero__title')).toBe('17px/700');
+  // 2026-12-14 히어로 구성: 카드 둘은 이름표 13/400 위 + 값 17/700 아래, 체크 카드에는 확인 진행 막대
+  expect(await font('.hg-inccard .hg-inccard__name')).toBe('13px/400');
+  expect(await font('.hg-inccard .hg-inccard__val')).toBe('17px/700');
+  const month = page.locator('.hg-inccard').first();
+  await expect(month.locator('.hg-inccard__name')).toHaveText('이번 달 수입 체크');
+  await expect(month.locator('.hg-inccard__val')).toHaveText('5개 남음');
+  await expect(month.locator('.hg-inccard__bar')).toHaveCount(1);
+  await expect(page.locator('.hg-inccard').nth(1).locator('.hg-inccard__bar')).toHaveCount(0);
   // 이름표가 값 위
   const y = async (sel: string) => (await month.locator(sel).boundingBox())?.y ?? 0;
-  expect(await y('.hg-hubbox__name')).toBeLessThan(await y('.hg-hubbox__main'));
+  expect(await y('.hg-inccard__name')).toBeLessThan(await y('.hg-inccard__val'));
   // 타일: 자산 관리 이름표 13 + 값 17/700, 캘린더는 기존 보조 값을 굵게
   const assets = page.getByRole('button', { name: /^자산 관리/ });
   expect(
@@ -307,12 +303,10 @@ test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월 입금 줄은 이�
   const cal = page.getByRole('button', { name: /^캘린더/ });
   await expect(cal.locator('.hg-hubtile__value')).toHaveText('어머니 생신 D-7');
   const plan = page.getByRole('button', { name: /^월 수입 계획 템플릿/ });
-  // 2026-12-14 사용자 결정 “수입 체크·템플릿 앞 조그만 이모지는 지우고 이 영역 자체를 디자인틱하게”:
-  // 상자 두 줄에는 그림이 없고, 첫 줄이 주인공(값 28/700 + 확인 진행 막대)
+  // 2026-12-14 사용자 결정 “수입 체크·템플릿 앞 조그만 이모지는 지우고 영역 자체를 레퍼런스처럼”:
+  // 카드 둘에는 그림이 없고, 체크 카드에만 확인 진행 막대
   await expect(month.locator('img')).toHaveCount(0);
   await expect(plan.locator('img')).toHaveCount(0);
-  expect(await font('.hg-hubbox__row--hero .hg-hubbox__main')).toBe('28px/700');
-  await expect(month.locator('.hg-hubbox__count')).toHaveText('0/5 확인');
   for (const [tile, file, count] of [
     [assets, 'hub-assets-folder', 3],
     [cal, 'hub-calendar-page', 1],

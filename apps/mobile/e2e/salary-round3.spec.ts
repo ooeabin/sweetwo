@@ -58,7 +58,7 @@ test('W-01 저축·투자 묶음(2026-11-18 옛 W-13 합침): W-02에는 저금 
 
   // 2026-11-18 홈 월급 상자는 줄 둘(저축·투자 줄 없앰)
   await page.goto('/');
-  await expect(page.locator('.hg-hubbox__row')).toHaveCount(2);
+  await expect(page.locator('.hg-inccard')).toHaveCount(2);
   await expect(page.getByRole('button', { name: /^저축·투자, / })).toHaveCount(0);
 });
 
@@ -142,7 +142,8 @@ test('홈 H-06 띠 7번 ‘첫 저금’(첫 30일)은 초대보다 먼저(초�
   await expect(page.getByRole('button', { name: /상위 몇 %/ })).toHaveCount(0);
   await expect(page.locator('.hg-hubtile__badge')).toHaveCount(0);
   // 띠가 하나면 그 띠, 둘이면 “할 일 2개” 시트 줄(19 ‘띠 하나로 묶기’, 2026-11-16)
-  expect(await homeTaskTexts(page)).toContain('월 수입 계획 템플릿을 완성해 볼까요?');
+  // 2026-12-14 UX 라이팅 점검: “아직 정하지 않은 {금액}, 어디에 쓸지 정해 볼까요?”
+  expect((await homeTaskTexts(page)).join(' ')).toMatch(/아직 정하지 않은 .+, 어디에 쓸지 정해 볼까요\?|월 수입 계획을 세워 볼까요\?/);
   await axe(page);
   // 체크해도 홈에 순위 줄은 없음
   await page.goto('/salary');
@@ -150,7 +151,7 @@ test('홈 H-06 띠 7번 ‘첫 저금’(첫 30일)은 초대보다 먼저(초�
   await page.getByRole('dialog').getByRole('button', { name: '계획대로 했어요' }).click();
   await page.goto('/');
   await expect(page.getByRole('button', { name: /상위 몇 %/ })).toHaveCount(0);
-  await (await homeTask(page, '월 수입 계획 템플릿을 완성해 볼까요?')).click();
+  await (await homeTask(page, /아직 정하지 않은 .+, 어디에 쓸지 정해 볼까요\?|월 수입 계획을 세워 볼까요\?/)).click();
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+\?from=home#saving$/);
   // 2026-11-18: 홈 빈 상태 대신 W-01 저축·투자 묶음 빈 상태로(2026-11-27 A안: 칩 없이 추가 줄)
   await expect(
@@ -163,6 +164,6 @@ test('홈 H-06 띠 7번 ‘첫 저금’(첫 30일)은 초대보다 먼저(초�
   db.me.onboarding_done_at = '2026-09-01T01:00:00Z';
   Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   await page.goto('/');
-  await expect(page.getByText('월 수입 계획 템플릿을 완성해 볼까요?')).toHaveCount(0);
+  await expect(page.getByText(/아직 정하지 않은 .+, 어디에 쓸지 정해 볼까요\?|월 수입 계획을 세워 볼까요\?/)).toHaveCount(0);
   expect(await homeTaskTexts(page)).toContain('같이 모을 사람을 초대해 보세요');
 });

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { monthLineUrgent, type HomeMonthLine } from '@sweetwo/core';
-import { HubBox, type HubBoxRow } from '@sweetwo/ui';
+import { Icon, Sentences, type HubBoxRow } from '@sweetwo/ui';
 import { sharedCopy } from '../../../shared/copy';
 import { spoken } from '../../../shared/masked-text';
 import { copy } from '../copy';
@@ -63,9 +63,53 @@ export function H15SalaryBox({
       onClick: () => go('salary_plan', '/salary/plan'),
     },
   ];
-  // 2026-12-14 사용자 결정 ‘홈에 월 수입 타이틀 제거’: 줄 이름이 이미 말해 주므로 제목은 화면 읽기에만
-  // 2026-12-14 사용자 결정 ‘노트 디자인’: 핀으로 꽂은 종이(W-02 종이 체크리스트와 같은 모양)
-  return <HubBox title={copy.salaryBox} rows={rows} hideTitle paper />;
+  // 2026-12-14 사용자 결정(레퍼런스를 보고 “영역 자체를 큰 이미지 하나로 구성”): 엷은 색 판 위에
+  // 날짜 태그 + 두 줄 제목 + 큰 그림, 그 아래 흰 카드 둘(수입 체크 / 월 수입 계획 템플릿).
+  // 카드 값·이동은 예전 상자 줄 그대로(core pickMonthLine·H-07), 확인 진행 막대는 체크 카드 안에
+  const monthRow = rows[0];
+  const planRow = rows[1];
+
+  return (
+    <section className="hg-inchero hg-hub__wide" role="group" aria-label={copy.salaryBox}>
+      <div className="hg-inchero__head">
+        {/* 2026-12-14 사용자 결정 ‘날짜 태그도 없애’: 날짜는 아래 카드와 W-02가 말한다 */}
+        <h2 className="hg-inchero__title">
+          <Sentences>{copy.heroTitle}</Sentences>
+        </h2>
+      </div>
+      <div className="hg-inchero__cards">
+        {monthRow && <IncomeCard row={monthRow} progress={progress} />}
+        {planRow && <IncomeCard row={planRow} />}
+      </div>
+    </section>
+  );
+}
+
+/** 히어로 아래 흰 카드 하나(이름표 + ›, 값. 체크 카드는 확인 진행 막대까지) */
+function IncomeCard({
+  row,
+  progress,
+}: {
+  row: HubBoxRow;
+  progress?: { done: number; total: number };
+}) {
+  const pct =
+    progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : null;
+  return (
+    <button type="button" className="hg-inccard" aria-label={row.label} onClick={row.onClick}>
+      <span className="hg-inccard__head">
+        <span className="hg-inccard__name">{row.name}</span>
+        <Icon name="chevron-right" size={16} />
+      </span>
+      <span className="hg-inccard__val">{row.action ?? row.value}</span>
+      {row.sub && <span className="hg-inccard__sub">{row.sub}</span>}
+      {pct !== null && (
+        <span className="hg-inccard__bar" aria-hidden="true">
+          <span className="hg-inccard__fill" style={{ width: `${pct}%` }} />
+        </span>
+      )}
+    </button>
+  );
 }
 
 /** 이번 달 월급 체크 줄의 짧은 값(H-11 상태 → 한 마디). 늦은 확인이 있으면 보조로 “지난달 n개 남음” */
