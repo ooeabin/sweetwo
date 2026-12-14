@@ -220,14 +220,24 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     setAskLater(null);
   }, [fresh, askLater]);
   const planReady = !!(me.data && space.data && goals.data && splits.data);
-  // 주소 `#saving`이나 방금 만든 줄이면 저축·투자 묶음으로 스크롤(한 번)
+  // 주소 `#saving`이나 방금 만든 줄이면 저축·투자 묶음으로 스크롤(한 번).
+  // 2026-12-14 사용자 제보 “‘월 수입 계획 템플릿을 완성해 볼까요?’를 누르면 템플릿 가장 아래로
+  // 스크롤된 채로 보임”: 저축·투자 묶음이 맨 아래라 즉시 점프하면 어디로 왔는지 알 수 없었다.
+  // 위에서부터 **부드럽게** 내려가 어디로 가는지 보이게 한다(‘동작 줄이기’면 예전처럼 바로, 새 줄 강조와 같은 방식)
   useEffect(() => {
     if (!planReady || scrolled.current) return;
     if (loc.hash !== '#saving' && !fresh) return;
     const el = document.getElementById('saving');
     if (!el) return;
     scrolled.current = true;
-    el.scrollIntoView({ block: 'start' });
+    const reduce =
+      typeof window !== 'undefined' &&
+      !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    // 한 프레임 뒤에: 화면이 맨 위로 한 번 그려진 뒤 움직여야 ‘내려간다’가 보인다
+    const id = requestAnimationFrame(() =>
+      el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' }),
+    );
+    return () => cancelAnimationFrame(id);
   }, [planReady, loc.hash, fresh]);
   // 분석: 저축·투자 묶음으로 열림(옛 W-13 열림 이벤트 이름 그대로)
   const viewedEntry = params.get('from');
