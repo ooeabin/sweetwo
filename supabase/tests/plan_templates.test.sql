@@ -3,7 +3,7 @@
 -- 이번 달 쓰기(확인한 줄은 그대로·안 한 줄만 교체), 2026-12-14부터 어떤 템플릿이든 지울 수 있음, 이름 1~20자
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(30);
 
 insert into auth.users (id, email) values ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com');
 insert into auth.identities (provider_id, user_id, identity_data, provider) values
@@ -123,8 +123,12 @@ select is((select state::text from public.pay_check_line where name = '월세'),
 select public.save_split(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'amount', 700000)));
 select is((select count(*)::int from public.split_line where split_id = pg_temp.active()), 1, '활성 템플릿만 바뀜');
 
--- 10) 이번 달 쓰는 템플릿도 지울 수 있다(맨 뒤에 둔다: 지우고 나면 활성 템플릿이 없어 위 검사들을 못 한다)
+-- 10) 이번 달 쓰는 템플릿도 지울 수 있다(맨 뒤에 둔다: 지우고 나면 활성 템플릿이 없어 위 검사들을 못 한다).
+-- 지금 남은 템플릿은 ‘보너스 달’(이번 달)과 줄 없는 ‘설날 달’ 둘
 select lives_ok(format('select public.split_template_delete(%L)', pg_temp.active()), '이번 달 쓰는 템플릿도 지울 수 있음');
+select is(pg_temp.active(), pg_temp.tpl('설날 달'), '남은 템플릿 중 가장 먼저 만든 한 벌로 이번 달이 옮겨감');
+-- 마지막 한 벌까지
+select lives_ok(format('select public.split_template_delete(%L)', pg_temp.active()), '마지막 한 벌도 지울 수 있음');
 select is((select count(*)::int from public.salary_split where owner_user_id is null), 0,
   '마지막 한 벌까지 지워짐');
 select is((select count(*)::int from pg_temp.cl() where state = 'wait'), 0,

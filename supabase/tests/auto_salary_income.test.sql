@@ -190,6 +190,10 @@ select is((select count(*)::int from public.money_in where source = 'payday_auto
   '월급 0원인 사람은 이번 사이클에 안 넣음');
 select is((select count(*)::int from public.money_in where source = 'payday_auto' and owner_user_id = '11111111-1111-1111-1111-111111111111'), 2,
   '월급이 있는 사람은 이번 사이클 한 줄 더');
-select is((select count(*)::int from public.notification where kind::text like '%income%' or body like '%수입%'), 0, '자동 기록은 상대에게 알리지 않음');
+-- 자동 기록은 알림을 만들지 않는다. 합류 알림 본문(‘이제 월 수입 계획과 저축·투자를 같이 봐요’)처럼
+-- 다른 알림에도 ‘수입’이 들어가므로, 입금 기록을 가리키는 kind와 ‘입금’ 말로 좁혀 센다(2026-12-14 용어)
+select is((select count(*)::int from public.notification
+  where kind like '%income%' or kind like '%money%' or title like '%입금%' or body like '%입금%'),
+  0, '자동 기록은 상대에게 알리지 않음');
 select * from finish();
 rollback;

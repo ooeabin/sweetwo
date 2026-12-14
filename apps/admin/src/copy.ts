@@ -97,7 +97,7 @@ export const copy = {
   metricCols: { name: '지표', value: '값', base: '분자 / 분모', limit: '기준', state: '상태' }, // [확인 필요]
   leadingNames: {
     first_saving: '첫 저축·투자 생성률(최근 30일)',
-    first_payday: '첫 월급날 확인률(7일 안)',
+    first_payday: '첫 월 수입날 확인률(7일 안)',
     auto_line: '자동 줄 설정률(지금)',
     money_in_dated: '수입 적기 사용(이번 달, 날짜 있음)',
     money_in_none: '수입 적기 사용(이번 달, 날짜 없음)',
@@ -201,8 +201,8 @@ export const copy = {
   l2Scopes: {
     month: '이번 달 화면',
     plan: '이번 달 화면', // 예전 키(지금은 month)
-    close: '월급날 확인 목록 화면', // 예전 키, 새 요청에는 없음(2026-11-09 이름)
-    goals: '월급 화면', // [확인 필요] 2026-11-08 ADR 0007 목표 탭 자리(키는 그대로)
+    close: '월 수입날 확인 목록 화면', // 예전 키, 새 요청에는 없음(2026-11-09 이름)
+    goals: '월 수입 화면', // [확인 필요] 2026-11-08 ADR 0007 목표 탭 자리(키는 그대로)
     assets: '자산 관리 화면',
     income_spend: '월 수입·지출(없앤 화면)', // 예전 키, 새 요청에는 없음
     calendar: '캘린더 화면',
@@ -225,7 +225,7 @@ export const copy = {
     fixed: '고정지출',
     living: '생활비 예산',
     loan: '대출 상환',
-    close: '월급날 확인 목록',
+    close: '월 수입날 확인 목록',
   }, // [확인 필요]
   agreedCol: '동의 여부', // [확인 필요]
   agreed: '동의',
@@ -409,7 +409,7 @@ export const copy = {
     saving_item_created: '첫 저축·투자',
     invite_sent: '초대',
     partner_joined: '합류',
-    payday_confirmed: '첫 월급날 확인',
+    payday_confirmed: '첫 월 수입날 확인',
   } as Record<string, string>,
   gaEvents: '이벤트 상위 20',
   gaSources: '웹사이트 유입',
