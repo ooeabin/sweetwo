@@ -3,7 +3,7 @@
 -- 미래 날짜(2027)는 make_checklist(p_today)로, 늦은 확인은 실제 오늘 기준 지난 달·지지난 달로
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(48);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -55,9 +55,11 @@ select public.save_split(jsonb_build_array(
 select is((select string_agg(kind::text || ':' || in_checklist || ':' || auto_pay, ',' order by sort) from public.split_line),
   'saving:true:false,saving:true:false,custom:true:false,custom:true:false,custom:true:false', '① 줄 기본값(모든 줄이 확인 목록에, 자동 줄 없음)');
 
--- ⑧ 온보딩(첫 월급 계획)에서는 이미 시작한 사이클 목록을 만들지 않음(D1). 오늘이 1일이면 오늘 시작이라 만듦
-select is(public.start_checklist() is null, public.kst_today() <> date_trunc('month', public.kst_today())::date,
-  '⑧ 첫 사이클 소급 없음');
+-- ⑧ 첫 사이클은 소급하지 않는다(D1). 2026-12-14 ADR 0014(‘체크는 언제든’)부터는 아무것도 만들지 않는 대신
+-- **다가오는 사이클** 목록을 미리 만든다 — 그래서 null이 아니고, 시작일이 이미 지난 사이클이 아니다
+select isnt(public.start_checklist(), null, '⑧ 첫 사이클은 소급하지 않고 다가오는 사이클을 미리 만듦');
+select ok((select min(cycle_start) from public.pay_checklist) >= public.kst_today(),
+  '⑧ 미리 만든 목록의 시작일은 오늘이거나 뒤(소급 없음)');
 select is((select checklist_from from public.salary_split), public.kst_today(), '⑧ 월급 계획 시작일 = 만든 날');
 
 -- 줄 설정: 2026-12-02 자동 줄을 없애 auto_pay·auto_day는 보내와도 무시(bad_day 검사도 없앰)

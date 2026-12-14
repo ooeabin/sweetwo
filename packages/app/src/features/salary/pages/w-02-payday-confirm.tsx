@@ -32,6 +32,7 @@ import {
   GuideEmpty,
   Icon,
   IconButton,
+  Modal,
   PageHeader,
   ReceiptRows,
   LineTabs,
@@ -46,6 +47,7 @@ import { track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
 import { spoken } from '../../../shared/masked-text';
+import { watchAd } from '../../../shared/ads';
 import { toast } from '../../../shared/toast';
 import { MainFrame } from '../../frame';
 import { CheckLine, checkToast, goalLineName, isPast, lineName } from '../check-line';
@@ -98,6 +100,8 @@ export function W02PaydayConfirm() {
   const [hidden, setHidden] = useState<string | null>(null);
   const [madeHidden, setMadeHidden] = useState<string | null>(null);
   const [chip, setChip] = useState<CheckChip>('all');
+  // 이번 체크로 그 달 결산이 끝났음(ADR 0014 결정 4): 안내 → ‘결산표 보기’ → 광고 → W-21
+  const [closed, setClosed] = useState(false);
   const [pickDate, setPickDate] = useState(false);
   const cycleParam = params.get('cycle');
   // W-21 지난 달 모아보기에서 열었으면(2026-11-17): 머리는 ‹ 지난 달 모아보기(뒤로 = 모아보기), 구간 탭 없음
@@ -461,6 +465,16 @@ export function W02PaydayConfirm() {
         : undefined;
   };
   const finished = late ? null : doneState(mineLines);
+  // 2026-12-14 ADR 0014 결정 4(사용자 결정 “마지막 체크를 할 때는 이번 달 결산이 완료된다 안내 → 광고 → 결산표”):
+  // 마지막 남은 줄을 확인하면 결산 안내를 띄우고, ‘결산표 보기’를 누르면 광고(건너뛸 수 있음) 뒤 W-21로 간다
+  const myWaiting = mineLines.filter((l) => l.state === 'wait' && !l.auto);
+  const lastLineId = myWaiting.length === 1 ? myWaiting[0]?.id : undefined;
+  const openClose = async () => {
+    setClosed(false);
+    const ad = await watchAd();
+    track('month_close_ad', { result: ad });
+    nav(salaryPaths.archive);
+  };
   // 제목과 기간 첫날은 같은 날(앞당기기 설정대로, 07 1장, 2026-11-13 UX B M2)
   const start = shownPayday(shown.cycle_start);
   // 상대가 이번 사이클에 월급 계획을 바꿨으면 안내(20 ‘바뀐 직후 W-02 맨 위 안내 한 줄’)
@@ -552,6 +566,8 @@ export function W02PaydayConfirm() {
             : () => nav(`${loc.pathname}${loc.search}`, { state: { other: l.id } })
         }
         onSkip={!lineOpen || l.state === 'skipped' ? undefined : () => skip(l)}
+        last={l.id === lastLineId}
+        onFinish={() => setClosed(true)}
         changed={changed.has(l.id)}
         onItem={
           ago === 0 && l.kind === 'saving' && l.goal_id && itemOf(l.goal_id)
@@ -708,6 +724,18 @@ export function W02PaydayConfirm() {
             ))}
           </div>
         </BottomSheet>
+      )}
+      {/* 2026-12-14 ADR 0014 결정 4: 마지막 줄을 확인하면 이번 달 결산이 끝난다 → 광고(건너뛸 수 있음) → 결산표(W-21) */}
+      {closed && (
+        <Modal
+          title={copy.closeTitle}
+          body={copy.closeBody}
+          confirmLabel={copy.closeSee}
+          cancelLabel={copy.closeLater}
+          tone="primary"
+          onConfirm={() => void openClose()}
+          onCancel={() => setClosed(false)}
+        />
       )}
     </>,
     !noLines,

@@ -281,6 +281,14 @@ export type AnalyticsEvent =
       props: { monthly_band: AmountBand; direction: 'up' | 'down' };
     }
   | {
+      /**
+       * 이번 달 결산 뒤 광고(2026-12-14 ADR 0014 결정 4): 마지막 줄을 확인하고 ‘결산표 보기’를 누른 뒤
+       * 보상형 광고 결과. 브라우저(브리지 없음)는 'none', 못 불러오면 'failed' — 둘 다 광고 없이 결산표로 간다
+       */
+      name: 'month_close_ad';
+      props: { result: 'rewarded' | 'closed' | 'failed' | 'none' };
+    }
+  | {
       // 줄 주인 ‘누구 몫’ 바꾸기(32, 2026-11-30 ADR 0011, 20 ‘월급 탭 v3’ 줄 주인 7번). 사람은 보는 사람 기준(나 / 상대)
       name: 'split_line_owner_changed';
       props: { owner: 'shared' | 'me' | 'partner'; screen_id: 'W-01' };

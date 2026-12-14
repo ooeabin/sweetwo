@@ -61,7 +61,14 @@ export function W21MonthArchive() {
   const hasPlan = (splits.data ?? [])
     .find((x) => x.owner_user_id === owner)
     ?.split_line.some((l) => l.in_checklist && l.amount > 0);
-  const rowCount = periodMode ? periods.length : (past.data?.length ?? 0);
+  // 2026-12-14 ADR 0014 결정 5(사용자 결정 ‘결산표는 지난 달 모아보기’): 확인을 끝낸 이번 사이클도
+  // 맨 위에 보여 준다. 마지막 체크 뒤 바로 여기로 오는데 그 달이 없으면 결산표가 비어 보인다
+  const closedNow =
+    current && current.pay_check_line.length > 0 && !current.pay_check_line.some((l) => l.state === 'wait')
+      ? current
+      : undefined;
+  const cycleRows = [...(closedNow ? [closedNow] : []), ...(past.data ?? [])];
+  const rowCount = periodMode ? periods.length : cycleRows.length;
   const loaded = periodMode ? ins.isSuccess : past.isSuccess;
   const skel = useSkeletonHold(!me.data || !space.data);
   const sent = useRef(false);
@@ -150,7 +157,7 @@ export function W21MonthArchive() {
       ) : (
         // 보조 한 줄은 줄 폭 끝까지(금액·› 아래까지) 써서 결과와 계획한 월급이 말줄임 없이 들어가게(2026-11-27, bundle.css ‘강약 기준 적용 2차’)
         <div className="hg-list hg-archive">
-          {(past.data ?? []).map((l) => {
+          {cycleRows.map((l) => {
             const late = lateOpen(l, today, base, shownPayday) ? lateLines(l).length : 0;
             const r = archiveRow({ lines: l.pay_check_line, lateCount: late });
             return row(

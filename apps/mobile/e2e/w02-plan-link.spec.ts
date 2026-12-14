@@ -27,7 +27,7 @@ async function open(page: Page) {
 /** 상태 줄(2026-11-23 C안): 줄 전체가 버튼. 점·›는 그래픽이라 화면 읽기 이름이 “{이름} {금액}, 확인할 것” 등 */
 const names = (page: Page) => page.locator('.hg-transfer__label');
 
-test('종이의 체크 칸을 누르면 시트 없이 확인되고 전체 탭에서 순서는 그대로', async ({
+test('종이의 체크 칸을 눌러도 확인창으로 묻고(2026-12-14 ADR 0014) 전체 탭에서 순서는 그대로', async ({
   page,
 }) => {
   await open(page);
@@ -54,8 +54,11 @@ test('종이의 체크 칸을 누르면 시트 없이 확인되고 전체 탭에
   );
   await expect(page.locator('.hg-transfer', { hasText: '내 집 마련' })).not.toContainText('1억');
   await expect(page.locator('.hg-checkgroup')).toHaveCount(0);
+  // 2026-12-14 사용자 결정 ‘체크할 때마다 컨펌창’(ADR 0014 결정 3): 체크 칸도 바로 저장하지 않고 줄 시트를 연다
   const check = paper.getByRole('checkbox', { name: '청약 확인', exact: true });
   await check.click();
+  await expect(check).not.toBeChecked();
+  await page.getByRole('dialog').getByRole('button', { name: '계획대로 했어요' }).click();
   await expect(check).toBeChecked();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(names(page)).toHaveText(['청약', '내 집 마련', '공과금', '식비', '용돈']);
@@ -65,6 +68,7 @@ test('종이의 체크 칸을 누르면 시트 없이 확인되고 전체 탭에
   await expect(page.locator('.hg-toast').getByRole('button', { name: '되돌리기' })).toHaveCount(0);
   await expect(check).not.toHaveAttribute('aria-busy', 'true');
   await check.press('Space');
+  await page.getByRole('dialog').getByRole('button', { name: '체크 풀기' }).click();
   await expect(check).not.toBeChecked();
   await expect(names(page)).toHaveText(['청약', '내 집 마련', '공과금', '식비', '용돈']);
   // 탭: 남음 / 완료
@@ -113,7 +117,14 @@ test('다 확인: 같은 종이에 완료 상태와 목록을 함께 보여 주�
     .forEach((l) => mark(l, 'checked'));
   await page.goto('/salary');
   await expect(page.getByRole('tab', { name: '남음 1' })).toBeVisible();
-  await checkRow(page, '용돈');
+  // 2026-12-14 ADR 0014 결정 4: 마지막 줄 시트는 결산이 끝난다고 먼저 알려 주고,
+  // 확인하면 “이번 달 결산을 마쳤어요” 안내가 뜬다(‘결산표 보기’는 광고 뒤 W-21, 아래 따로 본다)
+  await goRow(page, '용돈').click();
+  await expect(page.getByRole('dialog')).toContainText('이 줄을 확인하면 이번 달 결산이 끝나요');
+  await page.getByRole('dialog').getByRole('button', { name: '계획대로 했어요' }).click();
+  const close = page.getByRole('alertdialog', { name: '이번 달 결산을 마쳤어요' });
+  await expect(close).toBeVisible();
+  await close.getByRole('button', { name: '나중에 볼게요' }).click();
   await expect(page).toHaveURL(/\/salary$/);
   const toast = page.locator('.hg-toast');
   await expect(toast).toContainText('9월 25일 월 수입, 계획대로 됐어요');
@@ -306,4 +317,22 @@ test('종이 줄 상태: 확인 칸과 상세 열기를 따로 쓰고, 대기 �
   await expect(page.getByRole('dialog', { name: '식비 880,000원' })).toBeVisible();
   await page.keyboard.press('Escape');
   await axe(page);
+});
+
+// 2026-12-14 ADR 0014 결정 4·5(사용자 결정 “마지막 체크 → 안내 → 확인 누르면 광고 후 결산표”):
+// 브라우저에는 광고가 없어(브리지 없음) 바로 결산표(W-21)로 간다. 끝낸 이번 사이클이 맨 위에 보인다
+test('마지막 체크 → ‘결산표 보기’ → 결산표(W-21)에 이번 달이 맨 위', async ({ page }) => {
+  const db = await open(page);
+  linesOf(db)
+    .slice(0, 4)
+    .forEach((l) => mark(l, 'checked'));
+  await page.goto('/salary');
+  await checkRow(page, '용돈');
+  await page
+    .getByRole('alertdialog', { name: '이번 달 결산을 마쳤어요' })
+    .getByRole('button', { name: '결산표 보기' })
+    .click();
+  await expect(page).toHaveURL(/\/salary\/archive$/);
+  await expect(page.getByRole('heading', { name: '지난 달 모아보기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^9월/ }).first()).toBeVisible();
 });

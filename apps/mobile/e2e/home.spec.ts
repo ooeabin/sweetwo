@@ -494,7 +494,9 @@ test('월 수입 상자 오류(S4-01): 확인 목록을 못 불러오면 첫 줄
   db.splits.length = 0;
   db.checklists.length = 0;
   await page.reload();
-  await expect(monthLine(page)).toContainText('첫 월 수입날부터');
+  // 2026-12-14 ADR 0014(사용자 지적 “이번 달 수입 체크 홈에 ~월부터, 이게 맞는 개념인가?”):
+  // 계획이 있으면 확인 목록이 미리 만들어지므로, 목록도 계획도 없으면 홈 첫 줄은 ‘월 수입 계획 세우기’
+  await expect(monthLine(page)).toContainText('월 수입 계획 세우기');
   await expect(page.getByText('월 수입 알려 주기')).toHaveCount(0);
   await expect(page.getByText('월 수입 0원')).toBeVisible();
 });
@@ -546,11 +548,12 @@ test('Realtime(S4-02): 상대가 첫 월 수입 계획을 만들면 홈이 바�
   // 2026-12-11 대기(P-WAIT) 없앰: 월급 계획이 없어도 홈은 처음부터 평소 홈이고,
   // 상대가 만들면 Realtime으로 월급 상자가 바로 바뀐다(대기 화면에서 넘어오는 단계가 없다)
   await expect(page.getByRole('region', { name: '한눈에 보기' })).toBeVisible();
-  await expect(page.getByText('첫 월 수입날부터')).toBeVisible();
+  // 계획이 아직 없으면 홈 첫 줄은 ‘월 수입 계획 세우기’(2026-12-14 ADR 0014)
+  await expect(page.getByText('월 수입 계획 세우기')).toBeVisible();
   await expect.poll(() => rt.subscribed('salary_split')).toBeGreaterThan(0);
   db.splits.push(...splits);
   rt.emit('salary_split', 'INSERT', { id: 'split-new', space_id: 'space-1' });
-  await expect(page.getByText('첫 월 수입날부터')).toHaveCount(0);
+  await expect(page.getByText('월 수입 계획 세우기')).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
 });
 

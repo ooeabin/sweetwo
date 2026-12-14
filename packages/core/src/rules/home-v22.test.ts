@@ -54,10 +54,16 @@ describe('pickMonthLine(H-11 상태)', () => {
     cycle_end: '2026-11-24',
     lines,
   });
-  it('첫 월급날 전(소급 없음)', () => {
+  it('첫 월급날 전(소급 없음): 계획이 있으면 목록이 미리 만들어져 여기로 오지 않고, 계획이 없으면 ‘월 수입 계획 세우기’', () => {
+    // 2026-12-14 ADR 0014 전의 모양(목록이 아직 없고 계획 여부를 모를 때)은 그대로 ‘첫 월 수입날부터’
     expect(pickMonthLine({ ...base, firstPayday: '2026-11-25' })).toMatchObject({
       kind: 'first',
       date: '2026-11-25',
+      to: '/salary',
+    });
+    // 계획이 없어서 목록이 없는 것이면 홈 첫 줄은 ‘월 수입 계획 세우기’(W-02 빈 상태와 같은 말)
+    expect(pickMonthLine({ ...base, firstPayday: '2026-11-25', hasPlan: false })).toMatchObject({
+      kind: 'empty',
       to: '/salary',
     });
   });

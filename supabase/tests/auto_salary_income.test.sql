@@ -146,8 +146,10 @@ select public.make_checklist((select space_id from public.app_user where id = '1
   null, public.kst_today());
 select set_config('test.jprev', (select id::text from public.pay_checklist where owner_user_id is null and space_id = (select space_id from public.app_user where id = '11111111-1111-1111-1111-111111111111')
   and cycle_start < public.kst_today() order by cycle_start limit 1), true);
+-- 2026-12-14 ADR 0014: 계획을 세우면 ‘다가오는 사이클’ 목록도 미리 생기므로 ‘가장 늦은 것’이 아니라
+-- **오늘이 든 사이클**을 이번 목록으로 잡는다
 select set_config('test.jcur', (select id::text from public.pay_checklist where owner_user_id is null and space_id = (select space_id from public.app_user where id = '11111111-1111-1111-1111-111111111111')
-  order by cycle_start desc limit 1), true);
+  and cycle_start <= public.kst_today() and cycle_end >= public.kst_today() order by cycle_start desc limit 1), true);
 select isnt(current_setting('test.jprev'), current_setting('test.jcur'), '공동 목록 둘(지난 달, 이번 달)');
 
 -- 합쳐서: 예빈이 처음 확인해도 두 사람 모두 한 줄씩
