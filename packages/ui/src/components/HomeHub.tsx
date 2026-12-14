@@ -261,7 +261,7 @@ export function HubTile({
   action,
 }: {
   title: string;
-  /** 값 위 작은 이름표(13/400 `slate`, “순자산”) */
+  /** 값 아래 작은 이름표(13/400 `slate`, “순자산”) */
   sub?: ReactNode;
   /** 값이 없을 때 sub를 이동 안내 글자로(15/400 `ink-2`, “+ 쓸 곳 메모 추가”, “기념일을 입력해 보세요”, 2026-11-26 ‘홈 A안’) */
   hint?: boolean;
@@ -330,6 +330,7 @@ export function HubTile({
           ))}
         <span className="hg-hubtile__title">{title}</span>
       </span>
+      {value !== undefined && <span className="hg-hubtile__value">{value}</span>}
       {badge ? (
         <span className="hg-hubtile__subrow">
           {sub && <span className="hg-hubtile__sub">{sub}</span>}
@@ -339,7 +340,6 @@ export function HubTile({
         sub && <span className={cx('hg-hubtile__sub', hint && 'hg-hubtile__sub--hint')}>{sub}</span>
       )}
       {sub2 && <span className="hg-hubtile__sub">{sub2}</span>}
-      {value !== undefined && <span className="hg-hubtile__value">{value}</span>}
       {foot && <span className="hg-hubtile__foot">{foot}</span>}
     </button>
   );

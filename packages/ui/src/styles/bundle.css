@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (679b3b9f). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (d53ebea3). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2623,12 +2623,10 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-hub > .hg-hub__wide { grid-column: span 2; }
 /* 월 수입 히어로(H-15, 2026-12-14 사용자 결정 “레퍼런스처럼 영역 자체를 큰 이미지 하나로 구성”
    + 같은 날 “배경색 구분은 기존 배경색으로”): 홈이 쓰던 회색 바탕(surface-alt) 판 위에
-   두 줄 제목 + 오른쪽 체크리스트 그림, 그 아래 흰 카드 둘. 그 아래 영역은 흰 바탕이라 둘이 나뉜다.
+   두 줄 제목과 그 아래 흰 카드 둘. 그 아래 영역은 흰 바탕이라 둘이 나뉜다.
    넓은 면을 오렌지로 칠하지 않는 규칙 그대로다 */
 .hg-inchero { position: relative; display: flex; flex-direction: column; min-width: 0; padding: var(--gap-box-in); border-radius: var(--radius-xl); background: var(--surface-alt); color: var(--ink); overflow: hidden; }
-.hg-inchero__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
 .hg-inchero__title { margin: 0; font: var(--text-title-3); font-weight: 700; word-break: keep-all; }
-.hg-inchero__art { display: block; inline-size: clamp(80px, 26vi, 104px); block-size: auto; pointer-events: none; }
 .hg-inchero__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-4); }
 .hg-inccard { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--space-2) var(--space-4); border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; }  /* 위 영역의 두 버튼에만 옅은 선 */
 .hg-inccard__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); color: var(--slate); }
@@ -3161,28 +3159,26 @@ button.hg-datepill { cursor: pointer; }
 /* H-04·H-08: 제목 왼쪽에 같은 크기의 장식 그림, 그 아래에 타일 값을 둔다. */
 .hg-hubtile__heading { display: flex; align-items: center; gap: var(--space-2); }
 .hg-hubtile--illustrated .hg-hubtile__title { font: var(--text-value); color: var(--ink-2); }
-.hg-hubtile--illustrated .hg-hubtile__heading + .hg-hubtile__sub { margin-block-start: var(--space-1); }
+.hg-hubtile__heading + :is(.hg-hubtile__sub, .hg-hubtile__value) { margin-block-start: var(--space-2); }
+.hg-hubtile__value + .hg-hubtile__sub { margin-block-start: 0; }
 .hg-hubtile--illustrated:not(.hg-hubtile--point) { background: var(--plate); }
-.hg-hubtile--illustrated .hg-hubtile__value {
-  margin-block-start: auto;
-}
 .hg-hubtile__art {
   display: block;
   box-sizing: border-box;
   inline-size: var(--space-6);
   block-size: var(--space-6);
   flex: none;
-  padding: calc(var(--space-1) / 2);
+  padding: calc(var(--space-1) / 4);
 }
-.hg-hubtile__art--stack { display: grid; align-items: center; padding-block-start: var(--space-1); }
-.hg-hubtile__art--stack > * { grid-area: 1 / 1; display: block; inline-size: var(--space-4); }
+.hg-hubtile__art--stack { display: grid; align-items: center; padding: var(--space-1) 0 0; }
+.hg-hubtile__art--stack > * { grid-area: 1 / 1; display: block; inline-size: var(--space-5); }
 .hg-hubtile__art--stack > :first-child {
   transform: translate(var(--space-1), calc(-1 * var(--space-1)));
-  filter: saturate(0.64) brightness(1.18);
+  filter: saturate(0.93) brightness(0.7);
 }
 .hg-hubtile__art--stack > :nth-child(2) {
   transform: translate(calc(var(--space-1) / 2), calc(-1 * var(--space-1) / 2));
-  filter: saturate(1.08) brightness(0.9);
+  filter: saturate(0.98) brightness(0.86);
 }
 .hg-hubtile__art--stack > :last-child { z-index: 1; }
 

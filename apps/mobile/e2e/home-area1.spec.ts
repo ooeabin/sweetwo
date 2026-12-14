@@ -262,7 +262,7 @@ test('모으는 저금이 하나도 없고 그만 모은 것이 있으면 H-10�
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+\?from=home#saving$/);
 });
 
-test('홈 월 수입 영역의 체크리스트 그림과 타일 값 강조', async ({ page }) => {
+test('홈 월 수입 영역은 제목과 카드 둘, 타일은 값 강조', async ({ page }) => {
   await open(page, (d) => {
     d.cares.push(care({}));
     d.assets.push(asset({}));
@@ -279,9 +279,7 @@ test('홈 월 수입 영역의 체크리스트 그림과 타일 값 강조', asy
   expect(await font('.hg-hubtile__title')).toBe('15px/400');
   // 2026-12-14 히어로 구성: 상자 제목 대신 기능 설명 한 문장(22/700)
   expect(await font('.hg-inchero__title')).toBe('17px/700');
-  const heroArt = page.locator('.hg-inchero__art');
-  await expect(heroArt).toHaveAttribute('src', /hero-income-checklist/);
-  await expect(heroArt).toHaveAttribute('alt', '');
+  await expect(page.locator('.hg-inchero img')).toHaveCount(0);
   // 2026-12-14 히어로 구성: 카드 둘은 이름표 13/400 위 + 값 17/700 아래, 체크 카드에는 확인 진행 막대
   expect(await font('.hg-inccard .hg-inccard__name')).toBe('13px/400');
   expect(await font('.hg-inccard .hg-inccard__val')).toBe('17px/700');
@@ -303,6 +301,13 @@ test('홈 월 수입 영역의 체크리스트 그림과 타일 값 강조', asy
   ).toBe('700');
   const cal = page.getByRole('button', { name: /^캘린더/ });
   await expect(cal.locator('.hg-hubtile__value')).toHaveText('어머니 생신 D-7');
+  const assetValue = assets.locator('.hg-hubtile__value');
+  const assetSub = assets.locator('.hg-hubtile__sub');
+  const calendarValue = cal.locator('.hg-hubtile__value');
+  await expect(assetSub).toHaveText('순자산');
+  const assetValueY = (await assetValue.boundingBox())?.y ?? 0;
+  expect((await calendarValue.boundingBox())?.y).toBe(assetValueY);
+  expect((await assetSub.boundingBox())?.y).toBeGreaterThan(assetValueY);
   const plan = page.getByRole('button', { name: /^월 수입 계획 템플릿/ });
   // 2026-12-14 사용자 결정 “수입 체크·템플릿 앞 조그만 이모지는 지우고 영역 자체를 레퍼런스처럼”:
   // 카드 둘에는 그림이 없고, 체크 카드에만 확인 진행 막대
