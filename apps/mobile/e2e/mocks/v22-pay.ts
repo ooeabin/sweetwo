@@ -178,15 +178,57 @@ export async function handleV22Pay(
     return true;
   }
   if (fn === 'start_checklist' && v.noRetro) {
-    // 소급 없음(07 3-1): 지금 사이클 목록이 이미 있으면 그것, 없으면 null(첫 목록은 다음 월급날 예약 작업이)
+    // 소급 없음(07 3-1)은 그대로지만, 2026-12-14 ADR 0014(사용자 결정 ‘체크는 언제든’)부터 서버는
+    // 아무것도 만들지 않는 대신 **다가오는 사이클 목록을 미리 만든다**(cycle_start = 아직 오지 않은 월 수입날).
+    // 끝나지 않은 목록이 이미 있으면 그것(멱등)
     const b = body() as { p_owner?: string };
-    const c = db.checklists.find(
-      (x) =>
-        x.owner_user_id === (b.p_owner ?? null) &&
-        String(x.cycle_start) <= today &&
-        String(x.cycle_end) >= today,
+    const owner = b.p_owner ?? null;
+    const open = db.checklists.find(
+      (x) => x.owner_user_id === owner && String(x.cycle_end) >= today,
     );
-    await json(route, c?.id ?? null);
+    if (open) {
+      await json(route, open.id);
+      return true;
+    }
+    const sp = db.splits.find((x) => x.owner_user_id === owner);
+    if (!sp || (!db.me.payday && !db.me.payday_last)) {
+      await json(route, null);
+      return true;
+    }
+    const [ty, tm, td] = today.split('-').map(Number);
+    const dayOf = (y: number, m: number) => {
+      const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+      return db.me.payday_last ? last : Math.min(Number(db.me.payday), last);
+    };
+    // 다가오는 월 수입날: 이번 달 것이 아직 안 왔으면 이번 달, 지났으면 다음 달
+    let y = ty ?? 0;
+    let m = (tm ?? 1) - 1;
+    if (dayOf(y, m) <= (td ?? 0)) [y, m] = m === 11 ? [y + 1, 0] : [y, m + 1];
+    const start = new Date(Date.UTC(y, m, dayOf(y, m)));
+    const [ny, nm] = m === 11 ? [y + 1, 0] : [y, m + 1];
+    const end = new Date(Date.UTC(ny, nm, dayOf(ny, nm) - 1));
+    const id = `checklist-${db.checklists.length + 1}`;
+    db.checklists.push({
+      id,
+      split_id: sp.id,
+      owner_user_id: owner,
+      label: `${m + 1}월 월 수입`,
+      cycle_start: start.toISOString().slice(0, 10),
+      cycle_end: end.toISOString().slice(0, 10),
+      state: 'open',
+      pay_check_line: (sp.split_line as Record<string, unknown>[])
+        .filter((l) => Number(l.amount) > 0)
+        .map((l) => ({
+          ...l,
+          id: `${String(l.id)}-c`,
+          planned: l.amount,
+          actual: null,
+          state: 'wait',
+          checked_by: null,
+          checked_at: null,
+        })),
+    });
+    await json(route, id);
     return true;
   }
   if (fn === 'split_lines_configure') {

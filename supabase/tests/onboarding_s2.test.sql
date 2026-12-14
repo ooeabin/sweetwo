@@ -2,7 +2,7 @@
 -- onboarding_reset_plan(S2-01), 결혼했어요가 아니면 자동 결혼기념일 지움(S2-09), 이름 한도 코드 포인트 40(S2-19)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com');
@@ -26,11 +26,16 @@ update public.app_user set monthly_income = 3500000,
 
 -- 1) 온보딩 중 다시 만들기: 지우고 새로 저장 → 체크리스트도 새 월급날로
 select public.save_split('[{"kind":"custom","name":"공과금","category":"housing","amount":880000},{"kind":"custom","name":"식비","category":"living","in_checklist":false,"amount":880000}]'::jsonb);
-select is(public.start_checklist(), null::uuid,
-  'v2.2(D1): 온보딩 중 이미 시작한 사이클 목록은 만들지 않음(첫 월급날부터)');
+-- 2026-12-14 ADR 0014(사용자 결정 ‘체크는 언제든’): 이미 시작한 사이클로 **소급하지 않는 것은 그대로**지만,
+-- 그때 아무것도 만들지 않는 대신 다가오는 사이클 목록을 미리 만든다(시작일이 오늘보다 뒤)
+select isnt(public.start_checklist(), null::uuid,
+  'v2.2(D1) + ADR 0014: 소급하지 않고 다가오는 사이클을 미리 만듦');
+select ok((select min(cycle_start) from public.pay_checklist) > public.kst_today(),
+  '미리 만든 목록은 아직 오지 않은 월 수입날 것');
 select pg_temp.no_backdate();
 select public.start_checklist();
-select is((select count(*) from public.pay_checklist), 1::bigint, '첫 체크리스트');
+select is((select count(*) from public.pay_checklist), 2::bigint,
+  '소급 제한을 풀면 이번 사이클 목록이 하나 더(미리 만든 다음 사이클 + 이번 사이클)');
 select public.onboarding_reset_plan();
 select is((select count(*) from public.salary_split), 0::bigint, '온보딩 중이면 월급 계획을 지움');
 select is((select count(*) from public.pay_checklist), 0::bigint, '체크리스트도 지움');
