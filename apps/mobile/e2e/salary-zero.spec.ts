@@ -54,16 +54,16 @@ test('온보딩에서 넣은 월 수입은 W-01 월 수입 줄에 그대로, 줄
   await expect(page).toHaveURL(/\/onboarding\/o-70$/);
   finish(db);
 
-  // 2026-12-07 ADR 0013 결정 3: 온보딩은 템플릿을 만들지 않는다. 합류 뒤 W-02 빈 상태 ‘추천값으로 시작하기’로 추천 템플릿을 만든다
+  // 온보딩은 템플릿을 만들지 않는다(ADR 0013). W-02 빈 상태 ‘월 수입 계획 세우기’로 **빈** 템플릿을 만든다
+  // (2026-12-14 사용자 결정으로 추천값 한 벌을 넣어 주던 길은 없앴다)
   await page.goto('/salary');
-  await page.getByRole('button', { name: '추천값으로 시작하기' }).click();
+  await page.getByRole('button', { name: '월 수입 계획 세우기' }).click();
   await heading(page, '기본 템플릿'); // 2026-12-03: 영수증 제목 = 템플릿 이름
   const row = page.getByRole('button', { name: '월 수입 3,500,000원, 입금 기록 열기' });
   await expect(row).toBeVisible();
   await expect(page.getByText('월 수입 알려 주기')).toHaveCount(0);
-  // 추천값은 추천 지출 줄 다섯이 들어간 템플릿(빈 계획 미리보기가 아님)
-  await expect(page.locator('.hg-plansum .hg-preview')).toHaveCount(0);
-  await expect(page.getByRole('region', { name: '지출', exact: true }).getByText('월세')).toBeVisible();
+  // 2026-12-14: 빈 템플릿이라 추천 지출 줄(월세 등)이 들어 있지 않다
+  await expect(page.getByRole('region', { name: '지출', exact: true }).getByText('월세')).toHaveCount(0);
   await axe(page);
   // 2026-12-03 사용자 결정 “수입 기록에 있는 기능은 월급 › 버튼 눌렀을 때 들어가게”: 금액 시트가 아니라 W-20b로
   await row.click();
@@ -88,14 +88,14 @@ test('월 수입 0원: W-01은 월 수입 0원 줄을 보여 주고 고칠 수 �
   await expect(page).toHaveURL(/\/onboarding\/o-70$/);
   finish(db);
 
-  // W-02: 막는 카드 없음, 템플릿이 없으니 빈 상태 안내. ‘추천값으로 시작하기’로 템플릿을 만든다(월급 0원이라 빈 계획)
+  // W-02: 막는 카드 없음, 템플릿이 없으니 빈 상태 안내. ‘월 수입 계획 세우기’로 템플릿을 만든다(월급 0원이라 빈 계획)
   await page.goto('/salary');
   await heading(page, '이번 달 수입 체크');
   await expect(page.getByText('월 수입을 넣으면 월 수입 계획을 만들어 드려요')).toHaveCount(0);
   await expect(page.getByText('월 수입 알려 주기')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '월 수입날 루틴, 한 번에 끝내기' })).toBeVisible();
   await axe(page);
-  await page.getByRole('button', { name: '추천값으로 시작하기' }).click();
+  await page.getByRole('button', { name: '월 수입 계획 세우기' }).click();
 
   // W-01: 0원 줄 + 빈 계획(월급 0원이라 추천 지출 줄도 없음, 추가 줄만)
   await heading(page, '기본 템플릿'); // 2026-12-03: 영수증 제목 = 템플릿 이름

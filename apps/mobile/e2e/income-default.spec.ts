@@ -99,6 +99,6 @@ test('템플릿 줄 0개: 3단계 안내 + 주 버튼 → 월 수입 계획 템�
   await expect(page.getByRole('heading', { name: '월 수입날 루틴, 한 번에 끝내기' })).toBeVisible();
   await expect(page.getByRole('group', { name: '이번 달 입금' })).toHaveCount(0);
   await expect(page.getByText('확인할 항목이 없어요')).toHaveCount(0);
-  await page.getByRole('button', { name: '추천값으로 시작하기' }).click();
+  await page.getByRole('button', { name: '월 수입 계획 세우기' }).click();
   await expect(page).toHaveURL(/\/salary\/plan/);
 });

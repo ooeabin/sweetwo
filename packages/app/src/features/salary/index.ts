@@ -1,5 +1,5 @@
 export { SplitEditor, toDraft } from './split-editor';
-export { keepOrder, recommendedDraft, savingGoals, toPlanItem } from './split-draft';
+// 추천 월 수입 계획(split-draft)은 2026-12-14 사용자 결정 ‘추천 템플릿 개념 없앰’으로 지웠다
 export { CheckLine, goalLineName, lineName, periodText } from './check-line';
 export {
   doneCount,
