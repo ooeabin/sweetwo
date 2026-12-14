@@ -34,6 +34,7 @@ export * from './rules/care';
 export * from './rules/notification';
 export * from './rules/noti-prefs';
 export * from './rules/couple';
+export * from './rules/nickname';
 export * from './rules/asset';
 export * from './rules/asset-first';
 export * from './rules/asset-chips';

@@ -1,4 +1,5 @@
 import { qk, updateMe } from '@sweetwo/api';
+import { sameNickname } from '@sweetwo/core';
 import { QuestionLayout, ShortText, QuestionSkeleton } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -23,7 +24,10 @@ export function S11aNickname() {
   if (d.loading || !d.me)
     return <QuestionSkeleton title={copy.nicknameQ} onBack={goBack} />;
   const v = value ?? d.me.nickname ?? '';
-  const ok = !!v.trim() && v.trim() !== d.me.nickname;
+  // 파트너와 같은 이름은 막는다(P-03과 같은 규칙, 2026-12-11)
+  const partner = d.c?.partnerName ?? '';
+  const taken = sameNickname(v, partner);
+  const ok = !!v.trim() && v.trim() !== d.me.nickname && !taken;
   return (
     <QuestionLayout
       title={copy.nicknameQ}
@@ -43,7 +47,14 @@ export function S11aNickname() {
         }
       }}
     >
-      <ShortText label={copy.nickname} value={v} onChange={setValue} max={10} autoFocus={false} />
+      <ShortText
+        label={copy.nickname}
+        value={v}
+        onChange={setValue}
+        max={10}
+        autoFocus={false}
+        error={taken ? copy.nicknameTaken(partner) : undefined}
+      />
       {leaveAsk.modal}
     </QuestionLayout>
   );
