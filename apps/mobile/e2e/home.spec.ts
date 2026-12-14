@@ -78,7 +78,7 @@ test('H-15 월 수입 상자에서 이번 달 수입을 확인하고 H-10은 숨
   await expect(page.locator('button.hg-inchero')).toHaveCount(0);
   await expect(page.locator('button.hg-inccard')).toHaveCount(2);
   await expect(page.locator('.hg-inchero__title .hg-ico')).toHaveCount(0);
-  await expect(page.locator('.hg-inccard .hg-inccard__head .hg-ico')).toHaveCount(2);
+  await expect(page.locator('.hg-inccard > .hg-inccard__go')).toHaveCount(2);
   await expect(page.getByText('자세히 보기')).toHaveCount(0);
   expect((await planRow(page).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   await expect(monthLine(page)).toHaveAccessibleName('이번 달 수입 체크, 5개 남음');

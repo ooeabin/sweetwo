@@ -97,17 +97,18 @@ function IncomeCard({
     progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : null;
   return (
     <button type="button" className="hg-inccard" aria-label={row.label} onClick={row.onClick}>
-      <span className="hg-inccard__head">
+      <span className="hg-inccard__body">
         <span className="hg-inccard__name">{row.name}</span>
-        <Icon name="chevron-right" size={16} />
+        <span className="hg-inccard__val">{row.action ?? row.value}</span>
+        {row.sub && <span className="hg-inccard__sub">{row.sub}</span>}
+        {pct !== null && (
+          <span className="hg-inccard__bar" aria-hidden="true">
+            <span className="hg-inccard__fill" style={{ width: `${pct}%` }} />
+          </span>
+        )}
       </span>
-      <span className="hg-inccard__val">{row.action ?? row.value}</span>
-      {row.sub && <span className="hg-inccard__sub">{row.sub}</span>}
-      {pct !== null && (
-        <span className="hg-inccard__bar" aria-hidden="true">
-          <span className="hg-inccard__fill" style={{ width: `${pct}%` }} />
-        </span>
-      )}
+      {/* ›는 카드 오른쪽 세로 가운데(2026-12-14 사용자 결정, 예전엔 이름표 옆 __head 안) */}
+      <Icon name="chevron-right" size={16} className="hg-inccard__go" />
     </button>
   );
 }

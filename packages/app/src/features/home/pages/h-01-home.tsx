@@ -418,16 +418,26 @@ export function H01Home() {
     await dismissHomeTask(x.key, 'done').catch(() => undefined);
     void qc.invalidateQueries({ queryKey: qk.homeTasks });
   };
-  const bandOf = (t: TopTask) => (
-    <HubBand
-      key={t.key}
-      text={taskText(t)}
-      go={
-        t.kind === 'invite' ? copy.inviteNow : t.kind === 'month_check' ? copy.goCheck : undefined
-      }
-      onClick={() => void tapTask(t)}
-    />
-  );
+  const bandOf = (t: TopTask) => {
+    // 초대·이번 달 체크는 띠에서 바로(인라인 행동). 그 밖(미계획 금액 등 긴 문장)은 한 줄로 줄이고
+    // 누르면 목록 시트에서 전체 문장을 본다(2026-12-14 사용자 결정)
+    const go = t.kind === 'invite' ? copy.inviteNow : t.kind === 'month_check' ? copy.goCheck : undefined;
+    return (
+      <HubBand
+        key={t.key}
+        text={taskText(t)}
+        go={go}
+        onClick={
+          go
+            ? () => void tapTask(t)
+            : () => {
+                track('home_box_tapped', { box: 'band_group' });
+                setTaskSheet(true);
+              }
+        }
+      />
+    );
+  };
   // 코코아 띠는 하나만(2026-11-16 4차 검토): 할 일이 둘 이상이면 가장 앞선 할 일 문장(한 줄 말줄임) + 오른쪽 작은 “+n”(나머지 개수) + ›
   // (2026-11-20, 예전 “할 일 2개 ›”만). 누르면 목록 시트(줄마다 같은 이동). 화면 읽기는 “할 일 n개” 전체
   const grouped = shownTasks.length > 1;
@@ -448,7 +458,7 @@ export function H01Home() {
         ]
       : shownTasks.map(bandOf);
   const taskList =
-    grouped && taskSheet ? (
+    taskSheet && shownTasks.length > 0 ? (
       <BottomSheet title={copy.tasksTitle} onClose={() => setTaskSheet(false)}>
         <div className="hg-list hg-list--plain hg-tasksheet">
           {shownTasks.map((t) => (
@@ -524,7 +534,16 @@ export function H01Home() {
           ),
         }
       : left !== null
-        ? { value: copy.leftover(m(left)) }
+        ? {
+            // 금액만 볼드(2026-12-14): ‘미계획’은 보통 굵기(hg-inccard__lead), 금액은 값 기본 700
+            value: copy.leftover(m(left)),
+            node: (
+              <>
+                <span className="hg-inccard__lead">{copy.leftoverLabel}</span>{' '}
+                {speakMasked(m(left))}
+              </>
+            ),
+          }
         : {
             // 월급 0원이면 값 자리에 “월급 0원”(2026-11-19, 막는 ‘월급 알려 주기’ 줄 대신), 날짜 없는 사람은 “월급날 없음”
             value: income === 0 ? copy.zeroSalaryShort : paydayNone ? copy.noPaydayTile : undefined,
