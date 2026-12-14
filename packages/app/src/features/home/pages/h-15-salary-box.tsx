@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { monthLineUrgent, type HomeMonthLine } from '@sweetwo/core';
-import { Icon, Sentences, type HubBoxRow } from '@sweetwo/ui';
+import { Icon, Illustration, Sentences, type HubBoxRow } from '@sweetwo/ui';
 import { sharedCopy } from '../../../shared/copy';
 import { spoken } from '../../../shared/masked-text';
 import { copy } from '../copy';
@@ -64,16 +64,19 @@ export function H15SalaryBox({
     },
   ];
   // 2026-12-14 사용자 결정(레퍼런스를 보고 “영역 자체를 큰 이미지 하나로 구성”): 엷은 색 판 위에
-  // 두 줄 제목, 그 아래 흰 카드 둘(수입 체크 / 월 수입 계획 템플릿).
+  // 제목 옆에 계획표를 함께 보는 고양이 둘, 그 아래 수입 체크·월 수입 계획 템플릿 카드.
   // 카드 값·이동은 예전 상자 줄 그대로(core pickMonthLine·H-07), 확인 진행 막대는 체크 카드 안에
   const monthRow = rows[0];
   const planRow = rows[1];
 
   return (
     <section className="hg-inchero hg-hub__wide" role="group" aria-label={copy.salaryBox}>
-      <h2 className="hg-inchero__title">
-        <Sentences>{copy.heroTitle}</Sentences>
-      </h2>
+      <div className="hg-inchero__head">
+        <h2 className="hg-inchero__title">
+          <Sentences>{copy.heroTitle}</Sentences>
+        </h2>
+        <Illustration name="hero-income-cats" className="hg-inchero__art" />
+      </div>
       <div className="hg-inchero__cards">
         {monthRow && <IncomeCard row={monthRow} progress={progress} />}
         {planRow && <IncomeCard row={planRow} />}

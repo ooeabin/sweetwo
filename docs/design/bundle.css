@@ -2622,9 +2622,11 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-hub > .hg-hub__wide { grid-column: span 2; }
 /* 월 수입 히어로(H-15, 2026-12-14 사용자 결정 “레퍼런스처럼 영역 자체를 큰 이미지 하나로 구성”
    + 같은 날 “배경색 구분은 기존 배경색으로”): 홈이 쓰던 회색 바탕(surface-alt) 판 위에
-   두 줄 제목과 그 아래 흰 카드 둘. 그 아래 영역은 흰 바탕이라 둘이 나뉜다.
+   두 줄 제목 오른쪽에 고양이 둘의 그림, 그 아래 흰 카드 둘. 그 아래 영역은 흰 바탕이라 둘이 나뉜다.
    넓은 면을 오렌지로 칠하지 않는 규칙 그대로다 */
 .hg-inchero { position: relative; display: flex; flex-direction: column; min-width: 0; padding: var(--gap-box-in); border-radius: var(--radius-xl); background: var(--surface-alt); color: var(--ink); overflow: hidden; }
+.hg-inchero__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
+.hg-inchero__art { display: block; inline-size: clamp(88px, 31vi, 124px); block-size: auto; pointer-events: none; }
 .hg-inchero__title { margin: 0; font: var(--text-title-3); font-weight: 700; word-break: keep-all; }
 .hg-inchero__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-4); }
 .hg-inccard { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--space-2) var(--space-4); border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; }  /* 위 영역의 두 버튼에만 옅은 선 */
