@@ -142,7 +142,7 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   await expect(page.getByRole('button', { name: /이름/ })).toContainText('찬우');
   await expect(page.getByRole('button', { name: /두 사람 사이/ })).toContainText('했어요');
   // 내 월급이 먼저, 아래 예빈 월급 줄은 보기만(2026-11-15 3차 검토). 관리 방식 줄은 없음(2026-11-30), 연결되면 체크리스트 만드는 날
-  const salary = page.getByRole('button', { name: /내 월급/ });
+  const salary = page.getByRole('button', { name: /내 월 수입/ });
   // 2026-12-03 ‘설정 기준’: 값은 금액만, 월급날은 이름 아래 보조 줄
   await expect(salary).toContainText('3,500,000원');
   await expect(salary).toContainText('매달 25일');
@@ -151,10 +151,10 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   await expect(partnerRow).toContainText('2,500,000원');
   await expect(partnerRow).toContainText('매달 10일');
   await expect(partnerRow.getByRole('button')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /월급 관리 방식/ })).toHaveCount(0);
-  const planDay = page.getByRole('button', { name: /월급날 확인 목록 만드는 날/ });
+  await expect(page.getByRole('button', { name: /월 수입 관리 방식/ })).toHaveCount(0);
+  const planDay = page.getByRole('button', { name: /월 수입날 확인 목록 만드는 날/ });
   await expect(planDay).toBeVisible();
-  // 상태 글자 값은 15/400(2026-11-27), 금액 값(내 월급)은 17/700 그대로, 묶음 제목 ‘월급’ 15/700
+  // 상태 글자 값은 15/400(2026-11-27), 금액 값(내 월급)은 17/700 그대로, 묶음 제목 ‘월 수입’ 15/700
   await expect(planDay.locator('.hg-listrow__value')).toHaveCSS('font-weight', '400');
   await expect(salary.locator('.hg-listrow__value')).toHaveCSS('font-size', '17px');
   await expect(salary.locator('.hg-listrow__value')).toHaveCSS('font-weight', '700');
@@ -295,7 +295,7 @@ test('월 수입(S-11c 언제부터), 옛 관리 형태 주소는 S-11로, 체�
   await page.getByRole('button', { name: /^내 정보/ }).click();
 
   // 내 월급
-  await page.getByRole('button', { name: /내 월급/ }).click();
+  await page.getByRole('button', { name: /내 월 수입/ }).click();
   await expect(page.getByRole('heading', { name: '한 달 실수령액은 얼마예요?' })).toBeVisible();
   await fillAmount(page, '한 달 실수령액은 얼마예요?', 3_800_000);
   await axe(page);
@@ -314,7 +314,7 @@ test('월 수입(S-11c 언제부터), 옛 관리 형태 주소는 S-11로, 체�
   await expect(page.getByText(/2026년 10월부터 3,800,000원/)).toHaveCount(0);
 
   // 관리 형태(S-11f)·요청 확인(S-11j)은 없앰(2026-11-30 ADR 0011): 줄이 없고 옛 주소는 S-11, 요청 확인은 홈
-  await expect(page.getByRole('button', { name: /월급 관리 방식/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /월 수입 관리 방식/ })).toHaveCount(0);
   await page.goto('/settings/couple/style');
   await expect(page).toHaveURL(/\/settings\/me$/);
   await page.goto('/settings/me/salary-mode');
@@ -324,10 +324,10 @@ test('월 수입(S-11c 언제부터), 옛 관리 형태 주소는 S-11로, 체�
 
   // 체크리스트 만드는 날(파트너 합류): 늦은 월급날이 기본
   await page.goto('/settings/me');
-  await expect(page.getByRole('button', { name: /월급날 확인 목록 만드는 날/ })).toContainText(
+  await expect(page.getByRole('button', { name: /월 수입날 확인 목록 만드는 날/ })).toContainText(
     '늦은 월 수입날',
   );
-  await page.getByRole('button', { name: /월급날 확인 목록 만드는 날/ }).click();
+  await page.getByRole('button', { name: /월 수입날 확인 목록 만드는 날/ }).click();
   await expect(
     page.getByRole('heading', { name: '월 수입날 확인 목록을 언제 만들까요?' }),
   ).toBeVisible();
@@ -984,7 +984,7 @@ test('도움말(S-20) 검색 → 문의하기(S-19a) → 내 문의, 열람 동�
   await expect(page.getByText('확인해 볼게요')).toBeVisible();
   await page.getByRole('button', { name: '확인하기' }).click();
   await expect(page.getByText('동의하면 24시간만 봐요')).toBeVisible();
-  await expect(page.getByText('월 입금·지출 화면')).toBeVisible();
+  await expect(page.getByText('월 수입·지출 화면')).toBeVisible();
   await expect(page.getByText('금액은 구간으로')).toBeVisible();
   // 보지 않아요 칩은 기획서 그대로(25 S-19b 3번, S11-09)
   for (const chip of ['메모', '가족 정보', '사진', '숨긴 항목'])
@@ -1166,7 +1166,7 @@ test('가이드(S-01·S-03): 대화 카드 줄 없음, 월 수입 합치기 적�
     page.getByText('입력한 숫자로 계산한 참고 정보예요. 투자·금융 자문이 아니에요'),
   ).toBeVisible();
   await page.getByRole('button', { name: /우리에게 적용하기/ }).click();
-  // 월급 계획 화면으로(2026-12-07 ADR 0013: 템플릿이 있으면 그 영수증 /:id, 없으면 보관함 /salary/plan).
+  // 월 수입 계획 화면으로(2026-12-07 ADR 0013: 템플릿이 있으면 그 영수증 /:id, 없으면 보관함 /salary/plan).
   // 예전엔 useEnsureSplit이 그 자리에서 템플릿을 만들어 늘 영수증이었음
   await expect(page).toHaveURL(/\/salary\/plan(\/[^/?#]+)?$/);
 });

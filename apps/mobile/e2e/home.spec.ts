@@ -184,11 +184,11 @@ test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 �
   await expect(bands(page)).toHaveCount(1);
   await expect(band(page).getByRole('button', { name: '할 일 2개' })).toBeVisible();
   // 2026-11-20: 가장 앞선 할 일 문장 + 오른쪽 “+1”
-  await expect(band(page)).toContainText(/월급에서 확인할 게 \d개 남았어요/);
+  await expect(band(page)).toContainText(/월 수입에서 확인할 게 \d개 남았어요/);
   await expect(band(page).locator('.hg-hubband__more')).toHaveText('+1');
   await band(page).click();
   const tl = page.getByRole('dialog', { name: '할 일' });
-  await expect(tl.locator('.hg-listrow').nth(0)).toContainText(/월급에서 확인할 게 \d개 남았어요/);
+  await expect(tl.locator('.hg-listrow').nth(0)).toContainText(/월 수입에서 확인할 게 \d개 남았어요/);
   await expect(tl.locator('.hg-listrow').nth(1)).toContainText('월 수입 계획 템플릿을 완성해 볼까요?');
   // 2026-12-07 ADR 0013: 둘이 쓰는 중이라 초대 줄은 없다
   await expect(tl.locator('.hg-listrow')).toHaveCount(2);
@@ -342,7 +342,7 @@ test('날짜 없는 사람(H-13): 16일째부터 월 수입 상자 첫 줄에 �
   );
   expect(fill).not.toBe('');
   expect(ink2).not.toBe('');
-  await expect(page.getByRole('heading', { name: /\d+일 월급$/ })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /\d+일 월 수입$/ })).toHaveCount(0);
 });
 
 test('날짜 없는 사람: 첫 입금 전 “입금 입력하기”, 빈 날 “마지막 입금 41일 전”', async ({
@@ -373,7 +373,7 @@ test('날짜 없는 사람: 첫 입금 전 “입금 입력하기”, 빈 날 �
   const nameBox = await row.locator('.hg-hubbox__name').boundingBox();
   const btnBox = await moneyIn.boundingBox();
   expect((btnBox?.x ?? 0) > (nameBox?.x ?? 0) + (nameBox?.width ?? 0)).toBe(true);
-  await expect(page.getByRole('button', { name: /^이번 달 월급 체크/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^이번 달 수입 체크/ })).toHaveCount(0);
   await axe(page);
   await row.getByRole('button', { name: '입금 입력하기' }).click();
   await expect(page).toHaveURL(/\/salary\/money-in(\?|$)/);

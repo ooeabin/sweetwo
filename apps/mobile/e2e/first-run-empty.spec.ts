@@ -69,7 +69,7 @@ test('W-02 빈 상태: 날짜 태그 + 큰 제목 + 번호 3줄 + 예시 판 + �
 }) => {
   await open(page, clearPlan, '/salary');
   await expect(page.getByRole('heading', { name: '월 수입날 루틴, 한 번에 끝내기' })).toBeVisible();
-  await expect(page.locator('.hg-guide__tag')).toHaveText(/월급$/);
+  await expect(page.locator('.hg-guide__tag')).toHaveText(/월 수입$/);
   // 설명 문장은 없음
   await expect(page.getByText('월 수입 계획을 세우면 확인할 것이 생겨요')).toHaveCount(0);
   const steps = page.locator('.hg-guide__step');

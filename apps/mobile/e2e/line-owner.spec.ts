@@ -3,7 +3,7 @@ import { axe as runAxe } from './axe';
 import { fillAmount, pickName } from './form';
 import { chanwoo, mockOnboarding, seed, type MemDb } from './mocks';
 
-// 줄 주인 ‘누구 몫’(20 ‘월급 탭 v3’ 줄 주인 1~7번, 2026-11-30 ADR 0011): 같이 / {내 닉네임} / {상대 닉네임}
+// 줄 주인 ‘누구 몫’(20 ‘월 수입 탭 v3’ 줄 주인 1~7번, 2026-11-30 ADR 0011): 같이 / {내 닉네임} / {상대 닉네임}
 // (2026-12-01 사용자 결정으로 ‘나’ → 내 닉네임, 2026-12-07 ADR 0013으로 ‘반반’ → ‘같이’).
 // 꼬리표, 남의 몫 줄 자물쇠 + Toast, W-02 남의 몫 손 줄 보기만, W-01d·W-01e·W-11 고르기, 미합류면 숨김
 const NOW = new Date('2026-10-07T10:00:00+09:00');

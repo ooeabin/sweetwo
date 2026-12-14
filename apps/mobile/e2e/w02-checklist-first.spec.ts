@@ -84,7 +84,7 @@ test('첫 월 수입날 전: 날짜 알약 → 큰 금액 → “D-n, 5개” �
   await expect(rows).toHaveCount(5);
   // 줄(2026-11-23 C안): 점·›·버튼 없이 보통 글자, 보조 줄 “23일에 확인해요”, 화면 읽기 “청약 44만 원, 월급날에 확인해요”
   await expect(
-    rows.first().getByRole('group', { name: /^청약 .+, 월급날에 확인해요$/ }),
+    rows.first().getByRole('group', { name: /^청약 .+, 월 수입날에 확인해요$/ }),
   ).toBeVisible();
   await expect(rows.first().getByRole('button')).toHaveCount(0);
   await expect(page.locator('.hg-transfer__dot.is-on')).toHaveCount(0);
@@ -92,7 +92,7 @@ test('첫 월 수입날 전: 날짜 알약 → 큰 금액 → “D-n, 5개” �
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(page.getByRole('tablist', { name: '보기 고르기' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '모두 계획대로 됐어요' })).toHaveCount(0);
-  const income = page.getByRole('group', { name: /수입$/ });
+  const income = page.getByRole('group', { name: /입금$/ });
   await expect(income.getByRole('button')).toBeVisible();
   await expect(page.getByRole('button', { name: /추가/ })).toHaveCount(0);
   expect(await y(pill)).toBeLessThan(await y(rows));
@@ -109,7 +109,7 @@ test('입금 한 줄 기록 없음 상태: 월 수입 기본값 3,500,000원 ›
   await expect(income).toContainText('3,500,000원');
   await income.getByRole('button').click();
   await expect(page).toHaveURL(/\/salary\/money-in\/list$/);
-  await page.getByRole('button', { name: /수입 입력하기/ }).click();
+  await page.getByRole('button', { name: /입금 입력하기/ }).click();
   await expect(page).toHaveURL(/\/salary\/money-in$/);
 });
 

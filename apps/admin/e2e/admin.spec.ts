@@ -1266,7 +1266,7 @@ test('AD-21 분석(분석 역할): 대시보드 링크, 활성·퍼널·이벤�
   await expect(active).toContainText('신규 사용자74');
   const funnel = page.getByRole('region', { name: '핵심 퍼널' });
   await expect(funnel.getByRole('row', { name: /온보딩 완료/ })).toContainText('100%');
-  await expect(funnel.getByRole('row', { name: /첫 월급날 확인/ })).toContainText('20%');
+  await expect(funnel.getByRole('row', { name: /첫 월 수입날 확인/ })).toContainText('20%');
   await expect(page.getByRole('region', { name: '웹사이트 유입' })).toContainText(
     'google / organic',
   );

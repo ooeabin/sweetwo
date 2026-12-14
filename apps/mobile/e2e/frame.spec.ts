@@ -28,7 +28,7 @@ test('검색 화면(⌘K): 바로 하기, 저금 항목 찾기 → 저금 항목
   await page.keyboard.press('ControlOrMeta+k');
   const dialog = page.getByRole('dialog', { name: '검색' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('option', { name: /월급날 확인하기/ })).toBeVisible();
+  await expect(dialog.getByRole('option', { name: /월 수입날 확인하기/ })).toBeVisible();
   await expect(dialog.getByRole('option', { name: /금액 가리기/ })).toBeVisible();
   await expect(dialog.getByRole('option', { name: /저축·투자 추가/ })).toBeVisible();
   await axe(page);
@@ -63,7 +63,7 @@ test('Ctrl+2 월 수입 탭, Ctrl+N 홈은 추가 메뉴, 월 수입 탭은 저�
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.keyboard.press('ControlOrMeta+2');
   await expect(page).toHaveURL(/\/salary$/);
-  await expect(page.getByRole('heading', { name: '월 수입' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: '이번 달 수입 체크' }).first()).toBeVisible();
   await page.keyboard.press('ControlOrMeta+n');
   await expect(page).toHaveURL(/\/salary\/items\/new/);
 });
@@ -232,7 +232,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
   const drawer = page.getByRole('dialog', { name: '메뉴' });
   await expect(drawer).toBeVisible();
   await expect(menuBtn).toHaveAttribute('aria-expanded', 'true');
-  // 2026-11-16 2단: 월급·자산 관리·캘린더 + 늘 펼친 하위 줄 / 초대하기(합류 전) / 도움말·설정(보여 줄 공지가 없으면 ‘공지’ 줄 없음, 설정은 2026-12-01 머리 톱니에서 옮김).
+  // 2026-11-16 2단: 월 수입·자산 관리·캘린더 + 늘 펼친 하위 줄 / 초대하기(합류 전) / 도움말·설정(보여 줄 공지가 없으면 ‘공지’ 줄 없음, 설정은 2026-12-01 머리 톱니에서 옮김).
   // ‘홈’·‘문의’·버전·알림 종은 없음. 묶음 3개
   await expect(drawer.locator('.hg-drawer__item')).toHaveText([
     '월 수입',

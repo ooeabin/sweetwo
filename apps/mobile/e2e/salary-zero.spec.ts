@@ -114,8 +114,8 @@ test('월 수입 0원: W-01은 월 수입 0원 줄을 보여 주고 고칠 수 �
   const box = page.getByRole('group', { name: '월 수입' });
   await expect(page.getByText('월 수입 알려 주기')).toHaveCount(0);
   await expect(box).toBeVisible();
-  await expect(box.getByRole('button', { name: /^이번 달 월급 체크/ })).toBeVisible();
-  await expect(box.getByRole('button', { name: /^월급 템플릿/ })).toContainText('미계획 0원');
+  await expect(box.getByRole('button', { name: /^이번 달 수입 체크/ })).toBeVisible();
+  await expect(box.getByRole('button', { name: /^월 수입 계획 템플릿/ })).toContainText('미계획 0원');
 
   // 0원이면 요약의 ‘월급 입력하기’로 금액 시트(2026-12-03: 큰 금액 ‘월급 ›’은 수입 기록으로 가므로)
   await page.goto('/salary/plan/current');
@@ -193,7 +193,7 @@ test('합쳐서: 사람마다 월 수입 줄, 내 줄만 고치고 상대 줄은
   const mine = page.getByRole('button', { name: '찬우 월 수입 3,500,000원, 금액 고치기' });
   await expect(mine).toBeVisible();
   // 예빈 줄: 누를 수 없고 자물쇠 + 회색 보조
-  await expect(page.getByRole('button', { name: /^예빈 월급/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^예빈 월 수입/ })).toHaveCount(0);
   await expect(page.getByText('예빈님이 입력해요')).toBeVisible();
   await mine.click();
   await expect(page.getByRole('dialog', { name: '찬우 월 수입 금액' })).toBeVisible();

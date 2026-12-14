@@ -37,7 +37,7 @@ test('기록 0건: 한 줄 3,500,000원 → W-20b 월 수입 3,500,000원 + 연�
   await expect(page.getByText('+3,500,000원')).toBeVisible();
   await expect(page.getByText('자동', { exact: false }).first()).toBeVisible();
   expect(sv.moneyIns).toHaveLength(0); // 저장 전에는 기록 없음
-  await hero.getByRole('button', { name: /월급 금액 고치기/ }).click();
+  await hero.getByRole('button', { name: /월 수입 금액 고치기/ }).click();
   const sheet = page.getByRole('dialog');
   await sheet.getByLabel('월 수입 금액').fill('3000000');
   await sheet.getByRole('button', { name: '확인' }).click();
@@ -66,7 +66,7 @@ test('0원으로 저장하면 기록 없이 닫고 다시 안 물음', async ({ 
   await openList(page);
   await page
     .locator('.hg-fdhero')
-    .getByRole('button', { name: /월급 금액 고치기/ })
+    .getByRole('button', { name: /월 수입 금액 고치기/ })
     .click();
   await page.getByRole('dialog').getByLabel('월 수입 금액').fill('0');
   await page.getByRole('dialog').getByRole('button', { name: '확인' }).click();
@@ -86,7 +86,7 @@ test('월 수입 0원 + 기록 없음: W-02 한 줄 값 0원, W-20b 큰 금액 0
   await openList(page);
   await expect(page.locator('.hg-fdhero__amt')).toContainText('0원');
   await expect(
-    page.locator('.hg-fdhero').getByRole('button', { name: /월급 금액 고치기/ }),
+    page.locator('.hg-fdhero').getByRole('button', { name: /월 수입 금액 고치기/ }),
   ).toBeVisible();
   await expect(page.getByText(/^\+/)).toHaveCount(0);
 });

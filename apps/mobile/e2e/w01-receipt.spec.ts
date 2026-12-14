@@ -5,7 +5,7 @@ import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding, seed } from './mocks';
 import { planAction, planItems } from './plan-menu';
 
-// W-01 월급 계획 영수증(20 W-01, 2026-11-09): 별도 화면(/salary/plan, 2026-11-18 구간 탭 없앰), 줄마다 바로 저장(2026-12-04 되돌리기 없음),
+// W-01 월 수입 계획 영수증(20 W-01, 2026-11-09): 별도 화면(/salary/plan, 2026-11-18 구간 탭 없앰), 줄마다 바로 저장(2026-12-04 되돌리기 없음),
 // 지출 추가 칩, 기본 줄 지우기, 편집 모드 순서(키보드), 파트너 탭 보기만, 합쳐서(두 Avatar, 합), 모자람, 공유(브라우저 = 내려받기),
 // 금액 가리기. 찬우(시작) 350만 원 25일, 저금 청약 44만·내 집 마련 95만, 지출 고정지출 88만·식비(생활비 묶음) 88만·용돈 35만.
 const NOW = new Date('2026-10-07T10:00:00+09:00');
@@ -593,7 +593,7 @@ test('합쳐서: 두 사람 Avatar 겹침, 입금 합, 월 수입날 둘, 지출
   await expect(
     page.getByRole('button', { name: '찬우 월 수입 3,500,000원, 금액 고치기' }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: /예빈 월급/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /예빈 월 수입/ })).toHaveCount(0);
   await expect(page.locator('.hg-plansum__person').nth(1)).toContainText('예빈 월 수입2,700,000원');
   expect(await names(page, '지출')).toEqual(['공과금', '찬우 용돈', '예빈 용돈']);
   // 용돈 기본 줄(사람마다 1줄, 지울 수 없음)은 2026-12-01 없앰: 이름이 ‘용돈’인 직접 추가 줄도 지울 수 있음

@@ -218,7 +218,7 @@ test('날짜 알약(2026-11-19): 지난 사이클이 있으면 ⌄ + 시트로 �
   // 알약 → 시트(이번 달 + 지난 사이클 최근순) → 지난 달 보기(읽기 전용, 한 줄 없음)
   await page.getByRole('button', { name: '월 수입날 고르기' }).click();
   const sheet = page.getByRole('dialog', { name: '월 수입날 고르기' });
-  await expect(sheet.getByRole('button', { name: /월급$/ })).toHaveText([
+  await expect(sheet.getByRole('button', { name: /월 수입$/ })).toHaveText([
     '9월 25일 월 수입',
     '8월 25일 월 수입',
   ]);

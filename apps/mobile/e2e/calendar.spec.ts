@@ -284,7 +284,7 @@ test('달력(Y-04): 금융 일정 점, 확인 목록 안내 띠(→ W-02, W-05 �
     /is-plain/,
   );
   await page.getByRole('button', { name: '10월 20일, 일정 1개' }).click();
-  await page.getByRole('button', { name: /9월 월급날 확인 목록에 남은 게 있어요/ }).click();
+  await page.getByRole('button', { name: /9월 월 수입날 확인 목록에 남은 게 있어요/ }).click();
   // 오늘(10월 7일)은 월급 탭 W-02로 감(W-05 화면은 2026-11-15 없앰)
   await expect(page).toHaveURL(/\/salary$/);
   await page.goto('/calendar');
@@ -292,7 +292,7 @@ test('달력(Y-04): 금융 일정 점, 확인 목록 안내 띠(→ W-02, W-05 �
   await expect(page.getByText('10월 23일 금요일')).toBeVisible();
   await page
     .locator('.hg-cal__agenda')
-    .getByRole('button', { name: /월급날/ })
+    .getByRole('button', { name: /월 수입날/ })
     .click();
   await expect(page).toHaveURL(/\/salary$/);
 
@@ -580,7 +580,7 @@ test('공휴일: 빨간 숫자와 이름, 설·추석 연휴 띠, 월 수입날�
   // 월급날 10일(토) → 9일 한글날 → 8일(목)
   await page.getByRole('button', { name: '10월 8일, 일정 1개' }).click();
   await expect(
-    page.locator('.hg-cal__agenda').getByRole('button', { name: /^월급날(?! 확인)/ }),
+    page.locator('.hg-cal__agenda').getByRole('button', { name: /^월 수입날(?! 확인)/ }),
   ).toBeVisible();
   await axe(page);
 
@@ -597,7 +597,7 @@ test('공휴일: 빨간 숫자와 이름, 설·추석 연휴 띠, 월 수입날�
   (db.space as Record<string, unknown>).holiday_shift = false;
   await page.goto('/calendar');
   const up = page.getByRole('region', { name: '다가오는 일정' });
-  await expect(up.getByRole('button', { name: /^월급날(?! 확인)/ }).first()).toContainText(
+  await expect(up.getByRole('button', { name: /^월 수입날(?! 확인)/ }).first()).toContainText(
     '10월 10일',
   );
 });
@@ -618,7 +618,7 @@ test('2026-11-04 사용성: 달력은 보던 날 기억, Y-05 그날엔 ‘다�
   await goCalMonth(page, 2026, 11);
   await page.getByRole('button', { name: /^11월 10일/ }).click();
   await page
-    .getByRole('button', { name: /월급날/ })
+    .getByRole('button', { name: /월 수입날/ })
     .first()
     .click();
   await page.goBack();
@@ -658,15 +658,15 @@ test('QA 9구간: 고치기 Toast(2026-12-04 되돌리기 없음), 월 수입날
   await page.goto('/calendar');
   const list = page.getByRole('region', { name: '다가오는 일정' });
   // 이번 안내는 20일에 시작했고(지난 일정), 다음 달 것은 그 월급의 손 줄이 생긴 뒤에만 보임(2026-11-15)
-  await expect(list.getByRole('button', { name: /월급날 확인 목록/ })).toHaveCount(0);
-  await expect(list.getByRole('button', { name: /^월급날(?! 확인)/ }).first()).toBeVisible();
+  await expect(list.getByRole('button', { name: /월 수입날 확인 목록/ })).toHaveCount(0);
+  await expect(list.getByRole('button', { name: /^월 수입날(?! 확인)/ }).first()).toBeVisible();
   await expect(page.locator('.hg-banner')).toHaveCount(0);
   // 2026-12-01: ‘다가오는 일정’ 묶음에는 추가 버튼이 없음(넓은 창 제목 줄 ‘+ 일정 추가’,
   // 좁은 창은 고른 날 줄 아래 하나. 예전 S9-11은 좁은 창에서 이 묶음 머리에 하나였음)
   await expect(list.locator('.hg-addrow').locator('visible=true')).toHaveCount(0);
   // 2026-11-30 ADR 0011: 사람마다 월급날 일정·사람 탭은 없음, 공동 체크리스트 W-02로
   await list
-    .getByRole('button', { name: /^월급날(?! 확인)/ })
+    .getByRole('button', { name: /^월 수입날(?! 확인)/ })
     .first()
     .click();
   await expect(page).toHaveURL(/\/salary$/);

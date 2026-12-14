@@ -40,7 +40,7 @@ test('W-20 입금 입력하기 → W-20a 저축·투자에 나눠 넣기: 남은
 }) => {
   const { s } = await open(page, '/salary');
   await page.getByRole('group', { name: '이번 달 입금' }).getByRole('button').click();
-  await page.getByRole('button', { name: /수입 입력하기/ }).click();
+  await page.getByRole('button', { name: /입금 입력하기/ }).click();
   await expect(page.getByRole('heading', { name: '얼마를 받았어요?' })).toBeVisible();
   // 칩은 미리 고른 값 없음, 받은 날은 오늘
   await expect(page.getByRole('button', { name: '상여' })).toHaveAttribute('aria-pressed', 'false');
@@ -76,7 +76,7 @@ test('W-20 입금 입력하기 → W-20a 저축·투자에 나눠 넣기: 남은
 test('W-20a ‘저금에 안 넣을게요’(R4-7): 기록만, W-02 입금 카드에 합으로 보임', async ({ page }) => {
   const { s } = await open(page, '/salary');
   await page.getByRole('group', { name: '이번 달 입금' }).getByRole('button').click();
-  await page.getByRole('button', { name: /수입 입력하기/ }).click();
+  await page.getByRole('button', { name: /입금 입력하기/ }).click();
   await page.getByLabel('얼마를 받았어요?').fill('1000000');
   await page.getByRole('button', { name: '상여' }).click();
   await page.getByRole('button', { name: '다음' }).click();

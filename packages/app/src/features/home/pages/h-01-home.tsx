@@ -30,7 +30,6 @@ import {
   Hub,
   HubBand,
   HubTile,
-  HubUpcoming,
   ListRow,
 } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -602,17 +601,14 @@ export function H01Home() {
             value: income === 0 ? copy.zeroSalaryShort : paydayNone ? copy.noPaydayTile : undefined,
           };
 
-  // ── H-16 다가오는 날 상자(최대 2개, 없으면 안 그림) + H-08 캘린더 타일 보조 줄(같은 결과의 첫 항목, 2026-11-20) ──
+  // ── H-08 캘린더 타일 값 줄(다가오는 날 첫 항목) ──
+  // 2026-12-14 사용자 제보 “캘린더 영역에 다가오는 날 보여 주는데 아래 영역에서 또 보여 줌”:
+  // H-16 다가오는 날 상자를 없앴다(타일과 같은 목록이라 두 번 보였다). 전체 목록은 달력(Y-04)
   const calReady = !cal.loading && !cal.failed;
-  const upList = calReady ? upcomingSchedules(cal, 2) : [];
+  const upList = calReady ? upcomingSchedules(cal, 1) : [];
   const nextUp = upList[0]
     ? { name: upList[0].label, days: daysBetween(today, upList[0].date) }
     : null;
-  const upRows = upList.map((x, i) => ({
-    key: `${i}:${x.date}`,
-    name: x.label,
-    dday: copy.ddayShort(daysBetween(today, x.date)),
-  }));
 
   // ── H-04 자산 관리(순위 배지는 ‘홈에 보여 주기’를 켰을 때만, 2026-11-13 기본 끔) ──
   // 2026-11-13 H-04 배지는 (가) + ‘홈에 보여 주기’를 켰을 때만(기본 끔, 23 F-08 v2.2, frame useRank)
@@ -676,14 +672,6 @@ export function H01Home() {
         />
       </Fragment>
     ),
-    upcoming: upRows.length ? (
-      <HubUpcoming
-        key="upcoming"
-        title={copy.upcomingTitle}
-        rows={upRows}
-        onClick={() => go('upcoming', '/calendar')}
-      />
-    ) : null,
   };
 
   // 홈 머리는 늘 워드마크 하나(2026-12-10 사용자 결정 “그냥 영어 로고 항상 고정”, 19 홈 머리).

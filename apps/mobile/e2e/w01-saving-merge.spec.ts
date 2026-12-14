@@ -3,7 +3,7 @@ import { fillAmount, pickName } from './form';
 import { axe as runAxe } from './axe';
 import { mockOnboarding, seed } from './mocks';
 
-// 2026-11-18: 월급 탭 구간 탭 없앰(W-02 `/salary`, W-01 `/salary/plan`), 저금 목록 W-13을 W-01 ‘저축·투자’ 묶음으로 합침.
+// 2026-11-18: 월 수입 탭 구간 탭 없앰(W-02 `/salary`, W-01 `/salary/plan`), 저금 목록 W-13을 W-01 ‘저축·투자’ 묶음으로 합침.
 // 옛 주소 넘김, 묶음 안 모은 금액·진행, 줄 → W-10, 머리 링크와 뒤로.
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 const axe = async (page: Page) => {
