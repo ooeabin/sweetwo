@@ -153,7 +153,7 @@ test('지우기: 어떤 템플릿이든 지울 수 있고, 이번 달 쓰는 것
   await page.getByRole('menuitem', { name: '템플릿 지우기' }).click();
   await expect(
     page.getByRole('alertdialog', { name: '이번 달 쓰는 기본 템플릿을 지울까요?' }),
-  ).toContainText('이번 달 수입 체크가 처음으로 돌아가고 모은 금액도 줄어요');
+  ).toContainText('이번 달 수입 체크가 처음으로 돌아가요');
   await page.getByRole('button', { name: '지우기' }).click();
   // 템플릿도 확인 목록 줄도 없어 W-02는 다시 첫 사용 안내
   await page.goto('/salary');
