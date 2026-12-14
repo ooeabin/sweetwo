@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (ac979dbb). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (72db577c). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3103,6 +3103,38 @@ button.hg-datepill { cursor: pointer; }
 /* 주인공 줄 다음 줄은 옅은 구분선으로 묶음을 보여 준다(상자 안 한 벌이라는 것).
    줄 높이 64를 그대로 두려고 테두리가 아니라 안쪽 그림자로 긋는다 */
 .hg-hubbox__row--hero + .hg-hubbox__row { box-shadow: inset 0 1px 0 var(--hairline-soft); }
+/* 2026-12-14 사용자 결정 “홈에 월 수입 영역 자체를 특별한 디자인으로 보이면 좋을 듯, 노트 디자인??”
+   + 같은 날 ‘줄노트 선 + 찢긴 윗변’: 월 수입 상자를 **뜯어 낸 공책 한 장**으로 그린다.
+   W-02 종이 체크리스트와 같은 핀(hg-w02paper__pin)을 꽂고, 종이는 토큰 색만으로 CSS가 그린다(그림 파일 없음).
+   종이 바탕·줄·찢긴 윗변은 모두 ::before 한 겹이 그리고 글자는 그 위에 온다 — 찢긴 모양은 mask라 바탕이 비친다 */
+.hg-hubbox--paper { position: relative; margin-top: var(--space-3); background: none; --note-tear: 16px; }
+/* 종이는 힉스필드로 그린 두 장이 그린다(2026-12-14 사용자 결정 ‘힉스필드로’, 그림 원칙의 크레용 질감):
+   note-torn = 찢긴 윗변 띠(종이 밖은 투명이라 회색 바탕이 비친다), note-paper = 줄 한 칸짜리 종이(세로로 이어 붙임).
+   글자는 이 겹 위에 온다. 다크는 아래 ‘다크 종이’ 묶음 */
+.hg-hubbox--paper::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background:
+    url("../assets/illustrations/note-torn.webp") top center / 100% var(--note-tear) no-repeat,
+    url("../assets/illustrations/note-paper.webp") top var(--note-tear) center / 100% var(--space-8) repeat-y;
+}
+.hg-hubbox--paper > * { position: relative; z-index: 1; }
+.hg-hubbox--paper.hg-hubbox--notitle { padding-top: calc(var(--note-tear) + var(--space-3)); }
+/* 종이에 이미 줄이 있어 줄 사이 구분선은 긋지 않는다 */
+.hg-hubbox--paper .hg-hubbox__row, .hg-hubbox--paper .hg-hubbox__row--hero + .hg-hubbox__row { box-shadow: none; }
+/* 다크 종이(2026-12-14 사용자 제보 “글이 잘 안 보여”): 같은 그림을 어두운 종이로 바꾼 짝(-dark).
+   라이트 종이를 다크에 그대로 두면 밝은 글자가 상아색 위에 얹혀 읽히지 않는다 */
+:root[data-theme="dark"] .hg-hubbox--paper::before {
+  background:
+    url("../assets/illustrations/note-torn-dark.webp") top center / 100% var(--note-tear) no-repeat,
+    url("../assets/illustrations/note-paper-dark.webp") top var(--note-tear) center / 100% var(--space-8) repeat-y;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hg-hubbox--paper::before {
+    background:
+      url("../assets/illustrations/note-torn-dark.webp") top center / 100% var(--note-tear) no-repeat,
+      url("../assets/illustrations/note-paper-dark.webp") top var(--note-tear) center / 100% var(--space-8) repeat-y;
+  }
+}
 .hg-hubup__row { padding: var(--space-3) var(--space-6); }
 .hg-hubup__row + .hg-hubup__row { border-top: 0; }
 .hg-hubup__name { font: var(--text-name); }

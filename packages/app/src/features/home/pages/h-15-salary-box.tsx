@@ -41,8 +41,10 @@ export function H15SalaryBox({
       key: 'month',
       name: copy.rowMonth,
       // 2026-12-14 사용자 결정 “수입 체크·템플릿 앞 조그만 이모지는 지우고 이 영역 자체를 디자인틱하게”:
-      // 줄 앞 20px 그림을 빼고 이 줄을 상자의 주인공으로(값 28/700 + 확인 진행 막대)
-      hero: !periodEmpty,
+      // 줄 앞 20px 그림을 빼고 이 줄을 상자의 주인공으로(값 28/700 + 확인 진행 막대).
+      // 단 **확인 목록이 있을 때만**(2026-12-14 사용자 제보 “월 수입 계획 세우기 글자가 너무 커다란데”):
+      // 값이 개수·결과처럼 짧을 때는 크게, ‘월 수입 계획 세우기’처럼 다음 행동을 말하는 긴 값은 평소 크기로
+      hero: !periodEmpty && (progress?.total ?? 0) > 0,
       progress:
         progress && progress.total > 0
           ? { ...progress, label: copy.checkCount(progress.done, progress.total) }
@@ -62,7 +64,8 @@ export function H15SalaryBox({
     },
   ];
   // 2026-12-14 사용자 결정 ‘홈에 월 수입 타이틀 제거’: 줄 이름이 이미 말해 주므로 제목은 화면 읽기에만
-  return <HubBox title={copy.salaryBox} rows={rows} hideTitle />;
+  // 2026-12-14 사용자 결정 ‘노트 디자인’: 핀으로 꽂은 종이(W-02 종이 체크리스트와 같은 모양)
+  return <HubBox title={copy.salaryBox} rows={rows} hideTitle paper />;
 }
 
 /** 이번 달 월급 체크 줄의 짧은 값(H-11 상태 → 한 마디). 늦은 확인이 있으면 보조로 “지난달 n개 남음” */

@@ -149,9 +149,16 @@ export function HubBox({
   title,
   rows,
   hideTitle = false,
+  paper = false,
 }: {
   title: string;
   rows: HubBoxRow[];
+  /**
+   * 뜯어 낸 공책 한 장(2026-12-14 사용자 결정 “홈에 월 수입 영역 자체를 특별한 디자인으로, 노트 디자인”):
+   * 찢긴 윗변 + 옅은 줄이 있는 종이. 핀은 같은 날 사용자 결정으로 뺐다(“핀은 일단 빼자”).
+   * 홈에서 이 상자 하나만 종이이고, 타일·띠는 그대로
+   */
+  paper?: boolean;
   /**
    * 제목을 눈에 안 보이게(화면 읽기에는 그대로). 2026-12-14 사용자 결정 ‘홈에 월 수입 타이틀 제거’:
    * 상자 안 줄 이름(‘이번 달 수입 체크’, ‘월 수입 계획 템플릿’)이 이미 무엇인지 말해 준다
@@ -160,7 +167,11 @@ export function HubBox({
 }) {
   return (
     <div
-      className={hideTitle ? 'hg-hubbox hg-hubbox--notitle hg-hub__wide' : 'hg-hubbox hg-hub__wide'}
+      className={cx(
+        'hg-hubbox hg-hub__wide',
+        hideTitle && 'hg-hubbox--notitle',
+        paper && 'hg-hubbox--paper',
+      )}
       role="group"
       aria-label={title}
     >
