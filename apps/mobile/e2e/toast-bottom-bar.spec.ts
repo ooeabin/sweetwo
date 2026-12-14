@@ -134,10 +134,10 @@ test('화면이 바뀌어도 떠 있는 토스트는 자리를 지킨다(약관 
   await expect(page.locator('.hg-toast')).toContainText('마케팅');
   await expect(page.getByRole('heading', { name: /이름이나 애칭/ })).toBeVisible();
   // 한 프레임짜리 튐은 샘플링으로 못 잡으니 규칙 자체를 본다: 떠 있는 토스트는 **뜬 순간의 바 높이**를
-  // 자기 자리에 들고 있다(화면이 바뀌어 뿌리 값이 비거나 달라져도 움직이지 않는다)
+  // 바닥선으로 들고 있다(값이 비는 프레임에도 내려가지 않는다. 올라가는 것은 막지 않는다 — 아래 로그아웃 경우)
   const frozen = await page
     .locator('.hg-toasts')
-    .evaluate((el) => (el as HTMLElement).style.getPropertyValue('--hg-bottom-bar-h'));
+    .evaluate((el) => (el as HTMLElement).style.getPropertyValue('--hg-toast-floor'));
   expect(frozen).toMatch(/^\d+px$/);
   expect(Number.parseInt(frozen, 10)).toBeGreaterThan(0);
 });

@@ -98,7 +98,9 @@ export const quietly = (p: Promise<unknown>) => {
  * 토스트는 아래 고정 바 위에 뜨는데(`--hg-bottom-bar-h`), 화면이 바뀌는 **한 프레임** 동안
  * 떠나는 화면의 바는 사라지고 새 화면의 바는 아직 없어 값이 빈다. 그때 토스트가 64px 아래로
  * 뚝 떨어졌다 돌아와 ‘없어졌다 다시 뜨는’ 것처럼 보였다(재어 봄: 58ms 84px → 59ms 빈 값 → 65ms 84px).
- * 그래서 **토스트가 뜬 순간의 값을 그 토스트에 붙여 두고** 사라질 때까지 그대로 쓴다.
+ * 그래서 **토스트가 뜬 순간의 바 높이를 바닥선(`--hg-toast-floor`)으로 들고 있는다**.
+ * 고정이 아니라 **바닥선**인 까닭: 바 없는 화면에서 뜬 토스트가 버튼이 있는 화면으로 가면
+ * 버튼을 가리지 않게 더 올라가야 한다(로그아웃 → A-02). 내려가는 것만 막는다.
  * 화면마다 따로 처리하지 않는다 — 모든 토스트가 이 틀 하나를 거친다.
  */
 const snapshots = new Map<number, string>();
@@ -110,7 +112,7 @@ function barAtShow(id: number): CSSProperties {
     snapshots.clear(); // 토스트는 하나씩만 뜬다(새 것이 이전 것을 바꿈)
     snapshots.set(id, v);
   }
-  return { '--hg-bottom-bar-h': v } as CSSProperties;
+  return { '--hg-toast-floor': v } as CSSProperties;
 }
 
 export function ToastHost() {
