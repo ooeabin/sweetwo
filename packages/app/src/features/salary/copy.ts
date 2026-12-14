@@ -291,6 +291,13 @@ export const copy = {
   skippedDone: (name: string) => `${name}, 이번 달은 건너뛰었어요`, // [확인 필요] 2026-11-13
   skipped: '이번 달은 건너뛰었어요', // [확인 필요] 2026-11-13 W-02 6번 건너뛴 줄 보조 줄
   skipThis: '이번 달은 건너뛸게요', // [확인 필요] 2026-11-13 W-02 5번 줄 시트
+  // 2026-12-14 ADR 0014(사용자 결정 “가장 마지막 체크를 할 때는 이번 달 결산이 완료된다 안내”)
+  lastCheckNote: '이 줄을 확인하면 이번 달 결산이 끝나요',
+  closeTitle: '이번 달 결산을 마쳤어요',
+  closeBody: '결산표에서 이번 달에 모은 금액과 확인한 줄을 한눈에 볼 수 있어요',
+  closeSee: '결산표 보기',
+  closeLater: '나중에 볼게요',
+  closeAdFailed: '광고를 불러오지 못해 결산표로 바로 갈게요',
   // W-01 ↔ W-02 잇기(2026-11-09) [확인 필요]
   sentOfPlan: (sent: string, planned: string) => `계획한 ${planned} 중 ${sent} 확인했어요`, // 2026-11-16 문구 리뷰(예전 “확인한 금액 … / …”)
   monthLineToo: '이번 달 아직 확인하지 않은 것도 바꿨어요',

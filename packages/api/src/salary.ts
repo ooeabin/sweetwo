@@ -95,13 +95,18 @@ export async function resetOnboardingPlan(): Promise<void> {
   fail(error);
 }
 
-/** 지금 사이클 체크리스트들(오늘이 든 것). 줄은 순서대로 */
+/**
+ * 지금 볼 확인 목록(줄은 순서대로). 2026-12-14 ADR 0014(‘체크는 언제든’): 월 수입날이 오기 전에도
+ * 다가오는 사이클 목록을 미리 만들어 두므로 **끝나지 않은 것 중 가장 이른 것**을 본다
+ * (예전에는 `cycle_start <= 오늘 <= cycle_end`라 월 수입날 전에는 아무것도 없었다).
+ * 지난 사이클은 cycle_end가 오늘보다 앞이라 여기 들어오지 않는다(늦은 확인은 fetchPastChecklists)
+ */
 export async function fetchCurrentChecklists(today: string): Promise<PayChecklist[]> {
   const { data, error } = await supabase()
     .from('pay_checklist')
     .select('*, pay_check_line(*)')
-    .lte('cycle_start', today)
     .gte('cycle_end', today)
+    .order('cycle_start', { ascending: true })
     .order('sort', { referencedTable: 'pay_check_line', ascending: true });
   fail(error);
   return (data ?? []) as PayChecklist[];

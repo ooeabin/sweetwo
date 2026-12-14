@@ -82,6 +82,8 @@ export function CheckLine({
   auto,
   sub,
   owner,
+  last = false,
+  onFinish,
 }: {
   line: PayCheckLine;
   name: string;
@@ -119,6 +121,12 @@ export function CheckLine({
    * ‘같이’ 줄은 없음
    */
   owner?: { tag: string; spoken: string };
+  /**
+   * 이 줄이 이번 달 마지막 남은 줄(2026-12-14 ADR 0014 결정 4): 확인창이 “이번 달 결산이 완료돼요”를 알려 준다
+   */
+  last?: boolean;
+  /** 이번 체크로 확인이 끝났을 때(결산). 화면이 결산 안내 → 광고 → 결산표로 이어 간다 */
+  onFinish?: (f: NonNullable<CheckResult['finish']>) => void;
 }) {
   const { masked } = useMask();
   // 화면 읽기 이름: 주인 있는 줄은 “예빈 몫, 공과금”
@@ -138,6 +146,7 @@ export function CheckLine({
     setPending(to);
     try {
       const res = await check(line, to);
+      if (res.finish && onFinish) onFinish(res.finish);
       if (to === 'wait' && res.r === 'ok') return;
       checkToast(res, {
         line,
@@ -231,7 +240,15 @@ export function CheckLine({
               ? copy.skippedLabel(said)
               : copy.checkLabel(said)
         }
-        onToggle={readOnly || viewOnly || early ? undefined : () => void toggle()}
+        /* 2026-12-14 ADR 0014 결정 3(사용자 결정 ‘체크할 때마다 컨펌창’): 체크 칸을 눌러도 바로 저장하지 않고
+           줄 시트(확인창)를 연다. 시트가 없는 자리(보기만·지난 사이클)에서만 예전처럼 바로 바뀐다 */
+        onToggle={
+          readOnly || viewOnly || early
+            ? undefined
+            : canSheet
+              ? () => setSheet(true)
+              : () => void toggle()
+        }
         status={button ? { tone, ariaLabel: stateLabel, busy: !!pending, paper: true } : undefined}
         disabled={readOnly}
         viewOnly={viewOnly}
@@ -275,7 +292,10 @@ export function CheckLine({
               )}
             </>
           }
-        />
+        >
+          {/* 마지막 남은 줄이면 이 체크로 그 달 결산이 끝난다는 것을 먼저 알려 준다(2026-12-14 ADR 0014 결정 4) */}
+          {last && !done ? <p className="hg-help">{copy.lastCheckNote}</p> : null}
+        </BottomSheet>
       )}
     </>
   );
