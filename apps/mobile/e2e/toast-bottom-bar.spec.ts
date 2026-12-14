@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { mockOnboarding, seed } from './mocks';
+import { mockOnboarding, mockSupabase, seed } from './mocks';
 
 // 공통 Toast: 화면 아래 고정 주 버튼 위로 뜸(2026-11-23, StickyBar `--hg-bottom-bar-h`). W-21 빈 상태는 가운데쯤 + slate.
 const NOW = new Date('2026-10-07T10:00:00+09:00');
@@ -109,4 +109,35 @@ test('행동 버튼이 있는 토스트(다시 시도)는 바깥을 눌러도 �
   await title.click();
   // 바깥을 눌러 닫히면 다시 시도할 기회가 사라진다
   await expect(toast).toBeVisible({ timeout: 1000 });
+});
+
+// 2026-12-11 사용자 제보 “마케팅 수신 동의하면 토스트가 뜨는데 다음 화면 넘어갈 때 토스트가
+// 없어졌다가 다시 뜸. 이런 현상은 공통적으로 방지해야 할 듯”:
+// 토스트는 아래 고정 바 위에 뜨는데(--hg-bottom-bar-h), 화면이 바뀌는 한 프레임 동안 떠나는 화면의
+// 바는 사라지고 새 화면의 바는 아직 없어 값이 비었다. 그때 토스트가 64px 아래로 뚝 떨어졌다 돌아왔다
+// (재어 봄: 58ms 84px → 59ms 빈 값 → 65ms 84px). 이제 뜬 순간의 값을 그 토스트가 들고 있는다(ToastHost).
+test('화면이 바뀌어도 떠 있는 토스트는 자리를 지킨다(약관 → 온보딩, 마케팅 동의 결과)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockSupabase(page, { loginState: { state: 'new', needs_email: false } });
+  await page.addInitScript(() => {
+    sessionStorage.setItem('sweetwo.pending-provider', 'kakao');
+    localStorage.setItem('sb-session-code-verifier', JSON.stringify('e2e-verifier'));
+    localStorage.setItem('sweetwo.started', '1');
+  });
+  await page.goto('/auth/callback?code=e2e-code');
+  await expect(page.getByRole('heading', { name: '약관에 동의해 주세요' })).toBeVisible();
+  await page.getByRole('checkbox', { name: '모두 동의해요(선택 포함)' }).click();
+  await page.getByRole('button', { name: '동의하고 계속하기' }).click();
+  // 마케팅 동의 결과 토스트는 다음 화면 하나까지 따라간다(carryToast)
+  await expect(page.locator('.hg-toast')).toContainText('마케팅');
+  await expect(page.getByRole('heading', { name: /이름이나 애칭/ })).toBeVisible();
+  // 한 프레임짜리 튐은 샘플링으로 못 잡으니 규칙 자체를 본다: 떠 있는 토스트는 **뜬 순간의 바 높이**를
+  // 바닥선으로 들고 있다(값이 비는 프레임에도 내려가지 않는다. 올라가는 것은 막지 않는다 — 아래 로그아웃 경우)
+  const frozen = await page
+    .locator('.hg-toasts')
+    .evaluate((el) => (el as HTMLElement).style.getPropertyValue('--hg-toast-floor'));
+  expect(frozen).toMatch(/^\d+px$/);
+  expect(Number.parseInt(frozen, 10)).toBeGreaterThan(0);
 });
