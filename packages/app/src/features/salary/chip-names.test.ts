@@ -1,4 +1,4 @@
-import { SPEND_ART } from '@sweetwo/core';
+import { INCOME_ART, SPEND_ART } from '@sweetwo/core';
 import { describe, expect, it } from 'vitest';
 import { copy } from './copy';
 
@@ -34,6 +34,11 @@ describe('칩 이름 한 가지만', () => {
     const codes = copy.spendChipGroups.flatMap((g) => g.chips.map((c) => c.code));
     expect(codes).toHaveLength(53);
     expect([...codes].sort()).toEqual(Object.keys(SPEND_ART).sort());
+  });
+  it('W-20 수입 칩 7개 모두 그림 키가 있고, 그림 표에 남는 key가 없음(core INCOME_ART)', () => {
+    const keys = copy.moneyInChips.map((c) => c.key);
+    expect(keys).toHaveLength(7);
+    expect([...keys].sort()).toEqual(Object.keys(INCOME_ART).sort());
   });
   it('이름을 입력하는 끝 칩은 ‘직접 정하기’', () => {
     expect(copy.adjustReasons.custom).toBe('직접 정하기');
