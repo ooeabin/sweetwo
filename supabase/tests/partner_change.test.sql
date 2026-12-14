@@ -87,8 +87,8 @@ select is((select title from public.notification where kind = 'weekly_summary'),
 -- 2026-11-09 쉬운 이름: 경조사 변경 제목
 select is(public.partner_change_title('care', null, '예빈'), '예빈님이 경조사·기념일을 바꿨어요', '경조사 변경 제목(2026-11-15 경조사·기념일)');
 -- 2026-11-15 3차 검토: 체크리스트 → 월급날 확인 목록
-select is(public.partner_change_title('cycle_day', null, '예빈'), '예빈님이 월급날 확인 목록 만드는 날을 바꿨어요', '확인 목록 만드는 날 변경 제목');
-select is(public.partner_change_line('cycle_day', 'day', null, '25', '10'), '월급날 확인 목록 만드는 날 25 → 10', '확인 목록 만드는 날 변경 줄');
+select is(public.partner_change_title('cycle_day', null, '예빈'), '예빈님이 월 수입날 확인 목록 만드는 날을 바꿨어요', '확인 목록 만드는 날 변경 제목');
+select is(public.partner_change_line('cycle_day', 'day', null, '25', '10'), '월 수입날 확인 목록 만드는 날 25 → 10', '확인 목록 만드는 날 변경 줄');
 
 select * from finish();
 rollback;

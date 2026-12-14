@@ -108,7 +108,7 @@ select results_eq($$ select * from pg_temp.cl() $$,
 select ok(pg_temp.template_changes() >= 0, '활동 기록 함수(혼자 공간은 상대가 없어 기록이 없을 수 있음)');
 -- 상대에게 보이는 문구(2026-12-03 확인): 제목은 topic, 본문은 field = template 전용 한 줄.
 -- 두 함수는 authenticated에게 권한이 없어(서버 안에서만 씀) 정의자 권한 함수로 감싸 읽는다
-select is(pg_temp.noti_title(), '예빈님이 월급 계획을 바꿨어요', '알림 제목');
+select is(pg_temp.noti_title(), '예빈님이 월 수입 계획을 바꿨어요', '알림 제목');
 select is(pg_temp.noti_line(), '이번 달 템플릿 기본 템플릿 → 보너스 달',
   '활동 기록 한 줄(금액 줄의 ‘0원’이 끼지 않음)');
 
