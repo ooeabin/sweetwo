@@ -82,7 +82,8 @@ describe('monthCheck: 할 일 띠 5b 재료', () => {
 });
 
 describe('homeOrder', () => {
-  it('할 일 띠 → 월 수입 상자 → 자산 관리·캘린더 타일', () => {
-    expect(homeOrder()).toEqual(['tasks', 'salary', 'tiles']);
+  // 2026-12-14 사용자 결정 “그냥 자산 관리·캘린더 아래로 위치하도록”: 할 일 띠가 맨 아래
+  it('월 수입 영역 → 자산 관리·캘린더 타일 → 할 일 띠', () => {
+    expect(homeOrder()).toEqual(['salary', 'tiles', 'tasks']);
   });
 });

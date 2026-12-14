@@ -97,7 +97,7 @@ test('H-04 자산 관리 타일: 이름표 “순자산”, 마이너스 그대�
 test('H-04 자산 0개면 기존 동기 문구 그대로(이름표·작은 줄 없음)', async ({ page }) => {
   await open(page);
   const tile = page.getByRole('button', { name: /^자산 관리/ });
-  await expect(tile).toContainText('자산을 입력해 볼까요?');  // 2026-12-14 UX 라이팅 점검(다음 행동으로)
+  await expect(tile).toContainText('자산을 입력해 볼까요?'); // 2026-12-14 UX 라이팅 점검(다음 행동으로)
   await expect(tile.locator('.hg-hubtile__foot')).toHaveCount(0);
 });
 
@@ -262,9 +262,7 @@ test('모으는 저금이 하나도 없고 그만 모은 것이 있으면 H-10�
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+\?from=home#saving$/);
 });
 
-test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월 입금 줄은 이름표 13/400 위 + 값 17/700 아래(높이 64), 그림 타일 제목 17/400 + 값 17/700', async ({
-  page,
-}) => {
+test('홈 월 수입 영역의 체크리스트 그림과 타일 값 강조', async ({ page }) => {
   await open(page, (d) => {
     d.cares.push(care({}));
     d.assets.push(asset({}));
@@ -278,9 +276,12 @@ test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월 입금 줄은 이�
         return `${s.fontSize}/${s.fontWeight}`;
       });
   // 2026-12-14 사용자 결정으로 월 수입 상자 제목과 다가오는 날 상자는 홈에서 없앴다(제목은 화면 읽기에만)
-  expect(await font('.hg-hubtile__title')).toBe('17px/400');
+  expect(await font('.hg-hubtile__title')).toBe('15px/400');
   // 2026-12-14 히어로 구성: 상자 제목 대신 기능 설명 한 문장(22/700)
   expect(await font('.hg-inchero__title')).toBe('17px/700');
+  const heroArt = page.locator('.hg-inchero__art');
+  await expect(heroArt).toHaveAttribute('src', /hero-income-checklist/);
+  await expect(heroArt).toHaveAttribute('alt', '');
   // 2026-12-14 히어로 구성: 카드 둘은 이름표 13/400 위 + 값 17/700 아래, 체크 카드에는 확인 진행 막대
   expect(await font('.hg-inccard .hg-inccard__name')).toBe('13px/400');
   expect(await font('.hg-inccard .hg-inccard__val')).toBe('17px/700');
@@ -311,6 +312,8 @@ test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월 입금 줄은 이�
     [assets, 'hub-assets-folder', 3],
     [cal, 'hub-calendar-page', 1],
   ] as const) {
+    const icon = tile.locator('.hg-hubtile__heading .hg-hubtile__art');
+    await expect(icon).toHaveCSS('width', '24px');
     const art = tile.locator('img');
     await expect(art).toHaveCount(count);
     for (const image of await art.all()) {
@@ -344,7 +347,7 @@ for (const [amount, text, lines] of [
     expect(await tile.evaluate((el) => getComputedStyle(el).paddingLeft)).toBe('24px');
   });
 
-test('375px 반 칸 타일 안쪽 좌우도 같은 24(2026-12-01 ‘모두 24’)', async ({ page }) => {
+test('375px 반 칸 타일도 좌우 여백 24 안에 제목과 아이콘을 배치', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await open(page, (d) => {
     d.assets.push(asset({}));

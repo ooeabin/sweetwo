@@ -270,7 +270,7 @@ export function HubTile({
   value?: ReactNode;
   /** 값 아래 작은 줄(자산 관리 타일 “자산 4,200만 원, 부채 7,330만 원”, 2026-11-20). 두 줄까지 */
   foot?: ReactNode;
-  /** 타일 아래쪽에 보여 줄 장식용 그림 이름. 파일이 있을 때 그림이 있는 버튼 모양을 적용. */
+  /** 타일의 제목 왼쪽에 표시할 장식 그림 이름. */
   art?: string;
   /** 같은 그림을 세 겹으로 표시. */
   stackArt?: boolean;
@@ -317,7 +317,19 @@ export function HubTile({
       aria-label={label}
       onClick={onClick}
     >
-      <span className="hg-hubtile__title">{title}</span>
+      <span className="hg-hubtile__heading">
+        {illustrated &&
+          (stackArt ? (
+            <span className="hg-hubtile__art hg-hubtile__art--stack" aria-hidden="true">
+              <Illustration name={art} />
+              <Illustration name={art} />
+              <Illustration name={art} />
+            </span>
+          ) : (
+            <Illustration name={art} className="hg-hubtile__art" />
+          ))}
+        <span className="hg-hubtile__title">{title}</span>
+      </span>
       {badge ? (
         <span className="hg-hubtile__subrow">
           {sub && <span className="hg-hubtile__sub">{sub}</span>}
@@ -329,19 +341,6 @@ export function HubTile({
       {sub2 && <span className="hg-hubtile__sub">{sub2}</span>}
       {value !== undefined && <span className="hg-hubtile__value">{value}</span>}
       {foot && <span className="hg-hubtile__foot">{foot}</span>}
-      {illustrated && (
-        <span className="hg-hubtile__visual" aria-hidden="true">
-          {stackArt ? (
-            <span className="hg-hubtile__art hg-hubtile__art--stack">
-              <Illustration name={art} />
-              <Illustration name={art} />
-              <Illustration name={art} />
-            </span>
-          ) : (
-            <Illustration name={art} className="hg-hubtile__art" />
-          )}
-        </span>
-      )}
     </button>
   );
 }
