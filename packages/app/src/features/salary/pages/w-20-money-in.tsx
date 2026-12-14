@@ -7,8 +7,15 @@ import {
   updateMoneyIn,
   type MoneyInKind,
 } from '@sweetwo/api';
-import { amountBand, todayKst } from '@sweetwo/core';
-import { AmountInput, Chip, DateField, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
+import { amountBand, incomeArtKey, todayKst } from '@sweetwo/core';
+import {
+  AmountInput,
+  Chip,
+  DateField,
+  Illustration,
+  QuestionLayout,
+  QuestionSkeleton,
+} from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -138,11 +145,16 @@ export function W20MoneyIn() {
         aria-label={copy.moneyInKindLabel}
         style={{ gap: 'var(--space-2)', flexWrap: 'wrap' }}
       >
-        {chips.map((c) => (
-          <Chip key={c.key} selected={chip === c.key} onClick={() => setChip(c.key)}>
-            {c.name}
-          </Chip>
-        ))}
+        {chips.map((c) => {
+          // 칩 안 20px 그림(2026-12-14, core `INCOME_ART`, W-01e 지출 칩과 같은 hg-chip__art 자리). 파일이 없으면 이름만
+          const art = incomeArtKey(c.key);
+          return (
+            <Chip key={c.key} selected={chip === c.key} onClick={() => setChip(c.key)}>
+              {art && <Illustration name={art} className="hg-chip__art" />}
+              {c.name}
+            </Chip>
+          );
+        })}
       </div>
       <div className="hg-dfield__named">
         <span className="hg-dfield__name">{copy.moneyInDate}</span>
@@ -244,7 +256,12 @@ export function W20aDistribute() {
       help={
         goals.length ? copy.moneyInLeft(m(rec.amount), m(Math.max(left, 0))) : copy.moneyInNoSaving
       }
-      onBack={() => leaveAsk.tryLeave(Object.values(put).some((v) => v !== null), leave)}
+      onBack={() =>
+        leaveAsk.tryLeave(
+          Object.values(put).some((v) => v !== null),
+          leave,
+        )
+      }
       primary={{ label: copy.moneyInPut, disabled: over, loading: busy }}
       onSubmit={() => void finish()}
       // 입력하기만 하고 저금에 넣지 않기(2026-11-16 R4-7). 넣을 저금이 없으면 ‘넣기’가 이미 기록만
