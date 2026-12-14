@@ -27,7 +27,7 @@ import { useBackOr } from '../../../shared/back-or';
 import { useFlowExit } from '../../../shared/flow-exit';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { changeBand, track } from '../../../shared/analytics';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
 
@@ -128,7 +128,7 @@ export function S11cSalary() {
       if (!amountChanged) {
         await refresh();
         // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장(되돌리기 Toast 없앰)
-        if (before) carryToast(copy.salarySaved);
+        if (before) toast(copy.salarySaved);
         return exit();
       }
       const old = me.monthly_income ?? 0;
@@ -151,10 +151,10 @@ export function S11cSalary() {
           change_band: changeBand(old, value),
           source_screen: 'S-11c',
         });
-        carryToast(copy.salarySaved);
+        toast(copy.salarySaved);
       } else {
         const { y, m } = ymOf(from);
-        carryToast(copy.salaryScheduledToast(y, m));
+        toast(copy.salaryScheduledToast(y, m));
       }
       exit();
     } catch (e) {

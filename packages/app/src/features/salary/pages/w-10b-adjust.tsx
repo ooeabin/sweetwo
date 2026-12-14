@@ -18,7 +18,7 @@ import { useFlowExit } from '../../../shared/flow-exit';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { savingPaths } from '../paths';
 import { useSavingItems } from '../saving';
@@ -80,7 +80,7 @@ export function W10bAdjust() {
       track('adjust_summary_hidden', { on: hide });
       await refreshSaving(qc);
       // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장(잘못 넣었으면 반대로 한 번 더 바로잡기)
-      carryToast(copy.adjusted);
+      toast(copy.adjusted);
       exit();
     } catch (e) {
       toast(

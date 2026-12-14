@@ -22,7 +22,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { lockedOutState, paths, reauthenticate, session, signOut } from '../../auth';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
@@ -104,7 +104,7 @@ export function S18Data() {
       if (r === 'saved') {
         markExported();
         if (fromDelete) {
-          carryToast(copy.exported);
+          toast(copy.exported);
           nav('/settings/data/delete', { replace: true });
           return 'left';
         }

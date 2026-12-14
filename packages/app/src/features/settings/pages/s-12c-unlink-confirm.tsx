@@ -7,7 +7,7 @@ import { useOnline } from '../../../shared/online';
 import { useNavigate } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
 import { exportedRecently } from '../unlink';
@@ -44,7 +44,7 @@ export function S12cUnlinkConfirm() {
         exported_data: exportedRecently(),
       });
       await Promise.all([qk.space, qk.unlink].map((k) => qc.invalidateQueries({ queryKey: k })));
-      carryToast(copy.sent(c.partnerName));
+      toast(copy.sent(c.partnerName));
       nav('/settings/couple', { replace: true });
     } catch {
       toast(copy.failed);

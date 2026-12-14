@@ -1,13 +1,15 @@
 import { lastOfflineBlock, lastReadOnlyBlock } from '@sweetwo/api';
 import { Toast, TOAST_MS } from '@sweetwo/ui';
-import { useEffect, useRef, type CSSProperties } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useEffect, type CSSProperties } from 'react';
 import { create } from 'zustand';
 import { sharedCopy } from './copy';
 import { speakMasked } from './masked-text';
 
 // 토스트 하나씩(새 것이 이전 것을 바꿈). 시간은 디자인 Toast 규칙.
-// 2026-11-11 화면(경로)이 바뀌면 닫음(O-07 ‘복사했어요’가 다음 화면까지 남던 문제). carry면 바로 다음 화면 하나까지만 가져감
+// **화면이 바뀌어도 닫지 않는다**(2026-12-14 사용자 제보 “약관 동의 토스트가 다음 화면 넘어가면 급하게
+// 사라짐. 공통 수정 안 된 거 같은데?”): 뜬 토스트는 제 시간(4초, 행동 6초)을 채운다. 2026-11-11에는
+// 경로가 바뀌면 닫고 carry를 준 것만 다음 화면 하나까지 남겼는데, 화면을 둘 이상 지나는 흐름
+// (약관 → 초대 링크 → 합류)에서는 뜨자마자 사라졌다. 닫는 길은 시간, 본문·바깥 누르기, hideToast뿐이다
 type ToastItem = {
   id: number;
   message: string;
@@ -16,24 +18,15 @@ type ToastItem = {
    * 값 수정은 그냥 저장). 남은 것은 ‘다시 시도’(저장 실패)와 ‘지금 업데이트’(보기만 모드)뿐
    */
   action?: { label: string; onClick: () => void };
-  /** 결과를 알리고 다른 화면으로 옮기는 동작(저장 뒤 돌아가기, 지우고 목록으로): 다음 화면 하나까지 남김 */
-  carry?: boolean;
 };
 const useToastStore = create<{
   current: ToastItem | null;
   show: (t: Omit<ToastItem, 'id'>) => void;
   hide: () => void;
-  /** 경로가 바뀜: carry면 한 번 넘기고(carry 끔) 아니면 닫음 */
-  routeChanged: () => void;
-}>((set, get) => ({
+}>((set) => ({
   current: null,
   show: (t) => set({ current: { ...t, id: Date.now() } }),
   hide: () => set({ current: null }),
-  routeChanged: () => {
-    const c = get().current;
-    if (!c) return;
-    set({ current: c.carry ? { ...c, carry: false } : null });
-  },
 }));
 
 /**
@@ -41,7 +34,7 @@ const useToastStore = create<{
  * “인터넷에 연결되면 할 수 있어요”(다시 시도 없음). 오프라인은 볼 수만 있음(30 동기화 4장)
  */
 let quiet: ReturnType<typeof setTimeout> | null = null;
-export const toast = (message: string, retry?: ToastItem['action'], carry = false) => {
+export const toast = (message: string, retry?: ToastItem['action']) => {
   if (quiet) return;
   const blocked = Date.now() - lastOfflineBlock() < 3000;
   // 보기만 모드(A-01 ‘업데이트 없이 보기만 할게요’)에서 막힌 쓰기: 실패 안내 대신 13-12 문구 + ‘지금 업데이트’
@@ -53,16 +46,9 @@ export const toast = (message: string, retry?: ToastItem['action'], carry = fals
         ? { message: sharedCopy.needOnline }
         : readOnly
           ? { message: sharedCopy.readOnly, action: updateAction() }
-          : { message, action: retry, carry },
+          : { message, action: retry },
     );
 };
-
-/**
- * 결과를 알린 뒤 바로 다른 화면으로 옮길 때(저장하고 돌아가기, 지우고 목록으로): 다음 화면까지 남는 토스트.
- * 그다음 화면 이동에서는 다른 토스트처럼 닫힌다
- */
-export const carryToast = (message: string, retry?: ToastItem['action']) =>
-  toast(message, retry, true);
 
 /** 앱 받기 페이지(스토어 버튼)로. 모바일은 앱 안 브라우저 */
 const DOWNLOAD_URL = 'https://sweetwo.kr/download';
@@ -116,14 +102,7 @@ function barAtShow(id: number): CSSProperties {
 }
 
 export function ToastHost() {
-  const { current, hide, routeChanged } = useToastStore();
-  const { pathname } = useLocation();
-  const last = useRef(pathname);
-  useEffect(() => {
-    if (last.current === pathname) return;
-    last.current = pathname;
-    routeChanged();
-  }, [pathname, routeChanged]);
+  const { current, hide } = useToastStore();
   useEffect(() => {
     if (!current) return;
     const t = setTimeout(hide, current.action ? TOAST_MS.withAction : TOAST_MS.plain);

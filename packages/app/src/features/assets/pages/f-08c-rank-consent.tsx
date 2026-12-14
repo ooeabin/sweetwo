@@ -10,7 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { RANK_PATH } from '../../frame';
 import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
@@ -51,7 +51,7 @@ export function F08cRankConsent() {
             await requestRankConsent();
             track('rank_consent_requested', { result: 'sent' });
             await refresh();
-            carryToast(copy.consentSent(partner));
+            toast(copy.consentSent(partner));
             back();
           } catch {
             track('rank_consent_requested', { result: 'failed' });
@@ -81,8 +81,8 @@ export function F08cRankConsent() {
       const res = await answerRankConsent(open.id, accept);
       track('rank_consent_answered', { result: res });
       await refresh();
-      if (res === 'accepted') carryToast(copy.consentAccepted);
-      else if (res === 'expired') carryToast(copy.consentGone);
+      if (res === 'accepted') toast(copy.consentAccepted);
+      else if (res === 'expired') toast(copy.consentGone);
       back();
     } catch {
       toast(copy.consentFailed);

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { useBackOr } from '../../../shared/back-or';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { F03eShare, type ShareVis } from './f-03e-share';
 
@@ -30,7 +30,7 @@ export function F03eShareConnect() {
         qc.invalidateQueries({ queryKey: qk.assets }),
         qc.invalidateQueries({ queryKey: qk.me }),
       ]);
-      carryToast(copy.shareConnectDone);
+      toast(copy.shareConnectDone);
       home();
     } catch {
       toast(copy.saveFailed);

@@ -8,7 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { salaryPaths, savingPaths, togetherPaths } from '../paths';
 import { trackSharedGoal, useSavingItems, type SavingItem } from '../saving';
@@ -51,10 +51,10 @@ function useAfter(item: SavingItem) {
       if (v === 'keep') {
         await keepSavingItem(g.id);
         // 2026-12-04 사용자 결정: 되돌리기 Toast 없앰(다시 고르려면 저축·투자 상세에서)
-        carryToast(copy.keptToast);
+        toast(copy.keptToast);
       } else {
         await stopSavingItem(g.id);
-        carryToast(copy.stoppedToast);
+        toast(copy.stoppedToast);
       }
       track('saving_item_after_achieve', { choice: v });
       trackSharedGoal(d.ready ? d : null);

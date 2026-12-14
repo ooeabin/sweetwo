@@ -37,7 +37,7 @@ import { useBackOr } from '../../../shared/back-or';
 import { money, useMask } from '../../../shared/mask';
 import { useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { planPath, salaryPaths, savingPaths, togetherPaths } from '../paths';
@@ -180,7 +180,7 @@ export function W10SavingItem() {
       .then(() => {
         trackSharedGoal(d);
         // 2026-12-04: 지우기는 확인창으로 물었고(아래 removeAsk) 되살리기는 설정 › 휴지통에서
-        carryToast(copy.removed);
+        toast(copy.removed);
         const destination = !templateId && split ? salaryPaths.planOf(split.id) : returnTo;
         nav(destination, { replace: true });
         return refresh();

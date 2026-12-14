@@ -26,7 +26,7 @@ import { useBackOr } from '../../../shared/back-or';
 import { useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { flowStart } from '../../../shared/flow-exit';
 import { copy } from '../copy';
@@ -116,7 +116,7 @@ export function Y05CareDay() {
     try {
       await trashCareDay(care.id);
       await refresh();
-      carryToast(copy.removed);
+      toast(copy.removed);
       nav('/calendar', { replace: true });
     } catch {
       toast(copy.loadFailed);
@@ -334,7 +334,7 @@ export function Y05Budget() {
           await updateCareDay(care.id, { budget: v ?? 0 });
           await qc.invalidateQueries({ queryKey: qk.careDays });
           // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장
-          if (prev !== (v ?? 0)) carryToast(copy.edited);
+          if (prev !== (v ?? 0)) toast(copy.edited);
           nav(`/calendar/day/${care.id}`, { replace: true });
         } catch {
           toast(copy.loadFailed);

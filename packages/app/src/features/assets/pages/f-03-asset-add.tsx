@@ -36,7 +36,7 @@ import { track } from '../../../shared/analytics';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { money, useMask } from '../../../shared/mask';
 import { NameChipGroups } from '../../../shared/name-chips';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
 import { useAssetGroups, useAssetsData, useRefreshAssets } from '../data';
@@ -201,7 +201,7 @@ export function F03AssetAdd() {
       });
       await refresh();
       // 숨기기도 내 합계에는 더함(2026-11-13 H3)
-      carryToast(side === 'asset' ? copy.addedUp(m(amount)) : copy.addedDown(m(amount)));
+      toast(side === 'asset' ? copy.addedUp(m(amount)) : copy.addedDown(m(amount)));
       // 2026-11-30 한 장 목록(F-01)으로: 순자산 + 새 종류 줄 + 순위 이동 줄이 한 화면에 있어 첫 자산 직후 따로 그리지 않음
       nav('/assets', { replace: true });
     } catch {

@@ -18,7 +18,7 @@ import { useFlowExit } from '../../../shared/flow-exit';
 import { useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { useMe, usePartner, useSpace, useSplits } from '../data';
@@ -203,8 +203,8 @@ export function W01dSpendLine() {
               () =>
                 void deleteSplitLine(id)
                   .then(() => {
-                    carryToast(copy.lineDeleted(line.name ?? ''));
-                    // carryToast는 화면 하나까지만 따라가므로 /current(한 번 더 넘김) 대신 그 템플릿으로 바로
+                    toast(copy.lineDeleted(line.name ?? ''));
+                    // /current(한 번 더 넘김) 대신 그 템플릿으로 바로(화면 깜빡임을 줄인다)
                     exit();
                     return refresh();
                   })

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
 import { useLeaveConfirm } from '../../../shared/confirm';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
 
@@ -39,7 +39,7 @@ export function S11iBirthYear() {
         try {
           await updateMe({ birth_year: y });
           await qc.invalidateQueries({ queryKey: qk.me });
-          carryToast(copy.saved);
+          toast(copy.saved);
           nav(backTo, { replace: true });
         } catch {
           toast(copy.failed);

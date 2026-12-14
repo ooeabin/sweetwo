@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useBackOr } from '../../../shared/back-or';
 import { useFlowExit } from '../../../shared/flow-exit';
 import { useLeaveConfirm } from '../../../shared/confirm';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
 
@@ -38,7 +38,7 @@ export function S11bNotifyEmail() {
         try {
           await updateMe({ notify_email: parsed.data });
           await qc.invalidateQueries({ queryKey: qk.me });
-          carryToast(copy.saved);
+          toast(copy.saved);
           exit();
         } catch {
           toast(copy.failed);
