@@ -143,7 +143,7 @@ test('서랍 ‘공지’: 안 읽은 공지가 있으면 점, 읽으면 점 없
   test.setTimeout(120_000);
   await open(page, NOTICES);
   await page.goto('/');
-  await expect(page.locator('.hg-together, .hg-hubtile').first()).toBeVisible();
+  await expect(page.locator('.hg-hubtile').first()).toBeVisible();
   const menuBtn = page.getByRole('button', { name: '메뉴', exact: true });
   const drawer = page.getByRole('dialog', { name: '메뉴' });
   await menuBtn.click();
@@ -153,7 +153,7 @@ test('서랍 ‘공지’: 안 읽은 공지가 있으면 점, 읽으면 점 없
   await expect(page).toHaveURL(/\/notices$/);
   await page.locator('.hg-acc__q').first().click(); // 읽음
   await page.goto('/');
-  await expect(page.locator('.hg-together, .hg-hubtile').first()).toBeVisible();
+  await expect(page.locator('.hg-hubtile').first()).toBeVisible();
   await menuBtn.click();
   await expect(drawer.getByRole('button', { name: '공지', exact: true })).toBeVisible();
   await expect(drawer.locator('.hg-drawer__dot')).toHaveCount(0);
@@ -166,7 +166,7 @@ test('서랍 ‘공지’: 지난 공지만 있어도 줄은 보이고 점은 �
   test.setTimeout(120_000);
   const db = await open(page, [NOTICES[1] ?? {}]);
   await page.goto('/');
-  await expect(page.locator('.hg-together, .hg-hubtile').first()).toBeVisible();
+  await expect(page.locator('.hg-hubtile').first()).toBeVisible();
   const menuBtn = page.getByRole('button', { name: '메뉴', exact: true });
   const drawer = page.getByRole('dialog', { name: '메뉴' });
   await menuBtn.click();
@@ -175,7 +175,7 @@ test('서랍 ‘공지’: 지난 공지만 있어도 줄은 보이고 점은 �
   await page.keyboard.press('Escape');
   db.notices.length = 0;
   await page.goto('/');
-  await expect(page.locator('.hg-together, .hg-hubtile').first()).toBeVisible();
+  await expect(page.locator('.hg-hubtile').first()).toBeVisible();
   await menuBtn.click();
   await expect(drawer.getByRole('button', { name: '공지' })).toHaveCount(0);
 });
@@ -201,14 +201,14 @@ test('서랍 ‘공지’ 점 회귀(2026-11-20): 읽은 공지가 있어도 안
   await page.goto('/notices?open=n-now');
   await expect(page.locator('.hg-acc__q').first()).toHaveAttribute('aria-expanded', 'true');
   await page.goto('/');
-  await expect(page.locator('.hg-together, .hg-hubtile').first()).toBeVisible();
+  await expect(page.locator('.hg-hubtile').first()).toBeVisible();
   await menuBtn.click();
   await expect(drawer.locator('.hg-drawer__dot')).toHaveCount(1);
   // 나머지도 읽으면 점 없음
   await drawer.getByRole('button', { name: /^공지/ }).click();
   await page.locator('.hg-acc__q', { hasText: '새 기능 안내 2' }).click();
   await page.goto('/');
-  await expect(page.locator('.hg-together, .hg-hubtile').first()).toBeVisible();
+  await expect(page.locator('.hg-hubtile').first()).toBeVisible();
   await menuBtn.click();
   await expect(drawer.getByRole('button', { name: '공지', exact: true })).toBeVisible();
   await expect(drawer.locator('.hg-drawer__dot')).toHaveCount(0);

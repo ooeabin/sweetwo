@@ -89,14 +89,9 @@ function seed(db: MemDb) {
 const open = async (page: Page, narrow: boolean) => {
   if (narrow) {
     await page.goto('/');
-    await expect(
-      page.locator('.hg-together, .hg-hubtile, .hg-hub .hg-card--fill').first(),
-    ).toBeVisible();
+    await expect(page.locator('.hg-hubtile, .hg-hub .hg-card--fill').first()).toBeVisible();
     await page.locator('.hg-frame__mhead').getByRole('button', { name: '메뉴' }).click();
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: '설정', exact: true })
-      .click();
+    await page.getByRole('dialog').getByRole('button', { name: '설정', exact: true }).click();
   } else {
     await page.goto('/calendar/list');
     await page
@@ -482,7 +477,9 @@ test('연결 해제 요청(S-12a·c): 지워지는 것, “연결 해제” 입�
   await expect(
     page.getByText('내 명의 자산과 대출, 내 몫 월 수입 계획과 저축·투자, 모은 내역'),
   ).toBeVisible();
-  await expect(page.getByText('같이 쓰던 월 수입 계획과 저축·투자, 공동 명의, 경조사')).toBeVisible();
+  await expect(
+    page.getByText('같이 쓰던 월 수입 계획과 저축·투자, 공동 명의, 경조사'),
+  ).toBeVisible();
   await expect(page.getByText('예빈님이 확인하거나 14일이 지나면 해제돼요')).toBeVisible();
   await expect(page.getByText(/30일 안에는 다시 연결/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: '먼저 내보내기' })).toBeVisible();
@@ -1157,7 +1154,9 @@ test('가이드(S-01·S-03): 대화 카드 줄 없음, 월 수입 합치기 적�
   seed(db);
   db.checklistDone = [];
   await page.goto('/settings/guides');
-  const topic = page.getByRole('button', { name: '월 수입 합치기 월 수입 합치기, 어디까지 할까요' });
+  const topic = page.getByRole('button', {
+    name: '월 수입 합치기 월 수입 합치기, 어디까지 할까요',
+  });
   await expect(topic).toBeVisible();
   await expect(page.getByText('우리 둘 대화 카드 다시 보기')).toHaveCount(0);
   await axe(page);

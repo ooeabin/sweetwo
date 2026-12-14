@@ -22,28 +22,19 @@ import {
   todayKst,
   type HeroGoal,
   type HomeBlock,
-  type MarriageStatus,
   type TopTask,
 } from '@sweetwo/core';
-import {
-  BottomSheet,
-  Hub,
-  HubBand,
-  HubTile,
-  ListRow,
-} from '@sweetwo/ui';
+import { BottomSheet, Hub, HubBand, HubTile, ListRow } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { track, type AnalyticsEvent } from '../../../shared/analytics';
 import { money, moneyShort, useMask } from '../../../shared/mask';
 import { speakMasked } from '../../../shared/masked-text';
-import { PersonDot } from '../../../shared/person';
 import { upcomingSchedules, useCalendarData } from '../../calendar';
 import {
   AddMenu,
   LineBand,
-  LoadErrorCard,
   LoadingFrame,
   MainFrame,
   homeText,
@@ -71,7 +62,6 @@ import {
 import { copy } from '../copy';
 import {
   useGoals,
-  useHeroMoves,
   useHomeRealtime,
   useHomeTasks,
   useMe,
@@ -83,16 +73,12 @@ import {
   useSpace,
   useUpcomingNotes,
 } from '../data';
-import { H10SaveTogether } from './h-10-save-together';
 import { useWidgetSettings, widgetSettingsAvailable } from '../../../shared/widget-settings';
 import { useWidgetSync, widgetHero, widgetNext, widgetSave } from '../widget-sync';
 import { H15SalaryBox } from './h-15-salary-box';
 
 // 홈 v2.2(19 ‘홈 v2.2’, ADR 0009 결정 1): 회색 바탕 위 흰 상자.
-// 좁은 창(2026-11-17, 메뉴 서랍과 같은 이름·순서, core homeOrder): H-06 할 일 띠(월급날 확인할 게 있으면 5b 띠) → H-10 같이 모으기
-// → H-15 월급 상자(2026-11-26 H-12 결혼 준비 상자는 없앰)(이번 달 월급 체크·월급 계획 템플릿)
-// → 반 칸 타일 둘 H-04 자산 관리(오렌지 포인트 상자)·H-08 캘린더. H-02·H-03·H-07·H-09·H-11·H-13·H-14는 홈에서 없앰.
-// 넓은 창(1100px 이상 4열)은 CSS 격자가 띠를 맨 위, H-10을 두 칸 두 줄로, 월급 상자 두 칸(HomeHub v2.2).
+// 할 일 띠(H-06) → 월 수입 상자(H-15) → 반 칸 타일 둘(H-04 자산 관리·H-08 캘린더).
 // 본문 맨 위 띠(해제 대기, 공지, 메일 반송)는 하나만(core pickTopBanner). 상대가 바꾸면 Realtime으로 바로 다시 읽음.
 
 type Box = Extract<AnalyticsEvent, { name: 'home_box_tapped' }>['props']['box'];
@@ -177,11 +163,9 @@ export function H01Home() {
       }))
     : [];
   const heroes = meId && sp ? pickHeroes({ goals: heroGoals }) : [];
-  const heroIds = heroes.map((x) => x.goal.id);
-  const moves = useHeroMoves(heroIds);
   const first = heroes[0];
 
-  // 홈 화면 위젯(26 v2.2): H-10 첫 칸과 H-08 다가오는 날을 금액 없이 브리지로(모바일 앱만, 값이 바뀔 때만)
+  // 홈 화면 위젯(26 v2.2): 대표 저축·투자와 H-08 다가오는 날을 금액 없이 브리지로(모바일 앱만, 값이 바뀔 때만)
   useWidgetSync(
     !!meId &&
       !!sp &&
@@ -239,8 +223,6 @@ export function H01Home() {
     nav(to);
   };
   const partnerName = partner.data?.nickname ?? sp.partner_nickname ?? '';
-  const myName = me.data.nickname ?? '';
-  const marriage = (sp.marriage_status ?? null) as MarriageStatus | null;
   const base = baseDayOf(me.data, sp);
   const mySplit = (splits.data ?? []).find((x) => x.owner_user_id === null);
   const closed = tasks.data ?? [];
@@ -511,73 +493,6 @@ export function H01Home() {
           ? notice?.node
           : undefined;
 
-  // ── H-10 같이 모으기 ── 사람 원은 머리 제목 오른쪽 작은 Avatar(sm 24, 2026-11-26)
-  const people = (
-    <span className="hg-avatars" aria-hidden="true">
-      {(() => {
-        const starter = sp.created_by;
-        const meDot = (
-          <PersonDot key="me" name={myName} starter={starter === myId} userId={myId} size="sm" />
-        );
-        // 미합류면 내 Avatar 하나(빈 원 없음)
-        if (!joined || !partner.data) return meDot;
-        const pDot = (
-          <PersonDot
-            key="p"
-            name={partner.data.nickname ?? ''}
-            starter={starter === partner.data.id}
-            userId={partner.data.id}
-            size="sm"
-          />
-        );
-        return starter === myId ? [meDot, pDot] : [pDot, meDot];
-      })()}
-    </span>
-  );
-  // 주인 있는 저금 칸은 그 사람 원 하나(SaveTogether.md 2026-11-30)
-  const ownerDot = (id: string) => (
-    <span className="hg-avatars" aria-hidden="true">
-      <PersonDot
-        name={id === myId ? myName : (partner.data?.nickname ?? '')}
-        starter={sp.created_by === id}
-        userId={id}
-        size="sm"
-      />
-    </span>
-  );
-  const monthFrom = list?.cycle_start ?? `${today.slice(0, 7)}-01`;
-  const monthTo = list?.cycle_end ?? today;
-  const heroFailed = saving.ready === false && saving.failed;
-  // 같이 모으기 항목이 하나도 없으면 H-10을 안 그림(2026-11-18, 첫 저축·투자는 띠 7번 → W-01 빈 묶음)
-  const heroNone = !heroFailed && heroes.length === 0;
-  const hero = heroNone ? null : heroFailed ? (
-    <LoadErrorCard
-      className="hg-hub__wide"
-      onRetry={() => {
-        track('home_box_tapped', { box: 'retry' });
-        void qc.invalidateQueries({ queryKey: qk.goals });
-      }}
-    />
-  ) : (
-    <H10SaveTogether
-      heroes={heroes}
-      savedOf={(id) => (saving.ready ? (saving.byId(id)?.saved ?? 0) : 0)}
-      people={people}
-      ownerDot={ownerDot}
-      marriage={marriage}
-      weddingDate={sp.wedding_date}
-      connected={sp.couple_state !== 'solo'}
-      today={today}
-      month={{
-        from: monthFrom,
-        to: monthTo,
-        lines: (lists.data ?? []).flatMap((c) => c.pay_check_line),
-      }}
-      moves={moves.moves}
-      go={(box, to) => go(box, to)}
-    />
-  );
-
   // ── H-15 ‘월급 계획 템플릿’ 줄(예전 H-07 타일 내용): 값은 한 줄만(2026-11-23 바탕 기준, “매달 25일” 삭제) —
   // 미계획 금액, 넘으면 “월급보다 300,000원 많아요”(2026-11-26 사용자 결정, 금액만 danger `hg-over`, 가리기 따름) ──
   const income = (me.data.monthly_income ?? 0) + (partner.data?.monthly_income ?? 0);
@@ -614,8 +529,7 @@ export function H01Home() {
   // 2026-11-13 H-04 배지는 (가) + ‘홈에 보여 주기’를 켰을 때만(기본 끔, 23 F-08 v2.2, frame useRank)
   const rankPct = rank?.homeBadge ?? null;
 
-  // 홈 순서(19 ‘홈 순서’, 2026-11-17, core homeOrder): 할 일 띠 → H-10 → H-15 월급 상자 → 반 칸 타일 둘(2026-11-26 H-12 없앰)
-  const order = homeOrder({ heroNone });
+  const order = homeOrder();
   // 2026-11-18 H-04 빈 타일 문구(core assetTileHint): 내 자산 있음 = 순자산 값, 없으면 파트너 소식 > 궁금함
   const tileHint = nw ? assetTileHint({ together: joined, ...nw.own }) : 'value';
   const showNet = !!nw && tileHint === 'value' && !nw.empty;
@@ -627,7 +541,6 @@ export function H01Home() {
         : copy.assetsEmpty;
   const blocks: Record<HomeBlock, ReactNode> = {
     tasks: todoBands.length ? <Fragment key="tasks">{todoBands}</Fragment> : null,
-    hero: <Fragment key="hero">{hero}</Fragment>,
     salary: (
       <H15SalaryBox
         key="salary"
@@ -646,6 +559,8 @@ export function H01Home() {
       <Fragment key="tiles">
         <HubTile
           point
+          art="hub-assets-folder"
+          stackArt
           title={copy.assetsTile}
           sub={showNet ? copy.netLabel : tileSub}
           hint={!showNet}
@@ -663,6 +578,7 @@ export function H01Home() {
           onClick={() => go('assets', '/assets')}
         />
         <HubTile
+          art="hub-calendar-page"
           title={copy.calendarTile}
           // 2026-11-26 ‘홈 A안’: 다가오는 일정은 값 줄(17/700), 없으면 안내 글자(15/400 ink-2)
           value={calReady && nextUp ? copy.nextSchedule(nextUp) : undefined}
@@ -676,7 +592,6 @@ export function H01Home() {
 
   // 홈 머리는 늘 워드마크 하나(2026-12-10 사용자 결정 “그냥 영어 로고 항상 고정”, 19 홈 머리).
   // 2026-11-30에 넣었던 머리 D-day 한 줄과 설정 S-10 ‘만난 지 보기’ 스위치는 없앴다
-
 
   return (
     <MainFrame

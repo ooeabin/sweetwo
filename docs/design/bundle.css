@@ -3081,6 +3081,7 @@ button.hg-datepill { cursor: pointer; }
 /* 2026-11-26 ‘홈 A안’(DESIGN.md ‘강약 기준 2026-11-26’): 줄은 두 줄 — 위 이름표 13/400 slate(줄 높이 16) + 아래 값 17/700 ink + ›, 높이 64.
    값이 없는 이동 줄(--nav)은 이름 한 줄 15/400 ink-2 + ›, 높이 56 */
 .hg-hubbox__row { min-height: 64px; }
+.hg-hubbox__art { flex: none; inline-size: var(--space-5); block-size: var(--space-5); }
 .hg-hubbox__val { align-items: flex-start; gap: 0; text-align: left; }
 .hg-hubbox__name { flex: none; font: var(--text-note); line-height: 16px; color: var(--slate); }
 .hg-hubbox__main, .hg-hubbox__main--alert { font: var(--text-amount); color: var(--ink); overflow-wrap: anywhere; }
@@ -3101,6 +3102,47 @@ button.hg-datepill { cursor: pointer; }
 .hg-hubtile__value { margin-top: 0; font: var(--text-amount); }
 .hg-hubtile__title + .hg-hubtile__value { margin-top: var(--space-2); }
 .hg-hubtile__subrow > .hg-hubtile__sub { margin-top: 0; }
+/* H-04·H-08: 글자와 그림을 따로 배치하고 타일 아래 모서리에서 그림을 자른다. */
+.hg-hubtile--illustrated .hg-hubtile__title { font: var(--text-name); }
+.hg-hubtile--illustrated:not(.hg-hubtile--point) { background: var(--hub-calendar-surface); }
+.hg-hubtile__visual {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  align-self: stretch;
+  margin-block: auto calc(-1 * var(--gap-box-in));
+  margin-inline: calc(-1 * var(--gap-box-in));
+  padding-block-start: var(--space-1);
+  overflow: hidden;
+}
+.hg-hubtile__art {
+  display: block;
+  position: relative;
+  inline-size: min(144px, 100%);
+  aspect-ratio: 1;
+  margin-inline-end: calc(-1 * var(--space-6));
+  margin-block-end: calc(-1 * var(--space-8));
+  pointer-events: none;
+}
+.hg-hubtile__art--stack { display: grid; }
+.hg-hubtile__art--stack > * { grid-area: 1 / 1; display: block; inline-size: 100%; }
+.hg-hubtile__art--stack > :first-child {
+  transform: translate(var(--space-4), calc(-1 * var(--space-8)));
+  filter: saturate(0.64) brightness(1.18);
+}
+.hg-hubtile__art--stack > :nth-child(2) {
+  transform: translate(var(--space-2), calc(-1 * var(--space-4)));
+  filter: saturate(1.08) brightness(0.9);
+}
+.hg-hubtile__art--stack > :last-child { z-index: 1; }
+.hg-hubtile--illustrated:not(.hg-hubtile--point) .hg-hubtile__visual::before {
+  position: absolute;
+  inset: var(--space-3) 0 0;
+  background: var(--hub-calendar-field);
+  clip-path: polygon(0 76%, 100% 20%, 100% 100%, 0 100%);
+  content: '';
+}
+
 .hg-hubline { padding: var(--space-3) var(--space-6); }
 .hg-hubline__main { font: var(--text-value); }
 .hg-hubline__sub { font: var(--text-note); color: var(--stone); }

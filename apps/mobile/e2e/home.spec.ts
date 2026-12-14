@@ -52,34 +52,12 @@ async function open(page: Page, prep?: (db: MemDb) => void, now = NOW, url = '/'
 const lines = (db: MemDb, i = 0) =>
   (db.checklists[i]?.pay_check_line ?? []) as Record<string, unknown>[];
 
-test('H-10 같이 모으기 + H-15 월 수입 상자(이번 달 수입 체크·월 수입 계획 템플릿)(19 v2.2, 2026-11-17): 대표 저금은 목표 금액에 가까운 것, 저금 2개면 가로 넘김 + ‘저금 모두 보기’', async ({
-  page,
-}) => {
+test('H-15 월 수입 상자에서 이번 달 수입을 확인하고 H-10은 숨긴다', async ({ page }) => {
   const db = await open(page);
   await expect(page.getByRole('heading', { level: 1, name: '홈' })).toBeAttached();
   // 예전 큰 상자(H-03)·저금 상자(H-02)는 없음
   await expect(page.locator('.hg-hubhero, .hg-hubsave')).toHaveCount(0);
-  const h = together(page);
-  await expect(h.getByRole('heading', { name: '같이 모으기' })).toBeVisible();
-  // 사람 원은 파트너 프로필을 받아야 둘이 된다(이 시드는 db.partner를 두지 않아 내 것 하나).
-  // 둘 다 보이는 모습은 아래 Realtime(S4-02) 테스트가 본다.
-  // 2026-11-26: 사람 원은 머리 제목 오른쪽(작은 sm), 칸 안에는 없음
-  const first = h.locator('.hg-together__slide').first();
-  await expect(h.locator('.hg-together__owners .hg-avatar')).toHaveCount(1);
-  await expect(h.locator('.hg-together__owners .hg-avatar--sm')).toHaveCount(1);
-  await expect(first.locator('.hg-avatar')).toHaveCount(0);
-  await expect(first).toHaveAccessibleName(
-    '같이 모으기, 내 집 마련, 0원, 목표 금액의 0%, 2031년 10월까지 150,000,000원 더 필요해요',
-  );
-  // 2026-11-26 C안: 막대·보조 줄 없이 문장 한 줄 “목표까지 n원 남았어요”
-  await expect(first.locator('.hg-together__say')).toHaveText('목표까지 150,000,000원 남았어요');
-  await expect(first.locator('.hg-together__bar, .hg-together__line')).toHaveCount(0);
-  await expect(h.locator('.hg-together__slide')).toHaveCount(2);
-  // 2026-11-18 누를 수 없는 정보 상자: 칸은 버튼이 아니고 ‘모두 보기’ 칸도 없음
-  await expect(h.getByRole('button')).toHaveCount(0);
-  await expect(first).toHaveCSS('cursor', 'default');
-  // 2026-11-15: ‘수입 입력하기’는 저금 카드에서 빼고 월급 ‘이번 달’(W-02) ‘수입 입력하기’로 옮김
-  await expect(h.getByRole('button', { name: '입금 입력하기' })).toHaveCount(0);
+  await expect(together(page)).toHaveCount(0);
   // H-11: 손 줄 5개가 남음. 월급날(9월 25일)이 지났으니 “월급날이에요” 대신 날짜 문장(2026-11-13 UX B M2)
   await expect(monthLine(page)).toContainText('이번 달 수입 체크');
   await expect(monthLine(page)).toContainText('5개 남음');
@@ -117,14 +95,10 @@ test('H-10 같이 모으기 + H-15 월 수입 상자(이번 달 수입 체크·�
   await expect(page.getByRole('button', { name: '모두 계획대로 됐어요' })).toHaveCount(0);
   await page.goto('/');
   await expect(monthLine(page)).toContainText('계획대로 됐어요');
-  // 체크한 저금 줄이 모은 금액에. 목표 금액이 있으면 ‘이번 달 +’ 대신 남은 금액 문장(2026-11-26 C안)
-  await expect(first.locator('.hg-together__amount')).toHaveText('950,000원');
-  await expect(first.locator('.hg-together__say')).toHaveText('목표까지 149,050,000원 남았어요');
+  await expect(together(page)).toHaveCount(0);
 });
 
-test('홈 상자 → 화면: 월 수입 줄마다 W-02·W-01, 캘린더, 자산 관리(같이 모으기 H-10은 누를 수 없음, 2026-11-18)', async ({
-  page,
-}) => {
+test('홈 상자 → 화면: 월 수입 줄마다 W-02·W-01, 캘린더, 자산 관리', async ({ page }) => {
   test.setTimeout(60_000);
   await open(page);
   for (const [click, url] of [
@@ -134,13 +108,13 @@ test('홈 상자 → 화면: 월 수입 줄마다 W-02·W-01, 캘린더, 자산 
     [() => page.getByRole('button', { name: /^자산 관리/ }).click(), /\/assets$/],
   ] as const) {
     await page.goto('/');
-    await expect(together(page)).toBeVisible();
+    await expect(salaryBox(page)).toBeVisible();
     await click();
     await expect(page).toHaveURL(url);
   }
   // 키보드만으로(2026-11-18): Tab은 줄마다 한 번(머리·상자는 Tab 자리 없음), ink 링 → Enter
   await page.goto('/');
-  await expect(together(page)).toBeVisible();
+  await expect(salaryBox(page)).toBeVisible();
   await monthLine(page).focus();
   expect(await monthLine(page).evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
   await page.keyboard.press('Tab');
@@ -152,7 +126,7 @@ test('홈 상자 → 화면: 월 수입 줄마다 W-02·W-01, 캘린더, 자산 
   await expect(page).toHaveURL(/\/salary\/plan$/); // 홈 줄 → 월급 템플릿(2026-12-03)
 });
 
-test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 저축·투자 빈 묶음 칩 → W-11 한 화면 → 저장 → W-01 새 줄 강조 → H-10이 생기고 누를 수 없음, 결혼 준비 중이어도 H-12 없음', async ({
+test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 저축·투자 빈 묶음 칩 → W-11 한 화면 → 저장 → W-01 새 줄 강조 → 홈에서는 H-10을 숨김, 결혼 준비 중이어도 H-12 없음', async ({
   page,
 }) => {
   await open(page, (db) => {
@@ -188,8 +162,12 @@ test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 �
   await expect(band(page).locator('.hg-hubband__more')).toHaveText('+1');
   await band(page).click();
   const tl = page.getByRole('dialog', { name: '할 일' });
-  await expect(tl.locator('.hg-listrow').nth(0)).toContainText(/월 수입에서 확인할 게 \d개 남았어요/);
-  await expect(tl.locator('.hg-listrow').nth(1)).toContainText('월 수입 계획 템플릿을 완성해 볼까요?');
+  await expect(tl.locator('.hg-listrow').nth(0)).toContainText(
+    /월 수입에서 확인할 게 \d개 남았어요/,
+  );
+  await expect(tl.locator('.hg-listrow').nth(1)).toContainText(
+    '월 수입 계획 템플릿을 완성해 볼까요?',
+  );
   // 2026-12-07 ADR 0013: 둘이 쓰는 중이라 초대 줄은 없다
   await expect(tl.locator('.hg-listrow')).toHaveCount(2);
   await axe(page);
@@ -223,14 +201,9 @@ test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 �
   // 저장 → W-01로 돌아와 새 줄 강조(미리 보기 단계 W-11f는 없앰)
   await expect(page).toHaveURL(/\/salary\/plan/);
   await expect(page.locator('.hg-receipt__row.is-new')).toContainText('신혼집');
-  // 저장하면 홈에 H-10이 생기고 누를 수 없음
   await page.goto('/');
-  const h = together(page);
-  await expect(h).toBeVisible();
-  await expect(h).toContainText('신혼집');
-  await expect(h.getByRole('button')).toHaveCount(0); // 결혼식 날짜가 있어 머리는 D-day 알약(버튼 아님)
-  await h.locator('.hg-together__slide').first().click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(salaryBox(page)).toBeVisible();
+  await expect(together(page)).toHaveCount(0);
 });
 
 // 2026-12-02 자동 줄을 없애며 지움: ‘첫 월급날 전 … 띠 9번 → W-01d 자동 줄 고르기’ 테스트는 전제가 사라짐
@@ -489,7 +462,7 @@ test('맨 위 띠는 하나만(D3): 해제 대기 > 필독 공지 > 메일 반�
       .locator(sel)
       .first()
       .evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(await bg('.hg-banner--strip')).toBe(await bg('.hg-together'));
+  expect(await bg('.hg-banner--strip')).toBe(await bg('.hg-hubbox'));
   expect(await bg('.hg-banner--strip')).not.toBe(await bg('.hg-frame'));
   // 할 일 띠 1번(해제 요청)은 맨 위 띠가 대신함(월급날 확인 5b 띠만 남음)
   expect((await homeTaskTexts(page)).join()).not.toContain('연결 해제');
@@ -528,9 +501,7 @@ test('월 수입 상자 오류(S4-01): 확인 목록을 못 불러오면 첫 줄
 
 // 2026-12-07 ADR 0013: 미합류 상태는 앱 안에 없다. 초대 띠를 보는 사람은 연결을 끊고 혼자 쓰는 사람(solo)이고,
 // 새 파트너가 합류하면 띠가 사라진다
-test('Realtime(S4-02): 파트너가 합류하면 초대 띠가 사라지고 H-10 ‘같이’ 저금 칸은 두 사람 Avatar', async ({
-  page,
-}) => {
+test('Realtime(S4-02): 파트너가 합류하면 초대 띠가 사라진다', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const rt = await mockRealtime(page);
   const db = await mockOnboarding(page, { now: NOW });
@@ -551,8 +522,7 @@ test('Realtime(S4-02): 파트너가 합류하면 초대 띠가 사라지고 H-10
     created_at: '2026-10-07T01:00:00Z',
   });
   await expect(page.getByText('같이 모을 사람을 초대해 보세요')).toHaveCount(0);
-  // 2026-11-30 ADR 0011: ‘같이’(주인 없는) 저금 칸은 두 사람, 주인 있는 저금 칸은 그 사람 원 하나
-  await expect(together(page).locator('.hg-together__owners .hg-avatar')).toHaveCount(2);
+  await expect(salaryBox(page)).toBeVisible();
 });
 
 test('Realtime(S4-02): 상대가 첫 월 수입 계획을 만들면 홈이 바로 따라 바뀜(2026-12-11 대기 단계 없음)', async ({
@@ -650,7 +620,7 @@ test('홈 화면 위젯(26 v2.2): 홈 값으로 WG-01 대표 저금 %·기한 �
   await fakeBridge(page, { signedIn: true, pin: null });
   await page.addInitScript(() => localStorage.setItem('sweetwo.pin-asked', '1'));
   await open(page);
-  await expect(together(page).locator('.hg-together__slide').first()).toBeVisible();
+  await expect(salaryBox(page)).toBeVisible();
   await expect
     .poll(() =>
       page.evaluate(
@@ -671,7 +641,7 @@ test('홈 화면 위젯(26 v2.2): 홈 값으로 WG-01 대표 저금 %·기한 �
       next: { name: string; date: string; to: string } | null;
     };
   });
-  // H-10 첫 칸과 같은 저금, 금액은 없음
+  // 위젯 대표 저금에는 금액 없이 진행률과 기한을 전달
   expect(last.save).toMatchObject({
     name: '내 집 마련',
     big: '0%',
@@ -703,7 +673,7 @@ test('위젯 분석(32 4-7, PR 14): 이 기기에서 처음 본 위젯만 widget
   ]);
   // 다시 열어도 같은 위젯은 다시 보내지 않음
   await page.reload();
-  await expect(together(page).locator('.hg-together__slide').first()).toBeVisible();
+  await expect(salaryBox(page)).toBeVisible();
   // WG-04를 눌러 캘린더로(앱이 켜져 있음)
   await page.evaluate(() =>
     (window as unknown as { __fbcb: { navigate: (x: [string, unknown]) => void } }).__fbcb.navigate(
@@ -752,14 +722,11 @@ const top = (page: Page, sel: string) =>
     .first()
     .evaluate((el) => el.getBoundingClientRect().top);
 
-test('홈 순서(2026-11-17, 2026-11-20 고정): 같이 모으기가 0원이어도 같이 모으기가 월 수입 상자 위, 월 수입 상자 줄 이름은 메뉴 서랍과 같고 반 칸 타일은 자산 관리·캘린더', async ({
-  page,
-}) => {
+test('홈 순서: 월 수입 상자와 자산 관리·캘린더 타일', async ({ page }) => {
   await open(page);
-  await expect(together(page)).toBeVisible();
+  await expect(salaryBox(page)).toBeVisible();
   const narrow = (page.viewportSize()?.width ?? 1280) < 1100;
   if (narrow) {
-    expect(await top(page, '.hg-together')).toBeLessThan(await top(page, '.hg-hubbox'));
     expect(await top(page, '.hg-hubbox')).toBeLessThan(await top(page, '.hg-hubtile'));
   }
   await expect(page.locator('.hg-hubbox__name')).toHaveText([
@@ -771,16 +738,14 @@ test('홈 순서(2026-11-17, 2026-11-20 고정): 같이 모으기가 0원이어�
   await axe(page);
 });
 
-test('홈 순서(2026-11-17): 모은 금액이 있으면 같이 모으기 → 월 수입 상자 → 타일 둘', async ({
-  page,
-}) => {
+test('모은 금액이 있어도 홈에서 같이 모으기 영역을 숨긴다', async ({ page }) => {
   await open(page, (d) => {
     Object.assign(d.goals.find((g) => g.id === 'goal-h') ?? {}, { start_saved: 5_000_000 });
   });
-  await expect(together(page)).toContainText('5,000,000원');
+  await expect(salaryBox(page)).toBeVisible();
+  await expect(together(page)).toHaveCount(0);
   const narrow = (page.viewportSize()?.width ?? 1280) < 1100;
   if (narrow) {
-    expect(await top(page, '.hg-together')).toBeLessThan(await top(page, '.hg-hubbox'));
     expect(await top(page, '.hg-hubbox')).toBeLessThan(await top(page, '.hg-hubtile'));
   }
   await axe(page);

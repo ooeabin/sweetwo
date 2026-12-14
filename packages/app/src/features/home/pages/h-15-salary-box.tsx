@@ -37,6 +37,7 @@ export function H15SalaryBox({
     {
       key: 'month',
       name: copy.rowMonth,
+      art: 'hub-income-check',
       ...(periodEmpty ? { action: month.value } : month),
       alert: monthLineUrgent(line),
       label: label(copy.rowMonth, month),
@@ -45,6 +46,7 @@ export function H15SalaryBox({
     {
       key: 'plan',
       name: copy.rowPlan,
+      art: 'hub-income-plan',
       value: plan.node ?? plan.value,
       sub: plan.sub,
       label: label(copy.rowPlan, plan),

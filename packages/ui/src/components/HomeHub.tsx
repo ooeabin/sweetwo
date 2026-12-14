@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Button } from './Button';
 import { cx } from './cx';
 import { Icon } from './Icon';
+import { Illustration, hasIllustration } from './Illustration';
 
 // 홈 허브(docs/design/components/HomeHub.md, 2026-11-09 상자로 이동하는 허브 홈): 회색 바탕 위 크기가 다른 흰 상자.
 // Hub(격자) > SaveTogether(H-10 같이 모으기, 따로 파일), HubLine(H-11 이번 달 한 줄, 날짜 없는 사람은 PeriodBar),
@@ -111,6 +112,8 @@ export interface HubBoxRow {
   key: string;
   /** 이름표(메뉴 서랍 하위 줄과 같음). 값이 있으면 위 작은 회색 13/400, 없으면 이동 줄 15/400 `ink-2` */
   name: string;
+  /** 줄 앞 장식 그림 이름. */
+  art?: string;
   /** 상태 값(짧게). 이름표 아래 17/700 `ink`(2026-11-26 ‘홈 A안’) */
   value?: ReactNode;
   /** 값 아래 회색 보조 13 */
@@ -150,15 +153,14 @@ export function HubBox({
 }) {
   return (
     <div
-      className={
-        hideTitle ? 'hg-hubbox hg-hubbox--notitle hg-hub__wide' : 'hg-hubbox hg-hub__wide'
-      }
+      className={hideTitle ? 'hg-hubbox hg-hubbox--notitle hg-hub__wide' : 'hg-hubbox hg-hub__wide'}
       role="group"
       aria-label={title}
     >
       <span className={hideTitle ? 'hg-sr' : 'hg-hubbox__title'}>{title}</span>
       <div className="hg-hubbox__list">
         {rows.map((r) => {
+          const art = r.art && <Illustration name={r.art} className="hg-hubbox__art" />;
           if (r.action)
             return (
               <div
@@ -167,7 +169,10 @@ export function HubBox({
                 role="group"
                 aria-label={r.name}
               >
-                <span className="hg-hubbox__name">{r.name}</span>
+                {art}
+                <span className="hg-hubbox__val">
+                  <span className="hg-hubbox__name">{r.name}</span>
+                </span>
                 <Button variant="secondary" size="sm" onClick={r.onClick}>
                   {r.action}
                 </Button>
@@ -182,6 +187,7 @@ export function HubBox({
               aria-label={r.label}
               onClick={r.onClick}
             >
+              {art}
               <span className="hg-hubbox__val">
                 <span className="hg-hubbox__name">{r.name}</span>
                 {hasValue && (
@@ -210,6 +216,8 @@ export function HubTile({
   value,
   foot,
   small,
+  art,
+  stackArt,
   point,
   badge,
   label,
@@ -227,10 +235,12 @@ export function HubTile({
   value?: ReactNode;
   /** 값 아래 작은 줄(자산 관리 타일 “자산 4,200만 원, 부채 7,330만 원”, 2026-11-20). 두 줄까지 */
   foot?: ReactNode;
-  /** 72px 그림 자리(큰 타일만). 2026-11-15부터 2D 그림이 들어올 때까지 그리지 않음(회색 빈 자리 숨김) */
-  art?: boolean;
+  /** 타일 아래쪽에 보여 줄 장식용 그림 이름. 파일이 있을 때 그림이 있는 버튼 모양을 적용. */
+  art?: string;
+  /** 같은 그림을 세 겹으로 표시. */
+  stackArt?: boolean;
   small?: boolean;
-  /** 홈 포인트 상자(오렌지 채움, 홈 ‘자산 관리’ 타일 하나만, 2026-11-17. 2026-11-11~16은 ‘월급 계획’) */
+  /** 홈의 자산 관리 타일에 포인트 바탕을 적용. */
   point?: boolean;
   /** 보조 줄 오른쪽 작은 회색 알약(자산 관리 타일 “상위 38%”, 2026-11-11) */
   badge?: string;
@@ -258,6 +268,7 @@ export function HubTile({
         </Button>
       </div>
     );
+  const illustrated = hasIllustration(art);
   return (
     <button
       type="button"
@@ -265,6 +276,7 @@ export function HubTile({
         'hg-hubtile',
         small && 'hg-hubtile--sm',
         point && 'hg-hubtile--point',
+        illustrated && 'hg-hubtile--illustrated',
         className,
       )}
       aria-label={label}
@@ -282,7 +294,19 @@ export function HubTile({
       {sub2 && <span className="hg-hubtile__sub">{sub2}</span>}
       {value !== undefined && <span className="hg-hubtile__value">{value}</span>}
       {foot && <span className="hg-hubtile__foot">{foot}</span>}
-      {/* art: 72px 그림 자리. 2D 그림이 들어올 때까지 그리지 않음(2026-11-15 3차 검토, 회색 빈 자리 숨김) */}
+      {illustrated && (
+        <span className="hg-hubtile__visual" aria-hidden="true">
+          {stackArt ? (
+            <span className="hg-hubtile__art hg-hubtile__art--stack">
+              <Illustration name={art} />
+              <Illustration name={art} />
+              <Illustration name={art} />
+            </span>
+          ) : (
+            <Illustration name={art} className="hg-hubtile__art" />
+          )}
+        </span>
+      )}
     </button>
   );
 }

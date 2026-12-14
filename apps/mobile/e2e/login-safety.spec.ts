@@ -39,12 +39,16 @@ test('초대 링크(S1-01): 앱이 링크로 열리면 A-07, 실행 중에 들�
   await page.addInitScript(() => localStorage.setItem('sweetwo.pin-asked', '1'));
   await page.goto('/');
   await expect(page).toHaveURL(/\/i\/K7M2QX$/);
-  await expect(page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' }),
+  ).toBeVisible();
   await expect(page.getByText('찬우님이 보낸 초대예요')).toBeVisible();
   await emitInvite(page, 'abcdef');
   await expect(page).toHaveURL(/\/i\/abcdef$/);
   // 받은 사람 화면은 편지와 수락 하나뿐(2026-12-09 ‘초대 코드는 한 줄로’: 코드 6칸은 안 보임)
-  await expect(page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' }),
+  ).toBeVisible();
   await expect(page.locator('.hg-invite-code')).toHaveCount(0);
 });
 
@@ -52,9 +56,13 @@ test('초대 링크(S1-01): 잠겨 있으면 잠금을 푼 뒤 A-07', async ({ p
   await signedInHome(page, { invite: 'K7M2QX', locked: true });
   await page.goto('/');
   await expect(lockHeading(page)).toBeVisible();
-  await expect(page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' })).toBeHidden();
+  await expect(
+    page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' }),
+  ).toBeHidden();
   await page.keyboard.type('258036');
-  await expect(page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' }),
+  ).toBeVisible();
   await expect(page).toHaveURL(/\/i\/K7M2QX$/);
 });
 
@@ -62,7 +70,7 @@ test('잠금 뒤 화면(S1-05): 보이지 않고 Tab·화면 읽기가 닿지 �
   await signedInHome(page, { locked: true });
   await page.goto('/');
   await expect(lockHeading(page)).toBeVisible();
-  await expect(page.locator('.hg-together')).toBeHidden();
+  await expect(page.locator('.hg-hubbox')).toBeHidden();
   for (let i = 0; i < 16; i++) {
     await page.keyboard.press('Tab');
     const inside = await page.evaluate(
@@ -74,7 +82,7 @@ test('잠금 뒤 화면(S1-05): 보이지 않고 Tab·화면 읽기가 닿지 �
   }
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1); // 잠금 제목만
   await page.keyboard.type('258036');
-  await expect(page.locator('.hg-together')).toBeVisible();
+  await expect(page.locator('.hg-hubbox')).toBeVisible();
 });
 
 test('PIN을 잊었어요(S1-02·S1-32): 확인 → PIN 지우고 로그아웃 → A-02 안내 → 로그인 → 새 PIN 정하기', async ({
