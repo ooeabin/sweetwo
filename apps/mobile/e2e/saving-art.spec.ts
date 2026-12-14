@@ -22,6 +22,9 @@ const axe = async (page: Page) => {
     r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
   ).toEqual([]);
 };
+const isDark = (page: Page) =>
+  page.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark');
+
 /** 그 자리에 보이는 그림 한 장: 키가 맞고, alt 빈 값, 다 받았고, 크기가 size */
 async function expectArt(slot: Locator, key: string, size: number) {
   await expect(slot).toBeVisible();
