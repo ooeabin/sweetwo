@@ -281,17 +281,6 @@ export type AnalyticsEvent =
       props: { monthly_band: AmountBand; direction: 'up' | 'down' };
     }
   | {
-      // W-01 영수증(32 4-4, 2026-11-09)
-      name: 'split_saved';
-      props: {
-        changed_lines_count: number;
-        editor: 'self';
-        left_band: AmountBand | 'short';
-        reset_to_recommended: true;
-        entry: 'split';
-      };
-    }
-  | {
       // 줄 주인 ‘누구 몫’ 바꾸기(32, 2026-11-30 ADR 0011, 20 ‘월급 탭 v3’ 줄 주인 7번). 사람은 보는 사람 기준(나 / 상대)
       name: 'split_line_owner_changed';
       props: { owner: 'shared' | 'me' | 'partner'; screen_id: 'W-01' };

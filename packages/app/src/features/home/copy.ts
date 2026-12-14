@@ -39,16 +39,16 @@ export const copy = {
   targetPctLabel: (pct: number) => `목표 금액의 ${pct}%`,
 
   // H-11 이번 달 한 줄 [모두 확인 필요]
-  monthFirst: (date: string) => `${formatMonthDay(date)} 첫 월급날에 확인해요`,
-  monthFirstNoDate: '첫 월급날에 확인해요',
+  monthFirst: (date: string) => `${formatMonthDay(date)} 첫 월 수입날에 확인해요`,
+  monthFirstNoDate: '첫 월 수입날에 확인해요',
   monthDone: (start: string, kind: 'all' | 'mixed') =>
-    `${formatMonthDay(start)} 월급, ${kind === 'all' ? '계획대로 됐어요' : '확인을 마쳤어요'}`,
-  untilNext: (n: number) => `다음 월급날까지 ${n}일`,
-  monthPayday: (n: number) => `월급날이에요. 확인할 게 ${n}개 있어요`,
+    `${formatMonthDay(start)} 월 수입, ${kind === 'all' ? '계획대로 됐어요' : '확인을 마쳤어요'}`,
+  untilNext: (n: number) => `다음 월 수입날까지 ${n}일`,
+  monthPayday: (n: number) => `월 수입날이에요. 확인할 게 ${n}개 있어요`,
   monthAutoOnly: '이번 달은 자동으로 나가는 것뿐이에요',
   autoNext: (day: number, n: number) => `${day}일에 ${n}개 나가요`,
   monthReview: (start: string, n: number) =>
-    `${formatMonthDay(start)} 월급에서 확인할 게 ${n}개 남았어요`,
+    `${formatMonthDay(start)} 월 수입에서 확인할 게 ${n}개 남았어요`,
   lateLeft: (n: number) => `지난달 확인할 게 ${n}개 남았어요`,
   goView: '보기',
   goCheck: '확인하기',
@@ -58,8 +58,8 @@ export const copy = {
   taskRank: (name: string) => `${whoDid(name)} 자산 순위를 같이 보자고 해요`,
   // [확인 필요] 19 띠 5a(2026-11-16 5차 검토 B5): 혼자 쓸 때 입력한 자산을 연결할 때 숨겨 두고 한 번 물음
   taskAssetShare: (name: string) => `혼자 쓸 때 입력한 자산을 ${nim(name)}에게 어떻게 보여 줄까요?`,
-  taskSalaryChanged: '월급이 바뀌었어요. 월급 계획을 다시 맞춰 볼까요?',
-  taskFirstSaving: '월급 계획 템플릿을 완성해 볼까요?',
+  taskSalaryChanged: '월 수입이 바뀌었어요. 월 수입 계획을 다시 맞춰 볼까요?',
+  taskFirstSaving: '월 수입 계획 템플릿을 완성해 볼까요?',
   // 띠 둘 → 한 띠(2026-11-16 4차 검토) [확인 필요]
   tasksCount: (n: number) => `할 일 ${n}개`, // [확인 필요]
   tasksTitle: '할 일', // [확인 필요] 목록 시트 제목
@@ -68,7 +68,7 @@ export const copy = {
   // 띠 11a(2026-11-20): 모으는 저금이 하나도 없는데 그만 모은 것이 있을 때 [확인 필요]
   taskNextGoal: '다음엔 뭘 모을까요?', // [확인 필요]
   taskAutoPick: '자동으로 나가는 걸 골라 주세요',
-  taskPush: '월급날 아침에 알려 드릴까요?',
+  taskPush: '월 수입날 아침에 알려 드릴까요?',
   taskPushNoDate: '경조사 일주일 전에 알려 드릴까요?',
   taskNextSaving: (name: string) => `‘${name}’ 기한이 지났어요. 다음엔 뭘 같이 모을까요?`,
   taskReconcile: '통장 잔액과 모은 금액을 맞춰 볼까요?',
@@ -79,11 +79,11 @@ export const copy = {
   // H-15 월급 상자 ‘월급 계획 템플릿’ 줄 값(예전 H-07 타일 내용), H-08 캘린더 타일
   payday: (d: number) => `${d}일`,
   paydayLast: '말일',
-  noPaydayTile: '수입이 들어올 때', // 2026-11-13 날짜 없음
+  noPaydayTile: '입금이 들어올 때', // 2026-11-13 날짜 없음
   leftover: (amount: string) => `미계획 ${amount}`, // 2026-11-13 H-07, 2026-11-17 월급 상자 ‘월급 계획 템플릿’ 줄 보조, 2026-11-23 짧은 자리 규칙 ‘미계획’(예전 “미계획 금액 20만 원”)
   // 2026-11-26 사용자 결정: 계획이 월급을 넘으면 “월급보다 300,000원 많아요”(금액만 danger, W-01 요약 문장과 같은 말, 예전 “…이 모자라요”)
-  over: ['월급보다 ', ' 많아요'] as const,
-  overText: (amount: string) => `월급보다 ${amount} 많아요`,
+  over: ['월 수입보다 ', ' 많아요'] as const,
+  overText: (amount: string) => `월 수입보다 ${amount} 많아요`,
   calendarTile: '캘린더',
   /** H-08 보조 줄(2026-11-24 구역 4: 일정 이름 + D-day “{이름} D-2”, H-16과 같은 첫 항목, 당일 “{이름} 오늘”, 없음 null) [확인 필요] */
   nextSchedule: (next: { name: string; days: number } | null) =>
@@ -118,23 +118,23 @@ export const copy = {
   mailCheck: '확인하기', // [확인 필요]
 
   // H-15 월급 상자(2026-11-17, 메뉴 서랍과 같은 이름·순서) [모두 확인 필요]. 줄 이름은 서랍 하위 줄과 똑같이
-  salaryBox: '월급',
-  rowMonth: '이번 달 월급 체크',
-  rowPlan: '월급 템플릿', // 2026-12-03 ADR 0012: 서랍 줄 이름과 같게(예전 ‘월급 계획 템플릿’)
+  salaryBox: '월 수입',
+  rowMonth: '이번 달 수입 체크',
+  rowPlan: '월 수입 계획 템플릿', // 2026-12-03 ADR 0012: 서랍 줄 이름과 같게(예전 ‘월급 계획 템플릿’)
   // 이번 달 월급 체크 값(H-11 상태를 짧게 줄인 것)
   leftShort: (n: number) => `${n}개 남음`,
   lateShort: (n: number) => `지난달 ${n}개 남음`,
   doneShort: (kind: 'all' | 'mixed') => (kind === 'all' ? '계획대로 됐어요' : '확인을 마쳤어요'),
   // 2026-12-03 사용자 제보(“체크를 하나도 안 했는데 계획대로 됐다고 나온다”): 확인 목록에 줄이 0개일 때.
   // W-02 빈 상태 주 버튼과 같은 말로 그 화면으로 보냄
-  emptyShort: '월급 계획 세우기',
+  emptyShort: '월 수입 계획 세우기',
   autoShort: '자동으로 나가요',
-  firstShort: (date: string | null) => (date ? `${formatMonthDay(date)}부터` : '첫 월급날부터'),
-  zeroSalaryShort: '월급 0원', // [확인 필요] 2026-11-19 H-15 ‘월급 계획 템플릿’ 줄 값(월급 0원이고 월급날도 없을 때)
+  firstShort: (date: string | null) => (date ? `${formatMonthDay(date)}부터` : '첫 월 수입날부터'),
+  zeroSalaryShort: '월 수입 0원', // [확인 필요] 2026-11-19 H-15 ‘월급 계획 템플릿’ 줄 값(월급 0원이고 월급날도 없을 때)
   // 날짜 없는 사람(H-13 기간)을 이 줄에 담음
-  periodNoneShort: '수입 입력하기',
-  periodEarlyShort: (won: string) => `수입 ${won}`,
+  periodNoneShort: '입금 입력하기',
+  periodEarlyShort: (won: string) => `입금 ${won}`,
   periodBarShort: (inn: string, need: string) => `${inn} / ${need}`,
-  periodBarSub: '수입 / 월급 계획',
-  periodGapShort: (n: number) => `마지막 수입 ${n}일 전`,
+  periodBarSub: '입금 / 월 수입 계획',
+  periodGapShort: (n: number) => `마지막 입금 ${n}일 전`,
 };

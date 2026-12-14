@@ -69,7 +69,6 @@ import {
   useSplits,
   useSplitWrite,
 } from '../data';
-import { recommendedDraft } from '../split-draft';
 import { incomeOf, MonthHero, ShareLink } from '../month-parts';
 import { salaryPaths, savingListPath, savingPaths, togetherPaths } from '../paths';
 import { IncomeLine } from '../money-in-rows';
@@ -191,11 +190,11 @@ export function W02PaydayConfirm() {
 
   // 수입 기본값(프로필 월급)은 W-20b 맨 위로 옮김(2026-11-23 바탕 기준). W-02는 한 줄 IncomeLine만
   const meIncome = me.data.monthly_income ?? 0;
-  // 첫 월급 계획 템플릿은 둘이 같이 고르는 한 번의 선택(2026-12-07 ADR 0013 결정 3): 추천값(추천 지출·저축·투자 줄)
-  // 또는 빈 템플릿을 그 자리에서 만들고 그 영수증(W-01)으로 간다. 예전 ‘조용히 자동 생성’(useEnsureSplit)은 없앴다.
-  const meData = me.data;
-  const goalsData = goals.data;
-  const startPlan = (recommended: boolean) => {
+  // 첫 월 수입 계획 템플릿: 빈 템플릿을 그 자리에서 만들고 그 영수증(W-01)으로 간다.
+  // 2026-12-14 사용자 결정 “추천 템플릿의 개념은 없애는 게 나을 듯, 오히려 더 헷갈린다”:
+  // 2026-12-07 ADR 0013 결정 3의 ‘추천값으로 시작하기 / 직접 만들게요’ 두 갈래를 버튼 하나로.
+  // (예전 ‘조용히 자동 생성’(useEnsureSplit)은 2026-12-07에 없앴다)
+  const startPlan = () => {
     if (making) return;
     if (sp.couple_state === 'unlink_pending') {
       toast(copy.splitPending);
@@ -215,12 +214,8 @@ export function W02PaydayConfirm() {
     setMaking(true);
     // write()는 finally에서 splits를 새로 읽은 뒤에야 끝나므로, 이동은 그 뒤에(W-01이 새 템플릿을 바로 보게)
     write(async () => {
-      const id = await saveSplit(
-        recommended
-          ? recommendedDraft(meData, goalsData, { partner: partner.data ?? null, spend: true })
-          : [],
-      );
-      track('plan_template_added', { source: recommended ? 'recommended' : 'empty', count: 1 });
+      const id = await saveSplit([]);
+      track('plan_template_added', { source: 'empty', count: 1 });
       return id;
     })
       .then((id) => nav(salaryPaths.planOf(id), { state: { from: 'month' } }))
@@ -228,12 +223,7 @@ export function W02PaydayConfirm() {
       .finally(() => setMaking(false));
   };
   const emptyPlan = (tag: ReactNode) => (
-    <EmptyPlan
-      tag={tag}
-      busy={making}
-      onRecommended={() => startPlan(true)}
-      onManual={() => startPlan(false)}
-    />
+    <EmptyPlan tag={tag} busy={making} onStart={() => startPlan()} />
   );
   const page = { title };
   const frame = (body: ReactNode, paper = false) => (
@@ -737,19 +727,18 @@ function PaydayPaper({ children }: { children: ReactNode }) {
  * 월급 계획이 없어 템플릿 줄이 하나도 없을 때(20 W-02 0b, 2026-11-25 사용자 확정 B안): 작은 날짜 태그 + 큰 제목 +
  * 번호 3줄(설명 줄 없음) + 흐려지는 예시 판(aria-hidden) + 아래 고정 버튼.
  * 2026-12-03 사용자 결정으로 모양은 공용 `GuideEmpty`(자산 관리 F-01 빈 상태와 같은 뼈대).
- * 2026-12-07 ADR 0013 결정 3: 주 버튼 ‘추천값으로 시작하기’ + 아래 글자 버튼 ‘직접 만들게요’
- * (합류 뒤 첫 템플릿을 둘이 같이 고르는 한 번의 선택). 예전 단일 버튼 ‘월급 계획 세우기’는 없앴다.
+ * 2026-12-14 사용자 결정 “추천 템플릿의 개념은 없애는 게 나을 듯, 오히려 더 헷갈린다”:
+ * 주 버튼 하나(‘월 수입 계획 세우기’)로 빈 템플릿을 만들고 W-01에서 줄을 더한다.
+ * (2026-12-07 ADR 0013 결정 3의 ‘추천값으로 시작하기 / 직접 만들게요’ 두 갈래는 없앰)
  */
 function EmptyPlan({
   tag,
   busy,
-  onRecommended,
-  onManual,
+  onStart,
 }: {
   tag: ReactNode;
   busy: boolean;
-  onRecommended: () => void;
-  onManual: () => void;
+  onStart: () => void;
 }) {
   return (
     <GuideEmpty
@@ -761,8 +750,7 @@ function EmptyPlan({
       sampleSr={copy.guideSampleSr}
       rows={copy.guideSample}
       dots
-      action={{ label: copy.startRecommended, onClick: onRecommended, loading: busy }}
-      secondary={{ label: copy.startManual, onClick: onManual }}
+      action={{ label: copy.startPlan, onClick: onStart, loading: busy }}
     />
   );
 }

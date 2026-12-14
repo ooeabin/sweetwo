@@ -124,7 +124,7 @@ test('‹ 화면은 밀려 들어오고 ‹로 나가면 반대 방향, 홈은 �
 
   // 탭 첫 화면(월급)도 ‹가 있어 같이 움직인다(서랍 → 월급)
   await page.getByRole('button', { name: '메뉴', exact: true }).click();
-  await page.locator('.hg-drawer').getByRole('button', { name: '월급', exact: true }).click();
+  await page.locator('.hg-drawer').getByRole('button', { name: '월 수입', exact: true }).click();
   await expect(page).toHaveURL(/\/salary$/);
   expect(await dir(page)).toBe('fwd');
 });

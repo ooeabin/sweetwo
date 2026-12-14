@@ -28,7 +28,7 @@ test('검색 화면(⌘K): 바로 하기, 저금 항목 찾기 → 저금 항목
   await page.keyboard.press('ControlOrMeta+k');
   const dialog = page.getByRole('dialog', { name: '검색' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('option', { name: /월급날 확인하기/ })).toBeVisible();
+  await expect(dialog.getByRole('option', { name: /월 수입날 확인하기/ })).toBeVisible();
   await expect(dialog.getByRole('option', { name: /금액 가리기/ })).toBeVisible();
   await expect(dialog.getByRole('option', { name: /저축·투자 추가/ })).toBeVisible();
   await axe(page);
@@ -45,7 +45,7 @@ test('검색 화면(⌘K): 바로 하기, 저금 항목 찾기 → 저금 항목
   await expect(page.getByText('맞는 결과가 없어요')).toBeVisible();
 });
 
-test('Ctrl+2 월급 탭, Ctrl+N 홈은 추가 메뉴, 월급 탭은 저금 추가', async ({ page }, info) => {
+test('Ctrl+2 월 수입 탭, Ctrl+N 홈은 추가 메뉴, 월 수입 탭은 저금 추가', async ({ page }, info) => {
   test.skip(info.project.name === 'narrow');
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
@@ -63,7 +63,7 @@ test('Ctrl+2 월급 탭, Ctrl+N 홈은 추가 메뉴, 월급 탭은 저금 추�
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.keyboard.press('ControlOrMeta+2');
   await expect(page).toHaveURL(/\/salary$/);
-  await expect(page.getByRole('heading', { name: '월급' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: '이번 달 수입 체크' }).first()).toBeVisible();
   await page.keyboard.press('ControlOrMeta+n');
   await expect(page).toHaveURL(/\/salary\/items\/new/);
 });
@@ -171,14 +171,14 @@ test('좁은 창 머리(2026-11-09 홈 허브): 홈은 워드마크 + 알림 + �
   // 하단 탭 막대와 + 버튼은 없음
   await expect(page.locator('.hg-dock, .hg-fab')).toHaveCount(0);
   await expect(
-    page.getByRole('link', { name: '월급', exact: true }).locator('visible=true'),
+    page.getByRole('link', { name: '월 수입', exact: true }).locator('visible=true'),
   ).toHaveCount(0);
   expect(await homeTaskTexts(page)).toContain('같이 모을 사람을 초대해 보세요');
   await axe(page);
 
   // 다른 메뉴 첫 화면: ‹(홈으로) + 머리 제목 h1, 워드마크·알림·메뉴 없음, ‹ → 홈
   for (const [name, url] of [
-    ['이번 달 월급 체크', '/salary'],
+    ['이번 달 수입 체크', '/salary'],
     ['자산 관리', '/assets'],
     ['달력', '/calendar'],
     ['설정', '/settings'],
@@ -232,12 +232,12 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
   const drawer = page.getByRole('dialog', { name: '메뉴' });
   await expect(drawer).toBeVisible();
   await expect(menuBtn).toHaveAttribute('aria-expanded', 'true');
-  // 2026-11-16 2단: 월급·자산 관리·캘린더 + 늘 펼친 하위 줄 / 초대하기(합류 전) / 도움말·설정(보여 줄 공지가 없으면 ‘공지’ 줄 없음, 설정은 2026-12-01 머리 톱니에서 옮김).
+  // 2026-11-16 2단: 월 수입·자산 관리·캘린더 + 늘 펼친 하위 줄 / 초대하기(합류 전) / 도움말·설정(보여 줄 공지가 없으면 ‘공지’ 줄 없음, 설정은 2026-12-01 머리 톱니에서 옮김).
   // ‘홈’·‘문의’·버전·알림 종은 없음. 묶음 3개
   await expect(drawer.locator('.hg-drawer__item')).toHaveText([
-    '월급',
-    '이번 달 월급 체크',
-    '월급 템플릿',
+    '월 수입',
+    '이번 달 수입 체크',
+    '월 수입 계획 템플릿',
     '지난 달 모아보기',
     '자산 관리',
     // 2026-11-30 ‘자산·부채’ 줄 없앰: 자산 관리 첫 화면(F-01)이 한 장 목록
@@ -252,7 +252,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
   ]);
   await expect(drawer.locator('.hg-drawer__sub')).toHaveCount(6);
   // 강약 기준 적용 1차 ‘공통’(2026-11-27): 맨 위 층 줄(묶음 이름·초대하기·도움말) 15/700 ink, 하위 줄 15/400 ink-2
-  for (const name of ['월급', '초대하기', '도움말', '설정']) {
+  for (const name of ['월 수입', '초대하기', '도움말', '설정']) {
     const top = drawer.getByRole('button', { name, exact: true });
     await expect(top).toHaveCSS('font-size', '15px');
     await expect(top).toHaveCSS('font-weight', '700');
@@ -270,8 +270,8 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
   // 홈에서 열어 지금 화면 줄 없음
   await expect(drawer.locator('[aria-current="page"]')).toHaveCount(0);
   // 하위 줄 누르는 칸 44px 이상, 머리 줄보다 들여씀
-  const sub = drawer.getByRole('button', { name: '월급 템플릿', exact: true });
-  const head = drawer.getByRole('button', { name: '월급', exact: true });
+  const sub = drawer.getByRole('button', { name: '월 수입 계획 템플릿', exact: true });
+  const head = drawer.getByRole('button', { name: '월 수입', exact: true });
   expect((await sub.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   const padLeft = (el: Element) => parseFloat(getComputedStyle(el).paddingLeft);
   expect(await sub.evaluate(padLeft)).toBeGreaterThan(await head.evaluate(padLeft));
@@ -288,9 +288,9 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
 
   // 줄 → 화면, 뒤로 가면 홈
   for (const [name, url] of [
-    ['월급', /\/salary$/],
-    ['이번 달 월급 체크', /\/salary$/],
-    ['월급 템플릿', /\/salary\/plan$/],
+    ['월 수입', /\/salary$/],
+    ['이번 달 수입 체크', /\/salary$/],
+    ['월 수입 계획 템플릿', /\/salary\/plan$/],
     ['지난 달 모아보기', /\/salary\/archive$/],
     ['자산 관리', /\/assets$/],
     ['자산 순위', /\/assets\/rank$/],
@@ -307,8 +307,8 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     await expect(drawer).toHaveCount(0);
     // 화면 이름 = 서랍 줄 이름(2026-11-18): 서랍 하위 줄로 간 화면의 머리 제목이 줄 이름과 같음(탭 머리 줄은 탭 첫 화면 이름)
     const same = [
-      '이번 달 월급 체크',
-      '월급 템플릿',
+      '이번 달 수입 체크',
+      '월 수입 계획 템플릿',
       '지난 달 모아보기',
       '자산 순위',
       '달력',
@@ -332,10 +332,10 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
   await page.goto('/');
   await expect(page.locator('.hg-hubtile, .hg-together').first()).toBeVisible();
   await menuBtn.click();
-  await expect(drawer.getByRole('button', { name: '이번 달 월급 체크', exact: true })).toHaveCount(
+  await expect(drawer.getByRole('button', { name: '이번 달 수입 체크', exact: true })).toHaveCount(
     0,
   );
-  await expect(drawer.getByRole('button', { name: '월급 템플릿', exact: true })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: '월 수입 계획 템플릿', exact: true })).toBeVisible();
   await expect(drawer.getByRole('button', { name: '지난 달 모아보기', exact: true })).toBeVisible();
   Object.assign(db.me, { payday_none: false, payday: 25 });
 
@@ -425,9 +425,9 @@ test('메뉴 서랍 키보드만으로(2026-11-09): Enter로 열고, Tab은 서�
   const focused = () => page.evaluate(() => document.activeElement?.textContent ?? '');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
-  expect(await focused()).toBe('월급');
+  expect(await focused()).toBe('월 수입');
   await page.keyboard.press('Tab');
-  expect(await focused()).toBe('이번 달 월급 체크');
+  expect(await focused()).toBe('이번 달 수입 체크');
   for (let i = 0; i < 16; i++) {
     await page.keyboard.press('Tab');
     expect(await inside()).toBe(true);
@@ -479,7 +479,7 @@ test('메뉴 서랍(2026-11-11 QA 4구간 S4-09·S4-15·S4-20): 열린 동안 �
   ).toEqual({ inert: false, overflow: 'visible' });
 });
 
-test('+ 버튼(FAB) 없음, 화면 안 ‘+ … 추가’ 줄(2026-11-09): 월급 W-02에는 없음(W-01 저축·투자 묶음 끝), 자산·부채 목록 끝, 캘린더 고른 날 줄 아래', async ({
+test('+ 버튼(FAB) 없음, 화면 안 ‘+ … 추가’ 줄(2026-11-09): 월 수입 W-02에는 없음(W-01 저축·투자 묶음 끝), 자산·부채 목록 끝, 캘린더 고른 날 줄 아래', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);

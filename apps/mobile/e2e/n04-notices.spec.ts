@@ -29,7 +29,7 @@ const NOTICES: Record<string, unknown>[] = [
     id: 'n-past',
     kind: 'info',
     title: '새 기능 안내',
-    body: '월급날 확인 목록이 생겼어요.',
+    body: '월 수입날 확인 목록이 생겼어요.',
     importance: 'normal',
     platforms: ['mobile'],
     starts_at: '2026-09-01T00:00:00Z',

@@ -51,7 +51,7 @@ export const copy = {
   checkSalary: (amount: string) => `한 달에 ${amount}이 맞나요?`, // [확인 필요]
 
   // O-32
-  payday: '월급날은 며칠이에요?',
+  payday: '월 수입날은 며칠이에요?',
   paydayLast: '말일',
   paydayCustom: '다른 날 직접 입력하기', // 2026-11-25 A안 직접 입력하기 칸 이름·자리표시(뒤에 ‘일’)
   paydayRange: '1~31 사이로 입력해 주세요', // 2026-11-25 A안 범위 밖 숫자 오류
@@ -59,7 +59,7 @@ export const copy = {
   paydayNone: '날짜가 정해져 있지 않아요', // [확인 필요] 2026-11-13 ‘매달 금액이 달라요’일 때만
 
   // O-55 알림 허용(2026-11-13) [확인 필요]
-  pushPayday: (date: string) => `${date} 월급날 아침에 알려 드릴까요?`,
+  pushPayday: (date: string) => `${date} 월 수입날 아침에 알려 드릴까요?`,
   pushPaydayHelp: '경조사 일주일 전에도 알려 드려요',
   pushNoDate: '경조사와 금융 일정 일주일 전에 알려 드릴까요?',
   pushAllow: '알림 받기',

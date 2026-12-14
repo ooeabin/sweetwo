@@ -4,7 +4,7 @@ import { fillAmount } from './form';
 import { type MemDb, mockOnboarding, seed } from './mocks';
 
 // 월급 템플릿(W-01t, 2026-12-03 ADR 0012): 여러 벌 + 이번 달 쓰는 템플릿 하나.
-// 목록 → 열기, 새 템플릿(새로 시작 / 복사), 이름 바꾸기, 이번 달 쓰기, 지우기, 확인 목록과의 관계
+// 목록 → 열기, 새 템플릿(새로 시작 / 복사), 이름 바꾸기, 이번 달 쓰기, 지우기(2026-12-14부터 어떤 것이든), 확인 목록과의 관계
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 
 async function open(page: Page, url = '/salary/plan', prep?: (db: MemDb) => void) {
@@ -33,8 +33,8 @@ test('보관함: 처음엔 ‘기본 템플릿’ 한 벌(이번 달), 줄 수·
   page,
 }) => {
   await open(page);
-  await expect(page.getByRole('heading', { name: '월급 템플릿', level: 1 })).toBeVisible();
-  const list = page.getByRole('list', { name: '월급 템플릿' });
+  await expect(page.getByRole('heading', { name: '월 수입 계획 템플릿', level: 1 })).toBeVisible();
+  const list = page.getByRole('list', { name: '월 수입 계획 템플릿' });
   await expect(list.getByRole('listitem')).toHaveCount(1);
   // 고른 표시(2026-12-03): 처음엔 ‘기본 템플릿’ 한 벌이 골라져 있음 — 맨 앞 오렌지 체크 원 + 오렌지 테두리.
   // 글자 꼬리표는 없애고(같은 날 결정) 화면 읽기는 여는 버튼 이름으로
@@ -50,7 +50,7 @@ test('보관함: 처음엔 ‘기본 템플릿’ 한 벌(이번 달), 줄 수·
   await expect(page.getByRole('heading', { name: '기본 템플릿', level: 1 })).toBeVisible();
   // ‹(좁은 창)·뒤로 모두 보관함으로
   await page.goBack();
-  await expect(page.getByRole('heading', { name: '월급 템플릿', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '월 수입 계획 템플릿', level: 1 })).toBeVisible();
 });
 
 test('새 템플릿: 복사하면 줄 그대로, 새로 시작하면 빈 템플릿. 이름은 내가 정함', async ({
@@ -58,7 +58,7 @@ test('새 템플릿: 복사하면 줄 그대로, 새로 시작하면 빈 템플�
 }) => {
   await open(page);
   await addTemplate(page, '보너스 달', true);
-  await expect(page.getByRole('list', { name: '월급 템플릿' }).getByRole('listitem')).toHaveCount(
+  await expect(page.getByRole('list', { name: '월 수입 계획 템플릿' }).getByRole('listitem')).toHaveCount(
     2,
   );
   // 복사본은 줄 수가 같고, 이번 달 템플릿은 그대로 ‘기본 템플릿’
@@ -123,23 +123,41 @@ test('맨 앞 원을 누르면 바로 이번 달 템플릿(라디오처럼 하�
   await axe(page);
 });
 
-test('지우기: 이번 달 템플릿은 메뉴에 없고, 다른 템플릿만 지움', async ({ page }) => {
+// 2026-12-14 사용자 결정 “그냥 다 지울 수 있게 하자” + “지우는 게 이번 달 쓰는 템플릿이면
+// 컨펌창에서 좀 더 경고를 해 줘”: 지우기는 늘 있고, 이번 달 쓰는 템플릿이면 제목·본문이 더 알려 준다
+test('지우기: 어떤 템플릿이든 지울 수 있고, 이번 달 쓰는 것이면 확인창이 더 경고한다', async ({
+  page,
+}) => {
   await open(page);
   await addTemplate(page, '보너스 달', true);
-  // 이번 달 템플릿(기본 템플릿)은 ‘이번 달 이 템플릿 쓰기’·‘템플릿 지우기’가 없음
+  // 이번 달 쓰는 템플릿: 지우기가 있고, 확인창 제목이 ‘이번 달 쓰는’을 못 박는다
   await page.getByRole('button', { name: '기본 템플릿 더 보기' }).click();
-  await expect(page.getByRole('menuitem', { name: '템플릿 지우기' })).toHaveCount(0);
   await expect(page.getByRole('menuitem', { name: '이번 달 이 템플릿 쓰기' })).toHaveCount(0);
-  await page.keyboard.press('Escape');
-  // 다른 템플릿은 확인 대화상자 뒤 지움
+  await page.getByRole('menuitem', { name: '템플릿 지우기' }).click();
+  const ask = page.getByRole('alertdialog', { name: '이번 달 쓰는 기본 템플릿을 지울까요?' });
+  await expect(ask).toBeVisible();
+  await expect(ask).toContainText('다른 템플릿으로 바뀌어요');
+  await page.getByRole('button', { name: '취소' }).click();
+
+  // 다른 템플릿은 평소 확인창
   await page.getByRole('button', { name: '보너스 달 더 보기' }).click();
   await page.getByRole('menuitem', { name: '템플릿 지우기' }).click();
   await expect(page.getByRole('alertdialog', { name: '보너스 달을 지울까요?' })).toBeVisible();
   await page.getByRole('button', { name: '지우기' }).click();
   await expect(page.getByText('템플릿을 지웠어요')).toBeVisible();
-  await expect(page.getByRole('list', { name: '월급 템플릿' }).getByRole('listitem')).toHaveCount(
-    1,
-  );
+  const list = page.getByRole('list', { name: '월 수입 계획 템플릿' });
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+
+  // 마지막 한 벌도 지울 수 있고, 그때는 이번 달 수입 체크가 처음으로 돌아간다고 알려 준다
+  await page.getByRole('button', { name: '기본 템플릿 더 보기' }).click();
+  await page.getByRole('menuitem', { name: '템플릿 지우기' }).click();
+  await expect(
+    page.getByRole('alertdialog', { name: '이번 달 쓰는 기본 템플릿을 지울까요?' }),
+  ).toContainText('이번 달 수입 체크가 처음으로 돌아가요');
+  await page.getByRole('button', { name: '지우기' }).click();
+  // 템플릿도 확인 목록 줄도 없어 W-02는 다시 첫 사용 안내
+  await page.goto('/salary');
+  await expect(page.getByRole('heading', { name: '월 수입날 루틴, 한 번에 끝내기' })).toBeVisible();
 });
 
 test('옛 링크: 쿼리·해시가 붙은 /salary/plan은 이번 달 템플릿 영수증으로', async ({ page }) => {

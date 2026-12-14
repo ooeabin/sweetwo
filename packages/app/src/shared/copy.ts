@@ -9,7 +9,7 @@ export const sharedCopy = {
    */
   notifKinds: {
     care: '경조사가 다가올 때', // 2026-11-13 UX B(예전 ‘경조사 일주일 전’은 D-30 알림과 안 맞음)
-    payday: '월급날 확인할 게 있을 때',
+    payday: '월 수입날 확인할 게 있을 때',
     achieved: '같이 모으기를 다 모았을 때',
     shared_change: (name: string) => `${name ? `${name}님이` : '파트너가'} 같이 쓰는 걸 바꿨을 때`,
     my_allowance: '내 용돈이 바뀌었을 때',
@@ -22,12 +22,12 @@ export const sharedCopy = {
     progress_news: (paydayNone: boolean) =>
       paydayNone
         ? '매달 1일, 저축·투자가 얼마나 모였는지 알려 드려요'
-        : '확인할 게 없는 달 월급날, 저축·투자가 얼마나 모였는지 알려 드려요',
+        : '확인할 게 없는 달 월 수입날, 저축·투자가 얼마나 모였는지 알려 드려요',
     // [확인 필요] 3차 검토 D3
     month_us: (paydayNone: boolean) =>
       paydayNone
         ? '매달 1일, 모은 금액과 다가올 일정을 알려 드려요'
-        : '월급날 다음 날, 모은 금액과 다가올 일정을 알려 드려요',
+        : '월 수입날 다음 날, 모은 금액과 다가올 일정을 알려 드려요',
   },
   // 이름 칩 묶음(shared/name-chips.tsx) ‘자주 쓰는 것’·‘추천’ 아래 나머지 묶음 펼치기(19·20·23)
   chipMore: '더 보기', // [확인 필요]

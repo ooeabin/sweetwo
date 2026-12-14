@@ -17,7 +17,7 @@ type Line = { kind: string; state: string; goal_id: string | null };
 
 // W-02 확인은 줄마다 진행한다.
 
-test('W-01 저축·투자 묶음(2026-11-18 옛 W-13 합침): W-02에는 저금 묶음 머리가 없어 주소로 염(2026-11-19), 목표 금액 없는 저금, 그만 모은 저금, 홈 월급 상자엔 저축·투자 줄 없음', async ({
+test('W-01 저축·투자 묶음(2026-11-18 옛 W-13 합침): W-02에는 저금 묶음 머리가 없어 주소로 염(2026-11-19), 목표 금액 없는 저금, 그만 모은 저금, 홈 월 수입 상자엔 저축·투자 줄 없음', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -97,7 +97,7 @@ test('W-12a 선택지 보조 한 줄 + ‘목표 금액을 새로 정할게요�
   await page.getByRole('button', { name: '다음' }).click();
   await expect(page.getByRole('heading', { name: '청약을 어떻게 할까요?' })).toBeVisible();
   await expect(page.getByText('목표 금액만 지우고 지금처럼 모아요')).toBeVisible();
-  await expect(page.getByText('월급 계획에서는 빠지지만 모은 내역은 남아요')).toBeVisible();
+  await expect(page.getByText('월 수입 계획에서는 빠지지만 모은 내역은 남아요')).toBeVisible();
   await expect(
     page.getByText('모은 금액은 그대로 두고 더 큰 금액으로 이어서 모아요'),
   ).toBeVisible();
@@ -142,7 +142,7 @@ test('홈 H-06 띠 7번 ‘첫 저금’(첫 30일)은 초대보다 먼저(초�
   await expect(page.getByRole('button', { name: /상위 몇 %/ })).toHaveCount(0);
   await expect(page.locator('.hg-hubtile__badge')).toHaveCount(0);
   // 띠가 하나면 그 띠, 둘이면 “할 일 2개” 시트 줄(19 ‘띠 하나로 묶기’, 2026-11-16)
-  expect(await homeTaskTexts(page)).toContain('월급 계획 템플릿을 완성해 볼까요?');
+  expect(await homeTaskTexts(page)).toContain('월 수입 계획 템플릿을 완성해 볼까요?');
   await axe(page);
   // 체크해도 홈에 순위 줄은 없음
   await page.goto('/salary');
@@ -150,7 +150,7 @@ test('홈 H-06 띠 7번 ‘첫 저금’(첫 30일)은 초대보다 먼저(초�
   await page.getByRole('dialog').getByRole('button', { name: '계획대로 했어요' }).click();
   await page.goto('/');
   await expect(page.getByRole('button', { name: /상위 몇 %/ })).toHaveCount(0);
-  await (await homeTask(page, '월급 계획 템플릿을 완성해 볼까요?')).click();
+  await (await homeTask(page, '월 수입 계획 템플릿을 완성해 볼까요?')).click();
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+\?from=home#saving$/);
   // 2026-11-18: 홈 빈 상태 대신 W-01 저축·투자 묶음 빈 상태로(2026-11-27 A안: 칩 없이 추가 줄)
   await expect(
@@ -163,6 +163,6 @@ test('홈 H-06 띠 7번 ‘첫 저금’(첫 30일)은 초대보다 먼저(초�
   db.me.onboarding_done_at = '2026-09-01T01:00:00Z';
   Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   await page.goto('/');
-  await expect(page.getByText('월급 계획 템플릿을 완성해 볼까요?')).toHaveCount(0);
+  await expect(page.getByText('월 수입 계획 템플릿을 완성해 볼까요?')).toHaveCount(0);
   expect(await homeTaskTexts(page)).toContain('같이 모을 사람을 초대해 보세요');
 });

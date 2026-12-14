@@ -90,7 +90,7 @@ async function toPush(page: Page) {
   await page.getByRole('button', { name: '다음' }).click();
   await page.getByLabel('한 달 실수령액은 얼마예요?').fill('3500000');
   await page.getByRole('button', { name: '다음' }).click();
-  await heading(page, '월급날은 며칠이에요?');
+  await heading(page, '월 수입날은 며칠이에요?');
   await page.getByRole('button', { name: '다음' }).click();
 }
 

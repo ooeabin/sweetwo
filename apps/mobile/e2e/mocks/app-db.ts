@@ -646,8 +646,19 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           sp.name = name;
         }
         if (fn === 'split_template_delete') {
-          if (sp.is_active !== false) return err('active_template', '42501');
+          // 2026-12-14 사용자 결정 ‘그냥 다 지울 수 있게 하자’ + ‘템플릿이 없어지면 이번 달 수입 체크도
+          // 초기화’(서버 20270131090000·20270202090000): 어떤 템플릿이든 지운다. 이번 달 쓰는 것이면
+          // 남은 템플릿 중 가장 먼저 만든 것으로 옮기고, 하나도 없으면 이번 사이클 확인 목록 줄을 모두 지운다
+          const wasActive = sp.is_active !== false;
           db.splits = db.splits.filter((x) => x !== sp);
+          if (wasActive) {
+            const left = db.splits.filter((x) => x.owner_user_id === null);
+            const next = left[0];
+            if (next) {
+              next.is_active = true;
+              resync(next);
+            } else for (const c of db.checklists) c.pay_check_line = [];
+          }
         }
         if (fn === 'split_template_use' && sp.is_active === false) {
           for (const x of joints) x.is_active = false;
@@ -904,7 +915,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
             id,
             split_id: sp.id,
             owner_user_id: sp.owner_user_id,
-            label: `${m + 1}월 월급`,
+            label: `${m + 1}월 월 수입`,
             cycle_start: start.toISOString().slice(0, 10),
             cycle_end: end.toISOString().slice(0, 10),
             state: 'open',

@@ -63,7 +63,7 @@ async function start(page: Page, relation = '결혼했어요') {
 async function salary(page: Page, won = '3500000') {
   await amount(page).fill(won);
   await next(page);
-  await heading(page, '월급날은 며칠이에요?');
+  await heading(page, '월 수입날은 며칠이에요?');
   await next(page);
   await heading(page, /알려 드릴까요\?$/);
 }
@@ -103,17 +103,17 @@ test('결혼했어요: 이름부터 준비 끝까지(템플릿·첫 확인 목�
   await expect(page.getByRole('heading', { name: '같이 쓰는 생활비가 있어요?' })).toHaveCount(0);
   await expect(amount(page)).toBeFocused();
   // 공개 고지 한 줄과 ‘바꾸기’ 없음(2026-12-01)
-  await expect(page.getByText('월급은 파트너와 같이 봐요')).toHaveCount(0);
+  await expect(page.getByText('월 수입은 파트너와 같이 봐요')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '바꾸기' })).toHaveCount(0);
   await amount(page).fill('3500000');
   await axe(page);
   await next(page);
-  await heading(page, '월급날은 며칠이에요?');
+  await heading(page, '월 수입날은 며칠이에요?');
   // 매달 금액이 같으면 날짜 없음 선택지 없음
   await expect(page.getByText('날짜가 정해져 있지 않아요')).toHaveCount(0);
   await next(page);
   // O-55: 날짜 있음(오늘 10/7, 첫 월급날 10/25 일요일 → 23일 금요일로 앞당김, 2026-11-16 B2)
-  await heading(page, '10월 23일 월급날 아침에 알려 드릴까요?');
+  await heading(page, '10월 23일 월 수입날 아침에 알려 드릴까요?');
   await expect(page.getByText('경조사 일주일 전에도 알려 드려요')).toBeVisible();
   await axe(page);
   // 2026-12-10 사용자 결정: O-55는 진행 막대 단계에서 뺀다(값을 받는 질문이 아님). 뒤로는 그대로
@@ -322,7 +322,7 @@ test('O-32 ‘날짜가 정해져 있지 않아요’(매달 달라요일 때만
   ).toBeVisible();
   await amount(page).fill('2800000');
   await next(page);
-  await heading(page, '월급날은 며칠이에요?');
+  await heading(page, '월 수입날은 며칠이에요?');
   await page.getByRole('checkbox', { name: '날짜가 정해져 있지 않아요' }).click();
   await axe(page);
   await next(page);
@@ -409,7 +409,7 @@ test('O-31 공개 고지 한 줄·‘바꾸기’·공개 시트 없음(2026-12-
   await mockOnboarding(page, { now: NOW });
   await start(page);
   await expect(page.getByRole('heading', { name: '한 달 실수령액은 얼마예요?' })).toBeVisible();
-  await expect(page.getByText('월급은 파트너와 같이 봐요')).toHaveCount(0);
+  await expect(page.getByText('월 수입은 파트너와 같이 봐요')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '바꾸기' })).toHaveCount(0);
   await axe(page);
 });
@@ -449,14 +449,14 @@ test('이어하기: 가장 멀리 간 화면으로, 뺀 화면(O-06·O-07·O-13�
 });
 
 // 월급이 없으면 0원을 입력한다(2026-12-08 사용자 결정: ‘지금은 월급이 없어요’ 글자 버튼과 확인 대화상자는 없앰)
-test('월급 0원: 확인 대화상자 없이 O-32 없이 O-55, 뒤로 와서 월급을 넣어도 템플릿은 없음', async ({
+test('월 수입 0원: 확인 대화상자 없이 O-32 없이 O-55, 뒤로 와서 월 수입을 넣어도 템플릿은 없음', async ({
   page,
 }) => {
   test.setTimeout(60_000);
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   await start(page, '결혼 준비 중이에요');
-  await expect(page.getByRole('button', { name: '지금은 월급이 없어요' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '지금은 월 수입이 없어요' })).toHaveCount(0);
   await amount(page).fill('0');
   await axe(page);
   await next(page); // 0원은 이상값 확인(10만 원 미만)도 하지 않고 바로 넘어간다
@@ -469,9 +469,9 @@ test('월급 0원: 확인 대화상자 없이 O-32 없이 O-55, 뒤로 와서 �
   await expect(amount(page)).toHaveValue('');
   await amount(page).fill('3500000');
   await next(page);
-  await heading(page, '월급날은 며칠이에요?');
+  await heading(page, '월 수입날은 며칠이에요?');
   await next(page);
-  await heading(page, '10월 23일 월급날 아침에 알려 드릴까요?');
+  await heading(page, '10월 23일 월 수입날 아침에 알려 드릴까요?');
   // 뒤로 와서 월급을 넣어도 템플릿은 만들지 않는다(둘이 합류한 뒤 같이 만든다, ADR 0013)
   expect(db.splits).toHaveLength(0);
   expect(db.me.monthly_income).toBe(3_500_000);
@@ -481,7 +481,7 @@ test('월급 0원: 확인 대화상자 없이 O-32 없이 O-55, 뒤로 와서 �
 });
 
 // 2026-12-07 ADR 0013: 온보딩이 템플릿을 만들지 않으므로 ‘월급을 바꾸면 다시 만듦’도 없다(월급만 바뀐다)
-test('마지막 화면에서 뒤로 → 월급을 바꿔도 템플릿은 만들지 않음(S2-01)', async ({
+test('마지막 화면에서 뒤로 → 월 수입을 바꿔도 템플릿은 만들지 않음(S2-01)', async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -491,15 +491,15 @@ test('마지막 화면에서 뒤로 → 월급을 바꿔도 템플릿은 만들�
   await salary(page);
   expect(db.splits).toHaveLength(0);
   // O-55 → O-32 → O-31. 화면이 바뀐 걸 보고 다음 뒤로를 누른다(연속 클릭하면 앞 화면의 뒤로를 또 눌러 건너뜀)
-  for (const h of ['월급날은 며칠이에요?', '한 달 실수령액은 얼마예요?']) {
+  for (const h of ['월 수입날은 며칠이에요?', '한 달 실수령액은 얼마예요?']) {
     await back(page);
     await heading(page, h);
   }
   await amount(page).fill('4000000');
   await next(page);
-  await heading(page, '월급날은 며칠이에요?');
+  await heading(page, '월 수입날은 며칠이에요?');
   await next(page);
-  await heading(page, '10월 23일 월급날 아침에 알려 드릴까요?');
+  await heading(page, '10월 23일 월 수입날 아침에 알려 드릴까요?');
   expect(db.splits).toHaveLength(0);
   expect(db.me.monthly_income).toBe(4_000_000);
 });
@@ -552,7 +552,7 @@ test('O-31 금액: 999억 넘으면 다음 비활성(S2-06), 100,000원 미만·
   await next(page);
   await expect(page.getByText('한 달에 150,000,000원이 맞나요?')).toBeVisible();
   await next(page);
-  await heading(page, '월급날은 며칠이에요?');
+  await heading(page, '월 수입날은 며칠이에요?');
   expect(db.me.monthly_income).toBe(150_000_000);
 });
 
@@ -569,9 +569,9 @@ test('Enter 키 = 주 버튼(S2-08): 선택 화면은 숫자 키, 휠·O-55도 E
   await heading(page, '한 달 실수령액은 얼마예요?');
   await page.keyboard.type('3500000');
   await page.keyboard.press('Enter');
-  await heading(page, '월급날은 며칠이에요?');
+  await heading(page, '월 수입날은 며칠이에요?');
   await page.keyboard.press('Enter');
-  await heading(page, '10월 23일 월급날 아침에 알려 드릴까요?');
+  await heading(page, '10월 23일 월 수입날 아침에 알려 드릴까요?');
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('Enter'); // O-55 ‘알림 받기’로 마침
   // 2026-12-10: 준비 끝 없이 바로 합류 대기(O-70)
@@ -596,7 +596,7 @@ test('이름: 보이는 글자로 셈(커플 이모지 = 1자, S2-19), 공백만
 
 
 
-test('O-32 월급날 고르기(A안): 칩 + 직접 입력하기는 서로 하나만, 범위 오류, 31일 안내, 날짜 없음은 끔(2026-11-25)', async ({
+test('O-32 월 수입날 고르기(A안): 칩 + 직접 입력하기는 서로 하나만, 범위 오류, 31일 안내, 날짜 없음은 끔(2026-11-25)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -608,11 +608,11 @@ test('O-32 월급날 고르기(A안): 칩 + 직접 입력하기는 서로 하나
     income_variable: true,
   });
   await page.goto('/onboarding/o-32');
-  await heading(page, '월급날은 며칠이에요?');
+  await heading(page, '월 수입날은 며칠이에요?');
   await expect(page.getByText('회사마다 많이 쓰는 날을 먼저 보여 드려요')).toHaveCount(0);
   // 휠도 1~31 판도 아님: 칩 6개(10 15 20 21 25 말일) + 직접 입력하기 칸
   await expect(page.locator('.hg-wheel')).toHaveCount(0);
-  const chips = page.getByRole('radiogroup', { name: '월급날은 며칠이에요?' });
+  const chips = page.getByRole('radiogroup', { name: '월 수입날은 며칠이에요?' });
   await expect(chips.getByRole('radio')).toHaveCount(6);
   await expect(chips.getByRole('radio').allTextContents()).resolves.toEqual([
     '10일',
@@ -711,8 +711,8 @@ test('O-32 직접 입력한 날이 저장되고 다시 열면 칩 날짜는 칩�
     payday_last: false,
   });
   await page.goto('/onboarding/o-32');
-  await heading(page, '월급날은 며칠이에요?');
-  const chips = page.getByRole('radiogroup', { name: '월급날은 며칠이에요?' });
+  await heading(page, '월 수입날은 며칠이에요?');
+  const chips = page.getByRole('radiogroup', { name: '월 수입날은 며칠이에요?' });
   const custom = page.getByRole('textbox', { name: '다른 날 직접 입력하기' });
   await expect(custom).toHaveValue('17');
   await expect(chips.getByRole('radio', { checked: true })).toHaveCount(0);
@@ -722,7 +722,7 @@ test('O-32 직접 입력한 날이 저장되고 다시 열면 칩 날짜는 칩�
   expect(db.me.payday_last).toBe(false);
 });
 
-test('O-32 저장된 월급날이 칩 날짜면 그 칩, 말일이면 말일 칩이 골라진 채로 열림', async ({
+test('O-32 저장된 월 수입날이 칩 날짜면 그 칩, 말일이면 말일 칩이 골라진 채로 열림', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -735,8 +735,8 @@ test('O-32 저장된 월급날이 칩 날짜면 그 칩, 말일이면 말일 칩
     payday_last: false,
   });
   await page.goto('/onboarding/o-32');
-  await heading(page, '월급날은 며칠이에요?');
-  const chips = page.getByRole('radiogroup', { name: '월급날은 며칠이에요?' });
+  await heading(page, '월 수입날은 며칠이에요?');
+  const chips = page.getByRole('radiogroup', { name: '월 수입날은 며칠이에요?' });
   await expect(chips.getByRole('radio', { name: '15일' })).toBeChecked();
   await expect(page.getByRole('textbox', { name: '다른 날 직접 입력하기' })).toHaveValue('');
 });
@@ -768,7 +768,7 @@ test('O-31 오프라인에서 ‘다음’: Toast “인터넷에 연결되면 �
   expect(db.me.monthly_income ?? null).not.toBe(3_500_000);
 });
 
-test('O-31 월급 읽기 줄 자리를 미리 잡음(칩이 안 밀림)', async ({
+test('O-31 월 수입 읽기 줄 자리를 미리 잡음(칩이 안 밀림)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);

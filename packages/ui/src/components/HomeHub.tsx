@@ -135,10 +135,28 @@ export interface HubBoxRow {
  * 값이 없는 줄은 이동 줄(`hg-hubbox__row--nav`): 이름 한 줄 15/400 `ink-2` + ›(높이 56).
  * 줄 전체가 눌리고(44px 이상), Tab은 줄마다 한 번. 상자 전체 버튼과 “자세히 보기 ›”는 없음
  */
-export function HubBox({ title, rows }: { title: string; rows: HubBoxRow[] }) {
+export function HubBox({
+  title,
+  rows,
+  hideTitle = false,
+}: {
+  title: string;
+  rows: HubBoxRow[];
+  /**
+   * 제목을 눈에 안 보이게(화면 읽기에는 그대로). 2026-12-14 사용자 결정 ‘홈에 월 수입 타이틀 제거’:
+   * 상자 안 줄 이름(‘이번 달 수입 체크’, ‘월 수입 계획 템플릿’)이 이미 무엇인지 말해 준다
+   */
+  hideTitle?: boolean;
+}) {
   return (
-    <div className="hg-hubbox hg-hub__wide" role="group" aria-label={title}>
-      <span className="hg-hubbox__title">{title}</span>
+    <div
+      className={
+        hideTitle ? 'hg-hubbox hg-hubbox--notitle hg-hub__wide' : 'hg-hubbox hg-hub__wide'
+      }
+      role="group"
+      aria-label={title}
+    >
+      <span className={hideTitle ? 'hg-sr' : 'hg-hubbox__title'}>{title}</span>
       <div className="hg-hubbox__list">
         {rows.map((r) => {
           if (r.action)

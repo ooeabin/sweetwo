@@ -46,7 +46,8 @@ import { SalaryLoading, SalaryLoadError } from '../salary-tab';
  * W-01t 월급 템플릿(2026-12-03 ADR 0012 + 같은 날 사용자 결정 “템플릿 목록 화면은 템플릿 보관함으로” → 같은 날 “월급 템플릿”).
  * 월급 계획 템플릿을 여러 벌 두고(최대 5벌) 그중 한 벌을 이번 달 템플릿으로 쓴다.
  * 줄을 누르면 그 템플릿 영수증(W-01), 줄 오른쪽 ⋯로 이번 달 쓰기·이름 바꾸기·복사·지우기.
- * 템플릿이 한 벌뿐이면 ⋯에 ‘이름 바꾸기’와 ‘복사’만 남는다(지우기 없음).
+ * 2026-12-14 사용자 결정 “그냥 다 지울 수 있게 하자”: 지우기는 늘 있다(이번 달 쓰는 템플릿도, 한 벌뿐이어도).
+ * 마지막 한 벌을 지우면 W-02가 다시 빈 상태가 되어 ‘월 수입 계획 세우기’로 새로 만든다.
  */
 export function W01tTemplates() {
   const nav = useNavigate();
@@ -63,8 +64,8 @@ export function W01tTemplates() {
   const [busy, setBusy] = useState(false);
 
   const pending = space.data?.couple_state === 'unlink_pending';
-  // 템플릿이 하나도 없으면(첫 사용) 아래 ‘+ 템플릿 추가’로 빈/복사 템플릿을 만든다.
-  // 추천값 한 벌은 W-02 빈 상태 ‘추천값으로 시작하기’에서(2026-12-07 ADR 0013 결정 3, 예전 자동 생성은 없앰)
+  // 템플릿이 하나도 없으면(첫 사용, 마지막 한 벌을 지운 뒤) 아래 ‘+ 템플릿 추가’로 빈/복사 템플릿을 만든다.
+  // 첫 한 벌은 W-02 빈 상태 ‘월 수입 계획 세우기’에서(2026-12-14 사용자 결정 ‘추천 템플릿 개념 없앰’)
   const ready = !!(me.data && space.data && goals.data && splits.data);
   // 뼈대는 한 번 그리면 0.4초 유지(2026-12-08 사용자 결정, ui useSkeletonHold)
   const skel = useSkeletonHold(!ready);
@@ -138,7 +139,8 @@ export function W01tTemplates() {
     ...(canAddPlanTemplate(list.length)
       ? [{ label: copy.templateCopy, onSelect: () => setSheet({ copyFrom: t.id }) }]
       : []),
-    ...(canDeletePlanTemplate({ ...t, is_active: t.id === active?.id }, list.length)
+    // 2026-12-14 사용자 결정: 어떤 템플릿이든 지울 수 있다(이번 달 쓰는 것도, 한 벌뿐이어도)
+    ...(canDeletePlanTemplate()
       ? [{ label: copy.templateDelete, danger: true, onSelect: () => setRemove(t) }]
       : []),
   ];
@@ -236,8 +238,18 @@ export function W01tTemplates() {
       )}
       {remove && (
         <Modal
-          title={copy.templateDeleteQ(planTemplateLabel(remove))}
-          body={copy.templateDeleteBody}
+          title={
+            remove.id === active?.id
+              ? copy.templateDeleteActiveQ(planTemplateLabel(remove))
+              : copy.templateDeleteQ(planTemplateLabel(remove))
+          }
+          body={
+            remove.id !== active?.id
+              ? copy.templateDeleteBody
+              : list.length > 1
+                ? copy.templateDeleteActiveBody
+                : copy.templateDeleteLastBody
+          }
           confirmLabel={copy.templateDeleteOk}
           cancelLabel={copy.cancel}
           busy={busy}

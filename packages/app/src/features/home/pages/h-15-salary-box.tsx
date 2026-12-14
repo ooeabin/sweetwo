@@ -51,7 +51,8 @@ export function H15SalaryBox({
       onClick: () => go('salary_plan', '/salary/plan'),
     },
   ];
-  return <HubBox title={copy.salaryBox} rows={rows} />;
+  // 2026-12-14 사용자 결정 ‘홈에 월 수입 타이틀 제거’: 줄 이름이 이미 말해 주므로 제목은 화면 읽기에만
+  return <HubBox title={copy.salaryBox} rows={rows} hideTitle />;
 }
 
 /** 이번 달 월급 체크 줄의 짧은 값(H-11 상태 → 한 마디). 늦은 확인이 있으면 보조로 “지난달 n개 남음” */

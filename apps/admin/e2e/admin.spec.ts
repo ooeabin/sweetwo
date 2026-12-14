@@ -379,7 +379,7 @@ async function mock(
           counts: { assets: 6, assets_estimated: 2, goals: 3, closes: 1 },
           plan_status: 'open',
           salary_mode: 'separate',
-          checklist: { state: 'open', label: '10월 월급', checked: 3, total: 5 },
+          checklist: { state: 'open', label: '10월 월 수입', checked: 3, total: 5 },
           devices: [
             { platform: 'desktop', app_version: '1.0.0', last_seen_at: '2026-10-17T10:00:00Z' },
           ],
@@ -760,7 +760,7 @@ test('대시보드 → 회원 검색(정확히 일치, 1건이면 상세) → L1
   await expect(
     page.getByText('자산 6개, 그중 추정 2개, 저축·투자 3개, 끝난 체크리스트 1번'),
   ).toBeVisible();
-  await expect(page.getByText('10월 월급 진행 중, 3/5줄 체크')).toBeVisible();
+  await expect(page.getByText('10월 월 수입 진행 중, 3/5줄 체크')).toBeVisible();
   await expect(page.getByText(/데스크톱 1\.0\.0/)).toBeVisible();
   await expect(page.locator('.hg-admin__main')).not.toContainText(/\d+원|만 원/);
   await axe(page);
@@ -836,7 +836,7 @@ test('문의 처리: 탭, 오래된 문의 강조, 답변 보내면 사용자 �
   });
 
   // 금액 원값: 화면 1개만, 최고 관리자 승인 요청
-  await ask.getByRole('button', { name: '월급 화면' }).click();
+  await ask.getByRole('button', { name: '월 수입 화면' }).click();
   await ask.getByRole('checkbox', { name: '금액 원값 요청' }).check();
   await expect(ask.getByText('최고 관리자 승인 후 요청', { exact: false })).toBeVisible();
   await ask.getByLabel('사유').fill('목표 금액 확인');
@@ -1266,7 +1266,7 @@ test('AD-21 분석(분석 역할): 대시보드 링크, 활성·퍼널·이벤�
   await expect(active).toContainText('신규 사용자74');
   const funnel = page.getByRole('region', { name: '핵심 퍼널' });
   await expect(funnel.getByRole('row', { name: /온보딩 완료/ })).toContainText('100%');
-  await expect(funnel.getByRole('row', { name: /첫 월급날 확인/ })).toContainText('20%');
+  await expect(funnel.getByRole('row', { name: /첫 월 수입날 확인/ })).toContainText('20%');
   await expect(page.getByRole('region', { name: '웹사이트 유입' })).toContainText(
     'google / organic',
   );

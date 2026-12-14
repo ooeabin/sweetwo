@@ -5,7 +5,7 @@ import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding, seed } from './mocks';
 import { planAction, planItems } from './plan-menu';
 
-// W-01 월급 계획 영수증(20 W-01, 2026-11-09): 별도 화면(/salary/plan, 2026-11-18 구간 탭 없앰), 줄마다 바로 저장(2026-12-04 되돌리기 없음),
+// W-01 월 수입 계획 영수증(20 W-01, 2026-11-09): 별도 화면(/salary/plan, 2026-11-18 구간 탭 없앰), 줄마다 바로 저장(2026-12-04 되돌리기 없음),
 // 지출 추가 칩, 기본 줄 지우기, 편집 모드 순서(키보드), 파트너 탭 보기만, 합쳐서(두 Avatar, 합), 모자람, 공유(브라우저 = 내려받기),
 // 금액 가리기. 찬우(시작) 350만 원 25일, 저금 청약 44만·내 집 마련 95만, 지출 고정지출 88만·식비(생활비 묶음) 88만·용돈 35만.
 const NOW = new Date('2026-10-07T10:00:00+09:00');
@@ -86,7 +86,7 @@ function joinYebin(db: MemDb) {
   });
 }
 
-test('보기: 머리 제목 ‘월급 계획 템플릿’, 요약 카드(문장·도넛·범례), 묶음 카드(작은 이름 + 큰 합계), 머리 ‘편집’, 추가 줄, + 버튼 없음', async ({
+test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문장·도넛·범례), 묶음 카드(작은 이름 + 큰 합계), 머리 ‘편집’, 추가 줄, + 버튼 없음', async ({
   page,
 }) => {
   const { go } = await open(page);
@@ -99,7 +99,7 @@ test('보기: 머리 제목 ‘월급 계획 템플릿’, 요약 카드(문장�
   await expect(page.locator('.hg-receipt, .hg-receipt__row--strong')).toHaveCount(0);
   const sum = page.locator('.hg-plansum');
   await expect(sum.locator('.hg-plansum__amt')).toHaveText('3,500,000원');
-  await expect(sum.locator('.hg-plansum__title')).toHaveText('월급의 40%를 모으고 있어요');
+  await expect(sum.locator('.hg-plansum__title')).toHaveText('월 수입의 40%를 모으고 있어요');
   await expect(sum.locator('.hg-plansum__title em')).toHaveText('40%');
   // 06 3-5: 139만 / 211만 / 0 → 40% / 60% / 0%
   // 2026-11-26 사용자 결정: 알약 막대 대신 왼쪽 도넛 + 오른쪽 범례
@@ -274,17 +274,17 @@ test('보기: 머리 제목 ‘월급 계획 템플릿’, 요약 카드(문장�
   await expect(savingCard.locator('.hg-receipt__prog')).toHaveCount(0);
   await axe(page);
   // 이름표 “월급 ›” + 큰 금액(한 버튼) → 수입 기록 W-20b(2026-12-03 사용자 결정, 예전 월급 금액 시트)
-  await page.getByRole('button', { name: '월급 3,500,000원, 수입 기록 열기' }).click();
+  await page.getByRole('button', { name: '월 수입 3,500,000원, 입금 기록 열기' }).click();
   await expect(page).toHaveURL(/\/salary\/money-in\/list$/);
   // 옛 주소 /salary/split → 계획, ‘이번 달’ → W-02
   await page.goto('/salary/split');
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
   // 2026-11-19: W-01에는 ‘이번 달 월급 체크 ›’ 링크가 없음. W-02는 주소로
-  await expect(page.getByRole('link', { name: '이번 달 월급 체크' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '이번 달 수입 체크' })).toHaveCount(0);
   await page.goto('/salary');
-  await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월급');
+  await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월 수입');
   // W-02에는 머리 링크도 저축·투자 묶음 머리도 없음
-  await expect(page.getByRole('link', { name: '월급 계획 템플릿' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '월 수입 계획 템플릿' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '저축·투자 목록 보기' })).toHaveCount(0);
 });
 
@@ -325,7 +325,7 @@ test('도넛 범례(2026-11-26 그린 L1 + 세로 목록): 320·375 모두 도�
   await axe(page);
 });
 
-test('계획이 하나도 없으면: 블러 없이 미계획 0원과 월급 입력 안내, 빈 묶음은 ‘아직 없어요’', async ({
+test('계획이 하나도 없으면: 블러 없이 미계획 0원과 월 수입 입력 안내, 빈 묶음은 ‘아직 없어요’', async ({
   page,
 }) => {
   const { db, go } = await open(page);
@@ -340,8 +340,8 @@ test('계획이 하나도 없으면: 블러 없이 미계획 0원과 월급 입�
   await expect(sum.locator('.hg-preview')).toHaveCount(0);
   await expect(sum.locator('.hg-plansum__donut, .hg-plansum__legend')).toHaveCount(0);
   await expect(sum.locator('.hg-plansum__table li')).toHaveText(['미계획0원']);
-  await expect(sum.getByText('월급을 입력하면')).toBeVisible();
-  await expect(sum.getByRole('button', { name: '월급 입력하기' })).toHaveClass(
+  await expect(sum.getByText('월 수입을 입력하면')).toBeVisible();
+  await expect(sum.getByRole('button', { name: '월 수입 입력하기' })).toHaveClass(
     /hg-plan__block--soft/,
   );
   // 빈 묶음(2026-12-03 사용자 결정 “비어 있으면 블러 말고 비어 있다고 표시”): 칩·흐린 줄 없이 ‘아직 없어요’ + 추가 줄
@@ -356,8 +356,8 @@ test('계획이 하나도 없으면: 블러 없이 미계획 0원과 월급 입�
   await expect(spend.getByRole('button', { name: '+ 지출 추가' })).toBeVisible();
   await expect(page.locator('.hg-plancard__head .hg-addrow--icon')).toHaveCount(2); // 2026-12-03: 머리 오른쪽 + 버튼
   await expect(page.getByText('매달 나가는 지출이 있어요?')).toHaveCount(0); // 맨 위 칩 카드 없음
-  await sum.getByRole('button', { name: '월급 입력하기' }).click();
-  await expect(page.getByRole('dialog', { name: '월급 금액' })).toBeVisible();
+  await sum.getByRole('button', { name: '월 수입 입력하기' }).click();
+  await expect(page.getByRole('dialog', { name: '월 수입 금액' })).toBeVisible();
   await axe(page);
 });
 
@@ -475,7 +475,7 @@ test('지출 줄 지우기는 상세 화면 + 확인창, 저금 줄은 W-10 ⋯ 
   await page.getByRole('button', { name: '더보기' }).click();
   await page.getByRole('menuitem', { name: '그만 모으기' }).click();
   const modal = page.getByRole('alertdialog', { name: '청약을 그만 모을까요?' });
-  await expect(modal.getByText('월급 계획에서는 빠지지만 모은 내역은 남아요')).toBeVisible();
+  await expect(modal.getByText('월 수입 계획에서는 빠지지만 모은 내역은 남아요')).toBeVisible();
   await modal.getByRole('button', { name: '그만할게요' }).click();
   await expect.poll(() => db.goals.find((g) => g.id === 'goal-e')?.closed_at).toBeTruthy();
   await page.goto('/salary/plan/current');
@@ -527,7 +527,7 @@ test('순서 바꾸기(2026-11-26, 예전 편집 모드): 키보드 위·아래�
     });
   await go();
   await planAction(page, '순서 바꾸기');
-  await expect(page.getByRole('link', { name: '이번 달 월급 체크' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '이번 달 수입 체크' })).toHaveCount(0);
   // 지우기는 줄 금액 시트 ‘항목 지우기’에서만
   await expect(page.locator('.hg-receipt__del')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '고정지출 지우기' })).toHaveCount(0);
@@ -559,7 +559,7 @@ test('순서 바꾸기(2026-11-26, 예전 편집 모드): 키보드 위·아래�
   expect(await planItems(page)).toContain('순서 바꾸기');
 });
 
-test('합쳐서: 두 사람 Avatar 겹침, 수입 합, 월급날 둘, 지출 줄은 모두 지울 수 있음(2026-12-01 용돈 기본 줄 없음)', async ({
+test('합쳐서: 두 사람 Avatar 겹침, 입금 합, 월 수입날 둘, 지출 줄은 모두 지울 수 있음(2026-12-01 용돈 기본 줄 없음)', async ({
   page,
 }) => {
   const { db, go } = await open(page);
@@ -591,10 +591,10 @@ test('합쳐서: 두 사람 Avatar 겹침, 수입 합, 월급날 둘, 지출 줄
   await expect(page.locator('.hg-plancard .hg-avatar')).toHaveCount(0);
   await expect(page.locator('.hg-plansum__amt')).toHaveText('6,200,000원');
   await expect(
-    page.getByRole('button', { name: '찬우 월급 3,500,000원, 금액 고치기' }),
+    page.getByRole('button', { name: '찬우 월 수입 3,500,000원, 금액 고치기' }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: /예빈 월급/ })).toHaveCount(0);
-  await expect(page.locator('.hg-plansum__person').nth(1)).toContainText('예빈 월급2,700,000원');
+  await expect(page.getByRole('button', { name: /예빈 월 수입/ })).toHaveCount(0);
+  await expect(page.locator('.hg-plansum__person').nth(1)).toContainText('예빈 월 수입2,700,000원');
   expect(await names(page, '지출')).toEqual(['공과금', '찬우 용돈', '예빈 용돈']);
   // 용돈 기본 줄(사람마다 1줄, 지울 수 없음)은 2026-12-01 없앰: 이름이 ‘용돈’인 직접 추가 줄도 지울 수 있음
   // 2026-12-04: 지우기는 시트가 아니라 상세 화면(시트에는 ‘상세 보기’만)
@@ -647,7 +647,7 @@ test('모자람: 도넛은 저축·투자·지출로 꽉, 범례 “미계획 �
   expect(colors.amt).toBe(colors.danger);
   expect(colors.name).not.toBe(colors.danger);
   // 계획이 월급보다 많으면 굵은 문장이 바뀜(2026-11-19)
-  await expect(page.locator('.hg-plansum__title')).toHaveText('계획이 월급보다 320,000원 많아요');
+  await expect(page.locator('.hg-plansum__title')).toHaveText('계획이 월 수입보다 320,000원 많아요');
   await axe(page);
 });
 
@@ -677,7 +677,7 @@ test('금액 가리기: 영수증 금액은 •••, 공유 이미지도 가�
   await go();
   await expect(page.locator('.hg-plansum__amt')).toContainText('•••');
   await expect(page.locator('.hg-receipt__amt').first()).toHaveText('•••');
-  await expect(page.locator('.hg-plansum__title')).toHaveText('월급의 40%를 모으고 있어요'); // %는 가리지 않음
+  await expect(page.locator('.hg-plansum__title')).toHaveText('월 수입의 40%를 모으고 있어요'); // %는 가리지 않음
   const dl = page.waitForEvent('download');
   await planAction(page, '공유하기');
   await dl;
@@ -735,7 +735,7 @@ test('못 불러오면 오류 카드 + 다시 시도, 구간 탭은 그대로(S5
   await go();
   await expect(page.getByText('잠시 문제가 생겼어요')).toBeVisible({ timeout: 20_000 });
   // 오류 화면 머리는 구간 이름(템플릿 이름을 아직 모름, 2026-12-03)
-  await expect(page.getByRole('heading', { name: '월급 템플릿', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '월 수입 계획 템플릿', level: 1 })).toBeVisible();
   fail = false;
   await page.getByRole('button', { name: '다시 시도' }).click();
   await expect(page.locator('.hg-plansum')).toBeVisible();
@@ -771,7 +771,7 @@ test('저금 그만 모음은 확인창 뒤 W-01에서 빠짐(S5-09)', async ({ 
   await expect(page.getByRole('menuitem', { name: '그만 모으기' })).toHaveCount(0);
 });
 
-test('금액 가리기: 화면 읽기는 “가려진 금액”, 월급 넘김 안내도 가림(S5-12)', async ({ page }) => {
+test('금액 가리기: 화면 읽기는 “가려진 금액”, 월 수입 넘김 안내도 가림(S5-12)', async ({ page }) => {
   const { go } = await open(page);
   await page.addInitScript(() => localStorage.setItem('sweetwo.masked', '1'));
   await go();
@@ -779,10 +779,10 @@ test('금액 가리기: 화면 읽기는 “가려진 금액”, 월급 넘김 �
   const sheet = page.getByRole('dialog', { name: '식비 금액' });
   // 2026-12-04: “미계획 금액 n원” 줄은 없앴고, 월급을 넘을 때 안내의 금액만 가림
   await sheet.getByRole('textbox', { name: '식비 금액' }).fill('5000000');
-  await expect(sheet.locator('.hg-help', { hasText: '월급보다' })).toContainText('가려진 금액');
+  await expect(sheet.locator('.hg-help', { hasText: '월 수입보다' })).toContainText('가려진 금액');
 });
 
-test('W-02 ‘이번 달’도 못 불러오면 오류 카드(‘월급 없음’ 카드가 아님, S5-02)', async ({ page }) => {
+test('W-02 ‘이번 달’도 못 불러오면 오류 카드(‘월 수입 없음’ 카드가 아님, S5-02)', async ({ page }) => {
   const { go } = await open(page, '/salary');
   const fail = (r: Route) =>
     r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"x"}' });
@@ -791,8 +791,8 @@ test('W-02 ‘이번 달’도 못 불러오면 오류 카드(‘월급 없음�
   await go();
   await expect(page.getByText('잠시 문제가 생겼어요')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('button', { name: '다시 시도' })).toBeVisible();
-  await expect(page.getByText('월급을 넣으면 월급 계획을 만들어 드려요')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: '이번 달 월급 체크', level: 1 })).toBeVisible();
+  await expect(page.getByText('월 수입을 넣으면 월 수입 계획을 만들어 드려요')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '이번 달 수입 체크', level: 1 })).toBeVisible();
 });
 
 /** 첫 달: 지출 줄(고정지출·생활비·직접 추가)이 없는 월급 계획 */
@@ -990,13 +990,13 @@ test('저축·투자 0원 + 0원인 지출 줄만: 미계획 한 줄만(0원인 
   await expect(sum.locator('.hg-plansum__table li')).toHaveText(['미계획3,500,000원']);
 });
 
-test('월급 0원이어도 줄이 0개면 아래 버튼 숨김', async ({ page }) => {
+test('월 수입 0원이어도 줄이 0개면 아래 버튼 숨김', async ({ page }) => {
   const { db, go } = await open(page);
   Object.assign(db.me, { monthly_income: 0 });
   const sp = db.splits[0];
   if (sp) sp.split_line = [];
   await go();
-  await expect(page.getByRole('button', { name: '월급 입력하기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '월 수입 입력하기' })).toBeVisible();
   // 줄이 없으면 머리 ⋯에 편집·공유하기·추천값 없음(수입 기록 등은 그대로)
   for (const n of ['순서 바꾸기', '공유하기'])
     expect(await planItems(page)).not.toContain(n);

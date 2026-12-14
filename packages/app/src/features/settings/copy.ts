@@ -58,25 +58,25 @@ export const copy = {
   weddingDateNone: '날짜 정하기', // [확인 필요] 2026-11-24 결혼했어요인데 날짜가 비어 있을 때 줄 값(글자 버튼 모양 아님, 줄 누르면 S-11h)
   birthYearRow: '출생연도',
   birthYearValue: (y: number) => `${y}년생`, // [확인 필요]
-  salaryGroup: '월급',
-  mySalary: '내 월급',
+  salaryGroup: '월 수입',
+  mySalary: '내 월 수입',
   // 2026-12-03 사용자 결정 ‘설정 기준’: 값 자리에는 금액만 두고 월급날은 이름 아래 보조 줄로
   salaryDayEvery: (day: string) => `매달 ${day}`,
   variable: '매달 달라요',
   // 파트너 월급 줄(내 월급 줄 아래 보기만, 2026-11-15 3차 검토: 내 것 먼저) [확인 필요]
-  partnerSalaryRow: (name: string) => `${name}님 월급`,
-  salaryModeValue: { separate: '월급은 각자 써요', joint: '월급을 합쳐서 써요' }, // [확인 필요]
-  planDay: '월급날 확인 목록 만드는 날',
+  partnerSalaryRow: (name: string) => `${name}님 월 수입`,
+  salaryModeValue: { separate: '월 수입은 각자 써요', joint: '월 수입을 합쳐서 써요' }, // [확인 필요]
+  planDay: '월 수입날 확인 목록 만드는 날',
   lastDay: '말일',
   paydayCustom: '다른 날 직접 입력하기', // 2026-11-25 A안(O-32와 같음)
   paydayRange: '1~31 사이로 입력해 주세요',
   paydayShortMonth: '그날이 없는 달은 말일로 계산해요',
   dayN: (n: number) => `${n}일`,
-  laterPayday: '늦은 월급날',
+  laterPayday: '늦은 월 수입날',
   // 2026-12-08 사용자 제보 “글씨 너무 큰 듯?”: 문장이 이름 자리(17/400)에 들어가 있었다.
   // 설정 기준(2026-12-03 ‘설정을 기준으로’)대로 이름 자리는 짧은 이름, 설명 문장은 보조 줄 13 `stone`로 내림
   holidayShift: '주말·공휴일 앞당기기', // 기획서 25 9번 요소 이름 그대로
-  holidayShiftHelp: '월급날이 쉬는 날이면 앞당겨 보여 줘요',
+  holidayShiftHelp: '월 수입날이 쉬는 날이면 앞당겨 보여 줘요',
   holidayShiftLabel: '주말·공휴일 앞당기기', // [확인 필요] 줄 이름
   logout: '로그아웃',
   loggedOut: '로그아웃했어요',
@@ -91,15 +91,15 @@ export const copy = {
 
   // S-11c 내 월급(O-31과 같음)
   salaryQ: '한 달 실수령액은 얼마예요?',
-  payday: '월급날',
-  salarySaved: '월급을 바꿨어요', // [확인 필요]
+  payday: '월 수입날',
+  salarySaved: '월 수입을 바꿨어요', // [확인 필요]
 
   // S-11d 월급날 확인 목록 만드는 날
-  planDayQ: '월급날 확인 목록을 언제 만들까요?', // [확인 필요]
-  paydayOf: (name: string, d: string) => `${name} 월급날 ${d}`,
-  planDaySaved: '월급날 확인 목록 만드는 날을 바꿨어요', // [확인 필요]
+  planDayQ: '월 수입날 확인 목록을 언제 만들까요?', // [확인 필요]
+  paydayOf: (name: string, d: string) => `${name} 월 수입날 ${d}`,
+  planDaySaved: '월 수입날 확인 목록 만드는 날을 바꿨어요', // [확인 필요]
 
-  nextPayday: '다음 월급날',
+  nextPayday: '다음 월 수입날',
 
   // S-11g·h·i
   marriageQ: '두 사람은 어떤 사이예요?',
@@ -149,7 +149,7 @@ export const copy = {
   pendingWait: (name: string) => `${name}님 답을 기다리고 있어요`,
   pendingReceived: (name: string) => `${name}님이 연결 해제를 요청했어요`,
   seeRequest: '확인하기', // [확인 필요]
-  frozen: '해제 전까지 월급 계획을 고칠 수 없어요', // [확인 필요]
+  frozen: '해제 전까지 월 수입 계획을 고칠 수 없어요', // [확인 필요]
   cancelRequest: '요청 취소',
   cancelled: '연결 해제 요청을 취소했어요', // [확인 필요]
   pendingWhen: (name: string, md: string) => `${name}님이 확인하거나 ${md}이 되면 해제돼요`, // [확인 필요]
@@ -158,9 +158,9 @@ export const copy = {
   unlinkQ: '연결을 해제할까요?', // [확인 필요]
   // 2026-11-13 v2.2(08 7장): 내 것은 남기고 같이 쓰던 것만 지움 [확인 필요]
   unlinkKeepTitle: '남는 것',
-  unlinkKeep: '내 명의 자산과 대출, 내 몫 월급 계획과 저축·투자, 모은 내역', // [확인 필요] 2026-11-30 v3(25 S-12a)
+  unlinkKeep: '내 명의 자산과 대출, 내 몫 월 수입 계획과 저축·투자, 모은 내역', // [확인 필요] 2026-11-30 v3(25 S-12a)
   unlinkGoneTitle: '지워지는 것',
-  unlinkGone: '같이 쓰던 월급 계획과 저축·투자, 공동 명의, 경조사',
+  unlinkGone: '같이 쓰던 월 수입 계획과 저축·투자, 공동 명의, 경조사',
   unlinkWhen: (name: string) => `${name}님이 확인하거나 14일이 지나면 해제돼요`, // [확인 필요]
   exportFirst: '먼저 내보내기',
   next: '다음',
@@ -178,7 +178,7 @@ export const copy = {
   /** 13 공통 상태 9번(오프라인에서 막힌 동작, 버튼 위 한 줄) */
   needOnline: '인터넷에 연결되면 할 수 있어요',
   unlinkedTitle: '연결이 해제됐어요', // [확인 필요]
-  unlinkedHelp: '같이 쓰던 것만 지웠어요. 내 몫 월급 계획과 저축·투자, 자산은 그대로예요', // [확인 필요] 2026-11-30 v3(08 7장)
+  unlinkedHelp: '같이 쓰던 것만 지웠어요. 내 몫 월 수입 계획과 저축·투자, 자산은 그대로예요', // [확인 필요] 2026-11-30 v3(08 7장)
   startSolo: '시작하기', // [확인 필요]
   reconnectWhere: '설정 › 우리 둘 정보에서 다시 연결할 수 있어요', // [확인 필요] 2026-11-11 S3-16 S-12h
   ok: '확인', // [확인 필요]
@@ -212,7 +212,7 @@ export const copy = {
   visNewOnly: '새 항목만',
   visFixed: [
     // 기획서 25 S-13 2번 “월급을 합쳐서 쓰면 월급 계획은 늘 같이 봐요” 등
-    '월급을 합쳐서 쓰면 월급 계획은 늘 같이 봐요',
+    '월 수입을 합쳐서 쓰면 월 수입 계획은 늘 같이 봐요',
     '우리 둘 저축·투자와 공동 명의 항목은 늘 같이 봐요', // [확인 필요] 2026-11-08 ADR 0007
     '경조사는 늘 같이 봐요',
   ],
@@ -304,14 +304,14 @@ export const copy = {
       assets: '자산.csv',
       debts: '부채.csv',
       goals: '저축·투자.csv',
-      splits: '월급 계획.csv',
-      checklists: '월급날 확인 목록.csv',
+      splits: '월 수입 계획.csv',
+      checklists: '월 수입날 확인 목록.csv',
       care: '경조사.csv',
     },
     heads: {
       assets: ['이름', '종류', '명의', '금액', '넣은 원금', '만기일', '공개 범위', '마지막 갱신일'],
       debts: ['이름', '종류', '명의', '잔액', '금리', '월 상환액', '만기일'],
-      goals: ['이름', '목표 금액', '모은 금액', '기한', '상태', '월급 계획 저축·투자 금액'],
+      goals: ['이름', '목표 금액', '모은 금액', '기한', '상태', '월 수입 계획 저축·투자 금액'],
       splits: ['사람', '항목 종류', '항목 이름', '금액'],
       checklists: ['월', '사람', '항목', '금액', '상태', '체크한 사람', '체크한 날'],
       care: ['날짜', '대상', '구분', '예산', '실제 금액', '낸 곳', '드린 것'],
@@ -364,7 +364,7 @@ export const copy = {
   categories: {
     account: '계정·로그인',
     couple: '우리 둘 연결', // [확인 필요]
-    calc: '저축·투자와 월급, 월급날 확인 목록', // [확인 필요] 27 AD-06, 2026-11-09
+    calc: '저축·투자와 월 수입, 월 수입날 확인 목록', // [확인 필요] 27 AD-06, 2026-11-09
     sync: '동기화',
     billing: '결제·환불',
     privacy: '개인정보',
@@ -406,13 +406,13 @@ export const copy = {
   accessNever: ['메모', '가족 정보', '사진', '숨긴 항목'], // 25 S-19b 3번(2026-11-12 QA 11구간 S11-09)
   accessScopes: {
     month: '이번 달 화면',
-    plan: '월급 계획 화면', // 예전 요청 기록 키(2026-11-09 없앤 말 ‘플랜’ 대신)
-    close: '월급날 확인 목록 화면', // 예전 요청 기록 키(2026-11-09 ‘월말 정리’ → 2026-11-15 ‘월급 전 확인’ → 월급날 확인 목록, 어드민과 같음)
-    goals: '월급 화면', // [확인 필요] 2026-11-08 ADR 0007 목표 탭 자리(키는 그대로)
+    plan: '월 수입 계획 화면', // 예전 요청 기록 키(2026-11-09 없앤 말 ‘플랜’ 대신)
+    close: '월 수입날 확인 목록 화면', // 예전 요청 기록 키(2026-11-09 ‘월말 정리’ → 2026-11-15 ‘월급 전 확인’ → 월급날 확인 목록, 어드민과 같음)
+    goals: '월 수입 화면', // [확인 필요] 2026-11-08 ADR 0007 목표 탭 자리(키는 그대로)
     assets: '자산 관리 화면',
     income_spend: '월 수입·지출 화면',
     calendar: '캘린더 화면',
-    split: '월급 계획 화면', // [확인 필요] 2026-11-24 예전 요청 기록 키(내부 키가 화면에 그대로 보였음)
+    split: '월 수입 계획 화면', // [확인 필요] 2026-11-24 예전 요청 기록 키(내부 키가 화면에 그대로 보였음)
   } as Record<string, string>,
   accessScopeOther: '그 밖의 화면', // [확인 필요] 2026-11-24 모르는 키는 내부 이름을 보이지 않고 이 말로
   accessYes: '동의해요',
@@ -464,14 +464,14 @@ export const copy = {
   mailNote: '계정 보안처럼 꼭 알아야 할 안내는 이메일로도 보내요', // [확인 필요]
   livingCheckSub: (partner: string) => `켜면 ${partner}님도 함께 받아요`,
   groups: {
-    plan: '월급날 확인 목록',
+    plan: '월 수입날 확인 목록',
     partner_change: (name: string) => `${name}님이 바꾼 값`,
     care: '경조사·기념일',
     money: '금융 일정',
     goal: '저축·투자', // [확인 필요]
     invite: '파트너 초대', // [확인 필요]
   },
-  partnerChangeSub: '월급 계획, 저축·투자 변경은 바로, 나머지는 월요일에 모아서 알려요', // [확인 필요] 2026-11-30 ‘관리 방식’ 없앰(25 S-14 v3)
+  partnerChangeSub: '월 수입 계획, 저축·투자 변경은 바로, 나머지는 월요일에 모아서 알려요', // [확인 필요] 2026-11-30 ‘관리 방식’ 없앰(25 S-14 v3)
   carePoints: { care_30: '30일 전', care_14: '14일 전', care_7: '7일 전', care_0: '당일' },
   careAlerts: '경조사·기념일 미리 알림',
   cancel: '취소',
@@ -486,7 +486,7 @@ export const copy = {
   // S-01~S-03 가이드
   guidesTitle: '가이드 모아보기',
   checklistCount: (done: number, total: number) => `${done}/${total}`, // 2026-11-04 S-01은 제목에 ‘체크리스트’가 있어 숫자만
-  checklistStage: (stage: string) => `${stage} 월급날 확인 목록`, // [확인 필요] 요소 이름
+  checklistStage: (stage: string) => `${stage} 월 수입날 확인 목록`, // [확인 필요] 요소 이름
   forUs: '맞춤 정보', // [확인 필요] 요소 이름
   topics: '주제별 가이드', // [확인 필요] 요소 이름
   steps: '해야 할 일', // [확인 필요] 요소 이름
@@ -496,7 +496,7 @@ export const copy = {
   markDone: '완료했어요',
   applyToUs: '우리에게 적용하기',
   notAdvice: '입력한 숫자로 계산한 참고 정보예요. 투자·금융 자문이 아니에요', // 31 5-3
-  noStage: '지금 단계의 월급날 확인 목록이 없어요', // [확인 필요]
+  noStage: '지금 단계의 월 수입날 확인 목록이 없어요', // [확인 필요]
 
   goalsCount: (n: number) => `${n}개`,
   housingOptions: {
@@ -539,7 +539,7 @@ export const copy = {
   salaryScheduled: (y: number, m: number, amount: string) => `${y}년 ${m}월부터 ${amount}`,
   salaryScheduledUntil: (y: number, m: number) => `${y}년 ${m}월까지`,
   cancelChange: '취소',
-  salaryChangeCancelled: '월급 변경을 취소했어요', // [확인 필요]
+  salaryChangeCancelled: '월 수입 변경을 취소했어요', // [확인 필요]
   // S-11c 2·3·5 [확인 필요]
   fromQ: '언제부터 이 금액이에요?',
   fromThis: '이번 달부터',
@@ -568,7 +568,7 @@ export const copy = {
   rankToggle: '같이 보기', // [확인 필요] 2026-11-24 구역 5: 섹션 제목과 같던 줄 이름을 줄임
   rankHelp: '두 분 모두 켜면 둘의 합으로 순위를 봐요', // [확인 필요]
   rankWaiting: (name: string) => `${name}님 답을 기다려요`, // [확인 필요]
-  alwaysShared: '월급, 월급 계획, 저축·투자, 경조사, 공동 명의는 늘 같이 봐요', // [확인 필요] 2026-11-30 v3(25 S-13)
+  alwaysShared: '월 수입, 월 수입 계획, 저축·투자, 경조사, 공동 명의는 늘 같이 봐요', // [확인 필요] 2026-11-30 v3(25 S-13)
 
   previewNoPartner: '파트너가 합류하면 볼 수 있어요', // [확인 필요]
 

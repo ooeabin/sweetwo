@@ -146,9 +146,10 @@ test('H-04 자산 0개면 기존 동기 문구 그대로(이름표·작은 줄 �
   await expect(tile.locator('.hg-hubtile__foot')).toHaveCount(0);
 });
 
-test('H-16 다가오는 날 상자(최대 2개, D-n) → 달력, H-08 타일 보조 줄은 “{이름} D-n”', async ({
-  page,
-}) => {
+// 2026-12-14 사용자 제보 “캘린더 영역에 다가오는 날 보여 주는데 아래 영역에서 또 보여 줌”:
+// H-16 다가오는 날 상자를 없앴다(캘린더 타일 H-08이 같은 목록의 첫 항목을 이미 보여 준다).
+// 전체 목록은 달력(Y-04)에서 본다
+test('H-16 다가오는 날 상자는 없앰: 캘린더 타일 한 곳에서만 보여 준다', async ({ page }) => {
   await open(page, (d) => {
     d.cares.push(
       care({ id: 'c-mom' }),
@@ -160,38 +161,17 @@ test('H-16 다가오는 날 상자(최대 2개, D-n) → 달력, H-08 타일 보
         day: null,
         once_on: '2026-10-30',
       }),
-      care({
-        id: 'c-far',
-        name: '설 명절',
-        date_rule: 'once',
-        month: null,
-        day: null,
-        once_on: '2026-12-01',
-      }),
     );
   });
-  const box = page.locator('.hg-hubup');
-  await expect(box).toBeVisible();
-  await expect(box.locator('.hg-hubup__title')).toHaveText('다가오는 날');
-  await expect(box.locator('.hg-hubup__row')).toHaveCount(2);
-  await expect(box.locator('.hg-hubup__name')).toHaveText(['어머니 생신', '사귄 지 100일']);
-  await expect(box.locator('.hg-hubup__dday')).toHaveText(['D-7', 'D-23']);
-  // 맨 아래(반 칸 타일 둘 아래)
-  const top = (sel: string) =>
-    page
-      .locator(sel)
-      .first()
-      .evaluate((el) => el.getBoundingClientRect().top);
-  expect(await top('.hg-hubup')).toBeGreaterThan(await top('.hg-hubtile'));
+  await expect(page.locator('.hg-hubup')).toHaveCount(0);
+  await expect(page.getByText('다가오는 날')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^캘린더/ })).toContainText('어머니 생신 D-7');
   await axe(page);
-  await box.click();
+  await page.getByRole('button', { name: /^캘린더/ }).click();
   await expect(page).toHaveURL(/\/calendar$/);
 });
 
-test('H-16 일정이 없으면 상자를 안 그림, 캘린더 타일은 “기념일을 입력해 보세요”', async ({
-  page,
-}) => {
+test('일정이 없으면 캘린더 타일은 “기념일을 입력해 보세요”', async ({ page }) => {
   await open(page);
   await expect(page.getByRole('button', { name: /^캘린더/ })).toContainText(
     '기념일을 입력해 보세요',
@@ -259,7 +239,7 @@ test('H-06 묶음 띠: 가장 앞선 할 일 문장 + 오른쪽 “+n” + ›, 
   await expect(page.getByRole('dialog', { name: '할 일' })).toBeVisible();
 });
 
-test('같이 모으기 모은 금액이 0원이어도 홈 순서는 고정: 띠 → H-10 → 월급 상자 → 타일 → 다가오는 날', async ({
+test('같이 모으기 모은 금액이 0원이어도 홈 순서는 고정: 띠 → H-10 → 월 수입 상자 → 타일(2026-12-14 다가오는 날 상자 없앰)', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -276,7 +256,7 @@ test('같이 모으기 모은 금액이 0원이어도 홈 순서는 고정: 띠 
   expect(await top('.hg-hubband')).toBeLessThan(hero);
   expect(hero).toBeLessThan(await top('.hg-hubbox'));
   expect(await top('.hg-hubbox')).toBeLessThan(await top('.hg-hubtile'));
-  expect(await top('.hg-hubtile')).toBeLessThan(await top('.hg-hubup'));
+  await expect(page.locator('.hg-hubup')).toHaveCount(0);
 });
 
 test('H-12 결혼 준비 메모 상자는 없앰(2026-11-26 사용자 결정): 결혼 준비 중이어도 홈에 그리지 않음, 결혼식 D-day는 H-10 머리 그대로', async ({
@@ -364,7 +344,7 @@ test('모으는 저금이 하나도 없고 그만 모은 것이 있으면 H-10�
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+\?from=home#saving$/);
 });
 
-test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월급 줄은 이름표 13/400 위 + 값 17/700 아래(높이 64), 타일 제목 15/700 + 값 17/700, 안내 글자 15/400', async ({
+test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월 입금 줄은 이름표 13/400 위 + 값 17/700 아래(높이 64), 타일 제목 15/700 + 값 17/700, 안내 글자 15/400', async ({
   page,
 }) => {
   await open(page, (d) => {
@@ -379,20 +359,17 @@ test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월급 줄은 이름표
         const s = getComputedStyle(el);
         return `${s.fontSize}/${s.fontWeight}`;
       });
-  for (const sel of [
-    '.hg-hubbox__title',
-    '.hg-hubup__title',
-    '.hg-together__title',
-    '.hg-hubtile__title',
-  ])
+  // 2026-12-14 사용자 결정으로 월 수입 상자 제목과 다가오는 날 상자는 홈에서 없앴다(제목은 화면 읽기에만)
+  for (const sel of ['.hg-together__title', '.hg-hubtile__title'])
     expect(await font(sel)).toBe('15px/700');
+  await expect(page.locator('.hg-hubbox__title')).toHaveCount(0);
   expect(await font('.hg-hubbox__row .hg-hubbox__name')).toBe('13px/400');
   expect(await font('.hg-hubbox__row .hg-hubbox__main')).toBe('17px/700');
   expect(await font('.hg-together__name')).toBe('15px/400'); // 2026-12-04 한 줄(이름 15/400 ink + 금액 17/700)
   expect(await font('.hg-together__amount')).toBe('17px/700');
   expect(await font('.hg-together__say')).toBe('15px/400'); // 2026-11-26 C안 문장 한 줄
   const month = page.locator('.hg-hubbox__row').first();
-  await expect(month.locator('.hg-hubbox__name')).toHaveText('이번 달 월급 체크');
+  await expect(month.locator('.hg-hubbox__name')).toHaveText('이번 달 수입 체크');
   await expect(month.locator('.hg-hubbox__main')).toHaveText('5개 남음');
   expect(Math.round((await month.boundingBox())?.height ?? 0)).toBe(64);
   // 이름표가 값 위
@@ -448,34 +425,6 @@ test('H-10 칸 왼쪽은 그 저축·투자 그림 40px(회색 빈 자리·사�
   await axe(page);
 });
 
-test('H-16 다가오는 날 줄: 이름 15/400 ink + D-n 13/400 slate, 줄 높이 40, 제목과 첫 줄 사이 8', async ({
-  page,
-}) => {
-  await open(page, (d) => {
-    d.cares.push(care({}), care({ id: 'c-2', name: '결혼기념일', day: 30 }));
-  });
-  const box = page.locator('.hg-hubup');
-  await expect(box.locator('.hg-hubup__row')).toHaveCount(2);
-  const font = (sel: string) =>
-    box
-      .locator(sel)
-      .first()
-      .evaluate((el) => {
-        const s = getComputedStyle(el);
-        return `${s.fontSize}/${s.fontWeight}`;
-      });
-  expect(await font('.hg-hubup__name')).toBe('15px/400');
-  expect(await font('.hg-hubup__dday')).toBe('13px/400');
-  const rows = await box.locator('.hg-hubup__row').all();
-  for (const r of rows) expect(Math.round((await r.boundingBox())?.height ?? 0)).toBe(40);
-  const title = await box.locator('.hg-hubup__title').evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    return { bottom: r.bottom, pad: parseFloat(getComputedStyle(el).paddingBottom) };
-  });
-  const firstTop = (await rows[0]?.boundingBox())?.y ?? 0;
-  expect(Math.round(firstTop - (title.bottom - title.pad))).toBe(8);
-  expect(Math.round((await box.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
-});
 
 // 2026-12-01 사용자 결정 ‘모두 24’ + ‘타일 금액 짧은 표기’(11 공통 6장 예외 표):
 // 반 칸 타일 안쪽은 어느 폭에서나 다른 상자와 같은 24(360 미만 좌우 8 예외는 없앰),

@@ -4,7 +4,7 @@ import type { MemDb } from './app-db';
 import { SB, YEBIN } from './supabase';
 
 // v2.2 PR 11(공개·관계·설정) 서버 흉내: mockOnboarding 위에 얹음(나중에 건 route가 먼저 받음, 모르면 fallback).
-// 날짜를 정한 월급 변경(schedule/cancel_salary_change, salary_change),
+// 날짜를 정한 월 수입 변경(schedule/cancel_salary_change, salary_change),
 // 다시 연결(request/answer_reconnect, reconnect_request), 자산 공개·순위 동의.
 // 관리 형태·공개 단계·분담·묶음은 2026-11-30 ADR 0011로 없앰.
 // 계약은 supabase/migrations/20261202090000~20261204090000 머리 주석.

@@ -107,7 +107,7 @@ const open = async (page: Page, narrow: boolean) => {
   await expect(page).toHaveURL(/\/settings$/);
 };
 
-test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·출생연도, 월급 묶음, 앞당기기, 로그아웃', async ({
+test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·출생연도, 월 수입 묶음, 앞당기기, 로그아웃', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
@@ -142,23 +142,23 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   await expect(page.getByRole('button', { name: /이름/ })).toContainText('찬우');
   await expect(page.getByRole('button', { name: /두 사람 사이/ })).toContainText('했어요');
   // 내 월급이 먼저, 아래 예빈 월급 줄은 보기만(2026-11-15 3차 검토). 관리 방식 줄은 없음(2026-11-30), 연결되면 체크리스트 만드는 날
-  const salary = page.getByRole('button', { name: /내 월급/ });
+  const salary = page.getByRole('button', { name: /내 월 수입/ });
   // 2026-12-03 ‘설정 기준’: 값은 금액만, 월급날은 이름 아래 보조 줄
   await expect(salary).toContainText('3,500,000원');
   await expect(salary).toContainText('매달 25일');
   await expect(salary).not.toContainText('예빈');
-  const partnerRow = page.locator('.hg-listrow', { hasText: '예빈님 월급' });
+  const partnerRow = page.locator('.hg-listrow', { hasText: '예빈님 월 수입' });
   await expect(partnerRow).toContainText('2,500,000원');
   await expect(partnerRow).toContainText('매달 10일');
   await expect(partnerRow.getByRole('button')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /월급 관리 방식/ })).toHaveCount(0);
-  const planDay = page.getByRole('button', { name: /월급날 확인 목록 만드는 날/ });
+  await expect(page.getByRole('button', { name: /월 수입 관리 방식/ })).toHaveCount(0);
+  const planDay = page.getByRole('button', { name: /월 수입날 확인 목록 만드는 날/ });
   await expect(planDay).toBeVisible();
-  // 상태 글자 값은 15/400(2026-11-27), 금액 값(내 월급)은 17/700 그대로, 묶음 제목 ‘월급’ 15/700
+  // 상태 글자 값은 15/400(2026-11-27), 금액 값(내 월급)은 17/700 그대로, 묶음 제목 ‘월 수입’ 15/700
   await expect(planDay.locator('.hg-listrow__value')).toHaveCSS('font-weight', '400');
   await expect(salary.locator('.hg-listrow__value')).toHaveCSS('font-size', '17px');
   await expect(salary.locator('.hg-listrow__value')).toHaveCSS('font-weight', '700');
-  const salaryHead = page.getByRole('heading', { name: '월급', exact: true });
+  const salaryHead = page.getByRole('heading', { name: '월 수입', exact: true });
   await expect(salaryHead).toHaveCSS('font-size', '15px');
   await expect(salaryHead).toHaveCSS('font-weight', '700');
   // 알림 이메일(S-11b, 2026-11-04 줄 → 화면): 형식 오류면 저장 안 됨
@@ -175,11 +175,11 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   await expect(page).toHaveURL(/\/settings\/me$/);
   await expect(page.getByRole('button', { name: /알림 이메일/ })).toContainText('new@example.com');
   // 2026-12-09 사용자 결정: ‘월급 계획 열기’ 줄은 없앰(설정은 값을 고치는 곳, 이동은 서랍·홈으로)
-  await expect(page.getByRole('button', { name: '월급 계획 열기' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '월 수입 계획 열기' })).toHaveCount(0);
   // 앞당기기 끄기(두 사람 공통)
   // 2026-12-08: 이름 자리는 짧은 이름, 문장은 보조 줄(설정 기준)
   const shift = page.getByRole('switch', { name: '주말·공휴일 앞당기기' });
-  await expect(page.getByText('월급날이 쉬는 날이면 앞당겨 보여 줘요')).toBeVisible();
+  await expect(page.getByText('월 수입날이 쉬는 날이면 앞당겨 보여 줘요')).toBeVisible();
   await expect(shift).toHaveAttribute('aria-checked', 'true');
   await shift.click();
   await expect.poll(() => db.space?.holiday_shift).toBe(false);
@@ -232,7 +232,7 @@ test('알림 설정(S-14, S-14a): 푸시 하나, 묶음 토글, 경조사 체크
   await expect(card.getByRole('switch', { name: '진행 소식' })).toBeVisible();
   await expect(card.getByRole('switch', { name: /같이 쓰는 걸 바꿨을 때/ })).toBeVisible();
   await expect(card.getByRole('switch', { name: '내 용돈이 바뀌었을 때' })).toHaveCount(0);
-  await expect(card.getByRole('switch', { name: '월급날 확인할 게 있을 때' })).toHaveCount(0);
+  await expect(card.getByRole('switch', { name: '월 수입날 확인할 게 있을 때' })).toHaveCount(0);
   // 이번 달 우리 둘(3차 검토 D3): 연결되면 보임
   await expect(card.getByRole('switch', { name: '매달 우리 둘 소식' })).toBeVisible();
   await expect(card).toContainText('잠금 화면에서는 금액을 늘 가려요');
@@ -284,7 +284,7 @@ test('알림 설정(S-14, S-14a): 푸시 하나, 묶음 토글, 경조사 체크
   expect(db.me).toMatchObject({ quiet_start: 23 });
 });
 
-test('월급(S-11c 언제부터), 옛 관리 형태 주소는 S-11로, 체크리스트 만드는 날(S-11d), 결혼 상태·날짜(S-11g·h), 출생연도(S-11i)', async ({
+test('월 수입(S-11c 언제부터), 옛 관리 형태 주소는 S-11로, 체크리스트 만드는 날(S-11d), 결혼 상태·날짜(S-11g·h), 출생연도(S-11i)', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
@@ -295,7 +295,7 @@ test('월급(S-11c 언제부터), 옛 관리 형태 주소는 S-11로, 체크리
   await page.getByRole('button', { name: /^내 정보/ }).click();
 
   // 내 월급
-  await page.getByRole('button', { name: /내 월급/ }).click();
+  await page.getByRole('button', { name: /내 월 수입/ }).click();
   await expect(page.getByRole('heading', { name: '한 달 실수령액은 얼마예요?' })).toBeVisible();
   await fillAmount(page, '한 달 실수령액은 얼마예요?', 3_800_000);
   await axe(page);
@@ -305,7 +305,7 @@ test('월급(S-11c 언제부터), 옛 관리 형태 주소는 S-11로, 체크리
   await expect(page.getByRole('heading', { name: '언제부터 이 금액이에요?' })).toBeVisible();
   await axe(page);
   await page.getByRole('button', { name: '저장하기' }).click();
-  await expect(page.getByText('월급을 바꿨어요')).toBeVisible();
+  await expect(page.getByText('월 수입을 바꿨어요')).toBeVisible();
   expect(db.me.monthly_income).toBe(3_800_000);
   expect(v.calls.find((c) => c.fn === 'schedule_salary_change')?.body).toMatchObject({
     p_amount: 3_800_000,
@@ -314,7 +314,7 @@ test('월급(S-11c 언제부터), 옛 관리 형태 주소는 S-11로, 체크리
   await expect(page.getByText(/2026년 10월부터 3,800,000원/)).toHaveCount(0);
 
   // 관리 형태(S-11f)·요청 확인(S-11j)은 없앰(2026-11-30 ADR 0011): 줄이 없고 옛 주소는 S-11, 요청 확인은 홈
-  await expect(page.getByRole('button', { name: /월급 관리 방식/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /월 수입 관리 방식/ })).toHaveCount(0);
   await page.goto('/settings/couple/style');
   await expect(page).toHaveURL(/\/settings\/me$/);
   await page.goto('/settings/me/salary-mode');
@@ -324,18 +324,18 @@ test('월급(S-11c 언제부터), 옛 관리 형태 주소는 S-11로, 체크리
 
   // 체크리스트 만드는 날(파트너 합류): 늦은 월급날이 기본
   await page.goto('/settings/me');
-  await expect(page.getByRole('button', { name: /월급날 확인 목록 만드는 날/ })).toContainText(
-    '늦은 월급날',
+  await expect(page.getByRole('button', { name: /월 수입날 확인 목록 만드는 날/ })).toContainText(
+    '늦은 월 수입날',
   );
-  await page.getByRole('button', { name: /월급날 확인 목록 만드는 날/ }).click();
+  await page.getByRole('button', { name: /월 수입날 확인 목록 만드는 날/ }).click();
   await expect(
-    page.getByRole('heading', { name: '월급날 확인 목록을 언제 만들까요?' }),
+    page.getByRole('heading', { name: '월 수입날 확인 목록을 언제 만들까요?' }),
   ).toBeVisible();
-  await expect(page.getByRole('radio', { name: '찬우 월급날 25일' })).toHaveAttribute(
+  await expect(page.getByRole('radio', { name: '찬우 월 수입날 25일' })).toHaveAttribute(
     'aria-checked',
     'true',
   );
-  await page.getByRole('radio', { name: '예빈 월급날 10일' }).click();
+  await page.getByRole('radio', { name: '예빈 월 수입날 10일' }).click();
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/settings\/me$/);
   expect(db.space?.joint_cycle_day).toBe(10);
@@ -465,7 +465,7 @@ test('우리 둘 정보(S-12): 합류하는 중 → 초대 취소(확인 Modal),
   await expect(page).toHaveURL(/\/settings\/couple$/);
 });
 
-test('연결 해제 요청(S-12a·c): 지워지는 것, “연결 해제” 입력, 대기(월급 계획 멈춤), 요청 취소', async ({
+test('연결 해제 요청(S-12a·c): 지워지는 것, “연결 해제” 입력, 대기(월 수입 계획 멈춤), 요청 취소', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
@@ -480,9 +480,9 @@ test('연결 해제 요청(S-12a·c): 지워지는 것, “연결 해제” 입�
   // S-12a 안내(v2.2): 남는 것 / 지워지는 것, 30일 복구 안내 없음
   await expect(page.getByRole('heading', { name: '연결을 해제할까요?' })).toBeVisible();
   await expect(
-    page.getByText('내 명의 자산과 대출, 내 몫 월급 계획과 저축·투자, 모은 내역'),
+    page.getByText('내 명의 자산과 대출, 내 몫 월 수입 계획과 저축·투자, 모은 내역'),
   ).toBeVisible();
-  await expect(page.getByText('같이 쓰던 월급 계획과 저축·투자, 공동 명의, 경조사')).toBeVisible();
+  await expect(page.getByText('같이 쓰던 월 수입 계획과 저축·투자, 공동 명의, 경조사')).toBeVisible();
   await expect(page.getByText('예빈님이 확인하거나 14일이 지나면 해제돼요')).toBeVisible();
   await expect(page.getByText(/30일 안에는 다시 연결/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: '먼저 내보내기' })).toBeVisible();
@@ -514,7 +514,7 @@ test('연결 해제 요청(S-12a·c): 지워지는 것, “연결 해제” 입�
   await expect(page.getByText('연결 해제 대기 중', { exact: true })).toHaveCount(1);
   await expect(page.getByText('예빈님 답을 기다리고 있어요')).toBeVisible();
   await expect(page.getByText('예빈님이 확인하거나 10월 21일이 되면 해제돼요')).toBeVisible();
-  await expect(page.getByText('해제 전까지 월급 계획을 고칠 수 없어요')).toBeVisible();
+  await expect(page.getByText('해제 전까지 월 수입 계획을 고칠 수 없어요')).toBeVisible();
   await axe(page);
 
   // 요청 취소 → 연결
@@ -559,7 +559,7 @@ test('연결 해제 요청 받음(S-12, S-12d) → 해제할게요 → 해제 �
   ).toBeVisible();
   await expect(page.getByText('10월 19일에 해제돼요')).toBeVisible();
   await expect(
-    page.getByText('내 명의 자산과 대출, 내 몫 월급 계획과 저축·투자, 모은 내역'),
+    page.getByText('내 명의 자산과 대출, 내 몫 월 수입 계획과 저축·투자, 모은 내역'),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: '다르게 정리하기' })).toHaveCount(0);
   // v2.2(R-09): 주 버튼 ‘먼저 내보내기’, 보조 ‘해제할게요’
@@ -577,7 +577,7 @@ test('연결 해제 요청 받음(S-12, S-12d) → 해제할게요 → 해제 �
   await expect(page).toHaveURL(/\/settings\/couple\/unlinked$/);
   await expect(page.getByRole('heading', { name: '연결이 해제됐어요' })).toBeVisible();
   await expect(
-    page.getByText('같이 쓰던 것만 지웠어요. 내 몫 월급 계획과 저축·투자, 자산은 그대로예요'),
+    page.getByText('같이 쓰던 것만 지웠어요. 내 몫 월 수입 계획과 저축·투자, 자산은 그대로예요'),
   ).toBeVisible();
   await expect(page.getByText(/30일 안에/)).toHaveCount(0);
   await expect(page.getByText('설정 › 우리 둘 정보에서 다시 연결할 수 있어요')).toBeVisible();
@@ -708,7 +708,7 @@ const myStock = (db: MemDb, extra: Record<string, unknown> = {}) =>
     ...extra,
   });
 
-test('공개 범위(S-13, 2026-11-30 v3): 월급 계획 공개 없음, 새 항목 기본값, 이미 있는 항목도 바꾸기, 항목별, 순위 같이 보기', async ({
+test('공개 범위(S-13, 2026-11-30 v3): 월 수입 계획 공개 없음, 새 항목 기본값, 이미 있는 항목도 바꾸기, 항목별, 순위 같이 보기', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
@@ -728,7 +728,7 @@ test('공개 범위(S-13, 2026-11-30 v3): 월급 계획 공개 없음, 새 항�
   await expect(page.getByRole('button', { name: /^보이는 범위/ })).toHaveCount(0);
   await expect(page.getByText('개인 저축·투자')).toHaveCount(0);
   await expect(
-    page.getByText('월급, 월급 계획, 저축·투자, 경조사, 공동 명의는 늘 같이 봐요'),
+    page.getByText('월 수입, 월 수입 계획, 저축·투자, 경조사, 공동 명의는 늘 같이 봐요'),
   ).toBeVisible();
   await page.goto('/settings/visibility/preview');
   await expect(page).toHaveURL(/\/settings\/visibility$/);
@@ -1149,7 +1149,7 @@ test('연결 해제 요청 받음(S-12d) 오프라인: ‘해제할게요’ 비
 });
 
 // QA 11구간(2026-11-12)
-test('가이드(S-01·S-03): 대화 카드 줄 없음, 월급 합치기 적용은 월급 계획, 끝 고지(S11-01, S11-12)', async ({
+test('가이드(S-01·S-03): 대화 카드 줄 없음, 월 수입 합치기 적용은 월 수입 계획, 끝 고지(S11-01, S11-12)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -1157,7 +1157,7 @@ test('가이드(S-01·S-03): 대화 카드 줄 없음, 월급 합치기 적용�
   seed(db);
   db.checklistDone = [];
   await page.goto('/settings/guides');
-  const topic = page.getByRole('button', { name: '월급 합치기 월급 합치기, 어디까지 할까요' });
+  const topic = page.getByRole('button', { name: '월 수입 합치기 월 수입 합치기, 어디까지 할까요' });
   await expect(topic).toBeVisible();
   await expect(page.getByText('우리 둘 대화 카드 다시 보기')).toHaveCount(0);
   await axe(page);
@@ -1166,7 +1166,7 @@ test('가이드(S-01·S-03): 대화 카드 줄 없음, 월급 합치기 적용�
     page.getByText('입력한 숫자로 계산한 참고 정보예요. 투자·금융 자문이 아니에요'),
   ).toBeVisible();
   await page.getByRole('button', { name: /우리에게 적용하기/ }).click();
-  // 월급 계획 화면으로(2026-12-07 ADR 0013: 템플릿이 있으면 그 영수증 /:id, 없으면 보관함 /salary/plan).
+  // 월 수입 계획 화면으로(2026-12-07 ADR 0013: 템플릿이 있으면 그 영수증 /:id, 없으면 보관함 /salary/plan).
   // 예전엔 useEnsureSplit이 그 자리에서 템플릿을 만들어 늘 영수증이었음
   await expect(page).toHaveURL(/\/salary\/plan(\/[^/?#]+)?$/);
 });

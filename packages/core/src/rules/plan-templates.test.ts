@@ -49,13 +49,9 @@ describe('벌 수', () => {
   });
 });
 
-describe('지우기', () => {
-  it('이번 달 쓰는 템플릿은 못 지운다', () => {
-    expect(canDeletePlanTemplate(t('a', '기본 템플릿', true), 3)).toBe(false);
-    expect(canDeletePlanTemplate(t('b', '보너스 달'), 3)).toBe(true);
-  });
-  it('한 벌뿐이면 지우기가 없다', () => {
-    expect(canDeletePlanTemplate(t('b', '보너스 달'), 1)).toBe(false);
+describe('지우기(2026-12-14 사용자 결정 “그냥 다 지울 수 있게 하자”)', () => {
+  it('이번 달 쓰는 템플릿도, 한 벌뿐이어도 지울 수 있다', () => {
+    expect(canDeletePlanTemplate()).toBe(true);
   });
 });
 
