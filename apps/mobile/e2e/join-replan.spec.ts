@@ -104,15 +104,15 @@ async function salary(page: Page) {
   await page.getByLabel('한 달 실수령액은 얼마예요?').fill('2700000');
   await page.getByRole('button', { name: '다음' }).click();
   // 월급날은 따로 P-05b(2026-11-03), 날짜 칸(2026-11-25 휠 대신) 25일에서 시작 → 10일
-  await expect(page.getByRole('heading', { name: '월급날은 며칠이에요?' })).toBeVisible();
-  const days = page.getByRole('radiogroup', { name: '월급날은 며칠이에요?' });
+  await expect(page.getByRole('heading', { name: '월 수입날은 며칠이에요?' })).toBeVisible();
+  const days = page.getByRole('radiogroup', { name: '월 수입날은 며칠이에요?' });
   await expect(days.getByRole('radio', { name: '25일' })).toBeChecked();
   await days.getByRole('radio', { name: '10일' }).click();
   await expect(days.getByRole('radio', { name: '10일' })).toBeChecked();
   await page.getByRole('button', { name: '다음' }).click();
 }
 
-test('합류: 월급(공개 고지 고정 한 줄) → 월급날 → 공동 월급 계획(용돈 줄 없음) → P-09 공동 저금에 더하기 → 축하 → 알림 종류 → 홈', async ({
+test('합류: 월 수입(공개 고지 고정 한 줄) → 월 수입날 → 공동 월 수입 계획(용돈 줄 없음) → P-09 공동 저금에 더하기 → 축하 → 알림 종류 → 홈', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -124,9 +124,9 @@ test('합류: 월급(공개 고지 고정 한 줄) → 월급날 → 공동 월�
   const ev = events(page);
   await answerBasics(page);
   await expect(page.getByRole('heading', { name: '한 달 실수령액은 얼마예요?' })).toBeVisible();
-  await expect(page.getByText('월급은 파트너와 같이 봐요')).toHaveCount(0);
+  await expect(page.getByText('월 수입은 파트너와 같이 봐요')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '바꾸기' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '월급 없이 합류할게요' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '월 수입 없이 합류할게요' })).toHaveCount(0);
   await expectStep(page, 2, 3);
   await axe(page);
   await salary(page);
@@ -210,12 +210,12 @@ test('합류: 월급(공개 고지 고정 한 줄) → 월급날 → 공동 월�
 });
 
 // 2026-12-08 사용자 결정: ‘지금은 월급이 없어요’ 글자 버튼은 없앰 — 0원을 입력한다
-test('월급 0원: 0원으로 합류(P-05b 없이), 월급날 알림 없음', async ({ page }) => {
+test('월 수입 0원: 0원으로 합류(P-05b 없이), 월 수입날 알림 없음', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   joining(db);
   await answerBasics(page);
-  await expect(page.getByRole('button', { name: '지금은 월급이 없어요' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '지금은 월 수입이 없어요' })).toHaveCount(0);
   await page.getByLabel('한 달 실수령액은 얼마예요?').fill('0');
   await page.getByRole('button', { name: '다음' }).click();
   // 2026-12-11: 축하(P-10) 없이 바로 알림 질문
@@ -324,7 +324,7 @@ test('P-02a 혼자 쓰던 기록 옮기기: 이미 시작한 기록 → 합류�
   await expect(page.getByRole('heading', { name: '이미 시작한 기록이 있어요' })).toBeVisible();
   await page.getByRole('button', { name: '합류하기' }).click();
   await expect(page.getByRole('heading', { name: '내 정보만 옮겨요' })).toBeVisible();
-  await expect(page.getByText('월급날 10일')).toBeVisible();
+  await expect(page.getByText('월 수입날 10일')).toBeVisible();
   await expect(page.getByText('2,700,000원', { exact: true })).toBeVisible();
   // 공개 범위: 줄 오른쪽 ‘총액만 보여 주기’ → 시트에서 고름(2026-11-03)
   const row = page.getByRole('button', { name: /예빈 적금 5,000,000원/ });
@@ -519,7 +519,7 @@ test('/join/p-06(없앤 화면): 화면 없이 다음 화면 P-05', async ({ pag
   await page.goto('/join/p-06');
   await expect(page).toHaveURL(/\/join\/p-05$/);
   await expect(page.getByRole('heading', { name: '한 달 실수령액은 얼마예요?' })).toBeVisible();
-  await expect(page.getByText('같이 쓰는 월급 계획이에요')).toHaveCount(0);
+  await expect(page.getByText('같이 쓰는 월 수입 계획이에요')).toHaveCount(0);
 });
 
 test('/join/p-06, /join/p-03a: 합류를 마친 계정은 홈으로', async ({ page }) => {
@@ -532,7 +532,7 @@ test('/join/p-06, /join/p-03a: 합류를 마친 계정은 홈으로', async ({ p
   await expect(page).toHaveURL(/\/$/);
   await page.goto('/join/p-03a');
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByText('같이 쓰는 월급 계획이에요')).toHaveCount(0);
+  await expect(page.getByText('같이 쓰는 월 수입 계획이에요')).toHaveCount(0);
 });
 
 // 구역 6(2026-11-25): A-07 이미 다른 파트너와 연결됨은 ‘홈으로 가기’ 하나(15 A-07 7번 예외)
@@ -561,16 +561,16 @@ test('A-07 이미 다른 파트너와 연결됨: 버튼은 ‘홈으로 가기�
   await expect(page).toHaveURL(/\/$/);
 });
 
-test('P-05b 월급날: 펼친 날짜 칸(25일에서 시작), 10일을 고르고 다음', async ({ page }) => {
+test('P-05b 월 수입날: 펼친 날짜 칸(25일에서 시작), 10일을 고르고 다음', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   joining(db);
   db.me.onboarding_step = 'P-05B';
   Object.assign(db.me, { monthly_income: 2_700_000 });
   await page.goto('/join/p-05b');
-  await expect(page.getByRole('heading', { name: '월급날은 며칠이에요?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '월 수입날은 며칠이에요?' })).toBeVisible();
   await expect(page.locator('.hg-wheel')).toHaveCount(0);
-  const days = page.getByRole('radiogroup', { name: '월급날은 며칠이에요?' });
+  const days = page.getByRole('radiogroup', { name: '월 수입날은 며칠이에요?' });
   await expect(days.getByRole('radio')).toHaveCount(6);
   await expect(days.getByRole('radio', { name: '25일' })).toBeChecked();
   await days.getByRole('radio', { name: '말일' }).click();

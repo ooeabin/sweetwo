@@ -135,7 +135,7 @@ test('W-02a 다른 금액: 저장하면 Toast(되돌리기 없음), 0원은 못 
   await expect(page.getByRole('heading', { name: '식비, 이번 달은 얼마였어요?' })).toBeVisible();
   // 하드웨어(브라우저) 뒤로 = W-02
   await page.goBack();
-  await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월급');
+  await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월 수입');
   await expect(page).toHaveURL(/\/salary$/);
   await page.locator('.hg-transfer__open', { hasText: '식비' }).click();
   await page.getByRole('button', { name: '다른 금액으로 했어요' }).click();
@@ -152,7 +152,7 @@ test('W-02a 다른 금액: 저장하면 Toast(되돌리기 없음), 0원은 못 
   await expect(input).toHaveValue('700,000');
   await axe(page);
   await page.getByRole('button', { name: '다음' }).click();
-  await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월급');
+  await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월 수입');
   const toast = page.locator('.hg-toast');
   await expect(toast).toContainText('확인했어요');
   await expect.poll(() => living()?.actual).toBe(700_000);
@@ -170,7 +170,7 @@ test('W-02a 다른 금액: 저장하면 Toast(되돌리기 없음), 0원은 못 
   await expect(skippedRow(page, '청약')).toContainText('건너뜀');
 });
 
-test('W-05는 없앰(2026-11-15): 옛 알림 링크(/salary/review)는 기간 안이든 밖이든 월급 탭 W-02로', async ({
+test('W-05는 없앰(2026-11-15): 옛 알림 링크(/salary/review)는 기간 안이든 밖이든 월 수입 탭 W-02로', async ({
   page,
 }) => {
   await open(page, REVIEW);

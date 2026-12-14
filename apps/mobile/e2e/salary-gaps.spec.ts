@@ -75,7 +75,7 @@ function joinYebin(db: MemDb) {
   });
 }
 
-test('W-02 지난 달 보기(날짜 알약 시트)와 상대가 월급 계획을 바꾼 안내', async ({ page }) => {
+test('W-02 지난 달 보기(날짜 알약 시트)와 상대가 월 수입 계획을 바꾼 안내', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
@@ -84,7 +84,7 @@ test('W-02 지난 달 보기(날짜 알약 시트)와 상대가 월급 계획을
   db.checklists.push({
     ...cur,
     id: 'checklist-0',
-    label: '8월 월급',
+    label: '8월 월 수입',
     cycle_start: '2026-08-25',
     cycle_end: '2026-09-24',
     state: 'done',
@@ -98,28 +98,28 @@ test('W-02 지난 달 보기(날짜 알약 시트)와 상대가 월급 계획을
   });
   Object.assign(db.splits[0] ?? {}, { updated_by: 'yebin', updated_at: '2026-10-01T03:00:00Z' });
   await page.goto('/salary');
-  await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월급');
+  await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월 수입');
   await expect(
-    page.getByText('예빈님이 월급 계획을 바꿔서 확인 안 한 항목을 다시 계산했어요'),
+    page.getByText('예빈님이 월 수입 계획을 바꿔서 확인 안 한 항목을 다시 계산했어요'),
   ).toBeVisible();
   await axe(page);
   // 지난 달이 있어 새 사이클 한 줄도 있음(2026-11-09): 안내마다 ×
   await page
-    .locator('.hg-row', { hasText: '예빈님이 월급 계획을 바꿔서' })
+    .locator('.hg-row', { hasText: '예빈님이 월 수입 계획을 바꿔서' })
     .getByRole('button', { name: '닫기' })
     .click();
-  await expect(page.getByText('예빈님이 월급 계획을 바꿔서')).toHaveCount(0);
+  await expect(page.getByText('예빈님이 월 수입 계획을 바꿔서')).toHaveCount(0);
   // 알약 시트로 지난 달(2026-11-19 ‹ › 대신): 읽기 전용, 줄 시트 없음
-  await page.getByRole('button', { name: '월급날 고르기' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: '8월 25일 월급' }).click();
-  await expect(page.locator('.hg-datepill')).toHaveText('8월 25일 월급');
+  await page.getByRole('button', { name: '월 수입날 고르기' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '8월 25일 월 수입' }).click();
+  await expect(page.locator('.hg-datepill')).toHaveText('8월 25일 월 수입');
   await expect(page.getByRole('heading', { name: '이번 달도 계획대로!' })).toHaveCount(0);
   await expect(page.locator('.hg-transfer').first()).toBeVisible();
   await expect(page.locator('.hg-transfer__dot.is-on')).toHaveCount(0);
   await expect(page.locator('.hg-transfer__open .hg-transfer__trail .hg-ico')).toHaveCount(0);
-  await page.getByRole('button', { name: '월급날 고르기' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: '9월 25일 월급' }).click();
-  await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월급');
+  await page.getByRole('button', { name: '월 수입날 고르기' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '9월 25일 월 수입' }).click();
+  await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월 수입');
 });
 
 test('W-01 연결 해제 대기 중이면 보기만', async ({ page }) => {
@@ -131,7 +131,7 @@ test('W-01 연결 해제 대기 중이면 보기만', async ({ page }) => {
   await page.goto('/salary/split');
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
   await expect(
-    page.getByText('연결 해제를 기다리는 동안에는 월급 계획을 고칠 수 없어요'),
+    page.getByText('연결 해제를 기다리는 동안에는 월 수입 계획을 고칠 수 없어요'),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: /^공과금/ })).toHaveCount(0);
   for (const n of ['+ 지출 추가', '+ 저축·투자 추가'])

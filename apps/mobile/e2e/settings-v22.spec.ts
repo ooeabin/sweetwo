@@ -42,11 +42,11 @@ async function connected(page: Page) {
   return { db, v };
 }
 
-test('내 월급(S-11c): 다음 달부터 + 언제까지 → 예약 표시(S-11) → 취소', async ({ page }) => {
+test('내 월 수입(S-11c): 다음 달부터 + 언제까지 → 예약 표시(S-11) → 취소', async ({ page }) => {
   const { db, v } = await connected(page);
   await page.goto('/settings/me/salary');
   // 공개 고지 한 줄과 ‘바꾸기’ 없음(2026-12-01)
-  await expect(page.getByText('월급은 파트너와 같이 봐요')).toHaveCount(0);
+  await expect(page.getByText('월 수입은 파트너와 같이 봐요')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '바꾸기' })).toHaveCount(0);
   await fillAmount(page, '한 달 실수령액은 얼마예요?', 1_600_000);
   await page.getByRole('button', { name: '다음 달부터' }).click();
@@ -58,11 +58,11 @@ test('내 월급(S-11c): 다음 달부터 + 언제까지 → 예약 표시(S-11)
   expect(v.salaryChanges[0]).toMatchObject({ effective_from: '2026-11-01', amount: 1_600_000 });
   await expect(page.getByText(/2026년 11월부터 1,600,000원/)).toBeVisible();
   await page.getByRole('button', { name: '취소' }).click();
-  await expect(page.getByText('월급 변경을 취소했어요')).toBeVisible();
+  await expect(page.getByText('월 수입 변경을 취소했어요')).toBeVisible();
   expect(v.salaryChanges[0]?.cancelled_at).toBeTruthy();
 });
 
-test('내 월급(S-11c): 이번 달부터면 월급날(25일) 전이어도 바로 적용 → “월급을 바꿨어요”', async ({
+test('내 월 수입(S-11c): 이번 달부터면 월 수입날(25일) 전이어도 바로 적용 → “월 수입을 바꿨어요”', async ({
   page,
 }) => {
   const { db, v } = await connected(page);
@@ -70,20 +70,20 @@ test('내 월급(S-11c): 이번 달부터면 월급날(25일) 전이어도 바�
   await fillAmount(page, '한 달 실수령액은 얼마예요?', 3_000_000);
   await page.getByRole('button', { name: '이번 달부터' }).click();
   await page.getByRole('button', { name: '저장하기' }).click();
-  await expect(page.getByText('월급을 바꿨어요')).toBeVisible();
+  await expect(page.getByText('월 수입을 바꿨어요')).toBeVisible();
   expect(v.salaryChanges[0]).toMatchObject({ effective_from: '2026-10-01', amount: 3_000_000 });
   expect(v.salaryChanges[0]?.applied_at).toBeTruthy();
   expect(db.me.monthly_income).toBe(3_000_000);
   await expect(page.getByText(/2026년 10월부터/)).toHaveCount(0);
 });
 
-test('내 월급(S-11c) 월급날 고르기(A안): 저장된 25일은 칩, 직접 입력한 날은 저장되고 다시 열면 직접 입력하기 칸, 말일 칩, 범위 오류는 저장 막음', async ({
+test('내 월 수입(S-11c) 월 수입날 고르기(A안): 저장된 25일은 칩, 직접 입력한 날은 저장되고 다시 열면 직접 입력하기 칸, 말일 칩, 범위 오류는 저장 막음', async ({
   page,
 }) => {
   const { db } = await connected(page);
   await page.goto('/settings/me/salary');
   await expect(page.locator('.hg-wheel')).toHaveCount(0);
-  const chips = page.getByRole('radiogroup', { name: '월급날' });
+  const chips = page.getByRole('radiogroup', { name: '월 수입날' });
   const custom = page.getByRole('textbox', { name: '다른 날 직접 입력하기' });
   await expect(chips.getByRole('radio', { name: '25일' })).toBeChecked();
   await expect(custom).toHaveValue('');
@@ -93,7 +93,7 @@ test('내 월급(S-11c) 월급날 고르기(A안): 저장된 25일은 칩, 직�
   await custom.fill('12');
   await expect(chips.getByRole('radio', { name: '25일' })).not.toBeChecked();
   await page.getByRole('button', { name: '저장하기' }).click();
-  await expect(page.getByText('월급을 바꿨어요')).toBeVisible();
+  await expect(page.getByText('월 수입을 바꿨어요')).toBeVisible();
   expect(db.me.payday).toBe(12);
   await page.goto('/settings/me/salary');
   await expect(page.getByRole('textbox', { name: '다른 날 직접 입력하기' })).toHaveValue('12');
@@ -101,7 +101,7 @@ test('내 월급(S-11c) 월급날 고르기(A안): 저장된 25일은 칩, 직�
   await expect(page.getByRole('textbox', { name: '다른 날 직접 입력하기' })).toHaveValue('');
   await axe(page);
   await page.getByRole('button', { name: '저장하기' }).click();
-  await expect(page.getByText('월급을 바꿨어요')).toBeVisible();
+  await expect(page.getByText('월 수입을 바꿨어요')).toBeVisible();
   expect(db.me.payday_last).toBe(true);
 });
 
@@ -132,13 +132,13 @@ test('보안(S-15): 꺼져 있으면 ‘앱 잠금’ 스위치 + 아래 보조 
   await expect(page).toHaveURL(/next=\/settings\/security/);
 });
 
-test('S-11 월급 관리 방식 줄 없음, 체크리스트 만드는 날은 연결됐을 때(25 S-11 v3)', async ({
+test('S-11 월 수입 관리 방식 줄 없음, 체크리스트 만드는 날은 연결됐을 때(25 S-11 v3)', async ({
   page,
 }) => {
   await connected(page);
   await page.goto('/settings/me');
-  await expect(page.getByText('월급 관리 방식')).toHaveCount(0);
-  await expect(page.getByText('월급날 확인 목록 만드는 날')).toBeVisible();
+  await expect(page.getByText('월 수입 관리 방식')).toHaveCount(0);
+  await expect(page.getByText('월 수입날 확인 목록 만드는 날')).toBeVisible();
 });
 
 test('빠른 금액 칩(S-11c): 3,500,000에서 +100만은 4,500,000(지금 값에 더함, 2026-11-24)', async ({

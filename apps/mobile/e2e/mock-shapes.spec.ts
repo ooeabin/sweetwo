@@ -128,7 +128,7 @@ test('돈 기록(mocks/saving): money_in, 남은 기간 = 서버 모양', async 
   expectShape(MoneyInPeriodSchema, period.body, 'money_in_period');
 });
 
-test('관계·설정(mocks/v22-settings): 월급 변경 = 서버 모양', async () => {
+test('관계·설정(mocks/v22-settings): 월 수입 변경 = 서버 모양', async () => {
   onlyOnce();
   const { page } = await pair('settings');
   ok2xx(

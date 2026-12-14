@@ -38,7 +38,7 @@ async function toSalary(page: Page) {
   await heading(page, '한 달 실수령액은 얼마예요?');
 }
 
-test('온보딩에서 넣은 월급은 W-01 월급 줄에 그대로, 줄을 누르면 수입 기록(2026-12-03)', async ({
+test('온보딩에서 넣은 월 수입은 W-01 월 수입 줄에 그대로, 줄을 누르면 입금 기록(2026-12-03)', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -48,7 +48,7 @@ test('온보딩에서 넣은 월급은 W-01 월급 줄에 그대로, 줄을 누�
   await toSalary(page);
   await page.getByLabel('한 달 실수령액은 얼마예요?').fill('3500000');
   await next(page);
-  await heading(page, '월급날은 며칠이에요?');
+  await heading(page, '월 수입날은 며칠이에요?');
   await next(page);
   await page.getByRole('button', { name: '나중에 할게요' }).click(); // O-55에서 마침(2026-12-10 O-60 없앰)
   await expect(page).toHaveURL(/\/onboarding\/o-70$/);
@@ -58,9 +58,9 @@ test('온보딩에서 넣은 월급은 W-01 월급 줄에 그대로, 줄을 누�
   await page.goto('/salary');
   await page.getByRole('button', { name: '추천값으로 시작하기' }).click();
   await heading(page, '기본 템플릿'); // 2026-12-03: 영수증 제목 = 템플릿 이름
-  const row = page.getByRole('button', { name: '월급 3,500,000원, 수입 기록 열기' });
+  const row = page.getByRole('button', { name: '월 수입 3,500,000원, 입금 기록 열기' });
   await expect(row).toBeVisible();
-  await expect(page.getByText('월급 알려 주기')).toHaveCount(0);
+  await expect(page.getByText('월 수입 알려 주기')).toHaveCount(0);
   // 추천값은 추천 지출 줄 다섯이 들어간 템플릿(빈 계획 미리보기가 아님)
   await expect(page.locator('.hg-plansum .hg-preview')).toHaveCount(0);
   await expect(page.getByRole('region', { name: '지출', exact: true }).getByText('월세')).toBeVisible();
@@ -68,11 +68,11 @@ test('온보딩에서 넣은 월급은 W-01 월급 줄에 그대로, 줄을 누�
   // 2026-12-03 사용자 결정 “수입 기록에 있는 기능은 월급 › 버튼 눌렀을 때 들어가게”: 금액 시트가 아니라 W-20b로
   await row.click();
   await expect(page).toHaveURL(/\/salary\/money-in\/list$/);
-  await expect(page.getByRole('heading', { name: '수입 기록' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '입금 기록' })).toBeVisible();
   void v;
 });
 
-test('월급 0원: W-01은 월급 0원 줄을 보여 주고 고칠 수 있고, W-02는 막는 카드 없이 안내 한 줄, 홈은 평소 줄', async ({
+test('월 수입 0원: W-01은 월 수입 0원 줄을 보여 주고 고칠 수 있고, W-02는 막는 카드 없이 안내 한 줄, 홈은 평소 줄', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -90,39 +90,39 @@ test('월급 0원: W-01은 월급 0원 줄을 보여 주고 고칠 수 있고, W
 
   // W-02: 막는 카드 없음, 템플릿이 없으니 빈 상태 안내. ‘추천값으로 시작하기’로 템플릿을 만든다(월급 0원이라 빈 계획)
   await page.goto('/salary');
-  await heading(page, '이번 달 월급 체크');
-  await expect(page.getByText('월급을 넣으면 월급 계획을 만들어 드려요')).toHaveCount(0);
-  await expect(page.getByText('월급 알려 주기')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: '월급날 루틴, 한 번에 끝내기' })).toBeVisible();
+  await heading(page, '이번 달 수입 체크');
+  await expect(page.getByText('월 수입을 넣으면 월 수입 계획을 만들어 드려요')).toHaveCount(0);
+  await expect(page.getByText('월 수입 알려 주기')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '월 수입날 루틴, 한 번에 끝내기' })).toBeVisible();
   await axe(page);
   await page.getByRole('button', { name: '추천값으로 시작하기' }).click();
 
   // W-01: 0원 줄 + 빈 계획(월급 0원이라 추천 지출 줄도 없음, 추가 줄만)
   await heading(page, '기본 템플릿'); // 2026-12-03: 영수증 제목 = 템플릿 이름
-  const row = page.getByRole('button', { name: '월급 0원, 수입 기록 열기' });
+  const row = page.getByRole('button', { name: '월 수입 0원, 입금 기록 열기' });
   await expect(row).toBeVisible();
   // 2026-11-19: 요약 카드 “월급 입력하기”. 2026-11-27 A안: 빈 카드는 칩 없이 추가 줄 한 줄씩
-  await expect(page.getByRole('button', { name: '월급 입력하기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '월 수입 입력하기' })).toBeVisible();
   await expect(page.getByRole('button', { name: '+ 저축·투자 추가' })).toBeVisible();
   await expect(page.getByRole('button', { name: '+ 지출 추가' })).toBeVisible();
   await expect(page.locator('.hg-plancard .hg-chip')).toHaveCount(0);
-  await expect(page.getByText('월급을 넣으면 월급 계획을 만들어 드려요')).toHaveCount(0);
+  await expect(page.getByText('월 수입을 넣으면 월 수입 계획을 만들어 드려요')).toHaveCount(0);
   await axe(page);
 
   // 홈: ‘월급 알려 주기’ 없이 평소 줄 두 개
   await page.goto('/');
-  const box = page.getByRole('group', { name: '월급' });
-  await expect(page.getByText('월급 알려 주기')).toHaveCount(0);
+  const box = page.getByRole('group', { name: '월 수입' });
+  await expect(page.getByText('월 수입 알려 주기')).toHaveCount(0);
   await expect(box).toBeVisible();
   await expect(box.getByRole('button', { name: /^이번 달 월급 체크/ })).toBeVisible();
   await expect(box.getByRole('button', { name: /^월급 템플릿/ })).toContainText('미계획 0원');
 
   // 0원이면 요약의 ‘월급 입력하기’로 금액 시트(2026-12-03: 큰 금액 ‘월급 ›’은 수입 기록으로 가므로)
   await page.goto('/salary/plan/current');
-  await page.getByRole('button', { name: '월급 입력하기' }).click();
-  const sheet = page.getByRole('dialog', { name: '월급 금액' });
-  await sheet.getByRole('textbox', { name: '월급 금액' }).fill('3000000');
-  await expect(sheet.getByRole('radiogroup', { name: '월급날은 며칠이에요?' })).toBeVisible();
+  await page.getByRole('button', { name: '월 수입 입력하기' }).click();
+  const sheet = page.getByRole('dialog', { name: '월 수입 금액' });
+  await sheet.getByRole('textbox', { name: '월 수입 금액' }).fill('3000000');
+  await expect(sheet.getByRole('radiogroup', { name: '월 수입날은 며칠이에요?' })).toBeVisible();
   // 월급날 고르기(A안): 25일 칩이 골라져 있고, 직접 입력한 범위 밖 숫자는 확인을 막음
   await expect(sheet.getByRole('radio', { name: '25일' })).toBeChecked();
   const custom = sheet.getByRole('textbox', { name: '다른 날 직접 입력하기' });
@@ -131,11 +131,11 @@ test('월급 0원: W-01은 월급 0원 줄을 보여 주고 고칠 수 있고, W
   await expect(sheet.getByRole('button', { name: '확인' })).toBeDisabled();
   await custom.fill('17');
   await sheet.getByRole('button', { name: '확인' }).click();
-  await expect(page.getByRole('button', { name: '월급 3,000,000원, 수입 기록 열기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '월 수입 3,000,000원, 입금 기록 열기' })).toBeVisible();
   expect(db.me).toMatchObject({ monthly_income: 3_000_000, payday: 17 });
 });
 
-test('월급 계획 템플릿이 없으면 W-01은 보관함으로 보내고, W-11은 저장할 때 빈 템플릿을 먼저 만들어요(2026-12-07 ADR 0013)', async ({
+test('월 수입 계획 템플릿이 없으면 W-01은 보관함으로 보내고, W-11은 저장할 때 빈 템플릿을 먼저 만들어요(2026-12-07 ADR 0013)', async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -150,7 +150,7 @@ test('월급 계획 템플릿이 없으면 W-01은 보관함으로 보내고, W-
 
   // W-01(이번 달 템플릿)은 템플릿이 없으면 그 자리에서 만들지 않고 보관함(W-01t)으로 보낸다
   await page.goto('/salary/plan/current');
-  await heading(page, '월급 템플릿');
+  await heading(page, '월 수입 계획 템플릿');
   await expect(page.getByRole('button', { name: '+ 템플릿 추가' })).toBeVisible();
   expect(db.splits.length).toBe(0);
 
@@ -164,7 +164,7 @@ test('월급 계획 템플릿이 없으면 W-01은 보관함으로 보내고, W-
   await expect.poll(() => db.splits.length).toBe(1);
 });
 
-test('합쳐서: 사람마다 월급 줄, 내 줄만 고치고 상대 줄은 보기만(월급 0원이면 “{이름}님이 입력해요”)', async ({
+test('합쳐서: 사람마다 월 수입 줄, 내 줄만 고치고 상대 줄은 보기만(월 수입 0원이면 “{이름}님이 입력해요”)', async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -190,11 +190,11 @@ test('합쳐서: 사람마다 월급 줄, 내 줄만 고치고 상대 줄은 보
   for (const c of db.checklists) c.owner_user_id = null;
   await page.goto('/salary/plan/current');
   await heading(page, '기본 템플릿'); // 2026-12-03: 영수증 제목 = 템플릿 이름
-  const mine = page.getByRole('button', { name: '찬우 월급 3,500,000원, 금액 고치기' });
+  const mine = page.getByRole('button', { name: '찬우 월 수입 3,500,000원, 금액 고치기' });
   await expect(mine).toBeVisible();
   // 예빈 줄: 누를 수 없고 자물쇠 + 회색 보조
   await expect(page.getByRole('button', { name: /^예빈 월급/ })).toHaveCount(0);
   await expect(page.getByText('예빈님이 입력해요')).toBeVisible();
   await mine.click();
-  await expect(page.getByRole('dialog', { name: '찬우 월급 금액' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: '찬우 월 수입 금액' })).toBeVisible();
 });

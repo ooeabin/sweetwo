@@ -25,7 +25,7 @@ const YEBIN_PROFILE = {
   payday_last: false,
 };
 
-test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월급날 확인 → 같이 보기 → 수입 입력하기 → 해제 뒤 내 것은 남음', async ({
+test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월 수입날 확인 → 같이 보기 → 입금 입력하기 → 해제 뒤 내 것은 남음', async ({
   browser,
 }) => {
   test.setTimeout(240_000);
@@ -108,11 +108,11 @@ test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월급날 
 
   // 3. 찬우 월급날 항목별 확인(W-02) → 저금 줄 95만이 모은 금액에
   await c.goto('/salary');
-  await expect(c.locator('.hg-datepill')).toHaveText('9월 25일 월급');
+  await expect(c.locator('.hg-datepill')).toHaveText('9월 25일 월 수입');
   for (const name of ['청약', '찬우 몫, 내 집 마련', '식비', '공과금', '용돈']) {
     await checkRow(c, name);
   }
-  await expect(c.locator('.hg-toast')).toContainText('9월 25일 월급, 계획대로 됐어요');
+  await expect(c.locator('.hg-toast')).toContainText('9월 25일 월 수입, 계획대로 됐어요');
   const lines = (db.checklists[0]?.pay_check_line ?? []) as Record<string, unknown>[];
   expect(lines.every((l) => l.state === 'checked')).toBe(true);
 
@@ -123,7 +123,7 @@ test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월급날 
 
   // 5. 예빈 수입 입력하기(월급 탭 W-02) → 결혼 비용에 50만
   await y.goto('/salary');
-  await y.getByRole('group', { name: '이번 달 수입' }).getByRole('button').click();
+  await y.getByRole('group', { name: '이번 달 입금' }).getByRole('button').click();
   await y.getByRole('button', { name: /수입 입력하기/ }).click();
   await y.getByLabel('얼마를 받았어요?').fill('1000000');
   await y.getByRole('button', { name: '가족이 보태 줬어요' }).click();

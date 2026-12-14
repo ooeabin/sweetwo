@@ -88,7 +88,7 @@ export function seed(db: MemDb) {
     id: 'checklist-1',
     split_id: 'split-1',
     owner_user_id: null,
-    label: '9월 월급',
+    label: '9월 월 수입',
     cycle_start: '2026-09-25',
     cycle_end: '2026-10-24',
     state: 'open',

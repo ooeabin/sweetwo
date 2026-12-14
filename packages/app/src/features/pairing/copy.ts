@@ -82,7 +82,7 @@ export const copy = {
   codeConfusable: '초대 코드에는 0, 1, I, O가 없어요. 받은 코드를 다시 확인해 주세요',
   codeRule: '초대 코드는 영문 대문자와 숫자 6자예요',
   hasRecords: '이미 시작한 기록이 있어요',
-  hasRecordsHelp: '월급과 내 명의 자산·부채만 옮겨요',
+  hasRecordsHelp: '월 수입과 내 명의 자산·부채만 옮겨요',
   // P-02a 혼자 쓰던 기록 옮기기
   moveTitle: '내 정보만 옮겨요',
   paydayDay: (d: number) => `${d}일`,
@@ -93,9 +93,9 @@ export const copy = {
   >, // 2026-11-09 3단계
   moveNone: '옮길 정보가 없어요',
   moveDo: '옮겨요', // [확인 필요] 옮길 항목 묶음 이름(2026-11-03)
-  moveSalaryLabel: '월급',
-  moveDay: (day: string) => `월급날 ${day}`,
-  moveSkipItems: { goals: '저축·투자', splits: '월급 계획', lists: '월급날 확인 목록' }, // 2026-11-08 [확인 필요]
+  moveSalaryLabel: '월 수입',
+  moveDay: (day: string) => `월 수입날 ${day}`,
+  moveSkipItems: { goals: '저축·투자', splits: '월 수입 계획', lists: '월 수입날 확인 목록' }, // 2026-11-08 [확인 필요]
   moveCount: (n: number) => `${n}개`,
   moveSkip: '안 옮겨요',
   moveKeep: '30일 동안 보관한 뒤 지워요',
@@ -105,7 +105,7 @@ export const copy = {
   // 2026-12-10 사용자 결정 ‘긴 제목 줄이기’: 제목에서 이름을 빼 한 줄로(누가 넣었는지는 아래 보조 줄)
   prefillTitle: '미리 입력해 둔 내 정보가 있어요',
   prefillHelp: (starter: string) => `${who(starter)} 합류 전에 넣어 둔 내 명의예요`,
-  prefillIncome: '월 수입', // [확인 필요] 항목명
+  prefillIncome: '월 수입', // [확인 필요] 항목명(정해 둔 한 달 금액이라 ‘입금’이 아니다)
   prefillOk: '확인하고 이어 쓸게요',
   prefillClear: '지우고 새로 입력할게요',
 
@@ -126,8 +126,8 @@ export const copy = {
   salary: '한 달 실수령액은 얼마예요?',
   salaryVariable: '매달 금액이 달라요',
   salaryVariableHelp: '보통 들어오는 금액을 입력해 주세요. 더 들어온 달은 그때 입력하면 돼요', // O-31과 같음(2026-11-13)
-  payday: '월급날',
-  paydayTitle: '월급날은 며칠이에요?',
+  payday: '월 수입날',
+  paydayTitle: '월 수입날은 며칠이에요?',
   paydayLast: '말일',
   paydayCustom: '다른 날 직접 입력하기',
   paydayRange: '1~31 사이로 입력해 주세요',
@@ -136,13 +136,13 @@ export const copy = {
   checkValue: '입력한 값이 맞나요?',
 
   // P-06 월급 계획
-  splitTitle: '내 월급을 이렇게 나눠 볼까요?', // [확인 필요]
-  splitJointTitle: '같이 쓰는 월급 계획이에요', // [확인 필요]
-  splitJointHelp: '내 월급을 더해 금액을 다시 채웠어요',
+  splitTitle: '내 월 수입을 이렇게 나눠 볼까요?', // [확인 필요]
+  splitJointTitle: '같이 쓰는 월 수입 계획이에요', // [확인 필요]
+  splitJointHelp: '내 월 수입을 더해 금액을 다시 채웠어요',
   splitDone: '이대로 저장하기',
   partnerPuts: (starter: string, amount: string) => `${starter}님이 매달 ${amount} 넣어요`, // [확인 필요]
   incomes: (a: string, b: string) => `${a}, ${b}`, // 합쳐서 수입 줄 아래 “{시작한 사람}님 350만 원, {나}님 270만 원”
   personIncome: (name: string, amount: string) => `${name ? `${name}님` : '파트너'} ${amount}`,
   changed: (before: string, after: string) => `${before} → ${after}`,
-  splitChanged: (starter: string) => `${who(starter)} 방금 월급 계획을 바꿨어요`,
+  splitChanged: (starter: string) => `${who(starter)} 방금 월 수입 계획을 바꿨어요`,
 };

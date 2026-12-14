@@ -259,7 +259,7 @@ test('H-06 묶음 띠: 가장 앞선 할 일 문장 + 오른쪽 “+n” + ›, 
   await expect(page.getByRole('dialog', { name: '할 일' })).toBeVisible();
 });
 
-test('같이 모으기 모은 금액이 0원이어도 홈 순서는 고정: 띠 → H-10 → 월급 상자 → 타일 → 다가오는 날', async ({
+test('같이 모으기 모은 금액이 0원이어도 홈 순서는 고정: 띠 → H-10 → 월 수입 상자 → 타일 → 다가오는 날', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -364,7 +364,7 @@ test('모으는 저금이 하나도 없고 그만 모은 것이 있으면 H-10�
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+\?from=home#saving$/);
 });
 
-test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월급 줄은 이름표 13/400 위 + 값 17/700 아래(높이 64), 타일 제목 15/700 + 값 17/700, 안내 글자 15/400', async ({
+test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월 수입 줄은 이름표 13/400 위 + 값 17/700 아래(높이 64), 타일 제목 15/700 + 값 17/700, 안내 글자 15/400', async ({
   page,
 }) => {
   await open(page, (d) => {
@@ -392,7 +392,7 @@ test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월급 줄은 이름표
   expect(await font('.hg-together__amount')).toBe('17px/700');
   expect(await font('.hg-together__say')).toBe('15px/400'); // 2026-11-26 C안 문장 한 줄
   const month = page.locator('.hg-hubbox__row').first();
-  await expect(month.locator('.hg-hubbox__name')).toHaveText('이번 달 월급 체크');
+  await expect(month.locator('.hg-hubbox__name')).toHaveText('이번 달 수입 체크');
   await expect(month.locator('.hg-hubbox__main')).toHaveText('5개 남음');
   expect(Math.round((await month.boundingBox())?.height ?? 0)).toBe(64);
   // 이름표가 값 위

@@ -31,7 +31,7 @@ const danger = (page: Page) =>
     return c;
   });
 
-test('W-01 금액 시트: 늘려서 넘으면 ‘확인’ 막힘 + 금액만 빨강 + ‘월급 고치기’ → 월급 금액 시트(막지 않음)', async ({
+test('W-01 금액 시트: 늘려서 넘으면 ‘확인’ 막힘 + 금액만 빨강 + ‘월 수입 고치기’ → 월 수입 금액 시트(막지 않음)', async ({
   page,
 }) => {
   const db = await open(page);
@@ -40,7 +40,7 @@ test('W-01 금액 시트: 늘려서 넘으면 ‘확인’ 막힘 + 금액만 �
   await page.getByRole('button', { name: '식비 880,000원' }).click();
   const sheet = page.getByRole('dialog', { name: '식비 금액' });
   await sheet.getByRole('textbox', { name: '식비 금액' }).fill('1180000');
-  await expect(sheet.getByText('월급보다 300,000원 많아요')).toBeVisible();
+  await expect(sheet.getByText('월 수입보다 300,000원 많아요')).toBeVisible();
   const amt = sheet.locator('.hg-help .hg-over');
   await expect(amt).toHaveText('300,000원');
   expect(await amt.evaluate((el) => getComputedStyle(el).color)).toBe(await danger(page));
@@ -51,29 +51,29 @@ test('W-01 금액 시트: 늘려서 넘으면 ‘확인’ 막힘 + 금액만 �
   // 0 이상으로 돌리면 안내가 사라지고 ‘확인’ 켜짐(2026-12-04 사용자 결정으로 “미계획 금액 n” 줄은 없앰)
   await sheet.getByRole('textbox', { name: '식비 금액' }).fill('780000');
   await expect(sheet.getByText(/^미계획 금액/)).toHaveCount(0);
-  await expect(sheet.getByText('월급보다')).toHaveCount(0);
-  await expect(sheet.getByRole('button', { name: '월급 고치기' })).toHaveCount(0);
+  await expect(sheet.getByText('월 수입보다')).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: '월 수입 고치기' })).toHaveCount(0);
   await expect(sheet.getByRole('button', { name: '확인' })).toBeEnabled();
   // 다시 넘기고 ‘월급 고치기’ → 이 시트를 닫고 월급 금액 시트
   await sheet.getByRole('textbox', { name: '식비 금액' }).fill('1180000');
-  await sheet.getByRole('button', { name: '월급 고치기' }).click();
+  await sheet.getByRole('button', { name: '월 수입 고치기' }).click();
   await expect(sheet).toHaveCount(0);
-  const income = page.getByRole('dialog', { name: '월급 금액' });
+  const income = page.getByRole('dialog', { name: '월 수입 금액' });
   await expect(income).toBeVisible();
   // 월급을 줄여 계획이 넘어도 막지 않음(시트 보조 글만 “계획이 월급보다 n 많아요”)
-  await income.getByRole('textbox', { name: '월급 금액' }).fill('3000000');
-  await expect(income.getByText('계획이 월급보다 500,000원 많아요')).toBeVisible();
+  await income.getByRole('textbox', { name: '월 수입 금액' }).fill('3000000');
+  await expect(income.getByText('계획이 월 수입보다 500,000원 많아요')).toBeVisible();
   await expect(income.getByRole('button', { name: '확인' })).toBeEnabled();
   await income.getByRole('button', { name: '확인' }).click();
-  await expect(page.getByText('월급을 바꿨어요')).toBeVisible();
+  await expect(page.getByText('월 수입을 바꿨어요')).toBeVisible();
   // 입력 없이 넘은 상태: 요약 문장은 그대로, 빨강은 금액만
   const title = page.locator('.hg-plansum__title');
-  await expect(title).toHaveText('계획이 월급보다 500,000원 많아요');
+  await expect(title).toHaveText('계획이 월 수입보다 500,000원 많아요');
   await expect(title.locator('.hg-over')).toHaveText('500,000원');
   // 이미 넘친 상태에서 줄이는 변경은 아직 넘어도 막지 않음
   await page.getByRole('button', { name: '식비 880,000원' }).click();
   await sheet.getByRole('textbox', { name: '식비 금액' }).fill('680000');
-  await expect(sheet.getByText('월급보다 300,000원 많아요')).toBeVisible();
+  await expect(sheet.getByText('월 수입보다 300,000원 많아요')).toBeVisible();
   await expect(sheet.getByRole('button', { name: '확인' })).toBeEnabled();
   await sheet.getByRole('button', { name: '확인' }).click();
   await expect(sheet).toHaveCount(0);
@@ -81,7 +81,7 @@ test('W-01 금액 시트: 늘려서 넘으면 ‘확인’ 막힘 + 금액만 �
 });
 
 // 2026-12-07 사용자 결정: 0원 줄은 만들 수 없다(예전 ‘0원 줄은 추가 가능’ 예외가 없어짐)
-test('지출 추가(W-01e): 새 줄이 월급을 넘으면 ‘추가하기’ 막힘, 0원도 막힘', async ({
+test('지출 추가(W-01e): 새 줄이 월 수입을 넘으면 ‘추가하기’ 막힘, 0원도 막힘', async ({
   page,
 }) => {
   await open(page);
@@ -93,45 +93,45 @@ test('지출 추가(W-01e): 새 줄이 월급을 넘으면 ‘추가하기’ �
     .getByRole('button', { name: '관리비' })
     .click();
   await fillAmount(page, '매달 얼마씩?', 100000);
-  await expect(page.getByText('월급보다 100,000원 많아요')).toBeVisible();
+  await expect(page.getByText('월 수입보다 100,000원 많아요')).toBeVisible();
   const add = page.getByRole('button', { name: '추가하기' });
   await expect(add).toBeDisabled();
-  await expect(page.getByRole('button', { name: '월급 고치기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '월 수입 고치기' })).toBeVisible();
   await axe(page);
   await fillAmount(page, '매달 얼마씩?', 0);
   await expect(page.getByText('0원보다 큰 금액을 넣어 주세요')).toBeVisible();
   await expect(add).toBeDisabled();
 });
 
-test('W-11 매달 금액이 넘으면 ‘추가하기’ 막힘, ‘월급 고치기’ → W-01 월급 금액 시트', async ({
+test('W-11 매달 금액이 넘으면 ‘추가하기’ 막힘, ‘월 수입 고치기’ → W-01 월 수입 금액 시트', async ({
   page,
 }) => {
   await open(page);
   await page.goto('/salary/items/new?from=split');
   await page.getByRole('button', { name: '적금', exact: true }).click();
   await fillAmount(page, '매달 얼마씩?', 300000);
-  await expect(page.getByText('월급보다 300,000원 많아요')).toBeVisible();
+  await expect(page.getByText('월 수입보다 300,000원 많아요')).toBeVisible();
   await expect(page.locator('.hg-over')).toHaveText('300,000원');
   await expect(page.getByRole('button', { name: '추가하기' })).toBeDisabled();
   await axe(page);
-  await page.getByRole('button', { name: '월급 고치기' }).click();
+  await page.getByRole('button', { name: '월 수입 고치기' }).click();
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
-  await expect(page.getByRole('dialog', { name: '월급 금액' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: '월 수입 금액' })).toBeVisible();
 });
 
-test('홈 H-15 ‘월급 계획 템플릿’ 줄: 넘으면 “월급보다 500,000원 많아요”(금액만 빨강, 2026-11-26)', async ({
+test('홈 H-15 ‘월 수입 계획 템플릿’ 줄: 넘으면 “월 수입보다 500,000원 많아요”(금액만 빨강, 2026-11-26)', async ({
   page,
 }) => {
   const db = await open(page);
   Object.assign(db.me, { monthly_income: 3_000_000 });
   await page.goto('/');
-  const row = page.locator('.hg-hubbox__row', { hasText: '월급 템플릿' });
-  await expect(row.locator('.hg-hubbox__main')).toHaveText('월급보다 500,000원 많아요');
+  const row = page.locator('.hg-hubbox__row', { hasText: '월 수입 계획 템플릿' });
+  await expect(row.locator('.hg-hubbox__main')).toHaveText('월 수입보다 500,000원 많아요');
   const amt = row.locator('.hg-over');
   await expect(amt).toHaveText('500,000원');
   expect(await amt.evaluate((el) => getComputedStyle(el).color)).toBe(await danger(page));
   const rest = await row.locator('.hg-hubbox__main').evaluate((el) => getComputedStyle(el).color);
   expect(rest).not.toBe(await danger(page));
-  await expect(row).toHaveAttribute('aria-label', '월급 템플릿, 월급보다 500,000원 많아요');
+  await expect(row).toHaveAttribute('aria-label', '월 수입 계획 템플릿, 월 수입보다 500,000원 많아요');
   await axe(page);
 });

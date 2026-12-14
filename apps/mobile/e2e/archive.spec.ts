@@ -41,7 +41,7 @@ function past(
   });
 }
 
-test('지난 달 모아보기: 서랍 줄 → 최근 것부터 결과·모은 금액·수입, 줄 → W-02 지난 달 보기(‹ = 모아보기)', async ({
+test('지난 달 모아보기: 서랍 줄 → 최근 것부터 결과·모은 금액·입금, 줄 → W-02 지난 달 보기(‹ = 모아보기)', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
@@ -69,39 +69,39 @@ test('지난 달 모아보기: 서랍 줄 → 최근 것부터 결과·모은 �
   const rows = page.locator('.hg-list .hg-listrow');
   await expect(rows).toHaveCount(3);
   // 최근 것부터(7월 25일은 토요일이라 앞당긴 24일): 8월(늦은 확인 1개), 7월(모두 계획대로), 6월(건너뜀 섞임, 늦은 확인 기간 지남)
-  await expect(rows.nth(0)).toContainText('8월 25일 월급');
+  await expect(rows.nth(0)).toContainText('8월 25일 월 수입');
   await expect(rows.nth(0)).toContainText('확인할 것 1개');
   // 오른쪽 큰 숫자 = 그 달 모은 금액, 보조 = 계획한 월급(달마다 다름, 지금 실수령 350만 원이 아님)
-  await expect(rows.nth(0)).toContainText('계획한 월급 1,500,000원');
+  await expect(rows.nth(0)).toContainText('계획한 월 수입 1,500,000원');
   // 2026-11-27 강약 기준 2차: 보조는 한 줄(결과, 계획한 월급), 말줄임 없이 줄 폭 끝까지, 줄 높이 64~68
   const sub = rows.nth(0).locator('.hg-listrow__sub');
-  await expect(sub).toHaveText('확인할 것 1개, 계획한 월급 1,500,000원');
+  await expect(sub).toHaveText('확인할 것 1개, 계획한 월 수입 1,500,000원');
   expect(await sub.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   const h = (await rows.nth(0).boundingBox())?.height ?? 0;
   expect(h).toBeGreaterThanOrEqual(64);
   expect(h).toBeLessThanOrEqual(68);
   await expect(rows.nth(0).locator('.hg-listrow__value')).toContainText('1,000,000원');
-  await expect(rows.nth(1)).toContainText('계획한 월급 2,700,000원');
+  await expect(rows.nth(1)).toContainText('계획한 월 수입 2,700,000원');
   await expect(rows.nth(1).locator('.hg-listrow__value')).toContainText('2,700,000원');
-  await expect(rows.nth(2)).toContainText('계획한 월급 700,000원');
+  await expect(rows.nth(2)).toContainText('계획한 월 수입 700,000원');
   await expect(rows.nth(2).locator('.hg-listrow__value')).toContainText('400,000원');
   await expect(page.locator('.hg-list')).not.toContainText('350만');
-  await expect(rows.nth(1)).toContainText('7월 24일 월급');
+  await expect(rows.nth(1)).toContainText('7월 24일 월 수입');
   await expect(rows.nth(1)).toContainText('계획대로 됐어요');
   await expect(rows.nth(2)).toContainText('확인을 마쳤어요');
   await axe(page);
 
   // 줄 → W-02 지난 달 보기(읽기 전용), ‹ → 모아보기
   await page.locator('.hg-list .hg-listrow').nth(1).click();
-  await expect(page.locator('.hg-datepill')).toHaveText('7월 24일 월급');
+  await expect(page.locator('.hg-datepill')).toHaveText('7월 24일 월 수입');
   // 2026-11-23: 머리 제목은 “지난 달 모아보기”(예전 “월급”), 본문 제목은 “이번 달” 대신 그 달
   await expect(page.getByRole('heading', { name: '지난 달 모아보기', level: 1 })).toBeVisible();
-  await expect(page.getByRole('heading', { name: '월급', level: 1, exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '월 수입', level: 1, exact: true })).toHaveCount(0);
   await expect(page.getByText('7월도 계획대로!')).toBeVisible();
   await expect(page.getByText('이번 달도 계획대로!')).toHaveCount(0);
   // 2026-11-23: 수입 카드 이름표도 그 달(“이번 달 수입” 아님)
-  await expect(page.getByRole('group', { name: '7월 수입' })).toBeVisible();
-  await expect(page.getByRole('group', { name: '이번 달 수입' })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: '7월 입금' })).toBeVisible();
+  await expect(page.getByRole('group', { name: '이번 달 입금' })).toHaveCount(0);
   await expect(page.locator('.hg-transfer__dot.is-on')).toHaveCount(0);
   await page.getByRole('button', { name: '뒤로' }).locator('visible=true').first().click();
   await expect(page).toHaveURL(/\/salary\/archive/);
@@ -117,7 +117,7 @@ test('지난 달 모아보기: 지난 달이 없으면 빈 상태', async ({ pag
   await axe(page);
 });
 
-test('지난 달 모아보기: 날짜 없는 사람은 끝난 30일 기간별 수입 합', async ({ page }) => {
+test('지난 달 모아보기: 날짜 없는 사람은 끝난 30일 기간별 입금 합', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);

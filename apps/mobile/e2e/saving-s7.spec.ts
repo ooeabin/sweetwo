@@ -224,7 +224,7 @@ test('S7-11: 충돌에서 ‘내 값’을 고르면 그 칸의 문장(기한을
   await expect(page.locator('.hg-toast')).toContainText('기한을 바꿨어요');
 });
 
-test('S7-13·S7-15: W-11b 미계획 금액은 금액 가리기를 따름, 해제 대기면 W-02 + 이유 Toast(월급 0원은 막지 않음)', async ({
+test('S7-13·S7-15: W-11b 미계획 금액은 금액 가리기를 따름, 해제 대기면 W-02 + 이유 Toast(월 수입 0원은 막지 않음)', async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem('sweetwo.masked', '1'));

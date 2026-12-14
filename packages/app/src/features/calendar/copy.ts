@@ -18,8 +18,8 @@ export const copy = {
   recordWhich: (name: string, date: string, more: number) =>
     more > 0 ? `${name}, ${date} 외 ${more}개` : `${name}, ${date}`,
   money: {
-    payday: (name: string) => (name ? `${name} 월급날` : '월급날'),
-    review: '월급날 확인 목록', // [확인 필요] 2026-11-15 ‘월급 전 확인’ 대신(W-05 없앰)
+    payday: (name: string) => (name ? `${name} 월 수입날` : '월 수입날'),
+    review: '월 수입날 확인 목록', // [확인 필요] 2026-11-15 ‘월급 전 확인’ 대신(W-05 없앰)
     deadline: (name: string) => `${name} 기한`,
     goal: (name: string) => `${name} 기한`, // 저금 기한의 달(2026-11-16: 쓸 곳 메모와 같은 ‘쓸 곳’으로 보여 ‘기한’으로)
     maturity: (name: string) => `${name} 만기`,
@@ -34,24 +34,24 @@ export const copy = {
       `${from}일이 ${why === 'sat' ? '토요일' : why === 'sun' ? '일요일' : '공휴일'}이라 ${to}로 앞당겼어요`,
   },
   go: {
-    payday: '월급날 확인 목록', // [확인 필요]
-    review: '월급날 확인 목록', // [확인 필요] 2026-11-15
+    payday: '월 수입날 확인 목록', // [확인 필요]
+    review: '월 수입날 확인 목록', // [확인 필요] 2026-11-15
     deadline: '저축·투자', // [확인 필요] ADR 0007, 2026-11-09
     goal: '저축·투자',
     maturity: '자산',
     note: '쓸 곳 메모', // [확인 필요] 2026-11-13
-    auto: '월급 계획', // [확인 필요] 2026-11-14 R6
+    auto: '월 수입 계획', // [확인 필요] 2026-11-14 R6
   },
   today: '오늘', // [확인 필요] Y-04 머리 오른쪽 작은 회색 알약(다른 달일 때만, 2026-11-27 ‘달 넘기기 C안’)
   // 달력 고른 날 금융 일정 보조 줄: 누르면 어디로 가는지 [확인 필요]
   goSub: {
-    payday: '월급날 확인 목록 보기',
-    review: '월급날 확인 목록 보기',
+    payday: '월 수입날 확인 목록 보기',
+    review: '월 수입날 확인 목록 보기',
     deadline: '저축·투자 보기', // [확인 필요] ADR 0007, 2026-11-09
     goal: '저축·투자 보기',
     maturity: '자산 보기',
     note: '쓸 곳 메모 보기', // [확인 필요] 2026-11-13
-    auto: '월급 계획 보기', // [확인 필요] 2026-11-14 R6
+    auto: '월 수입 계획 보기', // [확인 필요] 2026-11-14 R6
   },
   monthHead: (m: number) => `${m}월`,
   holiday: '공휴일',
@@ -59,7 +59,7 @@ export const copy = {
   holidayStreak: (span: string) => `공휴일, ${span} 연휴`,
   agendaDay: (m: number, d: number, dow: string) => `${m}월 ${d}일 ${dow}요일`,
   // Y-04 고른 날 줄(맨 위 ‘월급날 확인 목록’ 띠는 2026-11-12 D1로 없앰) [확인 필요]
-  reviewBand: (month: number) => `${month}월 월급날 확인 목록에 남은 게 있어요`,
+  reviewBand: (month: number) => `${month}월 월 수입날 확인 목록에 남은 게 있어요`,
   monthLabel: (m: number) => `${m}월`,
   yearLabel: (y: number) => `${y}년`,
   // 달 머리 “12월 ⌄”(2026-11-27 사용자 결정: ⌄ 되살림, ‹ › 없앰), 다른 해면 “2027년 2월” [확인 필요]

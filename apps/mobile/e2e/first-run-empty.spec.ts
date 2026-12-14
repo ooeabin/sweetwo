@@ -68,14 +68,14 @@ test('W-02 빈 상태: 날짜 태그 + 큰 제목 + 번호 3줄 + 예시 판 + �
   page,
 }) => {
   await open(page, clearPlan, '/salary');
-  await expect(page.getByRole('heading', { name: '월급날 루틴, 한 번에 끝내기' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '월 수입날 루틴, 한 번에 끝내기' })).toBeVisible();
   await expect(page.locator('.hg-guide__tag')).toHaveText(/월급$/);
   // 설명 문장은 없음
-  await expect(page.getByText('월급 계획을 세우면 확인할 것이 생겨요')).toHaveCount(0);
+  await expect(page.getByText('월 수입 계획을 세우면 확인할 것이 생겨요')).toHaveCount(0);
   const steps = page.locator('.hg-guide__step');
   await expect(steps).toHaveCount(3);
   await expect(steps.nth(0)).toHaveText('1어디에 쓸지 미리 정해두세요');
-  await expect(steps.nth(1)).toHaveText('2월급날이 되면 목록이 자동으로 떠요');
+  await expect(steps.nth(1)).toHaveText('2월 수입날이 되면 목록이 자동으로 떠요');
   await expect(steps.nth(2)).toHaveText('3하나씩 체크 하면 끝!');
   // 예시 판: 화면 읽기에서는 숨김, 머리 + 흐린 줄 둘
   const sample = page.locator('.hg-guide__sample');
@@ -100,7 +100,7 @@ test('W-02 빈 상태: 날짜 태그 + 큰 제목 + 번호 3줄 + 예시 판 + �
   expect(await font('.hg-guide__step-title')).toBe('15px/400');
   expect(await font('.hg-guide__tag')).toBe('13px/400');
   // 예전 한 문장 안내와 칩·수입 카드는 없음
-  await expect(page.getByText('월급 계획 템플릿을 완성해 주세요')).toHaveCount(0);
+  await expect(page.getByText('월 수입 계획 템플릿을 완성해 주세요')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^전체/ })).toHaveCount(0);
   // 2026-12-07 ADR 0013 결정 3: 주 버튼 ‘추천값으로 시작하기’ + 아래 글자 버튼 ‘직접 만들게요’
   const btn = page.getByRole('button', { name: '추천값으로 시작하기', exact: true });
@@ -136,7 +136,7 @@ test('W-02 빈 상태: 휴대폰 크기(390x844)에서 주 버튼이 화면 아�
   await axe(page);
 });
 
-test('W-02 월급 0원 + 계획 없음도 같은 3단계 안내(예전 “월급을 입력하고 …” 없음)', async ({
+test('W-02 월 수입 0원 + 계획 없음도 같은 3단계 안내(예전 “월 수입을 입력하고 …” 없음)', async ({
   page,
 }) => {
   await open(
@@ -147,8 +147,8 @@ test('W-02 월급 0원 + 계획 없음도 같은 3단계 안내(예전 “월급
     },
     '/salary',
   );
-  await expect(page.getByRole('heading', { name: '월급날 루틴, 한 번에 끝내기' })).toBeVisible();
-  await expect(page.getByText('월급을 입력하고')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '월 수입날 루틴, 한 번에 끝내기' })).toBeVisible();
+  await expect(page.getByText('월 수입을 입력하고')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '추천값으로 시작하기', exact: true })).toBeVisible();
 });
 
@@ -175,17 +175,17 @@ test('선물 기록 빈 상태: 제목 한 줄 + 제자리 회색 “+ 기념일
   await expect(page.getByRole('heading', { name: '경조사 추가' })).toBeVisible();
 });
 
-test('지난 달 모아보기 빈 상태: 월급 계획이 있으면 제목만(아래 고정 바 없음)', async ({ page }) => {
+test('지난 달 모아보기 빈 상태: 월 수입 계획이 있으면 제목만(아래 고정 바 없음)', async ({ page }) => {
   // 계획 있음(확인 목록에 들어갈 줄이 있음): 문구만
   await open(page, undefined, '/salary/archive');
   await expect(page.getByText('아직 지난 달 기록이 없어요')).toBeVisible();
-  await expect(page.getByText('첫 월급날이 지나면 여기에 모여요')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '월급 계획 세우기' })).toHaveCount(0);
+  await expect(page.getByText('첫 월 수입날이 지나면 여기에 모여요')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '월 수입 계획 세우기' })).toHaveCount(0);
   await expect(page.locator('.hg-stickybar')).toHaveCount(0);
   await axe(page);
 });
 
-test('지난 달 모아보기 빈 상태: 월급 계획이 없으면 아래 고정 주 버튼 “월급 계획 세우기” → W-01(W-02와 같은 자리)', async ({
+test('지난 달 모아보기 빈 상태: 월 수입 계획이 없으면 아래 고정 주 버튼 “월 수입 계획 세우기” → W-01(W-02와 같은 자리)', async ({
   page,
 }) => {
   await open(
@@ -197,11 +197,11 @@ test('지난 달 모아보기 빈 상태: 월급 계획이 없으면 아래 고�
     '/salary/archive',
   );
   await expect(page.getByText('아직 지난 달 기록이 없어요')).toBeVisible();
-  await expect(page.getByText('첫 월급날이 지나면 여기에 모여요')).toHaveCount(0);
+  await expect(page.getByText('첫 월 수입날이 지나면 여기에 모여요')).toHaveCount(0);
   // 화면 전체가 빈 상태: 아래 고정 주 버튼(2026-11-26 ‘빈 상태 A안’)
   const add = page
     .locator('.hg-stickybar')
-    .getByRole('button', { name: '월급 계획 세우기', exact: true });
+    .getByRole('button', { name: '월 수입 계획 세우기', exact: true });
   await expect(add).toBeVisible();
   await expect(add).toHaveClass(/hg-btn--primary/);
   // 내용이 짧아도 화면 아래(남는 높이를 빈 상태가 채움)
@@ -265,7 +265,7 @@ test('손 줄을 확인해서 끝나면 다 확인 상태는 그대로(축하는
   await expect(page.getByText('이번 달은 자동으로 나가는 것뿐이에요')).toHaveCount(0);
 });
 
-test('미계획 금액: 공동 월급 계획에서 저축·투자 추가 머리가 월급 계획 템플릿(W-01)과 같은 값', async ({
+test('미계획 금액: 공동 월 수입 계획에서 저축·투자 추가 머리가 월 수입 계획 템플릿(W-01)과 같은 값', async ({
   page,
 }) => {
   const db = await open(

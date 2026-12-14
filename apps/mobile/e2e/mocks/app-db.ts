@@ -904,7 +904,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
             id,
             split_id: sp.id,
             owner_user_id: sp.owner_user_id,
-            label: `${m + 1}월 월급`,
+            label: `${m + 1}월 월 수입`,
             cycle_start: start.toISOString().slice(0, 10),
             cycle_end: end.toISOString().slice(0, 10),
             state: 'open',

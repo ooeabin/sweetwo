@@ -115,7 +115,7 @@ function seedNotis(db: MemDb) {
     noti({
       id: '00000000-0000-4000-8000-000000000003',
       kind: 'close_start',
-      title: '9월 월급 플랜을 정리할 차례예요',
+      title: '9월 월 수입 플랜을 정리할 차례예요',
       target: '/calendar/list',
       icon: 'clipboard-text',
       read_at: '2026-09-23T00:00:00Z',

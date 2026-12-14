@@ -78,7 +78,7 @@ function seed(db: MemDb) {
     id: 'cl-1',
     split_id: 'split-1',
     owner_user_id: db.me.id,
-    label: '9월 월급',
+    label: '9월 월 수입',
     cycle_start: '2026-09-25',
     cycle_end: '2026-10-24',
     state: 'open',
@@ -201,15 +201,15 @@ test('캘린더 첫 화면은 달력(Y-04): 아래 ‘다가오는 일정’ 60�
   // 월급날 확인 목록 20일(23일 앞 3일, 2026-11-14 R3), 만기 30일, 여행 기한 11월 30일(그 달 말일, 2026-11-09)
   await expect(money.locator('.hg-list').getByRole('button').first()).toBeVisible();
   const rows = await money.locator('.hg-list').getByRole('button').allTextContents();
-  expect(rows[0]).toContain('월급날 확인 목록');
+  expect(rows[0]).toContain('월 수입날 확인 목록');
   expect(rows[0]).toContain('D-13');
-  expect(rows[1]).toContain('월급날');
+  expect(rows[1]).toContain('월 수입날');
   expect(rows[1]).toContain('25일이 일요일이라 23일 금요일로 앞당겼어요');
   expect(rows[1]).toContain('D-16');
   const all = rows.join('|');
-  expect(all).not.toContain('예빈 월급날');
-  expect(all).not.toContain('찬우 월급날');
-  expect(all).toContain('월급날 확인 목록');
+  expect(all).not.toContain('예빈 월 수입날');
+  expect(all).not.toContain('찬우 월 수입날');
+  expect(all).toContain('월 수입날 확인 목록');
   expect(all).toContain('청년 적금 만기');
   expect(all).toContain('여행 기한');
   // 달성한 저금 항목 기한은 없음
@@ -549,7 +549,7 @@ test('기록 사진(Y-08c): 처음엔 사진 동의 → 형식·크기·10장 �
   await axe(page);
 });
 
-test('공휴일: 빨간 숫자와 이름, 설·추석 연휴 띠, 월급날이 쉬는 날이면 직전 영업일(끄면 그대로)', async ({
+test('공휴일: 빨간 숫자와 이름, 설·추석 연휴 띠, 월 수입날이 쉬는 날이면 직전 영업일(끄면 그대로)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -645,7 +645,7 @@ test('2026-11-04 사용성: 달력은 보던 날 기억, Y-05 그날엔 ‘다�
   await axe(page);
 });
 
-test('QA 9구간: 고치기 Toast(2026-12-04 되돌리기 없음), 월급날 → 공동 체크리스트, 맨 위 확인 목록 띠 없음(D1)', async ({
+test('QA 9구간: 고치기 Toast(2026-12-04 되돌리기 없음), 월 수입날 → 공동 체크리스트, 맨 위 확인 목록 띠 없음(D1)', async ({
   page,
 }) => {
   // 10월 22일 = 월급날 확인 목록 안내 기간(앞당긴 23일 앞 20~22일, 2026-11-14 R3)

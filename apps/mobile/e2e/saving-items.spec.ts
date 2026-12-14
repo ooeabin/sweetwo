@@ -68,7 +68,7 @@ test('W-02 저금 줄 진행, 시트 ‘저금 보기’ → W-10 상세(목표 
   expect(db.goals.find((g) => g.id === 'goal-e')?.target_amount).toBe(5_000_000);
 });
 
-test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 → W-10, 월급 계획 저금 줄과 이번 달 체크리스트', async ({
+test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 → W-10, 월 수입 계획 저금 줄과 이번 달 체크리스트', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -138,7 +138,7 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   // 2026-11-18: 만들면 W-01 월급 계획 템플릿 ‘저축·투자’ 묶음으로: 새 줄 강조 + Toast, 초대 물음은 거기서
   await expect(page).toHaveURL(/\/salary\/plan/);
   await expect(page.getByRole('heading', { name: '기본 템플릿', level: 1 })).toBeVisible();
-  await expect(page.getByText('월급 계획에 넣었어요')).toBeVisible();
+  await expect(page.getByText('월 수입 계획에 넣었어요')).toBeVisible();
   await expect(page.locator('.hg-receipt__row.is-new')).toContainText('제주 여행');
   await expect(page.locator('.hg-receipt__row.is-new')).toContainText('200,000원');
   // 2026-12-07 ADR 0013: 둘이 쓰는 중이라 초대 물음 시트는 열리지 않는다
@@ -418,7 +418,7 @@ test('달성 되돌리기: 고르기 전에 체크를 풀어 목표 금액 아�
   await expect(page).toHaveURL(/\/salary\/items\/goal-h\/achieved(\?from=checklist)?$/);
 });
 
-test('W-12a ‘그만할게요’: 월급 계획 줄이 빠지고 W-01 접힌 묶음', async ({
+test('W-12a ‘그만할게요’: 월 수입 계획 줄이 빠지고 W-01 접힌 묶음', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);

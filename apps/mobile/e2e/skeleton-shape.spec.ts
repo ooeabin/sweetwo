@@ -98,13 +98,13 @@ test('W-02 뼈대: 회색 바탕 위 종이 한 장 + 확인 줄(실제 화면�
   await expect(paper.locator('.hg-skelpaper__row')).toHaveCount(5);
   // 바탕이 실제 화면과 같은 회색(흰 바탕이면 내용이 들어올 때 바탕색이 번쩍인다)
   await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
-  await expect(page.locator('.hg-mhead__title')).toHaveText('이번 달 월급 체크');
+  await expect(page.locator('.hg-mhead__title')).toHaveText('이번 달 수입 체크');
 });
 
 test('W-01t 뼈대도 회색 바탕, 그 밖 화면(알림)은 흰 바탕 그대로', async ({ page }, info) => {
   test.skip(info.project.name !== 'narrow', '좁은 창 흐름');
   await open(page, '/salary/plan');
-  await expect(page.locator('.hg-mhead__title')).toHaveText('월급 템플릿');
+  await expect(page.locator('.hg-mhead__title')).toHaveText('월 수입 계획 템플릿');
   await expect(page.locator('.hg-skel').first()).toBeVisible();
   await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
 
