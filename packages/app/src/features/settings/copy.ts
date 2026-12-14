@@ -86,6 +86,8 @@ export const copy = {
 
   // S-11a
   nicknameQ: '내 이름이나 애칭을 알려 주세요',
+  /** 2026-12-11: 둘이 같은 이름이면 누가 누구인지 구분할 수 없다(P-03과 같은 규칙, core sameNickname) */
+  nicknameTaken: (partner: string) => `${partner}님과 같은 이름이에요. 다른 이름으로 알려 주세요`,
 
   // S-11c 내 월급(O-31과 같음)
   salaryQ: '한 달 실수령액은 얼마예요?',

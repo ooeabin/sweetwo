@@ -67,7 +67,15 @@ async function answerBasics(page: Page) {
   await page.goto('/');
   await expect(page).toHaveURL(/\/join\/p-03$/);
   await expect(page.getByRole('heading', { name: '내 이름이나 애칭을 알려 주세요' })).toBeVisible();
-  await expect(page.getByText('파트너에게도 이 이름으로 보여요')).toBeVisible();
+  // 2026-12-11 사용자 제보 “파트너 애칭도 이 화면에서 알려 주면 좋을 듯”: 보조 줄이 초대한 사람 이름을 부른다
+  await expect(page.getByText('찬우님에게도 이 이름으로 보여요')).toBeVisible();
+  // 같은 사용자 제보 “초대한 사람 애칭을 넣어도 막는 게 없어”: 같은 이름이면 막고 까닭을 알려 준다
+  const nameBox = page.getByRole('textbox', { name: '내 이름이나 애칭을 알려 주세요' });
+  await nameBox.fill(' 찬우 '); // 앞뒤 공백을 버리고 비교한다(core sameNickname)
+  await expect(page.getByText('찬우님과 같은 이름이에요. 다른 이름으로 알려 주세요')).toBeVisible();
+  await expect(page.getByRole('button', { name: '다음' })).toBeDisabled();
+  await nameBox.fill('예빈');
+  await expect(page.getByRole('button', { name: '다음' })).toBeEnabled();
   await axe(page);
   // 진행 막대 3칸 중 1칸(P-03a·P-04 뺌)
   await expectStep(page, 1, 3);

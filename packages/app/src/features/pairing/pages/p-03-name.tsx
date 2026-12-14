@@ -1,3 +1,4 @@
+import { sameNickname } from '@sweetwo/core';
 import { QuestionLayout, QuestionSkeleton, ShortText } from '@sweetwo/ui';
 import { useState } from 'react';
 import { copy } from '../copy';
@@ -16,15 +17,19 @@ export function P03Name() {
   const saved = d.me.nickname ?? '';
   const value = v ?? saved;
   const name = value.trim();
+  // 2026-12-11 사용자 제보: 초대한 사람과 같은 이름은 막는다(core sameNickname, 앞뒤·가운데 공백과 영문 대소문자 무시)
+  const taken = sameNickname(name, d.starterName);
+  const error = !name && v !== null ? copy.nameRequired : taken ? copy.nameTaken(d.starterName) : undefined;
   return (
     <QuestionLayout
       chapter={s.chapter}
       title={copy.nameTitle}
-      help={copy.nameHelp}
+      help={d.starterName ? copy.nameHelpWith(d.starterName) : copy.nameHelp}
       onBack={s.onBack}
-      primary={{ label: copy.next, disabled: !name, loading: s.saving }}
+      primary={{ label: copy.next, disabled: !name || taken, loading: s.saving }}
       onSubmit={() =>
         name &&
+        !taken &&
         void s.done(async () => {
           if (name === saved) return;
           await saveMe({ nickname: name });
@@ -38,7 +43,7 @@ export function P03Name() {
         onChange={setV}
         max={10}
         placeholder={copy.namePlaceholder}
-        error={!name && v !== null ? copy.nameRequired : undefined}
+        error={error}
       />
     </QuestionLayout>
   );
