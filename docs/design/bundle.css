@@ -247,7 +247,11 @@ a.hg-btn { box-sizing: border-box; max-width: 100%; text-decoration: none; }
 .hg-toast { animation: hg-toast-in var(--dur-base) var(--ease-out); }
 @keyframes hg-toast-in { from { transform: translateY(16px); } }  /* 투명도는 바꾸지 않음: 나타나는 동안에도 글자 대비 유지 */
 /* 토스트 자리: 화면 아래 가운데. 좁은 창에서 아래 탭 막대가 있으면 그 위 */
-.hg-toasts { position: fixed; left: 0; right: 0; bottom: max(calc(var(--space-8) + env(safe-area-inset-bottom, 0px)), calc(var(--hg-bottom-bar-h, 0px) + var(--space-4))); z-index: 50; display: flex; justify-content: center; padding: 0 var(--space-4); pointer-events: none; }
+/* 떠 있는 토스트는 내려가지 않는다(2026-12-11 사용자 제보 “다음 화면 넘어갈 때 토스트가 없어졌다가 다시 뜸”):
+   화면이 바뀌는 한 프레임 동안 바가 하나도 없어 --hg-bottom-bar-h가 비면 토스트가 64px 아래로 뚝 떨어졌다 돌아왔다.
+   그래서 뜬 순간의 바 높이를 --hg-toast-floor(바닥선)로 들고 있는다. **고정이 아니라 바닥선**인 까닭:
+   바 없는 화면에서 뜬 토스트가 버튼이 있는 화면으로 가면 버튼을 가리지 않게 더 올라가야 한다(app ToastHost) */
+.hg-toasts { position: fixed; left: 0; right: 0; bottom: max(calc(var(--space-8) + env(safe-area-inset-bottom, 0px)), calc(var(--hg-bottom-bar-h, 0px) + var(--space-4)), calc(var(--hg-toast-floor, 0px) + var(--space-4))); z-index: 50; display: flex; justify-content: center; padding: 0 var(--space-4); pointer-events: none; }
 .hg-toasts > * { pointer-events: auto; }
 /* 2026-11-09 좁은 창 하단 탭 막대와 + 버튼(FAB)을 없애 토스트는 늘 화면 아래(space-8 + 안전 영역) */
 /* 2026-11-03 토스트가 아래 버튼을 가리지 않게: 질문 화면 아래 바(주 버튼 + 안내 줄, QuestionLayout이 높이를 --hg-bottom-bar-h로 알림, 2026-11-25) 위로, 시트가 열려 있으면 화면 위쪽에 */
