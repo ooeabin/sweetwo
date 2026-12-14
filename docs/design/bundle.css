@@ -3106,34 +3106,15 @@ button.hg-datepill { cursor: pointer; }
    + 같은 날 ‘줄노트 선 + 찢긴 윗변’: 월 수입 상자를 **뜯어 낸 공책 한 장**으로 그린다.
    W-02 종이 체크리스트와 같은 핀(hg-w02paper__pin)을 꽂고, 종이는 토큰 색만으로 CSS가 그린다(그림 파일 없음).
    종이 바탕·줄·찢긴 윗변은 모두 ::before 한 겹이 그리고 글자는 그 위에 온다 — 찢긴 모양은 mask라 바탕이 비친다 */
-.hg-hubbox--paper { position: relative; margin-top: var(--space-3); background: none; --note-tear: 16px; }
-/* 종이는 힉스필드로 그린 두 장이 그린다(2026-12-14 사용자 결정 ‘힉스필드로’, 그림 원칙의 크레용 질감):
-   note-torn = 찢긴 윗변 띠(종이 밖은 투명이라 회색 바탕이 비친다), note-paper = 줄 한 칸짜리 종이(세로로 이어 붙임).
-   글자는 이 겹 위에 온다. 다크는 아래 ‘다크 종이’ 묶음 */
-.hg-hubbox--paper::before {
-  content: ""; position: absolute; inset: 0; z-index: 0; border-radius: 0 0 var(--radius-md) var(--radius-md);
-  background:
-    url("../assets/illustrations/note-torn.webp") top center / 100% var(--note-tear) no-repeat,
-    url("../assets/illustrations/note-paper.webp") top var(--note-tear) center / 100% var(--space-8) repeat-y;
-}
-.hg-hubbox--paper > * { position: relative; z-index: 1; }
-.hg-hubbox--paper.hg-hubbox--notitle { padding-top: calc(var(--note-tear) + var(--space-3)); }
-/* 종이에 이미 줄이 있어 줄 사이 구분선은 긋지 않는다 */
-.hg-hubbox--paper .hg-hubbox__row, .hg-hubbox--paper .hg-hubbox__row--hero + .hg-hubbox__row { box-shadow: none; }
-/* 다크 종이(2026-12-14 사용자 제보 “글이 잘 안 보여”): 같은 그림을 어두운 종이로 바꾼 짝(-dark).
-   라이트 종이를 다크에 그대로 두면 밝은 글자가 상아색 위에 얹혀 읽히지 않는다 */
-:root[data-theme="dark"] .hg-hubbox--paper::before {
-  background:
-    url("../assets/illustrations/note-torn-dark.webp") top center / 100% var(--note-tear) no-repeat,
-    url("../assets/illustrations/note-paper-dark.webp") top var(--note-tear) center / 100% var(--space-8) repeat-y;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .hg-hubbox--paper::before {
-    background:
-      url("../assets/illustrations/note-torn-dark.webp") top center / 100% var(--note-tear) no-repeat,
-      url("../assets/illustrations/note-paper-dark.webp") top var(--note-tear) center / 100% var(--space-8) repeat-y;
-  }
-}
+/* 월 수입 상자(2026-12-14 사용자 결정 “월 수입 배경을 자산·캘린더에 맞춰”): 반 칸 그림 타일과 **같은 바탕**.
+   같은 날 시험한 종이(찢긴 윗변·공책 줄)는 이 상자만 다른 모양이라 되돌렸다 — 홈의 상자 셋이 한 바탕이다.
+   주인공이라는 것은 크기(값 28/700)와 확인 진행 막대가 말한다 */
+.hg-hubbox--paper { background: var(--surface); }
+/* 2026-12-14 사용자 결정 “보더 말고 그림자로 적용해 보자”: 홈의 흰 상자 셋(월 수입 상자·반 칸 타일 둘)은
+   테두리 대신 옅은 그림자로 바탕에서 떨어뜨린다(2026-11-23 바탕 기준 ‘카드 테두리 없음’ 그대로).
+   할 일 띠(코코아)는 그대로 */
+.hg-hub .hg-hubbox--paper, .hg-hub .hg-hubtile { box-shadow: var(--shadow-1); }
+.hg-hubbox--paper .hg-hubbox__row--hero + .hg-hubbox__row { box-shadow: inset 0 1px 0 var(--hairline-soft); }
 .hg-hubup__row { padding: var(--space-3) var(--space-6); }
 .hg-hubup__row + .hg-hubup__row { border-top: 0; }
 .hg-hubup__name { font: var(--text-name); }
@@ -3150,7 +3131,9 @@ button.hg-datepill { cursor: pointer; }
 .hg-hubtile__subrow > .hg-hubtile__sub { margin-top: 0; }
 /* H-04·H-08: 글자와 그림을 따로 배치하고 타일 아래 모서리에서 그림을 자른다. */
 .hg-hubtile--illustrated .hg-hubtile__title { font: var(--text-name); }
-.hg-hubtile--illustrated:not(.hg-hubtile--point) { background: var(--hub-calendar-surface); }
+/* 2026-12-14 사용자 결정 “영역 배경 색상을 바꿔 보자, 프라이머리랑 잘 안 어울린다”: 그림 타일 바탕도
+   흰 상자로(찬 회청색 hub-calendar-surface는 2026-12-03 ‘홈 회색을 따뜻한 쪽으로’ 결정과 어긋났다) */
+.hg-hubtile--illustrated:not(.hg-hubtile--point) { background: var(--surface); }
 .hg-hubtile__visual {
   position: relative;
   display: flex;
@@ -3181,13 +3164,9 @@ button.hg-datepill { cursor: pointer; }
   filter: saturate(1.08) brightness(0.9);
 }
 .hg-hubtile__art--stack > :last-child { z-index: 1; }
-.hg-hubtile--illustrated:not(.hg-hubtile--point) .hg-hubtile__visual::before {
-  position: absolute;
-  inset: var(--space-3) 0 0;
-  background: var(--hub-calendar-field);
-  clip-path: polygon(0 76%, 100% 20%, 100% 100%, 0 100%);
-  content: '';
-}
+/* 2026-12-14 사용자 결정 “사선 면 없애 보자”: 타일 안에 깔던 사선 면(hub-calendar-field)을 없앴다.
+   흰 상자 + 그림 한 장만 남는다 */
+
 
 .hg-hubline { padding: var(--space-3) var(--space-6); }
 .hg-hubline__main { font: var(--text-value); }

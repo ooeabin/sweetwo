@@ -84,7 +84,8 @@ test('H-04 자산 관리 타일: 이름표 “순자산”, 마이너스 그대�
   await expect(tile.locator('.hg-hubtile__value')).toHaveText('−2,000만 원');
   await expect(tile).toHaveAccessibleName(/−20,000,000원/);
   await expect(tile.locator('.hg-hubtile__foot')).toHaveCount(0);
-  await expect(tile).toHaveClass(/hg-hubtile--point/);
+  // 2026-12-14 사용자 결정 ‘자산 관리도 배경 맞춰’: 홈에 오렌지 포인트 상자는 없다(흰 상자 셋 + 옅은 그림자)
+  await expect(tile).not.toHaveClass(/hg-hubtile--point/);
   await axe(page);
   await page.evaluate(() => localStorage.setItem('sweetwo.masked', '1'));
   await page.reload();

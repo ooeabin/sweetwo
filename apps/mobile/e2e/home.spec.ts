@@ -419,9 +419,8 @@ test('H-04 자산 관리 타일: 순자산 값, 순위 배지는 기본 끔(배�
   // 2026-12-01 사용자 결정: 반 칸 타일 값만 짧은 표기(11 공통 6장 예외 표). 화면 읽기 이름은 원 단위 전체
   await expect(tile).toContainText('3,000만 원');
   await expect(tile).toHaveAccessibleName(/30,000,000원/);
-  // 홈의 오렌지 포인트 상자는 자산 관리 타일 하나뿐(2026-11-17)
-  await expect(page.locator('.hg-hubtile--point')).toHaveCount(1);
-  await expect(tile).toHaveClass(/hg-hubtile--point/);
+  // 2026-12-14 사용자 결정 ‘자산 관리도 배경 맞춰’: 홈에 오렌지 포인트 상자는 없다(흰 상자 셋 + 옅은 그림자)
+  await expect(page.locator('.hg-hubtile--point')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^캘린더/ })).not.toHaveClass(/--point/);
   await expect(tile.locator('.hg-hubtile__badge')).toHaveCount(0);
   await expect(page.locator('.hg-body__banner').first()).toContainText('10월 20일 새벽 점검');

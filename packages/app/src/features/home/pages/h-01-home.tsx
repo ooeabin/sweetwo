@@ -571,7 +571,8 @@ export function H01Home() {
     tiles: (
       <Fragment key="tiles">
         <HubTile
-          point
+          /* 2026-12-14 사용자 결정 “자산 관리도 배경 맞춰”: 오렌지 채움(포인트 상자)을 없애고 캘린더 타일·월 수입 상자와
+             같은 바탕으로. 홈의 상자 셋이 한 바탕이고 색은 할 일 띠와 포인트(진행 막대·체크)만 — 2026-11-17 ‘자산 관리 포인트 타일’을 바꿈 */
           art="hub-assets-folder"
           stackArt
           title={copy.assetsTile}
