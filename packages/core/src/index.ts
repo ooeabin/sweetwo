@@ -27,6 +27,7 @@ export * from './rules/salary-change';
 export * from './rules/next-saving';
 export * from './rules/relation-date';
 export * from './rules/spend-category';
+export * from './rules/spend-art';
 export * from './rules/calendar';
 export * from './rules/calendar-view';
 export * from './rules/lunar';

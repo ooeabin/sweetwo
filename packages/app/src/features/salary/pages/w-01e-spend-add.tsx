@@ -1,4 +1,4 @@
-import { planInputCheck, quickChips } from '@sweetwo/core';
+import { planInputCheck, quickChips, spendArtKey } from '@sweetwo/core';
 import type { LineOwnerSide } from '@sweetwo/core';
 import {
   Button,
@@ -88,11 +88,14 @@ export function W01eSpendAdd({
   const top = all
     .filter((c) => topCodes.includes(c.code) && free(c))
     .sort((x, y) => topCodes.indexOf(x.code) - topCodes.indexOf(y.code))
-    .map((c) => ({ key: c.code, name: c.name }));
+    .map((c) => ({ key: c.code, name: c.name, art: spendArtKey(c.code) }));
   const groups = spendGroups
     .map((g) => ({
       title: g.title,
-      chips: g.chips.filter(free).map((c) => ({ key: c.code, name: c.name })),
+      // 칩 안 20px 그림(2026-12-14, core `SPEND_ART`, W-11 저축·투자 칩과 같은 hg-chip__art 자리)
+      chips: g.chips
+        .filter(free)
+        .map((c) => ({ key: c.code, name: c.name, art: spendArtKey(c.code) })),
     }))
     .filter((g) => g.chips.length > 0);
   const unit = amount !== null && amount % 10_000 !== 0;
