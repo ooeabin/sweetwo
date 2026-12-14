@@ -130,9 +130,17 @@ test('화면이 바뀌어도 떠 있는 토스트는 자리를 지킨다(약관 
   await expect(page.getByRole('heading', { name: '약관에 동의해 주세요' })).toBeVisible();
   await page.getByRole('checkbox', { name: '모두 동의해요(선택 포함)' }).click();
   await page.getByRole('button', { name: '동의하고 계속하기' }).click();
-  // 마케팅 동의 결과 토스트는 다음 화면 하나까지 따라간다(carryToast)
+  // 2026-12-14 사용자 제보 “약관 동의 토스트가 다음 화면 넘어가면 급하게 사라짐”:
+  // 토스트는 화면이 바뀌어도 닫히지 않고 제 시간을 채운다(예전에는 carryToast가 화면 하나까지만 따라갔다)
   await expect(page.locator('.hg-toast')).toContainText('마케팅');
   await expect(page.getByRole('heading', { name: /이름이나 애칭/ })).toBeVisible();
+  // 화면을 한 번 더 지나도(초대받은 사람은 약관 → 초대 링크 → 합류로 둘 이상 지난다) 그대로 떠 있다.
+  // 다음 화면으로는 Enter로 간다 — 버튼을 ‘누르면’ 바깥 누르기로 닫히는 게 맞는 동작이라(2026-12-11),
+  // 여기서 보려는 것은 ‘화면이 바뀌어서 닫히지는 않는다’는 쪽이다
+  await page.getByLabel('내 이름이나 애칭을 알려 주세요').fill('예빈');
+  await page.getByLabel('내 이름이나 애칭을 알려 주세요').press('Enter');
+  await expect(page.locator('.hg-toast')).toContainText('마케팅');
+
   // 한 프레임짜리 튐은 샘플링으로 못 잡으니 규칙 자체를 본다: 떠 있는 토스트는 **뜬 순간의 바 높이**를
   // 바닥선으로 들고 있다(값이 비는 프레임에도 내려가지 않는다. 올라가는 것은 막지 않는다 — 아래 로그아웃 경우)
   const frozen = await page

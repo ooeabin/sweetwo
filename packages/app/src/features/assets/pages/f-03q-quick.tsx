@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
 import { useAssetsData, useRefreshAssets } from '../data';
@@ -75,7 +75,7 @@ export function F03qQuick() {
         share: visibility,
       });
       await refresh();
-      carryToast(copy.quickSaved(filled.length));
+      toast(copy.quickSaved(filled.length));
       nav('/assets', { replace: true });
     } catch {
       toast(copy.saveFailed);

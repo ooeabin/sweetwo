@@ -16,7 +16,7 @@ import { useBackOr } from '../../../shared/back-or';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { MoneyField } from '../money-field';
 import { copy } from '../copy';
 import { useMe } from '../data';
@@ -88,7 +88,7 @@ export function W20MoneyIn() {
         await updateMoneyIn(rec.id, { amount, receivedOn: date, kind });
         track('money_in_edited', { distributed: false });
         await refreshMoneyIn(qc);
-        carryToast(copy.moneyInEdited);
+        toast(copy.moneyInEdited);
         close();
         return;
       }
@@ -230,7 +230,7 @@ export function W20aDistribute() {
         ...(skip ? { skipped: true } : {}),
       });
       await refreshMoneyIn(qc);
-      carryToast(n && !skip ? copy.moneyInPutDone(n, m(total)) : copy.moneyInLogged);
+      toast(n && !skip ? copy.moneyInPutDone(n, m(total)) : copy.moneyInLogged);
       leave();
     } catch (e) {
       toast(e instanceof MoneyInBlocked && e.reason === 'over' ? copy.moneyInOver : copy.failed);

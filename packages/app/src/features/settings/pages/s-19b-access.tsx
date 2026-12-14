@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { accessScopeNames, copy } from '../copy';
 
@@ -33,7 +33,7 @@ export function S19bAccess() {
     try {
       await answerAccessRequest(r.id, accept);
       await qc.invalidateQueries({ queryKey: qk.inquiries });
-      if (!accept) carryToast(copy.accessDeclined);
+      if (!accept) toast(copy.accessDeclined);
       nav(`/settings/help/inquiries/${q.id}`, { replace: true });
     } catch {
       toast(copy.failed);

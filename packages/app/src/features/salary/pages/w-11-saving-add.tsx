@@ -43,7 +43,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { track } from '../../../shared/analytics';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { money, useMask } from '../../../shared/mask';
 import { copy } from '../copy';
 import { useMe, usePartner, useSpace, useSplits } from '../data';
@@ -197,14 +197,14 @@ export function W11SavingAdd() {
           qc.invalidateQueries({ queryKey: k }),
         ),
       );
-      carryToast(copy.added);
+      toast(copy.added);
       // 20 W-11 고친 점: 미합류면 초대(‘같이 모을까요?’ W-15는 2026-11-30 없앰). W-01이 시트로 물음
       const ask = space.data?.couple_state === 'not_joined' ? 'invite' : null;
       // 2026-11-18: 만든 뒤 W-01 월급 계획 템플릿의 저축·투자 묶음으로(새 줄 잠깐 강조 + Toast), 물음은 거기서
       const to = new URLSearchParams({ new: id });
       if (ask) to.set('ask', ask);
       // 2026-12-03 ADR 0012: 저금 줄은 이번 달 쓰는 템플릿에 생기므로 그 템플릿 영수증으로 바로
-      // (`/salary/plan/current`를 거치면 넘기는 이동이 한 번 더라 carryToast가 사라짐). splitId = 방금 넣은 활성 템플릿
+      // (`/salary/plan/current`를 거치면 넘기는 이동이 한 번 더라 화면이 한 번 더 깜빡인다). splitId = 방금 넣은 활성 템플릿
       nav(`${salaryPaths.planOf(splitId)}?${to}#saving`, { replace: true });
     } catch (e) {
       toast(
@@ -645,7 +645,7 @@ function DeadlineSheet({
 function Blocked({ text }: { text: string }) {
   const nav = useNavigate();
   useEffect(() => {
-    carryToast(text);
+    toast(text);
     nav(salaryPaths.checklist, { replace: true });
   }, [text, nav]);
   return <QuestionSkeleton />;

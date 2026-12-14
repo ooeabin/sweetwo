@@ -14,7 +14,7 @@ import { Navigate, useParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { useLeaveConfirm, useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { useFlowExit } from '../../../shared/flow-exit';
 import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
@@ -69,7 +69,7 @@ export function W14aNoteEdit() {
           dueOn: o.date,
         });
       track('saving_note_saved', { has_due: !!o.date, subtracted: false });
-      carryToast(copy.noteSaved);
+      toast(copy.noteSaved);
       done();
     } catch {
       toast(copy.saveFailed);
@@ -84,7 +84,7 @@ export function W14aNoteEdit() {
     old &&
     void updateSavingNote(old.id, { deleted: true })
       .then(() => {
-        carryToast(copy.noteDeleted);
+        toast(copy.noteDeleted);
         done();
       })
       .catch(() => toast(copy.failed));

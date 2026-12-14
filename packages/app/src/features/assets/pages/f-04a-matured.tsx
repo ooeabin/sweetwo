@@ -15,7 +15,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { money, useMask } from '../../../shared/mask';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { canEdit, useAssetsData, useRefreshAssets } from '../data';
 
@@ -67,7 +67,7 @@ export function F04aMatured() {
     try {
       await settleMatured(a.id, how === 'to' && target ? { to: target.id } : { newDate: picked });
       // 옮긴 뒤 새로 읽기(만기 완료 항목이 목록에서 빠져도 이 화면의 확인에 걸리지 않게)
-      carryToast(copy.maturedDone);
+      toast(copy.maturedDone);
       nav(how === 'to' && target ? `/assets/${target.id}` : `/assets/${a.id}`, { replace: true });
       await refresh();
     } catch (e) {

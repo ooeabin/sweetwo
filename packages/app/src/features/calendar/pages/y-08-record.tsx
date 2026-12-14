@@ -25,7 +25,7 @@ import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { create } from 'zustand';
 import { checkPhoto, shrinkPhoto } from '../../../shared/photo';
 import { useLeaveConfirm } from '../../../shared/confirm';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { useFlowExit } from '../../../shared/flow-exit';
 import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
@@ -200,7 +200,7 @@ export function Y08Record() {
       if (failed) return;
       x.photos.forEach((p) => URL.revokeObjectURL(p.url));
       set(blank('', null));
-      carryToast(x.editOf ? copy.edited : copy.recorded);
+      toast(x.editOf ? copy.edited : copy.recorded);
       exit();
     } catch {
       toast(copy.loadFailed);

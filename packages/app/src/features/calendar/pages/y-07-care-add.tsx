@@ -27,7 +27,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { create } from 'zustand';
 import { useLeaveConfirm } from '../../../shared/confirm';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
 import { trackCareShared, useCalendarData } from '../data';
@@ -216,7 +216,7 @@ export function Y07CareAdd() {
         await updateCareDay(editing.id, { name, art_key: d.art ?? careArtKey(editing), ...rule });
         await qc.invalidateQueries({ queryKey: qk.careDays });
         // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장
-        carryToast(copy.edited);
+        toast(copy.edited);
         nav(`/calendar/day/${editing.id}`, { replace: true });
         return;
       }
@@ -237,7 +237,7 @@ export function Y07CareAdd() {
       if (record && id && rule.once_on)
         nav(`/calendar/day/${id}/record/a?on=${rule.once_on}`, { replace: true });
       else {
-        carryToast(copy.saved);
+        toast(copy.saved);
         nav('/calendar', { replace: true });
       }
     } catch {

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
 import { flowStep, useFlowExit } from '../../../shared/flow-exit';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
 
@@ -40,7 +40,7 @@ export function S11gMarriage() {
       await updateSpace({ marriage_status: status, wedding_date: null, wedding_month: null });
       await Promise.all([qk.space, qk.careDays].map((k) => qc.invalidateQueries({ queryKey: k })));
       // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장(되돌리기 Toast 없앰)
-      carryToast(copy.saved);
+      toast(copy.saved);
       exit();
     } catch {
       toast(copy.saveFailed);

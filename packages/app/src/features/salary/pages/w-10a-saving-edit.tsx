@@ -38,7 +38,7 @@ import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from '
 import { track } from '../../../shared/analytics';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { money, useMask } from '../../../shared/mask';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { copy } from '../copy';
 import { salaryPaths, savingPaths } from '../paths';
 import { useMe, usePartner, useSplits } from '../data';
@@ -177,7 +177,7 @@ export function W10aSavingEdit() {
       setConflict(null);
       trackSharedGoal(d.ready ? d : null);
       // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장
-      carryToast(text);
+      toast(text);
       await refresh();
       return true;
     } catch (e) {
@@ -206,7 +206,7 @@ export function W10aSavingEdit() {
         monthly_band: amountBand(v),
         direction: v > item.monthly ? 'up' : 'down',
       });
-      carryToast(copy.monthlyChanged);
+      toast(copy.monthlyChanged);
       return true;
     } catch {
       toast(copy.saveFailed, { label: copy.retry, onClick: () => void sendMonthly(v) });
@@ -223,7 +223,7 @@ export function W10aSavingEdit() {
       await retargetSavingItem(g.id, v);
       track('saving_item_after_achieve', { choice: 'retarget' });
       trackSharedGoal(d.ready ? d : null);
-      carryToast(copy.amountChanged);
+      toast(copy.amountChanged);
       await refresh();
       return true;
     } catch (e) {

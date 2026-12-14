@@ -41,7 +41,7 @@ import { changeBand, track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
 import { useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
-import { carryToast, toast } from '../../../shared/toast';
+import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { shareOptions } from './f-03e-share';
 import { copy } from '../copy';
@@ -170,7 +170,7 @@ export function F04Item() {
     void run(async () => {
       await trashAsset(a.id);
       // 지우기는 확인창으로 물었고(2026-12-04) 되살리기는 설정 › 휴지통에서
-      carryToast(copy.removed);
+      toast(copy.removed);
       back();
     });
 
