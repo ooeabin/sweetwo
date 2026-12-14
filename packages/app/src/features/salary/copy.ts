@@ -56,8 +56,7 @@ export const copy = {
   templateDeleteActiveBody:
     '이번 달 쓰는 템플릿이라 다른 템플릿으로 바뀌어요. 이미 확인한 줄과 모은 금액은 그대로예요',
   // 2026-12-14 사용자 결정 “템플릿 자체가 없어지는 건데 이번 달 수입 체크 자체가 초기화되는 거지”
-  templateDeleteLastBody:
-    '남은 템플릿이 없어서 이번 달 수입 체크가 처음으로 돌아가요. 확인했던 저축·투자 금액도 모은 금액에서 빠져요',
+  templateDeleteLastBody: '이번 달 수입 체크가 처음으로 돌아가고 모은 금액도 줄어요',
   templateDeleteOk: '지우기',
   templateUseNote: '이미 확인한 줄은 그대로 두고, 아직 확인 안 한 줄만 바뀌어요',
   everyMonth: (day: string) => `매달 ${day}`,
