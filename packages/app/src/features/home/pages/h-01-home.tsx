@@ -236,6 +236,13 @@ export function H01Home() {
     ls: T[],
   ) =>
     ls.filter((l) => l.auto || lineIsMine(l, { ownerId: list?.owner_user_id ?? null, meId: myId }));
+  // 2026-12-14 사용자 결정 ‘수입 체크를 먼저 보이게’: 주인공 줄 아래 진행 막대에 쓸 내 줄 수
+  // (확인·건너뜀 ÷ 전체). 내 줄만 세는 것은 아래 mineOnly와 같은 기준이다
+  const myLines = list ? mineOnly(list.pay_check_line) : [];
+  const checkProgress = {
+    done: myLines.filter((l) => l.state !== 'wait').length,
+    total: myLines.length,
+  };
   const monthLine = pickMonthLine({
     today,
     shift: shownPayday,
@@ -247,7 +254,7 @@ export function H01Home() {
           id: list.id,
           cycle_start: list.cycle_start,
           cycle_end: list.cycle_end,
-          lines: mineOnly(list.pay_check_line),
+          lines: myLines,
         }
       : null,
     previous: prev.data
@@ -547,6 +554,7 @@ export function H01Home() {
         line={monthLine}
         won={m}
         plan={plan}
+        progress={checkProgress}
         go={(box, to) => go(box, to)}
         onRetry={() => {
           track('home_box_tapped', { box: 'retry' });

@@ -123,6 +123,8 @@ export const copy = {
   rowPlan: '월 수입 계획 템플릿', // 2026-12-03 ADR 0012: 서랍 줄 이름과 같게(예전 ‘월급 계획 템플릿’)
   // 이번 달 월급 체크 값(H-11 상태를 짧게 줄인 것)
   leftShort: (n: number) => `${n}개 남음`,
+  // 2026-12-14 사용자 결정 ‘이 영역 자체를 디자인틱하게’: 주인공 줄의 진행 막대 옆 개수(그림이 아니라 글자로도 전함)
+  checkCount: (done: number, total: number) => `${done}/${total} 확인`,
   lateShort: (n: number) => `지난달 ${n}개 남음`,
   doneShort: (kind: 'all' | 'mixed') => (kind === 'all' ? '계획대로 됐어요' : '확인을 마쳤어요'),
   // 2026-12-03 사용자 제보(“체크를 하나도 안 했는데 계획대로 됐다고 나온다”): 확인 목록에 줄이 0개일 때.

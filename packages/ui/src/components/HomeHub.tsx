@@ -129,6 +129,13 @@ export interface HubBoxRow {
    * 있으면 줄은 버튼이 아니라 묶음(`hg-hubbox__row--action`): 이름표 왼쪽 + 오른쪽 작은 회색 보조 버튼(sm, 보이는 높이 32, 2026-11-26 ‘홈 상자 안은 작은 보조 버튼’)이 onClick. value·›는 그리지 않음
    */
   action?: string;
+  /**
+   * 상자의 주인공 줄(2026-12-14 사용자 결정 “가장 중요한 기능인 이번 달 수입 체크와 템플릿이 눈에 안 들어온다”):
+   * 값이 28/700으로 커진다(`hg-hubbox__row--hero`). 상자에 하나만
+   */
+  hero?: boolean;
+  /** 주인공 줄의 확인 진행(확인·건너뛴 줄 ÷ 내 줄 전체). 줄이 없으면 그리지 않는다 */
+  progress?: { done: number; total: number; label: string };
 }
 
 /**
@@ -179,11 +186,17 @@ export function HubBox({
               </div>
             );
           const hasValue = r.value !== undefined && r.value !== null && r.value !== '';
+          // 진행 막대는 줄이 하나라도 있고 다 확인하지 않았을 때만(그래픽이라 뜻은 값 글자가 전한다)
+          const prog = r.hero && r.progress && r.progress.total > 0 ? r.progress : null;
           return (
             <button
               key={r.key}
               type="button"
-              className={cx('hg-hubbox__row', !hasValue && 'hg-hubbox__row--nav')}
+              className={cx(
+                'hg-hubbox__row',
+                !hasValue && 'hg-hubbox__row--nav',
+                r.hero && 'hg-hubbox__row--hero',
+              )}
               aria-label={r.label}
               onClick={r.onClick}
             >
@@ -193,6 +206,17 @@ export function HubBox({
                 {hasValue && (
                   <span className={cx('hg-hubbox__main', r.alert && 'hg-hubbox__main--alert')}>
                     {r.value}
+                  </span>
+                )}
+                {prog && (
+                  <span className="hg-hubbox__prog">
+                    <span className="hg-hubbox__bar" aria-hidden="true">
+                      <span
+                        className="hg-hubbox__barfill"
+                        style={{ width: `${Math.round((prog.done / prog.total) * 100)}%` }}
+                      />
+                    </span>
+                    <span className="hg-hubbox__count">{prog.label}</span>
                   </span>
                 )}
                 {r.sub && <span className="hg-hubbox__sub">{r.sub}</span>}

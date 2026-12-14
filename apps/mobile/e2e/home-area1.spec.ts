@@ -279,11 +279,19 @@ test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월 입금 줄은 이�
   expect(await font('.hg-hubtile__title')).toBe('17px/400');
   await expect(page.locator('.hg-hubbox__title')).toHaveCount(0);
   expect(await font('.hg-hubbox__row .hg-hubbox__name')).toBe('13px/400');
-  expect(await font('.hg-hubbox__row .hg-hubbox__main')).toBe('17px/700');
+  // 주인공이 아닌 줄(템플릿)은 그대로 17/700, 높이 64
+  expect(await font('.hg-hubbox__row:not(.hg-hubbox__row--hero) .hg-hubbox__main')).toBe('17px/700');
   const month = page.locator('.hg-hubbox__row').first();
   await expect(month.locator('.hg-hubbox__name')).toHaveText('이번 달 수입 체크');
   await expect(month.locator('.hg-hubbox__main')).toHaveText('5개 남음');
-  expect(Math.round((await month.boundingBox())?.height ?? 0)).toBe(64);
+  expect(
+    Math.round(
+      (await page.locator('.hg-hubbox__row:not(.hg-hubbox__row--hero)').first().boundingBox())
+        ?.height ?? 0,
+    ),
+  ).toBe(64);
+  // 주인공 줄은 그보다 크다(값 28 + 진행 막대)
+  expect((await month.boundingBox())?.height ?? 0).toBeGreaterThan(64);
   // 이름표가 값 위
   const y = async (sel: string) => (await month.locator(sel).boundingBox())?.y ?? 0;
   expect(await y('.hg-hubbox__name')).toBeLessThan(await y('.hg-hubbox__main'));
@@ -298,11 +306,15 @@ test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월 입금 줄은 이�
   const cal = page.getByRole('button', { name: /^캘린더/ });
   await expect(cal.locator('.hg-hubtile__value')).toHaveText('어머니 생신 D-7');
   const plan = page.getByRole('button', { name: /^월 수입 계획 템플릿/ });
+  // 2026-12-14 사용자 결정 “수입 체크·템플릿 앞 조그만 이모지는 지우고 이 영역 자체를 디자인틱하게”:
+  // 상자 두 줄에는 그림이 없고, 첫 줄이 주인공(값 28/700 + 확인 진행 막대)
+  await expect(month.locator('img')).toHaveCount(0);
+  await expect(plan.locator('img')).toHaveCount(0);
+  expect(await font('.hg-hubbox__row--hero .hg-hubbox__main')).toBe('28px/700');
+  await expect(month.locator('.hg-hubbox__count')).toHaveText('0/5 확인');
   for (const [tile, file, count] of [
     [assets, 'hub-assets-folder', 3],
     [cal, 'hub-calendar-page', 1],
-    [month, 'hub-income-check', 1],
-    [plan, 'hub-income-plan', 1],
   ] as const) {
     const art = tile.locator('img');
     await expect(art).toHaveCount(count);
