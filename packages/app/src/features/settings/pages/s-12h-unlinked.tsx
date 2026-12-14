@@ -6,8 +6,9 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from '../../../shared/toast';
 import { copy } from '../copy';
 
-// S-12h 혼자 쓰기 전환(25 ‘S-12 계열 문구’, 08 7장 v2.2): 96px 상태 그림 자리(그림이 들어올 때까지 회색 빈 자리)
-// + “연결이 해제됐어요” / “같이 쓰던 것만 지웠어요. 내 저금과 자산은 그대로예요” + 다시 연결 위치 안내 한 줄.
+// S-12h 혼자 쓰기 전환(25 ‘S-12 계열 문구’, 08 7장 v2.2): 96px 상태 그림(status-unlinked)
+// + “연결이 해제됐어요” / “내 월급 계획과 저축·투자, 자산은 그대로예요” 한 줄(2026-12-14 사용자 결정: 문구를 줄이고
+// ‘같이 쓰던 것만 지웠어요’ 문장과 다시 연결 위치 안내 줄은 뺌).
 // ‘시작하기’ → 홈(서버가 만든 혼자 월급 계획을 이어 씀, 2026-11-30 ADR 0011. 예전 ‘같이 계열이면 O-30’은 없앰).
 // 확정 뒤 처음 열 때 1회(홈이 onboarding_step 'S-12H'면 여기로).
 export function S12hUnlinked() {
@@ -25,7 +26,7 @@ export function S12hUnlinked() {
         if (busy) return;
         setBusy(true);
         try {
-          await updateMe({ onboarding_step: 'O-55' });  // 온보딩 마지막 화면(2026-12-10 O-60 없앰)
+          await updateMe({ onboarding_step: 'O-55' }); // 온보딩 마지막 화면(2026-12-10 O-60 없앰)
           await qc.invalidateQueries();
           nav('/', { replace: true });
         } catch {
@@ -33,10 +34,6 @@ export function S12hUnlinked() {
           setBusy(false);
         }
       }}
-    >
-      <p className="hg-help" style={{ margin: 0, textAlign: 'center' }}>
-        {copy.reconnectWhere}
-      </p>
-    </QuestionLayout>
+    />
   );
 }

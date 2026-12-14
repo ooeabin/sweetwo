@@ -10,7 +10,6 @@ import { makeZip, partnerLabel, todayKst } from '@sweetwo/core';
 import {
   Button,
   Field,
-  Illustration,
   ListRow,
   PageHeader,
   ProcessingState,
@@ -274,14 +273,9 @@ export function S18Data() {
       </div>
     </div>
   );
-  // 2026-11-04 파일을 만드는 동안은 처리 중 화면(그림 자리 + 한 문장)
+  // 2026-11-04 파일을 만드는 동안은 처리 중 화면. 2026-12-14 사용자 결정: 그림 대신 처리 중 막대(BusyBar) + 한 문장
   const busy = (
-    <ProcessingState
-      icon="download"
-      art={<Illustration name="busy-file" motion />}
-      title={copy.exporting}
-      sub={copy.exportingSub}
-    />
+    <ProcessingState bar={copy.exportingBar} title={copy.exporting} sub={copy.exportingSub} />
   );
   return <MainFrame sub="settings" current={null} columns={[step === 'busy' ? busy : body]} />;
 }

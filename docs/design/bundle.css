@@ -599,6 +599,15 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 @media (prefers-reduced-motion: reduce) { .hg-toploading::after { width: 100%; opacity: .6; } }  /* 움직이지 않고 막대만 */
 @keyframes hg-toploading { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 
+/* 끝을 모르는 처리 중 막대(BusyBar, 2026-12-14 사용자 결정 S-18, components/BusyBar.md): 처리 중 화면(hg-busy) 제목 위.
+   바탕 bar-track + 중립 ink-2 조각(오렌지 아님, PeriodBar와 같은 중립 규칙)이 왼쪽 → 오른쪽으로 계속 흐름.
+   ‘동작 줄이기’면 움직이지 않는 막대(조각을 가운데 멈춤) */
+.hg-busybar { position: relative; width: 100%; max-width: 160px; height: 8px; margin-bottom: var(--space-2); border-radius: var(--radius-full); background: var(--bar-track); overflow: hidden; }
+.hg-busybar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; border-radius: inherit; background: var(--ink-2); }
+@media (prefers-reduced-motion: no-preference) { .hg-busybar::after { animation: hg-busybar 1.2s ease-in-out infinite; } }
+@media (prefers-reduced-motion: reduce) { .hg-busybar::after { left: 30%; } }
+@keyframes hg-busybar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
 /* Skeleton */
 /* 뼈대는 누를 수 없다(2026-12-09): 실제 화면과 같은 클래스를 써서 줄·‘+ 추가’처럼 보이지만 자리표시다.
    누르기가 통하면 사람이 헛손질하고(아무 일도 안 일어남) 화면 검사도 자리표시를 진짜 버튼으로 잡는다 */

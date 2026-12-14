@@ -12,6 +12,7 @@
 | [SaveTogether](SaveTogether.md) | Layout | 같이 모으기 상자(H-10, 묶음 카드, 퍼센트만 상태, 2026-11-13) |
 | [IncomeLine](IncomeLine.md) | Lists | W-02 수입 한 줄 “이번 달 수입 3,500,000원 ›”(2026-11-23, 예전 수입 카드 대체) → W-20b |
 | [PeriodBar](PeriodBar.md) | Charts | 날짜 없는 사람의 수입 / 월급 계획 막대(중립 색, 2026-11-13) |
+| [BusyBar](BusyBar.md) | Feedback | 끝을 모르는 처리 중 막대(S-18, 중립 ink-2, 2026-12-14) |
 | [BarChart](BarChart.md) | Charts | 월별 저축이 계획보다 얼마나 많거나 적었는지 |
 | [GoalTile](GoalTile.md) | Cards | 없앰(2026-11-08 목표 탭 없음). 묶음 카드 `hg-goalbox`만 저금 항목 상세(W-10)에서 씀 |
 | [GoalRow](GoalRow.md) | Charts | 저금 줄(아이콘 + 금액 + 얇은 막대. 2026-11-18 W-13을 W-01 묶음으로 합쳐 지금은 W-01 같이 모으기 묶음 펼친 줄·W-15 쪽에서 씀. 홈 H-02 줄 목록은 2026-11-09 없앰) |

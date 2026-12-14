@@ -66,6 +66,14 @@ export function savingArtKey(name: string, chipNames: Record<SavingChip, string>
 }
 
 /**
+ * 큰 자리용 저축·투자 그림 키(2026-12-14 사용자 결정, W-12 달성 축하 DoneMark 96px).
+ * 칩 그림(120px 파일)은 큰 자리에 해상도가 모자라 같은 그림을 큰 그림 기준(288px + @2x 192px)으로 따로 둠.
+ * 키 = 칩 그림 키 + `-lg`(Illustrations.md 1번 표, 파일 7장. `saving-custom-lg`만 다크 파일 있음)
+ */
+export type SavingArtLargeKey = `${SavingArtKey}-lg`;
+export const savingArtLargeKey = (key: SavingArtKey): SavingArtLargeKey => `${key}-lg`;
+
+/**
  * 이름이 종류 칩 6개 이름 중 하나와 앞뒤 공백을 빼고 완전히 같으면 그 칩, 아니면 null.
  * W-11 ‘직접 정하기’ 이름 시트는 이 이름을 막고 칩에서 고르게 한다(2026-12-09 사용자 결정, 앱 입력 검사만)
  */
