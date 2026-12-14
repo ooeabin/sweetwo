@@ -54,7 +54,7 @@ test('지난 달 모아보기: 서랍 줄 → 최근 것부터 결과·모은 �
   past(db, 'jun', '2026-06-25', '2026-07-24', ['skipped', 'checked'], [300_000, 400_000]);
   if (info.project.name === 'narrow') {
     await page.goto('/');
-    await expect(page.locator('.hg-together')).toBeVisible();
+    await expect(page.locator('.hg-hubbox')).toBeVisible();
     await page.getByRole('button', { name: '메뉴', exact: true }).click();
     await page
       .getByRole('dialog', { name: '메뉴' })
@@ -96,7 +96,9 @@ test('지난 달 모아보기: 서랍 줄 → 최근 것부터 결과·모은 �
   await expect(page.locator('.hg-datepill')).toHaveText('7월 24일 월 수입');
   // 2026-11-23: 머리 제목은 “지난 달 모아보기”(예전 “월급”), 본문 제목은 “이번 달” 대신 그 달
   await expect(page.getByRole('heading', { name: '지난 달 모아보기', level: 1 })).toBeVisible();
-  await expect(page.getByRole('heading', { name: '월 수입', level: 1, exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '월 수입', level: 1, exact: true })).toHaveCount(
+    0,
+  );
   await expect(page.getByText('7월도 계획대로!')).toBeVisible();
   await expect(page.getByText('이번 달도 계획대로!')).toHaveCount(0);
   // 2026-11-23: 수입 카드 이름표도 그 달(“이번 달 수입” 아님)

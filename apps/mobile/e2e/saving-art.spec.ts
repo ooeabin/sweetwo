@@ -1,9 +1,9 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
-import { type MemDb, mockOnboarding, seed } from './mocks';
+import { mockOnboarding, seed } from './mocks';
 
 // 저축·투자 그림 7장(2026-12-11, docs/design/assets/Illustrations.md ‘나중 과제’ 11번, core `SAVING_ART`):
-// 종류 칩 6개마다 하나 + 직접 정한 이름 공통 `saving-custom`. 쓰는 곳은 홈 H-10 칸 왼쪽 40px, W-11 1단계 칩 안 20px,
+// 종류 칩 6개마다 하나 + 직접 정한 이름 공통 `saving-custom`. 쓰는 곳은 W-11 1단계 칩 안 20px,
 // W-12b 선택지 문구 앞 36px. 장식이라 alt 빈 값. 남색 통장(`saving-custom`)만 다크 전용 파일이 있어 다크에서는 그 파일이 보임.
 
 const NOW = new Date('2026-10-07T10:00:00+09:00');
@@ -64,64 +64,6 @@ test('W-11 1단계: 종류 칩 6개 모두 칩 안 20px 그림, 칩 높이 그�
   // 칩 높이는 그림이 들어와도 작은 칩 그대로(보이는 32, 터치 좁은 창은 누르는 칸 44)
   const h0 = (await chips.first().boundingBox())?.height ?? 0;
   expect([32, 44]).toContain(Math.round(h0));
-  await axe(page);
-});
-
-/** 저축·투자 4개(직접 정한 이름 하나 포함). 대표 칸(목표 금액에 가장 가까운 것)은 직접 정한 ‘여행 자금’ */
-function savings(db: MemDb) {
-  const base = db.goals[0] ?? {};
-  db.goals.length = 0;
-  const goal = (id: string, name: string, priority: number, target: number | null) => ({
-    ...base,
-    id,
-    name,
-    priority,
-    target_amount: target,
-    deadline: null,
-    start_saved: 0,
-  });
-  db.goals.push(
-    goal('goal-e', '여행 자금', 0, 1_000_000),
-    goal('goal-h', '적금', 1, 50_000_000),
-    goal('goal-g', '금', 2, 80_000_000),
-    goal('goal-p', '연금', 3, null),
-  );
-}
-
-test('H-10: 칸마다 그 저축·투자 그림 40px, 직접 정한 이름은 공통 통장(다크는 다크 파일), axe', async ({
-  page,
-}) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  seed(db);
-  savings(db);
-  await page.goto('/');
-  const slides = page.locator('.hg-together__slide');
-  await expect(slides.first()).toBeVisible();
-  const n = await slides.count();
-  expect(n).toBeGreaterThanOrEqual(3);
-  const want: Record<string, string> = {
-    '여행 자금': 'saving-custom',
-    적금: 'saving-installment',
-    금: 'saving-gold',
-    연금: 'saving-pension',
-  };
-  const first = slides.first();
-  await expect(first.locator('.hg-together__name')).toHaveText('여행 자금');
-  const src = await expectArt(first.locator('.hg-together__art'), 'saving-custom', 40);
-  // 남색 통장은 다크에서 묻혀 밝힌 다크 전용 파일(Illustrations 11번)
-  expect(src.includes('saving-custom-dark')).toBe(await isDark(page));
-  for (let i = 0; i < n; i++) {
-    const s = slides.nth(i);
-    const name = (await s.locator('.hg-together__name').textContent())?.trim() ?? '';
-    const key = want[name];
-    expect(key, name).toBeTruthy();
-    // 넘김 칸은 화면 밖이라 보이는지 대신 키만(다크 전용 파일이 있으면 hg-illu 틀 안 첫 장)
-    const art = s.locator('.hg-together__art');
-    const self = (await art.evaluate((el) => el.tagName)) === 'IMG';
-    const img = self ? art : art.locator('img').first();
-    expect(await img.getAttribute('src')).toContain(key ?? '');
-  }
   await axe(page);
 });
 

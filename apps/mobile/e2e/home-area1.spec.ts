@@ -11,16 +11,6 @@ const axe = async (page: Page) => {
   ).toEqual([]);
 };
 const NOW = new Date('2026-10-07T10:00:00+09:00');
-const PARTNER = {
-  id: 'yebin',
-  nickname: '예빈',
-  side: 'bride',
-  employment: 'regular',
-  monthly_income: 2_700_000,
-  payday: 10,
-  payday_last: false,
-  allowance: 270_000,
-};
 const care = (o: Record<string, unknown>) => ({
   id: 'c-1',
   category: 'couple',
@@ -70,42 +60,6 @@ const asset = (o: Record<string, unknown>) => ({
   status: 'held',
   deleted_at: null,
   ...o,
-});
-
-test('H-10 C안 문장 한 줄(목표 금액 있으면 “목표까지 150,000,000원 남았어요”, 금액만 오렌지 700), 막대 없음. “…님은 아직 같이 모으기에 없어요”는 카드에 없음', async ({
-  page,
-}) => {
-  await open(page, (d) => {
-    Object.assign(d.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
-    d.partner = PARTNER;
-  });
-  const slide = page.locator('.hg-together__slide').first();
-  await expect(slide).toBeVisible();
-  await expect(slide.locator('.hg-together__say')).toHaveText('목표까지 150,000,000원 남았어요');
-  await expect(slide.locator('.hg-together__em')).toHaveText('150,000,000원');
-  expect(
-    await slide.locator('.hg-together__em').evaluate((el) => getComputedStyle(el).fontWeight),
-  ).toBe('700');
-  await expect(slide.locator('.hg-together__bar')).toHaveCount(0);
-  await expect(slide.locator('.hg-together__line')).toHaveCount(0);
-  await expect(page.locator('.hg-together')).not.toContainText('같이 모으기에 없어요');
-});
-
-test('H-10 목표 금액이 없으면 문장은 “이번 달 +950,000원 모았어요”', async ({ page }) => {
-  await open(page, (d) => {
-    for (const g of d.goals) Object.assign(g, { target_amount: null, deadline: null });
-    const c = d.checklists[0];
-    for (const l of (c?.pay_check_line ?? []) as Record<string, unknown>[])
-      Object.assign(l, {
-        state: 'checked',
-        checked_by: chanwoo.id,
-        checked_at: '2026-10-01T00:00:00Z',
-      });
-  });
-  const slide = page.locator('.hg-together__slide').first();
-  await expect(slide.locator('.hg-together__say')).toHaveText('이번 달 +950,000원 모았어요');
-  await expect(slide.locator('.hg-together__em')).toHaveCount(0);
-  await expect(slide.locator('.hg-together__bar')).toHaveCount(0);
 });
 
 test('H-04 자산 관리 타일: 이름표 “순자산”, 마이너스 그대로, ‘자산 / 부채’ 줄은 없앰(2026-11-23), 금액 가리기면 값 가림', async ({
@@ -239,27 +193,24 @@ test('H-06 묶음 띠: 가장 앞선 할 일 문장 + 오른쪽 “+n” + ›, 
   await expect(page.getByRole('dialog', { name: '할 일' })).toBeVisible();
 });
 
-test('같이 모으기 모은 금액이 0원이어도 홈 순서는 고정: 띠 → H-10 → 월 수입 상자 → 타일(2026-12-14 다가오는 날 상자 없앰)', async ({
-  page,
-}) => {
+test('홈 순서: 할 일 띠 → 월 수입 상자 → 자산 관리·캘린더 타일', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, (d) => {
     d.cares.push(care({ id: 'c-mom' }));
   });
-  await expect(page.locator('.hg-together__slide').first()).toContainText('0원');
+  await expect(page.locator('.hg-hubtile')).toHaveCount(2);
+  await expect(page.locator('.hg-together')).toHaveCount(0);
   const top = (sel: string) =>
     page
       .locator(sel)
       .first()
       .evaluate((el) => el.getBoundingClientRect().top);
-  const hero = await top('.hg-together');
-  expect(await top('.hg-hubband')).toBeLessThan(hero);
-  expect(hero).toBeLessThan(await top('.hg-hubbox'));
+  expect(await top('.hg-hubband')).toBeLessThan(await top('.hg-hubbox'));
   expect(await top('.hg-hubbox')).toBeLessThan(await top('.hg-hubtile'));
   await expect(page.locator('.hg-hubup')).toHaveCount(0);
 });
 
-test('H-12 결혼 준비 메모 상자는 없앰(2026-11-26 사용자 결정): 결혼 준비 중이어도 홈에 그리지 않음, 결혼식 D-day는 H-10 머리 그대로', async ({
+test('H-12 결혼 준비 메모 상자는 없앰(2026-11-26 사용자 결정): 결혼 준비 중이어도 홈에 그리지 않음', async ({
   page,
 }) => {
   await open(page, (d) => {
@@ -269,41 +220,6 @@ test('H-12 결혼 준비 메모 상자는 없앰(2026-11-26 사용자 결정): �
   await expect(page.getByText(/결혼 준비 메모/)).toHaveCount(0);
   await expect(page.getByText('+ 쓸 곳 메모 추가')).toHaveCount(0);
   await expect(page.locator('.hg-hubtile.hg-hub__wide')).toHaveCount(0);
-  await expect(page.locator('.hg-together .hg-hubtile__badge')).toContainText('결혼식 D-');
-});
-
-// 2026-11-26 사용자 결정(“같이 모으기 박스도 빈 공간이 너무 많은 듯”): 홈 상자 세로 간격(DESIGN.md 강약 기준 ‘홈 상자 세로 간격’)
-test('H-10 세로 간격(C안): 제목 줄 → 이름표 12, 이름표 → 금액 4, 금액 → 문장 8, 문장 → 넘김 점 12, 상자 위아래 24', async ({
-  page,
-}) => {
-  // 좁은 창 기준(넓은 창 4열은 H-10이 두 줄 높이라 아래가 늘어남)
-  await page.setViewportSize({ width: 375, height: 812 });
-  await open(page, (d) => {
-    Object.assign(d.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
-    d.partner = PARTNER;
-    for (const g of d.goals) g.owner_user_id = null;
-  });
-  const box = page.locator('.hg-together');
-  await expect(box.locator('.hg-together__say').first()).toBeVisible();
-  const r = await box.evaluate((el) => {
-    const q = (s: string) => el.querySelector(s)?.getBoundingClientRect() ?? null;
-    const b = el.getBoundingClientRect();
-    const head = q('.hg-together__head');
-    const name = q('.hg-together__top'); // 2026-12-04: 이름·금액이 한 줄(줄 상자로 잼)
-    const amt = q('.hg-together__amount');
-    const say = q('.hg-together__say');
-    const dots = q('.hg-together__dots');
-    return {
-      top: Math.round((head?.top ?? 0) - b.top),
-      headName: Math.round((name?.top ?? 0) - (head?.bottom ?? 0)),
-      // 2026-12-04 사용자 결정 “한 줄 정도로”: 이름과 금액이 같은 줄(기준선 맞춤)
-      sameRow: name && amt ? amt.top >= name.top && amt.bottom <= name.bottom + 1 : false,
-      amtSay: Math.round((say?.top ?? 0) - (amt?.bottom ?? 0)),
-      sayDots: dots ? Math.round(dots.top - (say?.bottom ?? 0)) : 12,
-      bottom: Math.round(b.bottom - (dots?.bottom ?? say?.bottom ?? 0)),
-    };
-  });
-  expect(r).toEqual({ top: 24, headName: 12, sameRow: true, amtSay: 8, sayDots: 12, bottom: 24 });
 });
 
 test('목표 달성: 홈을 열어도 W-12로 넘어가지 않고 띠 “{이름} 다 모았어요”가 뜸 → W-12(머리글 없음) → 고르면 띠가 사라짐', async ({
@@ -344,7 +260,7 @@ test('모으는 저금이 하나도 없고 그만 모은 것이 있으면 H-10�
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+\?from=home#saving$/);
 });
 
-test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월 입금 줄은 이름표 13/400 위 + 값 17/700 아래(높이 64), 타일 제목 15/700 + 값 17/700, 안내 글자 15/400', async ({
+test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월 입금 줄은 이름표 13/400 위 + 값 17/700 아래(높이 64), 그림 타일 제목 17/400 + 값 17/700', async ({
   page,
 }) => {
   await open(page, (d) => {
@@ -360,14 +276,10 @@ test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월 입금 줄은 이�
         return `${s.fontSize}/${s.fontWeight}`;
       });
   // 2026-12-14 사용자 결정으로 월 수입 상자 제목과 다가오는 날 상자는 홈에서 없앴다(제목은 화면 읽기에만)
-  for (const sel of ['.hg-together__title', '.hg-hubtile__title'])
-    expect(await font(sel)).toBe('15px/700');
+  expect(await font('.hg-hubtile__title')).toBe('17px/400');
   await expect(page.locator('.hg-hubbox__title')).toHaveCount(0);
   expect(await font('.hg-hubbox__row .hg-hubbox__name')).toBe('13px/400');
   expect(await font('.hg-hubbox__row .hg-hubbox__main')).toBe('17px/700');
-  expect(await font('.hg-together__name')).toBe('15px/400'); // 2026-12-04 한 줄(이름 15/400 ink + 금액 17/700)
-  expect(await font('.hg-together__amount')).toBe('17px/700');
-  expect(await font('.hg-together__say')).toBe('15px/400'); // 2026-11-26 C안 문장 한 줄
   const month = page.locator('.hg-hubbox__row').first();
   await expect(month.locator('.hg-hubbox__name')).toHaveText('이번 달 수입 체크');
   await expect(month.locator('.hg-hubbox__main')).toHaveText('5개 남음');
@@ -385,46 +297,22 @@ test('홈 A안 강약(2026-11-26): 상자 제목 15/700, 월 입금 줄은 이�
   ).toBe('700');
   const cal = page.getByRole('button', { name: /^캘린더/ });
   await expect(cal.locator('.hg-hubtile__value')).toHaveText('어머니 생신 D-7');
+  const plan = page.getByRole('button', { name: /^월 수입 계획 템플릿/ });
+  for (const [tile, file, count] of [
+    [assets, 'hub-assets-folder', 3],
+    [cal, 'hub-calendar-page', 1],
+    [month, 'hub-income-check', 1],
+    [plan, 'hub-income-plan', 1],
+  ] as const) {
+    const art = tile.locator('img');
+    await expect(art).toHaveCount(count);
+    for (const image of await art.all()) {
+      await expect(image).toHaveAttribute('src', new RegExp(file));
+      await expect(image).toHaveAttribute('alt', '');
+    }
+  }
   await axe(page);
 });
-
-// 2026-11-26 사용자 결정: H-10 칸 왼쪽 = 저축·투자 그림(파일이 없으면 자리째 없음), 사람 원은 머리 제목 오른쪽 작은 Avatar.
-// 2026-12-11 그림 7장이 들어와 칸 왼쪽에 40px 그림(직접 정한 이름 ‘내 집 마련’은 공통 통장, 종류별은 saving-art.spec)
-test('H-10 칸 왼쪽은 그 저축·투자 그림 40px(회색 빈 자리·사람 원 없음), 사람 원은 머리 “같이 모으기” 바로 오른쪽 sm(연결이면 둘)', async ({
-  page,
-}) => {
-  await open(page, (d) => {
-    Object.assign(d.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
-    d.partner = PARTNER;
-    for (const g of d.goals) g.owner_user_id = null;
-  });
-  const box = page.locator('.hg-together');
-  const slide = box.locator('.hg-together__slide').first();
-  await expect(slide).toBeVisible();
-  // 칸 안에는 그림 한 자리만(회색 빈 자리·사람 원·아이콘 없음)
-  await expect(slide.locator('.hg-artslot, .hg-avatar, .hg-ico')).toHaveCount(0);
-  const art = slide.locator('.hg-together__art');
-  await expect(art).toHaveCount(1);
-  const ab = await art.boundingBox();
-  expect(Math.round(ab?.width ?? 0)).toBe(40);
-  expect(Math.round(ab?.height ?? 0)).toBe(40);
-  await expect(art.locator('img').first()).toHaveAttribute('src', /saving-custom/);
-  const owners = box.locator('.hg-together__titlerow .hg-together__owners .hg-avatar');
-  await expect(owners).toHaveCount(2);
-  for (const a of await owners.all())
-    expect(Math.round((await a.boundingBox())?.width ?? 0)).toBe(24);
-  // 제목 바로 오른쪽(같은 줄, 8px 띄움)
-  const t = await box.locator('.hg-together__title').boundingBox();
-  const o = await box.locator('.hg-together__owners').boundingBox();
-  expect(Math.round((o?.x ?? 0) - ((t?.x ?? 0) + (t?.width ?? 0)))).toBe(8);
-  expect(
-    Math.abs((o?.y ?? 0) + (o?.height ?? 0) / 2 - ((t?.y ?? 0) + (t?.height ?? 0) / 2)),
-  ).toBeLessThan(2);
-  // 화면 읽기 문장은 그대로
-  await expect(slide).toHaveAccessibleName(/^같이 모으기, 내 집 마련, 0원/);
-  await axe(page);
-});
-
 
 // 2026-12-01 사용자 결정 ‘모두 24’ + ‘타일 금액 짧은 표기’(11 공통 6장 예외 표):
 // 반 칸 타일 안쪽은 어느 폭에서나 다른 상자와 같은 24(360 미만 좌우 8 예외는 없앰),

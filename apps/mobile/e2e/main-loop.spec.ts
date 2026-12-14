@@ -41,9 +41,9 @@ test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월 수입
   Object.assign(db.goals.find((g) => g.id === 'goal-h') ?? {}, { owner_user_id: chanwoo.id });
   await mockSaving(c, db, s, chanwoo.id);
 
-  // 1. 찬우 홈: 첫 저금(H-10) + 초대 띠 → 초대 코드
+  // 1. 찬우 홈: 초대 띠 → 초대 코드
   await c.goto('/');
-  await expect(c.locator('.hg-together').getByText('내 집 마련').first()).toBeVisible();
+  await expect(c.locator('.hg-hubbox')).toBeVisible();
   expect(await homeTaskTexts(c)).toContain('같이 모을 사람을 초대해 보세요');
   await (await homeTask(c, '같이 모을 사람을 초대해 보세요')).click();
   await expect(c).toHaveURL(/\/settings\/couple/);
@@ -164,7 +164,7 @@ test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월 수입
   await axe(c);
   await c.getByRole('button', { name: '시작하기' }).click();
   await expect(c).toHaveURL(/\/$/);
-  await expect(c.locator('.hg-together').getByText('내 집 마련').first()).toBeVisible();
+  await expect(c.locator('.hg-hubbox')).toBeVisible();
   await expect(c.getByText('결혼 비용')).toHaveCount(0);
 
   await cCtx.close();

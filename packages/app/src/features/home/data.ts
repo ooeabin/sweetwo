@@ -1,5 +1,4 @@
 import {
-  fetchGoalMoves,
   fetchGoals,
   fetchHomeTasks,
   fetchMe,
@@ -20,7 +19,7 @@ import {
   subscribeSavingNotes,
   salaryChangeKeys,
 } from '@sweetwo/api';
-import { useQueries, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 // 홈 데이터(19 ‘홈 v2.2’). 키는 qk라 다른 기능과 캐시를 같이 쓴다. Realtime은 api 구독 → 같은 키 무효화.
@@ -60,20 +59,6 @@ export const usePreviousChecklist = (owner: string | null | undefined, before: s
     enabled: owner !== undefined && !!before,
     select: (rows) => rows[0] ?? null,
   });
-
-/** 대표 저금들의 돈 움직임(H-10 ‘이번 달 +’: 수입 입력하기·자동 넣기) */
-export function useHeroMoves(goalIds: string[]) {
-  return useQueries({
-    queries: goalIds.map((id) => ({
-      queryKey: qk.goalMoves(id),
-      queryFn: () => fetchGoalMoves(id),
-    })),
-    combine: (rs) => ({
-      ready: rs.every((r) => !r.isLoading),
-      moves: rs.flatMap((r) => r.data ?? []),
-    }),
-  });
-}
 
 /**
  * 홈 Realtime(19 ‘갱신’): 수입 입력하기, 쓸 곳 메모, 월급 변경, 순위 요청이 바뀌면 같은 키를 다시 읽음.
