@@ -573,11 +573,11 @@ test('연결 해제 요청 받음(S-12, S-12d) → 해제할게요 → 해제 �
   await page.getByRole('alertdialog').getByRole('button', { name: '해제할게요' }).click();
   await expect(page).toHaveURL(/\/settings\/couple\/unlinked$/);
   await expect(page.getByRole('heading', { name: '연결이 해제됐어요' })).toBeVisible();
-  await expect(
-    page.getByText('같이 쓰던 것만 지웠어요. 내 몫 월 수입 계획과 저축·투자, 자산은 그대로예요'),
-  ).toBeVisible();
+  await expect(page.getByText('내 월급 계획과 저축·투자, 자산은 그대로예요')).toBeVisible();
   await expect(page.getByText(/30일 안에/)).toHaveCount(0);
-  await expect(page.getByText('설정 › 우리 둘 정보에서 다시 연결할 수 있어요')).toBeVisible();
+  // 2026-12-14 사용자 결정: ‘같이 쓰던 것만 지웠어요’ 문장과 다시 연결 위치 안내 줄은 없앰
+  await expect(page.getByText(/같이 쓰던 것만 지웠어요/)).toHaveCount(0);
+  await expect(page.getByText(/다시 연결할 수 있어요/)).toHaveCount(0);
   expect(db.unlinks[0]?.status).toBe('confirmed');
   expect(db.goals).toHaveLength(0);
   await axe(page);

@@ -25,7 +25,7 @@ export function CS19NotFound() {
   const nav = useNavigate();
   return (
     <StatePage
-      art="empty-plate"
+      art="empty-cat"
       title={copy.notFoundTitle}
       body={copy.notFoundBody}
       action={

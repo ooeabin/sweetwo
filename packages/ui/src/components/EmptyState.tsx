@@ -11,6 +11,7 @@ export function EmptyState({
   list,
   page,
   actionPlacement = 'inline',
+  art = 'empty-cat',
 }: {
   /** 없으면 그림 자리 + 행동만(2026-11-11 Y-01 경조사 빈 상태) */
   title?: string;
@@ -26,6 +27,11 @@ export function EmptyState({
    * - 'inline'(기본): 화면 일부(묶음·구역)만 빈 상태 → 제목 바로 아래 회색 보조 버튼(`variant="secondary"`, 보통 크기)
    */
   actionPlacement?: 'bottom' | 'inline';
+  /**
+   * 제목 위 그림 키(Illustrations 1번 표). 기본은 모든 빈 상태 공통 `empty-cat`(검정 고양이, 2026-12-14),
+   * 화면만의 그림이 따로 정해진 곳만 넘김(S-21 휴지통 `empty-trash`)
+   */
+  art?: string;
 }) {
   const bottom = actionPlacement === 'bottom' && !!action;
   return (
@@ -33,7 +39,7 @@ export function EmptyState({
       <div
         className={`hg-empty${list ? ' hg-empty--list' : ''}${page ? ' hg-empty--page' : ''}${bottom ? ' hg-empty--fill' : ''}`}
       >
-        <Illustration name="empty-plate" className="hg-empty__art" />
+        <Illustration name={art} className="hg-empty__art" />
         {/* 가운데 정렬 안내는 문장마다 새 줄(2026-12-02 사용자 결정, Sentences.md) */}
         {title && (
           <p className="hg-empty__title">

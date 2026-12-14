@@ -11,6 +11,7 @@ import {
   SAVING_ART_KEYS,
   SAVING_KINDS,
   savingArtKey,
+  savingArtLargeKey,
   savingKindByName,
   savingKinds,
   type SavingChip,
@@ -77,6 +78,10 @@ it('저축·투자 그림 키(2026-12-09): 종류 칩 6개마다 하나 + 그 �
   // 예전 칩 이름(여행·결혼 비용·출산·육아 …)도 이제 직접 정한 이름과 같이 공통 그림
   for (const n of ['여행', '결혼 비용', '내 집 마련', '출산·육아', '우리 강아지'])
     expect(savingArtKey(n, names)).toBe(SAVING_ART_CUSTOM);
+  // 큰 자리(W-12 달성 축하, 2026-12-14): 같은 그림의 큰 파일 키
+  expect(savingArtLargeKey(savingArtKey('목돈', names))).toBe('saving-lump-lg');
+  expect(savingArtLargeKey(savingArtKey('여행', names))).toBe('saving-custom-lg');
+  expect(new Set(SAVING_ART_KEYS.map(savingArtLargeKey)).size).toBe(7);
 });
 
 it('칩 이름과 완전히 같은 직접 이름(2026-12-09): 앞뒤 공백 빼고 같을 때만', () => {

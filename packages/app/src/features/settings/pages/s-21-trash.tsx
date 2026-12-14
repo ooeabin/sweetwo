@@ -1,10 +1,4 @@
-import {
-  fetchTrash,
-  purgeTrash,
-  qk,
-  restoreTrash,
-  type TrashRow,
-} from '@sweetwo/api';
+import { fetchTrash, purgeTrash, qk, restoreTrash, type TrashRow } from '@sweetwo/api';
 import { daysBetween, formatMonthDay, partnerLabel, todayKst } from '@sweetwo/core';
 import {
   Avatar,
@@ -96,14 +90,9 @@ export function S21Trash() {
 
   const body = (
     <div className="hg-stack">
-      <PageHeader
-        title={copy.trash}
-        backLabel={copy.back}
-        backTo={copy.data}
-        onBack={goBack}
-      />
+      <PageHeader title={copy.trash} backLabel={copy.back} backTo={copy.data} onBack={goBack} />
       {rows.length === 0 ? (
-        <EmptyState list title={copy.trashEmpty} />
+        <EmptyState list art="empty-trash" title={copy.trashEmpty} />
       ) : (
         <>
           <p className="hg-q__help">{copy.trashNote}</p>

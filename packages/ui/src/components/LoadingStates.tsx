@@ -108,7 +108,8 @@ export function SkelRows({ rows }: { rows: [number, number?][] }) {
 /** 기록이 있을 때만 뒤로(react-router가 history.state.idx에 기록 자리를 넣어 둔다) */
 const backIfPossible = () => {
   const st: unknown = typeof window === 'undefined' ? null : window.history.state;
-  const idx = st && typeof st === 'object' && 'idx' in st && typeof st.idx === 'number' ? st.idx : 0;
+  const idx =
+    st && typeof st === 'object' && 'idx' in st && typeof st.idx === 'number' ? st.idx : 0;
   if (idx > 0) window.history.back();
 };
 
@@ -159,26 +160,42 @@ export function QuestionSkeleton({
 }
 
 /**
- * 처리 중(E): 가운데 그림 자리 + 한 문장 + 보조. 오래 걸리는 일(파일 만들기, 연결 처리)에만.
+ * 끝을 모르는 처리 중 막대(BusyBar, 2026-12-14 사용자 결정 S-18, docs/design/components/BusyBar.md).
+ * 8px `bar-track` 바탕 안에서 중립 `ink-2` 조각이 왼쪽 → 오른쪽으로 계속 흐름(오렌지 아님, PeriodBar 중립 규칙과 같음).
+ * ‘동작 줄이기’면 멈춘 막대. 막대는 그림이라 뜻은 `label`(화면 읽기 이름)로도 전함
+ */
+export function BusyBar({ label }: { label: string }) {
+  return <div className="hg-busybar" role="progressbar" aria-label={label} />;
+}
+
+/**
+ * 처리 중(E): 가운데 그림 자리(또는 처리 중 막대) + 한 문장 + 보조. 오래 걸리는 일(파일 만들기, 연결 처리)에만.
  * 그림이 생기기 전에는 회색 원 안 아이콘.
  */
 export function ProcessingState({
   icon,
   art,
+  bar,
   title,
   sub,
 }: {
   icon?: IconName;
   /** 3D 그림(있으면 아이콘 대신) */
   art?: ReactNode;
+  /** 그림 자리 대신 처리 중 막대(BusyBar). 값은 막대의 화면 읽기 이름(2026-12-14 S-18) */
+  bar?: string;
   title: string;
   sub?: string;
 }) {
   return (
     <div className="hg-busy" role="status" aria-live="polite">
-      <span className="hg-busy__art" aria-hidden="true">
-        {art ?? (icon ? <Icon name={icon} size={24} /> : null)}
-      </span>
+      {bar ? (
+        <BusyBar label={bar} />
+      ) : (
+        <span className="hg-busy__art" aria-hidden="true">
+          {art ?? (icon ? <Icon name={icon} size={24} /> : null)}
+        </span>
+      )}
       {/* 가운데 정렬 안내는 문장마다 새 줄(2026-12-02 사용자 결정, Sentences.md) */}
       <p className="hg-busy__title">
         <Sentences>{title}</Sentences>
