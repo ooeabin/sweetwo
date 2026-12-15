@@ -266,7 +266,15 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
   await expect(drawer.getByRole('button', { name: '설정', exact: true })).toHaveCount(1);
   for (const name of ['홈', '문의', '우리 둘', '내 정보', '알림', '저축·투자'])
     await expect(drawer.getByRole('button', { name, exact: true })).toHaveCount(0);
-  await expect(drawer.locator('.hg-drawer__foot')).toHaveCount(0);
+  const profile = drawer.getByRole('button', { name: '찬우, 내 정보' });
+  await expect(profile).toHaveText('찬우');
+  await expect(profile).toHaveCSS('border-top-width', '0px');
+  await expect(profile.locator('img')).toHaveAttribute('src', /avatar-cat-yellow/);
+  await expect(profile.locator('.hg-avatar')).toHaveCSS('width', '40px');
+  await expect(profile.locator('svg')).toHaveCount(0);
+  expect((await profile.boundingBox())?.y).toBeLessThan(
+    (await drawer.getByRole('button', { name: '월 수입', exact: true }).boundingBox())?.y ?? 0,
+  );
   // 홈에서 열어 지금 화면 줄 없음
   await expect(drawer.locator('[aria-current="page"]')).toHaveCount(0);
   // 하위 줄 누르는 칸 44px 이상, 머리 줄보다 들여씀
@@ -300,6 +308,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     // 혼자 쓰기(solo)는 S-12에서 ‘새로 초대하기·다시 연결’을 고른다(합류 전만 ?invite=1로 코드를 바로 만듦)
     ['초대하기', /\/settings\/couple$/],
     ['도움말', /\/settings\/help$/],
+    ['찬우, 내 정보', /\/settings\/me$/],
   ] as const) {
     await menuBtn.click();
     await drawer.getByRole('button', { name, exact: true }).click();
@@ -317,6 +326,10 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     ];
     if (same.includes(name))
       await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
+    if (name === '찬우, 내 정보')
+      await expect(
+        page.getByRole('heading', { name: '내 정보', exact: true, level: 1 }),
+      ).toBeVisible();
     // 서랍은 홈에서 쌓으므로 뒤로 = 홈
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
@@ -422,10 +435,12 @@ test('메뉴 서랍 키보드만으로(2026-11-09): Enter로 열고, Tab은 서�
   expect(
     await page.locator('.hg-drawer').evaluate((el) => getComputedStyle(el).animationName),
   ).toBe('none');
-  // 앞으로 Tab: 닫기 → 월급 → 이번 달 월급 체크 … 도움말 → 다시 닫기(서랍 밖으로 나가지 않음, 머리 줄 다음에 그 하위 줄)
+  // 앞으로 Tab: 닫기 → 내 프로필 → 월 수입 → 이번 달 수입 체크 … 설정 → 다시 닫기
   const inside = () => page.evaluate(() => !!document.activeElement?.closest('.hg-drawer'));
   const focused = () => page.evaluate(() => document.activeElement?.textContent ?? '');
   await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(drawer.getByRole('button', { name: '찬우, 내 정보' })).toBeFocused();
   await page.keyboard.press('Tab');
   expect(await focused()).toBe('월 수입');
   await page.keyboard.press('Tab');
