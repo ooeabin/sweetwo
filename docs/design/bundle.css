@@ -2772,7 +2772,7 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-hubrank__peek { display: inline-block; }  /* inline-flex면 ‘상위 ’ 뒤 띄어쓰기가 사라진다(2026-12-15) */
 .hg-hubrank__peek b { display: inline-block; margin: 0 2px; font-weight: 700; color: var(--ink); filter: blur(3px); }  /* 가려 둔 숫자(진짜 값 아님) */
 .hg-hubrank__bars { flex: none; display: flex; align-items: flex-end; gap: 3px; width: 108px; height: 48px; filter: blur(2.5px); }
-.hg-hubrank__bar { flex: 1; min-width: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: var(--hub-rank-bar); opacity: 0.4; }
+.hg-hubrank__bar { flex: 1; min-width: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: var(--hub-rank-bar); opacity: 0.5; }
 .hg-hubrank__bar.is-mine { opacity: 1; }
 /* 기간 막대(PeriodBar, H-13 날짜 없는 사람 16일째부터): “수입 / 월급 계획” + 8px 막대(채움 ink-2 중립, 오렌지 아님) + “10월 3일부터”. 판정 문장 없음 */
 .hg-periodbar { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
