@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
+import { homeTask } from './home-tasks';
 import { type MemDb, mockOnboarding, seed } from './mocks';
 import { fillAmount } from './form';
 
@@ -60,9 +61,9 @@ test('만기일 당일: 할 일 한 줄 → 다른 통장으로 옮겼어요(통
     l.state = 'checked';
   seedAssets(db);
   await page.goto('/');
-  const band = page.locator('.hg-hubband', { hasText: '청년 적금이 만기됐어요' });
-  await expect(band).toBeVisible();
-  await band.getByRole('button').first().click();
+  // 띠 안 행동 글자가 없는 할 일이라 띠를 누르면 목록 시트가 열린다(2026-12-14 사용자 결정, 19 ‘띠 하나로 묶기’)
+  await expect(page.locator('.hg-hubband', { hasText: '청년 적금이 만기됐어요' })).toBeVisible();
+  await (await homeTask(page, /청년 적금이 만기됐어요/)).click();
   await expect(
     page.getByRole('radiogroup', { name: '만기 금액은 어디로 옮겼어요?' }),
   ).toBeVisible();

@@ -82,7 +82,6 @@ export const copy = {
   // H-15 월급 상자 ‘월급 계획 템플릿’ 줄 값(예전 H-07 타일 내용), H-08 캘린더 타일
   payday: (d: number) => `${d}일`,
   paydayLast: '말일',
-  noPaydayTile: '입금이 들어올 때', // 2026-11-13 날짜 없음
   leftover: (amount: string) => `미계획 ${amount}`, // 2026-11-13 H-07, 2026-11-17 월급 상자 ‘월급 계획 템플릿’ 줄 보조, 2026-11-23 짧은 자리 규칙 ‘미계획’(예전 “미계획 금액 20만 원”)
   leftoverLabel: '미계획', // 계획 템플릿 카드의 작은 이름말
   // 2026-11-26 사용자 결정: 계획이 월급을 넘으면 “월급보다 300,000원 많아요”(금액만 danger, W-01 요약 문장과 같은 말, 예전 “…이 모자라요”)
@@ -142,7 +141,6 @@ export const copy = {
   emptyShort: '-',
   autoShort: '자동으로 나가요',
   firstShort: (date: string | null) => (date ? `${formatMonthDay(date)}부터` : '첫 월 수입날부터'),
-  zeroSalaryShort: '월 수입 0원', // [확인 필요] 2026-11-19 H-15 ‘월급 계획 템플릿’ 줄 값(월급 0원이고 월급날도 없을 때)
   // 날짜 없는 사람(H-13 기간)을 이 줄에 담음
   periodNoneShort: '입금 입력하기',
   periodEarlyShort: (won: string) => `입금 ${won}`,

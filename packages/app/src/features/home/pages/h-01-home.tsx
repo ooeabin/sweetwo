@@ -521,32 +521,31 @@ export function H01Home() {
 
   // ── H-15 ‘월급 계획 템플릿’ 줄(예전 H-07 타일 내용): 값은 한 줄만(2026-11-23 바탕 기준, “매달 25일” 삭제) —
   // 미계획 금액, 넘으면 “월급보다 300,000원 많아요”(2026-11-26 사용자 결정, 금액만 danger `hg-over`, 가리기 따름) ──
+  // 템플릿이 없다고 확인되면 계획한 금액이 0원이므로 월 수입 전체를 미계획으로 표시한다.
+  const planLeft = left ?? (splits.isSuccess && (!joined || partner.isSuccess) ? income : null);
   const plan: { value?: string; sub?: string; node?: ReactNode } =
-    left !== null && left < 0
+    planLeft !== null && planLeft < 0
       ? {
-          value: copy.overText(m(-left)),
+          value: copy.overText(m(-planLeft)),
           node: (
             <>
               {copy.over[0]}
-              <span className="hg-inccard__amount hg-over">{speakMasked(m(-left))}</span>
+              <span className="hg-inccard__amount hg-over">{speakMasked(m(-planLeft))}</span>
               {copy.over[1]}
             </>
           ),
         }
-      : left !== null
+      : planLeft !== null
         ? {
-            value: copy.leftover(m(left)),
+            value: copy.leftover(m(planLeft)),
             node: (
               <>
                 <span className="hg-inccard__lead">{copy.leftoverLabel}</span>{' '}
-                <span className="hg-inccard__amount">{speakMasked(m(left))}</span>
+                <span className="hg-inccard__amount">{speakMasked(m(planLeft))}</span>
               </>
             ),
           }
-        : {
-            // 월급 0원이면 값 자리에 “월급 0원”(2026-11-19, 막는 ‘월급 알려 주기’ 줄 대신), 날짜 없는 사람은 “월급날 없음”
-            value: income === 0 ? copy.zeroSalaryShort : paydayNone ? copy.noPaydayTile : undefined,
-          };
+        : {};
 
   // ── H-08 캘린더 타일 값 줄(다가오는 날 첫 항목) ──
   // 2026-12-14 사용자 제보 “캘린더 영역에 다가오는 날 보여 주는데 아래 영역에서 또 보여 줌”:

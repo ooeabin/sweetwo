@@ -103,6 +103,15 @@ test('H-15 월 수입 상자에서 이번 달 수입을 확인하고 H-10은 숨
   await expect(together(page)).toHaveCount(0);
 });
 
+test('H-15 템플릿이 없으면 월 수입 전체가 미계획 금액이다', async ({ page }) => {
+  await open(page, (db) => {
+    db.splits.length = 0;
+    db.checklists.length = 0;
+  });
+  await expect(planRow(page)).toHaveAccessibleName('월 수입 계획 템플릿, 미계획 3,500,000원');
+  await expect(planRow(page)).toContainText('미계획 3,500,000원');
+});
+
 test('홈 상자 → 화면: 월 수입 줄마다 W-02·W-01, 캘린더, 자산 관리', async ({ page }) => {
   test.setTimeout(60_000);
   await open(page);
@@ -487,7 +496,7 @@ test('월 수입 상자 오류(S4-01): 확인 목록을 못 불러오면 첫 줄
   // 2026-12-14 사용자 결정 ‘계획이 없을 때 값은 -’(예전 ‘월 수입 계획 세우기’)
   await expect(monthLine(page)).toContainText('-');
   await expect(page.getByText('월 수입 알려 주기')).toHaveCount(0);
-  await expect(page.getByText('월 수입 0원')).toBeVisible();
+  await expect(planRow(page)).toContainText('미계획 0원');
 });
 
 // 2026-12-07 ADR 0013: 미합류 상태는 앱 안에 없다. 초대 띠를 보는 사람은 연결을 끊고 혼자 쓰는 사람(solo)이고,
