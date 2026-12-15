@@ -251,6 +251,13 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     '설정',
   ]);
   await expect(drawer.locator('.hg-drawer__sub')).toHaveCount(6);
+  await expect(drawer.locator('.hg-drawer__item-icon')).toHaveCount(2);
+  await expect(
+    drawer.getByRole('button', { name: '도움말', exact: true }).locator('.hg-ico--circle-help'),
+  ).toBeVisible();
+  await expect(
+    drawer.getByRole('button', { name: '설정', exact: true }).locator('.hg-ico--settings'),
+  ).toBeVisible();
   // 강약 기준 적용 1차 ‘공통’(2026-11-27): 맨 위 층 줄(묶음 이름·초대하기·도움말) 15/700 ink, 하위 줄 15/400 ink-2
   for (const name of ['월 수입', '초대하기', '도움말', '설정']) {
     const top = drawer.getByRole('button', { name, exact: true });
@@ -271,7 +278,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
   await expect(profile).toHaveCSS('border-top-width', '0px');
   await expect(profile.locator('img')).toHaveAttribute('src', /avatar-cat-yellow/);
   await expect(profile.locator('.hg-avatar')).toHaveCSS('width', '40px');
-  await expect(profile.locator('svg')).toHaveCount(0);
+  await expect(profile.locator('.hg-ico')).toHaveCount(0);
   expect((await profile.boundingBox())?.y).toBeLessThan(
     (await drawer.getByRole('button', { name: '월 수입', exact: true }).boundingBox())?.y ?? 0,
   );

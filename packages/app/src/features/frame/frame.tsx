@@ -235,10 +235,10 @@ export function MainFrame(
             },
           ]
         : []),
-      item('help', d.help, '/settings/help', path === '/settings/help'),
+      { ...item('help', d.help, '/settings/help', path === '/settings/help'), icon: 'circle-help' },
       // 2026-12-01 사용자 결정: 설정은 홈 머리 톱니에서 서랍 맨 아래 줄로(도움말 아래).
       // 머리 아이콘을 둘로 줄이고(알림·☰), 넓은 창이 사이드바 아바타 줄로 들어가는 것과 길이 같아짐
-      item('settings', d.settings, '/settings', path === '/settings'),
+      { ...item('settings', d.settings, '/settings', path === '/settings'), icon: 'settings' },
     ],
   ];
   // 좁은 창 홈 밖 메뉴 첫 화면(월급, 자산 관리, 캘린더, 설정 홈): ‹ = 홈으로, 안드로이드 뒤로도 홈으로(2026-11-09)
