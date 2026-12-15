@@ -877,11 +877,12 @@ export function monthCheck(l: HomeMonthLine): MonthCheck | null {
   return null;
 }
 
-export type HomeBlock = 'tasks' | 'salary' | 'tiles';
+export type HomeBlock = 'tasks' | 'salary' | 'tiles' | 'rank';
 
-/** 홈 순서(기획서 19): H-06 할 일 띠 → H-15 월 수입 상자 → H-04·H-08 반 칸 타일. */
+/** 홈 순서(기획서 19): H-15 월 수입 영역 → H-04·H-08 반 칸 타일 → H-17 자산 순위 → H-06 할 일 띠. */
 export function homeOrder(): HomeBlock[] {
   // 2026-12-14 사용자 결정 “그냥 자산 관리·캘린더 아래로 위치하도록”: 할 일 띠는 맨 위가 아니라
-  // 반 칸 타일 둘 **아래**에 온다(같은 날 시험한 ‘화면 맨 아래 고정’은 되돌림)
-  return ['salary', 'tiles', 'tasks'];
+  // 반 칸 타일 둘 **아래**에 온다(같은 날 시험한 ‘화면 맨 아래 고정’은 되돌림).
+  // 2026-12-15 사용자 결정 “자산 관리·캘린더 영역 아래에 순위 알려 주는 것”: 자산 순위 티저(H-17)를 그 사이에 둔다
+  return ['salary', 'tiles', 'rank', 'tasks'];
 }

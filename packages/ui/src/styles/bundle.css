@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (82cc561c). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (1f089258). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -24,9 +24,9 @@
 .hg-row--fill > * { flex: 1; }  /* 버튼 두 개를 반씩 */
 .hg-stack { display: flex; flex-direction: column; gap: var(--space-3); }
 /* 버튼·링크로 쓰는 요소의 기본 모양 지우기(특이도 0이라 각 컴포넌트 값이 이김) */
-:where(button, a):where(.hg-tab, .hg-seg__item, .hg-menu__item, .hg-cmd__item, .hg-cal__day, .hg-nav, .hg-sechead__more, .hg-acc__q, .hg-drawer__item, .hg-drawer__profile, .hg-addrow, .hg-hubband__main, .hg-hubband__btn, .hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-together__slide, .hg-together__more, .hg-toggle, .hg-option, .hg-select, .hg-listrow, .hg-task, .hg-task__text, .hg-check, .hg-result, .hg-cal__event) { box-sizing: border-box; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+:where(button, a):where(.hg-tab, .hg-seg__item, .hg-menu__item, .hg-cmd__item, .hg-cal__day, .hg-nav, .hg-sechead__more, .hg-acc__q, .hg-drawer__item, .hg-drawer__profile, .hg-addrow, .hg-hubband__main, .hg-hubband__btn, .hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-hubrank, .hg-together__slide, .hg-together__more, .hg-toggle, .hg-option, .hg-select, .hg-listrow, .hg-task, .hg-task__text, .hg-check, .hg-result, .hg-cal__event) { box-sizing: border-box; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 /* 키보드 포커스: 2px focus 링, 바깥 2px */
-:is(.hg-tab, .hg-seg__item, .hg-cal__day, .hg-nav, .hg-drawer__item, .hg-drawer__profile, .hg-addrow, .hg-hubband__main, .hg-hubband__btn, .hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-together__slide, .hg-together__more, .hg-key, .hg-sechead__more, .hg-sechead__link, .hg-acc__q, .hg-toggle, .hg-option, .hg-select, .hg-chip, .hg-check, .hg-task, .hg-task__text, .hg-cal__event, .hg-foldrow, .hg-goalbox__metabtn, .hg-goalbox__jump):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }  /* 2026-11-12 S7-14 hg-foldrow·hg-goalbox__metabtn·__jump 더함 */
+:is(.hg-tab, .hg-seg__item, .hg-cal__day, .hg-nav, .hg-drawer__item, .hg-drawer__profile, .hg-addrow, .hg-hubband__main, .hg-hubband__btn, .hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-hubrank, .hg-together__slide, .hg-together__more, .hg-key, .hg-sechead__more, .hg-sechead__link, .hg-acc__q, .hg-toggle, .hg-option, .hg-select, .hg-chip, .hg-check, .hg-task, .hg-task__text, .hg-cal__event, .hg-foldrow, .hg-goalbox__metabtn, .hg-goalbox__jump):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }  /* 2026-11-12 S7-14 hg-foldrow·hg-goalbox__metabtn·__jump 더함 */
 /* 잘리는 묶음 안의 줄은 안쪽 링 */
 :is(.hg-menu__item, .hg-cmd__item, .hg-listrow, .hg-result):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 /* 터치 화면 좁은 창: 누르는 대상 44px */
@@ -1311,7 +1311,7 @@ input.hg-amount__value { border: 0; outline: 0; background: transparent; width: 
 :is(.hg-btn, .hg-chip, :is(button, a).hg-card, .hg-artpick__item, .hg-option--card, .hg-recband, .hg-invite-code, .hg-foldrow, button.hg-stat, .hg-photos__add, .hg-tab, .hg-seg__item):active:not(:disabled) { transform: scale(0.98); }
 .hg-goaltile:has(> .hg-goaltile__main:active) { transform: scale(0.98); }
 :is(.hg-iconbtn, .hg-check):active:not(:disabled) { transform: scale(0.92); }
-:is(.hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-together__slide, .hg-together__more, .hg-hubband__main):active { transform: scale(0.98); }
+:is(.hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-hubrank, .hg-together__slide, .hg-together__more, .hg-hubband__main):active { transform: scale(0.98); }
 :is(.hg-listrow:is(button, a), .hg-noti__item, .hg-menu__item, .hg-person, .hg-result, .hg-goalrow, .hg-dayrow, button.hg-rankrow, .hg-cal__day, .hg-payday__chip):active { background: var(--hairline-soft); }
 :is(.hg-transfer__open, .hg-banner__main):active { transform: scale(0.99); }
 /* 들어옴: 펼친 내용과 메뉴는 4px 위에서, 새로 넣은 입력 줄은 98%에서. dur-base, ease-out.
@@ -1326,7 +1326,7 @@ input.hg-amount__value { border: 0; outline: 0; background: transparent; width: 
 @keyframes hg-grow { from { transform: scale(0.98); } }
 @media (prefers-reduced-motion: reduce) {
   :is(.hg-btn, .hg-chip, .hg-tab, .hg-seg__item, .hg-nav, .hg-iconbtn, :is(button, a).hg-card, .hg-artpick__item, .hg-option--card, .hg-recband, .hg-invite-code, .hg-goaltile, .hg-foldrow, button.hg-stat, .hg-photos__add, .hg-check, .hg-listrow, .hg-noti__item, .hg-menu__item, .hg-person, .hg-result, .hg-goalrow, .hg-dayrow, .hg-transfer__open, button.hg-rankrow, .hg-banner__main, .hg-cal__day, .hg-payday__chip, .hg-transfer__label, .hg-transfer__amount, .hg-task__title) { transition: none; }
-  :is(.hg-btn, .hg-chip, :is(button, a).hg-card, .hg-artpick__item, .hg-option--card, .hg-recband, .hg-invite-code, .hg-foldrow, button.hg-stat, .hg-photos__add, .hg-tab, .hg-seg__item, .hg-iconbtn, .hg-check, .hg-transfer__open, .hg-banner__main,  .hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-together__slide, .hg-together__more, .hg-hubband__main):active, .hg-goaltile:has(> .hg-goaltile__main:active) { transform: none; }
+  :is(.hg-btn, .hg-chip, :is(button, a).hg-card, .hg-artpick__item, .hg-option--card, .hg-recband, .hg-invite-code, .hg-foldrow, button.hg-stat, .hg-photos__add, .hg-tab, .hg-seg__item, .hg-iconbtn, .hg-check, .hg-transfer__open, .hg-banner__main,  .hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-hubrank, .hg-together__slide, .hg-together__more, .hg-hubband__main):active, .hg-goaltile:has(> .hg-goaltile__main:active) { transform: none; }
 }
 
 /* 미리보기(2026-12-03 사용자 결정 “계획이 하나도 없을 때도 있을 때와 같은 모습으로, 그래프와 빈 값은 임의 값으로 블러”):
@@ -2698,9 +2698,9 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-hubtile--point .hg-hubtile__sub { color: var(--on-accent-app-sub); }
 .hg-hubtile--point > .hg-artslot { background: var(--accent-app-slot); box-shadow: none; border: 0; }
 .hg-hubtile--point:active { background: var(--brand-pressed); }
-.hg-hub :is(.hg-hubtile, .hg-hubline, .hg-hubup):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hg-hub :is(.hg-hubtile, .hg-hubline, .hg-hubup, .hg-hubrank):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-hub .hg-hubbox__row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-lg); }
-@media (hover: hover) { :is(.hg-hubtile, .hg-hubline, .hg-hubup):hover, .hg-together:has(:is(.hg-together__slide, .hg-together__more):hover) { box-shadow: var(--shadow-2); } }
+@media (hover: hover) { :is(.hg-hubtile, .hg-hubline, .hg-hubup, .hg-hubrank):hover, .hg-together:has(:is(.hg-together__slide, .hg-together__more):hover) { box-shadow: var(--shadow-2); } }
 /* 2026-11-13 v2.2(ADR 0009, HomeHub v2.2): H-02 저금 상자(hg-hubsave)·H-03 큰 상자(hg-hubhero)는 없앰. 아래 H-10 같이 모으기, H-11 이번 달 한 줄, 띠 글자 버튼 둘 */
 /* 같이 모으기(SaveTogether, H-10): 흰 상자 두 칸(넓은 창 두 줄 높이). 머리 “같이 모으기” + D-day 알약 → 가로 넘김 칸(최대 3 + ‘저금 모두 보기’) + 점 (‘+ 수입 적기’는 2026-11-15 월급 W-02로 옮김) */
 .hg-together { display: flex; flex-direction: column; min-width: 0; padding: var(--space-5) var(--space-5) var(--space-2); box-sizing: border-box; border-radius: var(--radius-xl); background: var(--surface); color: var(--ink); }
@@ -2760,6 +2760,18 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-hubup__row + .hg-hubup__row { border-top: 1px solid var(--hairline-soft); }
 .hg-hubup__name { min-width: 0; font: var(--weight-medium) 15px/22px var(--font-sans); overflow-wrap: anywhere; }
 .hg-hubup__dday { flex: none; font: var(--weight-semibold) 15px/22px var(--font-sans); color: var(--ink-2); }
+/* 자산 순위 티저(HubRank, H-17, 2026-12-15 사용자 결정 “그래프가 블러 처리된 영역이 있어서 클릭을 유도하면 좋을듯”):
+   자산 관리·캘린더 버튼과 같은 회색 판 전체가 버튼. 위 흐릿한 분포 그림(장식) + 아래 안내 한 줄 + 오른쪽 행동 글자.
+   그림을 흐리게만 하고 가짜 숫자를 보여 주지 않는다(숫자는 F-08에서, 홈 배지는 설정이 정함) */
+.hg-hubrank { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; min-width: 0; padding: var(--space-4) var(--space-6); border-radius: var(--radius-xl); background: var(--plate); color: var(--ink); text-align: left; overflow: hidden; }
+.hg-hubrank__chart { display: block; filter: blur(6px); opacity: 0.7; }
+.hg-hubrank__chart .hg-dist { gap: 0; }
+.hg-hubrank__text { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 44px; }
+.hg-hubrank__title { min-width: 0; font: var(--text-value); font-weight: 700; word-break: keep-all; }
+.hg-hubrank__action { flex: none; display: inline-flex; align-items: center; gap: var(--space-2); font: var(--text-note); color: var(--slate); }
+.hg-hubrank__ad { display: inline-flex; align-items: center; height: 20px; padding: 0 var(--space-2); border-radius: var(--radius-sm); background: var(--surface-alt); color: var(--slate); font: var(--text-note); }
+/* 곡선만 쓰는 분포 그림(Distribution chartOnly): 머리·제목·보조 줄 없이 곡선만, 축 글자도 그대로 흐려진다 */
+.hg-dist--chart { gap: 0; }
 /* 기간 막대(PeriodBar, H-13 날짜 없는 사람 16일째부터): “수입 / 월급 계획” + 8px 막대(채움 ink-2 중립, 오렌지 아님) + “10월 3일부터”. 판정 문장 없음 */
 .hg-periodbar { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .hg-periodbar__text { font: var(--weight-semibold) 15px/22px var(--font-sans); color: var(--ink); font-variant-numeric: tabular-nums; }
