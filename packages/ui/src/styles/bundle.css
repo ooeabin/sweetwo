@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (83dcf633). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (0cd16fbb). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2773,7 +2773,7 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-hubrank__peek { display: inline-block; }  /* inline-flex면 ‘상위 ’ 뒤 띄어쓰기가 사라진다(2026-12-15) */
 .hg-hubrank__peek b { display: inline-block; margin: 0 2px; font-weight: 700; color: var(--ink); filter: blur(3px); }  /* 가려 둔 숫자(진짜 값 아님) */
 .hg-hubrank__bars { flex: none; display: flex; align-items: flex-end; gap: 3px; width: 108px; height: 48px; filter: blur(2.5px); }
-.hg-hubrank__bar { flex: 1; min-width: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: var(--chart-invest); opacity: 0.4; }
+.hg-hubrank__bar { flex: 1; min-width: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: var(--hub-rank-bar); opacity: 0.4; }
 .hg-hubrank__bar.is-mine { opacity: 1; }
 /* 기간 막대(PeriodBar, H-13 날짜 없는 사람 16일째부터): “수입 / 월급 계획” + 8px 막대(채움 ink-2 중립, 오렌지 아님) + “10월 3일부터”. 판정 문장 없음 */
 .hg-periodbar { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
