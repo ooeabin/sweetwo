@@ -45,8 +45,7 @@ import { SalaryLoading, SalaryLoadError } from '../salary-tab';
  * W-01t 월급 템플릿(2026-12-03 ADR 0012 + 같은 날 사용자 결정 “템플릿 목록 화면은 템플릿 보관함으로” → 같은 날 “월급 템플릿”).
  * 월급 계획 템플릿을 여러 벌 두고(최대 5벌) 그중 한 벌을 이번 달 템플릿으로 쓴다.
  * 줄을 누르면 그 템플릿 영수증(W-01), 줄 오른쪽 ⋯로 이번 달 쓰기·이름 바꾸기·복사·지우기.
- * 2026-12-14 사용자 결정 “그냥 다 지울 수 있게 하자”: 지우기는 늘 있다(이번 달 쓰는 템플릿도, 한 벌뿐이어도).
- * 마지막 한 벌을 지우면 W-02가 다시 빈 상태가 되어 ‘월 수입 계획 세우기’로 새로 만든다.
+ * 한 벌이면 이번 달 템플릿으로 유지하며, 빈 보관함에서는 ‘+ 템플릿 추가’로 첫 템플릿을 만들 수 있다.
  */
 export function W01tTemplates() {
   const nav = useNavigate();
@@ -65,8 +64,6 @@ export function W01tTemplates() {
   const [busy, setBusy] = useState(false);
 
   const pending = space.data?.couple_state === 'unlink_pending';
-  // 템플릿이 하나도 없으면(첫 사용, 마지막 한 벌을 지운 뒤) 아래 ‘+ 템플릿 추가’로 빈/복사 템플릿을 만든다.
-  // 첫 한 벌은 W-02 빈 상태 ‘월 수입 계획 세우기’에서(2026-12-14 사용자 결정 ‘추천 템플릿 개념 없앰’)
   const ready = !!(me.data && space.data && goals.data && splits.data);
   // 뼈대는 한 번 그리면 0.4초 유지(2026-12-08 사용자 결정, ui useSkeletonHold)
   const skel = useSkeletonHold(!ready);

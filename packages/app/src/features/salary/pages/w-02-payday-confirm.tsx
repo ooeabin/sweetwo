@@ -2,14 +2,11 @@ import {
   fetchMoneyInPeriod,
   fetchMoneyIns,
   fetchPastChecklists,
-  isOnline,
   qk,
-  saveSplit,
   type PayChecklist,
   type PayCheckLine,
 } from '@sweetwo/api';
 import {
-  activePlanTemplate,
   chipCounts,
   lineIsMine,
   lineOwnerSide,
@@ -29,7 +26,6 @@ import {
 import {
   BottomSheet,
   Button,
-  GuideEmpty,
   Icon,
   IconButton,
   Modal,
@@ -44,7 +40,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
-import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
 import { spoken } from '../../../shared/masked-text';
 import { watchAd } from '../../../shared/ads';
@@ -69,7 +64,6 @@ import {
   usePartner,
   useSpace,
   useSplits,
-  useSplitWrite,
 } from '../data';
 import { incomeOf, MonthHero, ShareLink } from '../month-parts';
 import { salaryPaths, savingListPath, savingPaths, togetherPaths } from '../paths';
@@ -117,8 +111,6 @@ export function W02PaydayConfirm() {
   const saving = useSavingItems();
   const { masked } = useMask();
   const check = useCheck('w02');
-  const write = useSplitWrite();
-  const [making, setMaking] = useState(false);
   const today = todayKst();
   const paydayNone = !!me.data?.payday_none;
   const period = useQuery({
@@ -194,40 +186,10 @@ export function W02PaydayConfirm() {
 
   // 수입 기본값(프로필 월급)은 W-20b 맨 위로 옮김(2026-11-23 바탕 기준). W-02는 한 줄 IncomeLine만
   const meIncome = me.data.monthly_income ?? 0;
-  // 첫 월 수입 계획 템플릿: 빈 템플릿을 그 자리에서 만들고 그 영수증(W-01)으로 간다.
-  // 2026-12-14 사용자 결정 “추천 템플릿의 개념은 없애는 게 나을 듯, 오히려 더 헷갈린다”:
-  // 2026-12-07 ADR 0013 결정 3의 ‘추천값으로 시작하기 / 직접 만들게요’ 두 갈래를 버튼 하나로.
-  // (예전 ‘조용히 자동 생성’(useEnsureSplit)은 2026-12-07에 없앴다)
-  const startPlan = () => {
-    if (making) return;
-    if (sp.couple_state === 'unlink_pending') {
-      toast(copy.splitPending);
-      return;
-    }
-    if (!isOnline()) {
-      toast(sharedCopy.needOnline);
-      return;
-    }
-    // 이미 줄이 있는 월급 계획 템플릿이 있으면(첫 월급날 전 미리 보기 등 드문 경우) 덮어쓰지 않고 그 영수증으로
-    const joints = splits.data?.filter((x) => x.owner_user_id === null) ?? [];
-    const active = activePlanTemplate(joints);
-    if (active && active.split_line.length > 0) {
-      nav(salaryPaths.planOf(active.id), { state: { from: 'month' } });
-      return;
-    }
-    setMaking(true);
-    // write()는 finally에서 splits를 새로 읽은 뒤에야 끝나므로, 이동은 그 뒤에(W-01이 새 템플릿을 바로 보게)
-    write(async () => {
-      const id = await saveSplit([]);
-      track('plan_template_added', { source: 'empty', count: 1 });
-      return id;
-    })
-      .then((id) => nav(salaryPaths.planOf(id), { state: { from: 'month' } }))
-      .catch(() => toast(sharedCopy.saveFailed))
-      .finally(() => setMaking(false));
-  };
-  const emptyPlan = (tag: ReactNode) => (
-    <EmptyPlan tag={tag} busy={making} onStart={() => startPlan()} />
+  const emptyPlan = (
+    <section className="hg-card hg-card--fill hg-stack">
+      <p className="hg-card__meta">{copy.emptyPlan}</p>
+    </section>
   );
   const page = { title };
   const frame = (body: ReactNode, paper = false) => (
@@ -360,15 +322,7 @@ export function W02PaydayConfirm() {
       lineName({ kind: l.kind, goal_id: l.goal_id, user_id: l.user_id, name: l.name }, goalName);
     // 2026-11-19 확정 시안: 날짜 알약 → 큰 금액(계획 합) → “D-6, 5개” → 한 목록(상태 버튼 “25일” 비활성, 템플릿 순서) → 수입 상자
     const ordered = [...preview].sort((x, y) => x.sort - y.sort);
-    // 템플릿 줄이 하나도 없으면(월급 0원 포함) 3단계 안내 + 주 버튼만(2026-11-25 사용자 확정, 날짜는 작은 태그)
-    if (ordered.length === 0)
-      return frame(
-        emptyPlan(
-          <span className="hg-guide__tag">
-            {firstDay ? cycleName(firstDay) : copy.firstWaitNoDate}
-          </span>,
-        ),
-      );
+    if (ordered.length === 0) return frame(emptyPlan);
     // 보조 줄 날짜 = 그 줄이 실제로 나가는 날(자동 줄은 나가는 날, 손 줄은 월급날, 2026-11-23 C안)
     const noteOf = (l: (typeof preview)[number]) =>
       l.auto_pay
@@ -606,7 +560,7 @@ export function W02PaydayConfirm() {
     );
   const planned = money(income, masked);
   const noLines = shown.pay_check_line.length === 0;
-  // 내 이번 달 확인 목록에 줄이 하나도 없음(파트너 탭·지난 달은 예전 안내 한 줄 그대로)
+  // 내 이번 달 확인 목록이 비어 있으면 입금 요약도 숨긴다.
   const ownEmpty = noLines && ago === 0 && !finished;
   // 수입 카드 기본값: 내 이번 달, 아직 자동 기록 전(지금 확인하면 이 월급이 자동 기록됨)
   const incomeDefault = ago === 0 && !readOnly && !list.auto_income_at;
@@ -644,7 +598,7 @@ export function W02PaydayConfirm() {
   return frame(
     <>
       <AchieveWatch from="checklist" />
-      {noLines && !ownEmpty && <MonthHero pill={datePill} />}
+      {noLines && (!ownEmpty || cycles.length > 1) && <MonthHero pill={datePill} />}
       {!noLines && (
         <PaydayPaper>
           <MonthHero pill={datePill} amount={planned} />
@@ -686,16 +640,7 @@ export function W02PaydayConfirm() {
           <IconButton icon="x" label={copy.close} ghost onClick={dismiss} />
         </div>
       )}
-      {noLines &&
-        (ownEmpty ? (
-          emptyPlan(
-            cycles.length > 1 ? datePill : <span className="hg-guide__tag">{dateName}</span>,
-          )
-        ) : (
-          <section className="hg-card hg-card--fill hg-stack">
-            <p className="hg-card__meta">{copy.emptyPlan}</p>
-          </section>
-        ))}
+      {noLines && emptyPlan}
       {meId && !ownEmpty && (
         <IncomeLine
           ownerId={meId}
@@ -748,37 +693,5 @@ function PaydayPaper({ children }: { children: ReactNode }) {
       <span className="hg-w02paper__pin" aria-hidden="true" />
       {children}
     </div>
-  );
-}
-
-/**
- * 월급 계획이 없어 템플릿 줄이 하나도 없을 때(20 W-02 0b, 2026-11-25 사용자 확정 B안): 작은 날짜 태그 + 큰 제목 +
- * 번호 3줄(설명 줄 없음) + 흐려지는 예시 판(aria-hidden) + 아래 고정 버튼.
- * 2026-12-03 사용자 결정으로 모양은 공용 `GuideEmpty`(자산 관리 F-01 빈 상태와 같은 뼈대).
- * 2026-12-14 사용자 결정 “추천 템플릿의 개념은 없애는 게 나을 듯, 오히려 더 헷갈린다”:
- * 주 버튼 하나(‘월 수입 계획 세우기’)로 빈 템플릿을 만들고 W-01에서 줄을 더한다.
- * (2026-12-07 ADR 0013 결정 3의 ‘추천값으로 시작하기 / 직접 만들게요’ 두 갈래는 없앰)
- */
-function EmptyPlan({
-  tag,
-  busy,
-  onStart,
-}: {
-  tag: ReactNode;
-  busy: boolean;
-  onStart: () => void;
-}) {
-  return (
-    <GuideEmpty
-      tag={tag}
-      title={copy.guideTitle}
-      steps={copy.guideSteps}
-      sampleHead={copy.guideSampleHead}
-      sampleTag={copy.guideSampleTag}
-      sampleSr={copy.guideSampleSr}
-      rows={copy.guideSample}
-      dots
-      action={{ label: copy.startPlan, onClick: onStart, loading: busy }}
-    />
   );
 }

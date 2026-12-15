@@ -25,13 +25,6 @@ async function open(page: Page) {
   return db;
 }
 
-// 휴대폰 폭(390)에서 고정 주 버튼 폭이 본문 좌우 여백(2026-11-23 흰 화면 24px)을 뺀 viewport - 48px(±2)
-async function expectDockWidth(page: Page, name: string) {
-  const vw = page.viewportSize()?.width ?? 0;
-  const box = await page.getByRole('button', { name, exact: true }).boundingBox();
-  expect(Math.abs((box?.width ?? 0) - (vw - 48))).toBeLessThanOrEqual(2);
-}
-
 // 2026-12-03 ‘W-01 빈 계획 미리보기’: 줄이 하나도 없으면 도넛·범례·문장이 임의 값으로 흐리게(예전에는 아무것도 안 그림)
 test('W-01 b: 줄이 하나도 없으면 도넛·범례·문장 없이 금액 + 행동 버튼만(2026-12-04)', async ({
   page,
@@ -100,32 +93,16 @@ test('W-01 저축·투자 줄 보조 줄: 모은 금액 0원은 빼고 “목표
   expect(wrap).toBe('nowrap');
 });
 
-test('W-02 a: 템플릿 줄이 0개면 날짜 태그 + 제목 + 3단계 + 예시 판 + ‘월 수입 계획 세우기’(큰 금액·칩·입금 카드 없음)', async ({
-  page,
-}) => {
+test('W-02 a: 확인 목록이 비면 날짜·금액·칩·예시 판 대신 빈 상태 문구를 표시', async ({ page }) => {
   const db = await open(page);
   const list = db.checklists[0];
   if (list) list.pay_check_line = [];
   await page.goto('/salary');
-  await expect(page.getByRole('heading', { name: '월 수입날 루틴, 한 번에 끝내기' })).toBeVisible();
-  await expect(page.locator('.hg-guide__step')).toHaveCount(3);
-  await expect(page.getByRole('region', { name: '이번 달 입금' })).toHaveCount(0);
-  await expect(page.locator('.hg-w02hero__amt')).toHaveCount(0);
-  await expect(page.locator('.hg-w02hero__meta')).toHaveCount(0);
+  await expect(page.getByText('확인할 항목이 없어요', { exact: true })).toBeVisible();
+  await expect(page.locator('.hg-guide__sample')).toHaveCount(0);
+  await expect(page.locator('.hg-w02hero__amt, .hg-w02hero__meta')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^전체/ })).toHaveCount(0);
   await axe(page);
-  // 내용이 한 화면에 들어가면 세로 스크롤이 없다(2026-11-20): 휴대폰 크기(390x844)
-  const noScroll = () =>
-    page.evaluate(() => (document.scrollingElement?.scrollHeight ?? 0) <= window.innerHeight);
-  // (2026-11-25 3단계 안내는 제목이 두 줄이라 낮은 데스크톱 창(720)에서는 본문이 스크롤될 수 있음, 주 버튼은 고정)
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole('button', { name: '월 수입 계획 세우기' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '직접 만들게요' })).toHaveCount(0);
-  expect(await noScroll()).toBe(true);
-  // 고정 주 버튼은 본문 좌우 여백만 뺀 꽉 찬 폭(390 - 32). 세로 flex 안의 margin auto 본문이 줄어들던 것(2026-11-20)
-  await expectDockWidth(page, '월 수입 계획 세우기');
-  await page.getByRole('button', { name: '월 수입 계획 세우기' }).click();
-  await expect(page.getByRole('heading', { name: '기본 템플릿', level: 1 })).toBeVisible();
 });
 
 test('W-02 f: 건너뜀이 섞여 다 확인하면 종이에 “4개 확인, 1개 건너뜀”, 건너뜀이 없으면 “5개 모두 확인했어요”', async ({
