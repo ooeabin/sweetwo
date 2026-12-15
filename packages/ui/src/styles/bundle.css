@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (a322c9fc). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (260ae90d). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2647,7 +2647,8 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-inccard__name { font: var(--text-note); color: var(--slate); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hg-inccard__val { font: var(--text-name); font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }  /* 값 17/700(2026-12-14 히어로 카드) */
 .hg-inccard__sub { font: var(--text-note); color: var(--stone); overflow-wrap: anywhere; }  /* 값 아래 보조 한 줄(“지난달 2개 남음” 등) */
-.hg-inccard__lead { font-weight: 400; }  /* 금액만 볼드(2026-12-14): 값 안 ‘미계획’ 같은 이름말은 보통 굵기, 금액만 700 */
+.hg-inccard__lead { font: var(--text-note); }
+.hg-inccard__amount { font-weight: 400; }
 .hg-inccard__bar { margin-top: var(--space-2); height: 4px; border-radius: var(--radius-full); background: var(--bar-track); overflow: hidden; }
 .hg-inccard__fill { display: block; height: 100%; border-radius: inherit; background: var(--accent-app); }
 /* 2026-12-14 사용자 결정 “월 수입 영역과 그 아래를 배경색으로 구분, 월 수입은 기존 색 그대로, 아래는 흰색”:
@@ -3185,14 +3186,14 @@ button.hg-datepill { cursor: pointer; }
   flex: none;
   padding: calc(var(--space-1) / 4);
 }
-.hg-hubtile__art--stack { display: grid; align-items: center; padding: var(--space-1) 0 0; }
+.hg-hubtile__art--stack { display: grid; align-items: center; padding: var(--space-2) 0 0; }
 .hg-hubtile__art--stack > * { grid-area: 1 / 1; display: block; inline-size: var(--space-5); }
 .hg-hubtile__art--stack > :first-child {
-  transform: translate(var(--space-1), calc(-1 * var(--space-1)));
+  transform: translate(var(--space-1), calc(-1 * var(--space-2)));
   filter: brightness(0.88);
 }
 .hg-hubtile__art--stack > :nth-child(2) {
-  transform: translate(calc(var(--space-1) / 2), calc(-1 * var(--space-1) / 2));
+  transform: translate(calc(var(--space-1) / 2), calc(-1 * var(--space-1)));
   filter: brightness(0.95);
 }
 .hg-hubtile__art--stack > :last-child { z-index: 1; }

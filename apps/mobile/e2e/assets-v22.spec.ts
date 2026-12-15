@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { fakeBridge, fb } from './fake-bridge';
+import { homeTask } from './home-tasks';
 import { type MemDb, mockOnboarding, YEBIN } from './mocks';
 import { fillAmount, pickAssetKind } from './form';
 
@@ -245,8 +246,10 @@ test('F-03e 연결할 때(2026-11-16 B5): 숨겨 둔 내 자산이 있으면 홈
   const a2 = db.assets.find((a) => a.id === 'a2');
   Object.assign(a2 ?? {}, { visibility: 'private', share_pending: true });
   await page.goto('/');
-  // 2026-12-11 ‘기다리는 합류자’ 띠를 없애 할 일이 이것 하나라 목록 시트 없이 띠가 바로 그 할 일이다
-  await page.getByRole('button', { name: '혼자 쓸 때 입력한 자산을 예빈님에게 어떻게 보여 줄까요?' }).click();
+  // 2026-12-14 사용자 결정: 인라인 행동이 없는 띠는 눌러 목록 시트에서 그 줄을 고른다
+  await (
+    await homeTask(page, '혼자 쓸 때 입력한 자산을 예빈님에게 어떻게 보여 줄까요?')
+  ).click();
   await expect(page).toHaveURL(/\/assets\/share$/);
   await expect(page.getByRole('heading', { name: '파트너에게 어떻게 보여 줄까요?' })).toBeVisible();
   await expect(page.getByText('혼자 쓸 때 입력한 자산은 고르기 전까지 숨겨 뒀어요')).toBeVisible();

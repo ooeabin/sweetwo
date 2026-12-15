@@ -528,19 +528,18 @@ export function H01Home() {
           node: (
             <>
               {copy.over[0]}
-              <span className="hg-over">{speakMasked(m(-left))}</span>
+              <span className="hg-inccard__amount hg-over">{speakMasked(m(-left))}</span>
               {copy.over[1]}
             </>
           ),
         }
       : left !== null
         ? {
-            // 금액만 볼드(2026-12-14): ‘미계획’은 보통 굵기(hg-inccard__lead), 금액은 값 기본 700
             value: copy.leftover(m(left)),
             node: (
               <>
                 <span className="hg-inccard__lead">{copy.leftoverLabel}</span>{' '}
-                {speakMasked(m(left))}
+                <span className="hg-inccard__amount">{speakMasked(m(left))}</span>
               </>
             ),
           }
