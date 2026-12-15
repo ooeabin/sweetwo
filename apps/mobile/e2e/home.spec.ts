@@ -59,7 +59,7 @@ test('H-15 월 수입 상자에서 이번 달 수입을 확인하고 H-10은 숨
   await expect(page.locator('.hg-hubhero, .hg-hubsave')).toHaveCount(0);
   await expect(together(page)).toHaveCount(0);
   // H-11: 손 줄 5개가 남음. 월급날(9월 25일)이 지났으니 “월급날이에요” 대신 날짜 문장(2026-11-13 UX B M2)
-  await expect(monthLine(page)).toContainText('이번 달 수입 체크');
+  await expect(monthLine(page)).toContainText('이번 달 체크');
   await expect(monthLine(page)).toContainText('5개 남음');
   // H-06: 월급날 확인할 게 있어 5b 띠 하나(2026-12-07 ADR 0013으로 미합류 초대 띠는 없다 — 둘이 쓰는 중)
   await expect(bands(page)).toHaveCount(1);
@@ -68,6 +68,11 @@ test('H-15 월 수입 상자에서 이번 달 수입을 확인하고 H-10은 숨
   await expect(planRow(page)).toContainText('월 수입 계획 템플릿');
   await expect(planRow(page)).not.toContainText('매달 25일');
   await expect(planRow(page)).toContainText('미계획 0원');
+  await expect(planRow(page).locator('.hg-inccard__lead')).toHaveCSS('font-size', '13px');
+  const planAmount = planRow(page).locator('.hg-inccard__amount');
+  await expect(planAmount).toHaveText('0원');
+  await expect(planAmount).toHaveCSS('font-size', '17px');
+  await expect(planAmount).toHaveCSS('font-weight', '400');
   // 2026-11-18: 월급 상자는 줄 둘(저축·투자 줄 없앰)
   await expect(page.locator('.hg-inccard')).toHaveCount(2);
   // 결혼했어요라 H-12 없음
@@ -78,10 +83,10 @@ test('H-15 월 수입 상자에서 이번 달 수입을 확인하고 H-10은 숨
   await expect(page.locator('button.hg-inchero')).toHaveCount(0);
   await expect(page.locator('button.hg-inccard')).toHaveCount(2);
   await expect(page.locator('.hg-inchero__title .hg-ico')).toHaveCount(0);
-  await expect(page.locator('.hg-inccard .hg-inccard__head .hg-ico')).toHaveCount(2);
+  await expect(page.locator('.hg-inccard > .hg-inccard__go')).toHaveCount(2);
   await expect(page.getByText('자세히 보기')).toHaveCount(0);
   expect((await planRow(page).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-  await expect(monthLine(page)).toHaveAccessibleName('이번 달 수입 체크, 5개 남음');
+  await expect(monthLine(page)).toHaveAccessibleName('이번 달 체크, 5개 남음');
   await expect(planRow(page)).toHaveAccessibleName('월 수입 계획 템플릿, 미계획 0원');
   // 이번 달 월급 체크 → W-02에서 줄마다 확인
   await monthLine(page).click();
@@ -96,6 +101,15 @@ test('H-15 월 수입 상자에서 이번 달 수입을 확인하고 H-10은 숨
   await page.goto('/');
   await expect(monthLine(page)).toContainText('계획대로 됐어요');
   await expect(together(page)).toHaveCount(0);
+});
+
+test('H-15 템플릿이 없으면 월 수입 전체가 미계획 금액이다', async ({ page }) => {
+  await open(page, (db) => {
+    db.splits.length = 0;
+    db.checklists.length = 0;
+  });
+  await expect(planRow(page)).toHaveAccessibleName('월 수입 계획 템플릿, 미계획 3,500,000원');
+  await expect(planRow(page)).toContainText('미계획 3,500,000원');
 });
 
 test('홈 상자 → 화면: 월 수입 줄마다 W-02·W-01, 캘린더, 자산 관리', async ({ page }) => {
@@ -146,7 +160,7 @@ test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 �
   // 머리 아래가 비지 않음(2026-11-18): 띠, 월급 상자, 반 칸 타일 둘이 그대로 나옴
   await expect(band(page)).toBeVisible();
   await expect(page.locator('.hg-inccard__name')).toHaveText([
-    '이번 달 수입 체크',
+    '이번 달 체크',
     '월 수입 계획 템플릿',
   ]);
   // 반 칸 타일 둘(2026-11-26 H-12 결혼 준비 상자는 없앰)
@@ -294,7 +308,7 @@ test('날짜 없는 사람(H-13): 16일째부터 월 수입 상자 첫 줄에 �
   await expect(line).toContainText('입금 / 월 수입 계획');
   await expect(line).not.toContainText('모자라');
   await expect(line).toHaveAccessibleName(
-    '이번 달 수입 체크, 3,400,000원 / 3,500,000원 입금 / 월 수입 계획',
+    '이번 달 체크, 3,400,000원 / 3,500,000원 입금 / 월 수입 계획',
   );
   await expect(page.locator('.hg-hubline, .hg-periodbar')).toHaveCount(0);
   await expect(planRow(page)).not.toContainText('입금이 들어올 때');
@@ -327,7 +341,7 @@ test('날짜 없는 사람: 첫 입금 전 “입금 입력하기”, 빈 날 �
   // 2026-11-26 ‘빈 상태 A안’ 보충: 기간 없음은 줄만 빈 상태 → 줄은 묶음, 이름표 오른쪽 작은 회색 보조 버튼 “수입 입력하기”(→ W-20)
   // 2026-11-26 사용자 결정 ‘홈 상자 안은 작은 보조 버튼’: sm, 보이는 높이 32, 15/700, 줄 높이 56
   // 2026-12-14 히어로 구성: 빈 상태도 카드 값 자리에 다음 행동 글자(작은 보조 버튼은 상자 때 모양)
-  const moneyIn = page.getByRole('button', { name: /이번 달 수입 체크, 입금 입력하기/ });
+  const moneyIn = page.getByRole('button', { name: /이번 달 체크, 입금 입력하기/ });
   await expect(moneyIn).toContainText('입금 입력하기');
   // 카드 전체가 버튼이라 누르는 칸은 넉넉하다(44 이상)
   expect((await moneyIn.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
@@ -479,9 +493,10 @@ test('월 수입 상자 오류(S4-01): 확인 목록을 못 불러오면 첫 줄
   await page.reload();
   // 2026-12-14 ADR 0014(사용자 지적 “이번 달 수입 체크 홈에 ~월부터, 이게 맞는 개념인가?”):
   // 계획이 있으면 확인 목록이 미리 만들어지므로, 목록도 계획도 없으면 홈 첫 줄은 ‘월 수입 계획 세우기’
-  await expect(monthLine(page)).toContainText('월 수입 계획 세우기');
+  // 2026-12-14 사용자 결정 ‘계획이 없을 때 값은 -’(예전 ‘월 수입 계획 세우기’)
+  await expect(monthLine(page)).toContainText('-');
   await expect(page.getByText('월 수입 알려 주기')).toHaveCount(0);
-  await expect(page.getByText('월 수입 0원')).toBeVisible();
+  await expect(planRow(page)).toContainText('미계획 0원');
 });
 
 // 2026-12-07 ADR 0013: 미합류 상태는 앱 안에 없다. 초대 띠를 보는 사람은 연결을 끊고 혼자 쓰는 사람(solo)이고,
@@ -532,7 +547,8 @@ test('Realtime(S4-02): 상대가 첫 월 수입 계획을 만들면 홈이 바�
   // 상대가 만들면 Realtime으로 월급 상자가 바로 바뀐다(대기 화면에서 넘어오는 단계가 없다)
   await expect(page.getByRole('region', { name: '한눈에 보기' })).toBeVisible();
   // 계획이 아직 없으면 홈 첫 줄은 ‘월 수입 계획 세우기’(2026-12-14 ADR 0014)
-  await expect(page.getByText('월 수입 계획 세우기')).toBeVisible();
+  // 계획이 없으면 수입 체크 카드 값은 ‘-’(2026-12-14)
+  await expect(page.locator('.hg-inccard__val').first()).toHaveText('-');
   await expect.poll(() => rt.subscribed('salary_split')).toBeGreaterThan(0);
   db.splits.push(...splits);
   rt.emit('salary_split', 'INSERT', { id: 'split-new', space_id: 'space-1' });
@@ -716,7 +732,7 @@ test('홈 순서: 월 수입 상자와 자산 관리·캘린더 타일', async (
     expect(await top(page, '.hg-inchero')).toBeLessThan(await top(page, '.hg-hubtile'));
   }
   await expect(page.locator('.hg-inccard__name')).toHaveText([
-    '이번 달 수입 체크',
+    '이번 달 체크',
     '월 수입 계획 템플릿',
   ]);
   await expect(page.locator('.hg-hubtile')).toHaveText([/^자산 관리/, /^캘린더/]);

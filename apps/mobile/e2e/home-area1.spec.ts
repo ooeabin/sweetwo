@@ -287,7 +287,7 @@ test('홈 월 수입 영역의 고양이 그림과 카드 둘, 타일은 값 강
   expect(await font('.hg-inccard .hg-inccard__name')).toBe('13px/400');
   expect(await font('.hg-inccard .hg-inccard__val')).toBe('17px/700');
   const month = page.locator('.hg-inccard').first();
-  await expect(month.locator('.hg-inccard__name')).toHaveText('이번 달 수입 체크');
+  await expect(month.locator('.hg-inccard__name')).toHaveText('이번 달 체크');
   await expect(month.locator('.hg-inccard__val')).toHaveText('5개 남음');
   await expect(month.locator('.hg-inccard__bar')).toHaveCount(1);
   await expect(page.locator('.hg-inccard').nth(1).locator('.hg-inccard__bar')).toHaveCount(0);
