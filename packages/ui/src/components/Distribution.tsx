@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { cx } from './cx';
 
 // F-08 분포 그림(docs/design/components/Distribution.md): 종 모양 곡선을 10% 칸 10개로 나누고 우리 위치에 점 + “우리”.
 // 위치는 백분위(0~100, 아래에서부터). 칸 색은 chart-invest 하나, 아래 칸에서 위로 갈수록 진하게, 우리 칸만 100%.
@@ -62,13 +61,11 @@ export function Distribution({
   axis,
   youLabel,
   ariaLabel,
-  chartOnly = false,
 }: {
   /** 카드형 머리 라벨. 히어로는 보통 없음 */
   label?: ReactNode;
   tag?: ReactNode;
-  /** chartOnly면 없음(바깥 글자가 말함) */
-  title?: ReactNode;
+  title: ReactNode;
   /** 제목 아래 한 줄(지난달 대비, <b>로 숫자 강조) */
   note?: ReactNode;
   /** 내려간 쪽이면 강조 숫자를 goal-ink로 */
@@ -80,13 +77,7 @@ export function Distribution({
   percentile: number;
   axis: { low: string; mid: string; high: string };
   youLabel: string;
-  /** 화면 읽기 한 문장. chartOnly면 그림을 숨기므로 없어도 된다 */
-  ariaLabel?: string;
-  /**
-   * 곡선만(머리·제목·보조 줄 없이, 2026-12-15 홈 H-17 자산 순위 티저):
-   * 뜻은 바깥 글자가 말하고 그림은 장식이라 화면 읽기에서 숨긴다(흐리게 하는 것은 CSS)
-   */
-  chartOnly?: boolean;
+  ariaLabel: string;
 }) {
   const p = Math.min(Math.max(percentile, 1), 99) / 100;
   const cuts = Array.from({ length: 11 }, (_, i) =>
@@ -97,25 +88,16 @@ export function Distribution({
   const px = x(zp);
   const py = y(zp);
   return (
-    <div
-      className={cx('hg-dist', hero && 'hg-dist--hero', chartOnly && 'hg-dist--chart')}
-      aria-hidden={chartOnly || undefined}
-    >
-      {!chartOnly && (label || tag) && (
+    <div className={hero ? 'hg-dist hg-dist--hero' : 'hg-dist'}>
+      {(label || tag) && (
         <div className="hg-dist__head">
           <span className="hg-dist__label">{label}</span>
           {tag}
         </div>
       )}
-      {!chartOnly && <p className="hg-dist__title">{title}</p>}
-      {!chartOnly && note && (
-        <p className={noteDown ? 'hg-dist__note is-down' : 'hg-dist__note'}>{note}</p>
-      )}
-      <svg
-        viewBox={`0 0 ${W} ${H + 16}`}
-        role={chartOnly ? 'presentation' : 'img'}
-        aria-label={chartOnly ? undefined : ariaLabel}
-      >
+      <p className="hg-dist__title">{title}</p>
+      {note && <p className={noteDown ? 'hg-dist__note is-down' : 'hg-dist__note'}>{note}</p>}
+      <svg viewBox={`0 0 ${W} ${H + 16}`} role="img" aria-label={ariaLabel}>
         {cuts.slice(0, 10).map((z0, i) => (
           <path
             key={i}
@@ -146,7 +128,7 @@ export function Distribution({
           {axis.high}
         </text>
       </svg>
-      {!chartOnly && sub && <p className="hg-dist__sub">{sub}</p>}
+      {sub && <p className="hg-dist__sub">{sub}</p>}
     </div>
   );
 }
