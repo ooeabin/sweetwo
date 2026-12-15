@@ -13,6 +13,7 @@ import { copy } from '../copy';
 import { salaryPaths, savingPaths, togetherPaths } from '../paths';
 import { trackSharedGoal, useSavingItems, type SavingItem } from '../saving';
 import { SavingQuestionError } from '../saving-parts';
+import { backScreen } from '../../frame';
 
 type After = 'keep' | 'stop' | 'retarget';
 
@@ -112,7 +113,7 @@ export function W12aSavingAfter() {
   const leaving = useRef(false);
   // 못 불러오면 오류 + 다시 시도(2026-11-12 S7-04)
   if (!d.ready && d.failed)
-    return <SavingQuestionError onBack={() => nav(back, { replace: true })} onRetry={d.retry} />;
+    return <SavingQuestionError onBack={() => nav(back, backScreen(true))} onRetry={d.retry} />;
   if (!d.ready) return <QuestionSkeleton title={copy.afterQLoading} />;
   if (!i) return <Navigate to={salaryPaths.checklist} replace />;
   // 이미 골랐거나 고칠 수 없으면 상세로

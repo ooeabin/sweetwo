@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { paths } from '../../auth';
 import { copy } from '../copy';
+import { backScreen } from '../../frame';
 
 // 초대 코드: 영문 대문자와 숫자 6자(헷갈리는 I, O, 0, 1은 안 씀). DB 검사와 같은 규칙
 const CODE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -43,7 +44,7 @@ export function P01CodeEntry() {
     <QuestionLayout
       title={copy.codeTitle}
       help={copy.codeHelp}
-      onBack={() => nav(from, { replace: true })}
+      onBack={() => nav(from, backScreen(true))}
       primary={{ label: copy.next, disabled: !valid, loading: busy }}
       onSubmit={() => void go()}
     >

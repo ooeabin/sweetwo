@@ -482,9 +482,9 @@ test('연결 해제 요청(S-12a·c): 지워지는 것, “연결 해제” 입�
   ).toBeVisible();
   await expect(page.getByText('예빈님이 확인하거나 14일이 지나면 해제돼요')).toBeVisible();
   await expect(page.getByText(/30일 안에는 다시 연결/)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '먼저 내보내기' })).toBeVisible();
-  // 먼저 내보내기 → S-18, 뒤로 = 이 화면(S3-07)
-  await page.getByRole('button', { name: '먼저 내보내기' }).click();
+  await expect(page.getByRole('button', { name: '데이터 내보내기' })).toBeVisible();
+  // 데이터 내보내기 → S-18, 뒤로 = 이 화면(S3-07)
+  await page.getByRole('button', { name: '데이터 내보내기' }).click();
   await expect(page).toHaveURL(/\/settings\/data$/);
   await page
     .getByRole('button', { name: /연결 해제|뒤로/ })
@@ -559,8 +559,8 @@ test('연결 해제 요청 받음(S-12, S-12d) → 해제할게요 → 해제 �
     page.getByText('내 명의 자산과 대출, 내 몫 월 수입 계획과 저축·투자, 모은 내역'),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: '다르게 정리하기' })).toHaveCount(0);
-  // v2.2(R-09): 주 버튼 ‘먼저 내보내기’, 보조 ‘해제할게요’
-  await expect(page.getByRole('button', { name: '먼저 내보내기' })).toBeVisible();
+  // v2.2(R-09): 주 버튼 ‘데이터 내보내기’, 보조 ‘해제할게요’
+  await expect(page.getByRole('button', { name: '데이터 내보내기' })).toBeVisible();
   await axe(page);
 
   await page.getByRole('button', { name: '해제할게요' }).click();
@@ -1170,12 +1170,12 @@ test('가이드(S-01·S-03): 대화 카드 줄 없음, 월 수입 합치기 적�
   await expect(page).toHaveURL(/\/salary\/plan(\/[^/?#]+)?$/);
 });
 
-test('계정 삭제(S-18b) ‘먼저 내보내기’ → 내보내면 S-18b로 돌아옴(S11-13)', async ({ page }) => {
+test('계정 삭제(S-18b) ‘데이터 내보내기’ → 내보내면 S-18b로 돌아옴(S11-13)', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/settings/data/delete');
-  await page.getByRole('button', { name: '먼저 내보내기' }).click();
+  await page.getByRole('button', { name: '데이터 내보내기' }).click();
   await expect(page).toHaveURL(/\/settings\/data\?from=delete$/);
   await expect(page.getByRole('button', { name: '계정 삭제', exact: true }).first()).toBeVisible();
   // 웹 본인 확인(다시 로그인) 뒤 돌아온 것처럼

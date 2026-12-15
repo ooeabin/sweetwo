@@ -60,5 +60,5 @@ export function exportedRecently(ms = 24 * 60 * 60 * 1000): boolean {
   }
 }
 
-/** S-18로 갔다가 돌아올 곳(S-12a, S-12d, P-02a ‘먼저 내보내기’·‘사본 내려받기’) */
+/** S-18로 갔다가 돌아올 곳(S-12a, S-12d, P-02a ‘데이터 내보내기’·‘사본 내려받기’) */
 export type DataBack = { back: string; backLabel: string };
