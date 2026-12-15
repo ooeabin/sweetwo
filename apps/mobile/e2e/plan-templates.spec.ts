@@ -18,14 +18,29 @@ async function open(page: Page, url = '/salary/plan', prep?: (db: MemDb) => void
 
 const row = (page: Page, name: string) => page.getByRole('button', { name: `${name} 열기` });
 
-async function addTemplate(page: Page, name: string, copy: boolean) {
-  await page.getByRole('button', { name: '+ 템플릿 추가' }).click();
+/**
+ * 새 템플릿 만들기. 2026-12-15 사용자 결정 “새로 시작하기·복사하기 없애도 될 듯, 어차피 복사는 ⋯ 눌러서
+ * 할 수 있으니까”: ‘+ 템플릿 추가’는 늘 빈 템플릿이고, 복사는 베낄 템플릿 줄의 ⋯ ‘복사해서 새 템플릿’ 한 길뿐
+ */
+async function addTemplate(page: Page, name: string, copyFrom?: string, useNow = false) {
+  if (copyFrom) {
+    await page.getByRole('button', { name: `${copyFrom} 더 보기` }).click();
+    await page.getByRole('menuitem', { name: '복사해서 새 템플릿' }).click();
+  } else {
+    await page.getByRole('button', { name: '+ 템플릿 추가' }).click();
+  }
   await expect(page.getByRole('dialog', { name: '새 템플릿' })).toBeVisible();
   // 이름 칸에는 기본값 ‘새 템플릿’이 들어가 있음(2026-12-03 사용자 결정)
   await expect(page.getByRole('textbox', { name: '템플릿 이름' })).toHaveValue('새 템플릿');
+  // 시트에는 ‘새로 시작하기 / 복사하기’ 고르기가 없다(2026-12-15)
+  await expect(page.getByRole('radio')).toHaveCount(0);
   await page.getByRole('textbox', { name: '템플릿 이름' }).fill(name);
-  if (copy) await page.getByRole('radio', { name: /복사하기$/ }).click();
   await page.getByRole('button', { name: '만들기' }).click();
+  // 2026-12-15 사용자 결정: 만든 직후 이번 달 템플릿으로 지정할지 한 번 묻는다
+  const ask = page.getByRole('alertdialog', { name: '이번 달 템플릿으로 지정할까요?' });
+  await expect(ask).toBeVisible();
+  await page.getByRole('button', { name: useNow ? '지정할게요' : '나중에 할게요' }).click();
+  await expect(ask).toHaveCount(0);
   await expect(row(page, name)).toBeVisible();
 }
 
@@ -57,7 +72,7 @@ test('새 템플릿: 복사하면 줄 그대로, 새로 시작하면 빈 템플�
   page,
 }) => {
   await open(page);
-  await addTemplate(page, '보너스 달', true);
+  await addTemplate(page, '보너스 달', '기본 템플릿');
   await expect(page.getByRole('list', { name: '월 수입 계획 템플릿' }).getByRole('listitem')).toHaveCount(
     2,
   );
@@ -66,7 +81,7 @@ test('새 템플릿: 복사하면 줄 그대로, 새로 시작하면 빈 템플�
   await expect(bonus.getByText('계획 100%')).toBeVisible();
   await expect(bonus.locator('.hg-tplrow__pick.is-on')).toHaveCount(0); // 고른 표시는 한 줄에만
   // 새로 시작은 줄 없는 템플릿
-  await addTemplate(page, '아낄 때', false);
+  await addTemplate(page, '아낄 때');
   await expect(
     page.getByRole('listitem').filter({ hasText: '아낄 때' }).getByText('계획 0%'),
   ).toBeVisible();
@@ -87,7 +102,7 @@ test('이번 달 쓰기: 확인한 줄은 그대로, 안 한 줄만 새 템플�
     const checked = cl.pay_check_line.find((x) => x.name === '식비');
     if (checked) checked.state = 'checked';
   });
-  await addTemplate(page, '보너스 달', true);
+  await addTemplate(page, '보너스 달', '기본 템플릿');
   // 복사본에 줄 하나 더(여행)
   await row(page, '보너스 달').click();
   await page.getByRole('button', { name: '+ 지출 추가' }).click();
@@ -111,7 +126,7 @@ test('이번 달 쓰기: 확인한 줄은 그대로, 안 한 줄만 새 템플�
 
 test('맨 앞 원을 누르면 바로 이번 달 템플릿(라디오처럼 하나만 켜짐)', async ({ page }) => {
   await open(page);
-  await addTemplate(page, '보너스 달', true);
+  await addTemplate(page, '보너스 달', '기본 템플릿');
   await page.getByRole('button', { name: '이번 달은 보너스 달 쓰기' }).click();
   await expect(page.getByText('이번 달은 보너스 달로 해요')).toBeVisible();
   await expect(page.locator('.hg-tplrow__pick.is-on')).toHaveCount(1);
@@ -123,14 +138,17 @@ test('맨 앞 원을 누르면 바로 이번 달 템플릿(라디오처럼 하�
   await axe(page);
 });
 
-// 2026-12-14 사용자 결정 “그냥 다 지울 수 있게 하자” + “지우는 게 이번 달 쓰는 템플릿이면
-// 컨펌창에서 좀 더 경고를 해 줘”: 지우기는 늘 있고, 이번 달 쓰는 템플릿이면 제목·본문이 더 알려 준다
-test('지우기: 어떤 템플릿이든 지울 수 있고, 이번 달 쓰는 것이면 확인창이 더 경고한다', async ({
-  page,
-}) => {
+// 2026-12-15 사용자 결정 “템플릿이 한 개만 남아 있을 때는 무조건 이달의 템플릿이고, 삭제도 안 되게 하자”:
+// 두 벌 이상일 때만 지울 수 있고(이번 달 쓰는 것도), 한 벌만 남으면 ⋯에 ‘템플릿 지우기’가 없다
+test('지우기: 두 벌 이상일 때만, 이번 달 쓰는 것이면 확인창이 더 경고한다', async ({ page }) => {
   await open(page);
-  await addTemplate(page, '보너스 달', true);
-  // 이번 달 쓰는 템플릿: 지우기가 있고, 확인창 제목이 ‘이번 달 쓰는’을 못 박는다
+  // 한 벌뿐일 때는 지우기 자체가 없다
+  await page.getByRole('button', { name: '기본 템플릿 더 보기' }).click();
+  await expect(page.getByRole('menuitem', { name: '템플릿 지우기' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await addTemplate(page, '보너스 달', '기본 템플릿');
+  // 이번 달 쓰는 템플릿: 두 벌이 되자 지우기가 생기고, 확인창 제목이 ‘이번 달 쓰는’을 못 박는다
   await page.getByRole('button', { name: '기본 템플릿 더 보기' }).click();
   await expect(page.getByRole('menuitem', { name: '이번 달 이 템플릿 쓰기' })).toHaveCount(0);
   await page.getByRole('menuitem', { name: '템플릿 지우기' }).click();
@@ -148,16 +166,11 @@ test('지우기: 어떤 템플릿이든 지울 수 있고, 이번 달 쓰는 것
   const list = page.getByRole('list', { name: '월 수입 계획 템플릿' });
   await expect(list.getByRole('listitem')).toHaveCount(1);
 
-  // 마지막 한 벌도 지울 수 있고, 그때는 이번 달 수입 체크가 처음으로 돌아간다고 알려 준다
+  // 다시 한 벌이 되면 지우기가 사라진다
   await page.getByRole('button', { name: '기본 템플릿 더 보기' }).click();
-  await page.getByRole('menuitem', { name: '템플릿 지우기' }).click();
-  await expect(
-    page.getByRole('alertdialog', { name: '이번 달 쓰는 기본 템플릿을 지울까요?' }),
-  ).toContainText('이번 달 수입 체크가 처음으로 돌아가요');
-  await page.getByRole('button', { name: '지우기' }).click();
-  // 템플릿도 확인 목록 줄도 없어 W-02는 다시 첫 사용 안내
-  await page.goto('/salary');
-  await expect(page.getByRole('heading', { name: '월 수입날 루틴, 한 번에 끝내기' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: '템플릿 지우기' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await axe(page);
 });
 
 test('옛 링크: 쿼리·해시가 붙은 /salary/plan은 이번 달 템플릿 영수증으로', async ({ page }) => {

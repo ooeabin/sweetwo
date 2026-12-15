@@ -49,9 +49,11 @@ describe('벌 수', () => {
   });
 });
 
-describe('지우기(2026-12-14 사용자 결정 “그냥 다 지울 수 있게 하자”)', () => {
-  it('이번 달 쓰는 템플릿도, 한 벌뿐이어도 지울 수 있다', () => {
-    expect(canDeletePlanTemplate()).toBe(true);
+describe('지우기(2026-12-15 사용자 결정 “한 개만 남아 있을 때는 삭제도 안 되게”)', () => {
+  it('두 벌 이상이면 이번 달 쓰는 것도 지울 수 있고, 한 벌뿐이면 못 지운다', () => {
+    expect(canDeletePlanTemplate(2)).toBe(true);
+    expect(canDeletePlanTemplate(1)).toBe(false);
+    expect(canDeletePlanTemplate(0)).toBe(false);
   });
 });
 
