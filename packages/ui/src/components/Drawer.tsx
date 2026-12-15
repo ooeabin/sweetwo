@@ -1,10 +1,11 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { cx } from './cx';
+import { Icon, type IconName } from './Icon';
 import { IconButton } from './IconButton';
 
 // 메뉴 서랍(docs/design/components/Drawer.md, 2026-11-09 상자로 이동하는 허브 홈): 오른쪽에서 들어오는 흰 판 + 뒤 막.
-// 머리 오른쪽에 닫기 ✕(도구를 주면 그 앞), 머리 아래 intro(선택), 본문은 글자만 있는 줄 묶음.
+// 머리 오른쪽에 닫기 ✕(도구를 주면 그 앞), 머리 아래 intro(선택), 본문은 메뉴 줄 묶음.
 // 2026-11-16 2단: 줄에 하위 줄(children)을 주면 그 줄은 굵은 머리 줄(`hg-drawer__item--head`)이 되고,
 // 아래에 들여쓴 하위 줄(`hg-drawer__sub`, 44px)이 늘 펼쳐져 있음(아코디언 아님).
 // 포커스는 판 안에서 돌고, Esc·막 누르기·✕로 닫힘. 닫으면 연 버튼으로 포커스가 돌아감. ‘동작 줄이기’면 미끄러짐 없음(CSS).
@@ -13,6 +14,8 @@ import { IconButton } from './IconButton';
 export interface DrawerItem {
   key: string;
   label: string;
+  /** 줄 이름 앞 꾸밈 아이콘 */
+  icon?: IconName;
   /** 지금 화면(굵은 ink, aria-current="page") */
   current?: boolean;
   onSelect: () => void;
@@ -35,6 +38,7 @@ function Row({ it, sub }: { it: DrawerItem; sub?: boolean }) {
       aria-current={it.current ? 'page' : undefined}
       onClick={it.onSelect}
     >
+      {it.icon && <Icon name={it.icon} size={20} className="hg-drawer__item-icon" />}
       {it.label}
       {it.dot && (
         <>
