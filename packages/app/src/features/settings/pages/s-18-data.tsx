@@ -23,7 +23,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { toast } from '../../../shared/toast';
 import { lockedOutState, paths, reauthenticate, session, signOut } from '../../auth';
-import { LoadingFrame, MainFrame } from '../../frame';
+import { backScreen, LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
 import { buildExport, type Scope } from '../export';
@@ -61,7 +61,7 @@ export function S18Data() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
-  // S-18b ‘먼저 내보내기’로 왔으면(?from=delete, 다시 로그인을 거쳐도 남게 주소에) 뒤로·내보낸 뒤 = S-18b(2026-11-12 QA 11구간 D3)
+  // S-18b ‘데이터 내보내기’로 왔으면(?from=delete, 다시 로그인을 거쳐도 남게 주소에) 뒤로·내보낸 뒤 = S-18b(2026-11-12 QA 11구간 D3)
   const fromDelete = params.get('from') === 'delete';
   // 연결 해제 안내(S-12a·d)나 합류 옮기기(P-02a)에서 왔으면 뒤로 = 그 화면(2026-11-11 S3-07)
   const locState = useLocation().state as DataBack | null;
@@ -169,7 +169,7 @@ export function S18Data() {
         title={copy.data}
         backLabel={copy.back}
         backTo={from?.backLabel ?? copy.title}
-        onBack={() => nav(from?.back ?? '/settings', { replace: !!from })}
+        onBack={() => nav(from?.back ?? '/settings', backScreen(!!from))}
       />
       <div className="hg-page hg-stack">
         {/* 2026-11-24 구역 5: 섹션 제목 “내보내기”는 아래 주 버튼 “내보내기”와 같아 없앰(읽기 이름만 남김). 범위·형식은 짧은 둘이라 SegChoice */}

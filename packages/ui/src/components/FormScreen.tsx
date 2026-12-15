@@ -35,7 +35,7 @@ export function FormScreen({
   hero?: ReactNode;
   /** 스테퍼(2026-11-24): “1/3” 글자 + 앞에서 답한 줄. 뒤 질문이 앞 답에 달렸거나 확인·동의 단계라 한 화면으로 못 합칠 때만 */
   step?: { index: number; total: number; label?: string; done?: StepDone[] };
-  /** 건너뛰기 같은 조용한 글자 버튼(주 버튼 위). secondary면 보조 버튼 모양으로 주 버튼과 8px 띄움(S-12a ‘먼저 내보내기’, 2026-11-24) */
+  /** 건너뛰기 같은 조용한 글자 버튼(주 버튼 위). secondary면 보조 버튼 모양으로 주 버튼과 8px 띄움(S-12a ‘데이터 내보내기’, 2026-11-24) */
   later?: { label: string; onClick: () => void; loading?: boolean; secondary?: boolean };
   children: ReactNode;
   /**

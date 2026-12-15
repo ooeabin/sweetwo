@@ -35,5 +35,5 @@
 
 ## 아래 고정 주 버튼 둘, 보조 (2026-11-24 구역 5)
 
-- `later.secondary`를 주면 보조 버튼(`Button variant="secondary" block`)이 주 버튼 위에 `StickyBar pair`(8px 띄움)로 붙는다. S-12a ‘먼저 내보내기’.
+- `later.secondary`를 주면 보조 버튼(`Button variant="secondary" block`)이 주 버튼 위에 `StickyBar pair`(8px 띄움)로 붙는다. S-12a ‘데이터 내보내기’.
 - `FormAmount` 빠른 금액 칩은 지금 값에 더한다(core `addQuickAmount`, 999억 상한). 좁은 창 키패드 시트도 같다. 2026-12-02 사용자 결정으로 매달 금액 칩(W-11b·W-01e)도 더하기로 바꿔 `quickSet`을 쓰는 화면은 없다.

@@ -61,7 +61,8 @@ export const copy = {
   taskSalaryChanged: '월 수입이 바뀌었어요. 월 수입 계획을 다시 맞춰 볼까요?',
   // 2026-12-14 UX 라이팅 점검: ‘완성해 볼까요’는 무엇이 미완성인지 안 보여 아직 정하지 않은 금액을 넣는다.
   // 금액은 원 단위 전체 표기(짧은 표기는 허용된 자리만, 11 공통 6장)
-  taskFirstSaving: (left: string) => `아직 정하지 않은 ${left}, 어디에 쓸지 정해 볼까요?`,
+  // 2026-12-15 사용자 결정 ‘쓸지 → 사용할지’(앱 공통)
+  taskFirstSaving: (left: string) => `아직 정하지 않은 ${left}, 어디에 사용할지 정해 볼까요?`,
   taskFirstSavingPlain: '월 수입 계획을 세워 볼까요?',
   // 띠 둘 → 한 띠(2026-11-16 4차 검토) [확인 필요]
   tasksCount: (n: number) => `할 일 ${n}개`, // [확인 필요]

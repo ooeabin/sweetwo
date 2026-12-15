@@ -40,9 +40,15 @@ export const copy = {
   templateNewName: '새 템플릿', // 새 템플릿 이름 칸 기본값(2026-12-03 사용자 결정 “기본 이름은 들어가 있게”)
   templateNameLabel: '템플릿 이름',
   templateAddOk: '만들기',
-  templateStartEmpty: '새로 시작하기',
-  templateStartCopy: (name: string) => `${name} 복사하기`,
-  templateCopySource: '어떤 템플릿을 복사할까요?',
+  // 2026-12-15 사용자 결정 “새로 시작하기·복사하기 없애도 될 듯, 어차피 복사는 ⋯ 눌러서 할 수 있으니까”:
+  // ‘+ 템플릿 추가’ 시트는 이름만 받고 빈 템플릿을 만든다. 복사는 줄 ⋯ ‘복사해서 새 템플릿’ 한 길뿐
+  // (없앤 문구: templateStartEmpty ‘새로 시작하기’, templateStartCopy ‘{이름} 복사하기’, templateCopySource)
+  // 새 템플릿을 만든 직후 묻는다(2026-12-15 사용자 결정 “저장하는 시점에 이번 달 템플릿으로 지정할지
+  // 물어봐야 할 듯” + “‘쓸까요?’는 너무 격의없음, ‘지정할까요?’”). 첫 한 벌은 서버가 이미 지정해 묻지 않는다
+  templateUseQ: '이번 달 템플릿으로 지정할까요?',
+  templateUseBody: '이번 달 확인 목록이 이 템플릿의 줄로 바뀌어요. 이미 확인한 줄은 그대로예요',
+  templateUseOk: '지정할게요',
+  templateUseNo: '나중에 할게요',
   templateUsed: (name: string) => `이번 달은 ${toward(name)} 해요`,
   templateAdded: (name: string) => `${object(name)} 만들었어요`,
   templateDeleted: '템플릿을 지웠어요',
@@ -328,7 +334,7 @@ export const copy = {
   // W-02 월급 계획이 없을 때 안내(2026-11-25 사용자 확정 B안 최종, 20 W-02 0b) [모두 확인 필요]
   guideTitle: '월 수입날 루틴, 한 번에 끝내기',
   guideSteps: [
-    '어디에 쓸지 미리 정해두세요',
+    '어디에 사용할지 미리 정해두세요', // 2026-12-15 사용자 결정 ‘쓸지 → 사용할지’
     '월 수입날이 되면 목록이 자동으로 떠요',
     '하나씩 체크 하면 끝!',
   ] as const,

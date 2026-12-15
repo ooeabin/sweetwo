@@ -25,7 +25,6 @@ import {
   Modal,
   PlanDonut,
   PlanTemplateRow,
-  SegChoice,
   ShortText,
   type MenuAction,
   useSkeletonHold,
@@ -61,6 +60,8 @@ export function W01tTemplates() {
   const [sheet, setSheet] = useState<{ copyFrom: string | null } | null>(null);
   const [rename, setRename] = useState<SalarySplit | null>(null);
   const [remove, setRemove] = useState<SalarySplit | null>(null);
+  // 2026-12-15 사용자 결정 “새 템플릿 만들고 저장하는 시점에 이번 달 템플릿으로 지정할지 물어봐야 할 듯”
+  const [askUse, setAskUse] = useState<{ id: string; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const pending = space.data?.couple_state === 'unlink_pending';
@@ -106,17 +107,22 @@ export function W01tTemplates() {
   const add = (name: string, copyFrom: string | null) =>
     void guard(async () => {
       const nm = planTemplateName(name);
-      await addPlanTemplate(nm, copyFrom);
+      const id = await addPlanTemplate(nm, copyFrom);
       track('plan_template_added', { source: copyFrom ? 'copy' : 'empty', count: list.length + 1 });
       setSheet(null);
       toast(copy.templateAdded(nm));
+      // 만든 직후 이번 달 템플릿으로 지정할지 묻는다(2026-12-15 사용자 결정). 첫 한 벌이면 서버가 이미
+      // 이번 달 템플릿으로 만들었으므로 묻지 않는다
+      if (id && list.length > 0) setAskUse({ id, name: nm });
     });
 
-  const pick = (t: SalarySplit) =>
+  const pick = (t: SalarySplit) => void applyTemplate(t.id, planTemplateLabel(t), 'list');
+
+  const applyTemplate = (id: string, label: string, from: 'list' | 'add') =>
     void guard(async () => {
-      await pickPlanTemplate(t.id);
-      track('plan_template_used', { count: list.length, from: 'list' });
-      toast(copy.templateUsed(planTemplateLabel(t)));
+      await pickPlanTemplate(id);
+      track('plan_template_used', { count: list.length, from });
+      toast(copy.templateUsed(label));
     });
 
   const doRename = (t: SalarySplit, name: string) =>
@@ -139,8 +145,8 @@ export function W01tTemplates() {
     ...(canAddPlanTemplate(list.length)
       ? [{ label: copy.templateCopy, onSelect: () => setSheet({ copyFrom: t.id }) }]
       : []),
-    // 2026-12-14 사용자 결정: 어떤 템플릿이든 지울 수 있다(이번 달 쓰는 것도, 한 벌뿐이어도)
-    ...(canDeletePlanTemplate()
+    // 2026-12-15 사용자 결정: 한 벌만 남았으면 그 한 벌이 늘 이번 달 템플릿이라 지우기를 두지 않는다
+    ...(canDeletePlanTemplate(list.length)
       ? [{ label: copy.templateDelete, danger: true, onSelect: () => setRemove(t) }]
       : []),
   ];
@@ -220,9 +226,7 @@ export function W01tTemplates() {
       />
       {sheet && (
         <AddTemplateSheet
-          templates={list}
           initialCopyFrom={sheet.copyFrom}
-          defaultCopyFrom={active?.id ?? null}
           busy={busy}
           onClose={() => setSheet(null)}
           onConfirm={add}
@@ -236,6 +240,23 @@ export function W01tTemplates() {
           onConfirm={(name) => doRename(rename, name)}
         />
       )}
+      {askUse && (
+        <Modal
+          title={copy.templateUseQ}
+          body={copy.templateUseBody}
+          confirmLabel={copy.templateUseOk}
+          cancelLabel={copy.templateUseNo}
+          // 지우는 확인이 아니라 ‘지금 바꿀까요?’라서 빨강이 아닌 주 버튼 색(design Modal.md)
+          tone="primary"
+          busy={busy}
+          onCancel={() => setAskUse(null)}
+          onConfirm={() => {
+            const t = askUse;
+            setAskUse(null);
+            applyTemplate(t.id, t.name, 'add');
+          }}
+        />
+      )}
       {remove && (
         <Modal
           title={
@@ -246,9 +267,7 @@ export function W01tTemplates() {
           body={
             remove.id !== active?.id
               ? copy.templateDeleteBody
-              : list.length > 1
-                ? copy.templateDeleteActiveBody
-                : copy.templateDeleteLastBody
+              : copy.templateDeleteActiveBody
           }
           confirmLabel={copy.templateDeleteOk}
           cancelLabel={copy.cancel}
@@ -266,27 +285,20 @@ export function W01tTemplates() {
  * 이름 + ‘새로 시작하기 / 복사하기’ 두 칸(SegChoice). 복사를 고르면 어떤 템플릿을 복사할지 고른다.
  */
 function AddTemplateSheet({
-  templates,
   initialCopyFrom,
-  defaultCopyFrom,
   busy,
   onClose,
   onConfirm,
 }: {
-  templates: SalarySplit[];
   /** ⋯ ‘복사해서 새 템플릿’으로 열었으면 그 템플릿 */
+  /** 복사해서 만드는 경우 원본 템플릿. ‘+ 템플릿 추가’로 열면 null(빈 템플릿) */
   initialCopyFrom: string | null;
   /** ‘복사하기’를 골랐을 때 기본값(이번 달 템플릿) */
-  defaultCopyFrom: string | null;
   busy: boolean;
   onClose: () => void;
   onConfirm: (name: string, copyFrom: string | null) => void;
 }) {
   const [name, setName] = useState(copy.templateNewName);
-  const [mode, setMode] = useState<'empty' | 'copy'>(initialCopyFrom ? 'copy' : 'empty');
-  const [from, setFrom] = useState<string | null>(initialCopyFrom ?? defaultCopyFrom);
-  const source = templates.find((t) => t.id === from) ?? templates[0] ?? null;
-  const sourceName = source ? planTemplateLabel(source) : '';
   return (
     <BottomSheet
       title={copy.templateAddTitle}
@@ -297,7 +309,7 @@ function AddTemplateSheet({
           block
           variant="primary"
           loading={busy}
-          onClick={() => onConfirm(name, mode === 'copy' ? (source?.id ?? null) : null)}
+          onClick={() => onConfirm(name, initialCopyFrom)}
         >
           {copy.templateAddOk}
         </Button>
@@ -311,24 +323,6 @@ function AddTemplateSheet({
           max={PLAN_TEMPLATE_NAME_MAX}
           placeholder={copy.templateNamePlaceholder}
         />
-        <SegChoice
-          label={copy.templateAddTitle}
-          value={mode}
-          onChange={setMode}
-          items={[
-            { value: 'empty', label: copy.templateStartEmpty },
-            { value: 'copy', label: copy.templateStartCopy(sourceName) },
-          ]}
-        />
-        {mode === 'copy' && templates.length > 1 && (
-          <SegChoice
-            label={copy.templateCopySource}
-            variant="rows"
-            value={source?.id ?? ''}
-            onChange={setFrom}
-            items={templates.map((t) => ({ value: t.id, label: planTemplateLabel(t) }))}
-          />
-        )}
       </div>
     </BottomSheet>
   );

@@ -161,3 +161,18 @@ test('깊은 링크로 바로 연 ‹ 화면은 전환 없음, ‘동작 줄이�
   expect(await dir(page)).toBe('fwd');
   expect((await still).every((x) => x === 0)).toBe(true);
 });
+
+// 2026-12-15 사용자 제보 “‹ 눌렀을 때 애니메이션이 모든 화면에서 동일하지 않은 것 같아”:
+// 되돌아갈 기록이 없어 ‹가 주소로 보내는 화면(useBackOr fallback)도 ‘뒤로’ 움직임이어야 한다
+test('‹는 기록이 없어 주소로 보낼 때도 ‘뒤로’ 움직임', async ({ page }, info) => {
+  test.skip(info.project.name !== 'narrow', '좁은 창 흐름');
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  // 깊은 링크로 바로 열면 돌아갈 기록이 없어 ‹가 위 화면 주소로 보낸다(nav(fallback))
+  await page.goto('/settings/notifications');
+  await expect(page.getByRole('heading', { level: 1, name: '알림' })).toBeVisible();
+  await page.getByRole('button', { name: '뒤로' }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  expect(await dir(page)).toBe('back');
+});

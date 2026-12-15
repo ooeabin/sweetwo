@@ -357,7 +357,8 @@ export type AnalyticsEvent =
     }
   | {
       name: 'plan_template_used';
-      props: { count: number; from: 'list' | 'plan' };
+      // from: list = 보관함 줄·⋯, plan = 영수증 ⋯, add = 새 템플릿을 만든 직후 확인창(2026-12-15)
+      props: { count: number; from: 'list' | 'plan' | 'add' };
     }
   | {
       name: 'plan_template_deleted';

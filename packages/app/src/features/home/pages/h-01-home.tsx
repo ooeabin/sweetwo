@@ -227,6 +227,11 @@ export function H01Home() {
   const partnerName = partner.data?.nickname ?? sp.partner_nickname ?? '';
   const base = baseDayOf(me.data, sp);
   const mySplit = (splits.data ?? []).find((x) => x.owner_user_id === null);
+  // 이번 달 쓰는 템플릿에 확인할 줄이 하나라도 있나(2026-12-15 사용자 결정 “이번 달로 지정된 템플릿에
+  // 등록된 항목이 하나도 없으면 체크리스트 계속 비활성화”): 템플릿만 있고 줄이 없으면 체크할 게 없다
+  const hasPlanLines = splits.isSuccess
+    ? !!mySplit?.split_line.some((l) => l.in_checklist && l.amount > 0)
+    : undefined;
   const closed = tasks.data ?? [];
 
   // ── 이번 달 월급 체크 값(core pickMonthLine, H-15 첫 줄과 할 일 띠 5b가 같이 씀) ──
@@ -250,9 +255,7 @@ export function H01Home() {
     shift: shownPayday,
     // 2026-12-14 ADR 0014: 계획이 있으면 확인 목록은 미리 만들어진다. 목록이 없는데 계획도 없으면
     // 홈 첫 카드는 빈 확인 상태를 표시한다.
-    hasPlan: splits.isSuccess
-      ? !!mySplit?.split_line.some((l) => l.in_checklist && l.amount > 0)
-      : undefined,
+    hasPlan: hasPlanLines,
     error: lists.isError && !lists.data,
     paydayNone,
     period: period.data ?? null,
@@ -584,8 +587,8 @@ export function H01Home() {
         won={m}
         plan={plan}
         progress={checkProgress}
-        // 이번 달 쓰는 템플릿이 한 벌이라도 있나(2026-12-15: 없으면 카드 안 ‘체크하러 가기’를 막는다)
-        hasTemplate={!!mySplit}
+        // 2026-12-15 사용자 결정: 템플릿이 없거나 확인할 줄이 하나도 없으면 ‘체크하러 가기’를 막는다
+        hasTemplate={hasPlanLines !== false}
         // 2026-12-15 사용자 결정: 할 일 띠는 홈 맨 아래가 아니라 이 회색 영역 안, 카드 둘 아래
         tasks={todoBands.length ? <Fragment key="tasks">{todoBands}</Fragment> : null}
         go={(box, to) => go(box, to)}

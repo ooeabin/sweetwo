@@ -1,10 +1,10 @@
 -- pgTAP: 월급 계획 템플릿 여러 벌과 ‘이번 달 쓰는 템플릿’(2026-12-03 ADR 0012, 20 ‘월급 템플릿 W-01t’). 찬우
 -- 처음 한 벌(기본·활성), 복사/새로 시작, 상한 5벌, 활성 아닌 템플릿은 확인 목록을 건드리지 않음,
 -- 이번 달 쓰기(확인한 줄은 그대로·안 한 줄만 교체), 2026-12-14부터 어떤 템플릿이든 지울 수 있고
--- 마지막 한 벌을 지우면 이번 사이클 확인 목록도 초기화, 이름 1~20자
+-- 한 벌만 남으면 지울 수 없음(2026-12-15), 이름 1~20자
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(29);
 
 insert into auth.users (id, email) values ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com');
 insert into auth.identities (provider_id, user_id, identity_data, provider) values
@@ -129,15 +129,14 @@ select is((select count(*)::int from public.split_line where split_id = pg_temp.
 -- 지금 남은 템플릿은 ‘보너스 달’(이번 달)과 줄 없는 ‘아낄 때’(4번에서 이름을 바꾼 빈 템플릿) 둘
 select lives_ok(format('select public.split_template_delete(%L)', pg_temp.active()), '이번 달 쓰는 템플릿도 지울 수 있음');
 select is(pg_temp.active(), pg_temp.tpl('아낄 때'), '남은 템플릿 중 가장 먼저 만든 한 벌로 이번 달이 옮겨감');
--- 마지막 한 벌까지
-select lives_ok(format('select public.split_template_delete(%L)', pg_temp.active()), '마지막 한 벌도 지울 수 있음');
-select is((select count(*)::int from public.salary_split where owner_user_id is null), 0,
-  '마지막 한 벌까지 지워짐');
--- 2026-12-14 사용자 결정 ‘템플릿이 없어지면 이번 달 수입 체크도 초기화’(20270202090000):
--- 비출 템플릿이 없으니 확인한 줄까지 모두 지운다(그만큼 모은 금액도 줄고 달성도 되돌림)
-select is((select count(*)::int from pg_temp.cl()), 0, '템플릿이 없으면 확인 목록 줄이 모두 사라짐');
-select is((select state::text from public.pay_checklist where cycle_start <= public.kst_today()
-  and cycle_end >= public.kst_today()), 'open', '줄이 0개여도 ‘다 했어요’가 아니라 열린 상태');
+-- 2026-12-15 사용자 결정 “템플릿이 한 개만 남아 있을 때는 무조건 이달의 템플릿이고, 삭제도 안 되게 하자”:
+-- 2026-12-14 ‘다 지울 수 있게’를 두 벌 이상일 때만으로 좁혔다(20270204090000)
+select throws_ok(format('select public.split_template_delete(%L)', pg_temp.active()),
+  '22023', 'last_template', '한 벌만 남으면 지울 수 없음');
+select is((select count(*)::int from public.salary_split where owner_user_id is null), 1,
+  '한 벌은 늘 남는다');
+select ok((select is_active from public.salary_split where owner_user_id is null),
+  '남은 한 벌이 이번 달 템플릿');
 
 select * from finish();
 rollback;

@@ -2991,7 +2991,7 @@ button.hg-datepill { cursor: pointer; }
 .hg-stickybar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--space-4); background: linear-gradient(to bottom, transparent, var(--surface)); pointer-events: none; }
 .hg-frame__main .hg-stickybar { background: var(--canvas); }  /* 2026-11-25 다크에서 앱 틀 바탕(canvas)과 바 바탕(surface)이 달라 주 버튼 뒤에 밝은 띠가 보임. 앱 틀 안 바는 canvas(라이트는 둘 다 흰색이라 그대로) */
 .hg-frame__main .hg-stickybar::before { background: linear-gradient(to bottom, transparent, var(--canvas)); }
-.hg-stickybar--pair { display: flex; flex-direction: column; gap: var(--space-2); }  /* 2026-11-24 구역 5: 보조 버튼 위 + 주 버튼 아래(S-12a ‘먼저 내보내기’, S-19b ‘거절할게요’) */
+.hg-stickybar--pair { display: flex; flex-direction: column; gap: var(--space-2); }  /* 2026-11-24 구역 5: 보조 버튼 위 + 주 버튼 아래(S-12a ‘데이터 내보내기’, S-19b ‘거절할게요’) */
 
 /* + 아이콘 규칙(2026-11-19): ‘+ … 추가’ 글자 앞 +는 아이콘 하나(AddText). 16px, bold, currentColor, 글자와 4px, 세로 가운데 */
 .hg-addtext { display: inline-flex; align-items: center; gap: var(--space-1); }

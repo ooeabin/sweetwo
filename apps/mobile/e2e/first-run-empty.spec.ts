@@ -74,7 +74,7 @@ test('W-02 빈 상태: 날짜 태그 + 큰 제목 + 번호 3줄 + 예시 판 + �
   await expect(page.getByText('월 수입 계획을 세우면 확인할 것이 생겨요')).toHaveCount(0);
   const steps = page.locator('.hg-guide__step');
   await expect(steps).toHaveCount(3);
-  await expect(steps.nth(0)).toHaveText('1어디에 쓸지 미리 정해두세요');
+  await expect(steps.nth(0)).toHaveText('1어디에 사용할지 미리 정해두세요');
   await expect(steps.nth(1)).toHaveText('2월 수입날이 되면 목록이 자동으로 떠요');
   await expect(steps.nth(2)).toHaveText('3하나씩 체크 하면 끝!');
   // 예시 판: 화면 읽기에서는 숨김, 머리 + 흐린 줄 둘

@@ -188,7 +188,7 @@ test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 �
   await expect(tl).toContainText(/확인할 게 \d개 남았어요/);
   // 2026-12-14 UX 라이팅 점검: 무엇이 비었는지 알게 아직 정하지 않은 금액을 띠에 넣는다
   await expect(tl.locator('.hg-listrow').nth(1)).toContainText(
-    /아직 정하지 않은 .+, 어디에 쓸지 정해 볼까요\?|월 수입 계획을 세워 볼까요\?/,
+    /아직 정하지 않은 .+, 어디에 사용할지 정해 볼까요\?|월 수입 계획을 세워 볼까요\?/,
   );
   // 2026-12-07 ADR 0013: 둘이 쓰는 중이라 초대 줄은 없다
   await expect(tl.locator('.hg-listrow')).toHaveCount(2);

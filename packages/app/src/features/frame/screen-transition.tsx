@@ -16,6 +16,17 @@ export const nextScreen = (state?: Record<string, unknown>) => ({
 });
 
 /**
+ * 흐름의 **앞 화면으로 되돌릴 때** 쓰는 이동 옵션(2026-12-15 사용자 제보 “‹ 눌렀을 때 애니메이션이 모든
+ * 화면에서 동일하지 않은 것 같아”): ‹인데 기록이 없어 주소로 보내거나(`useBackOr` 되돌아갈 곳) 주소를
+ * 바꿔치는 화면은 라우터가 PUSH·REPLACE로 알려 줘 ‘앞으로 밀려 들어오는’ 모양이 됐다.
+ * 이 옵션을 주면 어떤 길로 가든 ‹는 늘 같은 ‘뒤로’ 움직임으로 들어온다
+ */
+export const backScreen = (replace = false, state?: Record<string, unknown>) => ({
+  ...(replace ? { replace: true as const } : {}),
+  state: { ...state, enter: 'back' as const },
+});
+
+/**
  * 화면 전환(2026-12-08 사용자 결정 ‘‹ 화면만, CSS로만’, DESIGN ‘움직임’):
  * ‹가 있는 화면(홈 밖)이 들어올 때만 옆에서 가볍게 밀려 들어온다. 움직임은 CSS가 다 하고(`hg-screen--*`)
  * 여기서는 방향만 정한다. 나가는 화면은 라우터가 곧바로 지우니 들어오는 쪽만 움직인다.
@@ -45,7 +56,9 @@ export function ScreenTransition({ children }: { children: ReactNode }) {
     cls: enter ?? null,
   }));
   if (at.path !== pathname) {
-    const dir = type === 'POP' ? 'back' : type === 'PUSH' ? 'fwd' : (enter ?? null);
+    // 흐름이 직접 준 방향(state.enter)이 먼저다(2026-12-15): ‹가 주소로 보내는 길(PUSH·REPLACE)도
+    // POP과 같은 ‘뒤로’ 움직임이 되게 한다. 주지 않았으면 라우터가 알려 준 종류로
+    const dir = enter ?? (type === 'POP' ? 'back' : type === 'PUSH' ? 'fwd' : null);
     setAt({ path: pathname, cls: dir && `${dir}${at.cls?.endsWith('-b') ? '' : '-b'}` });
   }
   const cls = pathname === '/' || at.path !== pathname ? null : at.cls;

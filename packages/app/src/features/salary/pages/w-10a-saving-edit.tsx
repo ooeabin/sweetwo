@@ -47,6 +47,7 @@ import { speakMasked } from '../../../shared/masked-text';
 import { SavingQuestionError } from '../saving-parts';
 import { toDraft } from '../split-editor';
 import { useBackOr } from '../../../shared/back-or';
+import { backScreen } from '../../frame';
 
 type Field = 'amount' | 'deadline' | 'name' | 'monthly' | 'memo';
 type Patch = Partial<Pick<Goal, 'name' | 'target_amount' | 'deadline' | 'memo'>>;
@@ -94,7 +95,7 @@ export function W10aSavingEdit() {
   useEffect(() => {
     if (live && opened?.field !== field) setOpened({ field, goal: live });
   }, [live, opened, field]);
-  const back = () => nav(savingPaths.item(id), { replace: true, state });
+  const back = () => nav(savingPaths.item(id), backScreen(true, state));
   // 못 불러오면 오류 + 다시 시도(13 공통 상태 7번, 2026-11-12 S7-04)
   if (!d.ready && d.failed) return <SavingQuestionError onBack={goBack} onRetry={d.retry} />;
   if (!d.ready) return <QuestionSkeleton />;

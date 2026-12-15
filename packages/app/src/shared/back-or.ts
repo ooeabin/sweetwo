@@ -11,7 +11,13 @@ import { useLocation, useNavigate } from 'react-router-dom';
 export function useBackOr(fallback: string) {
   const nav = useNavigate();
   const { key } = useLocation();
-  return useCallback(() => (canGoBack(key) ? nav(-1) : nav(fallback)), [nav, key, fallback]);
+  // 되돌아갈 기록이 없어 주소로 보낼 때도 ‘뒤로’ 움직임으로 들어오게 방향을 준다
+  // (2026-12-15 사용자 제보 “‹ 애니메이션이 모든 화면에서 동일하지 않음”, frame `backScreen`과 같은 값.
+  //  shared는 features를 부르지 않으므로 값만 여기 적는다)
+  return useCallback(
+    () => (canGoBack(key) ? nav(-1) : nav(fallback, { state: { enter: 'back' } })),
+    [nav, key, fallback],
+  );
 }
 
 /** 지금 기록 자리(react-router가 history.state.idx에 넣어 둔다). 모르면 null */
