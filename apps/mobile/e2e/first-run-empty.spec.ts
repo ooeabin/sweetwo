@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { chanwoo, emptyV22, type MemDb, mockOnboarding, seed } from './mocks';
 
-// 첫 사용 화면 확정(2026-11-25 사용자): W-02 빈 상태 3단계, 빈 화면 다음 행동(Y-09, W-21, N-01), 홈 캘린더 타일,
+// W-02 빈 상태, 빈 화면 다음 행동(Y-09, W-21, N-01), 홈 캘린더 타일,
 // 합쳐서 엔진 오류 a(W-02 첫날 다 확인 안 뜸)·b(H-12 쓸 곳 메모 이동, 2026-11-26 H-12를 홈에서 없애 테스트도 지움)·c(미계획 금액 일치). 찬우 350만 원 25일, 10월 7일.
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 const axe = async (page: Page) => {
@@ -64,92 +64,13 @@ const joint = (db: MemDb) => {
   for (const g of db.goals) g.owner_user_id = null;
 };
 
-test('W-02 빈 상태: 날짜 태그 + 큰 제목 + 번호 3줄 + 예시 판 + 아래 버튼 “추천값으로 시작하기” + “직접 만들게요”', async ({
-  page,
-}) => {
+test('W-02 빈 확인 목록은 짧은 상태만 보여 준다', async ({ page }) => {
   await open(page, clearPlan, '/salary');
-  await expect(page.getByRole('heading', { name: '월 수입날 루틴, 한 번에 끝내기' })).toBeVisible();
-  await expect(page.locator('.hg-guide__tag')).toHaveText(/월 수입$/);
-  // 설명 문장은 없음
-  await expect(page.getByText('월 수입 계획을 세우면 확인할 것이 생겨요')).toHaveCount(0);
-  const steps = page.locator('.hg-guide__step');
-  await expect(steps).toHaveCount(3);
-  await expect(steps.nth(0)).toHaveText('1어디에 사용할지 미리 정해두세요');
-  await expect(steps.nth(1)).toHaveText('2월 수입날이 되면 목록이 자동으로 떠요');
-  await expect(steps.nth(2)).toHaveText('3하나씩 체크 하면 끝!');
-  // 예시 판: 화면 읽기에서는 숨김, 머리 + 흐린 줄 둘
-  const sample = page.locator('.hg-guide__sample');
-  await expect(sample).toHaveAttribute('aria-hidden', 'true');
-  await expect(sample.locator('.hg-guide__sample-head')).toContainText('확인할 것 3');
-  await expect(sample.locator('.hg-guide__sample-badge')).toHaveText('예시');
-  await expect(sample).toContainText('비상금');
-  await expect(sample).toContainText('300,000원');
-  await expect(sample).toContainText('월세');
-  await expect(sample).toContainText('700,000원'); // 2026-12-03: ‘자동으로 나가요’ 줄은 평범한 줄로
-  // 바탕 기준: 제목 22/700, 번호 13/700, 문구 15/400, 태그 13/400
-  const font = (sel: string) =>
-    page
-      .locator(sel)
-      .first()
-      .evaluate((el) => {
-        const c = getComputedStyle(el);
-        return `${c.fontSize}/${c.fontWeight}`;
-      });
-  expect(await font('.hg-guide__title')).toBe('22px/700');
-  expect(await font('.hg-guide__num')).toBe('13px/700');
-  expect(await font('.hg-guide__step-title')).toBe('15px/400');
-  expect(await font('.hg-guide__tag')).toBe('13px/400');
-  // 예전 한 문장 안내와 칩·수입 카드는 없음
-  await expect(page.getByText('월 수입 계획 템플릿을 완성해 주세요')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^전체/ })).toHaveCount(0);
-  // 2026-12-14 사용자 결정 ‘추천 템플릿 개념 없앰’: 주 버튼 하나(빈 템플릿을 만들고 W-01에서 줄을 더한다)
-  const btn = page.getByRole('button', { name: '월 수입 계획 세우기', exact: true });
-  await expect(btn).toBeVisible();
-  await expect(page.getByRole('button', { name: '직접 만들게요' })).toHaveCount(0);
-  await expect(page.getByText('추천')).toHaveCount(0);
+  await expect(page.getByText('확인할 항목이 없어요', { exact: true })).toBeVisible();
+  await expect(page.locator('.hg-guide')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '월 수입 계획 세우기' })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: '이번 달 입금' })).toHaveCount(0);
   await axe(page);
-  await btn.click();
-  await expect(page).toHaveURL(/\/salary\/plan/);
-  // 2026-12-03 ADR 0012: 영수증 제목은 템플릿 이름(‘기본’)
-  await expect(page.getByRole('heading', { name: '기본 템플릿', level: 1 })).toBeVisible();
-});
-
-test('W-02 빈 상태: 휴대폰 크기(390x844)에서 주 버튼이 화면 아래에 보이고 제목은 줄바꿈이 어색하지 않음', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await open(page, clearPlan, '/salary');
-  const btn = page.getByRole('button', { name: '월 수입 계획 세우기', exact: true });
-  await expect(btn).toBeVisible();
-  // 주 버튼이 화면 아래에 들어감
-  const lbox = await btn.boundingBox();
-  expect((lbox?.y ?? 0) + (lbox?.height ?? 0)).toBeLessThanOrEqual(844);
-  const box = await btn.boundingBox();
-  // 제목은 두 줄 이내
-  const h = await page
-    .locator('.hg-guide__title')
-    .evaluate((el) => el.getBoundingClientRect().height);
-  expect(h).toBeLessThanOrEqual(64);
-  // 예시 판 마지막 줄이 주 버튼과 겹치지 않음
-  const sample = await page.locator('.hg-guide__sample').boundingBox();
-  expect((sample?.y ?? 0) + (sample?.height ?? 0)).toBeLessThanOrEqual(box?.y ?? 0);
-  await axe(page);
-});
-
-test('W-02 월 수입 0원 + 계획 없음도 같은 3단계 안내(예전 “월 수입을 입력하고 …” 없음)', async ({
-  page,
-}) => {
-  await open(
-    page,
-    (db) => {
-      clearPlan(db);
-      Object.assign(db.me, { monthly_income: 0 });
-    },
-    '/salary',
-  );
-  await expect(page.getByRole('heading', { name: '월 수입날 루틴, 한 번에 끝내기' })).toBeVisible();
-  await expect(page.getByText('월 수입을 입력하고')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '월 수입 계획 세우기', exact: true })).toBeVisible();
 });
 
 test('선물 기록 빈 상태: 제목 한 줄 + 제자리 회색 “+ 기념일 입력하기”(보통 크기) → 경조사 추가(Y-07)', async ({
@@ -185,7 +106,7 @@ test('지난 달 모아보기 빈 상태: 월 수입 계획이 있으면 제목�
   await axe(page);
 });
 
-test('지난 달 모아보기 빈 상태: 월 수입 계획이 없으면 아래 고정 주 버튼 “월 수입 계획 세우기” → W-01(W-02와 같은 자리)', async ({
+test('지난 달 모아보기 빈 상태: 월 수입 계획이 없으면 아래 고정 주 버튼 “월 수입 계획 세우기” → W-01', async ({
   page,
 }) => {
   await open(

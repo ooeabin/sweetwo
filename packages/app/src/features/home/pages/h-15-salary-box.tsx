@@ -31,7 +31,7 @@ export function H15SalaryBox({
   progress?: { done: number; total: number };
   /** 할 일 띠(H-06). 2026-12-15 사용자 결정으로 카드 둘 아래, 이 회색 영역 **안**에 들어온다 */
   tasks?: ReactNode;
-  /** 이번 달 쓰는 템플릿이 한 벌이라도 있나(2026-12-15: 없으면 ‘체크하러 가기’를 누를 수 없다) */
+  /** 이번 달 쓰는 템플릿이 한 벌이라도 있나 */
   hasTemplate: boolean;
   go: (box: 'salary_month' | 'salary_plan', to: string) => void;
   onRetry: () => void;
@@ -75,14 +75,14 @@ export function H15SalaryBox({
   const monthRow = rows[0];
   const planRow = rows[1];
   // 이번 달 체크 카드의 주 버튼(2026-12-15): 못 불러왔으면 다시 시도, 날짜 없는 사람은 입금 입력하기,
-  // 그 밖은 ‘체크하러 가기’(템플릿이 한 벌도 없으면 확인할 줄이 없어 누를 수 없다)
+  // 그 밖은 ‘체크하러 가기’(템플릿 또는 확인할 항목이 없으면 비활성).
   const monthCta =
     line.kind === 'error'
       ? { text: sharedCopy.retry, onClick: onRetry, disabled: false }
       : {
           text: line.kind === 'period' ? copy.periodNoneShort : copy.cardCta.check,
           onClick: () => ('to' in line ? go('salary_month', line.to) : undefined),
-          disabled: line.kind !== 'period' && !hasTemplate,
+          disabled: line.kind === 'empty' || (line.kind !== 'period' && !hasTemplate),
         };
 
   return (

@@ -39,6 +39,7 @@ async function addTemplate(page: Page, name: string, copyFrom?: string, useNow =
   // 2026-12-15 사용자 결정: 만든 직후 이번 달 템플릿으로 지정할지 한 번 묻는다
   const ask = page.getByRole('alertdialog', { name: '이번 달 템플릿으로 지정할까요?' });
   await expect(ask).toBeVisible();
+  await expect(ask).toHaveAccessibleDescription('이번 달 체크 목록이 이 템플릿으로 바뀌어요.');
   await page.getByRole('button', { name: useNow ? '지정할게요' : '나중에 할게요' }).click();
   await expect(ask).toHaveCount(0);
   await expect(row(page, name)).toBeVisible();

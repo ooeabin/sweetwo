@@ -117,6 +117,17 @@ test('H-15 템플릿이 없으면 월 수입 전체가 미계획 금액이다', 
   await expect(monthLine(page)).toHaveAccessibleName('이번 달 체크, 아직 확인할 항목이 없어요');
   const empty = monthLine(page).getByText('아직 확인할 항목이 없어요', { exact: true });
   await expect(empty).toHaveCSS('font-size', '13px');
+  await expect(monthLine(page).getByRole('button', { name: '체크하러 가기' })).toBeDisabled();
+});
+
+test('H-15 템플릿이 있어도 확인할 항목이 없으면 체크 버튼은 비활성이다', async ({ page }) => {
+  await open(page, (db) => {
+    const list = db.checklists[0];
+    if (list) list.pay_check_line = [];
+  });
+  await expect(monthLine(page)).toContainText('아직 확인할 항목이 없어요');
+  await expect(monthLine(page).getByRole('button', { name: '체크하러 가기' })).toBeDisabled();
+  await expect(planRow(page).getByRole('button', { name: '템플릿 추가하기' })).toBeEnabled();
 });
 
 test('홈 상자 → 화면: 월 수입 줄마다 W-02·W-01, 캘린더, 자산 관리', async ({ page }) => {

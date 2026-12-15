@@ -91,14 +91,11 @@ test('월 수입 0원 + 기록 없음: W-02 한 줄 값 0원, W-20b 큰 금액 0
   await expect(page.getByText(/^\+/)).toHaveCount(0);
 });
 
-test('템플릿 줄 0개: 3단계 안내 + 주 버튼 → 월 수입 계획 템플릿', async ({ page }) => {
+test('확인 목록에 줄이 0개면 입금 카드를 숨긴다', async ({ page }) => {
   await open(page, (db) => {
     const list = db.checklists[0];
     if (list) list.pay_check_line = [];
   });
-  await expect(page.getByRole('heading', { name: '월 수입날 루틴, 한 번에 끝내기' })).toBeVisible();
+  await expect(page.getByText('확인할 항목이 없어요', { exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: '이번 달 입금' })).toHaveCount(0);
-  await expect(page.getByText('확인할 항목이 없어요')).toHaveCount(0);
-  await page.getByRole('button', { name: '월 수입 계획 세우기' }).click();
-  await expect(page).toHaveURL(/\/salary\/plan/);
 });
