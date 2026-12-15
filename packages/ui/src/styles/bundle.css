@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (260ae90d). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (82cc561c). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -24,9 +24,9 @@
 .hg-row--fill > * { flex: 1; }  /* 버튼 두 개를 반씩 */
 .hg-stack { display: flex; flex-direction: column; gap: var(--space-3); }
 /* 버튼·링크로 쓰는 요소의 기본 모양 지우기(특이도 0이라 각 컴포넌트 값이 이김) */
-:where(button, a):where(.hg-tab, .hg-seg__item, .hg-menu__item, .hg-cmd__item, .hg-cal__day, .hg-nav, .hg-sechead__more, .hg-acc__q, .hg-drawer__item, .hg-addrow, .hg-hubband__main, .hg-hubband__btn, .hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-together__slide, .hg-together__more, .hg-toggle, .hg-option, .hg-select, .hg-listrow, .hg-task, .hg-task__text, .hg-check, .hg-result, .hg-cal__event) { box-sizing: border-box; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+:where(button, a):where(.hg-tab, .hg-seg__item, .hg-menu__item, .hg-cmd__item, .hg-cal__day, .hg-nav, .hg-sechead__more, .hg-acc__q, .hg-drawer__item, .hg-drawer__profile, .hg-addrow, .hg-hubband__main, .hg-hubband__btn, .hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-together__slide, .hg-together__more, .hg-toggle, .hg-option, .hg-select, .hg-listrow, .hg-task, .hg-task__text, .hg-check, .hg-result, .hg-cal__event) { box-sizing: border-box; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 /* 키보드 포커스: 2px focus 링, 바깥 2px */
-:is(.hg-tab, .hg-seg__item, .hg-cal__day, .hg-nav, .hg-drawer__item, .hg-addrow, .hg-hubband__main, .hg-hubband__btn, .hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-together__slide, .hg-together__more, .hg-key, .hg-sechead__more, .hg-sechead__link, .hg-acc__q, .hg-toggle, .hg-option, .hg-select, .hg-chip, .hg-check, .hg-task, .hg-task__text, .hg-cal__event, .hg-foldrow, .hg-goalbox__metabtn, .hg-goalbox__jump):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }  /* 2026-11-12 S7-14 hg-foldrow·hg-goalbox__metabtn·__jump 더함 */
+:is(.hg-tab, .hg-seg__item, .hg-cal__day, .hg-nav, .hg-drawer__item, .hg-drawer__profile, .hg-addrow, .hg-hubband__main, .hg-hubband__btn, .hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-together__slide, .hg-together__more, .hg-key, .hg-sechead__more, .hg-sechead__link, .hg-acc__q, .hg-toggle, .hg-option, .hg-select, .hg-chip, .hg-check, .hg-task, .hg-task__text, .hg-cal__event, .hg-foldrow, .hg-goalbox__metabtn, .hg-goalbox__jump):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }  /* 2026-11-12 S7-14 hg-foldrow·hg-goalbox__metabtn·__jump 더함 */
 /* 잘리는 묶음 안의 줄은 안쪽 링 */
 :is(.hg-menu__item, .hg-cmd__item, .hg-listrow, .hg-result):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 /* 터치 화면 좁은 창: 누르는 대상 44px */
@@ -2608,6 +2608,10 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-drawer__head .hg-iconbtn { color: var(--ink); }
 .hg-drawer__head .hg-iconbtn .hg-ico { width: 22px; height: 22px; }
 .hg-drawer__head .hg-iconbtn { --dot-icon: 22px; }
+.hg-drawer__intro { padding: 0 var(--space-6) var(--space-2); }
+.hg-drawer__profile { display: flex; align-items: center; gap: var(--space-3); inline-size: 100%; min-block-size: var(--space-14); font: var(--text-name); color: var(--ink); }
+.hg-drawer__profile .hg-avatar { flex: none; }
+.hg-drawer__profile-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .hg-drawer__body { flex: 1; display: flex; flex-direction: column; padding: var(--space-2) 0; }
 .hg-drawer__group { margin: 0; padding: var(--space-2) 0; list-style: none; }
 .hg-drawer__group + .hg-drawer__group { border-top: 1px solid var(--hairline-soft); }

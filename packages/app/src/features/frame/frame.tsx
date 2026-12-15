@@ -1,6 +1,7 @@
 import { coupleOf, formatDateWeekday, formatKstMonthDayTime, todayKst } from '@sweetwo/core';
 import {
   AppFrame,
+  Avatar,
   Drawer,
   useNarrow,
   type AppFrameProps,
@@ -79,10 +80,7 @@ function useHardwareBack(fn: (() => boolean) | null) {
  * 홈은 제목 줄(today), 다른 메뉴는 화면 제목 줄(page).
  */
 export function MainFrame(
-  p: Pick<
-    AppFrameProps,
-    'current' | 'today' | 'page' | 'columns' | 'banner' | 'tone'
-  > & {
+  p: Pick<AppFrameProps, 'current' | 'today' | 'page' | 'columns' | 'banner' | 'tone'> & {
     /**
      * 메뉴 첫 화면이 아닌 화면. detail = 저금 항목 상세, 항목 상세 같은 안쪽 화면. settings = 설정 하위·알림 화면.
      * 둘 다 좁은 창은 앱 머리 없이 ‘‹ 제목’ 한 줄(2026-11-04)
@@ -353,6 +351,19 @@ export function MainFrame(
           navLabel={copy.menuList}
           closeLabel={copy.close}
           groups={groups}
+          intro={
+            c && name ? (
+              <button
+                type="button"
+                className="hg-drawer__profile"
+                aria-label={d.profile(name)}
+                onClick={() => go('/settings/me', false, 'profile')}
+              >
+                <Avatar name={name} no={c.starter ? 1 : 2} src={mySrc} size="lg" />
+                <span className="hg-drawer__profile-name">{name}</span>
+              </button>
+            ) : undefined
+          }
           onClose={() => setMenu(false)}
         />
       )}
