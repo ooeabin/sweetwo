@@ -127,7 +127,7 @@ test('H-15 템플릿이 있어도 확인할 항목이 없으면 체크 버튼은
   });
   await expect(monthLine(page)).toContainText('아직 확인할 항목이 없어요');
   await expect(monthLine(page).getByRole('button', { name: '체크하러 가기' })).toBeDisabled();
-  await expect(planRow(page).getByRole('button', { name: '템플릿 추가하기' })).toBeEnabled();
+  await expect(planRow(page).getByRole('button', { name: '템플릿 보관함' })).toBeEnabled();
 });
 
 test('홈 상자 → 화면: 월 수입 줄마다 W-02·W-01, 캘린더, 자산 관리', async ({ page }) => {
