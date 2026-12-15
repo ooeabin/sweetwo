@@ -249,7 +249,7 @@ export function H01Home() {
     today,
     shift: shownPayday,
     // 2026-12-14 ADR 0014: 계획이 있으면 확인 목록은 미리 만들어진다. 목록이 없는데 계획도 없으면
-    // 홈 첫 줄은 ‘월 수입 계획 세우기’(W-02 빈 상태와 같은 말)
+    // 홈 첫 카드는 빈 확인 상태를 표시한다.
     hasPlan: splits.isSuccess
       ? !!mySplit?.split_line.some((l) => l.in_checklist && l.amount > 0)
       : undefined,

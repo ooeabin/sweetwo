@@ -141,7 +141,7 @@ export const copy = {
   doneShort: (kind: 'all' | 'mixed') => (kind === 'all' ? '계획대로 됐어요' : '확인을 마쳤어요'),
   // 2026-12-14 사용자 결정 “월 수입 체크는 건수만, 계획 없을 때는 -”: 확인 목록에 줄이 0개(계획 없음)일 때
   // 긴 행동 문구 대신 ‘-’. 누르면 그대로 W-02(계획 없으면 빈 상태 안내)로 간다
-  emptyShort: '-',
+  emptyShort: '아직 확인할 항목이 없어요',
   autoShort: '자동으로 나가요',
   firstShort: (date: string | null) => (date ? `${formatMonthDay(date)}부터` : '첫 월 수입날부터'),
   // 날짜 없는 사람(H-13 기간)을 이 줄에 담음

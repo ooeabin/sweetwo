@@ -2639,7 +2639,7 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
    두 줄 제목 오른쪽에 고양이 둘의 그림, 그 아래 흰 카드 둘. 그 아래 영역은 흰 바탕이라 둘이 나뉜다.
    넓은 면을 오렌지로 칠하지 않는 규칙 그대로다 */
 .hg-inchero { position: relative; display: flex; flex-direction: column; min-width: 0; padding: var(--gap-box-in); border-radius: var(--radius-xl); background: var(--surface-alt); color: var(--ink); overflow: hidden; }
-.hg-inchero__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
+.hg-inchero__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding-block: var(--space-2); }
 .hg-inchero__art { display: block; inline-size: clamp(88px, 31vi, 124px); block-size: auto; pointer-events: none; }
 .hg-inchero__title { margin: 0; font: var(--text-title-3); font-weight: 700; word-break: keep-all; }
 .hg-inchero__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-4); }

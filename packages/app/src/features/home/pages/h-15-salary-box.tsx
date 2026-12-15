@@ -135,12 +135,13 @@ function IncomeCard({
 }) {
   const pct =
     progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : null;
+  const value = row.action ?? row.value;
   return (
     // 2026-12-15 사용자 결정으로 카드 전체가 버튼이 아니라 판이고, 누르는 것은 안쪽 주 버튼 하나다
     <div className="hg-inccard" role="group" aria-label={row.label}>
       <span className="hg-inccard__body">
         <span className="hg-inccard__name">{row.name}</span>
-        <span className="hg-inccard__val">{row.action ?? row.value}</span>
+        {value != null && value !== '' && <span className="hg-inccard__val">{value}</span>}
         {row.sub && <span className="hg-inccard__sub">{row.sub}</span>}
         {pct !== null && (
           <span className="hg-inccard__bar" aria-hidden="true">
@@ -159,7 +160,7 @@ function IncomeCard({
 export function monthValue(
   line: HomeMonthLine,
   won: (v: number) => string,
-): { value: string; sub?: string } {
+): { value?: string; sub?: string } {
   const late = 'late' in line && line.late > 0 ? copy.lateShort(line.late) : undefined;
   switch (line.kind) {
     case 'error':
@@ -175,7 +176,7 @@ export function monthValue(
       };
     case 'empty':
       // 줄이 하나도 없음: 확인을 마친 게 아니라 계획이 없는 것(2026-12-03 사용자 제보)
-      return { value: copy.emptyShort };
+      return { sub: copy.emptyShort };
     case 'done':
       return { value: late ?? copy.doneShort(line.finish) };
     case 'period':

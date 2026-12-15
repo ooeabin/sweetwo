@@ -114,6 +114,9 @@ test('H-15 템플릿이 없으면 월 수입 전체가 미계획 금액이다', 
   });
   await expect(planRow(page)).toHaveAccessibleName('월 수입 계획 템플릿, 미계획 3,500,000원');
   await expect(planRow(page)).toContainText('미계획 3,500,000원');
+  await expect(monthLine(page)).toHaveAccessibleName('이번 달 체크, 아직 확인할 항목이 없어요');
+  const empty = monthLine(page).getByText('아직 확인할 항목이 없어요', { exact: true });
+  await expect(empty).toHaveCSS('font-size', '13px');
 });
 
 test('홈 상자 → 화면: 월 수입 줄마다 W-02·W-01, 캘린더, 자산 관리', async ({ page }) => {
@@ -499,9 +502,7 @@ test('월 수입 상자 오류(S4-01): 확인 목록을 못 불러오면 첫 줄
   db.checklists.length = 0;
   await page.reload();
   // 2026-12-14 ADR 0014(사용자 지적 “이번 달 수입 체크 홈에 ~월부터, 이게 맞는 개념인가?”):
-  // 계획이 있으면 확인 목록이 미리 만들어지므로, 목록도 계획도 없으면 홈 첫 줄은 ‘월 수입 계획 세우기’
-  // 2026-12-14 사용자 결정 ‘계획이 없을 때 값은 -’(예전 ‘월 수입 계획 세우기’)
-  await expect(monthLine(page)).toContainText('-');
+  await expect(monthLine(page)).toContainText('아직 확인할 항목이 없어요');
   await expect(page.getByText('월 수입 알려 주기')).toHaveCount(0);
   await expect(planRow(page)).toContainText('미계획 0원');
 });
@@ -553,13 +554,12 @@ test('Realtime(S4-02): 상대가 첫 월 수입 계획을 만들면 홈이 바�
   // 2026-12-11 대기(P-WAIT) 없앰: 월급 계획이 없어도 홈은 처음부터 평소 홈이고,
   // 상대가 만들면 Realtime으로 월급 상자가 바로 바뀐다(대기 화면에서 넘어오는 단계가 없다)
   await expect(page.getByRole('region', { name: '한눈에 보기' })).toBeVisible();
-  // 계획이 아직 없으면 홈 첫 줄은 ‘월 수입 계획 세우기’(2026-12-14 ADR 0014)
-  // 계획이 없으면 수입 체크 카드 값은 ‘-’(2026-12-14)
-  await expect(page.locator('.hg-inccard__val').first()).toHaveText('-');
+  const emptyCheck = monthLine(page).getByText('아직 확인할 항목이 없어요', { exact: true });
+  await expect(emptyCheck).toBeVisible();
   await expect.poll(() => rt.subscribed('salary_split')).toBeGreaterThan(0);
   db.splits.push(...splits);
   rt.emit('salary_split', 'INSERT', { id: 'split-new', space_id: 'space-1' });
-  await expect(page.getByText('월 수입 계획 세우기')).toHaveCount(0);
+  await expect(emptyCheck).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
 });
 
