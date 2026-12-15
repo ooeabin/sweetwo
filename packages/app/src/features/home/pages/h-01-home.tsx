@@ -428,6 +428,9 @@ export function H01Home() {
       <HubBand
         key={t.key}
         text={taskText(t)}
+        // 글자 왼쪽 24px 그림(2026-12-15 사용자 결정 “이모지 하나 있으면 좋을듯 리포트 느낌으로”, 같은 날 “리포팅 하는
+        // 그 확성기 느낌”): 할 일은 확성기 그림 하나로, 초대 띠는 할 일이 아니라 그림 없음
+        art={t.kind === 'invite' ? undefined : 'hub-task-megaphone'}
         go={go}
         onClick={
           go
@@ -450,6 +453,7 @@ export function H01Home() {
           <HubBand
             key="tasks"
             text={taskText(lead)}
+            art="hub-task-megaphone"
             more={shownTasks.length - 1}
             label={copy.tasksCount(shownTasks.length)}
             onClick={() => {
@@ -573,7 +577,6 @@ export function H01Home() {
         ? copy.assetsPartner(partnerName)
         : copy.assetsEmpty;
   const blocks: Record<HomeBlock, ReactNode> = {
-    tasks: todoBands.length ? <Fragment key="tasks">{todoBands}</Fragment> : null,
     salary: (
       <H15SalaryBox
         key="salary"
@@ -581,6 +584,10 @@ export function H01Home() {
         won={m}
         plan={plan}
         progress={checkProgress}
+        // 이번 달 쓰는 템플릿이 한 벌이라도 있나(2026-12-15: 없으면 카드 안 ‘체크하러 가기’를 막는다)
+        hasTemplate={!!mySplit}
+        // 2026-12-15 사용자 결정: 할 일 띠는 홈 맨 아래가 아니라 이 회색 영역 안, 카드 둘 아래
+        tasks={todoBands.length ? <Fragment key="tasks">{todoBands}</Fragment> : null}
         go={(box, to) => go(box, to)}
         onRetry={() => {
           track('home_box_tapped', { box: 'retry' });

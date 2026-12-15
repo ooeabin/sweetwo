@@ -79,17 +79,21 @@ test('H-15 월 수입 상자에서 이번 달 수입을 확인하고 H-10은 숨
   await expect(page.getByText(/결혼 준비 메모/)).toHaveCount(0);
   await axe(page);
 
-  // 2026-11-18 줄마다 버튼: 상자·머리는 누를 수 없고, 줄마다 › 하나, “자세히 보기” 없음
+  // 2026-12-15 사용자 결정 “프라이머리 버튼을 체크·템플릿 영역 각각 안에”: 카드는 판(버튼 아님)이고
+  // ›도 없으며, 누르는 것은 카드 안 주 버튼 하나다
   await expect(page.locator('button.hg-inchero')).toHaveCount(0);
-  await expect(page.locator('button.hg-inccard')).toHaveCount(2);
+  await expect(page.locator('button.hg-inccard')).toHaveCount(0);
+  await expect(page.locator('.hg-inccard')).toHaveCount(2);
   await expect(page.locator('.hg-inchero__title .hg-ico')).toHaveCount(0);
-  await expect(page.locator('.hg-inccard > .hg-inccard__go')).toHaveCount(2);
+  await expect(page.locator('.hg-inccard__go')).toHaveCount(0);
   await expect(page.getByText('자세히 보기')).toHaveCount(0);
-  expect((await planRow(page).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   await expect(monthLine(page)).toHaveAccessibleName('이번 달 체크, 5개 남음');
   await expect(planRow(page)).toHaveAccessibleName('월 수입 계획 템플릿, 미계획 0원');
+  const cardCta = (name: string | RegExp) => page.getByRole('button', { name });
+  await expect(cardCta('체크하러 가기')).toBeEnabled();
+  await expect(cardCta('템플릿 추가하기')).toBeVisible();
   // 이번 달 월급 체크 → W-02에서 줄마다 확인
-  await monthLine(page).click();
+  await cardCta('체크하러 가기').click();
   await expect(page).toHaveURL(/\/salary$/);
   await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월 수입');
   await expect(page.getByRole('tab', { name: /^남음 5$/ })).toBeVisible();
@@ -116,8 +120,8 @@ test('홈 상자 → 화면: 월 수입 줄마다 W-02·W-01, 캘린더, 자산 
   test.setTimeout(60_000);
   await open(page);
   for (const [click, url] of [
-    [() => monthLine(page).click(), /\/salary$/],
-    [() => planRow(page).click(), /\/salary\/plan$/],
+    [() => page.getByRole('button', { name: '체크하러 가기' }).click(), /\/salary$/],
+    [() => page.getByRole('button', { name: '템플릿 추가하기' }).click(), /\/salary\/plan$/],
     [() => page.getByRole('button', { name: /^캘린더/ }).click(), /\/calendar$/],
     [() => page.getByRole('button', { name: /^자산 관리/ }).click(), /\/assets$/],
   ] as const) {
@@ -126,18 +130,20 @@ test('홈 상자 → 화면: 월 수입 줄마다 W-02·W-01, 캘린더, 자산 
     await click();
     await expect(page).toHaveURL(url);
   }
-  // 키보드만으로(2026-11-18): Tab은 줄마다 한 번(머리·상자는 Tab 자리 없음), ink 링 → Enter
+  // 키보드만으로(2026-12-15: Tab 자리는 카드 안 주 버튼. 카드·머리·상자는 Tab 자리가 아니다)
   await page.goto('/');
   await expect(salaryBox(page)).toBeVisible();
-  await monthLine(page).focus();
-  expect(await monthLine(page).evaluate((el) => el === document.activeElement)).toBe(true);
+  const checkBtn = page.getByRole('button', { name: '체크하러 가기' });
+  const planBtn = page.getByRole('button', { name: '템플릿 추가하기' });
+  await checkBtn.focus();
+  expect(await checkBtn.evaluate((el) => el === document.activeElement)).toBe(true);
   await page.keyboard.press('Tab');
-  expect(await planRow(page).evaluate((el) => el === document.activeElement)).toBe(true);
+  expect(await planBtn.evaluate((el) => el === document.activeElement)).toBe(true);
   await page.keyboard.press('Shift+Tab');
-  expect(await monthLine(page).evaluate((el) => el === document.activeElement)).toBe(true);
+  expect(await checkBtn.evaluate((el) => el === document.activeElement)).toBe(true);
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/salary\/plan$/); // 홈 줄 → 월급 템플릿(2026-12-03)
+  await expect(page).toHaveURL(/\/salary\/plan$/); // 템플릿 카드 주 버튼 → 월급 템플릿(2026-12-03)
 });
 
 test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 저축·투자 빈 묶음 칩 → W-11 한 화면 → 저장 → W-01 새 줄 강조 → 홈에서는 H-10을 숨김, 결혼 준비 중이어도 H-12 없음', async ({
@@ -313,7 +319,8 @@ test('날짜 없는 사람(H-13): 16일째부터 월 수입 상자 첫 줄에 �
   await expect(page.locator('.hg-hubline, .hg-periodbar')).toHaveCount(0);
   await expect(planRow(page)).not.toContainText('입금이 들어올 때');
   await axe(page);
-  await line.click();
+  // 2026-12-15: 카드 주 버튼으로 간다(날짜 없는 사람은 ‘입금 입력하기’)
+  await page.getByRole('button', { name: '입금 입력하기' }).click();
   await expect(page).toHaveURL(/\/salary\/money-in$/);
   await page.goto('/salary');
   // 2026-11-19: 같은 개편 모양(기간 알약, 큰 금액, “월급 계획 350만 원 중”) + 중립 막대
@@ -341,10 +348,10 @@ test('날짜 없는 사람: 첫 입금 전 “입금 입력하기”, 빈 날 �
   // 2026-11-26 ‘빈 상태 A안’ 보충: 기간 없음은 줄만 빈 상태 → 줄은 묶음, 이름표 오른쪽 작은 회색 보조 버튼 “수입 입력하기”(→ W-20)
   // 2026-11-26 사용자 결정 ‘홈 상자 안은 작은 보조 버튼’: sm, 보이는 높이 32, 15/700, 줄 높이 56
   // 2026-12-14 히어로 구성: 빈 상태도 카드 값 자리에 다음 행동 글자(작은 보조 버튼은 상자 때 모양)
-  const moneyIn = page.getByRole('button', { name: /이번 달 체크, 입금 입력하기/ });
-  await expect(moneyIn).toContainText('입금 입력하기');
-  // 카드 전체가 버튼이라 누르는 칸은 넉넉하다(44 이상)
-  expect((await moneyIn.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  // 2026-12-15: 날짜 없는 사람의 카드 주 버튼은 ‘입금 입력하기’(→ W-20)
+  const moneyIn = page.getByRole('button', { name: '입금 입력하기' });
+  await expect(moneyIn).toBeVisible();
+  expect((await moneyIn.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(32);
   await axe(page);
   await moneyIn.click();
   await expect(page).toHaveURL(/\/salary\/money-in(\?|$)/);
@@ -371,7 +378,7 @@ test('월 수입날 확인 목록 기간(v2.2, W-05 화면은 2026-11-15 없앰)
   const db = await open(page, undefined, REVIEW);
   await expect(monthLine(page)).toContainText('5개 남음');
   expect(await homeTaskTexts(page)).toContain('9월 25일 월 수입에서 확인할 게 5개 남았어요');
-  await monthLine(page).click();
+  await page.getByRole('button', { name: '체크하러 가기' }).click();
   await expect(page).toHaveURL(/\/salary$/);
   await axe(page);
   await page.locator('.hg-transfer__open', { hasText: '청약' }).click();
@@ -485,7 +492,7 @@ test('월 수입 상자 오류(S4-01): 확인 목록을 못 불러오면 첫 줄
   await expect(page.getByText('월 수입 알려 주기')).toHaveCount(0);
   await axe(page);
   fail = false;
-  await monthLine(page).click();
+  await page.getByRole('button', { name: '다시 시도' }).click();
   await expect(monthLine(page)).toContainText('5개 남음');
   Object.assign(db.me, { monthly_income: 0, payday: null });
   db.splits.length = 0;
