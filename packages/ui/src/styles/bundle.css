@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (346726cc). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (f88b00b7). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3909,6 +3909,15 @@ button.hg-plansum__sal { cursor: pointer; }
    글꼴 파일이 굵기 100~900을 한 파일로 덮어 굵은 글자를 따로 찾지 않고, 둥근미소에 없는 글자(› ‹ · ✓ 등)가 다른 글꼴로 나올 때도 가짜 굵게를 만들지 않게 font-synthesis: none.
    사용자 앱 루트(.hg-root[data-platform])와 시트·서랍이 붙는 body만. 어드민·웹사이트(.hg-root에 data-platform 없음)는 그대로. */
 .hg-root[data-platform], body:has(.hg-root[data-platform]) { font-synthesis: none; }
+
+/* ── 세로 스크롤 막대 숨기기 2026-12-15(사용자 결정 “세로 스크롤 안 보이게 하면 안 되냐”) ──
+   앱이라 스크롤은 손가락으로 하고 막대는 보여 줄 까닭이 없다(안에서 가로로 넘기는 것들은 이미 숨기고 있었다).
+   스크롤 자체는 그대로여서 키보드·휠·화면 읽기 이동은 변함이 없다.
+   사용자 앱(.hg-root[data-platform])과 그 안 스크롤 칸만. 어드민·웹사이트는 그대로 둔다(마우스로 보는 화면) */
+.hg-root[data-platform], body:has(.hg-root[data-platform]) { scrollbar-width: none; }
+.hg-root[data-platform] * { scrollbar-width: none; }
+:is(.hg-root[data-platform], body:has(.hg-root[data-platform]))::-webkit-scrollbar,
+.hg-root[data-platform] *::-webkit-scrollbar { width: 0; height: 0; }
 
 /* ── 글꼴 하나일 때 위계 2026-11-30(사용자 결정 “설명 글은 연하고 얇고 작게”, DESIGN.md ‘강약 기준’ 8번) ──
    굵기가 하나라 강약은 크기와 색으로: 제목·금액 ink(크기 단계 그대로), 줄 이름·본문 ink-2 수준 그대로, 이름표 13 slate,
