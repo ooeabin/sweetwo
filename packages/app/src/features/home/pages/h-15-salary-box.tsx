@@ -106,7 +106,7 @@ export function H15SalaryBox({
         {planRow && (
           <IncomeCard
             row={planRow}
-            cta={hasTemplate ? copy.cardCta.add : copy.cardCta.make}
+            cta={copy.cardCta.templates}
             onCta={() => go('salary_plan', '/salary/plan')}
           />
         )}

@@ -91,7 +91,7 @@ test('H-15 월 수입 상자에서 이번 달 수입을 확인하고 H-10은 숨
   await expect(planRow(page)).toHaveAccessibleName('월 수입 계획 템플릿, 미계획 0원');
   const cardCta = (name: string | RegExp) => page.getByRole('button', { name });
   await expect(cardCta('체크하러 가기')).toBeEnabled();
-  await expect(cardCta('템플릿 추가하기')).toBeVisible();
+  await expect(cardCta('템플릿 보관함')).toBeVisible();
   // 이번 달 월급 체크 → W-02에서 줄마다 확인
   await cardCta('체크하러 가기').click();
   await expect(page).toHaveURL(/\/salary$/);
@@ -135,7 +135,7 @@ test('홈 상자 → 화면: 월 수입 줄마다 W-02·W-01, 캘린더, 자산 
   await open(page);
   for (const [click, url] of [
     [() => page.getByRole('button', { name: '체크하러 가기' }).click(), /\/salary$/],
-    [() => page.getByRole('button', { name: '템플릿 추가하기' }).click(), /\/salary\/plan$/],
+    [() => page.getByRole('button', { name: '템플릿 보관함' }).click(), /\/salary\/plan$/],
     [() => page.getByRole('button', { name: /^캘린더/ }).click(), /\/calendar$/],
     [() => page.getByRole('button', { name: /^자산 관리/ }).click(), /\/assets$/],
   ] as const) {
@@ -148,7 +148,7 @@ test('홈 상자 → 화면: 월 수입 줄마다 W-02·W-01, 캘린더, 자산 
   await page.goto('/');
   await expect(salaryBox(page)).toBeVisible();
   const checkBtn = page.getByRole('button', { name: '체크하러 가기' });
-  const planBtn = page.getByRole('button', { name: '템플릿 추가하기' });
+  const planBtn = page.getByRole('button', { name: '템플릿 보관함' });
   await checkBtn.focus();
   expect(await checkBtn.evaluate((el) => el === document.activeElement)).toBe(true);
   await page.keyboard.press('Tab');
