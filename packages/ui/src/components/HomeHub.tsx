@@ -24,6 +24,7 @@ export function Hub({ label, children }: { label: string; children: ReactNode })
  */
 export function HubBand({
   text,
+  art,
   go,
   more,
   label,
@@ -31,6 +32,8 @@ export function HubBand({
   secondary,
 }: {
   text: string;
+  /** 글자 왼쪽 24px 그림(2026-12-15 사용자 결정 “리포트 느낌 이모지 하나”). 파일이 없으면 칸째 없음 */
+  art?: string;
   /** 오른쪽 이동 글자(“체크하기”). 없으면 꺾쇠만 */
   go?: string;
   /** 묶음 띠(2026-11-20): 가장 앞선 할 일 문장 + 나머지 개수 “+1”. 있으면 문장은 한 줄 말줄임, 이동 글자는 없음 */
@@ -63,6 +66,7 @@ export function HubBand({
   return (
     <div className={cx('hg-hubband hg-hub__full', more !== undefined && 'hg-hubband--group')}>
       <button type="button" className="hg-hubband__main" aria-label={label} onClick={onClick}>
+        {art && <Illustration name={art} className="hg-hubband__art" />}
         <span className="hg-hubband__text">{text}</span>
         <span className="hg-hubband__go" aria-hidden={go && more === undefined ? undefined : true}>
           {more !== undefined ? <span className="hg-hubband__more">+{more}</span> : go}
@@ -341,6 +345,62 @@ export function HubTile({
       )}
       {sub2 && <span className="hg-hubtile__sub">{sub2}</span>}
       {foot && <span className="hg-hubtile__foot">{foot}</span>}
+    </button>
+  );
+}
+
+/**
+ * 자산 순위 티저 막대(H-17): 종 모양을 가는 막대 10개로 줄인 장식. ‘우리’ 칸 하나만 진하다.
+ * 진짜 값이 아니라 가려 둔 결과를 보여 주는 그림이라(CSS로 흐리게) 화면 읽기에서는 숨긴다
+ */
+const RANK_BARS = [18, 30, 46, 66, 86, 100, 90, 70, 48, 30];
+const RANK_MINE = 6;
+
+/**
+ * 자산 순위 티저(H-17, 2026-12-15 사용자 결정 “그래프가 블러 처리된 영역이 있어서 클릭을 유도하면 좋을듯”,
+ * 같은 날 “그래프는 막대그래프로 하고 배경은 흰색이 좋을듯, 너무 큼”·“이 영역 연한 보더 주자”):
+ * 흰 넓은 상자(연한 테두리) 전체가 버튼. 왼쪽 글자 두 줄(제목 + 흐린 결과 맛보기) + 오른쪽 흐릿한 작은 막대 그림.
+ * 꺾쇠는 없다(2026-12-15 사용자 결정 “› 는 없애 보자”, H-04·H-08 타일과 같은 원칙).
+ * `peek`은 “상위 10%”처럼 **가려 둔 결과 모양**이라 진짜 값이 아니고, 화면 읽기에서는 숨긴다(`label`이 대신 말함).
+ * 광고가 나오는 길이면 맛보기 앞에 작은 ‘광고’ 표시(RankRow와 같은 규칙)
+ */
+export function HubRank({
+  title,
+  peek,
+  ad,
+  adLabel,
+  label,
+  onClick,
+}: {
+  title: string;
+  /** 가려 둔 결과 맛보기(“상위 10%”, 숫자는 흐림). 장식이라 화면 읽기에서 숨김 */
+  peek: ReactNode;
+  ad?: boolean;
+  adLabel?: string;
+  /** 화면 읽기 이름(맛보기를 숨기므로 꼭 넘긴다) */
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" className="hg-hubrank hg-hub__wide" aria-label={label} onClick={onClick}>
+      <span className="hg-hubrank__text">
+        <span className="hg-hubrank__title">{title}</span>
+        <span className="hg-hubrank__action">
+          {ad && <span className="hg-hubrank__ad">{adLabel}</span>}
+          <span className="hg-hubrank__peek" aria-hidden="true">
+            {peek}
+          </span>
+        </span>
+      </span>
+      <span className="hg-hubrank__bars" aria-hidden="true">
+        {RANK_BARS.map((h, i) => (
+          <span
+            key={i}
+            className={cx('hg-hubrank__bar', i === RANK_MINE && 'is-mine')}
+            style={{ height: `${h}%` }}
+          />
+        ))}
+      </span>
     </button>
   );
 }

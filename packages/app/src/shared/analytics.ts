@@ -159,7 +159,8 @@ export type AnalyticsEvent =
     }
   | {
       name: 'rank_banner_tapped';
-      props: { state: 'empty' | 'unseen' | 'seen' | 'stale'; entry: 'assets' };
+      // entry: assets = F-01 순위 줄, home = 홈 자산 순위 티저(H-17, 2026-12-15)
+      props: { state: 'empty' | 'unseen' | 'seen' | 'stale'; entry: 'assets' | 'home' };
     }
   | {
       // F-01 한 장 목록 종류 줄 → F-02 종류 목록(2026-11-30). grp = 묶음 코드(현금성 cash …), 금액·이름 없음

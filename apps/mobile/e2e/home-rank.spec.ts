@@ -1,0 +1,106 @@
+import { test, expect, type Page } from '@playwright/test';
+import { axe as runAxe } from './axe';
+import { fakeBridge, fb } from './fake-bridge';
+import { type MemDb, mockOnboarding, seed } from './mocks';
+
+// 홈 자산 순위 티저(H-17, 2026-12-15 사용자 결정 “자산 관리·캘린더 영역 아래에 광고 보고 순위 알려 주는 것,
+// 그래프가 블러 처리된 영역이 있어서 클릭을 유도” + “그래프는 막대그래프로, 배경은 흰색, 연한 보더” +
+// “우리 부부 순위 확인하기 / 결혼했으면 부부, 예정이면 예비부부, 연애중은 커플” + “입력하기 대신 상위 10%, 10은 블러”):
+// 흰 상자 안에 제목 + 흐린 맛보기 “상위 10%” + 흐릿한 막대.
+// 자산이 없으면 자산 입력 화면, 있으면 F-08(첫 결과·이번 달 본 순위는 광고 없음, 그 밖은 확인창 → 광고)
+const NOW = new Date('2026-10-07T10:00:00+09:00');
+const axe = async (page: Page) => {
+  const r = await runAxe(page);
+  expect(
+    r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+  ).toEqual([]);
+};
+
+function seedAssets(db: MemDb) {
+  db.assets.push({
+    id: 'a-bank',
+    side: 'asset',
+    grp: 'cash',
+    kind: 'bank',
+    name: '입출금 통장',
+    amount: 13_000_000,
+    principal: null,
+    maturity_date: null,
+    owner: 'person',
+    owner_user_id: db.me.id,
+    created_by: db.me.id,
+    visibility: 'all',
+    status: 'held',
+    deleted_at: null,
+  } as never);
+}
+
+async function open(page: Page, prep?: (db: MemDb) => void) {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  seedAssets(db);
+  db.rank = { pair: true, topPct: 38, views: [], requests: [] };
+  prep?.(db);
+  await page.goto('/');
+  return db;
+}
+const teaser = (page: Page) => page.locator('.hg-hubrank');
+
+test('자산이 없으면 자산 입력 화면으로(광고 없음), 제목은 두 사람 사이에 맞춰', async ({ page }) => {
+  await open(page, (db) => {
+    db.assets.length = 0;
+    Object.assign(db.space ?? {}, { marriage_status: 'engaged' });
+  });
+  const card = teaser(page);
+  await expect(card).toBeVisible();
+  // 결혼 준비 중이면 ‘예비부부’(결혼했어요 = 부부, 연애 중 = 커플)
+  await expect(card).toContainText('우리 예비부부 순위 확인하기');
+  // 맛보기 “상위 10%”의 숫자와 막대는 가려 둔 장식이라 화면 읽기에서 숨기고, 버튼 이름은 제목으로 읽힌다
+  await expect(card).toHaveAttribute('aria-label', '우리 예비부부 순위 확인하기');
+  await expect(card.locator('.hg-hubrank__peek')).toHaveAttribute('aria-hidden', 'true');
+  await expect(card.locator('.hg-hubrank__peek')).toContainText('상위 10%');
+  await expect(card.locator('.hg-hubrank__bars')).toHaveAttribute('aria-hidden', 'true');
+  await axe(page);
+  await card.click();
+  await expect(page).toHaveURL(/\/assets\/new$/);
+});
+
+test('첫 결과는 광고 없이 바로 F-08(확인창 없음)', async ({ page }) => {
+  await open(page);
+  const card = teaser(page);
+  // 공통 시드는 ‘결혼했어요’라 ‘부부’
+  await expect(card).toContainText('우리 부부 순위 확인하기');
+  await expect(card.getByText('광고', { exact: true })).toHaveCount(0);
+  await card.click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/assets\/rank$/);
+});
+
+test('지난번 값이면 ‘광고’ 표시 + 확인창 → 광고 → F-08', async ({ page }) => {
+  await fakeBridge(page, { signedIn: true, pin: null, ad: 'rewarded' });
+  await page.addInitScript(() => localStorage.setItem('sweetwo.pin-asked', '1'));
+  await open(page, (db) => {
+    db.rank = { pair: true, topPct: 38, views: [{ id: 'v1' }], requests: [] } as never;
+    Object.assign(db.me, { rank_month: '2026-09-01', rank_pct: 41, rank_net: 13_000_000 });
+  });
+  const card = teaser(page);
+  await expect(card.getByText('광고', { exact: true })).toBeVisible();
+  // 광고가 나온다는 것은 누르기 전에 알려야 해서 화면 읽기 이름에도 넣는다(AdMob 정책)
+  await expect(card).toHaveAttribute('aria-label', '광고, 우리 부부 순위 확인하기');
+  await axe(page);
+  // 한 번 확인받고(2026-12-15 사용자 결정) ‘다음에 볼게요’면 광고도 이동도 없음
+  await card.click();
+  const ask = page.getByRole('alertdialog', { name: '광고를 보고 순위를 확인할까요?' });
+  await expect(ask).toBeVisible();
+  await expect(ask).toContainText('광고를 끝까지 보면 이번 달 순위를 알려 드려요');
+  await page.getByRole('button', { name: '다음에 볼게요' }).click();
+  await expect(ask).toHaveCount(0);
+  expect((await fb(page)).ads).toBe(0);
+  await expect(page).toHaveURL(/\/$/);
+  // 확인하면 광고 뒤 F-08
+  await card.click();
+  await page.getByRole('button', { name: '광고 보고 확인할게요' }).click();
+  await expect(page).toHaveURL(/\/assets\/rank$/);
+  expect((await fb(page)).ads).toBe(1);
+});

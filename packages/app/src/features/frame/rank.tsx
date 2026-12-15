@@ -8,8 +8,14 @@ import {
   RankAdRequired,
   type Me,
 } from '@sweetwo/api';
-import { rankState, todayKst, type RankPairResponse, type RankState } from '@sweetwo/core';
-import { RankRow } from '@sweetwo/ui';
+import {
+  rankState,
+  todayKst,
+  type RankPairResponse,
+  type RankState,
+  type RelationStatus,
+} from '@sweetwo/core';
+import { HubRank, Modal, RankRow } from '@sweetwo/ui';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, type NavigateFunction } from 'react-router-dom';
@@ -109,6 +115,104 @@ export async function recordFirstRank(qc: QueryClient) {
   return r;
 }
 export { RankAdRequired };
+
+/**
+ * 홈 자산 순위 티저(H-17, 2026-12-15 사용자 결정 “자산 관리·캘린더 영역 아래에 광고 보고 순위 알려 주는 것,
+ * 그래프가 블러 처리된 영역이 있어서 클릭을 유도하면 좋을듯 / 자산 입력이 안 된 경우에는 입력 화면으로 이동하고
+ * 된 경우에는 한번 확인받고 광고로”): 제목 “우리 {부부·예비부부·커플} 순위 확인하기” + 흐린 맛보기 “상위 10%”.
+ *
+ * - 자산이 하나도 없으면 → 자산 입력 F-03(`/assets/new`), 광고 없음
+ * - (나) 순위 없음(동의 전·혼자 쓰기) → F-08 또래 중간값, 광고 없음
+ * - 첫 결과(본 적 없음)와 이번 달에 이미 본 순위 → F-08, 광고 없음(첫 결과 무료는 ADR 0009 결정 11 그대로)
+ * - 그 밖(지난번 값·다시 동의한 뒤) → **확인창** → 광고 → F-08
+ *
+ * 진짜 순위 숫자는 홈에 쓰지 않는다(설정 ‘홈에 보여 주기’를 켠 사람만 H-04 배지로 봄, 기본 끔).
+ * 맛보기 “상위 10%”의 숫자는 흐리게 가린 **장식**이라 화면 읽기에서 숨기고, 버튼 이름은 제목으로 읽힌다
+ */
+export function HomeRankTeaser({ relation }: { relation: RelationStatus | null }) {
+  const r = useRank();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!r) return null;
+  const s = r.state;
+  const who =
+    relation === 'married' || relation === 'engaged' ? copy.rankHomeWho[relation] : copy.rankHomeWho.dating;
+  const title = copy.rankHomeTitle(who);
+  const peek = (
+    <>
+      {copy.rankHomePeek[0]}
+      <b>{copy.rankHomePeekNum}</b>
+      {copy.rankHomePeek[1]}
+    </>
+  );
+  const tap = (kind: 'empty' | 'unseen' | 'seen' | 'stale') =>
+    track('rank_banner_tapped', { state: kind, entry: 'home' });
+  const go = (kind: 'empty' | 'unseen' | 'seen', to: string) => () => {
+    tap(kind);
+    nav(to);
+  };
+  // 자산이 하나도 없으면 순위를 만들 수 없다(23 F-08): 제목은 그대로 두고 자산 입력 화면으로 보낸다
+  if (s.kind === 'empty')
+    return (
+      <HubRank title={title} peek={peek} label={title} onClick={go('empty', '/assets/new')} />
+    );
+  // 광고 없이 바로 F-08으로 가는 길: (나) 순위 없음, 첫 결과 무료, 이번 달에 이미 본 순위
+  const plain =
+    r.pair.mode === 'peer' || s.kind === 'seen' || (s.kind === 'unseen' && !r.viewed);
+  if (plain)
+    return (
+      <HubRank
+        title={title}
+        peek={peek}
+        label={title}
+        onClick={go(s.kind === 'seen' ? 'seen' : 'unseen', RANK_PATH)}
+      />
+    );
+  // 광고가 나오는 길: 누르면 먼저 확인창(2026-12-15 사용자 결정), 확인하면 광고 → F-08
+  const withAd = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await refreshRankWithAd(nav, qc);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <HubRank
+        title={title}
+        peek={peek}
+        ad
+        adLabel={copy.rankAd}
+        // 광고가 나온다는 것은 누르기 전에 알려야 해서(AdMob 정책) 화면 읽기 이름에도 넣는다
+        label={`${copy.rankAd}, ${title}`}
+        onClick={() => {
+          tap(s.kind === 'stale' ? 'stale' : 'unseen');
+          setAsk(true);
+        }}
+      />
+      {ask && (
+        <Modal
+          title={copy.rankAskTitle}
+          body={copy.rankAskBody}
+          confirmLabel={copy.rankAskYes}
+          cancelLabel={copy.rankAskNo}
+          // 지우는 확인이 아니라 ‘광고를 볼까요?’라서 빨강이 아닌 주 버튼 색(design Modal.md)
+          tone="primary"
+          busy={busy}
+          onConfirm={() => {
+            setAsk(false);
+            void withAd();
+          }}
+          onCancel={() => setAsk(false)}
+        />
+      )}
+    </>
+  );
+}
 
 /**
  * 자산 순위 줄(RankRow, 23 F-01 0번 v2.2): (나) “또래 가구 중간값 보기”(광고 없음) → F-08.

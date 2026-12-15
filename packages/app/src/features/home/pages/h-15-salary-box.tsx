@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { monthLineUrgent, type HomeMonthLine } from '@sweetwo/core';
-import { Icon, Illustration, Sentences, type HubBoxRow } from '@sweetwo/ui';
+import { Button, Illustration, Sentences, type HubBoxRow } from '@sweetwo/ui';
 import { sharedCopy } from '../../../shared/copy';
 import { spoken } from '../../../shared/masked-text';
 import { copy } from '../copy';
@@ -18,6 +18,8 @@ export function H15SalaryBox({
   won,
   plan,
   progress,
+  tasks,
+  hasTemplate,
   go,
   onRetry,
 }: {
@@ -27,6 +29,10 @@ export function H15SalaryBox({
   plan: { value?: string; sub?: string; node?: ReactNode };
   /** 이번 사이클 내 줄의 확인 진행(확인·건너뜀 ÷ 전체). 줄이 없으면 total 0 */
   progress?: { done: number; total: number };
+  /** 할 일 띠(H-06). 2026-12-15 사용자 결정으로 카드 둘 아래, 이 회색 영역 **안**에 들어온다 */
+  tasks?: ReactNode;
+  /** 이번 달 쓰는 템플릿이 한 벌이라도 있나(2026-12-15: 없으면 ‘체크하러 가기’를 누를 수 없다) */
+  hasTemplate: boolean;
   go: (box: 'salary_month' | 'salary_plan', to: string) => void;
   onRetry: () => void;
 }) {
@@ -49,7 +55,7 @@ export function H15SalaryBox({
         progress && progress.total > 0
           ? { ...progress, label: copy.checkCount(progress.done, progress.total) }
           : undefined,
-      ...(periodEmpty ? { action: month.value } : month),
+      ...month,
       alert: monthLineUrgent(line),
       label: label(copy.rowMonth, month),
       onClick: line.kind === 'error' ? onRetry : () => go('salary_month', line.to),
@@ -68,6 +74,16 @@ export function H15SalaryBox({
   // 카드 값·이동은 예전 상자 줄 그대로(core pickMonthLine·H-07), 확인 진행 막대는 체크 카드 안에
   const monthRow = rows[0];
   const planRow = rows[1];
+  // 이번 달 체크 카드의 주 버튼(2026-12-15): 못 불러왔으면 다시 시도, 날짜 없는 사람은 입금 입력하기,
+  // 그 밖은 ‘체크하러 가기’(템플릿이 한 벌도 없으면 확인할 줄이 없어 누를 수 없다)
+  const monthCta =
+    line.kind === 'error'
+      ? { text: sharedCopy.retry, onClick: onRetry, disabled: false }
+      : {
+          text: line.kind === 'period' ? copy.periodNoneShort : copy.cardCta.check,
+          onClick: () => ('to' in line ? go('salary_month', line.to) : undefined),
+          disabled: line.kind !== 'period' && !hasTemplate,
+        };
 
   return (
     <section className="hg-inchero hg-hub__wide" role="group" aria-label={copy.salaryBox}>
@@ -78,28 +94,54 @@ export function H15SalaryBox({
         <Illustration name="hero-income-cats" className="hg-inchero__art" />
       </div>
       <div className="hg-inchero__cards">
-        {monthRow && <IncomeCard row={monthRow} progress={progress} />}
-        {planRow && <IncomeCard row={planRow} />}
+        {monthRow && (
+          <IncomeCard
+            row={monthRow}
+            progress={progress}
+            cta={monthCta.text}
+            ctaDisabled={monthCta.disabled}
+            onCta={monthCta.onClick}
+          />
+        )}
+        {planRow && (
+          <IncomeCard
+            row={planRow}
+            cta={hasTemplate ? copy.cardCta.add : copy.cardCta.make}
+            onCta={() => go('salary_plan', '/salary/plan')}
+          />
+        )}
       </div>
+      {tasks && <div className="hg-inchero__tasks">{tasks}</div>}
+      {/* 2026-12-15 사용자 결정 “하단에 프라이머리 버튼을 따로 둬서 행동 유도하자”: 카드·띠 아래 주 버튼 하나.
+          가는 곳은 이번 달 체크 카드와 같고(core line.to) 글자만 지금 상태에 맞춰 바뀐다 */}
     </section>
   );
 }
 
-/** 히어로 아래 흰 카드 하나(이름표 + ›, 값. 체크 카드는 확인 진행 막대까지) */
+/** 히어로 아래 흰 카드 하나(이름표, 값. 체크 카드는 확인 진행 막대까지. ›는 2026-12-15 없앰) */
 function IncomeCard({
   row,
   progress,
+  cta,
+  ctaDisabled,
+  onCta,
 }: {
   row: HubBoxRow;
   progress?: { done: number; total: number };
+  /** 카드 안 주 버튼 글자(2026-12-15 사용자 결정 “프라이머리 버튼을 체크·템플릿 영역 각각 안에”) */
+  cta: string;
+  ctaDisabled?: boolean;
+  onCta: () => void;
 }) {
   const pct =
     progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : null;
+  const value = row.action ?? row.value;
   return (
-    <button type="button" className="hg-inccard" aria-label={row.label} onClick={row.onClick}>
+    // 2026-12-15 사용자 결정으로 카드 전체가 버튼이 아니라 판이고, 누르는 것은 안쪽 주 버튼 하나다
+    <div className="hg-inccard" role="group" aria-label={row.label}>
       <span className="hg-inccard__body">
         <span className="hg-inccard__name">{row.name}</span>
-        <span className="hg-inccard__val">{row.action ?? row.value}</span>
+        {value != null && value !== '' && <span className="hg-inccard__val">{value}</span>}
         {row.sub && <span className="hg-inccard__sub">{row.sub}</span>}
         {pct !== null && (
           <span className="hg-inccard__bar" aria-hidden="true">
@@ -107,9 +149,10 @@ function IncomeCard({
           </span>
         )}
       </span>
-      {/* ›는 카드 오른쪽 세로 가운데(2026-12-14 사용자 결정, 예전엔 이름표 옆 __head 안) */}
-      <Icon name="chevron-right" size={16} className="hg-inccard__go" />
-    </button>
+      <Button variant="primary" size="sm" block disabled={ctaDisabled} onClick={onCta}>
+        {cta}
+      </Button>
+    </div>
   );
 }
 
@@ -117,7 +160,7 @@ function IncomeCard({
 export function monthValue(
   line: HomeMonthLine,
   won: (v: number) => string,
-): { value: string; sub?: string } {
+): { value?: string; sub?: string } {
   const late = 'late' in line && line.late > 0 ? copy.lateShort(line.late) : undefined;
   switch (line.kind) {
     case 'error':
@@ -133,7 +176,7 @@ export function monthValue(
       };
     case 'empty':
       // 줄이 하나도 없음: 확인을 마친 게 아니라 계획이 없는 것(2026-12-03 사용자 제보)
-      return { value: copy.emptyShort };
+      return { sub: copy.emptyShort };
     case 'done':
       return { value: late ?? copy.doneShort(line.finish) };
     case 'period':

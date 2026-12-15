@@ -279,7 +279,8 @@ test('홈 월 수입 영역의 고양이 그림과 카드 둘, 타일은 값 강
   expect(await font('.hg-hubtile__title')).toBe('15px/400');
   // 2026-12-14 히어로 구성: 상자 제목 대신 기능 설명 한 문장(22/700)
   expect(await font('.hg-inchero__title')).toBe('17px/700');
-  const heroArt = page.locator('.hg-inchero img');
+  // 2026-12-15 할 일 띠가 이 영역 안으로 들어와 그림이 둘이라(고양이 + 띠 확성기) 머리 그림만 본다
+  const heroArt = page.locator('.hg-inchero__art');
   await expect(heroArt).toHaveCount(1);
   await expect(heroArt).toHaveAttribute('src', /hero-income-cats/);
   await expect(heroArt).toHaveAttribute('alt', '');
@@ -311,7 +312,7 @@ test('홈 월 수입 영역의 고양이 그림과 카드 둘, 타일은 값 강
   const assetValueY = (await assetValue.boundingBox())?.y ?? 0;
   expect((await calendarValue.boundingBox())?.y).toBe(assetValueY);
   expect((await assetSub.boundingBox())?.y).toBeGreaterThan(assetValueY);
-  const plan = page.getByRole('button', { name: /^월 수입 계획 템플릿/ });
+  const plan = page.getByRole('group', { name: /^월 수입 계획 템플릿/ });
   // 2026-12-14 사용자 결정 “수입 체크·템플릿 앞 조그만 이모지는 지우고 영역 자체를 레퍼런스처럼”:
   // 카드 둘에는 그림이 없고, 체크 카드에만 확인 진행 막대
   await expect(month.locator('img')).toHaveCount(0);

@@ -27,6 +27,7 @@ export {
   RankAdRequired,
   RankBanner,
   RANK_PATH,
+  HomeRankTeaser,
   recordFirstRank,
   refreshRankWithAd,
   useRank,
