@@ -144,8 +144,13 @@ function IncomeCard({
         {value != null && value !== '' && <span className="hg-inccard__val">{value}</span>}
         {row.sub && <span className="hg-inccard__sub">{row.sub}</span>}
         {pct !== null && (
-          <span className="hg-inccard__bar" aria-hidden="true">
-            <span className="hg-inccard__fill" style={{ width: `${pct}%` }} />
+          // 2026-12-15 사용자 결정 “프로그레스바 옆에 작은 오른쪽 영역으로 몇 퍼센트인지 보여주자”:
+          // 막대 오른쪽에 퍼센트 한 조각. 막대·퍼센트는 그래픽이라 뜻은 카드 값(“3개 남음”)이 전한다
+          <span className="hg-inccard__gauge" aria-hidden="true">
+            <span className="hg-inccard__bar">
+              <span className="hg-inccard__fill" style={{ width: `${pct}%` }} />
+            </span>
+            <span className="hg-inccard__pct">{copy.checkPct(pct)}</span>
           </span>
         )}
       </span>

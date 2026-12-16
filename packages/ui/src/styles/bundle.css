@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (b1a51b4e). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (ada73521). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2659,7 +2659,11 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-inccard__sub { font: var(--text-note); color: var(--stone); overflow-wrap: anywhere; }  /* 값 아래 보조 한 줄(“지난달 2개 남음” 등) */
 .hg-inccard__lead { font: var(--text-note); }
 .hg-inccard__amount { font-weight: 400; }
-.hg-inccard__bar { margin-top: var(--space-2); height: 4px; border-radius: var(--radius-full); background: var(--bar-track); overflow: hidden; }
+/* 확인 진행(2026-12-15 사용자 결정 “프로그레스바 옆에 작은 오른쪽 영역으로 몇 퍼센트인지 보여주자”):
+   막대가 남은 자리를 다 쓰고 오른쪽에 퍼센트 한 조각(13 slate, 자리가 흔들리지 않게 고정폭 숫자) */
+.hg-inccard__gauge { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+.hg-inccard__bar { flex: 1; min-width: 0; height: 4px; border-radius: var(--radius-full); background: var(--bar-track); overflow: hidden; }
+.hg-inccard__pct { flex: none; font: var(--text-note); font-variant-numeric: tabular-nums; color: var(--slate); }
 .hg-inccard__fill { display: block; height: 100%; border-radius: inherit; background: var(--accent-app); }
 /* 2026-12-14 사용자 결정 “월 수입 영역과 그 아래를 배경색으로 구분, 월 수입은 기존 색 그대로, 아래는 흰색”:
    홈은 회색 바탕이 아니라 **흰 바탕**이고, 월 수입 히어로만 화면 끝까지 닿는 엷은 색 판이다(레퍼런스와 같은 구조).
