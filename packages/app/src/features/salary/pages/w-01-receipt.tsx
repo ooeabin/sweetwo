@@ -31,6 +31,7 @@ import {
   todayKst,
 } from '@sweetwo/core';
 import {
+  Button,
   Icon,
   ListRow,
   Modal,
@@ -930,15 +931,22 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         ...(reorderable && canEdit
           ? [{ label: copy.reorder, onSelect: () => setEdit(true) }]
           : []),
-        ...(!planEmpty ? [{ label: copy.share, onSelect: () => void share() }] : []),
+        // 2026-12-16 사용자 결정 “공유하기 앞에는 어울리는 이모지” → “설정 같은 이모지 스타일로”(사용자가 보낸 그림: 종이비행기):
+        // 색 이모지가 아니라 설정 화면과 같은 Phosphor 선 아이콘(그림 원칙 ‘UI 아이콘은 Phosphor’)
+        ...(!planEmpty
+          ? [{ label: copy.share, icon: 'paper-plane-tilt' as const, onSelect: () => void share() }]
+          : []),
       ];
   const bottomBar =
     bottomActions.length > 0 ? (
+      // 2026-12-16 사용자 결정 “순서바꾸기 공유하기는 칩이나 버튼 형식이 낫겠다 사이즈는 작게”:
+      // 글자 버튼 대신 작은 회색 보조 버튼(Button sm, 보이는 높이 32, 누르는 칸 44)
       <p className="hg-planfoot">
         {bottomActions.map((a) => (
-          <button key={a.label} type="button" className="hg-btn hg-btn--link" onClick={a.onSelect}>
+          <Button key={a.label} size="sm" onClick={a.onSelect}>
+            {'icon' in a && a.icon ? <Icon name={a.icon} size={16} /> : null}
             {a.label}
-          </button>
+          </Button>
         ))}
       </p>
     ) : null;
@@ -949,11 +957,13 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         {copy.editDone}
       </button>
     ) : undefined;
+  // 2026-12-16 사용자 결정 “저장하기는 프라이머리 색상이 낫지 않나”: 머리 자리라 채운 버튼이 아니라
+  // 오렌지 글자(accent-app-text, 대비 예외 ‘14px 이상 짧은 말’). 변경사항이 없으면 평소 회색으로 흐려진다
   const saveAction = (cls: string) =>
     canEdit ? (
       <button
         type="button"
-        className={cls}
+        className={`${cls} hg-headaction--save`}
         disabled={!dirty || busy}
         aria-busy={busy || undefined}
         onClick={() => void save()}

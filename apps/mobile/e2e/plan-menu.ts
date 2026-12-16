@@ -9,11 +9,11 @@ export async function planAction(page: Page, name: string) {
   await planFoot(page).getByRole('button', { name, exact: true }).click();
 }
 
-/** 맨 아래 글자 버튼 글자(없으면 빈 목록) */
+/** 맨 아래 버튼 글자(없으면 빈 목록) */
 export async function planItems(page: Page): Promise<string[]> {
   await expect(page.locator('.hg-plancard').first()).toBeVisible();
   if ((await planFoot(page).count()) === 0) return [];
-  return planFoot(page).getByRole('button').allTextContents();
+  return (await planFoot(page).getByRole('button').allTextContents()).map((t) => t.trim());
 }
 
 /** 머리 ‘저장하기’(변경사항이 있을 때만 활성) */

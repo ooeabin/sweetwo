@@ -172,10 +172,13 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
   await expect(page.getByRole('button', { name: '편집', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '더 보기' })).toHaveCount(0);
   expect(await planItems(page)).toEqual(['순서 바꾸기', '공유하기']);
-  // 맨 아래 글자 버튼은 모두 회색 글자 버튼(hg-btn--link), 누르는 칸 44(안쪽 여백 + 같은 만큼 음수 margin)
+  // 2026-12-16 사용자 결정 “칩이나 버튼 형식이 낫겠다 사이즈는 작게”: 작은 회색 보조 버튼
+  // (보이는 높이 32, 누르는 칸 44는 hg-btn--sm ::after)
   for (const el of await planFoot(page).getByRole('button').all()) {
-    await expect(el).toHaveClass(/hg-btn--link/);
-    expect((await el.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(43.9);
+    await expect(el).toHaveClass(/hg-btn--secondary/);
+    await expect(el).toHaveClass(/hg-btn--sm/);
+    expect(Math.round((await el.boundingBox())?.height ?? 0)).toBe(32);
+    expect(await el.evaluate((b2) => getComputedStyle(b2, '::after').height)).toBe('44px');
   }
   // 고친 게 없으면 ‘저장하기’는 비활성
   const save = planSave(page);
