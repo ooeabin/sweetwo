@@ -249,7 +249,7 @@ export function PlanSheet({
 }
 
 /**
- * W-01 월급 줄 금액 시트(20 W-01 3b, 2026-11-19 사용자 결정): 월급 금액(좁은 창 숫자 키패드, 0원 가능) + 바뀐 뒤 미계획 금액.
+ * W-01 월급 줄 금액 시트(20 W-01 3b): 월급 금액(좁은 창 숫자 키패드, 0원 가능)과 계획 금액 초과 안내.
  * 월급날이 아직 없고 금액이 0보다 크면 월급날 휠도 같이(S-11c와 같은 규칙, 월급날 없이는 확인 목록을 못 만듦).
  * planned = 월급 계획 줄 합(보내기 줄 뺌), others = 합쳐서에서 상대 월급(각자는 0)
  */
@@ -309,17 +309,13 @@ export function IncomeSheet({
           // 월급날 고르기도 금액 칸 아래·키패드 위(AmountInput extra, 키패드는 본문 맨 아래, 2026-11-29)
           extra={
             <>
-              <p className="hg-help" aria-live="polite">
-                {left >= 0 ? (
-                  speakMasked(copy.leftover(won(left)))
-                ) : (
-                  <>
-                    {copy.overPlan[0]}
-                    <span className="hg-over">{speakMasked(won(-left))}</span>
-                    {copy.overPlan[1]}
-                  </>
-                )}
-              </p>
+              {left < 0 && (
+                <p className="hg-help" aria-live="polite">
+                  {copy.overPlan[0]}
+                  <span className="hg-over">{speakMasked(won(-left))}</span>
+                  {copy.overPlan[1]}
+                </p>
+              )}
               {needDay && (
                 <PaydayPicker
                   label={copy.incomeDay}
