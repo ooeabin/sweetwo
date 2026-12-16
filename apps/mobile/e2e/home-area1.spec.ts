@@ -311,9 +311,27 @@ test('홈 월 수입 영역의 고양이 그림과 카드 둘, 타일은 값 강
   await expect(calendarValue).toHaveCSS('font-size', '15px');
   await expect(assetValue).toHaveCSS('font-size', '17px');
   await expect(assetSub).toHaveText('순자산');
-  const assetValueY = (await assetValue.boundingBox())?.y ?? 0;
-  expect((await calendarValue.boundingBox())?.y).toBe(assetValueY);
-  expect((await assetSub.boundingBox())?.y).toBeGreaterThan(assetValueY);
+  // 2026-12-15 사용자 결정 “타이틀 아래 영역도 위아래 기준 가운데”: 제목 아래 칸이 남은 자리를 다 쓰고
+  // 그 안에서 세로 가운데라, 줄 수가 다른 타일끼리 값의 높이는 더 이상 같지 않다(예전 2026-12-14 ‘같은 높이’).
+  // 대신 값 묶음이 칸 가운데에 선다: 위 여백과 아래 여백이 거의 같다(1px 안쪽)
+  const body = assets.locator('.hg-hubtile__body');
+  const head = assets.locator('.hg-hubtile__heading');
+  const [tileBox, headBox, bodyBox] = await Promise.all([
+    assets.boundingBox(),
+    head.boundingBox(),
+    body.boundingBox(),
+  ]);
+  const inner = assetSub; // 값 묶음 마지막 줄
+  const [valBox, subBox] = await Promise.all([assetValue.boundingBox(), inner.boundingBox()]);
+  const above = (valBox?.y ?? 0) - ((bodyBox?.y ?? 0) + 0);
+  const below =
+    (bodyBox?.y ?? 0) + (bodyBox?.height ?? 0) - ((subBox?.y ?? 0) + (subBox?.height ?? 0));
+  expect(Math.abs(above - below)).toBeLessThanOrEqual(1);
+  expect((await calendarValue.boundingBox())?.y).toBeGreaterThan(headBox?.y ?? 0);
+  expect((await assetSub.boundingBox())?.y).toBeGreaterThan(
+    (await assetValue.boundingBox())?.y ?? 0,
+  );
+  expect(tileBox).toBeTruthy();
   const plan = page.getByRole('group', { name: /^월 수입 계획 템플릿/ });
   // 2026-12-14 사용자 결정 “수입 체크·템플릿 앞 조그만 이모지는 지우고 영역 자체를 레퍼런스처럼”:
   // 카드 둘에는 그림이 없고, 체크 카드에만 확인 진행 막대

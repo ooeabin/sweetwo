@@ -334,17 +334,23 @@ export function HubTile({
           ))}
         <span className="hg-hubtile__title">{title}</span>
       </span>
-      {value !== undefined && <span className="hg-hubtile__value">{value}</span>}
-      {badge ? (
-        <span className="hg-hubtile__subrow">
-          {sub && <span className="hg-hubtile__sub">{sub}</span>}
-          <span className="hg-hubtile__badge">{badge}</span>
-        </span>
-      ) : (
-        sub && <span className={cx('hg-hubtile__sub', hint && 'hg-hubtile__sub--hint')}>{sub}</span>
-      )}
-      {sub2 && <span className="hg-hubtile__sub">{sub2}</span>}
-      {foot && <span className="hg-hubtile__foot">{foot}</span>}
+      {/* 제목 아래 칸은 남은 자리를 다 쓰고 그 안에서 세로 가운데(2026-12-15 사용자 결정
+          “자산 관리·캘린더의 타이틀 아래 영역도 위아래 기준 가운데”) */}
+      <span className="hg-hubtile__body">
+        {value !== undefined && <span className="hg-hubtile__value">{value}</span>}
+        {badge ? (
+          <span className="hg-hubtile__subrow">
+            {sub && <span className="hg-hubtile__sub">{sub}</span>}
+            <span className="hg-hubtile__badge">{badge}</span>
+          </span>
+        ) : (
+          sub && (
+            <span className={cx('hg-hubtile__sub', hint && 'hg-hubtile__sub--hint')}>{sub}</span>
+          )
+        )}
+        {sub2 && <span className="hg-hubtile__sub">{sub2}</span>}
+        {foot && <span className="hg-hubtile__foot">{foot}</span>}
+      </span>
     </button>
   );
 }
