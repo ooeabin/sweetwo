@@ -180,9 +180,6 @@ export function PlanSheet({
     myName: string;
     partnerName: string;
     iAmStarter: boolean;
-    /** 두 칸 이름 앞 사람 사진(2026-12-16 사용자 결정 “바텀모달에 이름 앞에도 프로필 사진 넣어줘”) */
-    myArt?: ReactNode;
-    partnerArt?: ReactNode;
   };
 }) {
   const [v, setV] = useState<number | null>(initial);
@@ -258,7 +255,6 @@ export function PlanSheet({
         <AmountInput
           // ‘같이’ 줄이면 내 몫(위)·상대 몫(아래) 두 칸, 아니면 총액 한 칸(2026-12-07 ADR 0013)
           label={two ? shares.myName : title}
-          labelArt={two ? shares.myArt : undefined}
           showLabel={two}
           value={two ? mineV : v}
           onChange={two ? setMineV : setV}
@@ -266,7 +262,6 @@ export function PlanSheet({
             two
               ? {
                   label: shares.partnerName,
-                  labelArt: shares.partnerArt,
                   value: partnerV,
                   onChange: setPartnerV,
                   allowZero: true,

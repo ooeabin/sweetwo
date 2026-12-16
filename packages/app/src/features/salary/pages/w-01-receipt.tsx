@@ -856,24 +856,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     sheetLine && connected && ownerOf(sheetLine) == null
       ? (() => {
           const s = lineShares(sheetLine, { me: m.id, starterId });
-          // 2026-12-16 사용자 결정 “바텀모달에 이름 앞에도 프로필 사진 넣어줘”: 두 칸 이름 앞 사람 사진
-          return s
-            ? {
-                ...s,
-                myName,
-                partnerName,
-                iAmStarter: starterId === m.id,
-                myArt: <PersonDot name={myName} starter={starterId === m.id} userId={m.id} size="sm" />,
-                partnerArt: (
-                  <PersonDot
-                    name={partnerName}
-                    starter={starterId !== m.id}
-                    userId={p?.id}
-                    size="sm"
-                  />
-                ),
-              }
-            : undefined;
+          return s ? { ...s, myName, partnerName, iAmStarter: starterId === m.id } : undefined;
         })()
       : undefined;
   const sheetEl = sheetLine ? (
