@@ -4,6 +4,7 @@ import { BottomSheet } from './BottomSheet';
 import { Button } from './Button';
 import { Chip } from './Chip';
 import { Icon } from './Icon';
+import { Illustration, type IllustrationName } from './Illustration';
 import { PageHeader } from './PageHeader';
 import { AmountInput, type SecondAmount } from './question/AmountInput';
 import { useTouch } from './question/useNarrow';
@@ -117,6 +118,11 @@ export function FormScreen({
 export interface StepDone {
   label: string;
   value: string;
+  /**
+   * 값(항목 이름) 바로 앞 작은 그림 20px(2026-12-16 사용자 결정 “추가 상세 화면에서도 항목 이름 앞에
+   * 이모지 넣어줘”). W-01 영수증 줄과 같은 칩 그림이라 고른 것이 한눈에 이어진다. 없으면 자리도 없음
+   */
+  art?: IllustrationName;
   onClick?: () => void;
 }
 
@@ -144,12 +150,18 @@ export function FormStepHead({
               {x.onClick ? (
                 <button type="button" className="hg-form__donebtn" onClick={x.onClick}>
                   <span className="hg-form__donename">{x.label}</span>
-                  <span className="hg-form__doneval">{x.value}</span>
+                  <span className="hg-form__doneval">
+                    {x.art && <Illustration name={x.art} className="hg-form__doneart" />}
+                    {x.value}
+                  </span>
                 </button>
               ) : (
                 <>
                   <span className="hg-form__donename">{x.label}</span>
-                  <span className="hg-form__doneval">{x.value}</span>
+                  <span className="hg-form__doneval">
+                    {x.art && <Illustration name={x.art} className="hg-form__doneart" />}
+                    {x.value}
+                  </span>
                 </>
               )}
             </li>

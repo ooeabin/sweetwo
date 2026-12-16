@@ -330,6 +330,12 @@ export function W11SavingAdd() {
                   {
                     label: copy.formNameQ,
                     value: name || copy.savingEmptyCustom,
+                    // 2026-12-16 사용자 결정: 고른 항목 이름 앞에 W-01 줄과 같은 칩 그림
+                    // (종류 칩으로 고른 이름만. 직접 정한 이름은 그림이 없어 자리도 없다)
+                    art: (() => {
+                      const chip = savingKindByName(name, copy.chipNames);
+                      return chip ? SAVING_ART[chip] : undefined;
+                    })(),
                     onClick: () => setAtPick(true),
                   },
                 ],

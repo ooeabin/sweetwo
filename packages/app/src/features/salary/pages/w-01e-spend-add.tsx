@@ -13,7 +13,7 @@ import {
 import { useState } from 'react';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { money } from '../../../shared/mask';
-import { copy } from '../copy';
+import { copy, spendLineArt } from '../copy';
 import { formHero } from '../form-logic';
 import { NameChipGroups } from '../../../shared/name-chips';
 import { NameSheet } from '../name-sheet';
@@ -140,6 +140,8 @@ export function W01eSpendAdd({
                 {
                   label: copy.formSpendNameQ,
                   value: name || copy.spendEmpty.other,
+                  // 2026-12-16 사용자 결정: 고른 항목 이름 앞에 W-01 줄과 같은 칩 그림
+                  art: spendLineArt(name),
                   onClick: () => setAtPick(true),
                 },
               ],

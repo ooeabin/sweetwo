@@ -21,7 +21,8 @@ import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
 import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
-import { copy } from '../copy';
+import { copy, spendLineArt } from '../copy';
+import { NameWithArt } from '../name-art';
 import { useMe, usePartner, useSpace, useSplits } from '../data';
 import { NameSheet } from '../name-sheet';
 import { MemoSheet, OwnerChoice } from '../receipt-parts';
@@ -149,7 +150,8 @@ export function W01dSpendLine() {
   const body = (
     <div key="l" className="hg-stack">
       <PageHeader
-        title={line.name ?? ''}
+        // 2026-12-16 사용자 결정 “추가 상세 화면에서도 항목 이름 앞에 이모지”: W-01 줄과 같은 칩 그림
+        title={<NameWithArt name={line.name ?? ''} art={spendLineArt(line.name ?? '')} />}
         backLabel={copy.back}
         backTo={copy.planTitle}
         onBack={back}
