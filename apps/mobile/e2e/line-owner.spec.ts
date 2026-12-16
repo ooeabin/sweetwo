@@ -90,8 +90,8 @@ test('W-01 꼬리표·남의 몫 자물쇠 Toast, 지출 상세에서 누구 몫
     .getByRole('button', { name: '이어서 쓸게요' })
     .click();
   await expect(who.getByRole('radio', { name: '같이' })).toHaveAttribute('aria-checked', 'true');
-  // ‘수정하기’로 초안에 담고 W-01로, 서버 저장은 W-01 ‘저장하기’
-  await page.getByRole('button', { name: '수정하기' }).click();
+  // ‘확인’으로 초안에 담고 W-01로, 서버 저장은 W-01 ‘저장하기’
+  await page.getByRole('button', { name: '확인', exact: true }).click();
   await expect(spend.getByRole('button', { name: /^식비/ })).toBeVisible();
   expect(lineOf(db, '식비')?.user_id).toBe(chanwoo.id);
   await planSaveNow(page);
@@ -154,15 +154,15 @@ test('W-01d 지출 상세: ‘같이’ 줄은 금액 칸 둘, 한 칸만 고쳐
   const info = page.getByRole('region', { name: '정보' });
   await expect(info).toContainText('2026년 10월 1일');
   await expect(info).toContainText('예빈');
-  // 내 몫만 17.5만 → 18.5만(총액 36만, 1만 원 단위). 2026-12-16: ‘수정하기’로 초안에 담고 W-01에서 저장
+  // 내 몫만 17.5만 → 18.5만(총액 36만, 1만 원 단위). 2026-12-16: ‘확인’으로 초안에 담고 W-01에서 저장
   await fillAmount(page, '찬우', 185000);
-  await page.getByRole('button', { name: '수정하기' }).click();
+  await page.getByRole('button', { name: '확인', exact: true }).click();
   await planSaveNow(page);
   await expect.poll(() => lineOf(db, '용돈')?.amount).toBe(360_000);
   expect(lineOf(db, '용돈')?.starter_amount).toBe(185_000);
 });
 
-test('W-10 저축·투자 상세에서 누구 몫 고르기 → ‘수정하기’ → W-01 ‘저장하기’에서 항목 주인 바뀜(2026-12-16)', async ({
+test('W-10 저축·투자 상세에서 누구 몫 고르기 → ‘확인’ → W-01 ‘저장하기’에서 항목 주인 바뀜(2026-12-16)', async ({
   page,
 }) => {
   const db = await open(page);
@@ -179,7 +179,7 @@ test('W-10 저축·투자 상세에서 누구 몫 고르기 → ‘수정하기�
   await expect(page.getByRole('textbox', { name: '예빈', exact: true })).toBeVisible();
   await who.getByRole('radio', { name: '찬우' }).click();
   await expect(page.getByRole('textbox', { name: '예빈', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: '수정하기' }).click();
+  await page.getByRole('button', { name: '확인', exact: true }).click();
   await expect(page).toHaveURL(/\/salary\/plan\//);
   expect(db.goals.find((g) => g.id === 'goal-e')?.owner_user_id ?? null).toBeNull();
   await planSaveNow(page);

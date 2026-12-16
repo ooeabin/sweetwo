@@ -139,6 +139,7 @@ export function PlanSheet({
   onConfirm,
   onClose,
   onItem,
+  onRemove,
   masked,
   onFixIncome,
   owner,
@@ -165,6 +166,8 @@ export function PlanSheet({
   onClose: () => void;
   /** 줄 상세로(지출 W-01d, 저축·투자 W-10). 지우기·이름·메모는 모두 그 화면에서(2026-12-04) */
   onItem?: () => void;
+  /** 템플릿 초안에서 이 줄 빼기(‘상세 보기’ 옆 빨간 글자, 2026-12-17) */
+  onRemove?: () => void;
   masked?: boolean;
   /** 월급을 넘을 때 ‘월급 고치기’(W-01 3b 월급 금액 시트). 없으면 문구만 */
   onFixIncome?: () => void;
@@ -221,20 +224,30 @@ export function PlanSheet({
           </Button>
           {/* 2026-12-04 사용자 결정 “상세 보기 누르기 힘들 것 같은데 … 밑줄?”: 주 버튼 아래 가운데 글자 버튼에 밑줄을 둬
               누를 수 있다는 걸 분명히(글 속 링크와 같은 모양, DESIGN ‘포커스·링크’). 누르는 칸은 hg-btn--link 규칙대로 44 */}
-          {onItem && (
-            <button
-              type="button"
-              className="hg-btn hg-btn--link hg-btn--underline"
-              style={{ alignSelf: 'center' }}
-              onClick={onItem}
-            >
-              {copy.seeItem}
-            </button>
+          {/* 2026-12-17 사용자 결정 “상세보기 옆에 항목지우기 버튼도 같은 스타일인데 에러 컬러로”:
+              ‘상세 보기’와 나란히 빨간 밑줄 글자 ‘항목 지우기’. 템플릿 초안에서만 빼서 확인창은 없다(확인창 기준 ①) */}
+          {(onItem || onRemove) && (
+            <div className="hg-row" style={{ justifyContent: 'center', gap: 'var(--space-4)' }}>
+              {onItem && (
+                <button
+                  type="button"
+                  className="hg-btn hg-btn--link hg-btn--underline"
+                  onClick={onItem}
+                >
+                  {copy.seeItem}
+                </button>
+              )}
+              {onRemove && (
+                <button
+                  type="button"
+                  className="hg-btn hg-btn--link hg-btn--underline hg-btn--danger-text"
+                  onClick={onRemove}
+                >
+                  {copy.removeLine}
+                </button>
+              )}
+            </div>
           )}
-          {/* 2026-12-04 사용자 결정 “항목 지우기 버튼도 제거하고 그 자리에 상세 보기”: 지우기는 줄 상세
-              (지출 W-01d, 저축·투자 W-10) 맨 아래에서 확인창과 함께. 시트에는 금액과 ‘상세 보기’만.
-              2026-12-16 사용자 결정 “상세보기로 통일”: 아직 저장하지 않은 줄도 줄 상세가 초안 값으로
-              그리므로, 시트에만 있던 ‘이 줄 빼기’는 없앴다 */}
         </>
       }
     >

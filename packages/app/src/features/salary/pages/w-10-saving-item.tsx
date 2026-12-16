@@ -1,4 +1,4 @@
-import { qk, trashGoals } from '@sweetwo/api';
+import { qk, trashGoals, updateGoal } from '@sweetwo/api';
 import {
   formatDateFull,
   formatYm,
@@ -43,12 +43,12 @@ import { useMe, usePartner, useSavingRealtime, useSplits } from '../data';
 import { trackSharedGoal, useSavingItems } from '../saving';
 import { toDraft, usePlanDraft } from '../plan-draft';
 import { AchieveWatch, SavingAskSheet, SavingLoadError } from '../saving-parts';
-import { OwnerChoice } from '../receipt-parts';
+import { MemoSheet, OwnerChoice } from '../receipt-parts';
 import { AfterChoice } from './w-12a-saving-after';
 
-// W-10 저금 항목 상세(20, ADR 0007). 머리(‹ 이름 수정하기) → 매달 금액 칸 → 누구 몫 → 접힌 줄 → 정보 → 항목 지우기.
+// W-10 저금 항목 상세(20, ADR 0007). 머리(‹ 이름 확인) → 매달 금액 칸 → 누구 몫 → 접힌 줄 → 정보 → 항목 지우기.
 // 2026-12-16 사용자 결정: 머리 오른쪽 ⋯(이름 바꾸기·메모·바로잡기·쓸 곳 메모·이 템플릿에서 빼기·그만 모으기)은 없애고
-// 그 자리에 ‘수정하기’. 매달 금액·누구 몫은 이 화면에 들고 있다가 ‘수정하기’로 그 템플릿 초안에 담는다
+// 그 자리에 ‘확인’. 매달 금액·누구 몫은 이 화면에 들고 있다가 ‘확인’으로 그 템플릿 초안에 담는다
 // (서버 저장은 W-01 ‘저장하기’). 고친 채 ‹나 접힌 줄로 떠나면 “그만둘까요?”로 묻고 버린다.
 // 남의 몫 저금은 보기만(2026-11-30 줄 주인). 그만 모은 항목은 기록만. 상대 변경은 Realtime(S7-02)
 export function W10SavingItem() {
@@ -65,6 +65,7 @@ export function W10SavingItem() {
   const splits = useSplits();
   // 저금 카드 ‘자세히 보기’(기한, 월 필요액, 예상, 남은 금액). 처음엔 접힘(2026-11-15 3차 검토)
   const [more, setMore] = useState(false);
+  const [memoOpen, setMemoOpen] = useState(false);
   const [edit, setEdit] = useState<{
     amount?: number;
     starter?: number | null;
@@ -118,7 +119,7 @@ export function W10SavingItem() {
   const showEdit = i.canEdit || locked;
   // 2026-12-04 ‘상세는 추가 화면처럼’: 고칠 수 있을 때만 금액 칸 + 접힌 줄, 아니면 읽기 전용 목록 줄
   const canForm = i.canEdit && !locked && !closed;
-  // 그 템플릿 초안의 이 항목 줄(이 템플릿에서 빼 뒀으면 없음 → ‘수정하기’가 다시 넣는다)
+  // 그 템플릿 초안의 이 항목 줄(이 템플릿에서 빼 뒀으면 없음 → ‘확인’이 다시 넣는다)
   const draftLines =
     plan.splitId && plan.splitId === tpl?.id ? plan.lines : (tpl?.split_line ?? []).map(toDraft);
   const dLine = draftLines.find((l) => l.kind === 'saving' && l.goalId === g.id);
@@ -203,6 +204,15 @@ export function W10SavingItem() {
         return refresh();
       })
       .catch(() => toast(copy.loadFailed));
+  // 메모는 항목(goal) 것이라 템플릿 초안이 아니라 바로 저장한다(예전 메모 화면 W-10a와 같음)
+  const saveMemo = (memo: string | null) =>
+    void updateGoal(g.id, { memo })
+      .then(() => {
+        trackSharedGoal(d);
+        toast(copy.memoChanged);
+        return refresh();
+      })
+      .catch(() => toast(copy.saveFailed, { label: copy.retry, onClick: () => saveMemo(memo) }));
 
   const body = (
     <div key="l" className="hg-stack hg-goaldetail">
@@ -222,7 +232,7 @@ export function W10SavingItem() {
         backLabel={copy.back}
         backTo={copy.tabTitle}
         onBack={() => leaveAsk.tryLeave(dirty, back)}
-        // 2026-12-16 사용자 결정: ⋯ 대신 ‘수정하기’(고친 게 있을 때만). 템플릿 초안에 담기만 한다
+        // 2026-12-16 사용자 결정: ⋯ 대신 ‘확인’(고친 게 있을 때만). 템플릿 초안에 담기만 한다
         action={
           canForm ? (
             <button
@@ -335,11 +345,12 @@ export function W10SavingItem() {
                 value={m(g.start_saved ?? 0)}
                 onClick={() => go(`${togetherPaths.adjust(id)}/1`)}
               />
+              {/* 2026-12-17 사용자 결정 “메모 입력하기 눌렀을 때 바텀 모달로”: 다른 화면으로 가지 않고 시트(W-01d와 같음) */}
               <FormFold
                 label={copy.foldMemo}
                 value={g.memo || undefined}
                 placeholder={copy.foldWrite}
-                onClick={() => go(savingPaths.edit(id, 'memo'))}
+                onClick={() => setMemoOpen(true)}
               />
             </FormFolds>
           </div>
@@ -446,6 +457,16 @@ export function W10SavingItem() {
         )}
         {/* W-11 끝(20 W-11 고친 점): 미합류면 초대 */}
         {ask === 'invite' && <SavingAskSheet onClose={closeAsk} />}
+        {memoOpen && (
+          <MemoSheet
+            value={g.memo ?? ''}
+            onClose={() => setMemoOpen(false)}
+            onDone={(v) => {
+              setMemoOpen(false);
+              if ((v || null) !== (g.memo ?? null)) saveMemo(v || null);
+            }}
+          />
+        )}
         {removeAsk.modal}
         {leaveAsk.modal}
       </div>

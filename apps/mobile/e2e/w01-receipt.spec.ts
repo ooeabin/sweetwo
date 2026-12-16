@@ -484,9 +484,9 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   await page.locator('.hg-form__fold', { hasText: '항목 이름' }).click();
   await page.getByRole('dialog').getByRole('textbox').first().fill('찬우 용돈');
   await page.getByRole('dialog').getByRole('button', { name: '다음' }).click();
-  // 2026-12-16: 상세 화면에서 고친 것은 ‘수정하기’로 초안에 담고(Toast 없음) W-01에서 저장한다
+  // 2026-12-16: 상세 화면에서 고친 것은 ‘확인’으로 초안에 담고(Toast 없음) W-01에서 저장한다
   await expect(page.locator('.hg-toast')).toHaveCount(0);
-  await page.getByRole('button', { name: '수정하기' }).click();
+  await page.getByRole('button', { name: '확인', exact: true }).click();
   await expect(page.getByRole('button', { name: /^찬우 용돈 / })).toBeVisible();
   await planSaveNow(page);
   expect(lineOf(db, 'custom', '찬우 용돈')).toBeDefined();
@@ -511,10 +511,10 @@ test('지출 줄 지우기는 상세 화면 → 초안 → 저장, W-10에는 �
   expect(waitLine(db, 'fixed')).toBeUndefined();
   // 저축·투자 줄이 있으니 그래프는 그대로(2026-12-04 그래프 규칙)
   await expect(page.locator('.hg-plansum__chart')).toBeVisible();
-  // 2026-12-16 사용자 결정: W-10 머리 ⋯(그만 모으기 등)는 없애고 그 자리에 ‘수정하기’(고친 게 없으면 비활성)
+  // 2026-12-16 사용자 결정: W-10 머리 ⋯(그만 모으기 등)는 없애고 그 자리에 ‘확인’(고친 게 없으면 비활성)
   await page.goto('/salary/items/goal-e');
   await expect(page.getByRole('button', { name: '더보기' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '수정하기' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '확인', exact: true })).toBeDisabled();
 });
 
 test('저축·투자 항목을 지우면 열었던 템플릿에 남음', async ({ page }) => {

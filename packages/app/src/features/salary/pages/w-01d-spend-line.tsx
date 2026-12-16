@@ -30,13 +30,13 @@ import { NameSheet } from '../name-sheet';
 import { MemoSheet, OwnerChoice } from '../receipt-parts';
 import { salaryPaths } from '../paths';
 
-/** 이 화면에서 고친 값(‘수정하기’를 누르면 템플릿 초안에 담는다) */
+/** 이 화면에서 고친 값(‘확인’을 누르면 템플릿 초안에 담는다) */
 type Edit = Partial<Pick<DraftLine, 'amount' | 'starter' | 'name' | 'memo' | 'userId'>>;
 
 /**
  * W-01d 지출 줄 상세(2026-12-04 사용자 결정 “지출에서 세부 항목 눌렀을 때 보이는 바텀시트가 저축·투자 세부 항목 눌렀을 때랑 다름, 통일해 줘”):
  * 저축·투자 상세(W-10)와 같은 틀 — 매달 금액은 화면에서 바로 고치는 칸, 이름·메모는 접힌 줄, 맨 아래 ‘항목 지우기’.
- * 2026-12-16 사용자 결정: 고친 것은 이 화면에 들고 있다가 머리 ‘수정하기’로 템플릿 초안에 담고(서버 저장은 W-01 ‘저장하기’),
+ * 2026-12-16 사용자 결정: 고친 것은 이 화면에 들고 있다가 머리 ‘확인’으로 템플릿 초안에 담고(서버 저장은 W-01 ‘저장하기’),
  * 고친 채 ‹를 누르면 “그만둘까요?”로 묻고 버린다.
  */
 export function W01dSpendLine() {
@@ -53,7 +53,7 @@ export function W01dSpendLine() {
   const [edit, setEdit] = useState<Edit>({});
   // 2026-12-07 사용자 결정: 줄 금액 0원 불가. 0원을 넣으면 칸 아래로 안내 한 줄
   const [zeroAmount, setZeroAmount] = useState(false);
-  // 월 수입을 넘거나 1만 원 단위가 아닌 금액이 칸에 있으면 ‘수정하기’를 막는다
+  // 월 수입을 넘거나 1만 원 단위가 아닌 금액이 칸에 있으면 ‘확인’을 막는다
   const [badAmount, setBadAmount] = useState(false);
   // ‘같이’ 줄 두 칸(2026-12-07 ADR 0013): 두 onChange(좁은 창 시트는 둘을 잇달아 커밋)를 한 번에 모음
   const pending = useRef<{ mine: number; partner: number } | null>(null);
@@ -68,7 +68,7 @@ export function W01dSpendLine() {
   const split =
     splits.data?.find((s) => s.split_line.some((l) => l.id === id)) ??
     splits.data?.find((s) => s.id === plan.splitId);
-  // 다른 길로 바로 들어왔으면 이 줄의 템플릿 초안을 연다(‘수정하기’는 늘 초안에 담는다)
+  // 다른 길로 바로 들어왔으면 이 줄의 템플릿 초안을 연다(‘확인’는 늘 초안에 담는다)
   useEffect(() => {
     if (split && plan.splitId !== split.id) plan.open(split.id, split.version, split.split_line);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -202,7 +202,7 @@ export function W01dSpendLine() {
         backLabel={copy.back}
         backTo={copy.planTitle}
         onBack={() => leaveAsk.tryLeave(dirty, back)}
-        // 2026-12-16 사용자 결정: 머리 오른쪽 ‘수정하기’(고친 게 있을 때만). 템플릿 초안에 담기만 한다
+        // 2026-12-16 사용자 결정: 머리 오른쪽 ‘확인’(고친 게 있을 때만). 템플릿 초안에 담기만 한다
         action={
           <button
             type="button"

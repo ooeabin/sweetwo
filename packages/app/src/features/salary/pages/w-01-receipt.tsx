@@ -548,7 +548,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     run(async () => {
       if (!split || draft.version === null || !dirty) return;
       try {
-        // 저축·투자 줄의 누구 몫은 항목(goal) 것이라 save_template_lines가 아니라 항목 주인 바꾸기로(W-10 ‘수정하기’)
+        // 저축·투자 줄의 누구 몫은 항목(goal) 것이라 save_template_lines가 아니라 항목 주인 바꾸기로(W-10 ‘확인’)
         const owners = draftLines.flatMap((d) => {
           const b = draft.base.find((x) => x.key === d.key);
           return d.kind === 'saving' && d.goalId && b && (d.userId ?? null) !== (b.userId ?? null)
@@ -914,6 +914,11 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           ? () => nav(savingPaths.item(sheetLine.goal_id ?? ''), { state: { templateId: split?.id } })
           : () => nav(salaryPaths.line(sheetLine.id))
       }
+      // 2026-12-17 사용자 결정: 시트에서도 바로 지운다. 초안에서만 빠지고 ‘저장하기’에서 지워진다(저축·투자는 이 템플릿에서만 빠짐)
+      onRemove={() => {
+        draft.remove(sheetLine.id);
+        setSheet(null);
+      }}
     />
   ) : sheetIncome ? (
     <IncomeSheet
@@ -980,7 +985,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         ...(!isCurrent && canEdit ? [{ label: copy.templateUse, onSelect: useThis }] : []),
         // 2026-12-03 사용자 결정 “순서 바꿀 항목이 없거나 1개일 때 비활성화”: 줄이 둘 이상일 때만 보임
         ...(reorderable && canEdit
-          ? [{ label: copy.reorder, onSelect: () => setEdit(true) }]
+          ? [{ label: copy.reorder, icon: 'arrows-down-up' as const, onSelect: () => setEdit(true) }]
           : []),
         // 2026-12-16 사용자 결정 “공유하기 앞에는 어울리는 이모지” → “설정 같은 이모지 스타일로”(사용자가 보낸 그림: 종이비행기):
         // 색 이모지가 아니라 설정 화면과 같은 Phosphor 선 아이콘(그림 원칙 ‘UI 아이콘은 Phosphor’)

@@ -36,6 +36,7 @@ Phosphor 아이콘(MIT 라이선스) 91개(2026-11-13 `arrows-clockwise`, 2026-1
 | `hg-ico--copy` | `copy` |  |
 | `hg-ico--delete` | `backspace` |  |
 | `hg-ico--dots-six-vertical` | `dots-six-vertical` | 순서 바꾸기 손잡이(ReorderList) |
+| `hg-ico--arrows-down-up` | `arrows-down-up` | W-01 아래 ‘순서 바꾸기’ 버튼 앞(2026-12-17 사용자 결정 “공유하기처럼 어울리는 아이콘”) |
 | `hg-ico--download` | `download` | 웹사이트 다운로드 버튼 |
 | `hg-ico--ellipsis` | `dots-three` |  |
 | `hg-ico--envelope` | `envelope` | 문의 메일, 이메일 |

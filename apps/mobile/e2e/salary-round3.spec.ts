@@ -63,7 +63,7 @@ test('W-01 저축·투자 묶음(2026-11-18 옛 W-13 합침): W-02에는 저금 
   await expect(page.getByRole('button', { name: /^저축·투자, / })).toHaveCount(0);
 });
 
-test('W-10 매달 금액: 상세 화면 칸 → ‘수정하기’로 초안 → W-01 ‘저장하기’, 고친 채 ‹면 확인창(2026-12-16)', async ({
+test('W-10 매달 금액: 상세 화면 칸 → ‘확인’으로 초안 → W-01 ‘저장하기’, 고친 채 ‹면 확인창(2026-12-16)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -85,8 +85,8 @@ test('W-10 매달 금액: 상세 화면 칸 → ‘수정하기’로 초안 →
   await page.goto('/salary/items/goal-h');
   await expectAmount(page, '매달 얼마씩?', '950,000');
   await fillAmount(page, '매달 얼마씩?', 800_000);
-  // ‘수정하기’ → 그 템플릿(W-01) 초안에 담기고 W-01 ‘저장하기’에서 서버로
-  await page.getByRole('button', { name: '수정하기' }).click();
+  // ‘확인’ → 그 템플릿(W-01) 초안에 담기고 W-01 ‘저장하기’에서 서버로
+  await page.getByRole('button', { name: '확인', exact: true }).click();
   await expect(page).toHaveURL(/\/salary\/plan\//);
   expect(amountOf()).toBe(950_000);
   await planSaveNow(page);
