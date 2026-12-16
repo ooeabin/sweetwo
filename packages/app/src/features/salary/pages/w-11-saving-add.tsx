@@ -29,7 +29,7 @@ import {
   FormAmount,
   FormFold,
   FormFolds,
-  FormHero,
+  FormQuestion,
   FormScreen,
   FormSection,
   IconButton,
@@ -129,6 +129,8 @@ export function W11SavingAdd() {
     if (!atPick) return setAtPick(true);
     return quitNow();
   };
+  // 고른 종류 칩(질문 문장 앞 그림. 직접 정한 이름은 그림이 없어 자리도 없다)
+  const savingChip = savingKindByName(draft.name, copy.chipNames);
   if (!me.data || !space.data || !splits.data) return <QuestionSkeleton title={copy.formTitle} />;
   // 공동 월급 계획 하나(2026-11-30 ADR 0011). 템플릿이 없으면(첫 사용) 빈 계획으로 폼을 열고
   // 저장할 때 빈 템플릿을 먼저 만든다(2026-12-07 ADR 0013 결정 3, 예전 ‘그 자리에서 자동 생성’ useEnsureSplit은 없앰)
@@ -291,44 +293,9 @@ export function W11SavingAdd() {
         action={
           <IconButton icon="x" label={sharedCopy.leaveLabel} ghost onClick={quitNow} />
         }
-        // 2026-12-02 스테퍼: 1단계는 ‘무엇을 모을까요?’만 묻는 자리라 요약 문장(‘매달 얼마씩’)을 두지 않음
-        hero={
-          atPick ? undefined : (
-            <FormHero
-              lines={formHero({
-                name,
-                amount: monthly,
-                verb: copy.formVerbSave,
-                what: copy.formWhat,
-                money: shown,
-                // 2026-12-03 사용자 결정: 저축·투자는 “적금을 매달 얼마씩 모을까요?”(목적격 조사)
-                objectJosa: true,
-              })}
-            />
-          )
-        }
-        step={
-          atPick
-            ? { index: 1, total: 2 }
-            : {
-                index: 2,
-                total: 2,
-                // 1단계에서 답한 줄이 위에 쌓임(누르면 다시 고르기)
-                done: [
-                  {
-                    label: copy.formNameQ,
-                    value: name || copy.savingEmptyCustom,
-                    // 2026-12-16 사용자 결정: 고른 항목 이름 앞에 W-01 줄과 같은 칩 그림
-                    // (종류 칩으로 고른 이름만. 직접 정한 이름은 그림이 없어 자리도 없다)
-                    art: (() => {
-                      const chip = savingKindByName(name, copy.chipNames);
-                      return chip ? SAVING_ART[chip] : undefined;
-                    })(),
-                    onClick: () => setAtPick(true),
-                  },
-                ],
-              }
-        }
+        // 2026-12-16 사용자 결정 “이 영역도 제거하자”: 1단계에서 답한 줄은 두지 않는다
+        // (고른 이름은 바로 아래 질문 문장에 그대로 나오고, 바꾸려면 ‹로 1단계로 간다)
+        step={{ index: atPick ? 1 : 2, total: 2 }}
         primary={atPick ? undefined : { label: copy.addDone, disabled: !ready, loading: saving }}
         onSubmit={() => void save(draft)}
       >
@@ -368,7 +335,27 @@ export function W11SavingAdd() {
             {/* 2단계에 이름 칸을 두지 않는다(2026-12-02): 고른 이름은 위에 쌓인 줄로 보이고,
                 바꾸려면 그 줄 → 1단계 → ‘직접 정하기’ 시트(이름이 두 군데 보이지 않게) */}
             <FormSection
-              title={copy.formMonthlyQ}
+              // 2026-12-16 사용자 결정 “매달 얼마씩? 제거하고 그 자리에 ~을 매달 얼마씩 모을까요?
+              // 들어가게 하자 지금 말이 겹침” + “연금 앞에 해당하는 이모지”: 큰 히어로 문장을 없애고
+              // 같은 글을 질문 줄로 내렸다. 이름 앞에는 W-01 줄과 같은 칩 그림
+              title={
+                <FormQuestion
+                  art={
+                    savingChip ? (
+                      <Illustration name={SAVING_ART[savingChip]} className="hg-form__qart" />
+                    ) : undefined
+                  }
+                  lines={formHero({
+                    name,
+                    amount: monthly,
+                    verb: copy.formVerbSave,
+                    what: copy.formWhat,
+                    money: shown,
+                    // 2026-12-03 사용자 결정: 저축·투자는 “적금을 매달 얼마씩 모을까요?”(목적격 조사)
+                    objectJosa: true,
+                  })}
+                />
+              }
               aside={left > 0 ? `${copy.leftoverLabel} ${shown(left)}` : undefined}
             >
               <FormAmount

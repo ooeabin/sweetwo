@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (47a762b2). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (db6a6079). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2494,18 +2494,18 @@ button.hg-rankrow:focus-visible { outline: 2px solid var(--focus-ring); outline-
 .hg-plansum__sal { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); width: fit-content; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .hg-plansum__amt { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: 700 34px/38px var(--font-sans); letter-spacing: -0.5px; font-variant-numeric: tabular-nums; text-align: left; }
 button.hg-plansum__amt { cursor: pointer; }
-.hg-plansum__lock { flex: none; color: var(--slate); }
-/* 사람마다 한 줄(2026-12-16 사용자 결정 “냥 월 수입·댕 월 수입 간격을 많이 줄여 줘, 너무 떨어져 있음”):
-   보이는 줄 높이를 44 → 32로 줄이고, 누르는 줄은 안쪽 여백 + 같은 음수 margin으로 누르는 칸 44를 지킨다
-   (3차 검토 ‘누르는 칸 44’와 같은 방법). 줄 앞 사람 원은 24px(2026-12-16 “문구 앞에 프로필 사진 추가”) */
-.hg-plansum__people { margin: var(--space-2) 0 0; padding: 0; list-style: none; }
-.hg-plansum__person { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: var(--weight-medium) 15px/22px var(--font-sans); text-align: left; }
-button.hg-plansum__person { padding-block: 6px; margin-block: -6px; }
-.hg-plansum__pface { flex: none; display: inline-flex; }
+/* 합계 아래 한 줄: 겹친 프로필 사진 + 사람별 이름과 월 수입. */
+.hg-plansum__people { display: flex; align-items: center; gap: var(--space-2); }
+.hg-plansum__people > .hg-avatars { flex: none; }
+.hg-plansum__plist { display: flex; align-items: center; gap: var(--space-3); min-width: 0; margin: 0; padding: 0; list-style: none; }
+.hg-plansum__plist > li { min-width: 0; }
+.hg-plansum__person { display: flex; align-items: center; gap: var(--space-1); max-width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: var(--text-note); text-align: start; }
 button.hg-plansum__person { cursor: pointer; }
-.hg-plansum__pname { flex: 1; min-width: 0; color: var(--ink-2); }
-.hg-plansum__pnote { display: block; font: 400 13px/18px var(--font-sans); color: var(--slate); }
-.hg-plansum__pamt { flex: none; font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+button.hg-plansum__person .hg-plansum__pamt { text-decoration: underline; text-underline-offset: 0.15em; }
+.hg-plansum__pname, .hg-plansum__pnote, .hg-plansum__pamt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hg-plansum__pname { color: var(--ink-2); }
+.hg-plansum__pnote { color: var(--slate); }
+.hg-plansum__pamt { flex: 0 1 auto; font-weight: 700; }
 .hg-plansum__go { flex: none; color: var(--slate); }  /* 줄 오른쪽 ›(월급 줄 등). 2026-12-02 저축·투자 0원 행동 줄은 없앴지만 다른 줄이 계속 씀 */
 .hg-plansum__title { margin: var(--space-3) 0 0; font: 700 17px/30px var(--font-sans); letter-spacing: -0.3px; }
 .hg-plansum__title--error { color: var(--danger); }  /* 2026-11-19 문장 전체 빨강. 2026-11-26부터 쓰지 않음(금액만 .hg-over) */
@@ -3268,9 +3268,6 @@ button.hg-datepill { cursor: pointer; }
 .hg-plansum__legend li { font: var(--text-value); color: var(--slate); }
 .hg-plansum__lname { color: var(--slate); }
 .hg-plansum__lamt { font-weight: 400; }
-.hg-plansum__pname, .hg-plansum__person { font: var(--text-value); }
-.hg-plansum__pamt { font-weight: 700; }
-.hg-plansum__pnote { font: var(--text-note); }
 .hg-plancard__head { min-height: 0; padding: 0 0 var(--space-1); }
 .hg-plancard__title { font: var(--text-amount); letter-spacing: 0; }
 .hg-plancard__sum { font: var(--text-value); color: var(--slate); }
@@ -3463,6 +3460,18 @@ button.hg-datepill { cursor: pointer; }
 /* 2026-12-16 사용자 결정 “추가 상세 화면에서도 항목 이름 앞에 이모지 넣어줘”: 고른 항목 이름 앞 칩 그림 20px
    (W-01 영수증 줄 hg-receipt__art와 같은 그림). 밑줄은 글자에만 걸리게 그림은 밑줄 밖 */
 .hg-form__doneart { display: block; flex: none; width: 20px; height: 20px; text-decoration: none; }
+/* 질문 줄로 내린 한 문장(2026-12-16 사용자 결정 “매달 얼마씩? 제거하고 그 자리에 ~을 매달 얼마씩
+   모을까요?”): 제목 자리라 글은 그대로 두고, 이름 앞 칩 그림만 20px로 기준선에 맞춰 붙인다 */
+/* 2026-12-16 사용자 결정 “기존 큰 글씨랑 동일하게 가자”: 질문 줄로 내린 문장은 예전 히어로와 같은 크기
+   (`--text-title-1`). 질문 줄 자체(15/700)는 다른 섹션에서 그대로라 이 문장에만 입힌다 */
+.hg-form__qtitle { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.hg-form__qbig { display: flex; align-items: center; gap: var(--space-1); min-width: 0; font: var(--text-title-1); letter-spacing: -0.3px; color: var(--ink); word-break: keep-all; }
+/* 큰 문장이면 오른쪽 보조 글자(미계획 금액)는 아래 줄로 내려 두 글자가 부딪히지 않게 */
+.hg-form__q:has(.hg-form__qbig) { flex-wrap: wrap; align-items: baseline; }
+.hg-form__q:has(.hg-form__qbig) .hg-form__qtitle { flex: 1 1 100%; }
+.hg-form__q:has(.hg-form__qbig) .hg-form__aside { flex: 1 1 100%; text-align: left; }
+.hg-form__qart { display: block; flex: none; width: 20px; height: 20px; }
+.hg-form__qart img { width: 100%; height: 100%; object-fit: contain; }
 /* 줄 상세(W-01d·W-10) 머리 제목의 항목 이름 앞 칩 그림(같은 2026-12-16 결정) */
 .hg-nameart { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; }
 .hg-nameart__art { display: block; flex: none; width: 20px; height: 20px; }
@@ -3975,7 +3984,16 @@ button.hg-plansum__sal { cursor: pointer; }
 
 /* 2026-12-01 줄 주인 꼬리표(ADR 0011, 20 ‘월급 탭 v3’ 줄 주인 2번, ReceiptCard.md ‘줄 주인’): 이름 바로 앞 작은 회색 “나” / “{이름}”.
    13/400 slate, 이름과 4, 알약·바탕 없음. W-01 줄(ReceiptRows), W-02·W-10 확인 줄(TransferRow 이름 안)에서 같은 모양. ‘같이’ 줄은 없음 */
-.hg-receipt__art { margin-right: var(--space-2); }
+/* 2026-12-16 사용자 결정 “템플릿 상세에서 각 항목들 앞에 있는 이모지에 동그라미 배경색 깔아주자”:
+   줄 앞 그림을 회색 원(surface-alt) 24px 안에 16px로 넣는다(2026-12-16 사용자 제보 “이모지가 커진 것
+   같은데 그리고 옆에 항목 문구랑 거리가 먼 듯” → “이모지 크기가 쫌 크지 않나”: 원 32·그림 20에서 두 번
+   줄임). 줄 앞 칸 표준(hg-lead 32)보다 한 단계 작은 것은 W-01 줄 이름이 15px로 한 단계 작아서다.
+   줄 높이(64)는 그대로 */
+.hg-receipt__art { display: grid; place-items: center; flex: none; width: 24px; height: 24px; margin-right: calc(var(--space-1) * -1); border-radius: var(--radius-full); background: var(--surface-alt); }
+.hg-receipt__art img { width: 16px; height: 16px; }
+/* 보조 줄이 있는 줄은 줄 상자가 위쪽 맞춤이라(hg-receipt__main), 원은 이름 **첫 줄 가운데**에 맞춘다 */
+.hg-receipt__main .hg-receipt__art { align-self: flex-start; margin-top: calc(var(--space-1) * -1); }
+.hg-receipt__main:not(:has(.hg-receipt__note, .hg-receipt__amtsub)) .hg-receipt__art { align-self: center; margin-top: 0; }
 .hg-receipt__owner { display: inline-block; margin-right: var(--space-1); font: var(--text-note); font-variant-numeric: normal; color: var(--slate); text-decoration: none; vertical-align: baseline; }  /* 2026-12-16 사용자 결정: 이름 앞이 아니라 금액 바로 앞(“목돈   냥 1,500,000원”) */
 
 /* ── 문장 줄바꿈 2026-12-02(사용자 결정, DESIGN.md ‘정렬’, components/Sentences.md) ──

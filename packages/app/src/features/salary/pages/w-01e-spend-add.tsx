@@ -5,7 +5,8 @@ import {
   FormAmount,
   FormFold,
   FormFolds,
-  FormHero,
+  FormQuestion,
+  Illustration,
   FormScreen,
   FormSection,
   IconButton,
@@ -123,36 +124,10 @@ export function W01eSpendAdd({
       action={
         <IconButton icon="x" label={sharedCopy.leaveLabel} ghost onClick={onBack} />
       }
-      step={
-        atPick
-          ? { index: 1, total: 2 }
-          : {
-              index: 2,
-              total: 2,
-              done: [
-                {
-                  label: copy.formSpendNameQ,
-                  value: name || copy.spendEmpty.other,
-                  // 2026-12-16 사용자 결정: 고른 항목 이름 앞에 W-01 줄과 같은 칩 그림
-                  art: spendLineArt(name),
-                  onClick: () => setAtPick(true),
-                },
-              ],
-            }
-      }
-      hero={
-        atPick ? undefined : (
-          <FormHero
-            lines={formHero({
-              name,
-              amount,
-              verb: copy.formVerbSpend,
-              what: copy.formWhat,
-              money: shown,
-            })}
-          />
-        )
-      }
+      // 2026-12-16 사용자 결정 “이 영역도 제거하자”: 1단계에서 답한 줄은 두지 않는다
+      // (고른 이름은 바로 아래 질문 문장에 그대로 나오고, 바꾸려면 ‹로 1단계로 간다).
+      // 큰 히어로 문장도 없애고 같은 글을 질문 줄로 내렸다(아래 FormSection title)
+      step={{ index: atPick ? 1 : 2, total: 2 }}
       primary={atPick ? undefined : { label: copy.addDone, disabled: !ready, loading: busy }}
       onSubmit={() =>
         amount !== null &&
@@ -196,7 +171,24 @@ export function W01eSpendAdd({
           {/* 2단계에 이름 칸을 두지 않는다(2026-12-02): 고른 이름은 위에 쌓인 줄로 보이고,
               바꾸려면 그 줄 → 1단계 → ‘직접 정하기’ 시트(이름이 두 군데 보이지 않게) */}
           <FormSection
-            title={copy.formMonthlyQ}
+            // 2026-12-16 사용자 결정 “매달 얼마씩? 제거하고 그 자리에 ~을 매달 얼마씩 쓸까요?
+            // 들어가게 하자 지금 말이 겹침”: 큰 히어로 문장을 없애고 같은 글을 질문 줄로 내렸다.
+            // 이름 앞에는 W-01 줄과 같은 칩 그림
+            title={
+              <FormQuestion
+                art={(() => {
+                  const art = spendLineArt(name);
+                  return art ? <Illustration name={art} className="hg-form__qart" /> : undefined;
+                })()}
+                lines={formHero({
+                  name,
+                  amount,
+                  verb: copy.formVerbSpend,
+                  what: copy.formWhat,
+                  money: shown,
+                })}
+              />
+            }
             aside={left0 > 0 ? `${copy.leftoverLabel} ${shown(left0)}` : undefined}
           >
             <FormAmount

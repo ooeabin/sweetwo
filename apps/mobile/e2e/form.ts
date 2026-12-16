@@ -88,3 +88,9 @@ export async function expectAmount(page: Page, label: string, text: string) {
     page.getByRole('button', { name: `${label}, ${text}원`, exact: true }),
   ).toBeVisible();
 }
+
+/**
+ * 추가 화면(W-11·W-01e) 2단계 질문 문장(“적금을 매달 100,000원씩 모을까요?”).
+ * 2026-12-16 사용자 결정으로 큰 히어로(h2)를 없애고 같은 글을 질문 줄(h3 `.hg-form__qtitle`)로 내렸다
+ */
+export const formQuestion = (page: Page) => page.locator('.hg-form__qbig').first();

@@ -781,8 +781,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   };
   const customs = serverLines.filter((l) => l.kind === 'custom').length;
   // ── 요약 카드 월급(20 W-01 3·3b, 2026-11-19 사용자 결정): 큰 금액 + 연필을 누르면 월급 금액 시트(내 월급만, S-11과 같은 저장 길
-  // schedule_salary_change 이번 달부터). 파트너 합류면 큰 금액은 합계(누르지 않음)이고 사람마다 한 줄(내 것만 연필).
-  // 상대 줄은 보기만, 상대 월급이 0원이면 “{이름}님이 입력해요”
+  // schedule_salary_change 이번 달부터). 합계 아래 한 줄에 겹친 프로필 사진과 사람별 금액을 표시한다.
   const twoPeople = !!p;
   const myIncomeName = twoPeople ? copy.incomeRowOf(m.nickname ?? '') : copy.incomeRow;
   // 2026-12-03 사용자 결정 “수입 기록에 있는 기능은 월급 › 버튼 눌렀을 때 들어가게”: 요약 맨 위 ‘월급 ›’은
@@ -798,17 +797,18 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     twoPeople && p
       ? [m, p].map((x) => {
           const mineRow = x.id === m.id;
-          const name = copy.incomeRowOf(x.nickname ?? '');
+          const name = x.nickname || (mineRow ? copy.ownerMeFallback : copy.partnerFallback);
+          const incomeName = copy.incomeRowOf(name);
           const value = x.monthly_income ?? 0;
           return {
             id: `income-${x.id}`,
             name,
             amount: shown(won(value)),
             label: spoken(
-              mineRow ? copy.incomeRowLabel(name, won(value)) : copy.rowLabel(name, won(value)),
+              mineRow
+                ? copy.incomeRowLabel(incomeName, won(value))
+                : copy.rowLabel(incomeName, won(value)),
             ),
-            locked: !mineRow,
-            // 줄 앞 사람 원(2026-12-16 사용자 결정 “문구 앞에 프로필 사진 추가”): 사진이 없으면 기본 고양이
             art: (
               <PersonDot
                 name={x.nickname ?? ''}
@@ -817,7 +817,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
                 size="sm"
               />
             ),
-            note: !mineRow && value === 0 ? copy.incomeByPartner(x.nickname ?? '') : undefined,
+            note: !mineRow && value === 0 ? copy.incomeByPartner(name) : undefined,
             onOpen: mineRow && canEditIncome ? openIncome : undefined,
           };
         })
@@ -982,7 +982,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       <button
         type="button"
         className={`${cls} hg-headaction--save`}
-        disabled={!dirty || busy}
+        // 2026-12-16 사용자 결정: 순서 바꾸기 중에는 순서 관련 버튼만 쓴다(‘완료’ 뒤에 저장)
+        disabled={!dirty || busy || edit}
         aria-busy={busy || undefined}
         onClick={() => void save()}
       >
@@ -1079,8 +1080,10 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
             title={copy.savingGroup}
             sum={savingSum !== 0 ? shown(won(savingSum)) : undefined}
             // 2026-12-03 사용자 결정: ‘+ … 추가’는 묶음 머리 오른쪽 + 아이콘 하나(묶음 끝 줄은 없앰)
+            // 2026-12-16 사용자 결정 “순서바꾸기 눌러진 상태에서는 순서바꾸기 관련 버튼 외 다른 버튼들은
+            // 비활성화 시키자”: 순서 바꾸기 중에는 ‘+ 추가’를 두지 않는다
             add={
-              canEdit
+              canEdit && !edit
                 ? {
                     label: copy.addItemInReceipt,
                     // 오프라인이면 W-11로 가지 않음(20 W-01 ‘오프라인’, S5-08)
@@ -1127,7 +1130,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
             title={copy.spendGroup}
             sum={spendSum !== 0 ? shown(won(spendSum)) : undefined}
             add={
-              canEdit && customs < MAX_CUSTOM
+              canEdit && !edit && customs < MAX_CUSTOM
                 ? {
                     label: copy.addSpend,
                     onClick: () => {

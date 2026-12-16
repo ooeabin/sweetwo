@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
-import { fillAmount, foldAmount, pickName } from './form';
+import { fillAmount, foldAmount, formQuestion, pickName } from './form';
 import { mockOnboarding, seed } from './mocks';
 
 // W-11 저축·투자 추가(2026-11-23 FormScreen + 2026-12-02 스테퍼): 필수 비활성, 주제 탭·칩, ‘직접 정하기’ 이름 시트, 칩 미리 고름
@@ -37,7 +37,7 @@ test('필수가 비면 추가하기 비활성, 1만 원 단위, 직접 정하기
   await expect(add).toBeDisabled();
   await fillAmount(page, '매달 얼마씩?', 10000);
   await expect(add).toBeEnabled();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+  await expect(formQuestion(page)).toHaveText(
     '운동을 매달 10,000원씩 모을까요?',
   );
   // 금액 자리만 오렌지(accent), 이름 자리는 ink
@@ -64,10 +64,11 @@ test('진입점(2026-11-27 A안): 빈 묶음은 ‘+ 저축·투자 추가’ �
   await expect(page).toHaveURL(/\/salary\/items\/new\?from=split$/);
   const chips = page.getByRole('group', { name: '이름 고르기' });
   await chips.getByRole('button', { name: '목돈', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('목돈을 매달 얼마씩 모을까요?');
-  // 2026-12-02: 2단계에는 이름 칸이 없고, 쌓인 답 줄로 1단계에 돌아가 ‘직접 정하기’ 시트에서 이름을 넣음
+  await expect(formQuestion(page)).toHaveText('목돈을 매달 얼마씩 모을까요?');
+  // 2026-12-02: 2단계에는 이름 칸이 없고, ‹로 1단계에 돌아가 ‘직접 정하기’ 시트에서 이름을 넣음
+  // (2026-12-16 사용자 결정 “이 영역도 제거하자”로 쌓인 답 줄은 없앴다)
   await expect(page.getByLabel('항목 이름', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: '어떤 저축·투자예요? 목돈' }).click();
+  await page.getByRole('button', { name: '뒤로' }).click();
   await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: '어떤 저축·투자예요?' });
   await expect(sheet.getByLabel('항목 이름', { exact: true })).toHaveValue('');
@@ -76,7 +77,7 @@ test('진입점(2026-11-27 A안): 빈 묶음은 ‘+ 저축·투자 추가’ �
   await expect(sheet.getByText('비슷한 이름')).toHaveCount(0);
   await expect(sheet.locator('.hg-chip')).toHaveCount(0);
   await sheet.getByRole('button', { name: '다음' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+  await expect(formQuestion(page)).toHaveText(
     '목돈 통장을 매달 얼마씩 모을까요?',
   );
 });
@@ -119,11 +120,11 @@ test('1단계 칩(2026-12-02 ‘종류만’): 주제 탭 없이 저축·투자 
   // ‘A·B’ 묶음 이름 칩 없음
   await expect(chips.getByRole('button', { name: /·/ })).toHaveCount(0);
   await chips.getByRole('button', { name: '연금', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('연금을 매달 얼마씩 모을까요?');
+  await expect(formQuestion(page)).toHaveText('연금을 매달 얼마씩 모을까요?');
   await axe(page);
 
   // 직접 정하기 시트: 자리표시는 보기(“예: 여행 자금”)
-  await page.getByRole('button', { name: '어떤 저축·투자예요? 연금' }).click();
+  await page.getByRole('button', { name: '뒤로' }).click();
   await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
   const sheet2 = page.getByRole('dialog', { name: '어떤 저축·투자예요?' });
   await expect(sheet2.getByLabel('항목 이름', { exact: true })).toHaveAttribute(
@@ -146,7 +147,7 @@ test('1단계 칩(2026-12-02 ‘종류만’): 주제 탭 없이 저축·투자 
   await expect(next).toBeEnabled();
   await field.fill('제주 여행');
   await sheet2.getByRole('button', { name: '다음' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+  await expect(formQuestion(page)).toHaveText(
     '제주 여행을 매달 얼마씩 모을까요?',
   );
 });

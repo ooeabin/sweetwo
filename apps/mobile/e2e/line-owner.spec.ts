@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
-import { fillAmount, pickName } from './form';
+import { fillAmount, formQuestion, pickName } from './form';
 import { chanwoo, mockOnboarding, seed, type MemDb } from './mocks';
 import { planSaveNow } from './plan-menu';
 
@@ -167,7 +167,7 @@ test('미합류: W-01 시트·W-11에 누구 몫 고르기 없음', async ({ pag
   await expect(page.getByRole('radiogroup', { name: '누구 몫이에요?' })).toHaveCount(0);
   await page.goto('/salary/items/new');
   await page.getByRole('button', { name: '적금', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
+  await expect(formQuestion(page)).toBeVisible();
   await expect(page.getByRole('radiogroup', { name: '누구 몫이에요?' })).toHaveCount(0);
 });
 

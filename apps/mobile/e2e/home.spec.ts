@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { fillAmount, pickName } from './form';
+import { fillAmount, formQuestion, pickName } from './form';
 import { axe as runAxe } from './axe';
 import { chanwoo, emptyV22, type MemDb, mockOnboarding, mockRealtime, seed } from './mocks';
 import { planSaveNow } from './plan-menu';
@@ -245,7 +245,7 @@ test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 �
   await expect(chips.getByRole('button', { name: '전세 대출 갚기' })).toHaveCount(0);
   // 무엇을 위해 모으는지는 이름 시트에서(‘신혼집’)
   await pickName(page, '신혼집');
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+  await expect(formQuestion(page)).toHaveText(
     '신혼집을 매달 얼마씩 모을까요?',
   );
   await fillAmount(page, '매달 얼마씩?', 300000);

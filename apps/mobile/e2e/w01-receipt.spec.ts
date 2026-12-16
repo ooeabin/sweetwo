@@ -1,6 +1,6 @@
 import { goOffline, goOnline } from './offline';
 import { test, expect, type Locator, type Page, type Route } from '@playwright/test';
-import { fillAmount, pickName } from './form';
+import { fillAmount, formQuestion, pickName } from './form';
 import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding, seed } from './mocks';
 import { planAction, planFoot, planItems, planSave, planSaveNow } from './plan-menu';
@@ -332,7 +332,8 @@ test('도넛 범례(2026-11-26 그린 L1 + 세로 목록): 320·375 모두 도�
       .locator('.hg-plansum__legend li')
       .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
     expect(rows).toHaveLength(2); // 2026-11-26 미계획 0원이면 줄 없음
-    for (const h of rows) expect(Math.round(h)).toBe(40);
+    // 2026-12-16 사용자 결정 “그래프 아래 세 리스트 사이도 넘 멀다”: 범례 줄 높이 40 → 28
+    for (const h of rows) expect(Math.round(h)).toBe(28);
     const d = await donut.boundingBox();
     const l = await sum.locator('.hg-plansum__legend').boundingBox();
     const s = await sum.boundingBox();
@@ -426,12 +427,12 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   for (const n of ['식비', '공과금'])
     await expect(chips.getByRole('button', { name: n, exact: true })).toHaveCount(0);
   await chips.getByRole('button', { name: '관리비' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('관리비에 매달 얼마씩 쓸까요?');
+  await expect(formQuestion(page)).toHaveText('관리비에 매달 얼마씩 쓸까요?');
   // 2026-12-03 줄 설정 없앰: ‘어떻게 챙겨요?’ 고르기가 없고(미합류라 누구 몫도 없음) 금액만 남음
   await expect(page.getByRole('radio')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '추가하기' })).toBeDisabled();
   await fillAmount(page, '매달 얼마씩?', 100000);
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+  await expect(formQuestion(page)).toHaveText(
     '관리비에 매달 100,000원씩 쓸까요?',
   );
   await page.getByRole('button', { name: '추가하기' }).click();
@@ -643,14 +644,27 @@ test('합쳐서: 두 사람 Avatar 겹침, 입금 합, 월 수입날 둘, 지출
   ];
   db.checklists = [];
   await go();
-  // 2026-11-19: 큰 금액은 합계(누르지 않음), 아래 사람마다 한 줄(내 것만 ›, 2026-11-26 연필에서), 사람 원은 없음
-  await expect(page.locator('.hg-plancard .hg-avatar')).toHaveCount(0);
+  const people = page.locator('.hg-plansum__people');
+  const avatars = people.locator('.hg-avatars > .hg-avatar');
+  await expect(avatars).toHaveCount(2);
+  const [firstAvatar, secondAvatar] = await Promise.all([
+    avatars.nth(0).boundingBox(),
+    avatars.nth(1).boundingBox(),
+  ]);
+  if (!firstAvatar || !secondAvatar) throw new Error('월 수입 프로필 사진이 없어요');
+  expect(secondAvatar.x).toBeLessThan(firstAvatar.x + firstAvatar.width);
   await expect(page.locator('.hg-plansum__amt')).toHaveText('6,200,000원');
   await expect(
     page.getByRole('button', { name: '찬우 월 수입 3,500,000원, 금액 고치기' }),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: /예빈 월 수입/ })).toHaveCount(0);
-  await expect(page.locator('.hg-plansum__person').nth(1)).toContainText('예빈 월 수입2,700,000원');
+  const incomes = people.locator('.hg-plansum__person');
+  await expect(incomes.nth(1)).toHaveText('예빈 2,700,000원');
+  await expect(incomes.nth(0).locator('.hg-plansum__pamt')).toHaveCSS('text-decoration-line', 'underline');
+  await expect(incomes.nth(0).locator('.hg-plansum__pname')).toHaveCSS('text-decoration-line', 'none');
+  await expect(incomes.nth(1).locator('.hg-plansum__pamt')).toHaveCSS('text-decoration-line', 'none');
+  await expect(people.locator('.hg-ico')).toHaveCount(0);
+  expect((await incomes.nth(0).boundingBox())?.y).toBe((await incomes.nth(1).boundingBox())?.y);
   expect(await names(page, '지출')).toEqual(['공과금', '찬우 용돈', '예빈 용돈']);
   // 용돈 기본 줄(사람마다 1줄, 지울 수 없음)은 2026-12-01 없앰: 이름이 ‘용돈’인 직접 추가 줄도 지울 수 있음
   // 2026-12-04: 지우기는 시트가 아니라 상세 화면(시트에는 ‘상세 보기’만)
@@ -920,7 +934,7 @@ test('빈 지출 카드(2026-11-27 A안): 칩 없이 ‘+ 지출 추가’ 한 �
   await expect(chips.getByRole('button', { name: '월세', exact: true })).toHaveCount(0);
   await topics.getByRole('tab', { name: '주거' }).click();
   await chips.getByRole('button', { name: '전세 대출 이자', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+  await expect(formQuestion(page)).toHaveText(
     '전세 대출 이자에 매달 얼마씩 쓸까요?',
   );
   await fillAmount(page, '매달 얼마씩?', 300000);

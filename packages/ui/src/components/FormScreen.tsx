@@ -182,6 +182,29 @@ export interface HeroPart {
  * 맨 위 요약 문장(22px 700). lines = 줄마다 조각들(이름 자리 ink, 금액 자리만 accent). 고를 때마다 바뀌어 화면 읽기가 읽음(aria-live).
  * 줄 사이는 `<br>` 없이 블록 줄 + 공백 글자로 나눠 화면 읽기가 한 문장으로 읽음
  */
+/**
+ * 질문 섹션 제목 자리에 들어가는 한 문장(2026-12-16 사용자 결정 “매달 얼마씩? 제거하고 그 자리에
+ * ~을 매달 얼마씩 모을까요? 들어가게 하자 지금 말이 겹침”): 큰 히어로 문장을 없애고 같은 글을
+ * 질문 줄로 내렸다. 줄을 나누지 않고 한 줄로 잇고, 금액은 히어로와 같은 강조 색
+ */
+export function FormQuestion({ lines, art }: { lines: HeroPart[][]; art?: ReactNode }) {
+  return (
+    <span className="hg-form__qbig">
+      {art}
+      {lines.map((line, i) => (
+        <Fragment key={i}>
+          {i > 0 && ' '}
+          {line.map((p, j) => (
+            <Fragment key={j}>
+              {p.tone === 'accent' ? <span className="hg-form__val">{p.text}</span> : p.text}
+            </Fragment>
+          ))}
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
 export function FormHero({ lines }: { lines: HeroPart[][] }) {
   return (
     <h2 className="hg-form__hero" aria-live="polite">
@@ -207,7 +230,7 @@ export function FormSection({
   aside,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   aside?: ReactNode;
   children: ReactNode;
 }) {

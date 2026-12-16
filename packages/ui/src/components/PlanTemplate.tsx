@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { cx } from './cx';
 import { Icon } from './Icon';
 import { PlusIcon } from './AddText';
@@ -75,18 +75,16 @@ export interface PlanSummaryPerson {
   label?: string;
   /** 내 줄만: 누르면 금액 시트. 없으면 보기만 */
   onOpen?: () => void;
-  /** 보기만(자물쇠) */
-  locked?: boolean;
-  /** 이름 아래 회색 한 줄(“예빈님이 입력해요”) */
+  /** 상대가 금액을 입력하기 전 이름과 금액 대신 표시하는 안내 */
   note?: string;
-  /** 줄 앞 사람 원(2026-12-16 사용자 결정 “문구 앞에 프로필 사진 추가”). 앱이 Avatar를 넘긴다 */
+  /** 요약 왼쪽에 겹쳐 표시하는 Avatar */
   art?: ReactNode;
 }
 
 /**
  * 요약 카드: 이름표(누를 수 있으면 “월급 ›”) + 큰 금액 + 굵은 한 문장 + 한 줄(왼쪽 도넛 + 오른쪽 ● 범례 세 줄, 2026-11-26 도넛 + 범례).
  * empty면 도넛·범례 없이 굵은 문장 + 옅은 오렌지 블록 버튼(월급 0원, “월급 입력하기”).
- * people을 주면(합쳐서) 큰 금액은 합계(누르지 않음)이고 사람마다 한 줄이 그 아래에 붙음.
+ * people을 주면 큰 금액 아래에 겹친 아바타와 사람별 금액을 한 줄로 표시한다.
  */
 export function PlanSummary({
   label,
@@ -168,45 +166,47 @@ export function PlanSummary({
         </div>
       )}
       {people && people.length > 0 && (
-        <ul className="hg-plansum__people" aria-label={label}>
-          {people.map((x) => {
-            const inner = (
-              <>
-                {/* 줄 앞 사람 원(2026-12-16 사용자 결정 “문구 앞에 프로필 사진 추가”). 소비자가 Avatar를 넘긴다 */}
-                {x.art && (
-                  <span className="hg-plansum__pface" aria-hidden="true">
-                    {x.art}
-                  </span>
-                )}
-                <span className="hg-plansum__pname">
-                  {x.name}
-                  {x.note && <span className="hg-plansum__pnote">{x.note}</span>}
-                </span>
-                <span className="hg-plansum__pamt">{x.amount}</span>
-                {x.onOpen && <Icon name="chevron-right" size={16} className="hg-plansum__go" />}
-                {x.locked && <Icon name="lock" size={16} className="hg-plansum__lock" />}
-              </>
-            );
-            return (
-              <li key={x.id}>
-                {x.onOpen ? (
-                  <button
-                    type="button"
-                    className="hg-plansum__person"
-                    aria-label={x.label}
-                    onClick={x.onOpen}
-                  >
-                    {inner}
-                  </button>
-                ) : (
-                  <span className="hg-plansum__person" aria-label={x.label}>
-                    {inner}
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <div className="hg-plansum__people">
+          <span className="hg-avatars" aria-hidden="true">
+            {people.map((person) => (
+              <Fragment key={person.id}>{person.art}</Fragment>
+            ))}
+          </span>
+          <ul className="hg-plansum__plist" aria-label={label} role="list">
+            {people.map((x) => {
+              const inner = (
+                <>
+                  {x.note ? (
+                    <span className="hg-plansum__pnote">{x.note}</span>
+                  ) : (
+                    <>
+                      <span className="hg-plansum__pname">{x.name}</span>{' '}
+                      <span className="hg-plansum__pamt">{x.amount}</span>
+                    </>
+                  )}
+                </>
+              );
+              return (
+                <li key={x.id}>
+                  {x.onOpen ? (
+                    <button
+                      type="button"
+                      className="hg-plansum__person"
+                      aria-label={x.label}
+                      onClick={x.onOpen}
+                    >
+                      {inner}
+                    </button>
+                  ) : (
+                    <span className="hg-plansum__person" aria-label={x.label}>
+                      {inner}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </>
   );
