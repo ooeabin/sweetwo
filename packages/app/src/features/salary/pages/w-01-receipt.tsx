@@ -52,6 +52,7 @@ import { changeBand, track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
 import { speakMasked, spoken } from '../../../shared/masked-text';
+import { PersonDot } from '../../../shared/person';
 import { toast } from '../../../shared/toast';
 import { MainFrame } from '../../frame';
 import { goalLineName } from '../check-line';
@@ -701,8 +702,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   };
   const customs = serverLines.filter((l) => l.kind === 'custom').length;
   // ── 요약 카드 월급(20 W-01 3·3b, 2026-11-19 사용자 결정): 큰 금액 + 연필을 누르면 월급 금액 시트(내 월급만, S-11과 같은 저장 길
-  // schedule_salary_change 이번 달부터). 파트너 합류면 큰 금액은 합계(누르지 않음)이고 사람마다 한 줄(내 것만 연필).
-  // 상대 줄은 보기만, 상대 월급이 0원이면 “{이름}님이 입력해요”
+  // schedule_salary_change 이번 달부터). 합계 아래 한 줄에 겹친 프로필 사진과 사람별 금액을 표시한다.
   const twoPeople = !!p;
   const myIncomeName = twoPeople ? copy.incomeRowOf(m.nickname ?? '') : copy.incomeRow;
   // 2026-12-03 사용자 결정 “수입 기록에 있는 기능은 월급 › 버튼 눌렀을 때 들어가게”: 요약 맨 위 ‘월급 ›’은
@@ -718,17 +718,27 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     twoPeople && p
       ? [m, p].map((x) => {
           const mineRow = x.id === m.id;
-          const name = copy.incomeRowOf(x.nickname ?? '');
+          const name = x.nickname || (mineRow ? copy.ownerMeFallback : copy.partnerFallback);
+          const incomeName = copy.incomeRowOf(name);
           const value = x.monthly_income ?? 0;
           return {
             id: `income-${x.id}`,
             name,
             amount: shown(won(value)),
             label: spoken(
-              mineRow ? copy.incomeRowLabel(name, won(value)) : copy.rowLabel(name, won(value)),
+              mineRow
+                ? copy.incomeRowLabel(incomeName, won(value))
+                : copy.rowLabel(incomeName, won(value)),
             ),
-            locked: !mineRow,
-            note: !mineRow && value === 0 ? copy.incomeByPartner(x.nickname ?? '') : undefined,
+            art: (
+              <PersonDot
+                name={x.nickname ?? ''}
+                starter={x.id === starterId}
+                userId={x.id}
+                size="sm"
+              />
+            ),
+            note: !mineRow && value === 0 ? copy.incomeByPartner(name) : undefined,
             onOpen: mineRow && canEditIncome ? openIncome : undefined,
           };
         })

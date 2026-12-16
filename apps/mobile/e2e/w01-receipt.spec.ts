@@ -587,14 +587,27 @@ test('합쳐서: 두 사람 Avatar 겹침, 입금 합, 월 수입날 둘, 지출
   ];
   db.checklists = [];
   await go();
-  // 2026-11-19: 큰 금액은 합계(누르지 않음), 아래 사람마다 한 줄(내 것만 ›, 2026-11-26 연필에서), 사람 원은 없음
-  await expect(page.locator('.hg-plancard .hg-avatar')).toHaveCount(0);
+  const people = page.locator('.hg-plansum__people');
+  const avatars = people.locator('.hg-avatars > .hg-avatar');
+  await expect(avatars).toHaveCount(2);
+  const [firstAvatar, secondAvatar] = await Promise.all([
+    avatars.nth(0).boundingBox(),
+    avatars.nth(1).boundingBox(),
+  ]);
+  if (!firstAvatar || !secondAvatar) throw new Error('월 수입 프로필 사진이 없어요');
+  expect(secondAvatar.x).toBeLessThan(firstAvatar.x + firstAvatar.width);
   await expect(page.locator('.hg-plansum__amt')).toHaveText('6,200,000원');
   await expect(
     page.getByRole('button', { name: '찬우 월 수입 3,500,000원, 금액 고치기' }),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: /예빈 월 수입/ })).toHaveCount(0);
-  await expect(page.locator('.hg-plansum__person').nth(1)).toContainText('예빈 월 수입2,700,000원');
+  const incomes = people.locator('.hg-plansum__person');
+  await expect(incomes.nth(1)).toHaveText('예빈 2,700,000원');
+  await expect(incomes.nth(0).locator('.hg-plansum__pamt')).toHaveCSS('text-decoration-line', 'underline');
+  await expect(incomes.nth(0).locator('.hg-plansum__pname')).toHaveCSS('text-decoration-line', 'none');
+  await expect(incomes.nth(1).locator('.hg-plansum__pamt')).toHaveCSS('text-decoration-line', 'none');
+  await expect(people.locator('.hg-ico')).toHaveCount(0);
+  expect((await incomes.nth(0).boundingBox())?.y).toBe((await incomes.nth(1).boundingBox())?.y);
   expect(await names(page, '지출')).toEqual(['공과금', '찬우 용돈', '예빈 용돈']);
   // 용돈 기본 줄(사람마다 1줄, 지울 수 없음)은 2026-12-01 없앰: 이름이 ‘용돈’인 직접 추가 줄도 지울 수 있음
   // 2026-12-04: 지우기는 시트가 아니라 상세 화면(시트에는 ‘상세 보기’만)
