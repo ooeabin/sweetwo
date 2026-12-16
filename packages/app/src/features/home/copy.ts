@@ -152,9 +152,9 @@ export const copy = {
   autoShort: '자동으로 나가요',
   firstShort: (date: string | null) => (date ? `${formatMonthDay(date)}부터` : '첫 월 수입날부터'),
   // 날짜 없는 사람(H-13 기간)을 이 줄에 담음
-  periodNoneShort: '입금 입력하기',
-  periodEarlyShort: (won: string) => `입금 ${won}`,
+  periodNoneShort: '수입 추가하기',
+  periodEarlyShort: (won: string) => `수입 ${won}`,
   periodBarShort: (inn: string, need: string) => `${inn} / ${need}`,
-  periodBarSub: '입금 / 월 수입 계획',
-  periodGapShort: (n: number) => `마지막 입금 ${n}일 전`,
+  periodBarSub: '수입 / 월 수입 계획',
+  periodGapShort: (n: number) => `마지막 수입 ${n}일 전`,
 };

@@ -25,7 +25,7 @@ const YEBIN_PROFILE = {
   payday_last: false,
 };
 
-test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월 수입날 확인 → 같이 보기 → 입금 입력하기 → 해제 뒤 내 것은 남음', async ({
+test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월 수입날 확인 → 같이 보기 → 수입 추가하기 → 해제 뒤 내 것은 남음', async ({
   browser,
 }) => {
   test.setTimeout(240_000);
@@ -121,17 +121,16 @@ test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월 수입
   await expect(y.getByRole('heading', { name: '내 집 마련' })).toBeVisible();
   await axe(y);
 
-  // 5. 예빈 수입 입력하기(월급 탭 W-02) → 결혼 비용에 50만
+  // 5. 예빈이 수입을 추가하고 수입 기록으로 돌아옴
   await y.goto('/salary');
-  await y.getByRole('group', { name: '이번 달 입금' }).getByRole('button').click();
-  await y.getByRole('button', { name: /입금 입력하기/ }).click();
+  await y.getByRole('group', { name: '이번 달 수입' }).getByRole('button').click();
+  await y.getByRole('button', { name: /수입 추가하기/ }).click();
   await y.getByLabel('얼마를 받았어요?').fill('1000000');
   await y.getByRole('button', { name: '가족이 보태 줬어요' }).click();
-  await y.getByRole('button', { name: '다음' }).click();
-  await y.getByLabel('결혼 비용', { exact: true }).fill('500000');
-  await y.getByRole('button', { name: '넣기', exact: true }).click();
-  await expect(y.getByText('저축·투자 1개에 500,000원 넣었어요')).toBeVisible();
-  expect(s.moves).toMatchObject([{ goal_id: 'goal-y', kind: 'in', amount: 500_000 }]);
+  await y.getByRole('button', { name: '저장하기' }).click();
+  await expect(y).toHaveURL(/\/salary\/money-in\/list$/);
+  await expect(y.getByText('수입을 추가했어요')).toBeVisible();
+  expect(s.moneyIns).toContainEqual(expect.objectContaining({ amount: 1_000_000, kind: 'family' }));
 
   // 6. 예빈이 연결 해제를 요청 → 찬우 ‘해제할게요’ → 해제 안내(S-12h) → 시작하기 = 홈(내 몫은 남음)
   Object.assign(db.space ?? {}, { couple_state: 'unlink_pending' });

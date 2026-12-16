@@ -19,14 +19,12 @@ export type SavingTogetherEvent =
       props: { count: number; diff_sign: Sign | 'zero'; diff_band: AmountBand | null };
     }
   | {
-      name: 'money_in_logged' | 'money_in_distributed';
+      name: 'money_in_logged';
       props: {
         kind: 'salary' | 'bonus' | 'family' | 'work' | 'refund' | 'etc';
         amount_band: AmountBand;
         saving_count: number;
         payday_none: boolean;
-        /** W-20a ‘저금에 안 넣을게요’(2026-11-16 R4-7) */
-        skipped?: boolean;
       };
     }
   // 같이 모으기 묶음(bundle_*, bundle_open_answered, bundle_percent_only_toggled)은 2026-11-30 없앰(ADR 0011, 32)

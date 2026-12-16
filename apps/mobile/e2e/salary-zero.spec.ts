@@ -48,7 +48,7 @@ async function toSalary(page: Page) {
   await heading(page, '한 달 실수령액은 얼마예요?');
 }
 
-test('온보딩에서 넣은 월 수입은 W-01 월 수입 줄에 그대로, 줄을 누르면 입금 기록(2026-12-03)', async ({
+test('온보딩에서 넣은 월 수입은 W-01 월 수입 줄에 그대로, 줄을 누르면 수입 기록(2026-12-03)', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -65,7 +65,8 @@ test('온보딩에서 넣은 월 수입은 W-01 월 수입 줄에 그대로, 줄
   finish(db);
 
   await openFirstTemplate(page);
-  const row = page.getByRole('button', { name: '월 수입 3,500,000원, 입금 기록 열기' });
+  await expect(page.locator('.hg-plansum__amt')).toHaveText('3,500,000원');
+  const row = page.getByRole('button', { name: '수입 기록', exact: true });
   await expect(row).toBeVisible();
   await expect(page.getByText('월 수입 알려 주기')).toHaveCount(0);
   // 2026-12-14: 빈 템플릿이라 추천 지출 줄(월세 등)이 들어 있지 않다
@@ -74,7 +75,7 @@ test('온보딩에서 넣은 월 수입은 W-01 월 수입 줄에 그대로, 줄
   // 2026-12-03 사용자 결정 “수입 기록에 있는 기능은 월급 › 버튼 눌렀을 때 들어가게”: 금액 시트가 아니라 W-20b로
   await row.click();
   await expect(page).toHaveURL(/\/salary\/money-in\/list$/);
-  await expect(page.getByRole('heading', { name: '입금 기록' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '수입 기록' })).toBeVisible();
   void v;
 });
 
@@ -104,7 +105,8 @@ test('월 수입 0원: W-01은 월 수입 0원 줄을 보여 주고 고칠 수 �
   await openFirstTemplate(page);
 
   // W-01: 0원 줄 + 빈 계획(월급 0원이라 추천 지출 줄도 없음, 추가 줄만)
-  const row = page.getByRole('button', { name: '월 수입 0원, 입금 기록 열기' });
+  await expect(page.locator('.hg-plansum__amt')).toHaveText('0원');
+  const row = page.getByRole('button', { name: '수입 기록', exact: true });
   await expect(row).toBeVisible();
   // 2026-11-19: 요약 카드 “월급 입력하기”. 2026-11-27 A안: 빈 카드는 칩 없이 추가 줄 한 줄씩
   await expect(page.getByRole('button', { name: '월 수입 입력하기' })).toBeVisible();
@@ -137,7 +139,7 @@ test('월 수입 0원: W-01은 월 수입 0원 줄을 보여 주고 고칠 수 �
   await expect(sheet.getByRole('button', { name: '확인' })).toBeDisabled();
   await custom.fill('17');
   await sheet.getByRole('button', { name: '확인' }).click();
-  await expect(page.getByRole('button', { name: '월 수입 3,000,000원, 입금 기록 열기' })).toBeVisible();
+  await expect(page.locator('.hg-plansum__amt')).toHaveText('3,000,000원');
   expect(db.me).toMatchObject({ monthly_income: 3_000_000, payday: 17 });
 });
 

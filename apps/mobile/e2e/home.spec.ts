@@ -246,7 +246,7 @@ test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 �
   // 무엇을 위해 모으는지는 이름 시트에서(‘신혼집’)
   await pickName(page, '신혼집');
   await expect(formQuestion(page)).toHaveText(
-    '신혼집을 매달 얼마씩 모을까요?',
+    '신혼집 매달 얼마씩 모을까요?',
   );
   await fillAmount(page, '매달 얼마씩?', 300000);
   await page.getByRole('button', { name: '추가하기' }).click();
@@ -327,7 +327,7 @@ test('지난 달 늦은 확인: 월 수입 상자 첫 줄 “지난달 2개 남�
   expect(db.v22?.calls.some((c) => c.fn === 'confirm_payday')).toBe(false);
 });
 
-test('날짜 없는 사람(H-13): 16일째부터 월 수입 상자 첫 줄에 “3,400,000원 / 3,500,000원”(판정 문장 없음), 월 수입 계획 템플릿 “입금이 들어올 때”, W-02 자리는 기간 막대', async ({
+test('날짜 없는 사람(H-13): 16일째부터 월 수입 상자 첫 줄에 “3,400,000원 / 3,500,000원”(판정 문장 없음), 월 수입 계획 템플릿 “수입이 들어올 때”, W-02 자리는 기간 막대', async ({
   page,
 }) => {
   await open(page, (d) => {
@@ -346,16 +346,16 @@ test('날짜 없는 사람(H-13): 16일째부터 월 수입 상자 첫 줄에 �
   });
   const line = monthLine(page);
   await expect(line).toContainText('3,400,000원 / 3,500,000원');
-  await expect(line).toContainText('입금 / 월 수입 계획');
+  await expect(line).toContainText('수입 / 월 수입 계획');
   await expect(line).not.toContainText('모자라');
   await expect(line).toHaveAccessibleName(
-    '이번 달 체크, 3,400,000원 / 3,500,000원 입금 / 월 수입 계획',
+    '이번 달 체크, 3,400,000원 / 3,500,000원 수입 / 월 수입 계획',
   );
   await expect(page.locator('.hg-hubline, .hg-periodbar')).toHaveCount(0);
-  await expect(planRow(page)).not.toContainText('입금이 들어올 때');
+  await expect(planRow(page)).not.toContainText('수입이 들어올 때');
   await axe(page);
-  // 2026-12-15: 카드 주 버튼으로 간다(날짜 없는 사람은 ‘입금 입력하기’)
-  await page.getByRole('button', { name: '입금 입력하기' }).click();
+  // 2026-12-15: 카드 주 버튼으로 간다(날짜 없는 사람은 ‘수입 추가하기’)
+  await page.getByRole('button', { name: '수입 추가하기' }).click();
   await expect(page).toHaveURL(/\/salary\/money-in$/);
   await page.goto('/salary');
   // 2026-11-19: 같은 개편 모양(기간 알약, 큰 금액, “월급 계획 350만 원 중”) + 중립 막대
@@ -373,7 +373,7 @@ test('날짜 없는 사람(H-13): 16일째부터 월 수입 상자 첫 줄에 �
   await expect(page.getByRole('heading', { name: /\d+일 월 수입$/ })).toHaveCount(0);
 });
 
-test('날짜 없는 사람: 첫 입금 전 “입금 입력하기”, 빈 날 “마지막 입금 41일 전”', async ({
+test('날짜 없는 사람: 첫 입금 전 “수입 추가하기”, 빈 날 “마지막 수입 41일 전”', async ({
   page,
 }) => {
   const db = await open(page, (d) => {
@@ -383,8 +383,8 @@ test('날짜 없는 사람: 첫 입금 전 “입금 입력하기”, 빈 날 �
   // 2026-11-26 ‘빈 상태 A안’ 보충: 기간 없음은 줄만 빈 상태 → 줄은 묶음, 이름표 오른쪽 작은 회색 보조 버튼 “수입 입력하기”(→ W-20)
   // 2026-11-26 사용자 결정 ‘홈 상자 안은 작은 보조 버튼’: sm, 보이는 높이 32, 15/700, 줄 높이 56
   // 2026-12-14 히어로 구성: 빈 상태도 카드 값 자리에 다음 행동 글자(작은 보조 버튼은 상자 때 모양)
-  // 2026-12-15: 날짜 없는 사람의 카드 주 버튼은 ‘입금 입력하기’(→ W-20)
-  const moneyIn = page.getByRole('button', { name: '입금 입력하기' });
+  // 2026-12-15: 날짜 없는 사람의 카드 주 버튼은 ‘수입 추가하기’(→ W-20)
+  const moneyIn = page.getByRole('button', { name: '수입 추가하기' });
   await expect(moneyIn).toBeVisible();
   expect((await moneyIn.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(32);
   await axe(page);
@@ -402,7 +402,7 @@ test('날짜 없는 사람: 첫 입금 전 “입금 입력하기”, 빈 날 �
       gap_days: 41,
     };
   await page.reload();
-  await expect(monthLine(page)).toContainText('마지막 입금 41일 전');
+  await expect(monthLine(page)).toContainText('마지막 수입 41일 전');
 });
 
 test('월 수입날 확인 목록 기간(v2.2, W-05 화면은 2026-11-15 없앰): 월 수입 상자 첫 줄 “5개 남음” + 할 일 띠 5b, 누르면 월 수입 탭 W-02, ‘이번 달은 건너뛸게요’', async ({

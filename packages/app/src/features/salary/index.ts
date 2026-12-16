@@ -47,7 +47,7 @@ export { W10bAdjust } from './pages/w-10b-adjust';
 export { W12bNextSaving } from './pages/w-12b-next-saving';
 export { W14Notes } from './pages/w-14-notes';
 export { W14aNoteEdit } from './pages/w-14a-note-edit';
-export { W20aDistribute, W20MoneyIn } from './pages/w-20-money-in';
+export { W20MoneyIn } from './pages/w-20-money-in';
 export { W20bMoneyInList } from './pages/w-20b-money-in-list';
 export { W21MonthArchive } from './pages/w-21-month-archive';
 export { togetherPaths } from './paths';

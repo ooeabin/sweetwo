@@ -176,7 +176,7 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
   await expect(sum.locator('.hg-plansum__amt')).toHaveCSS('font-size', '28px');
   await expect(sum.locator('.hg-plansum__amt')).toHaveCSS('font-variant-numeric', 'normal');
   await expect(sum.locator('.hg-plansum__pen')).toHaveCount(0);
-  await expect(sum.locator('.hg-plansum__label .hg-plansum__go')).toBeVisible();
+  await expect(sum.locator('.hg-plansum__label .hg-ico')).toHaveCount(0);
   expect(await names(page, '저축·투자')).toEqual(['청약', '내 집 마련']);
   // 2026-12-16 ‘대분류끼리도 순서 바꾸기’: 묶음 차례는 고정 표가 아니라 그 묶음 첫 줄이 나온 차례
   // (시드 줄 차례가 공과금(주거) → 식비(생활비)라 주거 묶음이 먼저)
@@ -296,9 +296,17 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
   await expect(savingCard.getByText('목표 금액 150,000,000원')).toBeVisible();
   await expect(savingCard.locator('.hg-receipt__prog')).toHaveCount(0);
   await axe(page);
-  // 이름표 “월급 ›” + 큰 금액(한 버튼) → 수입 기록 W-20b(2026-12-03 사용자 결정, 예전 월급 금액 시트)
-  await page.getByRole('button', { name: '월 수입 3,500,000원, 입금 기록 열기' }).click();
+  const summaryHead = page.locator('.hg-plansum__head');
+  await expect(summaryHead.locator('.hg-plansum__label')).toHaveText('월 수입');
+  const records = summaryHead.getByRole('button', { name: '수입 기록' });
+  await expect(records).toHaveText('');
+  await expect(records.locator('.hg-addrow__icon')).toHaveCSS('width', '16px');
+  await expect(records.locator('.hg-plusic')).toHaveCSS('width', '12px');
+  await expect(records).toHaveCSS('min-height', '44px');
+  await expect(page.locator('.hg-plansum__amt')).toHaveJSProperty('tagName', 'P');
+  await records.click();
   await expect(page).toHaveURL(/\/salary\/money-in\/list$/);
+  await expect(page.getByRole('heading', { name: '수입 기록' })).toBeVisible();
   // 옛 주소 /salary/split → 계획, ‘이번 달’ → W-02
   await page.goto('/salary/split');
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
@@ -432,9 +440,8 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   await expect(page.getByRole('radio')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '추가하기' })).toBeDisabled();
   await fillAmount(page, '매달 얼마씩?', 100000);
-  await expect(formQuestion(page)).toHaveText(
-    '관리비에 매달 100,000원씩 쓸까요?',
-  );
+  // 2026-12-16 사용자 결정: 문장에 금액을 넣지 않는 고정 문구
+  await expect(formQuestion(page)).toHaveText('관리비에 매달 얼마씩 쓸까요?');
   await page.getByRole('button', { name: '추가하기' }).click();
   // 2026-12-16 ‘템플릿 저장 로직’: 추가도 초안까지만 — 화면에는 바로 보이고 서버는 ‘저장하기’에서
   // 2026-11-27 ‘관리비’ 칩은 주거 묶음(시드 공과금 다음)
@@ -455,9 +462,14 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByText('이미 있는 이름이에요')).toBeVisible();
   // 2026-12-02 스테퍼: ‹는 한 겹씩(2단계 → 1단계 → 화면 닫기).
-  // 2026-12-16 사용자 결정으로 닫는 겹에서도 묻지 않는다(초안이라 지워지는 게 없다)
+  // 2026-12-16 사용자 결정: 2/2 → 1/2은 입력한 게 있으면 확인창(‘그만둘게요’면 입력을 버리고 1단계로)
   await page.getByRole('button', { name: '뒤로' }).click();
+  await page
+    .getByRole('alertdialog', { name: '그만둘까요?' })
+    .getByRole('button', { name: '그만둘게요' })
+    .click();
   await expect(page.getByText('1/2')).toBeVisible();
+  // 닫는 겹(1단계 ‹)은 묻지 않는다 — 그 겹에서 사라지는 입력이 없다
   await page.getByRole('button', { name: '뒤로' }).click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   // 직접 추가 줄: 시트 → ‘상세 보기’ → 상세 화면 접힌 줄에서 이름 바꾸기(2026-12-04)

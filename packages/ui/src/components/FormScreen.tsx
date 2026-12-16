@@ -190,15 +190,19 @@ export interface HeroPart {
 export function FormQuestion({ lines, art }: { lines: HeroPart[][]; art?: ReactNode }) {
   return (
     <span className="hg-form__qbig">
-      {art}
       {lines.map((line, i) => (
+        // 2026-12-16 사용자 결정 “기존에 있던 형태대로 두 줄 나열”: 히어로처럼 줄을 나눠 쌓는다.
+        // 그림은 첫 줄 앞에만. 줄 사이 공백은 화면에는 안 보이고(줄마다 블록) 화면 읽기에서만 띄어 읽힌다
         <Fragment key={i}>
           {i > 0 && ' '}
-          {line.map((p, j) => (
-            <Fragment key={j}>
-              {p.tone === 'accent' ? <span className="hg-form__val">{p.text}</span> : p.text}
-            </Fragment>
-          ))}
+          <span className="hg-form__qline">
+            {i === 0 && art}
+            {line.map((p, j) => (
+              <Fragment key={j}>
+                {p.tone === 'accent' ? <span className="hg-form__val">{p.text}</span> : p.text}
+              </Fragment>
+            ))}
+          </span>
         </Fragment>
       ))}
     </span>
@@ -415,9 +419,7 @@ export function FormAmount({
             allowZero={allowZero}
             labelArt={labelArt}
             showLabel={showLabel}
-            second={
-              second ? { ...second, value: temp2, onChange: setTemp2 } : undefined
-            }
+            second={second ? { ...second, value: temp2, onChange: setTemp2 } : undefined}
           />
         </BottomSheet>
       )}

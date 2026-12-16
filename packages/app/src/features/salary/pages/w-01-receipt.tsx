@@ -1,5 +1,6 @@
 import {
   dismissHomeTask,
+  fetchAdditionalIncome,
   qk,
   salaryChangeKeys,
   saveTemplateLines,
@@ -98,6 +99,12 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   const goals = useGoals();
   const splits = useSplits();
   const partner = usePartner();
+  const today = todayKst();
+  const monthStart = `${today.slice(0, 8)}01`;
+  const additionalIncome = useQuery({
+    queryKey: [...qk.moneyIns, 'additional', monthStart, today],
+    queryFn: () => fetchAdditionalIncome(monthStart, today),
+  });
   const saved = useGoalSaved();
   const write = useSplitWrite();
   const { masked } = useMask();
@@ -358,6 +365,9 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   // 보이는 금액 글자(가리기면 화면 읽기는 “가려진 금액”, 11 9장)
   const shown = (text: string) => speakMasked(text);
   const income = (m.monthly_income ?? 0) + (p?.monthly_income ?? 0);
+  const extraIncomeOf = (id: string) =>
+    pending && id !== m.id ? 0 : (additionalIncome.data?.[id] ?? 0);
+  const displayedIncome = income + extraIncomeOf(m.id) + (p ? extraIncomeOf(p.id) : 0);
   const savingLines = lines.filter((l) => l.kind === 'saving');
   // 지출 줄은 월급 계획 순서 그대로, 편집 모드 순서 바꾸기도 이 순서 안에서(2026-12-01 맨 위 고정 용돈 줄 없앰)
   const spendLines = lines.filter((l) => l.kind !== 'saving');
@@ -785,8 +795,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   // schedule_salary_change 이번 달부터). 합계 아래 한 줄에 겹친 프로필 사진과 사람별 금액을 표시한다.
   const twoPeople = !!p;
   const myIncomeName = twoPeople ? copy.incomeRowOf(m.nickname ?? '') : copy.incomeRow;
-  // 2026-12-03 사용자 결정 “수입 기록에 있는 기능은 월급 › 버튼 눌렀을 때 들어가게”: 요약 맨 위 ‘월급 ›’은
-  // 이제 수입 기록(W-20b)으로 간다. 월급 금액 고치기도 그 화면 안에 있어 길이 하나로 모인다
   const openMoneyIn = () => nav(togetherPaths.moneyInList);
   const openIncome = () => {
     if (offline()) return;
@@ -800,7 +808,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           const mineRow = x.id === m.id;
           const name = x.nickname || (mineRow ? copy.ownerMeFallback : copy.partnerFallback);
           const incomeName = copy.incomeRowOf(name);
-          const value = x.monthly_income ?? 0;
+          const value = (x.monthly_income ?? 0) + extraIncomeOf(x.id);
           return {
             id: `income-${x.id}`,
             name,
@@ -1037,9 +1045,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         <PlanStage label={copy.splitTitle}>
           <PlanSummary
             label={copy.incomeRow}
-            amount={shown(won(income))}
-            amountLabel={spoken(copy.incomeOpenLabel(copy.incomeRow, won(income)))}
-            onAmount={canEditIncome ? openMoneyIn : undefined}
+            amount={shown(won(displayedIncome))}
+            incomeRecords={canEditIncome ? { label: copy.moneyInList, onClick: openMoneyIn } : undefined}
             people={incomePeople}
             empty={
               summary.empty

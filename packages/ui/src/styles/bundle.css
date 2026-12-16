@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (95566c5b). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (69b54dc4). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -1201,11 +1201,11 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-amountin > .hg-amount + .hg-quick { margin-top: calc(var(--space-2) - var(--space-4)); }
 /* 2026-12-02 사용자 제보(이어서): 값이 있으면 읽기 줄이 칸과 칩 사이에 끼어 또 30이 됐다 →
    한 화면 입력에서는 읽기 줄을 칩 **아래**로 보내 칸과 칩은 늘 8(값이 생겨도 칩이 움직이지 않음) */
-.hg-form .hg-amountin { display: flex; flex-direction: column; }
-.hg-form .hg-amountin > .hg-help { order: 2; min-height: 0; margin-top: calc(var(--space-1) - var(--space-4)); }
-.hg-form .hg-amountin > .hg-help:empty { display: none; }
-.hg-form .hg-amountin > .hg-quick { order: 1; }
-.hg-form .hg-amountin > .hg-amount + .hg-help, .hg-form .hg-amountin > .hg-help + .hg-quick { margin-top: calc(var(--space-2) - var(--space-4)); }
+:is(.hg-form, .hg-money-in__fields) .hg-amountin { display: flex; flex-direction: column; }
+:is(.hg-form, .hg-money-in__fields) .hg-amountin > .hg-help { order: 2; min-height: 0; margin-top: calc(var(--space-1) - var(--space-4)); }
+:is(.hg-form, .hg-money-in__fields) .hg-amountin > .hg-help:empty { display: none; }
+:is(.hg-form, .hg-money-in__fields) .hg-amountin > .hg-quick { order: 1; }
+:is(.hg-form, .hg-money-in__fields) .hg-amountin > .hg-amount + .hg-help, :is(.hg-form, .hg-money-in__fields) .hg-amountin > .hg-help + .hg-quick { margin-top: calc(var(--space-2) - var(--space-4)); }
 .hg-amountin > .hg-quick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-2); }
 .hg-amountin > .hg-quick > .hg-chip { justify-content: center; height: 40px; border-color: transparent; background: var(--surface-alt); color: var(--ink); font: var(--text-label); border-radius: var(--radius-md); }
 .hg-amountin > .hg-quick > .hg-chip:hover { background: var(--hairline-soft); }
@@ -2488,12 +2488,12 @@ button.hg-rankrow:focus-visible { outline: 2px solid var(--focus-ring); outline-
 .hg-plancard { padding: 0; background: none; color: var(--ink); }  /* 2026-11-24 사용자 결정: 홈 밖은 흰 바탕이 기본이라 카드 바탕·모서리·안쪽 여백 없음(2026-11-19 radius 24 흰 카드 셋을 대체). 카드 사이는 8px 회색 띠(아래 ‘홈 밖 흰 바탕 기본’) */
 .hg-plan__block { display: flex; align-items: center; justify-content: center; gap: var(--space-2); width: 100%; height: 52px; margin-top: var(--space-2); padding: 0 var(--space-4); border: 0; border-radius: var(--radius-btn); background: var(--surface-alt); color: var(--ink-2); font: var(--weight-semibold) 15px/22px var(--font-sans); cursor: pointer; }
 .hg-plan__block--soft { margin-top: var(--space-4); }  /* 월급 0원 ‘월급 적기’: 카드 안 보조 버튼 규칙(옅은 오렌지 판) */
-.hg-plan__block:focus-visible, .hg-plansum__sal:focus-visible, .hg-plansum__person:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hg-plan__block:focus-visible, .hg-plansum__person:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 /* 요약 카드 */
 .hg-plansum__label { margin: 0; font: var(--weight-medium) 13px/18px var(--font-sans); color: var(--slate); }
-.hg-plansum__sal { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); width: fit-content; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.hg-plansum__sal { display: flex; flex-direction: column; align-items: flex-start; width: fit-content; max-width: 100%; }
+.hg-plansum__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .hg-plansum__amt { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: 700 34px/38px var(--font-sans); letter-spacing: -0.5px; font-variant-numeric: tabular-nums; text-align: left; }
-button.hg-plansum__amt { cursor: pointer; }
 /* 합계 아래 한 줄: 겹친 프로필 사진 + 사람별 이름과 월 수입. */
 .hg-plansum__people { display: flex; align-items: center; gap: var(--space-2); }
 .hg-plansum__people > .hg-avatars { flex: none; }
@@ -2506,7 +2506,6 @@ button.hg-plansum__person .hg-plansum__pamt { text-decoration: underline; text-u
 .hg-plansum__pname { color: var(--ink-2); }
 .hg-plansum__pnote { color: var(--slate); }
 .hg-plansum__pamt { flex: 0 1 auto; font-weight: 700; }
-.hg-plansum__go { flex: none; color: var(--slate); }  /* 줄 오른쪽 ›(월급 줄 등). 2026-12-02 저축·투자 0원 행동 줄은 없앴지만 다른 줄이 계속 씀 */
 .hg-plansum__title { margin: var(--space-3) 0 0; font: 700 17px/30px var(--font-sans); letter-spacing: -0.3px; }
 .hg-plansum__title--error { color: var(--danger); }  /* 2026-11-19 문장 전체 빨강. 2026-11-26부터 쓰지 않음(금액만 .hg-over) */
 .hg-over { color: var(--danger); }  /* 2026-11-26 사용자 결정: 월급을 넘은 금액만 빨강(W-01 “계획이 월급보다 250,000원 많아요”, 입력 보조 글 “월급보다 300,000원 많아요”), 나머지 글자는 평소 색 */
@@ -3400,6 +3399,7 @@ button.hg-datepill { cursor: pointer; }
 .hg-form.hg-form--inline { padding-inline: 0; }
 .hg-form__hero { margin-block: var(--space-2) 0; }
 .hg-form__sec { gap: var(--gap-title); }
+.hg-money-in__fields { display: flex; flex-direction: column; gap: var(--gap-area); }
 .hg-form__folds { margin-top: 0; padding-top: calc(var(--space-2) + var(--gap-title)); }
 .hg-form__folds::before { height: var(--space-2); }
 .hg-form > .hg-pagehead { margin-bottom: calc(var(--gap-head) - var(--gap-area) - var(--space-2)); }
@@ -3475,11 +3475,14 @@ button.hg-datepill { cursor: pointer; }
 .hg-sheet__art img { width: 100%; height: 100%; object-fit: contain; }
 .hg-field__label:has(> .hg-avatar) { display: flex; align-items: center; gap: var(--space-2); }
 .hg-field__label > .hg-avatar { flex: none; }
-.hg-form__qbig { display: flex; align-items: center; gap: var(--space-1); min-width: 0; font: var(--text-title-1); letter-spacing: -0.3px; color: var(--ink); word-break: keep-all; }
-/* 큰 문장이면 오른쪽 보조 글자(미계획 금액)는 아래 줄로 내려 두 글자가 부딪히지 않게 */
-.hg-form__q:has(.hg-form__qbig) { flex-wrap: wrap; align-items: baseline; }
-.hg-form__q:has(.hg-form__qbig) .hg-form__qtitle { flex: 1 1 100%; }
-.hg-form__q:has(.hg-form__qbig) .hg-form__aside { flex: 1 1 100%; text-align: left; }
+.hg-form__qbig { display: block; min-width: 0; font: var(--text-title-1); letter-spacing: -0.3px; color: var(--ink); word-break: keep-all; }
+/* 2026-12-16 사용자 결정 “기존에 있던 형태대로 두 줄 나열”: 히어로처럼 줄마다 한 줄. 그림은 첫 줄 앞 */
+.hg-form__qline { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+/* 2026-12-16 사용자 결정 “미계획 금액은 빼자”: 추가 화면 질문 줄에는 오른쪽 보조 글자를 두지 않는다
+   (월 수입을 넘길 때의 빨간 안내 PlanLeftHint는 금액 칸 아래에 그대로).
+   “매달 문구도 위로 올리자”: 큰 문장은 ‘2/2’ 바로 아래 붙는다(영역 사이 32 → 16). 예전 히어로가
+   쓰던 자리라 그만큼 비어 보이던 것을 당긴다 */
+.hg-form__sec:has(.hg-form__qbig) { margin-top: calc(var(--space-4) - var(--gap-area)); }
 .hg-form__qart { display: block; flex: none; width: 20px; height: 20px; }
 .hg-form__qart img { width: 100%; height: 100%; object-fit: contain; }
 /* 줄 상세(W-01d·W-10) 머리 제목의 항목 이름 앞 칩 그림(같은 2026-12-16 결정) */
@@ -3519,8 +3522,6 @@ button.hg-datepill { cursor: pointer; }
 .hg-calsheet__day.is-today .hg-calsheet__num { box-shadow: inset 0 0 0 1px var(--border-control); }
 .hg-calsheet__day.is-on .hg-calsheet__num { background: var(--accent-app); color: var(--on-accent-app-text); font-weight: 700; box-shadow: none; }
 .hg-calsheet__day:disabled { color: var(--stone); cursor: default; }
-.hg-dfield__named { display: flex; flex-direction: column; gap: var(--space-1); }  /* 질문 섹션이 없는 화면(W-20)에서 한 줄 위 이름 */
-.hg-dfield__name { font: var(--text-note); color: var(--slate); }
 
 /* 2026-11-24 구역 4(캘린더 검토) */
 /* Y-09 선물 기록 줄 오른쪽: 금액 + 작은 정사각 사진 칸 40px(사진 없는 줄과 이름 시작을 24px로 맞춤) */
@@ -3680,10 +3681,10 @@ button.hg-datepill { cursor: pointer; }
 /* 큰 금액 ③(2026-11-26 사용자 결정): 화면 위 큰 금액 한 단계 --text-amount-xl·--text-display = 28/36 700(예전 34/44),
    글자 사이 −0.4px, 숫자는 비례(tabular-nums 없음: 고정폭이면 “1”이 벌어져 보임). 큰 금액 클래스는 모두 이 한 규칙. 어드민·웹사이트는 예전 그대로 */
 :is(.hg-plansum__amt, .hg-amount__value, .hg-w02hero__amt, .hg-fdhero__amt, .hg-resultcard__value, .hg-networth__value, .hg-celebrate__value, .hg-chart__value--lg, .hg-today__value):not(.hg-admin *, .hg-adminauth *, .hg-site *) { letter-spacing: -0.4px; font-variant-numeric: normal; }
-/* 요약 이름표 “월급 ›”(2026-11-26 ‘큰 금액 ③’, 연필을 없앰): 이름표 13/400 slate + › 16 slate, 이름표와 큰 금액이 한 버튼(.hg-plansum__sal, 월급 금액 시트).
-   합쳐서 사람 줄도 내 줄만 ›(예전 연필) */
-button.hg-plansum__sal { cursor: pointer; }
-.hg-plansum__sal .hg-plansum__label { display: inline-flex; align-items: center; gap: 2px; font: var(--text-note); color: var(--slate); }
+.hg-plansum__sal .hg-plansum__label { font: var(--text-note); color: var(--slate); }
+.hg-plansum__head .hg-plansum__add { justify-content: center; width: 44px; min-height: 44px; margin-block: calc((var(--space-4) - 44px) / 2); margin-inline-start: calc((var(--space-4) - 44px) / 2); }
+.hg-plansum__add .hg-addrow__icon { width: var(--space-4); height: var(--space-4); }
+.hg-plansum__add .hg-plusic { width: var(--space-3); height: var(--space-3); }
 /* ── W-01 정리 A안(2026-11-26 사용자 결정) ──
    묶음 머리: 큰 합계 22/700·묶음 ⋯ 없앰 → 한 줄 “저축·투자” 왼쪽 + 합계 오른쪽, 둘 다 13/400 slate(요약 이름표 “월급”과 같은 단계).
    간격 한 값: 보이는 간격(글자·그림 끝 기준) 16 — 회색 띠 → 묶음 머리 글자 16, 묶음 머리 → 첫 줄 글자 16(머리 아래 0 + 줄 안 12 + 글자 여백),

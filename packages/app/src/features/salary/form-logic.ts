@@ -1,4 +1,3 @@
-import { object } from '@sweetwo/core';
 import type { HeroPart } from '@sweetwo/ui';
 
 // 한 화면 입력(FormScreen, 2026-11-23) 순수 규칙: 맨 위 요약 문장, ‘어떻게 챙겨요?’ 구간 값, 필수 검사
@@ -25,14 +24,17 @@ export function formHero(o: {
   what: string;
   /** 금액을 글자로(만 원 단위, 가리기면 •••) */
   money: (v: number) => string;
-  /** 이름 뒤 조사: 목적격 을/를(저축·투자). 없으면 ‘에’(지출) */
+  /**
+   * 이름 뒤 조사를 붙이지 않음(저축·투자). 없으면 ‘에’(지출).
+   * 2026-12-16 사용자 결정 “‘를’ 조사 빼자”: 예전에는 목적격 을/를을 붙였다(core `object`)
+   */
   objectJosa?: boolean;
 }): HeroPart[][] {
   const name = o.name.trim();
   if (!name && o.amount === null)
-    return [[{ text: `${o.what}을 매달 얼마씩` }], [{ text: o.verb }]];
+    return [[{ text: o.objectJosa ? o.what : `${o.what}을` }, { text: ' 매달 얼마씩' }], [{ text: o.verb }]];
   const word = name || o.what;
-  const first: HeroPart[] = [{ text: o.objectJosa ? object(word) : `${word}에` }];
+  const first: HeroPart[] = [{ text: o.objectJosa ? word : `${word}에` }];
   const second: HeroPart[] =
     o.amount === null
       ? [{ text: `매달 얼마씩 ${o.verb}` }]

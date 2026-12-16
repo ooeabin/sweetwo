@@ -74,7 +74,7 @@ export function H15SalaryBox({
   // 카드 값·이동은 예전 상자 줄 그대로(core pickMonthLine·H-07), 확인 진행 막대는 체크 카드 안에
   const monthRow = rows[0];
   const planRow = rows[1];
-  // 이번 달 체크 카드의 주 버튼(2026-12-15): 못 불러왔으면 다시 시도, 날짜 없는 사람은 입금 입력하기,
+  // 이번 달 체크 카드의 주 버튼(2026-12-15): 못 불러왔으면 다시 시도, 날짜 없는 사람은 수입 추가하기,
   // 그 밖은 ‘체크하러 가기’(템플릿 또는 확인할 항목이 없으면 비활성).
   const monthCta =
     line.kind === 'error'

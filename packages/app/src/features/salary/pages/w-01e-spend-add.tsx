@@ -13,6 +13,7 @@ import {
 } from '@sweetwo/ui';
 import { useState } from 'react';
 import { money } from '../../../shared/mask';
+import { useLeaveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { copy, spendLineArt } from '../copy';
 import { formHero } from '../form-logic';
@@ -72,6 +73,8 @@ export function W01eSpendAdd({
   // 메모(2026-12-03 사용자 결정): 접힌 줄 → 시트
   const [memo, setMemo] = useState('');
   const [memoSheet, setMemoSheet] = useState(false);
+  // 머리 ✕·‹ 그만두기 확인(2026-12-16 사용자 결정, 공통 훅 useLeaveConfirm)
+  const leaveAsk = useLeaveConfirm();
   const shown = (v: number) => money(v, masked);
   // 2026-11-27 칩 한 벌(copy.spendChipGroups): 맨 위 ‘자주 쓰는 것’ + 주제 묶음.
   // 2026-12-02 사용자 결정: ‘자주 쓰는 것’에 올라온 칩도 제 주제 묶음에 그대로 둔다(주제로 찾는 사람에게는
@@ -103,12 +106,26 @@ export function W01eSpendAdd({
   // 새 줄이라 바꾸기 전 0원: 0원보다 커서 월급을 넘으면 ‘추가하기’를 막음(06 3-3, 2026-11-26)
   const check = planInputCheck({ left0, before: 0, after: amount });
   const ready = name.trim() !== '' && amount !== null && amount > 0 && !unit && !check.blocked;
+  // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준)
+  const dirty = name.trim() !== '' || amount !== null || memo.trim() !== '';
   // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기.
-  // 2026-12-16 사용자 결정 “저축투자나 지출 항목 추가하다가 뒤로가기 할 때 컨펌창 뜨는 건 이제 없애도 될 듯,
-  // 바로 저장되는 게 아니라서”: 추가 화면은 이제 템플릿 **초안**에 담는 자리라, 나가도 지워지는 게 없고
-  // 저장하지 않고 W-01을 떠날 때 한 번만 묻는다(확인창 기준 ②). 그래서 여기서는 바로 닫는다
+  // 2026-12-16 사용자 결정 “추가하기 화면에서 뭔가 입력하고 뒤로가기 누르면 컨펌창 뜨기, 컨펌하고
+  // 뒤로가면 데이터 초기화”(같은 날 ‘안 묻기’ 결정을 되돌림): 화면을 닫는 겹에서 입력한 게 있으면 묻고,
+  // ‘그만둘게요’면 쓰던 입력을 버리고 닫는다(확인창 기준 ②)
+  /** 쓰던 입력을 버리고 1단계로(2026-12-16 사용자 결정 “컨펌하고 뒤로가면 데이터 초기화”) */
+  const resetToPick = () => {
+    setName('');
+    setChip(null);
+    setAmount(null);
+    setMemo('');
+    setAtPick(true);
+  };
+  // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기.
+  // 2026-12-16 사용자 결정 “추가하기 화면에서 뭔가 입력하고 뒤로가기 누르면 컨펌창 뜨기, 컨펌하고
+  // 뒤로가면 데이터 초기화” + “되살리라고 한 뒤로가기 확인창은 2/2에서 1/2로 가는 거임”:
+  // **2단계 → 1단계**에서만 묻는다(그 겹에서 입력한 것이 사라지기 때문). 화면을 닫는 겹은 묻지 않는다
   const goBack = () => {
-    if (!atPick) return setAtPick(true);
+    if (!atPick) return leaveAsk.tryLeave(dirty, resetToPick);
     return onBack();
   };
   const pickChip = (c: { name: string; code: string }) => {
@@ -121,8 +138,14 @@ export function W01eSpendAdd({
       title={copy.formSpendTitle}
       backLabel={copy.back}
       onBack={goBack}
+      // 2026-12-16 사용자 결정 “2/2에서 입력된 금액이 있는 상태에서 x 버튼 눌리는 경우도 컨펌창 필요”
       action={
-        <IconButton icon="x" label={sharedCopy.leaveLabel} ghost onClick={onBack} />
+        <IconButton
+          icon="x"
+          label={sharedCopy.leaveLabel}
+          ghost
+          onClick={() => leaveAsk.tryLeave(dirty, onBack)}
+        />
       }
       // 2026-12-16 사용자 결정 “이 영역도 제거하자”: 1단계에서 답한 줄은 두지 않는다
       // (고른 이름은 바로 아래 질문 문장에 그대로 나오고, 바꾸려면 ‹로 1단계로 간다).
@@ -182,14 +205,14 @@ export function W01eSpendAdd({
                 })()}
                 lines={formHero({
                   name,
-                  amount,
+                  // 2026-12-16 사용자 결정 “금액 달라지게 보이게 하지 말고 그냥 고정문구로”: 금액을 넣지 않는다
+                  amount: null,
                   verb: copy.formVerbSpend,
                   what: copy.formWhat,
                   money: shown,
                 })}
               />
             }
-            aside={left0 > 0 ? `${copy.leftoverLabel} ${shown(left0)}` : undefined}
           >
             <FormAmount
               label={copy.formMonthlyQ}
@@ -262,6 +285,7 @@ export function W01eSpendAdd({
           }}
         />
       )}
+      {leaveAsk.modal}
     </FormScreen>
   );
 }

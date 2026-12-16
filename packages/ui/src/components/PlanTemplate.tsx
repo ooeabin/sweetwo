@@ -1,6 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
 import { cx } from './cx';
-import { Icon } from './Icon';
 import { PlusIcon } from './AddText';
 
 // W-01 월급 계획 템플릿 틀(docs/design/components/PlanSummary.md, 2026-11-19 사용자 확정 시안).
@@ -89,8 +88,7 @@ export interface PlanSummaryPerson {
 export function PlanSummary({
   label,
   amount,
-  amountLabel,
-  onAmount,
+  incomeRecords,
   people,
   title,
   titleError,
@@ -104,10 +102,8 @@ export function PlanSummary({
   label: string;
   /** 큰 금액 글자(금액 가리기면 앱이 화면 읽기 글자를 붙인 노드로) */
   amount: ReactNode;
-  /** 큰 금액 버튼 화면 읽기 이름(“월급 350만 원, 금액 고치기”) */
-  amountLabel?: string;
-  /** 있으면 이름표 “월급 ›” + 큰 금액이 한 버튼(월급 금액 시트, 2026-11-26 연필 없앰) */
-  onAmount?: () => void;
+  /** 월 수입 이름표 옆의 원형 수입 기록 버튼. */
+  incomeRecords?: { label: string; onClick: () => void };
   people?: PlanSummaryPerson[];
   /** 굵은 한 문장(숫자는 <em>) */
   title?: ReactNode;
@@ -145,26 +141,24 @@ export function PlanSummary({
 }) {
   const body = (
     <>
-      {/* 2026-11-26 ‘큰 금액 ③’: 연필 없앰. 이름표 “월급 ›”(13 slate) + 큰 금액이 한 버튼(월급 금액 시트), 누르는 칸 44 이상 */}
-      {onAmount ? (
-        <button
-          type="button"
-          className="hg-plansum__sal"
-          aria-label={amountLabel}
-          onClick={onAmount}
-        >
-          <span className="hg-plansum__label">
-            {label}
-            <Icon name="chevron-right" size={16} className="hg-plansum__go" />
-          </span>
-          <span className="hg-plansum__amt">{amount}</span>
-        </button>
-      ) : (
-        <div className="hg-plansum__sal">
+      <div className="hg-plansum__sal">
+        <div className="hg-plansum__head">
           <p className="hg-plansum__label">{label}</p>
-          <p className="hg-plansum__amt">{amount}</p>
+          {incomeRecords && (
+            <button
+              type="button"
+              className="hg-addrow hg-plansum__add"
+              aria-label={incomeRecords.label}
+              onClick={incomeRecords.onClick}
+            >
+              <span className="hg-addrow__icon" aria-hidden="true">
+                <PlusIcon />
+              </span>
+            </button>
+          )}
         </div>
-      )}
+        <p className="hg-plansum__amt">{amount}</p>
+      </div>
       {people && people.length > 0 && (
         <div className="hg-plansum__people">
           <span className="hg-avatars" aria-hidden="true">

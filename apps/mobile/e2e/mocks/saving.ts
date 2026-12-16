@@ -337,11 +337,30 @@ export async function mockSaving(page: Page, db: MemDb, s: SavingDb, viewer: str
           .reverse(),
       );
     }
-    if (path === '/rest/v1/money_in' && method === 'GET')
+    if (path === '/rest/v1/money_in' && method === 'GET') {
+      if (url.searchParams.get('source') === 'eq.manual') {
+        const dates = url.searchParams.getAll('received_on');
+        const from = dates.find((date) => date.startsWith('gte.'))?.slice(4) ?? '';
+        const to = dates.find((date) => date.startsWith('lte.'))?.slice(4) ?? '';
+        const records = s.moneyIns.filter((record) => {
+          const visible = record.owner_user_id === viewer
+            || (db.space?.couple_state === 'connected' && record.owner_user_id === other());
+          const date = String(record.received_on);
+          return visible && !record.deleted_at && record.source === 'manual'
+            && date >= from && date <= to;
+        });
+        const offset = Number(url.searchParams.get('offset') ?? 0);
+        const limit = Number(url.searchParams.get('limit') ?? records.length);
+        return json(route, records.slice(offset, offset + limit));
+      }
       return json(
         route,
-        s.moneyIns.filter((m) => m.owner_user_id === viewer && !m.deleted_at).reverse(),
+        s.moneyIns.filter((m) => !m.deleted_at && (
+          m.owner_user_id === viewer
+          || (db.space?.couple_state === 'connected' && m.owner_user_id === other())
+        )).reverse(),
       );
+    }
     if (path === '/rest/v1/saving_note') {
       if (method === 'GET') {
         const gid = url.searchParams.get('goal_id')?.replace(/^eq\./, '');

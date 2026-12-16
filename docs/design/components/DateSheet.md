@@ -6,7 +6,7 @@
 
 - 회색 판(`surface-alt`, radius 16, 높이 56, 안쪽 16, `hg-dline`) 안에 “2026년 11월 26일 (목)” 17/400 ink + 보조 13(‘양력’, ‘음력’ 등 `slate`) + 오른쪽 ›. 아직 안 정했으면 자리표시 stone(기본 “날짜 고르기” [확인 필요]).
 - 날짜 표기는 core `formatDateDow`. 누르면 `DateSheet`. 화면 읽기 이름 “{질문}, {날짜}, {보조}”, `aria-haspopup="dialog"`.
-- 질문 섹션이 없는 화면(W-20)은 위에 이름 한 줄(`hg-dfield__named`, 13 slate).
+- W-20은 받은 날을 `FormSection`에 넣어 입금 종류와 같은 제목·본문 간격을 쓴다.
 - 줄 아래 오류·안내는 `below`(`hg-form__below`).
 
 ## DateSheet (달력 시트)

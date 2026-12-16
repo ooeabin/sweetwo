@@ -91,7 +91,6 @@ import {
   W12bNextSaving,
   W14Notes,
   W14aNoteEdit,
-  W20aDistribute,
   W20MoneyIn,
   W20bMoneyInList,
   W01dSpendLine,
@@ -164,7 +163,7 @@ export const routes: RouteObject[] = [
           ['/salary/money-in/list', <W20bMoneyInList key="w20b" />], // W-20b 수입 기록(고치기·지우기)
           ['/salary/archive', <W21MonthArchive key="w21" />], // W-21 지난 달 모아보기
           ['/salary/lines/:id', <W01dSpendLine key="w01d" />], // W-01d 지출 줄 상세(2026-12-04)
-          ['/salary/money-in/:id', <W20aDistribute key="w20a" />], // W-20a 저금에 나눠 넣기
+          ['/salary/money-in/:id', <Navigate key="w20a" to="/salary/money-in/list" replace />], // 이전 배분 화면 주소는 입금 기록으로
         ] as const
       ).map(([path, el]) => ({
         path,

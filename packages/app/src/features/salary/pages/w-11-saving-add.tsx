@@ -41,6 +41,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useLeaveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { usePlanDraft } from '../plan-draft';
 import { track } from '../../../shared/analytics';
@@ -50,7 +51,7 @@ import { copy } from '../copy';
 import { useMe, usePartner, useSpace, useSplits } from '../data';
 import { salaryPaths } from '../paths';
 import { NameSheet } from '../name-sheet';
-import { readDraft, writeDraft, type SavingDraft } from '../saving-draft';
+import { EMPTY_DRAFT, readDraft, type SavingDraft, writeDraft } from '../saving-draft';
 import { formHero, savingFormReady } from '../form-logic';
 import { MemoSheet, OwnerChoice, PlanLeftHint } from '../receipt-parts';
 import { trackSharedGoal, useSavingItems } from '../saving';
@@ -105,6 +106,8 @@ export function W11SavingAdd() {
   // 머리 ✕·‹ 그만두기 확인(2026-12-02 사용자 결정: 입력한 게 있을 때만, 2026-12-04 공통 훅 useLeaveConfirm)
   // 고치던 템플릿의 초안(열려 있으면 새 항목도 초안에 담는다, 2026-12-16)
   const plan = usePlanDraft();
+  // 머리 ✕·‹ 그만두기 확인(2026-12-16 사용자 결정, 공통 훅 useLeaveConfirm)
+  const leaveAsk = useLeaveConfirm();
   // 누구 몫(20 ‘월급 탭 v3’ 줄 주인 1번): 처음 값 ‘같이’, 연결된 두 사람만 고름
   const [who, setWho] = useState<LineOwnerSide>('together');
   const { masked } = useMask();
@@ -121,12 +124,30 @@ export function W11SavingAdd() {
     writeDraft(null);
     back();
   };
+  // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준)
+  const dirty =
+    draft.name.trim() !== '' ||
+    draft.monthly !== null ||
+    draft.target !== null ||
+    draft.hasStart ||
+    draft.memo.trim() !== '' ||
+    draft.custom;
   // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기.
-  // 2026-12-16 사용자 결정 “저축투자나 지출 항목 추가하다가 뒤로가기 할 때 컨펌창 뜨는 건 이제 없애도 될 듯,
-  // 바로 저장되는 게 아니라서”: 추가 화면은 템플릿 **초안**에 담는 자리라 나가도 지워지는 게 없고,
-  // 저장하지 않고 W-01을 떠날 때 한 번만 묻는다(확인창 기준 ②). 그래서 여기서는 바로 닫는다
+  // 2026-12-16 사용자 결정 “추가하기 화면에서 뭔가 입력하고 뒤로가기 누르면 컨펌창 뜨기, 컨펌하고
+  // 뒤로가면 데이터 초기화”(같은 날 ‘안 묻기’ 결정을 되돌림): 화면을 닫는 겹에서 입력한 게 있으면 묻고,
+  // ‘그만둘게요’면 기기에 둔 입력(writeDraft)까지 지우고 닫는다(확인창 기준 ②)
+  /** 쓰던 입력을 버리고 1단계로(2026-12-16 “컨펌하고 뒤로가면 데이터 초기화”, 기기에 둔 입력도 지움) */
+  const resetToPick = () => {
+    setDraft(EMPTY_DRAFT);
+    writeDraft(null);
+    setAtPick(true);
+  };
+  // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기.
+  // 2026-12-16 사용자 결정 “추가하기 화면에서 뭔가 입력하고 뒤로가기 누르면 컨펌창 뜨기, 컨펌하고
+  // 뒤로가면 데이터 초기화” + “되살리라고 한 뒤로가기 확인창은 2/2에서 1/2로 가는 거임”:
+  // **2단계 → 1단계**에서만 묻는다. 화면을 닫는 겹은 묻지 않는다
   const goBack = () => {
-    if (!atPick) return setAtPick(true);
+    if (!atPick) return leaveAsk.tryLeave(dirty, resetToPick);
     return quitNow();
   };
   // 고른 종류 칩(질문 문장 앞 그림. 직접 정한 이름은 그림이 없어 자리도 없다)
@@ -290,8 +311,14 @@ export function W11SavingAdd() {
         title={copy.formTitle}
         backLabel={copy.back}
         onBack={goBack}
+        // 2026-12-16 사용자 결정 “2/2에서 입력된 금액이 있는 상태에서 x 버튼 눌리는 경우도 컨펌창 필요”
         action={
-          <IconButton icon="x" label={sharedCopy.leaveLabel} ghost onClick={quitNow} />
+          <IconButton
+            icon="x"
+            label={sharedCopy.leaveLabel}
+            ghost
+            onClick={() => leaveAsk.tryLeave(dirty, quitNow)}
+          />
         }
         // 2026-12-16 사용자 결정 “이 영역도 제거하자”: 1단계에서 답한 줄은 두지 않는다
         // (고른 이름은 바로 아래 질문 문장에 그대로 나오고, 바꾸려면 ‹로 1단계로 간다)
@@ -347,7 +374,8 @@ export function W11SavingAdd() {
                   }
                   lines={formHero({
                     name,
-                    amount: monthly,
+                    // 2026-12-16 사용자 결정 “금액 달라지게 보이게 하지 말고 그냥 고정문구로”: 금액을 넣지 않는다
+                    amount: null,
                     verb: copy.formVerbSave,
                     what: copy.formWhat,
                     money: shown,
@@ -356,7 +384,6 @@ export function W11SavingAdd() {
                   })}
                 />
               }
-              aside={left > 0 ? `${copy.leftoverLabel} ${shown(left)}` : undefined}
             >
               <FormAmount
                 label={copy.formMonthlyQ}
@@ -436,6 +463,7 @@ export function W11SavingAdd() {
             </FormFolds>
           </>
         )}
+        {leaveAsk.modal}
       </FormScreen>
       {nameSheet && (
         <NameSheet

@@ -42,7 +42,7 @@ test('월 수입날 확인이 남은 달: 날짜 알약 → 큰 금액 → 칩 �
   const chips = page.getByRole('tablist', { name: '보기 고르기' });
   const first = page.locator('.hg-transfer').first();
   await expect(first).toBeVisible();
-  const income = page.getByRole('group', { name: '이번 달 입금' });
+  const income = page.getByRole('group', { name: '이번 달 수입' });
   await expect(income).toBeVisible();
   await expect(income).toContainText('3,500,000원');
   await expect(page.getByRole('link', { name: '월 수입 계획 템플릿' })).toHaveCount(0);
@@ -89,15 +89,15 @@ test('첫 월 수입날 전: 미리 만든 목록을 그대로 보여 주고 지
   await expect(income.getByRole('button')).toBeVisible();
 });
 
-test('입금 한 줄 기록 없음 상태: 월 수입 기본값 3,500,000원 ›, 누르면 W-20b에서 “+ 입금 입력하기” → W-20', async ({
+test('입금 한 줄 기록 없음 상태: 월 수입 기본값 3,500,000원 ›, 누르면 W-20b에서 “+ 수입 추가하기” → W-20', async ({
   page,
 }) => {
   await open(page, new Date('2026-10-07T10:00:00+09:00'));
-  const income = page.getByRole('group', { name: '이번 달 입금' });
+  const income = page.getByRole('group', { name: '이번 달 수입' });
   await expect(income).toContainText('3,500,000원');
   await income.getByRole('button').click();
   await expect(page).toHaveURL(/\/salary\/money-in\/list$/);
-  await page.getByRole('button', { name: /입금 입력하기/ }).click();
+  await page.getByRole('button', { name: /수입 추가하기/ }).click();
   await expect(page).toHaveURL(/\/salary\/money-in$/);
 });
 
@@ -121,7 +121,7 @@ test('입금 한 줄 있음 상태: 합계 1,300,000원 ›, 누르면 W-20b에 
       row('in-2', 200_000, '2026-10-02', 'work'),
     );
   });
-  const income = page.getByRole('group', { name: '이번 달 입금' });
+  const income = page.getByRole('group', { name: '이번 달 수입' });
   await expect(income).toContainText('1,300,000원');
   await income.getByRole('button').click();
   await expect(page).toHaveURL(/\/salary\/money-in\/list$/);

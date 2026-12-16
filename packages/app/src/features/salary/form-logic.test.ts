@@ -16,11 +16,11 @@ describe('요약 문장', () => {
       text(formHero({ name: '여행', amount: null, verb: '모을까요?', what: '무엇', money })),
     ).toEqual(['여행에', '매달 얼마씩 모을까요?']);
   });
-  // 2026-12-03 사용자 결정: 저축·투자는 목적격 조사(“적금을 / 매달 … 모을까요?”), 받침 없으면 ‘를’
-  it('저축·투자는 이름 뒤 을/를', () => {
+  // 2026-12-16 사용자 결정 “‘를’ 조사 빼자”: 저축·투자는 이름만(예전 2026-12-03 목적격 을/를)
+  it('저축·투자는 이름 뒤 조사 없음', () => {
     const o = { amount: null, verb: '모을까요?', what: '무엇', money, objectJosa: true };
-    expect(text(formHero({ ...o, name: '적금' }))[0]).toBe('적금을');
-    expect(text(formHero({ ...o, name: '주식 투자' }))[0]).toBe('주식 투자를');
+    expect(text(formHero({ ...o, name: '적금' }))[0]).toBe('적금');
+    expect(text(formHero({ ...o, name: '주식 투자' }))[0]).toBe('주식 투자');
   });
   it('이름과 금액이면 금액 조각만 accent', () => {
     const h = formHero({ name: ' 여행 ', amount: 300_000, verb: '모을까요?', what: '무엇', money });
