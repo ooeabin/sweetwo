@@ -509,12 +509,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       });
     });
 
-  /** 줄 빼기(초안에서만. 저장할 때 지출은 삭제, 저축·투자는 이 템플릿에서만 빠진다) */
-  const removeLine = (id: string) => {
-    draft.remove(id);
-    setSheet(null);
-  };
-
   // 머리 ‘저장하기’: 초안을 한 번에(서버 save_template_lines, 한 트랜잭션).
   // 상대가 먼저 바꿨으면 아무것도 저장하지 않고 새로 받아올지 묻는다(2026-12-16 사용자 결정)
   const payload = (): TemplateLineSave[] =>
@@ -918,16 +912,13 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         )
       }
       onFixIncome={openIncome}
-      // 2026-12-16: 아직 저장하지 않은 새 줄은 상세 화면이 없어(서버에 줄이 없다) 시트에서 바로 뺀다
+      // 2026-12-16 사용자 결정 “상세보기로 통일”: 어떤 줄이든 ‘상세 보기’ 하나.
+      // 아직 저장하지 않은 줄도 줄 상세(W-01d)가 초안 값으로 그린다(저축·투자는 항목이 있어야 W-10으로 감)
       onItem={
-        !draftOf(sheetLine.id)?.id
-          ? undefined
-          : sheetLine.kind === 'saving' && sheetLine.goal_id
-            ? () =>
-                nav(savingPaths.item(sheetLine.goal_id ?? ''), { state: { templateId: split?.id } })
-            : () => nav(salaryPaths.line(sheetLine.id))
+        sheetLine.kind === 'saving' && sheetLine.goal_id
+          ? () => nav(savingPaths.item(sheetLine.goal_id ?? ''), { state: { templateId: split?.id } })
+          : () => nav(salaryPaths.line(sheetLine.id))
       }
-      onRemove={draftOf(sheetLine.id)?.id ? undefined : () => removeLine(sheetLine.id)}
     />
   ) : sheetIncome ? (
     <IncomeSheet

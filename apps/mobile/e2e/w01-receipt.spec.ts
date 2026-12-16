@@ -599,6 +599,32 @@ test('순서 바꾸기(2026-11-26, 예전 편집 모드): 키보드 위·아래�
 });
 
 // 2026-12-16 사용자 결정 “주거 생활비 등 대분류끼리도 순서 바꿀 수 있으면 좋을 듯”
+// 2026-12-16 사용자 결정 “공과금은 이 줄 빼기로 나오지 왜?? 상세보기로 통일하는게 맞지 않아?”
+test('아직 저장하지 않은 줄도 시트에서 ‘상세 보기’(줄 상세가 초안 값으로 그림)', async ({ page }) => {
+  const { db, go } = await open(page);
+  Object.assign(db.me, { monthly_income: 5_000_000 });
+  await go();
+  // 초안에 새 지출 줄을 하나 더한다(아직 서버에 없음)
+  await addSpend(page);
+  await pickName(page, '세차');
+  await fillAmount(page, '매달 얼마씩?', 30000);
+  await page.getByRole('button', { name: '추가하기' }).click();
+  await expect(page.getByRole('button', { name: '세차 30,000원' })).toBeVisible();
+  expect(lineOf(db, 'custom', '세차')).toBeUndefined();
+  // 시트에는 ‘이 줄 빼기’가 아니라 ‘상세 보기’ 하나
+  await page.getByRole('button', { name: '세차 30,000원' }).click();
+  await expect(page.getByRole('button', { name: '이 줄 빼기' })).toHaveCount(0);
+  await page.getByRole('button', { name: '상세 보기' }).click();
+  // 줄 상세가 초안 값으로 그려진다(서버에 줄이 없어도)
+  await expect(page).toHaveURL(/\/salary\/lines\//);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('세차');
+  // 맨 아래 ‘항목 지우기’는 초안에서만 빼고(확인창 없이) W-01로 돌아온다
+  await page.getByRole('button', { name: /항목 지우기$/ }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/salary\/plan/);
+  await expect(page.getByRole('button', { name: '세차 30,000원' })).toHaveCount(0);
+});
+
 test('순서 바꾸기: 묶음(대분류)도 통째로 위아래로, 저장해야 반영', async ({ page }) => {
   const { db, go } = await open(page);
   await go();

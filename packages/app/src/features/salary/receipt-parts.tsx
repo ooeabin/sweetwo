@@ -113,7 +113,6 @@ export function PlanSheet({
   onConfirm,
   onClose,
   onItem,
-  onRemove,
   masked,
   onFixIncome,
   owner,
@@ -140,11 +139,6 @@ export function PlanSheet({
   onClose: () => void;
   /** 줄 상세로(지출 W-01d, 저축·투자 W-10). 지우기·이름·메모는 모두 그 화면에서(2026-12-04) */
   onItem?: () => void;
-  /**
-   * 아직 저장하지 않은 새 줄만(2026-12-16 초안 저장): 상세 화면이 없어서 여기서 뺀다.
-   * 저장된 줄의 지우기는 그대로 줄 상세에서(확인창과 함께)
-   */
-  onRemove?: () => void;
   masked?: boolean;
   /** 월급을 넘을 때 ‘월급 고치기’(W-01 3b 월급 금액 시트). 없으면 문구만 */
   onFixIncome?: () => void;
@@ -216,18 +210,8 @@ export function PlanSheet({
           )}
           {/* 2026-12-04 사용자 결정 “항목 지우기 버튼도 제거하고 그 자리에 상세 보기”: 지우기는 줄 상세
               (지출 W-01d, 저축·투자 W-10) 맨 아래에서 확인창과 함께. 시트에는 금액과 ‘상세 보기’만.
-              2026-12-16 예외 하나: 아직 저장하지 않은 새 줄은 상세 화면이 없어 여기서 뺀다
-              (저장된 것을 지우는 게 아니라 쓰던 입력을 무르는 것이라 확인창 없이) */}
-          {onRemove && (
-            <button
-              type="button"
-              className="hg-btn hg-btn--link"
-              style={{ alignSelf: 'center' }}
-              onClick={onRemove}
-            >
-              {copy.removeNewLine}
-            </button>
-          )}
+              2026-12-16 사용자 결정 “상세보기로 통일”: 아직 저장하지 않은 줄도 줄 상세가 초안 값으로
+              그리므로, 시트에만 있던 ‘이 줄 빼기’는 없앴다 */}
         </>
       }
     >

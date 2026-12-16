@@ -58,7 +58,11 @@ export function W01dSpendLine() {
   const back = useBackOr(salaryPaths.plan);
   if (!splits.data || !me.data || !space.data)
     return <LoadingFrame current="salary" sub="detail" />;
-  const split = splits.data.find((s) => s.split_line.some((l) => l.id === id));
+  // 2026-12-16 사용자 결정 “상세보기로 통일”: 아직 저장하지 않은 줄(초안에만 있는 줄)도 이 화면으로 온다.
+  // 그 줄은 서버에 없으므로 고치던 템플릿에서 초안 key로 찾는다
+  const split =
+    splits.data.find((s) => s.split_line.some((l) => l.id === id)) ??
+    splits.data.find((s) => s.id === plan.splitId);
   const serverLine = split?.split_line.find((l) => l.id === id);
   // 초안이 이 템플릿 것이면 화면도 초안 값으로 그린다(서버 값은 아직 예전 그대로다)
   const dl =
@@ -76,7 +80,26 @@ export function W01dSpendLine() {
           category: dl.category ?? null,
         }
       : serverLine
-    : undefined;
+    : dl && split
+      ? // 저장해야 생기는 새 줄: 초안 값만으로 그린다(저축·투자면 이름은 만들려는 항목 이름)
+        {
+          id,
+          split_id: split.id,
+          space_id: space.data.id,
+          kind: dl.kind,
+          goal_id: dl.goalId ?? null,
+          user_id: dl.userId ?? null,
+          name: dl.name ?? dl.newGoal?.name ?? null,
+          amount: dl.amount,
+          sort: 0,
+          starter_amount: dl.starter ?? null,
+          memo: dl.memo ?? dl.newGoal?.memo ?? null,
+          category: dl.category ?? null,
+          in_checklist: true,
+          auto_pay: false,
+          auto_day: null,
+        }
+      : undefined;
   if (!line) return <Navigate to={salaryPaths.plan} replace />;
   const m = (v: number) => money(v, masked);
   const income = (me.data.monthly_income ?? 0) + (partner.data?.monthly_income ?? 0);
