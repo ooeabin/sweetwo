@@ -627,8 +627,9 @@ export function H01Home() {
         />
         <HubTile
           art="hub-calendar-page"
+          className="hg-hubtile--calendar"
           title={copy.calendarTile}
-          // 2026-11-26 ‘홈 A안’: 다가오는 일정은 값 줄(17/700), 없으면 안내 글자(15/400 ink-2)
+          // 다가오는 일정은 값 줄, 일정이 없으면 안내 문구.
           value={calReady && nextUp ? copy.nextSchedule(nextUp) : undefined}
           sub={calReady && !nextUp ? copy.nextSchedule(null) : undefined}
           hint
