@@ -141,18 +141,22 @@ function IncomeCard({
     <div className="hg-inccard" role="group" aria-label={row.label}>
       <span className="hg-inccard__body">
         <span className="hg-inccard__name">{row.name}</span>
-        {value != null && value !== '' && <span className="hg-inccard__val">{value}</span>}
-        {row.sub && <span className="hg-inccard__sub">{row.sub}</span>}
-        {pct !== null && (
-          // 2026-12-15 사용자 결정 “프로그레스바 옆에 작은 오른쪽 영역으로 몇 퍼센트인지 보여주자”:
-          // 막대 오른쪽에 퍼센트 한 조각. 막대·퍼센트는 그래픽이라 뜻은 카드 값(“3개 남음”)이 전한다
-          <span className="hg-inccard__gauge" aria-hidden="true">
-            <span className="hg-inccard__bar">
-              <span className="hg-inccard__fill" style={{ width: `${pct}%` }} />
+        {/* 이름표 아래 칸은 남은 자리를 다 쓰고 그 안에서 세로 가운데(2026-12-15 사용자 결정
+            “미계획~원 영역을 위아래 기준 가운데 위치해야 할 듯”): 카드 둘의 높이가 달라도 값이 가운데 */}
+        <span className="hg-inccard__mid">
+          {value != null && value !== '' && <span className="hg-inccard__val">{value}</span>}
+          {row.sub && <span className="hg-inccard__sub">{row.sub}</span>}
+          {pct !== null && (
+            // 2026-12-15 사용자 결정 “프로그레스바 옆에 작은 오른쪽 영역으로 몇 퍼센트인지 보여주자”:
+            // 막대 오른쪽에 퍼센트 한 조각. 막대·퍼센트는 그래픽이라 뜻은 카드 값(“3개 남음”)이 전한다
+            <span className="hg-inccard__gauge" aria-hidden="true">
+              <span className="hg-inccard__bar">
+                <span className="hg-inccard__fill" style={{ width: `${pct}%` }} />
+              </span>
+              <span className="hg-inccard__pct">{copy.checkPct(pct)}</span>
             </span>
-            <span className="hg-inccard__pct">{copy.checkPct(pct)}</span>
-          </span>
-        )}
+          )}
+        </span>
       </span>
       <Button variant="primary" size="sm" block disabled={ctaDisabled} onClick={onCta}>
         {cta}
