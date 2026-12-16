@@ -308,6 +308,8 @@ test('홈 월 수입 영역의 고양이 그림과 카드 둘, 타일은 값 강
   const assetValue = assets.locator('.hg-hubtile__value');
   const assetSub = assets.locator('.hg-hubtile__sub');
   const calendarValue = cal.locator('.hg-hubtile__value');
+  await expect(calendarValue).toHaveCSS('font-size', '15px');
+  await expect(assetValue).toHaveCSS('font-size', '17px');
   await expect(assetSub).toHaveText('순자산');
   const assetValueY = (await assetValue.boundingBox())?.y ?? 0;
   expect((await calendarValue.boundingBox())?.y).toBe(assetValueY);

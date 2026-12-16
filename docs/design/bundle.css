@@ -3199,6 +3199,7 @@ button.hg-datepill { cursor: pointer; }
 .hg-hubtile__sub--hint { font: var(--text-value); color: var(--ink-2); }
 .hg-hubtile--point .hg-hubtile__sub--hint { color: var(--on-accent-app-text); }
 .hg-hubtile__value { margin-top: 0; font: var(--text-amount); }
+.hg-hubtile--calendar .hg-hubtile__value { font: var(--text-value); font-weight: 700; }
 .hg-hubtile__subrow > .hg-hubtile__sub { margin-top: 0; }
 /* H-04·H-08: 제목 왼쪽에 같은 크기의 장식 그림, 그 아래에 타일 값을 둔다. */
 .hg-hubtile__heading { display: flex; align-items: center; gap: var(--space-2); }
