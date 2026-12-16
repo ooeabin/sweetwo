@@ -44,12 +44,15 @@ export const copy = {
   monthDone: (start: string, kind: 'all' | 'mixed') =>
     `${formatMonthDay(start)} 월 수입, ${kind === 'all' ? '계획대로 됐어요' : '확인을 마쳤어요'}`,
   untilNext: (n: number) => `다음 월 수입날까지 ${n}일`,
-  monthPayday: (n: number) => `월 수입날이에요. 확인할 게 ${n}개 있어요`,
+  // 2026-12-15 사용자 제보 “오늘 월 수입날 아님” + “확인할 게 2개 있어요는 별로다, 확인할 건 2개 이런 식이”:
+  // ADR 0014로 다가오는 사이클 목록을 **미리** 만들어 월 수입날 전에도 이 띠가 뜬다. 그때는 월 수입날이라고
+  // 하지 않고 날짜를 말한다. 개수는 ‘확인할 건 n개’로 짧게(‘…게 n개 있어요’는 늘어진다)
+  monthPayday: (n: number) => `월 수입날이에요. 확인할 건 ${n}개`,
+  monthBefore: (start: string, n: number) => `${formatMonthDay(start)} 월 수입, 미리 확인할 건 ${n}개`,
   monthAutoOnly: '이번 달은 자동으로 나가는 것뿐이에요',
   autoNext: (day: number, n: number) => `${day}일에 ${n}개 나가요`,
-  monthReview: (start: string, n: number) =>
-    `${formatMonthDay(start)} 월 수입에서 확인할 게 ${n}개 남았어요`,
-  lateLeft: (n: number) => `지난달 확인할 게 ${n}개 남았어요`,
+  monthReview: (start: string, n: number) => `${formatMonthDay(start)} 월 수입, 확인할 건 ${n}개`,
+  lateLeft: (n: number) => `지난달 확인할 건 ${n}개`,
   goView: '보기',
   goCheck: '확인하기',
 

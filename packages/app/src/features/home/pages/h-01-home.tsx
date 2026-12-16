@@ -376,12 +376,16 @@ export function H01Home() {
         return copy.taskRank(partnerName);
       case 'asset_share':
         return copy.taskAssetShare(partnerName);
-      case 'month_check':
-        return x.check.kind === 'payday'
-          ? copy.monthPayday(x.check.left)
-          : x.check.kind === 'late'
-            ? copy.lateLeft(x.check.late)
-            : copy.monthReview(shownPayday(x.check.cycleStart), x.check.left);
+      case 'month_check': {
+        // 2026-12-15 사용자 제보 “오늘 월 수입날 아님”: ADR 0014로 목록을 미리 만들어 월 수입날 **전**에도
+        // 띠가 뜬다. 그때는 ‘월 수입날이에요’ 대신 그 날짜를 말한다
+        const start = shownPayday(x.check.cycleStart);
+        if (x.check.kind === 'late') return copy.lateLeft(x.check.late);
+        if (x.check.kind !== 'payday') return copy.monthReview(start, x.check.left);
+        return today < x.check.cycleStart
+          ? copy.monthBefore(start, x.check.left)
+          : copy.monthPayday(x.check.left);
+      }
       case 'goal_achieved':
         return copy.taskGoalAchieved(x.name);
       case 'next_goal':
