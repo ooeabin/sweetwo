@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
-import { fillAmount, foldAmount, pickName } from './form';
+import { fillAmount, foldAmount, formQuestion, pickName } from './form';
 import { mockOnboarding, seed } from './mocks';
 
 // W-11 저축·투자 추가(2026-11-23 FormScreen + 2026-12-02 스테퍼): 필수 비활성, 주제 탭·칩, ‘직접 정하기’ 이름 시트, 칩 미리 고름
@@ -37,12 +37,9 @@ test('필수가 비면 추가하기 비활성, 1만 원 단위, 직접 정하기
   await expect(add).toBeDisabled();
   await fillAmount(page, '매달 얼마씩?', 10000);
   await expect(add).toBeEnabled();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '운동을 매달 10,000원씩 모을까요?',
-  );
-  // 금액 자리만 오렌지(accent), 이름 자리는 ink
-  const val = page.locator('.hg-form__val');
-  await expect(val).toHaveText('10,000원');
+  // 2026-12-16 사용자 결정 “금액 달라지게 보이게 하지 말고 그냥 고정문구로”: 문장에 금액을 넣지 않는다
+  await expect(formQuestion(page)).toHaveText('운동 매달 얼마씩 모을까요?');
+  await expect(page.locator('.hg-form__val')).toHaveCount(0);
   await axe(page);
 });
 
@@ -64,10 +61,16 @@ test('진입점(2026-11-27 A안): 빈 묶음은 ‘+ 저축·투자 추가’ �
   await expect(page).toHaveURL(/\/salary\/items\/new\?from=split$/);
   const chips = page.getByRole('group', { name: '이름 고르기' });
   await chips.getByRole('button', { name: '목돈', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('목돈을 매달 얼마씩 모을까요?');
-  // 2026-12-02: 2단계에는 이름 칸이 없고, 쌓인 답 줄로 1단계에 돌아가 ‘직접 정하기’ 시트에서 이름을 넣음
+  await expect(formQuestion(page)).toHaveText('목돈 매달 얼마씩 모을까요?');
+  // 2026-12-02: 2단계에는 이름 칸이 없고, ‹로 1단계에 돌아가 ‘직접 정하기’ 시트에서 이름을 넣음
+  // (2026-12-16 사용자 결정 “이 영역도 제거하자”로 쌓인 답 줄은 없앴다)
   await expect(page.getByLabel('항목 이름', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: '어떤 저축·투자예요? 목돈' }).click();
+  // 2026-12-16 사용자 결정: 2/2 → 1/2은 입력한 게 있으면 확인창(‘그만둘게요’면 입력을 버리고 1단계로)
+  await page.getByRole('button', { name: '뒤로' }).click();
+  await page
+    .getByRole('alertdialog', { name: '그만둘까요?' })
+    .getByRole('button', { name: '그만둘게요' })
+    .click();
   await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: '어떤 저축·투자예요?' });
   await expect(sheet.getByLabel('항목 이름', { exact: true })).toHaveValue('');
@@ -76,8 +79,8 @@ test('진입점(2026-11-27 A안): 빈 묶음은 ‘+ 저축·투자 추가’ �
   await expect(sheet.getByText('비슷한 이름')).toHaveCount(0);
   await expect(sheet.locator('.hg-chip')).toHaveCount(0);
   await sheet.getByRole('button', { name: '다음' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '목돈 통장을 매달 얼마씩 모을까요?',
+  await expect(formQuestion(page)).toHaveText(
+    '목돈 통장 매달 얼마씩 모을까요?',
   );
 });
 
@@ -119,11 +122,16 @@ test('1단계 칩(2026-12-02 ‘종류만’): 주제 탭 없이 저축·투자 
   // ‘A·B’ 묶음 이름 칩 없음
   await expect(chips.getByRole('button', { name: /·/ })).toHaveCount(0);
   await chips.getByRole('button', { name: '연금', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('연금을 매달 얼마씩 모을까요?');
+  await expect(formQuestion(page)).toHaveText('연금 매달 얼마씩 모을까요?');
   await axe(page);
 
   // 직접 정하기 시트: 자리표시는 보기(“예: 여행 자금”)
-  await page.getByRole('button', { name: '어떤 저축·투자예요? 연금' }).click();
+  // 2026-12-16 사용자 결정: 2/2 → 1/2은 입력한 게 있으면 확인창(‘그만둘게요’면 입력을 버리고 1단계로)
+  await page.getByRole('button', { name: '뒤로' }).click();
+  await page
+    .getByRole('alertdialog', { name: '그만둘까요?' })
+    .getByRole('button', { name: '그만둘게요' })
+    .click();
   await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
   const sheet2 = page.getByRole('dialog', { name: '어떤 저축·투자예요?' });
   await expect(sheet2.getByLabel('항목 이름', { exact: true })).toHaveAttribute(
@@ -146,12 +154,15 @@ test('1단계 칩(2026-12-02 ‘종류만’): 주제 탭 없이 저축·투자 
   await expect(next).toBeEnabled();
   await field.fill('제주 여행');
   await sheet2.getByRole('button', { name: '다음' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '제주 여행을 매달 얼마씩 모을까요?',
+  await expect(formQuestion(page)).toHaveText(
+    '제주 여행 매달 얼마씩 모을까요?',
   );
 });
 
-test('머리 ✕ 그만두기(2026-12-02): 입력한 게 있으면 확인, 없으면 바로 닫음', async ({ page }) => {
+// 2026-12-16 사용자 결정 “추가하기 화면에서 뭔가 입력하고 뒤로가기 누르면 컨펌창 뜨기, 컨펌하고 뒤로가면
+// 데이터 초기화” + “되살리라고 한 뒤로가기 확인창은 2/2에서 1/2로 가는 거임”
+// + “2/2에서 입력된 금액이 있는 상태에서 x 버튼 눌리는 경우도 컨펌창 필요함”
+test('머리 ✕·‹ 그만두기: 2/2에서 입력한 게 있으면 묻고, 그만두면 입력을 버린다', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
@@ -162,10 +173,10 @@ test('머리 ✕ 그만두기(2026-12-02): 입력한 게 있으면 확인, 없�
     await expect(page).toHaveURL(/\/salary\/items\/new/);
   };
   await openAdd();
-  // 아무것도 안 골랐으면 바로 닫힘
+  // 아무것도 안 골랐으면(1단계) 바로 닫힘
   await page.getByRole('button', { name: '그만두기' }).click();
   await expect(page).toHaveURL(/\/salary\/plan/);
-  // 고른 뒤에는 확인 대화상자: ‘이어서 쓸게요’면 그대로, ‘그만둘게요’면 닫히고 초안도 지움
+  // 2단계에서 금액까지 넣었으면 ✕도 묻는다: ‘이어서 쓸게요’면 그대로
   await openAdd();
   await page.getByRole('button', { name: '적금', exact: true }).click();
   await fillAmount(page, '매달 얼마씩?', 100000);
@@ -173,17 +184,56 @@ test('머리 ✕ 그만두기(2026-12-02): 입력한 게 있으면 확인, 없�
   const ask = page.getByRole('alertdialog', { name: '그만둘까요?' });
   await expect(ask).toBeVisible();
   await ask.getByRole('button', { name: '이어서 쓸게요' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '적금을 매달 100,000원씩 모을까요?',
-  );
+  await expect(formQuestion(page)).toHaveText('적금 매달 얼마씩 모을까요?');
+  // ‘그만둘게요’면 닫히고 기기에 둔 입력도 지운다
   await page.getByRole('button', { name: '그만두기' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: '그만둘게요' }).click();
   await expect(page).toHaveURL(/\/salary\/plan/);
-  // 초안을 지웠으니 다시 열면 빈 1단계
   await page.goto('/salary/items/new');
   await expect(page.getByText('1/2')).toBeVisible();
   await expect(page.getByRole('button', { name: '적금', exact: true })).not.toHaveAttribute(
     'aria-pressed',
     'true',
   );
+  // ‹로 2/2 → 1/2도 같은 확인창이고, 그만두면 고른 이름까지 지워진 1단계
+  await openAdd();
+  await page.getByRole('button', { name: '적금', exact: true }).click();
+  await fillAmount(page, '매달 얼마씩?', 100000);
+  await page.getByRole('button', { name: '뒤로' }).click();
+  await page
+    .getByRole('alertdialog', { name: '그만둘까요?' })
+    .getByRole('button', { name: '그만둘게요' })
+    .click();
+  await expect(page.getByText('1/2')).toBeVisible();
+});
+
+test('이미 있는 이름은 막음(2026-12-16): 같은 이름을 또 만들면 모은 금액이 갈라진다', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  // 시드는 미계획 0원이라 새 줄이 월 수입을 넘어 막힌다(06 3-3). 월 수입을 올려 둔다
+  Object.assign(db.me, { monthly_income: 5_000_000 });
+  // 시드에 있는 ‘같이’ 저축·투자 이름 하나를 그대로 다시 만들어 본다
+  const taken = String(
+    db.goals.find((g) => !g.deleted_at && !g.closed_at && (g.owner_user_id ?? null) === null)
+      ?.name ?? '',
+  );
+  expect(taken).not.toBe('');
+  await page.goto('/salary/items/new');
+  await pickName(page, taken);
+  await fillAmount(page, '매달 얼마씩?', 100000);
+  const before = db.goals.length;
+  await page.getByRole('button', { name: '추가하기' }).click();
+  await expect(page.getByText('이미 있는 이름이에요')).toBeVisible();
+  // 만들어지지 않고 화면도 그대로(W-01로 넘어가지 않음)
+  expect(db.goals.length).toBe(before);
+  await expect(page).toHaveURL(/\/salary\/items\/new/);
+  // 다른 이름이면 만들어진다
+  await page.goto('/salary/items/new');
+  await pickName(page, '비상금');
+  await fillAmount(page, '매달 얼마씩?', 100000);
+  await page.getByRole('button', { name: '추가하기' }).click();
+  await expect(page).toHaveURL(/\/salary\/plan/);
 });

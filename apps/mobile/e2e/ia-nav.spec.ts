@@ -144,10 +144,12 @@ test('머리 B안(2026-11-26): ‹는 Regular 선·같은 자리, 제목 17/500,
   });
   await page.goto('/salary/plan/current');
   await expect(page.getByRole('heading', { level: 1, name: '기본 템플릿' })).toBeVisible();
-  const more = page.getByRole('button', { name: '더 보기', exact: true });
+  // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 머리 오른쪽 ⋯은 없애고 그 자리에 ‘저장하기’(글자 동작).
+  // 아이콘 버튼이 아니라 글자라 너비는 글자만큼이고, 누르는 칸 높이 44와 오른쪽 끝은 그대로
+  await expect(page.getByRole('button', { name: '더 보기', exact: true })).toHaveCount(0);
+  const more = page.getByRole('button', { name: '저장하기', exact: true }).first();
   const mb = await more.boundingBox();
-  expect(mb?.width).toBe(44);
-  expect(mb?.height).toBe(44);
+  expect(Math.round(mb?.height ?? 0)).toBe(44);
   expect(Math.round((mb?.x ?? 0) + (mb?.width ?? 0))).toBe(vw - 8); // ‹(왼쪽 8)와 좌우 대칭
   await expect(page.getByRole('button', { name: '편집', exact: true })).toHaveCount(0);
   const token = (v: string) =>

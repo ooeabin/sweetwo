@@ -30,9 +30,27 @@ test('W-20 수입 입력하기: 칩 7개 모두 칩 안 20px 그림, 다크 전�
   seed(db);
   await mockSaving(page, db, newSavingDb(), chanwoo.id);
   await page.goto('/salary/money-in');
-  await expect(page.getByRole('heading', { name: '얼마를 받았어요?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '추가 수입이 있나요?' })).toBeVisible();
+  await expect(page.locator('.hg-money-in__fields')).toHaveCSS('row-gap', '32px');
+  await expect(page.getByRole('heading', { name: '어떤 수입이에요?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '받은 날' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '수입 기록', exact: true })).toHaveCount(0);
+  const quick = page.getByRole('group', { name: '빠른 금액' });
+  await expect(quick.getByRole('button')).toHaveText(['+1만', '+10만', '+50만', '+100만']);
+  const addTen = quick.getByRole('button', { name: '+10만', exact: true });
+  await addTen.click();
+  await addTen.click();
+  await expect(page.getByRole('textbox', { name: '얼마를 받았어요?' })).toHaveValue('200,000');
+  const [amountBox, quickBox, amountReading] = await Promise.all([
+    page.locator('.hg-money-in__fields .hg-amount').boundingBox(),
+    quick.boundingBox(),
+    page.locator('.hg-money-in__fields .hg-amountin > .hg-help').boundingBox(),
+  ]);
+  if (!amountBox || !quickBox || !amountReading) throw new Error('금액 입력 묶음이 표시되지 않았어요');
+  expect(quickBox.y - (amountBox.y + amountBox.height)).toBeCloseTo(8);
+  expect(amountReading.y).toBeGreaterThanOrEqual(quickBox.y + quickBox.height);
   const dark = await isDark(page);
-  const group = page.getByRole('group', { name: '어떤 입금이에요?' });
+  const group = page.getByRole('group', { name: '어떤 수입이에요?' });
   await expect(group.locator('.hg-chip')).toHaveCount(CHIPS.length);
   for (const [name, key] of CHIPS) {
     const chip = group.getByRole('button', { name, exact: true });

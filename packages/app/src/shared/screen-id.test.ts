@@ -20,6 +20,7 @@ const REDIRECTS = new Set([
   '/settings/couple/style/request/:id',
   '/settings/visibility/preview',
   '/assets/trend', // 옛 F-01b(2026-11-30 없앰) → F-01
+  '/salary/money-in/:id', // 옛 W-20a 저금에 나눠 넣기(없앰) → W-20b 수입 기록
   '/auth/callback',
   '*',
   '/dev/ui',

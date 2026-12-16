@@ -3163,6 +3163,7 @@ export type Database = {
           p_monthly: number
           p_name: string
           p_owner?: string
+          p_split?: string
           p_start?: number
           p_target?: number
         }
@@ -4327,6 +4328,10 @@ export type Database = {
       salary_change_day: { Args: { p_month: string; p_user: string }; Returns: string }
       save_api_holidays: { Args: { p_rows: Json; p_years: number[] }; Returns: number }
       save_split: { Args: { p_lines: Json; p_owner?: string }; Returns: string }
+      save_template_lines: {
+        Args: { p_lines: Json; p_split: string; p_version: number }
+        Returns: number
+      }
       saving_adjust_title: {
         Args: { p_kind: string; p_reason: Database["public"]["Enums"]["goal_move_reason"] }
         Returns: string
@@ -4492,6 +4497,11 @@ export type Database = {
         Returns: Json
       }
       split_reorder: { Args: { p_ids: string[]; p_split: string }; Returns: undefined }
+      split_saving_off: { Args: { p_line: string }; Returns: undefined }
+      split_saving_on: {
+        Args: { p_amount: number; p_goal: string; p_split: string }
+        Returns: string
+      }
       split_template_add: { Args: { p_copy_from?: string; p_name?: string }; Returns: string }
       split_template_delete: { Args: { p_split: string }; Returns: undefined }
       split_template_rename: { Args: { p_name: string; p_split: string }; Returns: undefined }

@@ -1,6 +1,6 @@
 // 월급 탭 문구(docs/spec/20-salary-plan.md 체크리스트·저금 항목 W-10~W-12, 홈 19-this-month.md H-03). 기획서 “ ” 안 문장 그대로.
 // [확인 필요] 표시는 기획서에 문구가 없어 임시로 둔 것.
-import { formatMonthDay, object, toward, type SpendCategory } from '@sweetwo/core';
+import { formatMonthDay, object, spendArtKey, toward, type SpendCategory } from '@sweetwo/core';
 import type { MoneyInKind } from '@sweetwo/api';
 
 export const copy = {
@@ -236,6 +236,19 @@ export const copy = {
   share: '공유하기',
   headMore: '더 보기', // 2026-11-26 ‘W-01 정리 A안’: W-01 머리 오른쪽 ⋯ 화면 읽기 이름(편집, 통장 잔액과 맞추기, 수입 기록, 공유하기, 추천값으로 다시 채우기)
   editDone: '완료',
+  // 2026-12-16 사용자 결정 “주거 생활비 등 대분류끼리도 순서 바꿀 수 있으면 좋을 듯”: 묶음 위아래 버튼 화면 읽기 이름
+  groupMoveUp: (name: string) => `${name} 묶음 위로`,
+  groupMoveDown: (name: string) => `${name} 묶음 아래로`,
+  // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: W-01 영수증은 줄을 고쳐도 바로 저장하지 않고 머리 ‘저장하기’ 한 번에 저장한다
+  // (버튼 말투 11 공통: 저장 주 버튼은 ‘저장하기’ 하나). 변경사항이 없으면 비활성
+  templateSave: '저장하기',
+  templateSaved: '저장했어요',
+  // ⋯ 메뉴에 있던 기능들은 화면 맨 아래 작은 글자 버튼으로 내렸다(같은 사용자 결정)
+  // 상대가 먼저 바꿨을 때(서버 stale_template, 2026-12-16 사용자 결정 ‘저장할 때 알려주고 덮어쓸지 물어보기’)
+  staleTitle: (name: string) => `${name}님이 먼저 바꿨어요`,
+  staleBody: '지금 화면을 새로 받아올까요? 고치던 내용은 사라져요.',
+  staleOk: '새로 받아올게요',
+  staleNo: '그대로 둘게요',
   rowLabel: (name: string, amount: string) => `${name} ${amount}`,
   handle: (name: string) => `${name} 끌어서 순서 바꾸기`,
   moveUp: (name: string) => `${name} 위로`,
@@ -374,7 +387,6 @@ export const copy = {
   incomeRowOf: (name: string) => `${name} 월 수입`,
   incomeRowLabel: (name: string, amount: string) => `${name} ${amount}, 금액 고치기`, // 머리 금액 “내 월급 고치기”(S-11)와 구분
   // 2026-12-03 사용자 결정: 요약 맨 위 ‘월급 ›’은 수입 기록(W-20b)으로 감(금액 고치기도 그 화면 안)
-  incomeOpenLabel: (name: string, amount: string) => `${name} ${amount}, 입금 기록 열기`,
   incomeByPartner: (name: string) => `${name}님이 입력해요`, // [확인 필요] 상대 월급이 0원일 때 보기만 줄 아래
   incomeDay: '월 수입날은 며칠이에요?',
   paydayCustom: '다른 날 직접 입력하기', // 2026-11-25 A안(O-32와 같음)
@@ -530,6 +542,9 @@ export const copy = {
   afterQLoading: '어떻게 할까요?', // [확인 필요] 이름을 읽기 전 뼈대
   afterKeep: '계속 모을게요', // [확인 필요]
   afterStop: '그만할게요', // [확인 필요]
+  // 2026-12-16 사용자 결정 “템플릿별로 다르게 지정할 수 있게”: 저축·투자 줄은 템플릿마다 따로라
+  // 항목을 닫지 않고 이 템플릿에서만 뺄 수 있다(다른 템플릿 줄·모은 금액은 그대로)
+  menuOffTemplate: '이 템플릿에서 빼기',
   menuStop: '그만 모으기', // 2026-12-04 사용자 결정으로 W-01 줄 시트 ‘항목 지우기’를 없애며 W-10 ⋯로 옮긴 자리
   // W-12a 선택지 보조 한 줄, 셋째 선택지(2026-11-09 round 3) [확인 필요]
   afterKeepSub: '목표 금액만 지우고 지금처럼 모아요',
@@ -558,12 +573,13 @@ export const copy = {
   previewAuto: '자동으로 나가요',
   previewWhen: '월 수입날에 확인해요', // 미리 보기 줄 화면 읽기 이름 끝(금액 뒤)
   previewCheck: (name: string) => `${name}, 월 수입날에 확인해요`, // 미리 보기 줄 체크 원의 화면 읽기 이름(누를 수 없음)
-  moneyInGo: '입금 입력하기',
+  moneyInGo: '수입 추가하기',
   // W-02 새 구조(2026-11-19) [모두 확인 필요]
   // W-02 수입 카드(2026-11-19 사용자 결정, 20 W-02 6번) [확인 필요]
-  incomeCardLabel: '이번 달 입금',
-  incomePeriodLabel: '이번 기간 입금', // 날짜 없는 사람
-  incomeCardLabelOf: (month: number) => `${month}월 입금`, // [확인 필요] 2026-11-23 지난 달을 볼 때 수입 카드 이름표(“이번 달 수입” 대신)
+  incomeCardLabel: '이번 달 수입',
+  incomePeriodLabel: '이번 기간 수입', // 날짜 없는 사람
+  incomeCardLabelOf: (month: number) => `${month}월 수입`, // [확인 필요] 2026-11-23 지난 달을 볼 때 수입 카드 이름표(“이번 달 수입” 대신)
+  partnerIncomeKind: (name: string, kind: string) => `${name ? `${name}님` : '파트너'} ${kind}`,
   incomeDefaultOf: (name: string) => `${name}님 월 수입`, // 합쳐서에서 상대의 기본값 줄 이름(2026-11-20) [확인 필요]
   incomeEditLabel: '월 수입 금액 고치기', // 큰 금액·연필 버튼 이름(2026-11-20) [확인 필요]
   incomeEditTitle: '월 수입 금액', // 금액 시트 제목(2026-11-20) [확인 필요]
@@ -607,7 +623,7 @@ export const copy = {
   autoDayChips: '나가는 날 고르기',
   // 애칭이 없을 때 상대 이름(CLAUDE.md 문구 ‘없으면 파트너’)
   partnerFallback: '파트너',
-  noPaydayHead: '입금이 들어올 때', // W-01 머리 ‘매달 25일’ 자리(날짜 없음)
+  noPaydayHead: '수입이 들어올 때', // W-01 머리 ‘매달 25일’ 자리(날짜 없음)
   // W-01d 자동으로 나가는 것 고르기
   autoPickTitle: '자동으로 나가는 걸 골라 주세요',
   autoPickSave: '저장하기',
@@ -616,26 +632,26 @@ export const copy = {
   autoPickEmpty: '고를 지출이나 저축·투자가 없어요',
   autoPickLine: (name: string) => `${name} 자동으로 나가요`,
   // H-13 기간 한 줄(07 6장, 홈 H-11 자리와 월급 탭 ‘이번 달’ 자리가 같이 씀) [모두 확인 필요]
-  periodNone: '아직 입력한 입금이 없어요', // 2026-11-26 제목 한 줄(행동은 오른쪽 “수입 입력하기 ›”)
-  periodEarly: (amount: string) => `이번 기간 입금 ${amount}`,
-  periodIn: (amount: string) => `입금 ${amount}`,
+  periodNone: '아직 추가한 수입이 없어요', // 2026-11-26 제목 한 줄(행동은 오른쪽 “수입 입력하기 ›”)
+  periodEarly: (amount: string) => `이번 기간 수입 ${amount}`,
+  periodIn: (amount: string) => `수입 ${amount}`,
   periodNeed: (amount: string) => `월 수입 계획 ${amount}`,
   periodSince: (date: string) => `${formatMonthDay(date)}부터`,
-  periodFull: '더 들어온 입금은 저축·투자에 넣을 수 있어요',
-  periodGap: (n: number) => `마지막으로 입금이 들어온 지 ${n}일 됐어요`,
+  periodFull: '더 들어온 수입은 저축·투자에 넣을 수 있어요',
+  periodGap: (n: number) => `마지막으로 수입이 들어온 지 ${n}일 됐어요`,
   periodBarLabel: (inn: string, need: string, since: string) =>
-    `이번 기간 입금 ${inn}, 월 수입 계획 ${need}, ${since}`,
+    `이번 기간 수입 ${inn}, 월 수입 계획 ${need}, ${since}`,
   // ───────── v2.2 같이 모으기와 수입 기록(20 ‘월급 탭 v2.2’, ADR 0009, PR 10) ─────────
   // W-10 고친 점
   etaAt: (ym: string) => `지금 속도면 ${ym}에 다 모아요`, // [확인 필요] 3a(‘기한보다 n개월 늦어요’ 대신)
   remainUntil: (ym: string, amount: string) => `${ym}까지 ${amount} 더 필요해요`, // [확인 필요] 3b G5
   remainUntilPct: (ym: string) => `${ym}까지`, // [확인 필요] 퍼센트만(SaveTogether.md)
-  historyMoneyInName: '입금에서 넣었어요', // 2026-11-23 이름과 금액을 나눔
+  historyMoneyInName: '수입에서 넣었어요', // 2026-11-23 이름과 금액을 나눔
   historyAutoName: '자동으로 넣었어요', // [확인 필요] 날짜 없는 사람 자동 넣기
   historyAdjustName: '바로잡기', // [확인 필요]
   historyReconcileName: '잔액 맞추기', // [확인 필요]
   historyNotePaidName: '쓸 곳 메모', // [확인 필요]
-  moneyIn: '입금 입력하기', // AddRow 글자(+ 아이콘이 ‘+’를 대신)
+  moneyIn: '수입 추가하기', // AddRow 글자(+ 아이콘이 ‘+’를 대신)
   menuAdjust: '모은 금액 바로잡기', // [확인 필요]
   menuNotes: '쓸 곳 메모', // [확인 필요]
   menuReconcile: '통장 잔액과 맞추기', // W-13 ⋯
@@ -725,7 +741,8 @@ export const copy = {
   noteDelete: '메모 지우기', // [확인 필요]
   noteDue: (date: string) => date,
   notBeforeToday: '오늘부터 고를 수 있어요', // [확인 필요]
-  // W-20 수입 입력하기, W-20a
+  // W-20 수입 추가하기
+  moneyInAddTitle: '추가 수입이 있나요?',
   moneyInQ: '얼마를 받았어요?',
   moneyInDate: '받은 날', // [확인 필요]
   moneyInFuture: '오늘이나 지난 날만 고를 수 있어요',
@@ -751,33 +768,22 @@ export const copy = {
     { key: 'refund', kind: 'refund', name: '환급' },
     { key: 'etc', kind: 'etc', name: '그 밖' },
   ] as const satisfies readonly { key: string; kind: MoneyInKind; name: string }[],
-  moneyInKindLabel: '어떤 입금이에요?', // 칩 묶음 이름
-  moneyInDistributeQ: '저축·투자에 얼마씩 넣을까요?', // [확인 필요]
-  moneyInLeft: (total: string, left: string) => `입금 ${total} 중 아직 안 넣은 ${left}`, // 2026-11-16 r6 (예전 “…중 남은 …”)
-  moneyInOver: '입금보다 많이 넣을 수 없어요',
-  moneyInPut: '넣기', // [확인 필요]
-  /** W-20a 입력하기만(2026-11-16 R4-7: 수입 입력하기가 저금 나누기로만 끝났음) [확인 필요] */
-  moneyInSkip: '저축·투자에 안 넣을게요',
+  moneyInKindLabel: '어떤 수입이에요?', // 칩 묶음 이름
   /** W-02 ‘수입’ 묶음(이번 달에 입력한 기록, 2026-11-16 R4-7) */
   moneyInRow: (date: string, kind: string) => `${date}, ${kind}`,
-  moneyInNoSaving: '넣을 저축·투자가 없어요', // 2026-11-26 제목 한 줄
-  moneyInLogged: '입금을 입력했어요',
-  moneyInPutDone: (n: number, amount: string) => `저축·투자 ${n}개에 ${amount} 넣었어요`, // [확인 필요]
+  moneyInLogged: '수입을 추가했어요',
   amountOf: (name: string) => `${name} 금액`, // 화면 읽기
   wonUnit: '원',
-  moneyInAll: '나머지 모두 넣기', // W-20a
-  moneyInAllLabel: (name: string) => `${name}에 나머지 모두 넣기`, // 화면 읽기
-  moneyInList: '입금 기록', // W-20b
-  moneyInListEmpty: '아직 입력한 입금이 없어요',
+  moneyInList: '수입 기록', // W-20b
+  moneyInListEmpty: '아직 추가한 수입이 없어요',
   moneyInPutOf: (amount: string) => `저축·투자에 ${amount} 넣었어요`, // [확인 필요] W-20b 줄 보조
   moneyInRowMenu: (amount: string) => `${amount} 기록 메뉴`, // 화면 읽기
   moneyInEdit: '고치기',
   moneyInDelete: '지우기',
-  moneyInDeleted: '입금 기록을 지웠어요',
-  moneyInDeletedPut: '입금 기록과 저축·투자에 넣은 금액을 지웠어요', // 나눠 넣은 게 있을 때
-  moneyInEdited: '입금 기록을 고쳤어요',
+  moneyInDeleted: '수입 기록을 지웠어요',
+  moneyInDeletedPut: '수입 기록과 저축·투자에 넣은 금액을 지웠어요', // 나눠 넣은 게 있을 때
+  moneyInEdited: '수입 기록을 고쳤어요',
   moneyInEditBelow: '저축·투자에 넣은 금액보다 적게 고칠 수 없어요', // [확인 필요]
-  moneyInEditSave: '저장하기', // 2026-11-29 맨 아래 저장 주 버튼은 ‘저장하기’ 하나
   noteOverdue: (date: string) => `${date}이 지났어요`, // W-14 안 낸 메모(날짜는 ‘…일’로 끝남)
   needPerMonthTogether: (amount: string, now?: string) =>
     `기한까지 둘이 매달 ${amount}이면 돼요${now && now !== amount ? `. 지금은 ${now}씩 모아요` : ''}`, // [확인 필요] 같이 계열 W-11d·W-10, 2026-11-16 R4-2
@@ -786,18 +792,28 @@ export const copy = {
   archiveResult: {
     all: '계획대로 됐어요',
     mixed: '확인을 마쳤어요',
-    late: (n: number) => `확인할 것 ${n}개`,
+    late: (n: number) => `확인할 항목 ${n}건`, // 2026-12-16 사용자 결정(홈 띠와 같은 말, 예전 ‘확인할 것 n개’)
   },
   archivePlanned: (amount: string) => `계획한 월 수입 ${amount}`, // 오른쪽 큰 숫자가 모은 금액이라 보조 줄에 계획 합
   archiveEmpty: '아직 지난 달 기록이 없어요',
   archiveEmptyPlan: '월 수입 계획 세우기', // [확인 필요] 2026-11-25 월급 계획이 없을 때 → W-01, 2026-11-26 아래 고정 주 버튼(‘빈 상태 A안’, W-02와 같은 말)
   /** 날짜 없는 사람: 줄 이름 “10월 3일 ~ 11월 1일”, 보조 “수입 2번” */
   archivePeriod: (start: string, end: string) => `${start} ~ ${end}`,
-  archivePeriodCount: (n: number) => `입금 ${n}번`,
+  archivePeriodCount: (n: number) => `수입 ${n}건`,
 };
 
 /** W-01e 이름 칩 code → 그 칩이 든 지출 묶음(2026-11-27). 칩이 아니면 null */
 export function spendChipCategory(code: string): SpendCategory | null {
   for (const g of copy.spendChipGroups) if (g.chips.some((c) => c.code === code)) return g.category;
   return null;
+}
+
+/** W-01 지출 줄에는 추가 화면의 같은 이름 칩 그림을 쓴다. */
+export function spendLineArt(name: string) {
+  const trimmed = name.trim();
+  for (const group of copy.spendChipGroups) {
+    const chip = group.chips.find((item) => item.name === trimmed);
+    if (chip) return spendArtKey(chip.code);
+  }
+  return undefined;
 }

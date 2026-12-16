@@ -327,6 +327,77 @@ export async function deleteSplitLine(line: string) {
   failSplit(error);
 }
 
+/** 저축·투자 줄을 **이 템플릿에서만** 빼기(2026-12-16, 항목·모은 금액은 그대로. ‘그만 모으기’는 saving.ts stopSavingItem) */
+export async function splitSavingOff(line: string) {
+  const { error } = await supabase().rpc('split_saving_off', { p_line: line });
+  failSplit(error);
+}
+
+/** 빼 뒀던 저축·투자 항목을 이 템플릿에 다시 넣기(2026-12-16). 새 줄 id */
+export async function splitSavingOn(
+  split: string,
+  goal: string,
+  amount: number,
+): Promise<string> {
+  const { data, error } = await supabase().rpc('split_saving_on', {
+    p_split: split,
+    p_goal: goal,
+    p_amount: amount,
+  });
+  failSplit(error);
+  const id = splitLineId.safeParse(data);
+  if (!id.success) throw new AuthCallError('unknown');
+  return id.data;
+}
+
+/**
+ * 템플릿 줄 전체를 한 번에 저장(2026-12-16 사용자 결정, W-01 머리 ‘저장하기’, 서버 save_template_lines).
+ * version = 초안을 시작할 때의 `salary_split.version`. 그 사이 상대가 바꿨으면 아무것도 저장하지 않고 StaleTemplate.
+ * lines = 저장한 뒤 모습 그대로(저축·투자 줄이 앞, 배열 순서가 곧 줄 순서). 저장한 뒤의 version을 돌려준다
+ */
+export async function saveTemplateLines(
+  split: string,
+  version: number,
+  lines: TemplateLineSave[],
+): Promise<number> {
+  const { data, error } = await supabase().rpc('save_template_lines', {
+    p_split: split,
+    p_version: version,
+    p_lines: lines as unknown as Json,
+  });
+  if (error?.message?.includes('stale_template')) throw new StaleTemplate();
+  failSplit(error);
+  return Number(data ?? version);
+}
+
+/** 상대가 먼저 바꿔서 저장하지 못함(2026-12-16). 앱이 새로 받아올지 묻는다 */
+export class StaleTemplate extends Error {
+  constructor() {
+    super('stale_template');
+  }
+}
+
+/** save_template_lines에 보내는 줄 하나(id가 없으면 새 줄, new_goal이면 새 저축·투자 항목) */
+export type TemplateLineSave = {
+  id?: string;
+  kind: 'saving' | 'custom';
+  amount: number;
+  starter?: number;
+  name?: string;
+  category?: SpendCategory;
+  memo?: string | null;
+  user_id?: string | null;
+  goal_id?: string;
+  new_goal?: {
+    name: string;
+    target?: number | null;
+    deadline?: string | null;
+    start?: number;
+    owner?: string | null;
+    memo?: string;
+  };
+};
+
 /** 순서(그 월급 계획의 모든 줄 id, 저금 줄이 앞) */
 export async function reorderSplit(split: string, ids: string[]) {
   const { error } = await supabase().rpc('split_reorder', { p_split: split, p_ids: ids });

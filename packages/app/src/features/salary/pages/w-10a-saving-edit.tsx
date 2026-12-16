@@ -186,6 +186,11 @@ export function W10aSavingEdit() {
         setConflict({ patch, current: e.current, text });
         return false;
       }
+      // 2026-12-16: 같은 이름이 이미 있음(서버 트리거 goal_name_unique). 다시 시도해도 같으니 ‘다시 시도’ 없이 안내만
+      if (e instanceof Error && e.message.includes('duplicate_name')) {
+        toast(copy.duplicateName);
+        return false;
+      }
       toast(copy.saveFailed, { label: copy.retry, onClick: () => void send(patch, text, force) });
       void refresh();
       return false;

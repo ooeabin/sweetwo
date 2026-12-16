@@ -16,11 +16,14 @@ import { Navigate, useParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
 import { useFlowExit } from '../../../shared/flow-exit';
 import { useRemoveConfirm } from '../../../shared/confirm';
+import { usePlanDraft } from '../plan-draft';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
 import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
-import { copy } from '../copy';
+import { copy, spendLineArt } from '../copy';
+import { PersonDot } from '../../../shared/person';
+import { NameWithArt } from '../name-art';
 import { useMe, usePartner, useSpace, useSplits } from '../data';
 import { NameSheet } from '../name-sheet';
 import { MemoSheet, OwnerChoice } from '../receipt-parts';
@@ -49,11 +52,54 @@ export function W01dSpendLine() {
   const pending = useRef<{ mine: number; partner: number } | null>(null);
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기는 늘 확인창(줄은 되살릴 수 없음)
   const removeAsk = useRemoveConfirm({ body: sharedCopy.removeForeverBody });
+  // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 고치던 템플릿의 초안이 열려 있으면 여기서 고친 것도
+  // 바로 저장하지 않고 초안에 담는다(저장은 W-01 머리 ‘저장하기’ 한 번)
+  const plan = usePlanDraft();
   const back = useBackOr(salaryPaths.plan);
   if (!splits.data || !me.data || !space.data)
     return <LoadingFrame current="salary" sub="detail" />;
-  const split = splits.data.find((s) => s.split_line.some((l) => l.id === id));
-  const line = split?.split_line.find((l) => l.id === id);
+  // 2026-12-16 사용자 결정 “상세보기로 통일”: 아직 저장하지 않은 줄(초안에만 있는 줄)도 이 화면으로 온다.
+  // 그 줄은 서버에 없으므로 고치던 템플릿에서 초안 key로 찾는다
+  const split =
+    splits.data.find((s) => s.split_line.some((l) => l.id === id)) ??
+    splits.data.find((s) => s.id === plan.splitId);
+  const serverLine = split?.split_line.find((l) => l.id === id);
+  // 초안이 이 템플릿 것이면 화면도 초안 값으로 그린다(서버 값은 아직 예전 그대로다)
+  const dl =
+    plan.splitId && plan.splitId === split?.id ? plan.lines.find((d) => d.key === id) : undefined;
+  const onDraft = !!dl;
+  const line = serverLine
+    ? dl
+      ? {
+          ...serverLine,
+          amount: dl.amount,
+          name: dl.name ?? serverLine.name,
+          memo: dl.memo ?? null,
+          starter_amount: dl.starter ?? null,
+          user_id: dl.userId ?? null,
+          category: dl.category ?? null,
+        }
+      : serverLine
+    : dl && split
+      ? // 저장해야 생기는 새 줄: 초안 값만으로 그린다(저축·투자면 이름은 만들려는 항목 이름)
+        {
+          id,
+          split_id: split.id,
+          space_id: space.data.id,
+          kind: dl.kind,
+          goal_id: dl.goalId ?? null,
+          user_id: dl.userId ?? null,
+          name: dl.name ?? dl.newGoal?.name ?? null,
+          amount: dl.amount,
+          sort: 0,
+          starter_amount: dl.starter ?? null,
+          memo: dl.memo ?? dl.newGoal?.memo ?? null,
+          category: dl.category ?? null,
+          in_checklist: true,
+          auto_pay: false,
+          auto_day: null,
+        }
+      : undefined;
   if (!line) return <Navigate to={salaryPaths.plan} replace />;
   const m = (v: number) => money(v, masked);
   const income = (me.data.monthly_income ?? 0) + (partner.data?.monthly_income ?? 0);
@@ -65,6 +111,17 @@ export function W01dSpendLine() {
   const refresh = () =>
     Promise.all([qk.splits, ['pay_checklist']].map((k) => qc.invalidateQueries({ queryKey: k })));
   const save = async (patch: Parameters<typeof setSplitLine>[1], text: string) => {
+    // 초안이면 서버로 가지 않는다(저장은 W-01 ‘저장하기’). 화면은 초안 값으로 바로 바뀌어 결과가 보이므로 Toast도 없다
+    if (onDraft) {
+      plan.set(id, {
+        ...(patch.amount !== undefined ? { amount: patch.amount } : {}),
+        ...(patch.name !== undefined ? { name: patch.name } : {}),
+        ...(patch.memo !== undefined ? { memo: patch.memo || null } : {}),
+        ...(patch.starter !== undefined ? { starter: patch.starter } : {}),
+        ...(patch.category !== undefined ? { category: patch.category } : {}),
+      });
+      return;
+    }
     try {
       await setSplitLine(id, patch);
       await refresh();
@@ -117,7 +174,8 @@ export function W01dSpendLine() {
   const body = (
     <div key="l" className="hg-stack">
       <PageHeader
-        title={line.name ?? ''}
+        // 2026-12-16 사용자 결정 “추가 상세 화면에서도 항목 이름 앞에 이모지”: W-01 줄과 같은 칩 그림
+        title={<NameWithArt name={line.name ?? ''} art={spendLineArt(line.name ?? '')} />}
         backLabel={copy.back}
         backTo={copy.planTitle}
         onBack={back}
@@ -127,6 +185,12 @@ export function W01dSpendLine() {
           <FormSection title={copy.formMonthlyQ}>
             <FormAmount
               label={sh ? myName : copy.formMonthlyQ}
+              // 2026-12-16 사용자 결정 “이름 나오는 곳에도 동일하게”: ‘같이’ 줄 두 칸 이름 앞 사람 사진
+              labelArt={
+                sh ? (
+                  <PersonDot name={myName} starter={starterId === meId} userId={meId} size="sm" />
+                ) : undefined
+              }
               showLabel={!!sh}
               sheetTitle={copy.formMonthlyKeypad}
               closeLabel={copy.close}
@@ -137,6 +201,14 @@ export function W01dSpendLine() {
                 sh
                   ? {
                       label: partnerName,
+                      labelArt: (
+                        <PersonDot
+                          name={partnerName}
+                          starter={starterId !== meId}
+                          userId={partner.data?.id}
+                          size="sm"
+                        />
+                      ),
                       value: sh.partner,
                       onChange: (v) => saveShares({ partner: v ?? 0 }),
                       allowZero: true,
@@ -168,16 +240,17 @@ export function W01dSpendLine() {
               <OwnerChoice
                 value={owner.value}
                 onChange={(v: LineOwnerSide) => {
+                  const to =
+                    v === 'together'
+                      ? null
+                      : v === 'me'
+                        ? (me.data?.id ?? null)
+                        : (partner.data?.id ?? null);
+                  // 초안이면 누구 몫도 초안에(2026-12-16)
+                  if (onDraft) return plan.set(id, { userId: to });
                   void (async () => {
                     try {
-                      await setLineOwner(
-                        id,
-                        v === 'together'
-                          ? null
-                          : v === 'me'
-                            ? (me.data?.id ?? null)
-                            : (partner.data?.id ?? null),
-                      );
+                      await setLineOwner(id, to);
                       await refresh();
                     } catch {
                       toast(copy.saveFailed);
@@ -197,7 +270,13 @@ export function W01dSpendLine() {
           className="hg-btn hg-btn--link hg-btn--danger-text"
           style={{ alignSelf: 'center', marginTop: 'var(--space-4)' }}
           aria-label={copy.removeLineLabel(line.name ?? '')}
-          onClick={() =>
+          onClick={() => {
+            // 2026-12-16: 초안이면 확인창 없이 초안에서만 뺀다 — 아직 지워지는 게 아니라서(저장할 때 지워진다)
+            // 되돌릴 수 있고, 저장하지 않고 화면을 떠나면 그때 확인창이 받쳐 준다(확인창 기준 ②)
+            if (onDraft) {
+              plan.remove(id);
+              return exit();
+            }
             removeAsk.ask(
               line.name ?? '',
               () =>
@@ -209,8 +288,8 @@ export function W01dSpendLine() {
                     return refresh();
                   })
                   .catch(() => toast(copy.saveFailed)),
-            )
-          }
+            );
+          }}
         >
           {copy.removeLine}
         </button>

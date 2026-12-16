@@ -1,4 +1,4 @@
-import { expectAmount, fillAmount, foldAmount, pickName } from './form';
+import { expectAmount, fillAmount, foldAmount, formQuestion, pickName } from './form';
 import { pickYearMonth } from './wheel';
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
@@ -79,7 +79,7 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   await page.goto('/salary/items/new');
   // 2026-12-02 스테퍼: 1단계는 ‘어떤 저축·투자예요?’ 하나만(요약 문장·주 버튼 없음), 저축·투자 종류 칩
   await expect(page.getByText('1/2')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0);
+  await expect(formQuestion(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: '추가하기' })).toHaveCount(0);
   // 2026-12-02 ‘종류만’: 주제 탭 없이 종류 칩 한 줄(무엇을 위해 모으는지는 ‘직접 정하기’ 시트에서 이름으로)
   await expect(page.getByRole('tab')).toHaveCount(0);
@@ -94,21 +94,28 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   await axe(page);
   await page.getByRole('button', { name: '적금', exact: true }).click();
   // 2단계: 요약 문장 + 1단계에서 고른 답이 위에 쌓임(누르면 다시 고르기)
-  const hero = page.getByRole('heading', { level: 2 });
-  await expect(hero).toHaveText('적금을 매달 얼마씩 모을까요?');
+  const hero = formQuestion(page);
+  await expect(hero).toHaveText('적금 매달 얼마씩 모을까요?');
   await expect(page.getByText('2/2')).toBeVisible();
   await axe(page);
-  // 쌓인 답 줄 → 1단계 → ‘직접 정하기’ 시트로 이름 바꾸기
-  await page.getByRole('button', { name: '어떤 저축·투자예요? 적금' }).click();
+  // ‹ → 1단계 → ‘직접 정하기’ 시트로 이름 바꾸기
+  // (2026-12-16 사용자 결정 “이 영역도 제거하자”로 쌓인 답 줄은 없앴다)
+  // 2026-12-16 사용자 결정: 2/2 → 1/2은 입력한 게 있으면 확인창(‘그만둘게요’면 입력을 버리고 1단계로)
+  await page.getByRole('button', { name: '뒤로' }).click();
+  await page
+    .getByRole('alertdialog', { name: '그만둘까요?' })
+    .getByRole('button', { name: '그만둘게요' })
+    .click();
   await pickName(page, '제주 여행');
-  await expect(hero).toHaveText('제주 여행을 매달 얼마씩 모을까요?');
-  // 처음 값은 빈 칸(미계획 금액 전부를 채우지 않음, 2026-11-09), 보조는 지금 미계획 금액, 필수가 비면 ‘추가하기’ 비활성
+  await expect(hero).toHaveText('제주 여행 매달 얼마씩 모을까요?');
+  // 처음 값은 빈 칸(미계획 금액 전부를 채우지 않음, 2026-11-09), 필수가 비면 ‘추가하기’ 비활성.
+  // 2026-12-16 사용자 결정 “미계획 금액은 빼자”: 질문 줄 오른쪽 보조는 없앰
   await expect(page.getByRole('button', { name: '추가하기' })).toBeDisabled();
-  await expect(page.getByText(/^미계획 금액/).first()).toBeVisible();
+  await expect(page.getByText(/^미계획 금액/)).toHaveCount(0);
   // 2026-12-02 사용자 결정: 빠른 칩은 누를 때마다 더함(30만 + 10만 = 40만)
   await page.getByRole('button', { name: '+30만' }).click();
   await page.getByRole('button', { name: '+10만' }).click();
-  await expect(hero).toHaveText('제주 여행을 매달 400,000원씩 모을까요?');
+  await expect(hero).toHaveText('제주 여행 매달 얼마씩 모을까요?');
   // 2026-11-24: 빠른 금액 칩은 고른 표시·aria-pressed 없음
   await expect(page.getByRole('button', { name: '+10만' })).not.toHaveAttribute(
     'aria-pressed',
@@ -116,7 +123,7 @@ test('W-11 저금 항목 추가: 이름 → 매달 → 목표 금액 → 기한 
   );
   await expect(page.locator('.hg-quick .is-selected')).toHaveCount(0);
   await fillAmount(page, '매달 얼마씩?', 200000);
-  await expect(hero).toHaveText('제주 여행을 매달 200,000원씩 모을까요?');
+  await expect(hero).toHaveText('제주 여행 매달 얼마씩 모을까요?');
   await expect(page.getByRole('button', { name: '추가하기' })).toBeEnabled();
   // 2026-12-02 자동 줄 없앰: ‘어떻게 챙겨요?’ 고르기 자체가 없음(모든 줄을 사람이 확인)
   await expect(page.getByRole('radio')).toHaveCount(0);
@@ -272,8 +279,8 @@ test('W-11 빠른 금액 칩은 고른 표시 없음, 좁은 창은 금액 칸�
   await expect(page.getByRole('dialog').getByLabel('매달 얼마씩?')).toHaveValue('50,000');
   await axe(page);
   await page.getByRole('dialog').getByRole('button', { name: '확인' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '적금을 매달 50,000원씩 모을까요?',
+  await expect(formQuestion(page)).toHaveText(
+    '적금 매달 얼마씩 모을까요?',
   );
 });
 

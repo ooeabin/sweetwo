@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { cx } from './cx';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
+import { Illustration, type IllustrationName } from './Illustration';
 
 // 월급 계획 템플릿 줄 목록(docs/design/components/ReceiptCard.md, 2026-11-09 영수증 줄, 2026-11-19 카드 틀은 PlanTemplate.tsx로).
 // 이 파일은 줄(ReceiptRows)과 줄 모양(ReceiptLine)만: 카드·요약·블록 버튼은 PlanTemplate.tsx(PlanStage, PlanSummary, PlanCard. 묶음 끝 ‘+ … 추가’는 AddRow).
@@ -31,6 +32,8 @@ export interface ReceiptLine {
   go?: boolean;
   /** 새로 만든 줄 잠깐 강조(2026-11-18, ‘동작 줄이기’면 없음) */
   fresh?: boolean;
+  /** 항목 이름 왼쪽에 표시할 추가 화면의 칩 그림. */
+  art?: IllustrationName;
 }
 
 export interface ReceiptEditLabels {
@@ -117,8 +120,8 @@ export function ReceiptRows({
               : 0;
           const main = (
             <>
+              {l.art && <Illustration name={l.art} className="hg-receipt__art" />}
               <span className="hg-receipt__name">
-                {l.owner && <span className="hg-receipt__owner">{l.owner}</span>}
                 {l.name}
                 {l.note && <span className="hg-receipt__note">{l.note}</span>}
                 {l.progress && (
@@ -129,13 +132,21 @@ export function ReceiptRows({
                   </span>
                 )}
               </span>
+              {/* 2026-12-16 사용자 결정 “냥 같은 닉네임은 금액 앞에 붙여 주는 게 나을 듯”: 누구 몫 꼬리표는
+                  이름 앞이 아니라 금액 바로 앞(이름 자리는 이름만, 값 쪽에서 누구 몫 + 금액이 한 덩어리로 읽힌다) */}
               {l.amountSub ? (
                 <span className="hg-receipt__amtcol">
-                  <span className="hg-receipt__amt">{l.amount}</span>
+                  <span className="hg-receipt__amt">
+                    {l.owner && <span className="hg-receipt__owner">{l.owner}</span>}
+                    {l.amount}
+                  </span>
                   <span className="hg-receipt__amtsub">{l.amountSub}</span>
                 </span>
               ) : (
-                <span className="hg-receipt__amt">{l.amount}</span>
+                <span className="hg-receipt__amt">
+                  {l.owner && <span className="hg-receipt__owner">{l.owner}</span>}
+                  {l.amount}
+                </span>
               )}
               {l.go && !edit && <Icon name="chevron-right" size={16} className="hg-receipt__go" />}
             </>

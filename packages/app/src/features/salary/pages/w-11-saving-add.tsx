@@ -29,7 +29,7 @@ import {
   FormAmount,
   FormFold,
   FormFolds,
-  FormHero,
+  FormQuestion,
   FormScreen,
   FormSection,
   IconButton,
@@ -42,6 +42,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
 import { useLeaveConfirm } from '../../../shared/confirm';
+import { sharedCopy } from '../../../shared/copy';
+import { usePlanDraft } from '../plan-draft';
 import { track } from '../../../shared/analytics';
 import { toast } from '../../../shared/toast';
 import { money, useMask } from '../../../shared/mask';
@@ -49,7 +51,7 @@ import { copy } from '../copy';
 import { useMe, usePartner, useSpace, useSplits } from '../data';
 import { salaryPaths } from '../paths';
 import { NameSheet } from '../name-sheet';
-import { readDraft, writeDraft, type SavingDraft } from '../saving-draft';
+import { EMPTY_DRAFT, readDraft, type SavingDraft, writeDraft } from '../saving-draft';
 import { formHero, savingFormReady } from '../form-logic';
 import { MemoSheet, OwnerChoice, PlanLeftHint } from '../receipt-parts';
 import { trackSharedGoal, useSavingItems } from '../saving';
@@ -102,6 +104,9 @@ export function W11SavingAdd() {
   // ‘직접 정하기’ 이름 시트(2026-12-02)
   const [nameSheet, setNameSheet] = useState(false);
   // 머리 ✕·‹ 그만두기 확인(2026-12-02 사용자 결정: 입력한 게 있을 때만, 2026-12-04 공통 훅 useLeaveConfirm)
+  // 고치던 템플릿의 초안(열려 있으면 새 항목도 초안에 담는다, 2026-12-16)
+  const plan = usePlanDraft();
+  // 머리 ✕·‹ 그만두기 확인(2026-12-16 사용자 결정, 공통 훅 useLeaveConfirm)
   const leaveAsk = useLeaveConfirm();
   // 누구 몫(20 ‘월급 탭 v3’ 줄 주인 1번): 처음 값 ‘같이’, 연결된 두 사람만 고름
   const [who, setWho] = useState<LineOwnerSide>('together');
@@ -115,7 +120,11 @@ export function W11SavingAdd() {
     : 'direct';
   // 첫 저금 흐름(O-60 뒤) 이어하기와 ‹ = O-60으로 돌아가는 길은 2026-12-07 ADR 0013으로 없앰
   const back = useBackOr(salaryPaths.checklist);
-  // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준, 2026-12-02 사용자 결정)
+  const quitNow = () => {
+    writeDraft(null);
+    back();
+  };
+  // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준)
   const dirty =
     draft.name.trim() !== '' ||
     draft.monthly !== null ||
@@ -123,16 +132,26 @@ export function W11SavingAdd() {
     draft.hasStart ||
     draft.memo.trim() !== '' ||
     draft.custom;
-  const quitNow = () => {
+  // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기.
+  // 2026-12-16 사용자 결정 “추가하기 화면에서 뭔가 입력하고 뒤로가기 누르면 컨펌창 뜨기, 컨펌하고
+  // 뒤로가면 데이터 초기화”(같은 날 ‘안 묻기’ 결정을 되돌림): 화면을 닫는 겹에서 입력한 게 있으면 묻고,
+  // ‘그만둘게요’면 기기에 둔 입력(writeDraft)까지 지우고 닫는다(확인창 기준 ②)
+  /** 쓰던 입력을 버리고 1단계로(2026-12-16 “컨펌하고 뒤로가면 데이터 초기화”, 기기에 둔 입력도 지움) */
+  const resetToPick = () => {
+    setDraft(EMPTY_DRAFT);
     writeDraft(null);
-    back();
+    setAtPick(true);
   };
   // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기.
-  // 2026-12-02 사용자 제보: 화면을 닫는 한 겹에서는 ✕와 같게 물어본다(‹로 나가면 아무것도 안 묻고 닫히던 것)
+  // 2026-12-16 사용자 결정 “추가하기 화면에서 뭔가 입력하고 뒤로가기 누르면 컨펌창 뜨기, 컨펌하고
+  // 뒤로가면 데이터 초기화” + “되살리라고 한 뒤로가기 확인창은 2/2에서 1/2로 가는 거임”:
+  // **2단계 → 1단계**에서만 묻는다. 화면을 닫는 겹은 묻지 않는다
   const goBack = () => {
-    if (!atPick) return setAtPick(true);
-    return leaveAsk.tryLeave(dirty, quitNow);
+    if (!atPick) return leaveAsk.tryLeave(dirty, resetToPick);
+    return quitNow();
   };
+  // 고른 종류 칩(질문 문장 앞 그림. 직접 정한 이름은 그림이 없어 자리도 없다)
+  const savingChip = savingKindByName(draft.name, copy.chipNames);
   if (!me.data || !space.data || !splits.data) return <QuestionSkeleton title={copy.formTitle} />;
   // 공동 월급 계획 하나(2026-11-30 ADR 0011). 템플릿이 없으면(첫 사용) 빈 계획으로 폼을 열고
   // 저장할 때 빈 템플릿을 먼저 만든다(2026-12-07 ADR 0013 결정 3, 예전 ‘그 자리에서 자동 생성’ useEnsureSplit은 없앰)
@@ -165,13 +184,49 @@ export function W11SavingAdd() {
       start: d.hasStart ? (d.start ?? 0) : 0,
     });
     if (!input.success) return;
+    // 2026-12-16 사용자 결정: 이미 있는 저축·투자와 같은 이름은 막는다(지출 줄과 같은 규칙).
+    // 저축·투자 항목은 공간 전체 하나라, 같은 이름을 또 만들면 ‘비상금’이 둘이 되고 모은 금액이 갈라진다.
+    // 초안에 담아 둔(아직 만들지 않은) 줄도 같이 본다
+    const taken = [
+      ...(items.ready ? items.live.map((i) => i.goal.name) : []),
+      ...plan.lines.map((l) => l.newGoal?.name ?? '').filter(Boolean),
+    ];
+    if (taken.includes(input.data.name)) return toast(copy.duplicateName);
     setSaving(true);
     try {
       const v = input.data;
-      // 월급 계획 템플릿이 없으면 빈 활성 템플릿을 먼저 만든다(2026-12-07 ADR 0013 결정 3).
-      // add_saving_item은 활성 템플릿(is_active)에 줄을 넣으므로, 그 템플릿으로 돌아가 새 줄을 강조한다
+      // 월급 계획 템플릿이 없으면 빈 활성 템플릿을 먼저 만든다(2026-12-07 ADR 0013 결정 3)
       const joints = splits.data?.filter((x) => x.owner_user_id === null) ?? [];
-      const splitId = activePlanTemplate(joints)?.id ?? (await saveSplit([]));
+      const splitId = plan.splitId ?? activePlanTemplate(joints)?.id ?? (await saveSplit([]));
+      // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 고치던 템플릿의 초안이 열려 있으면 항목을 바로 만들지 않고
+      // **초안에 줄 하나로 담는다**. 실제 항목(goal)은 W-01 머리 ‘저장하기’에서 함께 만들어진다
+      // (저축·투자 줄은 템플릿마다 따로라 만든 템플릿에만 들어간다, 20270206090000)
+      if (plan.splitId && plan.splitId === splitId) {
+        const key = plan.add({
+          kind: 'saving',
+          amount: v.monthly,
+          newGoal: {
+            name: v.name,
+            target: v.target,
+            deadline: v.deadline ? ymToDate(v.deadline) : null,
+            start: v.start,
+            owner: ownerId,
+            ...(d.memo.trim() ? { memo: d.memo.trim() } : {}),
+          },
+        });
+        track('saving_item_created', {
+          entry,
+          monthly_band: amountBand(v.monthly),
+          has_target: v.target !== null,
+          has_deadline: v.deadline !== null,
+          has_start: v.start > 0,
+          ...(v.target !== null ? { target_band: amountBand(v.target) } : {}),
+        });
+        writeDraft(null);
+        // 돌아가서 새 줄을 잠깐 강조(아직 항목이 없어 `?new=`(저금 항목 id) 대신 초안 key로)
+        nav(`${salaryPaths.planOf(splitId)}#saving`, { replace: true, state: { freshKey: key } });
+        return;
+      }
       const id = await addSavingItem({
         name: v.name,
         monthly: v.monthly,
@@ -180,6 +235,8 @@ export function W11SavingAdd() {
         start: v.start,
         owner: ownerId,
         memo: d.memo.trim() || undefined,
+        // 저축·투자 줄은 템플릿마다 따로(2026-12-16): 고치던 템플릿에만 줄이 생긴다
+        split: splitId,
       });
       track('saving_item_created', {
         entry,
@@ -210,7 +267,9 @@ export function W11SavingAdd() {
       toast(
         e instanceof SavingItemBlocked && e.reason === 'unlink_pending'
           ? copy.addBlocked
-          : copy.failed,
+          : e instanceof SavingItemBlocked && e.reason === 'duplicate_name'
+            ? copy.duplicateName
+            : copy.failed,
       );
     } finally {
       setSaving(false);
@@ -252,46 +311,18 @@ export function W11SavingAdd() {
         title={copy.formTitle}
         backLabel={copy.back}
         onBack={goBack}
+        // 2026-12-16 사용자 결정 “2/2에서 입력된 금액이 있는 상태에서 x 버튼 눌리는 경우도 컨펌창 필요”
         action={
           <IconButton
             icon="x"
-            label={leaveAsk.label}
+            label={sharedCopy.leaveLabel}
             ghost
             onClick={() => leaveAsk.tryLeave(dirty, quitNow)}
           />
         }
-        // 2026-12-02 스테퍼: 1단계는 ‘무엇을 모을까요?’만 묻는 자리라 요약 문장(‘매달 얼마씩’)을 두지 않음
-        hero={
-          atPick ? undefined : (
-            <FormHero
-              lines={formHero({
-                name,
-                amount: monthly,
-                verb: copy.formVerbSave,
-                what: copy.formWhat,
-                money: shown,
-                // 2026-12-03 사용자 결정: 저축·투자는 “적금을 매달 얼마씩 모을까요?”(목적격 조사)
-                objectJosa: true,
-              })}
-            />
-          )
-        }
-        step={
-          atPick
-            ? { index: 1, total: 2 }
-            : {
-                index: 2,
-                total: 2,
-                // 1단계에서 답한 줄이 위에 쌓임(누르면 다시 고르기)
-                done: [
-                  {
-                    label: copy.formNameQ,
-                    value: name || copy.savingEmptyCustom,
-                    onClick: () => setAtPick(true),
-                  },
-                ],
-              }
-        }
+        // 2026-12-16 사용자 결정 “이 영역도 제거하자”: 1단계에서 답한 줄은 두지 않는다
+        // (고른 이름은 바로 아래 질문 문장에 그대로 나오고, 바꾸려면 ‹로 1단계로 간다)
+        step={{ index: atPick ? 1 : 2, total: 2 }}
         primary={atPick ? undefined : { label: copy.addDone, disabled: !ready, loading: saving }}
         onSubmit={() => void save(draft)}
       >
@@ -331,8 +362,28 @@ export function W11SavingAdd() {
             {/* 2단계에 이름 칸을 두지 않는다(2026-12-02): 고른 이름은 위에 쌓인 줄로 보이고,
                 바꾸려면 그 줄 → 1단계 → ‘직접 정하기’ 시트(이름이 두 군데 보이지 않게) */}
             <FormSection
-              title={copy.formMonthlyQ}
-              aside={left > 0 ? `${copy.leftoverLabel} ${shown(left)}` : undefined}
+              // 2026-12-16 사용자 결정 “매달 얼마씩? 제거하고 그 자리에 ~을 매달 얼마씩 모을까요?
+              // 들어가게 하자 지금 말이 겹침” + “연금 앞에 해당하는 이모지”: 큰 히어로 문장을 없애고
+              // 같은 글을 질문 줄로 내렸다. 이름 앞에는 W-01 줄과 같은 칩 그림
+              title={
+                <FormQuestion
+                  art={
+                    savingChip ? (
+                      <Illustration name={SAVING_ART[savingChip]} className="hg-form__qart" />
+                    ) : undefined
+                  }
+                  lines={formHero({
+                    name,
+                    // 2026-12-16 사용자 결정 “금액 달라지게 보이게 하지 말고 그냥 고정문구로”: 금액을 넣지 않는다
+                    amount: null,
+                    verb: copy.formVerbSave,
+                    what: copy.formWhat,
+                    money: shown,
+                    // 2026-12-03 사용자 결정: 저축·투자는 “적금을 매달 얼마씩 모을까요?”(목적격 조사)
+                    objectJosa: true,
+                  })}
+                />
+              }
             >
               <FormAmount
                 label={copy.formMonthlyQ}
@@ -412,8 +463,8 @@ export function W11SavingAdd() {
             </FormFolds>
           </>
         )}
+        {leaveAsk.modal}
       </FormScreen>
-      {leaveAsk.modal}
       {nameSheet && (
         <NameSheet
           title={copy.formNameQ}

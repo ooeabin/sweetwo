@@ -32,7 +32,7 @@ test('W-01 b: 줄이 하나도 없으면 도넛·범례·문장 없이 금액 + 
   const db = await open(page);
   for (const s of db.splits) s.split_line = [];
   await page.goto('/salary/plan/current');
-  await expect(page.getByRole('button', { name: '월 수입 3,500,000원, 입금 기록 열기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '수입 기록', exact: true })).toBeVisible();
   // 2026-11-26 사용자 결정: 저축·투자 0원일 때 “월급을 어떻게 나눌지 정해 보세요”는 없앰
   await expect(page.getByText('월 수입을 어떻게 나눌지 정해 보세요')).toHaveCount(0);
   // 2026-12-04 사용자 결정 “블러 다 빼고”: 줄이 없으면 문장·도넛·범례 없이 금액 + 행동 버튼만
@@ -151,10 +151,10 @@ test('W-02 h: 월 수입날 없는 사람은 같은 모양(제목, 기간 알약
   await expect(page.locator('.hg-w02hero__amt')).toHaveText('3,400,000원');
   await expect(page.locator('.hg-w02hero__meta')).toHaveText('월 수입 계획 3,500,000원 중');
   // 큰 금액은 위 기간 수입이라 카드는 이름표 + 기록 없음 안내 + 버튼만
-  const card = page.getByRole('group', { name: '이번 기간 입금' });
+  const card = page.getByRole('group', { name: '이번 기간 수입' });
   await expect(card).toBeVisible();
   await expect(card.getByRole('button')).toBeVisible();
-  await expect(page.getByText('아직 입력한 입금이 없어요')).toHaveCount(0);
+  await expect(page.getByText('아직 추가한 수입이 없어요')).toHaveCount(0);
   const group = page.getByRole('region', { name: '저축·투자', exact: true });
   await expect(group.locator('.hg-receipt__row', { hasText: '내 집 마련' })).toContainText(
     '목표 금액',

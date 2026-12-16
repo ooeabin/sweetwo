@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { checkRow, doneRow, goRow, skippedRow, uncheckRow } from './w02-row';
 import { chanwoo, type MemDb, mockOnboarding, seed } from './mocks';
+import { planSaveNow } from './plan-menu';
 
 // W-02 이번 달 월급 체크 새 구조(20 W-02, 2026-11-19) + W-01 금액 바꾸기 Toast(7번).
 // 찬우 350만 원 25일, 9월 월급 체크리스트: 저금 청약 44만·내 집 마련 95만, 지출 고정지출 88만·식비(생활비 묶음) 88만·용돈 35만(합 350만).
@@ -250,9 +251,7 @@ test('날짜 알약(2026-11-19): 지난 사이클이 있으면 ⌄ + 시트로 �
   await expect(note).toHaveCount(0);
 });
 
-test('W-01 금액 바꾸기 Toast: 이번 달 체크 안 한 줄이 바뀌면 “이번 달 체크 안 한 줄도 바꿨어요”, 체크한 줄이면 그대로', async ({
-  page,
-}) => {
+test('W-01 저장: 이번 달 체크 안 한 줄은 서버가 맞추고, 체크한 줄은 그대로', async ({ page }) => {
   const db = await open(page);
   mark(linesOf(db)[2], 'checked'); // 고정지출은 이미 체크
   await page.goto('/salary/plan/current');
@@ -260,22 +259,23 @@ test('W-01 금액 바꾸기 Toast: 이번 달 체크 안 한 줄이 바뀌면 �
   let sheet = page.getByRole('dialog', { name: '식비 금액' });
   await sheet.getByRole('textbox', { name: '식비 금액' }).fill('800000');
   await sheet.getByRole('button', { name: '확인' }).click();
-  await expect(page.getByText('이번 달 아직 확인하지 않은 것도 바꿨어요')).toBeVisible();
+  // 2026-12-16 ‘템플릿 저장 로직’: 줄마다 Toast 없이 초안에만 담기고 저장할 때 하나(‘저장했어요’)
+  await expect(page.getByRole('button', { name: '식비 800,000원' })).toBeVisible();
+  // 2026-11-26: 시드는 미계획 0원이라 늘리면 막힘(06 3-3), 줄여서 확인
+  await page.getByRole('button', { name: '공과금 880,000원' }).click();
+  sheet = page.getByRole('dialog', { name: '공과금 금액' });
+  await sheet.getByRole('textbox', { name: '공과금 금액' }).fill('800000');
+  await sheet.getByRole('button', { name: '확인' }).click();
+  await planSaveNow(page);
+  // 2026-12-04: 값 수정은 되돌리기 없이 그냥 저장
+  await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
+  // 아직 확인하지 않은 줄은 서버 sync_checklist가 새 금액으로 맞춤
   expect(
     linesOf(db).find((l) => l.kind === 'custom' && l.name === '식비' && l.state === 'wait')
       ?.planned,
   ).toBe(800_000);
-  // 2026-12-04: 값 수정은 되돌리기 없이 그냥 저장
-  await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '식비 800,000원' })).toBeVisible();
-  // 체크한 줄(고정지출)은 이번 달이 안 바뀌므로 예전 Toast
-  await page.getByRole('button', { name: '공과금 880,000원' }).click();
-  sheet = page.getByRole('dialog', { name: '공과금 금액' });
-  // 2026-11-26: 시드는 미계획 0원이라 늘리면 막힘(06 3-3), 줄여서 확인
-  await sheet.getByRole('textbox', { name: '공과금 금액' }).fill('800000');
-  await sheet.getByRole('button', { name: '확인' }).click();
-  await expect(page.getByText('공과금을 800,000원으로 바꿨어요')).toBeVisible();
-  await expect(page.getByText('이번 달 아직 확인하지 않은 것도 바꿨어요')).toHaveCount(0);
+  // 이미 확인한 줄(고정지출)은 그대로
+  expect(linesOf(db).find((l) => l.state === 'checked')?.planned).toBe(880_000);
 });
 
 test('종이 줄 상태: 확인 칸과 상세 열기를 따로 쓰고, 대기 중인 자동 줄은 직접 체크할 수 없음', async ({

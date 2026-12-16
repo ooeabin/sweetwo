@@ -102,6 +102,8 @@ export interface MemDb {
     /** 템플릿 이름·이번 달 쓰는 템플릿(2026-12-03 ADR 0012). 스펙에서 안 주면 ‘기본 템플릿’·이번 달 템플릿 */
     name?: string;
     is_active?: boolean;
+    /** 서버 salary_split.version(RPC마다 오름). 템플릿 초안 저장의 충돌 판정(2026-12-16) */
+    version?: number;
     split_line: Record<string, unknown>[];
   }[];
   checklists: Record<string, unknown>[];
@@ -270,7 +272,10 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
       !g.deleted_at &&
       !g.closed_at &&
       ['active', 'delayed', 'achieved'].includes(String(g.status ?? 'active')) &&
-      sp.owner_user_id == null;
+      sp.owner_user_id == null &&
+      // 2026-12-16: 저축·투자 줄은 템플릿마다 따로. ‘이 템플릿에서는 빼 둠’ 표시가 있으면 줄을 넣지 않는다
+      // (서버 goal.freed_lines의 `off:<split_id>` 키, 20270206090000)
+      !((g.off as Record<string, boolean> | undefined) ?? {})[sp.id];
     for (const sp of db.splits) {
       const has = sp.split_line.some((l) => l.goal_id === g.id);
       if (want(sp) && !has) {
@@ -550,6 +555,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
             owner_user_id: owner,
             name: '기본 템플릿',
             is_active: true,
+            version: 1,
             split_line: [],
           };
           db.splits.push(sp);
@@ -630,6 +636,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
             owner_user_id: null,
             name: name === '' ? '새 템플릿' : name,
             is_active: false,
+            version: 1,
             split_line: (src?.split_line ?? []).map((l, i) => ({
               ...l,
               id: `${id}-l${i}`,
@@ -667,6 +674,134 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         }
         return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
       }
+      // 템플릿 줄을 한 번에 저장(2026-12-16, 서버 save_template_lines 흉내): 버전이 다르면 아무것도 안 함
+      if (fn === 'save_template_lines') {
+        const b = body() as unknown as {
+          p_split: string;
+          p_version: number;
+          p_lines: Record<string, unknown>[];
+        };
+        const sp = db.splits.find((x) => x.id === b.p_split);
+        if (!sp) return json(route, { message: 'no_split', code: '42501' }, 403);
+        if (Number(sp.version ?? 1) !== Number(b.p_version))
+          return json(route, { message: 'stale_template', code: 'P0001' }, 409);
+        const seen: string[] = [];
+        for (const l of b.p_lines ?? []) {
+          const amount = Number(l.amount ?? 0);
+          if (l.kind === 'saving') {
+            const ng = l.new_goal as Record<string, unknown> | undefined;
+            if (ng) {
+              const id = `00000000-0000-4000-8000-${String(db.goals.length + 1).padStart(12, '0')}`;
+              const g: Record<string, unknown> = {
+                id,
+                space_id: 'space-1',
+                template: 'custom',
+                name: String(ng.name ?? '').trim(),
+                kind: 'once',
+                priority: Math.max(0, ...db.goals.map((x) => Number(x.priority))) + 1,
+                details: {},
+                other_held: 0,
+                start_saved: Number(ng.start ?? 0),
+                target_amount: ng.target ?? null,
+                memo: (ng.memo as string | undefined)?.trim() || null,
+                deadline: ng.deadline ? `${String(ng.deadline).slice(0, 7)}-01` : null,
+                amount_estimated: false,
+                deadline_estimated: false,
+                after_marriage: false,
+                status: 'active',
+                owner: 'together',
+                owner_user_id: ng.owner ?? null,
+                visibility: 'all',
+                created_at: new Date().toISOString(),
+                created_by: db.me.id,
+                closed_at: null,
+                deleted_at: null,
+                freed: amount,
+                off: Object.fromEntries(
+                  db.splits
+                    .filter((x) => x.owner_user_id === null && x.id !== sp.id)
+                    .map((x) => [x.id, true]),
+                ),
+              };
+              db.goals.push(g);
+              goalLinesSync(g);
+              const made = sp.split_line.find((x) => x.goal_id === id);
+              if (made) {
+                made.amount = amount;
+                seen.push(String(made.id));
+              }
+              continue;
+            }
+            const goalId = String(l.goal_id ?? '');
+            let line = sp.split_line.find((x) => x.goal_id === goalId);
+            if (!line) {
+              // 빼 뒀던 항목을 되넣기(서버 split_saving_on)
+              const g = db.goals.find((x) => x.id === goalId);
+              if (g) {
+                const off = (g.off as Record<string, boolean> | undefined) ?? {};
+                g.off = Object.fromEntries(Object.entries(off).filter(([k]) => k !== sp.id));
+                goalLinesSync(g);
+                line = sp.split_line.find((x) => x.goal_id === goalId);
+              }
+            }
+            if (!line) return json(route, { message: 'bad_goal', code: '22023' }, 400);
+            line.amount = amount;
+            if (l.starter != null) line.starter_amount = Number(l.starter);
+            seen.push(String(line.id));
+            continue;
+          }
+          const name = String(l.name ?? '').trim();
+          if (l.id) {
+            const line = sp.split_line.find((x) => x.id === l.id);
+            if (!line) return json(route, { message: 'bad_lines', code: '22023' }, 400);
+            line.amount = amount;
+            if (name) line.name = name;
+            if (l.category) line.category = l.category as string;
+            line.memo = (l.memo as string | null) ?? null;
+            if (l.starter != null) line.starter_amount = Number(l.starter);
+            if (l.user_id !== undefined) line.user_id = (l.user_id as string | null) ?? null;
+            seen.push(String(line.id));
+            continue;
+          }
+          if (sp.split_line.some((x) => x.kind === 'custom' && x.name === name))
+            return json(route, { message: 'duplicate_line', code: '22023' }, 400);
+          if (sp.split_line.filter((x) => x.kind === 'custom').length >= 20)
+            return json(route, { message: 'too_many_custom', code: '22023' }, 400);
+          const id = `${sp.id}-add-${db.rpc.length}-${seen.length}`;
+          sp.split_line.push({
+            id,
+            split_id: sp.id,
+            kind: 'custom',
+            goal_id: null,
+            user_id: (l.user_id as string | null) ?? null,
+            name,
+            amount,
+            sort: sp.split_line.length,
+            category: (l.category as string | null) ?? null,
+            memo: (l.memo as string | null) ?? null,
+          });
+          seen.push(id);
+        }
+        // 초안에 없던 줄: 지출은 삭제, 저축·투자는 이 템플릿에서만 빼기
+        for (const line of [...sp.split_line]) {
+          if (seen.includes(String(line.id))) continue;
+          if (line.kind === 'saving') {
+            const g = db.goals.find((x) => x.id === line.goal_id);
+            if (g) {
+              g.off = { ...((g.off as Record<string, boolean> | undefined) ?? {}), [sp.id]: true };
+              goalLinesSync(g);
+            }
+          } else {
+            sp.split_line = sp.split_line.filter((x) => x !== line);
+          }
+        }
+        for (const l of sp.split_line) l.sort = seen.indexOf(String(l.id));
+        sp.split_line.sort((a, c) => Number(a.sort) - Number(c.sort));
+        sp.version = Number(sp.version ?? 1) + 1;
+        Object.assign(sp, { updated_by: db.me.id, updated_at: new Date().toISOString() });
+        resync(sp);
+        return json(route, sp.version);
+      }
       // W-01 영수증 줄 RPC(2026-11-09, 서버 20261116090000_w01_receipt 흉내): 권한, 이번 달 체크 안 한 줄만 따름
       if (
         fn === 'split_line_set' ||
@@ -703,7 +838,11 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         if (line && line.user_id != null && line.user_id !== db.me.id && fn !== 'split_reorder')
           return err('not_owner', '42501');
         const touch = () =>
-          Object.assign(sp, { updated_by: db.me.id, updated_at: new Date().toISOString() });
+          Object.assign(sp, {
+            updated_by: db.me.id,
+            updated_at: new Date().toISOString(),
+            version: Number(sp.version ?? 1) + 1,
+          });
         if (fn === 'split_line_set_owner' && line) {
           if (line.kind !== 'custom') return err('bad_kind');
           line.user_id = b.p_owner ?? null;
@@ -1153,6 +1292,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
             owner_user_id: owner,
             name: '기본 템플릿',
             is_active: true,
+            version: 1,
             split_line: [] as Record<string, unknown>[],
           };
           if (!found) db.splits.push(sp);
@@ -1455,6 +1595,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           p_start?: number;
           p_owner?: string | null;
           p_memo?: string | null;
+          p_split?: string | null;
         };
         const joint = true; // 늘 공동 월급 계획(20270117090000)
         const start = Number(b.p_start ?? 0);
@@ -1462,7 +1603,21 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           return json(route, { message: 'bad_start', code: '22023' }, 400);
         if (db.space?.couple_state === 'unlink_pending')
           return json(route, { message: 'unlink_pending', code: '55000' }, 400);
-        const sp = db.splits.find((x) => x.owner_user_id === (joint ? null : db.me.id));
+        // 2026-12-16 사용자 결정: 같은 공간·같은 몫에 같은 이름이면 막음(서버 트리거 goal_name_unique)
+        if (
+          db.goals.some(
+            (g) =>
+              !g.deleted_at &&
+              !g.closed_at &&
+              String(g.name ?? '').trim() === String(b.p_name).trim() &&
+              (g.owner_user_id ?? null) === (b.p_owner ?? null),
+          )
+        )
+          return json(route, { message: 'duplicate_name', code: '22023' }, 400);
+        // 2026-12-16: 저축·투자 줄은 템플릿마다 따로 → 준 템플릿(없으면 이번 달 쓰는 템플릿)에만 넣는다
+        const sp = b.p_split
+          ? db.splits.find((x) => x.id === b.p_split)
+          : db.splits.find((x) => x.owner_user_id === null && x.is_active !== false);
         if (!sp) return json(route, { message: 'no_split', code: '22023' }, 400);
         // 앱이 uuid로 검사(savingItemId)해서 uuid 모양
         const id = `00000000-0000-4000-8000-${String(db.goals.length + 1).padStart(12, '0')}`;
@@ -1491,6 +1646,10 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           closed_at: null,
           deleted_at: null,
           freed: b.p_monthly,
+          // 나머지 템플릿은 ‘빼 둠’으로 시작(20270206090000)
+          off: Object.fromEntries(
+            db.splits.filter((x) => x.owner_user_id === null && x.id !== sp.id).map((x) => [x.id, true]),
+          ),
         };
         db.goals.push(g);
         goalLinesSync(g);

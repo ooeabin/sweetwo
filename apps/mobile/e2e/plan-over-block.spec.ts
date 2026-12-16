@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { fillAmount } from './form';
 import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding, mockV22Settings, seed } from './mocks';
+import { planSaveNow } from './plan-menu';
 
 // 월급 넘김 입력 막기(2026-11-26 사용자 결정, 06 3-3): 줄 금액 입력이 미계획 금액을 0 아래로 만들면(늘린 변경·새 줄) 주 버튼을 막고
 // “월급보다 n 많아요”(금액만 빨강) + ‘월급 고치기’. 줄이는 변경·월급 고치기는 막지 않음.
@@ -79,6 +80,8 @@ test('W-01 금액 시트: 늘려서 넘으면 ‘확인’ 막힘 + 금액만 �
   await expect(sheet.getByRole('button', { name: '확인' })).toBeEnabled();
   await sheet.getByRole('button', { name: '확인' }).click();
   await expect(sheet).toHaveCount(0);
+  // 2026-12-16 ‘템플릿 저장 로직’: 시트 확인은 초안까지, 서버는 머리 ‘저장하기’에서
+  await planSaveNow(page);
   expect(living(db)?.amount).toBe(680_000);
 });
 

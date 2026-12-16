@@ -57,6 +57,7 @@ export type IconName =
   | 'loader-circle'
   | 'lock'
   | 'megaphone'
+  | 'paper-plane-tilt'
   | 'minus'
   | 'minus-circle'
   | 'money'

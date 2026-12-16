@@ -1,9 +1,9 @@
 import { goOffline, goOnline } from './offline';
 import { test, expect, type Locator, type Page, type Route } from '@playwright/test';
-import { fillAmount, pickName } from './form';
+import { fillAmount, formQuestion, pickName } from './form';
 import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding, seed } from './mocks';
-import { planAction, planItems } from './plan-menu';
+import { planAction, planFoot, planItems, planSave, planSaveNow } from './plan-menu';
 
 // W-01 월 수입 계획 영수증(20 W-01, 2026-11-09): 별도 화면(/salary/plan, 2026-11-18 구간 탭 없앰), 줄마다 바로 저장(2026-12-04 되돌리기 없음),
 // 지출 추가 칩, 기본 줄 지우기, 편집 모드 순서(키보드), 파트너 탭 보기만, 합쳐서(두 Avatar, 합), 모자람, 공유(브라우저 = 내려받기),
@@ -56,6 +56,22 @@ async function open(page: Page, url = '/salary/plan/current') {
   return { db, go: () => page.goto(url) };
 }
 
+test('템플릿 항목에는 추가 화면에서 쓰는 그림을 표시한다', async ({ page }) => {
+  const { db, go } = await open(page);
+  const goal = db.goals.find((item) => item.id === 'goal-e');
+  if (!goal) throw new Error('저축·투자 테스트 항목이 없어요');
+  goal.name = '목돈';
+  await go();
+
+  const row = (name: string) => page.locator('.hg-receipt__row').filter({ hasText: name });
+  const art = (name: string) =>
+    row(name).locator('img.hg-receipt__art, .hg-receipt__art img').first();
+  await expect(art('목돈')).toHaveAttribute('src', /saving-lump/);
+  await expect(art('식비')).toHaveAttribute('src', /spend-food/);
+  await expect(row('내 집 마련')).toBeVisible();
+  await expect(row('내 집 마련').locator('.hg-receipt__art')).toHaveCount(0);
+});
+
 /** 예빈 합류(각자): 예빈 월급 계획 생활비 68만 + 용돈 27만 */
 function joinYebin(db: MemDb) {
   Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
@@ -99,8 +115,8 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
   await expect(page.locator('.hg-receipt, .hg-receipt__row--strong')).toHaveCount(0);
   const sum = page.locator('.hg-plansum');
   await expect(sum.locator('.hg-plansum__amt')).toHaveText('3,500,000원');
-  await expect(sum.locator('.hg-plansum__title')).toHaveText('월 수입의 40%를 모으고 있어요');
-  await expect(sum.locator('.hg-plansum__title em')).toHaveText('40%');
+  // 2026-12-16 사용자 결정으로 “월 수입의 40%를 모으고 있어요” 문장은 없앴다(월 수입을 넘겼을 때 경고만 남음)
+  await expect(sum.locator('.hg-plansum__title')).toHaveCount(0);
   // 06 3-5: 139만 / 211만 / 0 → 40% / 60% / 0%
   // 2026-11-26 사용자 결정: 알약 막대 대신 왼쪽 도넛 + 오른쪽 범례
   const donut = sum.locator('svg.hg-plansum__donut');
@@ -127,10 +143,11 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
   expect(Math.abs(db0.x + db0.width / 2 - (sb0.x + sb0.width / 2))).toBeLessThanOrEqual(1);
   expect(Math.round(lb0.y - (db0.y + db0.height))).toBe(16);
   expect(Math.round(lb0.width)).toBe(Math.round(sb0.width));
+  // 2026-12-16 사용자 결정 “그래프 아래 세 리스트 사이도 넘 멀다”: 범례 줄 높이 40 → 28
   for (const h of await legend.evaluateAll((els) =>
     els.map((e) => e.getBoundingClientRect().height),
   ))
-    expect(Math.round(h)).toBe(40);
+    expect(Math.round(h)).toBe(28);
   // 그래프 전용 초록 한 계단(2026-11-26 + 2026-12-03): 저축·투자 chart-save, 지출 chart-spend, 미계획 chart-free
   const colors = await donut.locator('path').evaluateAll((els) => {
     const probe = document.createElement('i');
@@ -159,41 +176,47 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
   await expect(sum.locator('.hg-plansum__amt')).toHaveCSS('font-size', '28px');
   await expect(sum.locator('.hg-plansum__amt')).toHaveCSS('font-variant-numeric', 'normal');
   await expect(sum.locator('.hg-plansum__pen')).toHaveCount(0);
-  await expect(sum.locator('.hg-plansum__label .hg-plansum__go')).toBeVisible();
+  await expect(sum.locator('.hg-plansum__label .hg-ico')).toHaveCount(0);
   expect(await names(page, '저축·투자')).toEqual(['청약', '내 집 마련']);
-  expect(await names(page, '지출')).toEqual(['식비', '공과금', '용돈']);
+  // 2026-12-16 ‘대분류끼리도 순서 바꾸기’: 묶음 차례는 고정 표가 아니라 그 묶음 첫 줄이 나온 차례
+  // (시드 줄 차례가 공과금(주거) → 식비(생활비)라 주거 묶음이 먼저)
+  expect(await names(page, '지출')).toEqual(['공과금', '식비', '용돈']);
   await expect(page.locator('.hg-plancard__sum')).toHaveText(['1,390,000원', '2,110,000원']);
   await expect(page.locator('.hg-fab')).toHaveCount(0);
-  // 2026-11-26 ‘W-01 정리 A안’: 동작 입구는 머리 오른쪽 ⋯(“더 보기”) 하나. 글자 ‘편집’·묶음 ⋯·맨 아래 글자 버튼은 없음
-  for (const n of ['편집하기', '공유하기', '추천값으로 다시 채우기'])
+  // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 머리 오른쪽 ⋯은 없고 그 자리에 ‘저장하기’(변경사항이 있을 때만 활성),
+  // ⋯ 안에 있던 ‘순서 바꾸기·공유하기’는 화면 맨 아래 작은 글자 버튼으로 내렸다
+  for (const n of ['편집하기', '추천값으로 다시 채우기'])
     await expect(page.getByRole('button', { name: n })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '편집', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '더보기' })).toHaveCount(0);
-  const more = page.getByRole('button', { name: '더 보기' });
-  await expect(more).toHaveCount(1);
-  await expect(more).toBeVisible();
+  await expect(page.getByRole('button', { name: '더 보기' })).toHaveCount(0);
+  expect(await planItems(page)).toEqual(['순서 바꾸기', '공유하기']);
+  // 2026-12-16 사용자 결정 “칩이나 버튼 형식이 낫겠다 사이즈는 작게”: 작은 회색 보조 버튼
+  // (보이는 높이 32, 누르는 칸 44는 hg-btn--sm ::after)
+  for (const el of await planFoot(page).getByRole('button').all()) {
+    await expect(el).toHaveClass(/hg-btn--secondary/);
+    await expect(el).toHaveClass(/hg-btn--sm/);
+    expect(Math.round((await el.boundingBox())?.height ?? 0)).toBe(32);
+    expect(await el.evaluate((b2) => getComputedStyle(b2, '::after').height)).toBe('44px');
+  }
+  // 고친 게 없으면 ‘저장하기’는 비활성
+  const save = planSave(page);
+  await expect(save).toHaveCount(1);
+  await expect(save).toBeDisabled();
   const narrow = (page.viewportSize()?.width ?? 1280) < 768;
   const vw = page.viewportSize()?.width ?? 0;
   if (narrow) {
     await expect(
       page.locator('.hg-frame__mhead .hg-mhead__action').getByRole('button'),
     ).toBeVisible();
-    const mb = await more.boundingBox();
-    expect(mb?.width).toBe(44);
-    expect(mb?.height).toBe(44);
+    const mb = await save.boundingBox();
+    expect(Math.round((mb?.height ?? 0))).toBe(44);
     expect(Math.round((mb?.x ?? 0) + (mb?.width ?? 0))).toBe(vw - 8); // ‹와 좌우 대칭
   } else {
     await expect(
-      page.locator('.hg-pagetitle').getByRole('button', { name: '더 보기' }),
+      page.locator('.hg-pagetitle').getByRole('button', { name: '저장하기' }),
     ).toBeVisible();
     await expect(page.locator('.hg-frame__mhead .hg-mhead__action')).toBeHidden();
   }
-  await more.click();
-  // 2026-12-03 사용자 결정으로 ⋯는 둘만: 통장 잔액과 맞추기·수입 기록·추천값으로 다시 채우기는 없앰
-  await expect(page.getByRole('menu', { name: '더 보기' }).getByRole('menuitem')).toHaveText([
-    '순서 바꾸기',
-    '공유하기',
-  ]);
   await axe(page);
   await page.keyboard.press('Escape');
   // 묶음 머리: 한 줄 “저축·투자” 왼쪽 + 합계 오른쪽. 이름 17(2026-12-04 B안: 묶음 > 줄 > 소분류가 크기로 읽히게), 합계 13/400 slate
@@ -273,9 +296,17 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
   await expect(savingCard.getByText('목표 금액 150,000,000원')).toBeVisible();
   await expect(savingCard.locator('.hg-receipt__prog')).toHaveCount(0);
   await axe(page);
-  // 이름표 “월급 ›” + 큰 금액(한 버튼) → 수입 기록 W-20b(2026-12-03 사용자 결정, 예전 월급 금액 시트)
-  await page.getByRole('button', { name: '월 수입 3,500,000원, 입금 기록 열기' }).click();
+  const summaryHead = page.locator('.hg-plansum__head');
+  await expect(summaryHead.locator('.hg-plansum__label')).toHaveText('월 수입');
+  const records = summaryHead.getByRole('button', { name: '수입 기록' });
+  await expect(records).toHaveText('');
+  await expect(records.locator('.hg-addrow__icon')).toHaveCSS('width', '16px');
+  await expect(records.locator('.hg-plusic')).toHaveCSS('width', '12px');
+  await expect(records).toHaveCSS('min-height', '44px');
+  await expect(page.locator('.hg-plansum__amt')).toHaveJSProperty('tagName', 'P');
+  await records.click();
   await expect(page).toHaveURL(/\/salary\/money-in\/list$/);
+  await expect(page.getByRole('heading', { name: '수입 기록' })).toBeVisible();
   // 옛 주소 /salary/split → 계획, ‘이번 달’ → W-02
   await page.goto('/salary/split');
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
@@ -309,7 +340,8 @@ test('도넛 범례(2026-11-26 그린 L1 + 세로 목록): 320·375 모두 도�
       .locator('.hg-plansum__legend li')
       .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
     expect(rows).toHaveLength(2); // 2026-11-26 미계획 0원이면 줄 없음
-    for (const h of rows) expect(Math.round(h)).toBe(40);
+    // 2026-12-16 사용자 결정 “그래프 아래 세 리스트 사이도 넘 멀다”: 범례 줄 높이 40 → 28
+    for (const h of rows) expect(Math.round(h)).toBe(28);
     const d = await donut.boundingBox();
     const l = await sum.locator('.hg-plansum__legend').boundingBox();
     const s = await sum.boundingBox();
@@ -361,7 +393,7 @@ test('계획이 하나도 없으면: 블러 없이 미계획 0원과 월 수입 
   await axe(page);
 });
 
-test('금액 바꾸기: 시트(미계획 금액 미리보기) → 바로 저장(되돌리기 없음), 이번 달 체크 안 한 줄도', async ({
+test('금액 바꾸기: 시트 → 초안, 머리 ‘저장하기’에서 저장(되돌리기 없음), 이번 달 체크 안 한 줄도', async ({
   page,
 }) => {
   const { db, go } = await open(page);
@@ -375,10 +407,14 @@ test('금액 바꾸기: 시트(미계획 금액 미리보기) → 바로 저장(
   await expect(sheet.getByLabel('항목 이름')).toHaveCount(0);
   await axe(page);
   await sheet.getByRole('button', { name: '확인' }).click();
-  // 이번 달 체크 안 한 줄도 바뀌어 Toast가 그 말로(2026-11-09)
-  await expect(page.getByText('이번 달 아직 확인하지 않은 것도 바꿨어요')).toBeVisible();
+  // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 시트 확인은 초안까지만 — 화면은 바로 바뀌지만 서버는 아직 그대로
   await expect(page.getByRole('button', { name: '식비 800,000원' })).toBeVisible();
+  expect(lineOf(db, 'living')?.amount).toBe(880_000);
+  // 머리 ‘저장하기’가 활성(변경사항이 생겼으므로) → 누르면 그때 저장
+  await expect(planSave(page)).toBeEnabled();
+  await planSaveNow(page);
   expect(lineOf(db, 'living')?.amount).toBe(800_000);
+  // 이번 달 체크 안 한 줄도 서버가 맞춤(sync_checklist)
   expect(waitLine(db, 'living')?.planned).toBe(800_000);
   // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장
   await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
@@ -399,18 +435,19 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   for (const n of ['식비', '공과금'])
     await expect(chips.getByRole('button', { name: n, exact: true })).toHaveCount(0);
   await chips.getByRole('button', { name: '관리비' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('관리비에 매달 얼마씩 쓸까요?');
+  await expect(formQuestion(page)).toHaveText('관리비에 매달 얼마씩 쓸까요?');
   // 2026-12-03 줄 설정 없앰: ‘어떻게 챙겨요?’ 고르기가 없고(미합류라 누구 몫도 없음) 금액만 남음
   await expect(page.getByRole('radio')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '추가하기' })).toBeDisabled();
   await fillAmount(page, '매달 얼마씩?', 100000);
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '관리비에 매달 100,000원씩 쓸까요?',
-  );
+  // 2026-12-16 사용자 결정: 문장에 금액을 넣지 않는 고정 문구
+  await expect(formQuestion(page)).toHaveText('관리비에 매달 얼마씩 쓸까요?');
   await page.getByRole('button', { name: '추가하기' }).click();
-  await expect(page.getByText('관리비를 추가했어요')).toBeVisible();
+  // 2026-12-16 ‘템플릿 저장 로직’: 추가도 초안까지만 — 화면에는 바로 보이고 서버는 ‘저장하기’에서
   // 2026-11-27 ‘관리비’ 칩은 주거 묶음(시드 공과금 다음)
-  expect(await names(page, '지출')).toEqual(['식비', '공과금', '관리비', '용돈']);
+  expect(await names(page, '지출')).toEqual(['공과금', '관리비', '식비', '용돈']);
+  expect(lineOf(db, 'custom', '관리비')).toBeUndefined();
+  await planSaveNow(page);
   expect(lineOf(db, 'custom', '관리비')?.amount).toBe(100_000);
   expect(waitLine(db, 'custom', '관리비')?.planned).toBe(100_000);
   // 이미 있는 이름은 칩에서 숨김, 글자로 넣으면 막음
@@ -424,14 +461,17 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   await fillAmount(page, '매달 얼마씩?', 10000);
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByText('이미 있는 이름이에요')).toBeVisible();
-  // 2026-12-02 스테퍼: ‹는 한 겹씩(2단계 → 1단계 → 화면 닫기), 닫는 겹은 입력한 게 있으면 물어봄
-  await page.getByRole('button', { name: '뒤로' }).click();
-  await expect(page.getByText('1/2')).toBeVisible();
+  // 2026-12-02 스테퍼: ‹는 한 겹씩(2단계 → 1단계 → 화면 닫기).
+  // 2026-12-16 사용자 결정: 2/2 → 1/2은 입력한 게 있으면 확인창(‘그만둘게요’면 입력을 버리고 1단계로)
   await page.getByRole('button', { name: '뒤로' }).click();
   await page
     .getByRole('alertdialog', { name: '그만둘까요?' })
     .getByRole('button', { name: '그만둘게요' })
     .click();
+  await expect(page.getByText('1/2')).toBeVisible();
+  // 닫는 겹(1단계 ‹)은 묻지 않는다 — 그 겹에서 사라지는 입력이 없다
+  await page.getByRole('button', { name: '뒤로' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
   // 직접 추가 줄: 시트 → ‘상세 보기’ → 상세 화면 접힌 줄에서 이름 바꾸기(2026-12-04)
   await page.getByRole('button', { name: '관리비 100,000원' }).click();
   await page.getByRole('button', { name: '상세 보기' }).click();
@@ -439,33 +479,29 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   await page.locator('.hg-form__fold', { hasText: '항목 이름' }).click();
   await page.getByRole('dialog').getByRole('textbox').first().fill('아파트 관리비');
   await page.getByRole('dialog').getByRole('button', { name: '다음' }).click();
-  await expect(page.locator('.hg-toast')).toContainText('이름을 바꿨어요');
-  await page.goto('/salary/plan/current');
+  // 2026-12-16: 상세 화면에서 고친 것도 초안이라 Toast 없이 바로 보이고, W-01으로 돌아가 저장한다
+  await expect(page.locator('.hg-toast')).toHaveCount(0);
+  await page.getByRole('button', { name: '뒤로' }).click();
   await expect(page.getByRole('button', { name: '아파트 관리비 100,000원' })).toBeVisible();
+  await planSaveNow(page);
+  expect(lineOf(db, 'custom', '아파트 관리비')?.amount).toBe(100_000);
 });
 
-test('지출 줄 지우기는 상세 화면 + 확인창, 저금 줄은 W-10 ⋯ ‘그만 모으기’ 확인', async ({
+test('지출 줄 지우기는 상세 화면 → 초안 → 저장, 저금 줄은 W-10 ⋯ ‘그만 모으기’ 확인', async ({
   page,
 }) => {
   const { db, go } = await open(page);
   await go();
-  // 2026-12-04: 지우기는 시트가 아니라 상세 화면 맨 아래 + 확인창(‘확인창 기준’)
+  // 2026-12-04: 지우기는 시트가 아니라 상세 화면 맨 아래. 2026-12-16부터 초안에서만 빼므로
+  // 확인창 없이 바로 빠지고(아직 지워지는 게 아니다) 저장해야 서버에서 지워진다
   await page.getByRole('button', { name: '공과금 880,000원' }).click();
   await page.getByRole('button', { name: '상세 보기' }).click();
   await page.getByRole('button', { name: /항목 지우기$/ }).click();
-  const del = page.getByRole('alertdialog', { name: '공과금을 지울까요?' });
-  await expect(del.getByText('지우면 되돌릴 수 없어요')).toBeVisible();
-  // 그대로 두면 아무것도 지워지지 않음
-  await del.getByRole('button', { name: '그대로 둘게요' }).click();
-  expect(lineOf(db, 'fixed')).toBeDefined();
-  await page.getByRole('button', { name: /항목 지우기$/ }).click();
-  await page
-    .getByRole('alertdialog', { name: '공과금을 지울까요?' })
-    .getByRole('button', { name: '지울게요' })
-    .click();
-  await expect(page.locator('.hg-toast')).toContainText('공과금을 지웠어요');
-  await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
   expect(await names(page, '지출')).toEqual(['식비', '용돈']);
+  expect(lineOf(db, 'fixed')).toBeDefined();
+  await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
+  await planSaveNow(page);
   expect(lineOf(db, 'fixed')).toBeUndefined();
   expect(waitLine(db, 'fixed')).toBeUndefined();
   // 저축·투자 줄이 있으니 그래프는 그대로(2026-12-04 그래프 규칙)
@@ -509,7 +545,7 @@ test('저축·투자 항목을 지우면 열었던 템플릿에 남음', async (
   await expect(saving.getByRole('button', { name: /^내 집 마련/ })).toHaveCount(0);
 });
 
-test('순서 바꾸기(2026-11-26, 예전 편집 모드): 키보드 위·아래로 순서 → 머리 ‘완료’에서 한 번에 저장, 줄 지우기 버튼 없음', async ({
+test('순서 바꾸기(2026-11-26, 예전 편집 모드): 키보드 위·아래로 순서 → ‘완료’ 뒤 ‘저장하기’에서 저장, 줄 지우기 버튼 없음', async ({
   page,
 }) => {
   const { db, go } = await open(page);
@@ -539,24 +575,83 @@ test('순서 바꾸기(2026-11-26, 예전 편집 모드): 키보드 위·아래�
   await expect(up).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByText('관리비, 1번째')).toBeAttached();
-  expect(await names(page, '지출')).toEqual(['식비', '관리비', '공과금', '용돈']);
+  expect(await names(page, '지출')).toEqual(['관리비', '공과금', '식비', '용돈']);
   // 아직 저장 전
-  expect(db.rpc.includes('split_reorder')).toBe(false);
+  expect(db.rpc.includes('save_template_lines')).toBe(false);
+  // 2026-12-16 ‘템플릿 저장 로직’: ‘완료’는 순서 바꾸기 상태를 끌 뿐이고 저장은 머리 ‘저장하기’에서 한 번에
   await page.getByRole('button', { name: '완료' }).click();
-  await expect(page.getByText('순서를 바꿨어요')).toBeVisible();
-  expect(db.rpc.filter((x) => x === 'split_reorder')).toHaveLength(1);
+  expect(db.rpc.includes('save_template_lines')).toBe(false);
+  expect(await names(page, '지출')).toEqual(['관리비', '공과금', '식비', '용돈']);
+  await planSaveNow(page);
+  expect(db.rpc.filter((x) => x === 'save_template_lines')).toHaveLength(1);
   expect(
     [...(db.splits[0]?.split_line ?? [])]
       .sort((a, b) => Number(a.sort) - Number(b.sort))
       .map((l) => l.kind),
   ).toEqual(['saving', 'saving', 'custom', 'custom', 'custom', 'custom']);
-  // 이번 달 체크리스트도 같은 순서(지출 묶음 순서: 생활비 식비·관리비 → 주거 공과금 → 묶음 없는 용돈)
+  // 이번 달 체크리스트도 같은 순서(묶음 차례 = 첫 줄이 나온 차례: 주거 관리비·공과금 → 생활비 식비 → 용돈)
   await page.goto('/salary'); // 2026-11-19 W-01 머리 링크 없앰
-  await expect(page.locator('.hg-transfer__label').nth(2)).toHaveText('식비');
+  await expect(page.locator('.hg-transfer__label').nth(2)).toHaveText('공과금');
   await page.goto('/salary/plan/current');
   await planAction(page, '순서 바꾸기');
   await page.getByRole('button', { name: '완료' }).click();
   expect(await planItems(page)).toContain('순서 바꾸기');
+});
+
+// 2026-12-16 사용자 결정 “주거 생활비 등 대분류끼리도 순서 바꿀 수 있으면 좋을 듯”
+// 2026-12-16 사용자 결정 “공과금은 이 줄 빼기로 나오지 왜?? 상세보기로 통일하는게 맞지 않아?”
+test('아직 저장하지 않은 줄도 시트에서 ‘상세 보기’(줄 상세가 초안 값으로 그림)', async ({ page }) => {
+  const { db, go } = await open(page);
+  Object.assign(db.me, { monthly_income: 5_000_000 });
+  await go();
+  // 초안에 새 지출 줄을 하나 더한다(아직 서버에 없음)
+  await addSpend(page);
+  await pickName(page, '세차');
+  await fillAmount(page, '매달 얼마씩?', 30000);
+  await page.getByRole('button', { name: '추가하기' }).click();
+  await expect(page.getByRole('button', { name: '세차 30,000원' })).toBeVisible();
+  expect(lineOf(db, 'custom', '세차')).toBeUndefined();
+  // 시트에는 ‘이 줄 빼기’가 아니라 ‘상세 보기’ 하나
+  await page.getByRole('button', { name: '세차 30,000원' }).click();
+  await expect(page.getByRole('button', { name: '이 줄 빼기' })).toHaveCount(0);
+  await page.getByRole('button', { name: '상세 보기' }).click();
+  // 줄 상세가 초안 값으로 그려진다(서버에 줄이 없어도)
+  await expect(page).toHaveURL(/\/salary\/lines\//);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('세차');
+  // 맨 아래 ‘항목 지우기’는 초안에서만 빼고(확인창 없이) W-01로 돌아온다
+  await page.getByRole('button', { name: /항목 지우기$/ }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/salary\/plan/);
+  await expect(page.getByRole('button', { name: '세차 30,000원' })).toHaveCount(0);
+});
+
+test('순서 바꾸기: 묶음(대분류)도 통째로 위아래로, 저장해야 반영', async ({ page }) => {
+  const { db, go } = await open(page);
+  await go();
+  // 시드 묶음 차례는 주거(공과금) → 생활비(식비)
+  const card = page.getByRole('region', { name: '지출', exact: true });
+  await expect(card.locator('.hg-plancard__subhead')).toHaveText([
+    '주거880,000원',
+    '생활비880,000원',
+  ]);
+  await planAction(page, '순서 바꾸기');
+  // 묶음 머리 소계 자리에 위·아래 버튼(묶음이 둘 이상일 때만)
+  const up = page.getByRole('button', { name: '생활비 묶음 위로' });
+  await expect(page.getByRole('button', { name: '주거 묶음 위로' })).toBeDisabled();
+  await up.click();
+  await expect(card.locator('.hg-plancard__subhead')).toHaveText(['생활비', '주거']);
+  expect(await names(page, '지출')).toEqual(['식비', '공과금', '용돈']);
+  // 아직 서버는 그대로
+  expect(db.rpc.includes('save_template_lines')).toBe(false);
+  await planAction(page, '완료');
+  await planSaveNow(page);
+  // 줄 차례가 통째로 바뀌어 저장됨(묶음 차례는 첫 줄이 나온 차례라 따로 저장할 열이 없다)
+  expect(
+    [...(db.splits[0]?.split_line ?? [])]
+      .sort((a, b) => Number(a.sort) - Number(b.sort))
+      .map((l) => l.name)
+      .filter(Boolean),
+  ).toEqual(['식비', '공과금', '용돈']);
 });
 
 test('합쳐서: 두 사람 Avatar 겹침, 입금 합, 월 수입날 둘, 지출 줄은 모두 지울 수 있음(2026-12-01 용돈 기본 줄 없음)', async ({
@@ -690,7 +785,7 @@ test('금액 가리기: 영수증 금액은 •••, 공유 이미지도 가�
   await go();
   await expect(page.locator('.hg-plansum__amt')).toContainText('•••');
   await expect(page.locator('.hg-receipt__amt').first()).toHaveText('•••');
-  await expect(page.locator('.hg-plansum__title')).toHaveText('월 수입의 40%를 모으고 있어요'); // %는 가리지 않음
+  await expect(page.locator('.hg-plansum__title')).toHaveCount(0); // 2026-12-16 문장 없앰
   const dl = page.waitForEvent('download');
   await planAction(page, '공유하기');
   await dl;
@@ -732,7 +827,9 @@ test('Toast에 ‘되돌리기’가 없음(2026-12-04, 예전 S5-03)', async ({
   const sheet = page.getByRole('dialog', { name: '식비 금액' });
   await sheet.getByRole('textbox', { name: '식비 금액' }).fill('800000');
   await sheet.getByRole('button', { name: '확인' }).click();
-  await expect(page.locator('.hg-toast')).toBeVisible();
+  // 2026-12-16 ‘템플릿 저장 로직’: 줄마다 Toast를 띄우지 않고(화면이 눈에 보이게 바뀜) 저장할 때 하나만
+  await expect(page.locator('.hg-toast')).toHaveCount(0);
+  await planSaveNow(page);
   await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
   await expect.poll(() => lineOf(db, 'living')?.amount).toBe(800_000);
 });
@@ -867,19 +964,24 @@ test('빈 지출 카드(2026-11-27 A안): 칩 없이 ‘+ 지출 추가’ 한 �
   await chips.getByRole('button', { name: '월세', exact: true }).click();
   await fillAmount(page, '매달 얼마씩?', 500000);
   await page.getByRole('button', { name: '추가하기' }).click();
-  await expect(page.getByText('월세를 추가했어요')).toBeVisible();
-  expect(lineOf(db, 'custom', '월세')?.amount).toBe(500_000);
+  // 2026-12-16 ‘템플릿 저장 로직’: 초안에만 들어가고 서버는 ‘저장하기’에서
+  await expect(page.getByRole('button', { name: '월세 500,000원' })).toBeVisible();
+  expect(lineOf(db, 'custom', '월세')).toBeUndefined();
   // 이어서: 넣은 이름은 칩에서 숨김, 다른 주제 탭 칩도 고를 수 있음
   await addSpend(page);
   await expect(chips.getByRole('button', { name: '월세', exact: true })).toHaveCount(0);
   await topics.getByRole('tab', { name: '주거' }).click();
   await chips.getByRole('button', { name: '전세 대출 이자', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+  await expect(formQuestion(page)).toHaveText(
     '전세 대출 이자에 매달 얼마씩 쓸까요?',
   );
   await fillAmount(page, '매달 얼마씩?', 300000);
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect.poll(() => names(page, '지출')).toEqual(['월세', '전세 대출 이자']);
+  // 저장하면 둘 다 서버에 들어가고, 새로 열어도 그대로
+  await planSaveNow(page);
+  expect(lineOf(db, 'custom', '월세')?.amount).toBe(500_000);
+  expect(lineOf(db, 'custom', '전세 대출 이자')?.amount).toBe(300_000);
   await page.reload();
   expect(await planItems(page)).toContain('순서 바꾸기');
 });
@@ -1068,16 +1170,17 @@ test('지출 묶음(2026-11-27 ‘대분류 안 소분류’): 묶음 소제목 
   }
   await go();
   const card = page.getByRole('region', { name: '지출', exact: true });
+  // 2026-12-16 ‘대분류끼리도 순서 바꾸기’: 묶음 차례는 그 묶음 첫 줄이 나온 차례(시드 공과금(주거)이 먼저)
   await expect(card.locator('.hg-plancard__subhead')).toHaveText([
-    '생활비1,480,000원',
     '주거1,580,000원',
+    '생활비1,480,000원',
   ]);
   await expect(card.locator('.hg-plancard__subhead').first()).toHaveCSS('font-size', '13px');
   expect(await names(page, '지출')).toEqual([
-    '식비',
-    '생활용품',
     '공과금',
     '월세',
+    '식비',
+    '생활용품',
     '용돈',
     '헬스장',
   ]);
@@ -1090,19 +1193,20 @@ test('지출 묶음(2026-11-27 ‘대분류 안 소분류’): 묶음 소제목 
   await chips.getByRole('button', { name: '의류', exact: true }).click();
   await fillAmount(page, '매달 얼마씩?', 100000);
   await page.getByRole('button', { name: '추가하기' }).click();
-  await expect(page.getByText('의류를 추가했어요')).toBeVisible();
-  expect(lineOf(db, 'custom', '의류')?.category).toBe('living');
+  // 2026-12-16 ‘템플릿 저장 로직’: 초안에 담겨 화면에는 바로 그 묶음에 보이고, 서버는 ‘저장하기’에서
   await expect(
     card.getByRole('list', { name: '생활비', exact: true }).getByText('의류'),
   ).toBeVisible();
+  await planSaveNow(page);
+  expect(lineOf(db, 'custom', '의류')?.category).toBe('living');
   await addSpend(page);
   // 2026-12-02: ‘직접 정하기’는 질문 줄 오른쪽 버튼 → 이름 시트 → ‘다음’
   await pickName(page, '세차');
   await fillAmount(page, '매달 얼마씩?', 10000); // 2026-12-07 사용자 결정: 0원 줄은 만들 수 없음
   await page.getByRole('button', { name: '추가하기' }).click();
-  await expect(page.getByText('세차를 추가했어요')).toBeVisible();
-  expect(lineOf(db, 'custom', '세차')?.category ?? null).toBeNull();
   await expect
     .poll(() => names(page, '지출'))
-    .toEqual(['식비', '생활용품', '의류', '공과금', '월세', '용돈', '헬스장', '세차']);
+    .toEqual(['공과금', '월세', '식비', '생활용품', '의류', '용돈', '헬스장', '세차']);
+  await planSaveNow(page);
+  expect(lineOf(db, 'custom', '세차')?.category ?? null).toBeNull();
 });

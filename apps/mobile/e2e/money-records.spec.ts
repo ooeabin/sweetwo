@@ -12,7 +12,7 @@ import {
 } from './mocks';
 import { fillAmount } from './form';
 
-// v2.2 돈 기록(20 W-20·W-20a 수입 입력하기, W-10b 바로잡기, W-10c 잔액 맞추기, W-14·W-14a 쓸 곳 메모, ADR 0009 결정 4, F1·F3·G7·G11).
+// v2.2 돈 기록(20 W-20 수입 추가하기, W-10b 바로잡기, W-10c 잔액 맞추기, W-14·W-14a 쓸 곳 메모, ADR 0009 결정 4, F1·F3·G7·G11).
 // 찬우 ‘내 집 마련’(목표 1억 5,000만, 이미 모은 300만). 바로잡기 상대 문구는 찬우·예빈 두 계정(묶음)
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 const axe = async (page: Page) => {
@@ -35,65 +35,80 @@ async function open(page: Page, url: string, prep?: (db: MemDb, s: SavingDb) => 
   return { db, s };
 }
 
-test('W-20 입금 입력하기 → W-20a 저축·투자에 나눠 넣기: 남은 금액, 넘치면 막음, 입금 기록에 표시', async ({
+test('W-20 수입 추가하기: 저장하면 수입 기록으로 바로 돌아간다', async ({
   page,
 }) => {
   const { s } = await open(page, '/salary');
-  await page.getByRole('group', { name: '이번 달 입금' }).getByRole('button').click();
-  await page.getByRole('button', { name: /입금 입력하기/ }).click();
-  await expect(page.getByRole('heading', { name: '얼마를 받았어요?' })).toBeVisible();
+  await page.getByRole('group', { name: '이번 달 수입' }).getByRole('button').click();
+  await page.getByRole('button', { name: /수입 추가하기/ }).click();
+  await expect(page.getByRole('heading', { name: '추가 수입이 있나요?' })).toBeVisible();
   // 칩은 미리 고른 값 없음, 받은 날은 오늘
   await expect(page.getByRole('button', { name: '상여' })).toHaveAttribute('aria-pressed', 'false');
   await expect(
     page.getByRole('button', { name: /^받은 날, 2026년 10월 7일 \(수\)/ }),
   ).toBeVisible();
   await page.getByLabel('얼마를 받았어요?').fill('3000000');
-  await expect(page.getByRole('button', { name: '다음' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await page.getByRole('button', { name: '가족이 보태 줬어요' }).click();
   await axe(page);
-  await page.getByRole('button', { name: '다음' }).click();
-  await expect(page.getByRole('heading', { name: '저축·투자에 얼마씩 넣을까요?' })).toBeVisible();
-  await expect(page.getByText('입금 3,000,000원 중 아직 안 넣은 3,000,000원')).toBeVisible();
-  await page.getByLabel('내 집 마련', { exact: true }).fill('1000000');
-  await expect(page.getByText('입금 3,000,000원 중 아직 안 넣은 2,000,000원')).toBeVisible();
-  await page.getByLabel('청약', { exact: true }).fill('5000000');
-  await expect(page.getByText('입금보다 많이 넣을 수 없어요')).toBeVisible();
-  await expect(page.getByRole('button', { name: '넣기', exact: true })).toBeDisabled();
-  await page.getByLabel('청약', { exact: true }).fill('');
-  await axe(page);
-  await page.getByRole('button', { name: '넣기', exact: true }).click();
-  // 입구가 W-20b 맨 위 ‘+ 수입 입력하기’(2026-11-23)라 끝나면 W-20b로 돌아옴
+  await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/salary\/money-in\/list$/);
-  await expect(page.getByText('저축·투자 1개에 1,000,000원 넣었어요')).toBeVisible();
-  expect(s.moneyIns[0]).toMatchObject({ amount: 3_000_000, kind: 'family' });
-  expect(s.moves).toMatchObject([
-    { goal_id: 'goal-h', kind: 'in', amount: 1_000_000, money_in_id: 'in-1' },
-  ]);
-  await page.reload();
-  await expect(page.getByText(/저축·투자에 1,000,000원 넣었어요/)).toBeVisible();
+  await expect(page.getByText('수입을 추가했어요')).toBeVisible();
+  await expect(page.getByText('+3,000,000원')).toBeVisible();
+  expect(s.moneyIns).toMatchObject([{ amount: 3_000_000, kind: 'family' }]);
+  expect(s.moves).toEqual([]);
 });
 
-test('W-20a ‘저금에 안 넣을게요’(R4-7): 기록만, W-02 입금 카드에 합으로 보임', async ({ page }) => {
-  const { s } = await open(page, '/salary');
-  await page.getByRole('group', { name: '이번 달 입금' }).getByRole('button').click();
-  await page.getByRole('button', { name: /입금 입력하기/ }).click();
+test('템플릿에서 수입 추가 후 저장하면 입력한 사람의 수입에 합산되고 초안이 남는다', async ({ page }) => {
+  const { db, s } = await open(page, '/salary/plan/current', (db, saving) => {
+    db.partner = {
+      id: 'yebin',
+      nickname: '예빈',
+      side: 'bride',
+      employment: 'regular',
+      monthly_income: 2_700_000,
+      payday: 10,
+      payday_last: false,
+      allowance: 0,
+    };
+    const existing = { space_id: 'space-1', created_at: NOW.toISOString(), deleted_at: null };
+    saving.moneyIns.push(
+      { ...existing, id: 'previous', owner_user_id: chanwoo.id, amount: 200_000, kind: 'bonus', source: 'manual', received_on: '2026-09-30' },
+      { ...existing, id: 'automatic', owner_user_id: chanwoo.id, amount: 3_500_000, kind: 'salary', source: 'payday_auto', received_on: '2026-10-01' },
+      { ...existing, id: 'partner-bonus', owner_user_id: 'yebin', amount: 400_000, kind: 'bonus', source: 'manual', received_on: '2026-10-02' },
+    );
+  });
+  await page.getByRole('button', { name: '식비 880,000원' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('textbox', { name: '찬우', exact: true }).fill('360000');
+  await sheet.getByRole('button', { name: '확인' }).click();
+  await expect(page.getByRole('button', { name: '식비 800,000원' })).toBeVisible();
+  const records = page.getByRole('button', { name: '수입 기록', exact: true });
+  await expect(records).toBeVisible();
+  const templateUrl = page.url();
+  await records.click();
+  const recordsUrl = /\/salary\/money-in\/list$/;
+  await expect(page).toHaveURL(recordsUrl);
+  await page.getByRole('button', { name: '수입 추가하기' }).click();
+  await expect(page.getByRole('heading', { name: '추가 수입이 있나요?' })).toBeVisible();
   await page.getByLabel('얼마를 받았어요?').fill('1000000');
   await page.getByRole('button', { name: '상여' }).click();
-  await page.getByRole('button', { name: '다음' }).click();
-  await expect(page.getByRole('heading', { name: '저축·투자에 얼마씩 넣을까요?' })).toBeVisible();
-  await page.getByLabel('내 집 마련', { exact: true }).fill('300000');
-  await page.getByRole('button', { name: '저축·투자에 안 넣을게요' }).click();
-  await expect(page).toHaveURL(/\/salary\/money-in\/list$/);
-  await expect(page.getByText('입금을 입력했어요')).toBeVisible();
-  await page.goto('/salary');
-  expect(s.moneyIns[0]).toMatchObject({ amount: 1_000_000, kind: 'bonus' });
+  await page.getByRole('button', { name: '저장하기' }).click();
+  await expect(page).toHaveURL(recordsUrl);
+  await expect(page.getByText('수입을 추가했어요')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '수입 기록' })).toBeVisible();
+  await expect(page.getByText('예빈님 월 수입', { exact: true })).toBeVisible();
+  await expect(page.getByText('예빈님 상여', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '400,000원 기록 메뉴' })).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(templateUrl);
+  await expect(page.getByRole('button', { name: '식비 800,000원' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '찬우 월 수입 4,500,000원, 금액 고치기' })).toBeVisible();
+  await expect(page.locator('.hg-plansum__people')).toContainText('예빈 3,100,000원');
+  await expect(page.locator('.hg-plansum__amt')).toHaveText('7,600,000원');
+  expect(db.splits[0]?.split_line.find((line) => line.name === '식비')?.amount).toBe(880_000);
+  expect(s.moneyIns.at(-1)).toMatchObject({ amount: 1_000_000, kind: 'bonus', owner_user_id: chanwoo.id });
   expect(s.moves).toEqual([]);
-  const got = page.getByRole('group', { name: '이번 달 입금' });
-  // 2026-11-23 W-02 수입 한 줄: “이번 달 수입 100만 원 ›”가 W-20b
-  await expect(got).toContainText('1,000,000원');
-  await axe(page);
-  await got.getByRole('button').click();
-  await expect(page).toHaveURL(/\/salary\/money-in\/list$/);
 });
 
 test('W-14 쓸 곳 메모: 추가 → ‘냈어요’ “모은 금액에서 2,500,000원 뺄까요?” → 뺄게요', async ({
@@ -123,27 +138,36 @@ test('W-14 쓸 곳 메모: 추가 → ‘냈어요’ “모은 금액에서 2,5
   await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
 });
 
-test('W-20a ‘나머지 모두 넣기’, W-20b 입금 기록: 고치기, 지우기(넣은 금액도)는 확인창', async ({
+test('W-20b: 저축·투자에 넣은 기존 수입 기록 수정과 삭제', async ({
   page,
 }) => {
   test.setTimeout(90_000);
-  const { s } = await open(page, '/salary/money-in?back=%2Fsalary%2Fitems%2Fgoal-h');
-  await page.getByLabel('얼마를 받았어요?').fill('500000');
-  await page.getByRole('button', { name: '상여' }).click();
-  await page.getByRole('button', { name: '다음' }).click();
-  // 2026-11-23: ‘나머지 모두 넣기’는 입력 중인(포커스) 칸에만
-  await expect(page.getByRole('button', { name: '청약에 나머지 모두 넣기' })).toHaveCount(0);
-  await page.getByLabel('청약', { exact: true }).focus();
-  await page.getByRole('button', { name: '청약에 나머지 모두 넣기' }).click();
-  await expect(page.getByLabel('청약', { exact: true })).toHaveValue('500,000');
-  await expect(page.getByText('입금 500,000원 중 아직 안 넣은 0원')).toBeVisible();
-  await page.getByRole('button', { name: '넣기', exact: true }).click();
-  await expect(page.getByText('저축·투자 1개에 500,000원 넣었어요')).toBeVisible();
+  const { s } = await open(page, '/salary/plan#saving', (_, saving) => {
+    saving.moneyIns.push({
+      id: 'in-1',
+      space_id: 'space-1',
+      owner_user_id: chanwoo.id,
+      amount: 500_000,
+      received_on: '2026-10-07',
+      kind: 'bonus',
+      source: 'manual',
+      created_at: NOW.toISOString(),
+      deleted_at: null,
+    });
+    saving.moves.push({
+      id: 'move-1',
+      goal_id: 'goal-e',
+      kind: 'in',
+      reason_code: 'custom',
+      amount: 500_000,
+      money_in_id: 'in-1',
+      created_at: NOW.toISOString(),
+      deleted_at: null,
+    });
+  });
 
-  // W-20b: W-01 요약 ‘월급 ›’ → 수입 기록(2026-12-03 사용자 결정, 예전 머리 ⋯ ‘수입 기록’)
-  await page.goto('/salary/plan#saving');
-  await page.locator('.hg-plansum__sal').click();
-  await expect(page.getByRole('heading', { name: '입금 기록' })).toBeVisible();
+  await page.getByRole('button', { name: '수입 기록', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '수입 기록' })).toBeVisible();
   await expect(page.getByText(/저축·투자에 500,000원 넣었어요/)).toBeVisible();
   await axe(page);
   // 고치기: 넣은 금액보다 적게는 못 고침
@@ -156,7 +180,7 @@ test('W-20a ‘나머지 모두 넣기’, W-20b 입금 기록: 고치기, 지�
   await page.getByLabel('얼마를 받았어요?').fill('700000');
   await page.getByRole('button', { name: '환급' }).click();
   await page.getByRole('button', { name: '저장하기' }).click();
-  await expect(page.getByText('입금 기록을 고쳤어요')).toBeVisible();
+  await expect(page.getByText('수입 기록을 고쳤어요')).toBeVisible();
   expect(s.moneyIns[0]).toMatchObject({ amount: 700_000, kind: 'refund' });
   // 지우기: 넣은 금액도 빠짐. 2026-12-04 ‘확인창 기준’ — 확인창으로 묻고 되돌리기는 없음
   await page.goto('/salary/money-in/list');
@@ -165,7 +189,7 @@ test('W-20a ‘나머지 모두 넣기’, W-20b 입금 기록: 고치기, 지�
   const del = page.getByRole('alertdialog', { name: /지울까요\?$/ });
   await expect(del.getByText('지우면 되돌릴 수 없어요')).toBeVisible();
   await del.getByRole('button', { name: '지울게요' }).click();
-  await expect(page.getByText('입금 기록과 저축·투자에 넣은 금액을 지웠어요')).toBeVisible();
+  await expect(page.getByText('수입 기록과 저축·투자에 넣은 금액을 지웠어요')).toBeVisible();
   expect(s.moves.every((m) => m.deleted_at)).toBe(true);
   await expect(page.getByRole('button', { name: '700,000원 기록 메뉴' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);

@@ -69,7 +69,7 @@ test('W-02 빈 확인 목록은 짧은 상태만 보여 준다', async ({ page }
   await expect(page.getByText('확인할 항목이 없어요', { exact: true })).toBeVisible();
   await expect(page.locator('.hg-guide')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '월 수입 계획 세우기' })).toHaveCount(0);
-  await expect(page.getByRole('group', { name: '이번 달 입금' })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: '이번 달 수입' })).toHaveCount(0);
   await axe(page);
 });
 
@@ -186,7 +186,7 @@ test('손 줄을 확인해서 끝나면 다 확인 상태는 그대로(축하는
   await expect(page.getByText('이번 달은 자동으로 나가는 것뿐이에요')).toHaveCount(0);
 });
 
-test('미계획 금액: 공동 월 수입 계획에서 저축·투자 추가 머리가 월 수입 계획 템플릿(W-01)과 같은 값', async ({
+test('저축·투자 추가 2단계: 변동 ‘미계획 금액’ 보조 없이 고정 질문만(2026-12-16 사용자 결정)', async ({
   page,
 }) => {
   const db = await open(
@@ -224,12 +224,14 @@ test('미계획 금액: 공동 월 수입 계획에서 저축·투자 추가 머
     },
     '/salary/plan/current',
   );
-  // 수입 350 + 270 = 620만, 용돈 35 + 30 = 65만 → 555만 원(2026-11-30 보내기 줄 없음)
+  // 수입 350 + 270 = 620만, 용돈 35 + 30 = 65만 → 555만 원(W-01 plansum은 그대로 미계획 금액을 보여 줌)
   await expect(page.locator('.hg-plansum')).toContainText('5,550,000원');
   await page.goto('/salary/items/new');
-  // 2026-12-02 스테퍼: 미계획 금액 보조는 2단계(매달 금액 질문) 머리에
   await page.getByRole('button', { name: '적금', exact: true }).click();
-  await expect(page.getByText('미계획 금액 5,550,000원')).toBeVisible();
+  // 2026-12-16 사용자 결정 ‘금액 달라지게 보이게 하지 말고 그냥 고정문구로’: 저축·투자 추가 2단계는 변동 ‘미계획 금액’
+  // 보조를 더 이상 보여 주지 않고 고정 질문만 둔다(예전엔 W-01 plansum과 같은 값을 머리에 표시했음)
+  await expect(page.getByRole('heading', { name: /매달 얼마씩 모을까요/ })).toBeVisible();
+  await expect(page.getByText(/미계획 금액 [\d,]+원/)).toHaveCount(0);
   expect(db.splits.length).toBeGreaterThan(0);
   await axe(page);
 });

@@ -4,6 +4,7 @@ import { BottomSheet } from './BottomSheet';
 import { Button } from './Button';
 import { Chip } from './Chip';
 import { Icon } from './Icon';
+import { Illustration, type IllustrationName } from './Illustration';
 import { PageHeader } from './PageHeader';
 import { AmountInput, type SecondAmount } from './question/AmountInput';
 import { useTouch } from './question/useNarrow';
@@ -117,6 +118,11 @@ export function FormScreen({
 export interface StepDone {
   label: string;
   value: string;
+  /**
+   * 값(항목 이름) 바로 앞 작은 그림 20px(2026-12-16 사용자 결정 “추가 상세 화면에서도 항목 이름 앞에
+   * 이모지 넣어줘”). W-01 영수증 줄과 같은 칩 그림이라 고른 것이 한눈에 이어진다. 없으면 자리도 없음
+   */
+  art?: IllustrationName;
   onClick?: () => void;
 }
 
@@ -144,12 +150,18 @@ export function FormStepHead({
               {x.onClick ? (
                 <button type="button" className="hg-form__donebtn" onClick={x.onClick}>
                   <span className="hg-form__donename">{x.label}</span>
-                  <span className="hg-form__doneval">{x.value}</span>
+                  <span className="hg-form__doneval">
+                    {x.art && <Illustration name={x.art} className="hg-form__doneart" />}
+                    {x.value}
+                  </span>
                 </button>
               ) : (
                 <>
                   <span className="hg-form__donename">{x.label}</span>
-                  <span className="hg-form__doneval">{x.value}</span>
+                  <span className="hg-form__doneval">
+                    {x.art && <Illustration name={x.art} className="hg-form__doneart" />}
+                    {x.value}
+                  </span>
                 </>
               )}
             </li>
@@ -170,6 +182,33 @@ export interface HeroPart {
  * 맨 위 요약 문장(22px 700). lines = 줄마다 조각들(이름 자리 ink, 금액 자리만 accent). 고를 때마다 바뀌어 화면 읽기가 읽음(aria-live).
  * 줄 사이는 `<br>` 없이 블록 줄 + 공백 글자로 나눠 화면 읽기가 한 문장으로 읽음
  */
+/**
+ * 질문 섹션 제목 자리에 들어가는 한 문장(2026-12-16 사용자 결정 “매달 얼마씩? 제거하고 그 자리에
+ * ~을 매달 얼마씩 모을까요? 들어가게 하자 지금 말이 겹침”): 큰 히어로 문장을 없애고 같은 글을
+ * 질문 줄로 내렸다. 줄을 나누지 않고 한 줄로 잇고, 금액은 히어로와 같은 강조 색
+ */
+export function FormQuestion({ lines, art }: { lines: HeroPart[][]; art?: ReactNode }) {
+  return (
+    <span className="hg-form__qbig">
+      {lines.map((line, i) => (
+        // 2026-12-16 사용자 결정 “기존에 있던 형태대로 두 줄 나열”: 히어로처럼 줄을 나눠 쌓는다.
+        // 그림은 첫 줄 앞에만. 줄 사이 공백은 화면에는 안 보이고(줄마다 블록) 화면 읽기에서만 띄어 읽힌다
+        <Fragment key={i}>
+          {i > 0 && ' '}
+          <span className="hg-form__qline">
+            {i === 0 && art}
+            {line.map((p, j) => (
+              <Fragment key={j}>
+                {p.tone === 'accent' ? <span className="hg-form__val">{p.text}</span> : p.text}
+              </Fragment>
+            ))}
+          </span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
 export function FormHero({ lines }: { lines: HeroPart[][] }) {
   return (
     <h2 className="hg-form__hero" aria-live="polite">
@@ -195,7 +234,7 @@ export function FormSection({
   aside,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   aside?: ReactNode;
   children: ReactNode;
 }) {
@@ -263,6 +302,7 @@ export function FormAmount({
   confirmLabel = '확인',
   below,
   second,
+  labelArt,
   showLabel,
 }: {
   label: string;
@@ -271,6 +311,8 @@ export function FormAmount({
   /** 두 번째 금액 칸(2026-12-07 ADR 0013 ‘같이’ 줄 사람별 금액, W-01d). AmountInput second 그대로 넘김 */
   second?: SecondAmount;
   /** 첫 칸 위에도 이름을 보임(두 칸일 때 둘 다 닉네임) */
+  /** 이름 앞 작은 그림(2026-12-16 ‘같이’ 줄 사람 사진). AmountInput labelArt 그대로 넘김 */
+  labelArt?: ReactNode;
   showLabel?: boolean;
   quick?: readonly { label: string; value: number }[];
   /** 칩이 더하기 대신 그 금액으로 바꾸기(W-11b ‘10만 원’). 기본은 지금 값에 더하기(+100만, 2026-11-24 S-11c 버그: 늘 바꾸기로 동작했음) */
@@ -305,6 +347,7 @@ export function FormAmount({
           error={error}
           allowZero={allowZero}
           second={second}
+          labelArt={labelArt}
           showLabel={showLabel}
           embedded
         />
@@ -374,10 +417,9 @@ export function FormAmount({
             onChange={setTemp}
             error={error}
             allowZero={allowZero}
+            labelArt={labelArt}
             showLabel={showLabel}
-            second={
-              second ? { ...second, value: temp2, onChange: setTemp2 } : undefined
-            }
+            second={second ? { ...second, value: temp2, onChange: setTemp2 } : undefined}
           />
         </BottomSheet>
       )}

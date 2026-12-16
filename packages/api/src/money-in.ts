@@ -41,6 +41,29 @@ export async function fetchMoneyIns(limit = 100): Promise<MoneyInRowResponse[]> 
   return (data ?? []).map((r) => MoneyInRowSchema.parse(r));
 }
 
+/** 입력일 범위 내 직접 추가한 수입의 사람별 합. RLS가 볼 수 있는 기록만 반환한다. */
+export async function fetchAdditionalIncome(from: string, to: string): Promise<Record<string, number>> {
+  const totals: Record<string, number> = {};
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase()
+      .from('money_in')
+      .select('owner_user_id, amount')
+      .eq('source', 'manual')
+      .is('deleted_at', null)
+      .gte('received_on', from)
+      .lte('received_on', to)
+      .order('id')
+      .range(offset, offset + pageSize - 1);
+    fail(error);
+    const rows = data ?? [];
+    for (const row of rows) {
+      totals[row.owner_user_id] = (totals[row.owner_user_id] ?? 0) + row.amount;
+    }
+    if (rows.length < pageSize) return totals;
+  }
+}
+
 /** 기록마다 저금에 나눠 넣은 금액 합(내가 볼 수 있는 goal_move_public, W-20b). money_in id → 합 */
 export async function fetchMoneyInPuts(): Promise<Record<string, number>> {
   const { data, error } = await supabase()
