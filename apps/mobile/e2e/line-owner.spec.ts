@@ -4,7 +4,7 @@ import { fillAmount, formQuestion, pickName } from './form';
 import { chanwoo, mockOnboarding, seed, type MemDb } from './mocks';
 import { planSaveNow } from './plan-menu';
 
-// 줄 주인 ‘누구 몫’(20 ‘월 수입 탭 v3’ 줄 주인 1~7번, 2026-11-30 ADR 0011): 같이 / {내 닉네임} / {상대 닉네임}
+// 줄 주인 ‘누구 몫’(20 ‘월 수입 탭 v3’ 줄 주인 1~7번, 2026-11-30 ADR 0011): {내 닉네임} / {상대 닉네임} / 같이(2026-12-16 순서·처음 값 본인)
 // (2026-12-01 사용자 결정으로 ‘나’ → 내 닉네임, 2026-12-07 ADR 0013으로 ‘반반’ → ‘같이’).
 // 꼬리표, 남의 몫 줄 자물쇠 + Toast, W-02 남의 몫 손 줄 보기만, W-01d·W-01e·W-11 고르기, 미합류면 숨김
 const NOW = new Date('2026-10-07T10:00:00+09:00');
@@ -83,9 +83,17 @@ test('W-01 꼬리표·남의 몫 자물쇠 Toast, 지출 상세에서 누구 몫
   await expect(who.getByRole('radio', { name: '예빈' })).toBeVisible();
   await who.getByRole('radio', { name: '같이' }).click();
   await expect(who.getByRole('radio', { name: '같이' })).toHaveAttribute('aria-checked', 'true');
-  // 2026-12-16 ‘템플릿 저장 로직’: 누구 몫도 초안이라 W-01에서 저장해야 서버에 간다
+  // 2026-12-16 사용자 결정: 고친 채 ‹면 “그만둘까요?” — ‘이어서 쓸게요’면 머문다
   await page.getByRole('button', { name: /^뒤로/ }).click();
+  await page
+    .getByRole('alertdialog', { name: '그만둘까요?' })
+    .getByRole('button', { name: '이어서 쓸게요' })
+    .click();
+  await expect(who.getByRole('radio', { name: '같이' })).toHaveAttribute('aria-checked', 'true');
+  // ‘확인’으로 초안에 담고 W-01로, 서버 저장은 W-01 ‘저장하기’
+  await page.getByRole('button', { name: '확인', exact: true }).click();
   await expect(spend.getByRole('button', { name: /^식비/ })).toBeVisible();
+  expect(lineOf(db, '식비')?.user_id).toBe(chanwoo.id);
   await planSaveNow(page);
   await expect.poll(() => lineOf(db, '식비')?.user_id).toBeNull();
   // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장
@@ -118,10 +126,11 @@ test('W-01 ‘같이’ 줄: 금액 칸 둘 + 줄에 사람별 금액, 사람별
   await planSaveNow(page);
   await expect.poll(() => lineOf(db, '용돈')?.starter_amount).toBe(200_000);
   expect(lineOf(db, '용돈')?.amount).toBe(350_000);
-  // 주인 있는 줄은 칸 하나
+  // 주인 있는 줄은 칸 하나, 칸 위 이름표는 그 사람 이름(2026-12-17)
   await spend.getByRole('button', { name: /^찬우 몫, 식비/ }).click();
   const one = page.getByRole('dialog', { name: '식비 금액' });
-  await expect(one.getByRole('textbox', { name: '식비 금액' })).toBeVisible();
+  await expect(one.getByRole('textbox', { name: '찬우', exact: true })).toBeVisible();
+  await expect(one.getByText('찬우', { exact: true })).toBeVisible();
   await expect(one.getByRole('textbox', { name: '예빈', exact: true })).toHaveCount(0);
 });
 
@@ -129,17 +138,69 @@ test('W-01d 지출 상세: ‘같이’ 줄은 금액 칸 둘, 한 칸만 고쳐
   page,
 }) => {
   const db = await open(page);
+  // 2026-12-16: 만든 날·만든 사람(split_line.created_at·created_by). 값이 없는 예전 줄은 묶음을 숨김
+  Object.assign(lineOf(db, '용돈') ?? {}, {
+    created_at: '2026-10-01T03:00:00Z',
+    created_by: 'yebin',
+  });
   await page.goto('/salary/plan/current');
+  await page.getByRole('region', { name: '지출', exact: true }).getByRole('button', { name: /^찬우 몫, 식비/ }).click();
+  await page.getByRole('button', { name: '상세 보기' }).click();
+  await expect(page.getByRole('region', { name: '정보' })).toHaveCount(0);
+  await page.getByRole('button', { name: /^뒤로/ }).click();
   await page.getByRole('region', { name: '지출', exact: true }).getByRole('button', { name: /^용돈/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: '상세 보기' }).click();
   await expect(page).toHaveURL(/\/salary\/lines\//);
   await expect(page.getByText('찬우', { exact: true }).first()).toBeVisible();
-  // 내 몫만 17.5만 → 18.5만(총액 36만, 1만 원 단위). 2026-12-16: 초안이라 W-01으로 돌아가 저장
+  const info = page.getByRole('region', { name: '정보' });
+  await expect(info).toContainText('2026년 10월 1일');
+  await expect(info).toContainText('예빈');
+  // 내 몫만 17.5만 → 18.5만(총액 36만, 1만 원 단위). 2026-12-16: ‘확인’으로 초안에 담고 W-01에서 저장
   await fillAmount(page, '찬우', 185000);
-  await page.getByRole('button', { name: /^뒤로/ }).click();
+  await page.getByRole('button', { name: '확인', exact: true }).click();
   await planSaveNow(page);
   await expect.poll(() => lineOf(db, '용돈')?.amount).toBe(360_000);
   expect(lineOf(db, '용돈')?.starter_amount).toBe(185_000);
+});
+
+test('W-10 저축·투자 상세에서 누구 몫 고르기 → ‘확인’ → W-01 ‘저장하기’에서 항목 주인 바뀜(2026-12-16)', async ({
+  page,
+}) => {
+  const db = await open(page);
+  await page.goto('/salary/plan/current');
+  await page
+    .getByRole('region', { name: '저축·투자', exact: true })
+    .getByRole('button', { name: /^청약/ })
+    .click();
+  await page.getByRole('dialog').getByRole('button', { name: '상세 보기' }).click();
+  const who = page.getByRole('radiogroup', { name: '누구 몫이에요?' });
+  await expect(who.getByRole('radio', { name: '같이' })).toHaveAttribute('aria-checked', 'true');
+  // ‘같이’면 내 몫·상대 몫 두 칸(W-01d와 같음), 사람을 고르면 한 칸.
+  // 터치 화면은 총액 버튼 하나(“찬우, 440,000원”)이고 두 칸은 그 버튼이 여는 키패드 시트 안에 있다
+  const touch = (await page.getByRole('button', { name: /^찬우, / }).count()) > 0;
+  const fields = async (check: () => Promise<void>) => {
+    if (!touch) return check();
+    await page.getByRole('button', { name: /^찬우, / }).click();
+    await check();
+    await page.getByRole('dialog').getByRole('button', { name: '확인', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+  await fields(async () => {
+    await expect(page.getByRole('textbox', { name: '찬우', exact: true })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: '예빈', exact: true })).toBeVisible();
+  });
+  await who.getByRole('radio', { name: '찬우' }).click();
+  await fields(async () => {
+    await expect(page.getByRole('textbox', { name: '찬우', exact: true })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: '예빈', exact: true })).toHaveCount(0);
+  });
+  await page.getByRole('button', { name: '확인', exact: true }).click();
+  await expect(page).toHaveURL(/\/salary\/plan\//);
+  expect(db.goals.find((g) => g.id === 'goal-e')?.owner_user_id ?? null).toBeNull();
+  await planSaveNow(page);
+  await expect
+    .poll(() => db.goals.find((g) => g.id === 'goal-e')?.owner_user_id)
+    .toBe(chanwoo.id);
 });
 
 test('W-01e 지출 추가에서 누구 몫 고르기', async ({ page }) => {
@@ -150,8 +211,9 @@ test('W-01e 지출 추가에서 누구 몫 고르기', async ({ page }) => {
   await pickName(page, '운동');
   await fillAmount(page, '매달 얼마씩?', 100000);
   const who = page.getByRole('radiogroup', { name: '누구 몫이에요?' });
-  await expect(who.getByRole('radio', { name: '같이' })).toHaveAttribute('aria-checked', 'true');
-  await who.getByRole('radio', { name: '찬우' }).click();
+  // 2026-12-16 사용자 결정: 본인 / 파트너 / 같이 순서, 처음 값은 본인
+  await expect(who.getByRole('radio')).toHaveText(['찬우', '예빈', '같이']);
+  await expect(who.getByRole('radio', { name: '찬우' })).toHaveAttribute('aria-checked', 'true');
   await page.getByRole('button', { name: '추가하기' }).click();
   // 2026-12-16: 추가도 초안 → 저장
   await expect(page.getByRole('button', { name: /^찬우 몫, 운동/ })).toBeVisible();

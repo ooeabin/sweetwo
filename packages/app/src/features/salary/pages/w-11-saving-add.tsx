@@ -108,8 +108,8 @@ export function W11SavingAdd() {
   const plan = usePlanDraft();
   // 머리 ✕·‹ 그만두기 확인(2026-12-16 사용자 결정, 공통 훅 useLeaveConfirm)
   const leaveAsk = useLeaveConfirm();
-  // 누구 몫(20 ‘월급 탭 v3’ 줄 주인 1번): 처음 값 ‘같이’, 연결된 두 사람만 고름
-  const [who, setWho] = useState<LineOwnerSide>('together');
+  // 누구 몫(20 ‘월급 탭 v3’ 줄 주인 1번): 처음 값 본인(2026-12-16), 연결된 두 사람만 고름. 숨기면 ‘같이’
+  const [who, setWho] = useState<LineOwnerSide>('me');
   const { masked } = useMask();
   const setDraft = (d: Draft) => {
     setDraftState(d);

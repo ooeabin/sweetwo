@@ -10,14 +10,17 @@ import {
 import { useState, type ReactNode } from 'react';
 import { MASKED } from '../../shared/mask';
 import { speakMasked } from '../../shared/masked-text';
+import { PersonDot } from '../../shared/person';
 import { copy } from './copy';
+import { useMe, usePartner, useSpace } from './data';
 
 const NAME_MAX = 20;
 /** 메모 한 줄(2026-12-03, 서버 split_line.memo·goal.memo와 같은 한도) */
 export const MEMO_MAX = 40;
 
 /**
- * 줄 주인 ‘누구 몫이에요?’(20 ‘월급 탭 v3’ 줄 주인 1번, 2026-11-30 ADR 0011): SegChoice 세 칸 ‘같이’ / ‘{내 닉네임}’ / ‘{상대 닉네임}’
+ * 줄 주인 ‘누구 몫이에요?’(20 ‘월급 탭 v3’ 줄 주인 1번, 2026-11-30 ADR 0011): SegChoice 세 칸 ‘{내 닉네임}’ / ‘{상대 닉네임}’ / ‘같이’
+ * (2026-12-16 사용자 결정: 본인 → 파트너 → 같이 순서, 두 사람 이름 앞 프로필 사진)
  * (2026-12-01 사용자 결정으로 ‘나’ → 내 닉네임, 2026-12-07 ADR 0013으로 ‘반반’ → ‘같이’). myName = 내 닉네임, 없으면 ‘나’.
  * 보일지는 부르는 쪽이 core ownerChoiceShown(연결된 두 사람만)·ownerChangeable(주인만)로 정함. partnerName = 애칭, 없으면 ‘파트너’
  */
@@ -35,14 +38,37 @@ export function OwnerChoice({
   /** 작은 제목 “누구 몫이에요?”(금액 시트). FormSection 안에서는 섹션 제목이 대신함 */
   title?: boolean;
 }) {
+  const me = useMe();
+  const partner = usePartner();
+  const space = useSpace();
+  const starterId = space.data?.created_by;
+  const meId = me.data?.id;
+  const partnerId = partner.data?.id;
+  const my = myName || copy.ownerMeFallback;
+  const theirs = partnerName || copy.partnerFallback;
   const choice = (
     <SegChoice
       label={copy.ownerQ}
       variant="buttons"
       items={[
+        {
+          value: 'me' as const,
+          label: my,
+          art: <PersonDot name={my} starter={!!meId && starterId === meId} userId={meId} size="sm" />,
+        },
+        {
+          value: 'partner' as const,
+          label: theirs,
+          art: (
+            <PersonDot
+              name={theirs}
+              starter={!!partnerId && starterId === partnerId}
+              userId={partnerId}
+              size="sm"
+            />
+          ),
+        },
         { value: 'together' as const, label: copy.ownerTogether },
-        { value: 'me' as const, label: myName || copy.ownerMeFallback },
-        { value: 'partner' as const, label: partnerName || copy.partnerFallback },
       ]}
       value={value}
       onChange={onChange}
@@ -113,6 +139,8 @@ export function PlanSheet({
   onConfirm,
   onClose,
   onItem,
+  onRemove,
+  ownerName,
   masked,
   onFixIncome,
   owner,
@@ -139,6 +167,10 @@ export function PlanSheet({
   onClose: () => void;
   /** 줄 상세로(지출 W-01d, 저축·투자 W-10). 지우기·이름·메모는 모두 그 화면에서(2026-12-04) */
   onItem?: () => void;
+  /** 템플릿 초안에서 이 줄 빼기(‘상세 보기’ 옆 빨간 글자, 2026-12-17) */
+  onRemove?: () => void;
+  /** 한 사람 몫 줄이면 금액 칸 위에 그 사람 이름(2026-12-17 “같이가 아닌 항목에도 누구 몫인지 이름”) */
+  ownerName?: string;
   masked?: boolean;
   /** 월급을 넘을 때 ‘월급 고치기’(W-01 3b 월급 금액 시트). 없으면 문구만 */
   onFixIncome?: () => void;
@@ -154,9 +186,6 @@ export function PlanSheet({
     myName: string;
     partnerName: string;
     iAmStarter: boolean;
-    /** 두 칸 이름 앞 사람 사진(2026-12-16 사용자 결정 “바텀모달에 이름 앞에도 프로필 사진 넣어줘”) */
-    myArt?: ReactNode;
-    partnerArt?: ReactNode;
   };
 }) {
   const [v, setV] = useState<number | null>(initial);
@@ -198,20 +227,30 @@ export function PlanSheet({
           </Button>
           {/* 2026-12-04 사용자 결정 “상세 보기 누르기 힘들 것 같은데 … 밑줄?”: 주 버튼 아래 가운데 글자 버튼에 밑줄을 둬
               누를 수 있다는 걸 분명히(글 속 링크와 같은 모양, DESIGN ‘포커스·링크’). 누르는 칸은 hg-btn--link 규칙대로 44 */}
-          {onItem && (
-            <button
-              type="button"
-              className="hg-btn hg-btn--link hg-btn--underline"
-              style={{ alignSelf: 'center' }}
-              onClick={onItem}
-            >
-              {copy.seeItem}
-            </button>
+          {/* 2026-12-17 사용자 결정 “상세보기 옆에 항목지우기 버튼도 같은 스타일인데 에러 컬러로”:
+              ‘상세 보기’와 나란히 빨간 밑줄 글자 ‘항목 지우기’. 템플릿 초안에서만 빼서 확인창은 없다(확인창 기준 ①) */}
+          {(onItem || onRemove) && (
+            <div className="hg-row" style={{ justifyContent: 'center', gap: 'var(--space-4)' }}>
+              {onItem && (
+                <button
+                  type="button"
+                  className="hg-btn hg-btn--link hg-btn--underline"
+                  onClick={onItem}
+                >
+                  {copy.seeItem}
+                </button>
+              )}
+              {onRemove && (
+                <button
+                  type="button"
+                  className="hg-btn hg-btn--link hg-btn--underline hg-btn--danger-text"
+                  onClick={onRemove}
+                >
+                  {copy.removeLine}
+                </button>
+              )}
+            </div>
           )}
-          {/* 2026-12-04 사용자 결정 “항목 지우기 버튼도 제거하고 그 자리에 상세 보기”: 지우기는 줄 상세
-              (지출 W-01d, 저축·투자 W-10) 맨 아래에서 확인창과 함께. 시트에는 금액과 ‘상세 보기’만.
-              2026-12-16 사용자 결정 “상세보기로 통일”: 아직 저장하지 않은 줄도 줄 상세가 초안 값으로
-              그리므로, 시트에만 있던 ‘이 줄 빼기’는 없앴다 */}
         </>
       }
     >
@@ -231,16 +270,14 @@ export function PlanSheet({
         )}
         <AmountInput
           // ‘같이’ 줄이면 내 몫(위)·상대 몫(아래) 두 칸, 아니면 총액 한 칸(2026-12-07 ADR 0013)
-          label={two ? shares.myName : title}
-          labelArt={two ? shares.myArt : undefined}
-          showLabel={two}
+          label={two ? shares.myName : (ownerName ?? title)}
+          showLabel={two || !!ownerName}
           value={two ? mineV : v}
           onChange={two ? setMineV : setV}
           second={
             two
               ? {
                   label: shares.partnerName,
-                  labelArt: shares.partnerArt,
                   value: partnerV,
                   onChange: setPartnerV,
                   allowZero: true,

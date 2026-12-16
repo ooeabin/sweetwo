@@ -472,22 +472,27 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   // 닫는 겹(1단계 ‹)은 묻지 않는다 — 그 겹에서 사라지는 입력이 없다
   await page.getByRole('button', { name: '뒤로' }).click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
-  // 직접 추가 줄: 시트 → ‘상세 보기’ → 상세 화면 접힌 줄에서 이름 바꾸기(2026-12-04)
+  // 2026-12-16 사용자 결정: 칩으로 만든 줄은 이름을 바꾸지 않는다(접힌 ‘항목 이름’ 줄 없음)
   await page.getByRole('button', { name: '관리비 100,000원' }).click();
   await page.getByRole('button', { name: '상세 보기' }).click();
   await expect(page).toHaveURL(/\/salary\/lines\//);
-  await page.locator('.hg-form__fold', { hasText: '항목 이름' }).click();
-  await page.getByRole('dialog').getByRole('textbox').first().fill('아파트 관리비');
-  await page.getByRole('dialog').getByRole('button', { name: '다음' }).click();
-  // 2026-12-16: 상세 화면에서 고친 것도 초안이라 Toast 없이 바로 보이고, W-01으로 돌아가 저장한다
-  await expect(page.locator('.hg-toast')).toHaveCount(0);
+  await expect(page.locator('.hg-form__fold', { hasText: '항목 이름' })).toHaveCount(0);
   await page.getByRole('button', { name: '뒤로' }).click();
-  await expect(page.getByRole('button', { name: '아파트 관리비 100,000원' })).toBeVisible();
+  // ‘직접 정하기’ 줄(묶음 없음): 시트 → ‘상세 보기’ → 상세 화면 접힌 줄에서 이름 바꾸기(2026-12-04)
+  await page.getByRole('button', { name: /^용돈 / }).click();
+  await page.getByRole('button', { name: '상세 보기' }).click();
+  await page.locator('.hg-form__fold', { hasText: '항목 이름' }).click();
+  await page.getByRole('dialog').getByRole('textbox').first().fill('찬우 용돈');
+  await page.getByRole('dialog').getByRole('button', { name: '다음' }).click();
+  // 2026-12-16: 상세 화면에서 고친 것은 ‘확인’으로 초안에 담고(Toast 없음) W-01에서 저장한다
+  await expect(page.locator('.hg-toast')).toHaveCount(0);
+  await page.getByRole('button', { name: '확인', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^찬우 용돈 / })).toBeVisible();
   await planSaveNow(page);
-  expect(lineOf(db, 'custom', '아파트 관리비')?.amount).toBe(100_000);
+  expect(lineOf(db, 'custom', '찬우 용돈')).toBeDefined();
 });
 
-test('지출 줄 지우기는 상세 화면 → 초안 → 저장, 저금 줄은 W-10 ⋯ ‘그만 모으기’ 확인', async ({
+test('지출 줄 지우기는 상세 화면 → 초안 → 저장, W-10에는 ⋯ 없음', async ({
   page,
 }) => {
   const { db, go } = await open(page);
@@ -506,17 +511,10 @@ test('지출 줄 지우기는 상세 화면 → 초안 → 저장, 저금 줄은
   expect(waitLine(db, 'fixed')).toBeUndefined();
   // 저축·투자 줄이 있으니 그래프는 그대로(2026-12-04 그래프 규칙)
   await expect(page.locator('.hg-plansum__chart')).toBeVisible();
-  // 저금 줄 ‘그만 모으기’: 2026-12-04 사용자 결정으로 줄 시트에서 W-10 ⋯로 옮김(시트에는 ‘상세 보기’만)
+  // 2026-12-16 사용자 결정: W-10 머리 ⋯(그만 모으기 등)는 없애고 그 자리에 ‘확인’(고친 게 없으면 비활성)
   await page.goto('/salary/items/goal-e');
-  await page.getByRole('button', { name: '더보기' }).click();
-  await page.getByRole('menuitem', { name: '그만 모으기' }).click();
-  const modal = page.getByRole('alertdialog', { name: '청약을 그만 모을까요?' });
-  await expect(modal.getByText('월 수입 계획에서는 빠지지만 모은 내역은 남아요')).toBeVisible();
-  await modal.getByRole('button', { name: '그만할게요' }).click();
-  await expect.poll(() => db.goals.find((g) => g.id === 'goal-e')?.closed_at).toBeTruthy();
-  await page.goto('/salary/plan/current');
-  await expect.poll(() => names(page, '저축·투자')).toEqual(['내 집 마련']);
-  await expect(page.getByRole('button', { name: '그만 모은 것 1개' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '더보기' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '확인', exact: true })).toBeDisabled();
 });
 
 test('저축·투자 항목을 지우면 열었던 템플릿에 남음', async ({ page }) => {
@@ -860,25 +858,6 @@ test('오프라인: ‘+ 저금 추가’도 W-11로 가지 않음(S5-08)', asyn
   await expect(page.getByText('인터넷에 연결되면 할 수 있어요')).toBeVisible();
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+$/);
   await goOnline(page);
-});
-
-test('저금 그만 모음은 확인창 뒤 W-01에서 빠짐(S5-09)', async ({ page }) => {
-  const { go } = await open(page);
-  await go();
-  // 2026-12-04: ‘그만 모으기’는 W-10 ⋯에서
-  await page.goto('/salary/items/goal-e');
-  await page.getByRole('button', { name: '더보기' }).click();
-  await page.getByRole('menuitem', { name: '그만 모으기' }).click();
-  await page
-    .getByRole('alertdialog', { name: '청약을 그만 모을까요?' })
-    .getByRole('button', { name: '그만할게요' })
-    .click();
-  await expect(page.locator('.hg-toast')).toContainText('그만 모으기로 했어요');
-  await page.goto('/salary/plan/current');
-  await expect.poll(() => names(page, '저축·투자')).toEqual(['내 집 마련']);
-  await page.goto('/salary/items/goal-e');
-  await page.getByRole('button', { name: '더보기' }).click();
-  await expect(page.getByRole('menuitem', { name: '그만 모으기' })).toHaveCount(0);
 });
 
 test('금액 가리기: 화면 읽기는 “가려진 금액”, 월 수입 넘김 안내도 가림(S5-12)', async ({ page }) => {

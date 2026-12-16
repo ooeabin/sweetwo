@@ -1,21 +1,19 @@
+import { qk, trashGoals, updateGoal } from '@sweetwo/api';
 import {
-  deleteSplitLine,
-  qk,
-  saveSplit,
-  trashGoals,
-} from '@sweetwo/api';
-import {
-  amountBand,
   formatDateFull,
   formatYm,
   kstDateOf as kstDay,
   leftover,
+  lineOwnerSide,
+  lineShares,
+  ownerChoiceShown,
   planInputCheck,
   quickChips,
   SAVING_ART,
   savingKindByName,
   savingRemain,
-  type SplitLineDraft,
+  sharesToSave,
+  type LineOwnerSide,
 } from '@sweetwo/core';
 import {
   Band,
@@ -25,19 +23,15 @@ import {
   FormSection,
   Icon,
   ListRow,
-  Menu,
-  Modal,
   PageHeader,
-  type MenuAction,
 } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { track } from '../../../shared/analytics';
 import { PersonDot } from '../../../shared/person';
 import { useBackOr } from '../../../shared/back-or';
 import { money, useMask } from '../../../shared/mask';
-import { useRemoveConfirm } from '../../../shared/confirm';
+import { useLeaveConfirm, useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
@@ -47,41 +41,50 @@ import { planPath, salaryPaths, savingPaths, togetherPaths } from '../paths';
 import { useTogetherRealtime } from '../together';
 import { useMe, usePartner, useSavingRealtime, useSplits } from '../data';
 import { trackSharedGoal, useSavingItems } from '../saving';
-import { toDraft } from '../split-editor';
-import { usePlanDraft } from '../plan-draft';
+import { toDraft, usePlanDraft } from '../plan-draft';
 import { AchieveWatch, SavingAskSheet, SavingLoadError } from '../saving-parts';
+import { MemoSheet, OwnerChoice } from '../receipt-parts';
 import { AfterChoice } from './w-12a-saving-after';
 
-// W-10 저금 항목 상세(20, ADR 0007). 머리(‹ 이름 ⋯) → 저금 한 카드(모은 금액 + 막대 + 목표 금액 한 줄, 나머지 ‘자세히 보기’, 2026-11-15)
-// → 매달 카드(매달 금액 + 이번 달 줄) → (달성했는데 아직 고르지 않았으면) 달성 뒤 질문 → 저금 내역 → 정보.
-// ⋯ = 이름 바꾸기, 지우기(묻지 않고 휴지통 + 되돌리기). 남의 몫 저금은 보기만(2026-11-30 줄 주인). 그만 모은 항목은 기록만.
-// 합쳐서 모드는 주인이 있는 저금도 두 사람 모두 고침(2026-11-12 D1). 보기만·그만 모음·해제 대기 안내는 머리 아래 회색 한 줄(S7-08·S7-09),
-// 해제 대기 중 고치기 버튼은 비활성. 모은 금액을 누르면 저금 내역으로(S7-10). 상대 변경은 Realtime(S7-02)
+// W-10 저금 항목 상세(20, ADR 0007). 머리(‹ 이름 확인) → 매달 금액 칸 → 누구 몫 → 접힌 줄 → 정보 → 항목 지우기.
+// 2026-12-16 사용자 결정: 머리 오른쪽 ⋯(이름 바꾸기·메모·바로잡기·쓸 곳 메모·이 템플릿에서 빼기·그만 모으기)은 없애고
+// 그 자리에 ‘확인’. 매달 금액·누구 몫은 이 화면에 들고 있다가 ‘확인’으로 그 템플릿 초안에 담는다
+// (서버 저장은 W-01 ‘저장하기’). 고친 채 ‹나 접힌 줄로 떠나면 “그만둘까요?”로 묻고 버린다.
+// 남의 몫 저금은 보기만(2026-11-30 줄 주인). 그만 모은 항목은 기록만. 상대 변경은 Realtime(S7-02)
 export function W10SavingItem() {
   const { id = '' } = useParams();
   const nav = useNavigate();
   const qc = useQueryClient();
   const d = useSavingItems();
   const { masked } = useMask();
-  // 2026-12-04 사용자 결정 “항목 지우기 버튼도 제거하고 그 자리에 상세 보기”: W-01 줄 시트에 있던 ‘그만 모으기’가 여기로
-  const [stop, setStop] = useState<string | null>(null);
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기는 늘 확인창(휴지통으로 가니 되살릴 수 있다고 알려 줌)
   const removeAsk = useRemoveConfirm({ body: sharedCopy.removeTrashBody });
-  // 2026-12-04 ‘상세는 추가 화면처럼’: 매달 금액을 이 화면에서 바로 고친다(W-10a와 같은 저장 길)
+  const leaveAsk = useLeaveConfirm();
   const meQ = useMe();
   const partnerQ = usePartner();
   const splits = useSplits();
   // 저금 카드 ‘자세히 보기’(기한, 월 필요액, 예상, 남은 금액). 처음엔 접힘(2026-11-15 3차 검토)
   const [more, setMore] = useState(false);
+  const [memoOpen, setMemoOpen] = useState(false);
+  const [edit, setEdit] = useState<{
+    amount?: number;
+    starter?: number | null;
+    userId?: string | null;
+  }>({});
+  const pending = useRef<{ mine: number; partner: number } | null>(null);
+  const [badAmount, setBadAmount] = useState(false);
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
   const templateId = (state as { templateId?: string } | null)?.templateId;
-  // 고치던 템플릿의 초안(2026-12-16): 열려 있으면 ‘이 템플릿에서 빼기’를 초안에 담는다
+  // 고치는 템플릿: W-01에서 왔으면 그 템플릿, 다른 길로 왔으면 이번 달 쓰는 템플릿
+  const tpl =
+    splits.data?.find((x) => x.id === templateId) ?? splits.data?.find((x) => x.is_active);
   const plan = usePlanDraft();
-  const onDraft = !!templateId && plan.splitId === templateId;
-  const returnTo = templateId
-    ? salaryPaths.planOf(encodeURIComponent(templateId))
-    : salaryPaths.plan;
+  useEffect(() => {
+    if (tpl && plan.splitId !== tpl.id) plan.open(tpl.id, tpl.version, tpl.split_line);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tpl?.id, plan.splitId]);
+  const returnTo = tpl ? salaryPaths.planOf(encodeURIComponent(tpl.id)) : salaryPaths.plan;
   useSavingRealtime(d.ready ? d.space.id : null);
   useTogetherRealtime(d.ready ? d.space.id : null);
   const m = (v: number) => money(v, masked);
@@ -116,80 +119,77 @@ export function W10SavingItem() {
   const showEdit = i.canEdit || locked;
   // 2026-12-04 ‘상세는 추가 화면처럼’: 고칠 수 있을 때만 금액 칸 + 접힌 줄, 아니면 읽기 전용 목록 줄
   const canForm = i.canEdit && !locked && !closed;
-  const split = (splits.data ?? []).find((x) => x.owner_user_id === null);
-  const stored: SplitLineDraft[] | null = split ? toDraft(split.split_line) : null;
-  const nextLines = (v: number): SplitLineDraft[] => {
-    const base = stored ?? [];
-    return base.some((l) => l.kind === 'saving' && l.goalId === g.id)
-      ? base.map((l) => (l.kind === 'saving' && l.goalId === g.id ? { ...l, amount: v } : l))
-      : [...base, { kind: 'saving', goalId: g.id, amount: v }];
-  };
+  // 그 템플릿 초안의 이 항목 줄(이 템플릿에서 빼 뒀으면 없음 → ‘확인’이 다시 넣는다)
+  const draftLines =
+    plan.splitId && plan.splitId === tpl?.id ? plan.lines : (tpl?.split_line ?? []).map(toDraft);
+  const dLine = draftLines.find((l) => l.kind === 'saving' && l.goalId === g.id);
+  const baseAmount = dLine?.amount ?? i.monthly;
+  const baseOwner = dLine ? (dLine.userId ?? null) : g.owner_user_id;
+  const baseStarter = dLine ? (dLine.starter ?? null) : null;
+  const monthly = edit.amount ?? baseAmount;
+  const ownerNow = edit.userId !== undefined ? edit.userId : baseOwner;
+  const starterNow = edit.starter !== undefined ? edit.starter : baseStarter;
+  const dirty =
+    monthly !== baseAmount || ownerNow !== baseOwner || (starterNow ?? null) !== baseStarter;
+  // ‘같이’면 내 몫·상대 몫 두 칸(2026-12-07 ADR 0013, W-01d와 같음. 2026-12-16 사용자 결정 “같이 클릭했을 때는 각각 금액 입력하는 인풋”)
+  const starterId = d.space.created_by;
+  const connected = ownerChoiceShown(d.space.couple_state) && !!partnerQ.data;
+  const sh =
+    connected && ownerNow == null
+      ? lineShares({ amount: monthly, starter_amount: starterNow }, { me: d.meId, starterId })
+      : null;
+  const soloName =
+    connected && ownerNow != null ? (ownerNow === d.meId ? d.myName : d.partnerName) : undefined;
   const income = (meQ.data?.monthly_income ?? 0) + (partnerQ.data?.monthly_income ?? 0);
-  const left = leftover(income, nextLines(i.monthly));
-  const leftAfter = leftover(income, nextLines(i.monthly));
-  const monthlyOver = leftAfter < 0;
-  /** 매달 금액 저장(save_split), W-10a와 같은 길. 2026-12-04: 값 수정은 되돌리기 없이 그냥 저장 */
-  const sendMonthly = async (v: number) => {
-    if (!stored || v === i.monthly) return;
-    const write = async (lines: SplitLineDraft[]) => {
-      await saveSplit(lines);
-      await refresh();
-    };
-    // 늘려서 월급을 넘으면 저장하지 않음(06 3-3, core planInputCheck)
-    const check = planInputCheck({
-      left0: leftover(income, nextLines(0)),
-      before: i.monthly,
-      after: v,
-    });
-    if (check.blocked) return;
-    try {
-      await write(nextLines(v));
-      track('saving_monthly_changed', {
-        monthly_band: amountBand(v),
-        direction: v > i.monthly ? 'up' : 'down',
-      });
-      toast(copy.monthlyChanged);
-    } catch {
-      toast(copy.saveFailed);
-    }
+  const left0 = leftover(
+    income,
+    draftLines
+      .filter((l) => l !== dLine)
+      .map((l) => ({ kind: l.kind, amount: l.amount, goalId: l.goalId ?? null })),
+  );
+  const left = left0 - monthly;
+  const monthlyOver = left < 0 && monthly > baseAmount;
+  const setMonthly = (v: number) => {
+    // 늘려서 월 수입을 넘으면 담지 않음(06 3-3, core planInputCheck)
+    const bad = planInputCheck({ left0, before: baseAmount, after: v }).blocked;
+    setBadAmount(bad);
+    setEdit((e) => ({ ...e, amount: v }));
   };
+  // 두 칸: 어느 칸이 바뀌든 둘을 합쳐 총액·시작한 사람 몫으로(좁은 창 시트의 잇단 커밋을 마이크로태스크로 모음).
+  // 총액이 1만 원 단위가 아니면 담지 않음(각 칸은 1만 원 단위가 아니어도 됨)
+  const setShares = (patch: { mine?: number; partner?: number }) => {
+    const cur = pending.current ?? { mine: sh?.mine ?? 0, partner: sh?.partner ?? 0 };
+    pending.current = { ...cur, ...patch };
+    queueMicrotask(() => {
+      const p = pending.current;
+      if (!p) return;
+      pending.current = null;
+      const total = p.mine + p.partner;
+      const bad =
+        total % 10_000 !== 0 || planInputCheck({ left0, before: baseAmount, after: total }).blocked;
+      setBadAmount(bad);
+      if (bad) return;
+      const v = sharesToSave({ mine: p.mine, partner: p.partner }, { me: d.meId, starterId });
+      setEdit((e) => ({ ...e, amount: v.amount, starter: v.starter }));
+    });
+  };
+  const commit = () => {
+    if (!dirty || badAmount || !tpl) return;
+    if (dLine && plan.splitId === tpl.id) plan.set(dLine.key, { amount: monthly, starter: starterNow, userId: ownerNow });
+    else
+      plan.add({
+        kind: 'saving',
+        goalId: g.id,
+        amount: monthly,
+        starter: starterNow,
+        userId: ownerNow,
+      });
+    if (templateId) back();
+    else nav(returnTo);
+  };
+  /** 고친 채 다른 화면으로 가면 묻는다(가면 이 화면에서 고친 것은 버려진다) */
+  const go = (to: string) => leaveAsk.tryLeave(dirty, () => nav(to, { state }));
 
-  // v2.2 ⋯: 모은 금액 바로잡기, 쓸 곳 메모(같이 모으기 시작하기는 2026-11-30 없앰)
-  const actions: MenuAction[] = [
-    ...(closed
-      ? []
-      : [{ label: copy.rename, onSelect: () => nav(savingPaths.edit(id, 'name'), { state }) }]),
-    // 2026-12-03 사용자 결정: 저축·투자에도 메모 한 줄
-    ...(closed
-      ? []
-      : [{ label: copy.foldMemo, onSelect: () => nav(savingPaths.edit(id, 'memo'), { state }) }]),
-    { label: copy.menuAdjust, onSelect: () => nav(`${togetherPaths.adjust(id)}/1`) },
-    ...(closed
-      ? []
-      : [
-          {
-            label: copy.menuNotes,
-            onSelect: () => nav(togetherPaths.notes(id)),
-          },
-        ]),
-    // 2026-12-16 사용자 결정 “템플릿별로 다르게 지정할 수 있게”: 저축·투자 줄은 템플릿마다 따로다.
-    // 고치던 템플릿의 초안이 열려 있으면 ‘이 템플릿에서 빼기’(항목·모은 금액은 그대로, 다른 템플릿 줄도 남는다).
-    // 항목 자체를 닫는 ‘그만 모으기’는 그대로 아래에
-    ...(i.lineId && !closed && onDraft
-      ? [
-          {
-            label: copy.menuOffTemplate,
-            onSelect: () => {
-              plan.remove(i.lineId ?? '');
-              nav(returnTo, { state: { enter: 'back' } });
-            },
-          },
-        ]
-      : []),
-    ...(i.lineId && !closed
-      ? [{ label: copy.menuStop, onSelect: () => setStop(i.lineId ?? null) }]
-      : []),
-  ];
   // 목표 금액 줄은 그만 모은 저금이 아닐 때만
   const showTarget = !closed;
   const remain = savingRemain({ target: i.target, saved: i.saved, deadline: g.deadline });
@@ -202,11 +202,19 @@ export function W10SavingItem() {
         trackSharedGoal(d);
         // 2026-12-04: 지우기는 확인창으로 물었고(아래 removeAsk) 되살리기는 설정 › 휴지통에서
         toast(copy.removed);
-        const destination = !templateId && split ? salaryPaths.planOf(split.id) : returnTo;
-        nav(destination, { replace: true });
+        nav(returnTo, { replace: true });
         return refresh();
       })
       .catch(() => toast(copy.loadFailed));
+  // 메모는 항목(goal) 것이라 템플릿 초안이 아니라 바로 저장한다(예전 메모 화면 W-10a와 같음)
+  const saveMemo = (memo: string | null) =>
+    void updateGoal(g.id, { memo })
+      .then(() => {
+        trackSharedGoal(d);
+        toast(copy.memoChanged);
+        return refresh();
+      })
+      .catch(() => toast(copy.saveFailed, { label: copy.retry, onClick: () => saveMemo(memo) }));
 
   const body = (
     <div key="l" className="hg-stack hg-goaldetail">
@@ -225,8 +233,20 @@ export function W10SavingItem() {
         }
         backLabel={copy.back}
         backTo={copy.tabTitle}
-        onBack={back}
-        action={i.canEdit ? <Menu label={copy.menu} actions={actions} /> : undefined}
+        onBack={() => leaveAsk.tryLeave(dirty, back)}
+        // 2026-12-16 사용자 결정: ⋯ 대신 ‘확인’(고친 게 있을 때만). 템플릿 초안에 담기만 한다
+        action={
+          canForm ? (
+            <button
+              type="button"
+              className="hg-btn hg-headaction hg-headaction--save"
+              disabled={!dirty || badAmount}
+              onClick={commit}
+            >
+              {copy.detailApply}
+            </button>
+          ) : undefined
+        }
       />
       <div className="hg-page hg-page--w10">
         {/* 맨 위 회색 한 줄(W-01 파트너 탭과 같음, 2026-11-12 S7-08·S7-09) */}
@@ -256,17 +276,47 @@ export function W10SavingItem() {
               aside={left > 0 ? `${copy.leftoverLabel} ${m(left)}` : undefined}
             >
               <FormAmount
-                label={copy.formMonthlyQ}
+                // 2026-12-17 사용자 결정 “같이가 아닌 항목에도 누구 몫인지 이름”: 한 사람 몫이면 칸 위에 그 사람 이름
+                label={sh ? d.myName : (soloName ?? copy.formMonthlyQ)}
+                showLabel={!!sh || !!soloName}
                 sheetTitle={copy.formMonthlyKeypad}
                 closeLabel={copy.close}
                 confirmLabel={copy.ok}
-                value={i.monthly}
-                onChange={(v) => void sendMonthly(v ?? 0)}
-                quick={quickChips.monthly}
+                value={sh ? sh.mine : monthly}
+                onChange={sh ? (v) => setShares({ mine: v ?? 0 }) : (v) => setMonthly(v ?? 0)}
+                second={
+                  sh
+                    ? {
+                        label: d.partnerName,
+                        value: sh.partner,
+                        onChange: (v) => setShares({ partner: v ?? 0 }),
+                        allowZero: true,
+                      }
+                    : undefined
+                }
+                quick={sh ? undefined : quickChips.monthly}
                 invalid={monthlyOver}
-                error={monthlyOver ? copy.overIncomeSpoken(m(-leftAfter)) : undefined}
+                error={monthlyOver ? copy.overIncomeSpoken(m(-left)) : undefined}
               />
             </FormSection>
+            {/* 2026-12-16 사용자 결정: 상세에서도 누구 몫을 고른다(W-01d와 같이 ‘매달 얼마씩?’ 바로 아래) */}
+            {ownerChoiceShown(d.space.couple_state) && (
+              <FormSection title={copy.ownerQ}>
+                <OwnerChoice
+                  value={lineOwnerSide(ownerNow, d.meId)}
+                  onChange={(v: LineOwnerSide) =>
+                    setEdit((e) => ({
+                      ...e,
+                      userId:
+                        v === 'together' ? null : v === 'me' ? d.meId : (partnerQ.data?.id ?? null),
+                    }))
+                  }
+                  partnerName={d.partnerName}
+                  myName={d.myName}
+                  title={false}
+                />
+              </FormSection>
+            )}
             <FormFolds>
               {showTarget && (
                 <FormFold
@@ -274,11 +324,10 @@ export function W10SavingItem() {
                   value={i.target !== null ? m(i.target) : undefined}
                   placeholder={copy.rowSet}
                   onClick={() =>
-                    nav(
+                    go(
                       i.target === null
                         ? `${savingPaths.edit(id, 'amount')}?first=1`
                         : savingPaths.edit(id, 'amount'),
-                      { state },
                     )
                   }
                 />
@@ -288,7 +337,7 @@ export function W10SavingItem() {
                   label={copy.rowDeadline}
                   value={i.deadline ? formatYm(i.deadline) : undefined}
                   placeholder={copy.rowSet}
-                  onClick={() => nav(savingPaths.edit(id, 'deadline'), { state })}
+                  onClick={() => go(savingPaths.edit(id, 'deadline'))}
                 />
               )}
               {/* 2026-12-04 사용자 결정 “이미 모은 금액은 왜 없어 여기?” + “모은 금액이라고 하면 다른 곳이랑 명칭이 달라지잖아”:
@@ -297,13 +346,14 @@ export function W10SavingItem() {
               <FormFold
                 label={copy.foldStart}
                 value={m(g.start_saved ?? 0)}
-                onClick={() => nav(`${togetherPaths.adjust(id)}/1`)}
+                onClick={() => go(`${togetherPaths.adjust(id)}/1`)}
               />
+              {/* 2026-12-17 사용자 결정 “메모 입력하기 눌렀을 때 바텀 모달로”: 다른 화면으로 가지 않고 시트(W-01d와 같음) */}
               <FormFold
                 label={copy.foldMemo}
                 value={g.memo || undefined}
                 placeholder={copy.foldWrite}
-                onClick={() => nav(savingPaths.edit(id, 'memo'), { state })}
+                onClick={() => setMemoOpen(true)}
               />
             </FormFolds>
           </div>
@@ -410,27 +460,18 @@ export function W10SavingItem() {
         )}
         {/* W-11 끝(20 W-11 고친 점): 미합류면 초대 */}
         {ask === 'invite' && <SavingAskSheet onClose={closeAsk} />}
-        {removeAsk.modal}
-        {/* 그만 모으기(2026-12-04 W-01 줄 시트에서 옮겨 옴): 월급 계획 줄만 빼고 모은 내역은 남김 */}
-        {stop && (
-          <Modal
-            title={copy.stopQ(g.name)}
-            body={copy.afterStopSub}
-            confirmLabel={copy.afterStop}
-            cancelLabel={copy.cancel}
-            tone="danger"
-            onCancel={() => setStop(null)}
-            onConfirm={() =>
-              void deleteSplitLine(stop)
-                .then(refresh)
-                .then(() => {
-                  setStop(null);
-                  toast(copy.stoppedToast);
-                })
-                .catch(() => toast(copy.loadFailed))
-            }
+        {memoOpen && (
+          <MemoSheet
+            value={g.memo ?? ''}
+            onClose={() => setMemoOpen(false)}
+            onDone={(v) => {
+              setMemoOpen(false);
+              if ((v || null) !== (g.memo ?? null)) saveMemo(v || null);
+            }}
           />
         )}
+        {removeAsk.modal}
+        {leaveAsk.modal}
       </div>
     </div>
   );
