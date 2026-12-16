@@ -4,7 +4,7 @@
 -- 찬우(월 수입날 25일, 350만 원). 날짜는 실제 오늘 기준이라 어느 날 돌려도 같은 결과가 나오게 ‘오늘 기준 상대 날짜’로만 본다
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(11);
 
 insert into auth.users (id, email) values ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com');
 insert into auth.identities (provider_id, user_id, identity_data, provider) values
@@ -53,13 +53,26 @@ select is((select state::text from public.pay_check_line where name = '월세'),
 -- 3) 아직 들어오지 않은 돈이라 자동 입금 기록은 없다(결정 2)
 select is(pg_temp.autos(), 0, '월 수입날 전 체크는 자동 입금 기록을 넣지 않음');
 
+-- 월 수입날 전 템플릿을 바꿔도 기존 목록의 대기 줄은 새 템플릿을 따른다.
+select set_config('test.upcoming_template', public.split_template_add('변경한 계획', null)::text, true);
+select public.split_line_add(current_setting('test.upcoming_template')::uuid, 'custom', 300000, '교통비');
+select public.split_template_use(current_setting('test.upcoming_template')::uuid);
+select is((pg_temp.cl()).split_id, current_setting('test.upcoming_template')::uuid,
+  '미리 만든 확인 목록에 새 템플릿 연결');
+select is((select array_agg(name order by name) from public.pay_check_line
+  where checklist_id = (pg_temp.cl()).id and state = 'wait'), array['교통비'],
+  '미리 만든 확인 목록의 대기 줄을 새 템플릿으로 교체');
+select is((select state::text from public.pay_check_line
+  where checklist_id = (pg_temp.cl()).id and name = '월세'), 'checked',
+  '미리 체크한 기록은 템플릿을 바꿔도 보존');
+
 -- 4) 월 수입날이 지난 뒤 첫 확인에서는 평소처럼 한 번 넣는다
 reset role;
 update public.pay_checklist set cycle_start = public.kst_today() - 1 where id = (pg_temp.cl()).id;
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
 select public.check_pay_line(
-  (select id from public.pay_check_line where checklist_id = (pg_temp.cl()).id and name = '식비'), 'checked');
+  (select id from public.pay_check_line where checklist_id = (pg_temp.cl()).id and name = '교통비'), 'checked');
 reset role;
 select is(pg_temp.autos(), 1, '월 수입날이 지난 뒤 첫 확인에서 자동 입금 기록 한 줄');
 

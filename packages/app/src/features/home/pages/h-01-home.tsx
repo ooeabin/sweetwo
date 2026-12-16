@@ -1,5 +1,6 @@
 import { dismissHomeTask, fetchMailBounced, fetchUnlinkPartnerName, qk } from '@sweetwo/api';
 import {
+  activePlanTemplate,
   addDays,
   daysBetween,
   formatDateWeekday,
@@ -226,7 +227,7 @@ export function H01Home() {
   };
   const partnerName = partner.data?.nickname ?? sp.partner_nickname ?? '';
   const base = baseDayOf(me.data, sp);
-  const mySplit = (splits.data ?? []).find((x) => x.owner_user_id === null);
+  const mySplit = activePlanTemplate((splits.data ?? []).filter((x) => x.owner_user_id === null));
   // 이번 달 쓰는 템플릿에 확인할 줄이 하나라도 있나(2026-12-15 사용자 결정 “이번 달로 지정된 템플릿에
   // 등록된 항목이 하나도 없으면 체크리스트 계속 비활성화”): 템플릿만 있고 줄이 없으면 체크할 게 없다
   const hasPlanLines = splits.isSuccess
@@ -235,7 +236,7 @@ export function H01Home() {
   const closed = tasks.data ?? [];
 
   // ── 이번 달 월급 체크 값(core pickMonthLine, H-15 첫 줄과 할 일 띠 5b가 같이 씀) ──
-  const firstPayday = list ? null : firstPaydayOf(mySplit, base, today, shownPayday);
+  const firstPayday = list ? null : firstPaydayOf(mySplit ?? undefined, base, today, shownPayday);
   // 내가 확인할 수 있는 손 줄만 셈(‘같이’ 줄 + 내 몫 줄, core lineIsMine = 서버 pay_line_mine)
   const mineOnly = <
     T extends { state: string; auto: boolean; kind: string; user_id: string | null },

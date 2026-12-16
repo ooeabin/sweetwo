@@ -7,6 +7,7 @@ import {
   type PayCheckLine,
 } from '@sweetwo/api';
 import {
+  activePlanTemplate,
   chipCounts,
   lineIsMine,
   lineOwnerSide,
@@ -214,7 +215,7 @@ export function W02PaydayConfirm() {
     />
   );
   const base = baseDayOf(me.data, sp);
-  const mySplit = (splits.data ?? []).find((x) => x.owner_user_id === null);
+  const mySplit = activePlanTemplate((splits.data ?? []).filter((x) => x.owner_user_id === null));
   // 날짜 없는 사람(07 6장, 2026-11-19 사용자 결정: 같은 개편 모양): 날짜 알약 “11월 1일 ~ 11월 30일”(30일 기간, 기간이 없으면 이달)
   // → 큰 금액(이 기간 수입 합) + “월급 계획 350만 원 중” + 중립 막대 → 수입 상자 → 저축·투자 목록(월급 계획 템플릿 보조 줄 규칙)
   if (paydayNone && !list) {
