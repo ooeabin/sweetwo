@@ -79,6 +79,8 @@ export interface PlanSummaryPerson {
   locked?: boolean;
   /** 이름 아래 회색 한 줄(“예빈님이 입력해요”) */
   note?: string;
+  /** 줄 앞 사람 원(2026-12-16 사용자 결정 “문구 앞에 프로필 사진 추가”). 앱이 Avatar를 넘긴다 */
+  art?: ReactNode;
 }
 
 /**
@@ -170,6 +172,12 @@ export function PlanSummary({
           {people.map((x) => {
             const inner = (
               <>
+                {/* 줄 앞 사람 원(2026-12-16 사용자 결정 “문구 앞에 프로필 사진 추가”). 소비자가 Avatar를 넘긴다 */}
+                {x.art && (
+                  <span className="hg-plansum__pface" aria-hidden="true">
+                    {x.art}
+                  </span>
+                )}
                 <span className="hg-plansum__pname">
                   {x.name}
                   {x.note && <span className="hg-plansum__pnote">{x.note}</span>}

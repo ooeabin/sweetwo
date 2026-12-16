@@ -70,12 +70,12 @@ test('지난 달 모아보기: 서랍 줄 → 최근 것부터 결과·모은 �
   await expect(rows).toHaveCount(3);
   // 최근 것부터(7월 25일은 토요일이라 앞당긴 24일): 8월(늦은 확인 1개), 7월(모두 계획대로), 6월(건너뜀 섞임, 늦은 확인 기간 지남)
   await expect(rows.nth(0)).toContainText('8월 25일 월 수입');
-  await expect(rows.nth(0)).toContainText('확인할 것 1개');
+  await expect(rows.nth(0)).toContainText('확인할 항목 1건');
   // 오른쪽 큰 숫자 = 그 달 모은 금액, 보조 = 계획한 월급(달마다 다름, 지금 실수령 350만 원이 아님)
   await expect(rows.nth(0)).toContainText('계획한 월 수입 1,500,000원');
   // 2026-11-27 강약 기준 2차: 보조는 한 줄(결과, 계획한 월급), 말줄임 없이 줄 폭 끝까지, 줄 높이 64~68
   const sub = rows.nth(0).locator('.hg-listrow__sub');
-  await expect(sub).toHaveText('확인할 것 1개, 계획한 월 수입 1,500,000원');
+  await expect(sub).toHaveText('확인할 항목 1건, 계획한 월 수입 1,500,000원');
   expect(await sub.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   const h = (await rows.nth(0).boundingBox())?.height ?? 0;
   expect(h).toBeGreaterThanOrEqual(64);

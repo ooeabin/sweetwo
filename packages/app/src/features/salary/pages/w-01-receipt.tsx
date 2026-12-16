@@ -48,6 +48,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { PersonDot } from '../../../shared/person';
 import { changeBand, track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
@@ -728,6 +729,15 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
               mineRow ? copy.incomeRowLabel(name, won(value)) : copy.rowLabel(name, won(value)),
             ),
             locked: !mineRow,
+            // 줄 앞 사람 원(2026-12-16 사용자 결정 “문구 앞에 프로필 사진 추가”): 사진이 없으면 기본 고양이
+            art: (
+              <PersonDot
+                name={x.nickname ?? ''}
+                starter={x.id === starterId}
+                userId={x.id}
+                size="sm"
+              />
+            ),
             note: !mineRow && value === 0 ? copy.incomeByPartner(x.nickname ?? '') : undefined,
             onOpen: mineRow && canEditIncome ? openIncome : undefined,
           };
@@ -879,13 +889,9 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
                   <span className="hg-over">{shown(won(-summary.left))}</span>
                   {copy.overPlan[1]}
                 </>
-              ) : !showChart || summary.empty || summary.noSaving ? undefined : (
-                <>
-                  {copy.summarySaving[0]}
-                  <em>{copy.summaryPct(summary.share)}</em>
-                  {copy.summarySaving[1]}
-                </>
-              )
+              ) : undefined
+              // 2026-12-16 사용자 결정으로 “월 수입의 17%를 모으고 있어요” 문장은 없앴다.
+              // 월 수입을 넘겼을 때의 경고 문장만 남는다(공유 이미지 문장은 그대로)
             }
             bar={
               showChart

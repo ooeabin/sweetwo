@@ -99,8 +99,8 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
   await expect(page.locator('.hg-receipt, .hg-receipt__row--strong')).toHaveCount(0);
   const sum = page.locator('.hg-plansum');
   await expect(sum.locator('.hg-plansum__amt')).toHaveText('3,500,000원');
-  await expect(sum.locator('.hg-plansum__title')).toHaveText('월 수입의 40%를 모으고 있어요');
-  await expect(sum.locator('.hg-plansum__title em')).toHaveText('40%');
+  // 2026-12-16 사용자 결정으로 “월 수입의 40%를 모으고 있어요” 문장은 없앴다(월 수입을 넘겼을 때 경고만 남음)
+  await expect(sum.locator('.hg-plansum__title')).toHaveCount(0);
   // 06 3-5: 139만 / 211만 / 0 → 40% / 60% / 0%
   // 2026-11-26 사용자 결정: 알약 막대 대신 왼쪽 도넛 + 오른쪽 범례
   const donut = sum.locator('svg.hg-plansum__donut');
@@ -677,7 +677,7 @@ test('금액 가리기: 영수증 금액은 •••, 공유 이미지도 가�
   await go();
   await expect(page.locator('.hg-plansum__amt')).toContainText('•••');
   await expect(page.locator('.hg-receipt__amt').first()).toHaveText('•••');
-  await expect(page.locator('.hg-plansum__title')).toHaveText('월 수입의 40%를 모으고 있어요'); // %는 가리지 않음
+  await expect(page.locator('.hg-plansum__title')).toHaveCount(0); // 2026-12-16 문장 없앰
   const dl = page.waitForEvent('download');
   await planAction(page, '공유하기');
   await dl;

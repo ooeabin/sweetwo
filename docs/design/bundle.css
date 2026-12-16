@@ -2493,8 +2493,13 @@ button.hg-rankrow:focus-visible { outline: 2px solid var(--focus-ring); outline-
 .hg-plansum__amt { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: 700 34px/38px var(--font-sans); letter-spacing: -0.5px; font-variant-numeric: tabular-nums; text-align: left; }
 button.hg-plansum__amt { cursor: pointer; }
 .hg-plansum__lock { flex: none; color: var(--slate); }
-.hg-plansum__people { margin: var(--space-3) 0 0; padding: 0; list-style: none; }
-.hg-plansum__person { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: var(--weight-medium) 15px/22px var(--font-sans); text-align: left; }
+/* 사람마다 한 줄(2026-12-16 사용자 결정 “냥 월 수입·댕 월 수입 간격을 많이 줄여 줘, 너무 떨어져 있음”):
+   보이는 줄 높이를 44 → 32로 줄이고, 누르는 줄은 안쪽 여백 + 같은 음수 margin으로 누르는 칸 44를 지킨다
+   (3차 검토 ‘누르는 칸 44’와 같은 방법). 줄 앞 사람 원은 24px(2026-12-16 “문구 앞에 프로필 사진 추가”) */
+.hg-plansum__people { margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.hg-plansum__person { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: var(--weight-medium) 15px/22px var(--font-sans); text-align: left; }
+button.hg-plansum__person { padding-block: 6px; margin-block: -6px; }
+.hg-plansum__pface { flex: none; display: inline-flex; }
 button.hg-plansum__person { cursor: pointer; }
 .hg-plansum__pname { flex: 1; min-width: 0; color: var(--ink-2); }
 .hg-plansum__pnote { display: block; font: 400 13px/18px var(--font-sans); color: var(--slate); }
@@ -3578,7 +3583,7 @@ button.hg-datepill { cursor: pointer; }
 .hg-plansum__slice--spend { stroke: var(--chart-spend); }
 .hg-plansum__slice--free { stroke: var(--chart-free); }
 .hg-plansum__chart .hg-plansum__legend { flex: none; flex-direction: column; align-self: stretch; gap: 0; }
-.hg-plansum__chart .hg-plansum__legend li { gap: 0; height: 40px; align-items: center; font: var(--text-value); white-space: nowrap; }
+.hg-plansum__chart .hg-plansum__legend li { gap: 0; height: 28px; align-items: center; font: var(--text-value); white-space: nowrap; }  /* 2026-12-16 사용자 결정 ‘그래프 아래 세 줄 사이도 너무 멀다’: 줄 높이 40 → 28(누르는 줄이 아니라 범례라 44 기준 밖) */
 .hg-plansum__chart .hg-plansum__dot { margin-right: var(--space-2); }
 .hg-plansum__chart .hg-plansum__lname { flex: 1; min-width: 0; font: var(--text-value); color: var(--ink-2); white-space: nowrap; }
 .hg-plansum__lpct { flex: none; margin-left: var(--space-2); font: var(--text-value); font-weight: 700; color: var(--ink); }

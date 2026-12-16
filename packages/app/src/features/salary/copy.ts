@@ -786,7 +786,7 @@ export const copy = {
   archiveResult: {
     all: '계획대로 됐어요',
     mixed: '확인을 마쳤어요',
-    late: (n: number) => `확인할 것 ${n}개`,
+    late: (n: number) => `확인할 항목 ${n}건`, // 2026-12-16 사용자 결정(홈 띠와 같은 말, 예전 ‘확인할 것 n개’)
   },
   archivePlanned: (amount: string) => `계획한 월 수입 ${amount}`, // 오른쪽 큰 숫자가 모은 금액이라 보조 줄에 계획 합
   archiveEmpty: '아직 지난 달 기록이 없어요',

@@ -63,7 +63,7 @@ test('H-15 월 수입 상자에서 이번 달 수입을 확인하고 H-10은 숨
   await expect(monthLine(page)).toContainText('5개 남음');
   // H-06: 월급날 확인할 게 있어 5b 띠 하나(2026-12-07 ADR 0013으로 미합류 초대 띠는 없다 — 둘이 쓰는 중)
   await expect(bands(page)).toHaveCount(1);
-  expect(await homeTaskTexts(page)).toEqual(['9월 25일 월 수입, 확인할 건 5개']);
+  expect(await homeTaskTexts(page)).toEqual(['9월 25일 월 수입, 확인할 항목 5건']);
   // H-15 둘째 줄: 미계획(350만 − 350만), “매달 25일”은 2026-11-23에 지움
   await expect(planRow(page)).toContainText('월 수입 계획 템플릿');
   await expect(planRow(page)).not.toContainText('매달 25일');
@@ -210,11 +210,11 @@ test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 �
   await expect(bands(page)).toHaveCount(1);
   await expect(band(page).getByRole('button', { name: '할 일 2개' })).toBeVisible();
   // 2026-11-20: 가장 앞선 할 일 문장 + 오른쪽 “+1”
-  await expect(band(page)).toContainText(/월 수입, 확인할 건 \d개/);
+  await expect(band(page)).toContainText(/월 수입, 확인할 항목 \d건/);
   await expect(band(page).locator('.hg-hubband__more')).toHaveText('+1');
   await band(page).click();
   const tl = page.getByRole('dialog', { name: '할 일' });
-  await expect(tl).toContainText(/확인할 건 \d개/);
+  await expect(tl).toContainText(/확인할 항목 \d건/);
   // 2026-12-14 UX 라이팅 점검: 무엇이 비었는지 알게 아직 정하지 않은 금액을 띠에 넣는다
   await expect(tl.locator('.hg-listrow').nth(1)).toContainText(
     /아직 정하지 않은 .+, 어디에 사용할지 정해 볼까요\?|월 수입 계획을 세워 볼까요\?/,
@@ -303,7 +303,7 @@ test('지난 달 늦은 확인: 월 수입 상자 첫 줄 “지난달 2개 남�
   // 10월 25일(일요일)은 앞당겨 23일로 보임(W-02 제목과 같은 날, 2026-11-13 UX B M2)
   await expect(monthLine(page)).toContainText('5개 남음');
   await expect(monthLine(page)).toContainText('지난달 2개 남음');
-  expect(await homeTaskTexts(page)).toContain('10월 23일 월 수입, 확인할 건 5개');
+  expect(await homeTaskTexts(page)).toContain('10월 23일 월 수입, 확인할 항목 5건');
   await page.goto('/salary?cycle=last');
   await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월 수입');
   await expect(page.getByText('다음 월 수입날 전까지 언제든 확인할 수 있어요')).toBeVisible();
@@ -409,7 +409,7 @@ test('월 수입날 확인 목록 기간(v2.2, W-05 화면은 2026-11-15 없앰)
   // 2026-12-02 자동 줄 없앰: 확인 목록의 모든 줄을 사람이 확인(예전에는 고정지출·공과금을 자동 줄로 두고 셈에서 뺐음)
   const db = await open(page, undefined, REVIEW);
   await expect(monthLine(page)).toContainText('5개 남음');
-  expect(await homeTaskTexts(page)).toContain('9월 25일 월 수입, 확인할 건 5개');
+  expect(await homeTaskTexts(page)).toContain('9월 25일 월 수입, 확인할 항목 5건');
   await page.getByRole('button', { name: '체크하러 가기' }).click();
   await expect(page).toHaveURL(/\/salary$/);
   await axe(page);
