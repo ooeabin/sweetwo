@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (91ef8b04). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (47a762b2). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3893,6 +3893,9 @@ button.hg-plansum__sal { cursor: pointer; }
 .hg-plancard__sub { display: block; }
 .hg-plancard__subhead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); margin: var(--space-4) 0 0; font: var(--text-note); color: var(--slate); }
 .hg-plancard__subhead > span:last-child { flex: none; font-variant-numeric: normal; }
+/* 순서 바꾸기 중 묶음 위아래 버튼(2026-12-16 사용자 결정 “대분류끼리도 순서 바꿀 수 있으면”):
+   소계 자리에 들어가므로 줄 높이가 그대로다. 아이콘 버튼 규칙대로 누르는 칸 44 */
+.hg-plancard__submove { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); margin: -6px 0; }
 
 /* W-01 영수증 맨 아래 작은 글자 버튼 묶음(2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 머리 ⋯ 안에 있던
    ‘이번 달 이 템플릿 쓰기 / 순서 바꾸기 / 공유하기’를 여기로 내리고, ⋯ 자리에는 ‘저장하기’를 뒀다).

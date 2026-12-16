@@ -178,7 +178,9 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
   await expect(sum.locator('.hg-plansum__pen')).toHaveCount(0);
   await expect(sum.locator('.hg-plansum__label .hg-plansum__go')).toBeVisible();
   expect(await names(page, '저축·투자')).toEqual(['청약', '내 집 마련']);
-  expect(await names(page, '지출')).toEqual(['식비', '공과금', '용돈']);
+  // 2026-12-16 ‘대분류끼리도 순서 바꾸기’: 묶음 차례는 고정 표가 아니라 그 묶음 첫 줄이 나온 차례
+  // (시드 줄 차례가 공과금(주거) → 식비(생활비)라 주거 묶음이 먼저)
+  expect(await names(page, '지출')).toEqual(['공과금', '식비', '용돈']);
   await expect(page.locator('.hg-plancard__sum')).toHaveText(['1,390,000원', '2,110,000원']);
   await expect(page.locator('.hg-fab')).toHaveCount(0);
   // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 머리 오른쪽 ⋯은 없고 그 자리에 ‘저장하기’(변경사항이 있을 때만 활성),
@@ -435,7 +437,7 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   await page.getByRole('button', { name: '추가하기' }).click();
   // 2026-12-16 ‘템플릿 저장 로직’: 추가도 초안까지만 — 화면에는 바로 보이고 서버는 ‘저장하기’에서
   // 2026-11-27 ‘관리비’ 칩은 주거 묶음(시드 공과금 다음)
-  expect(await names(page, '지출')).toEqual(['식비', '공과금', '관리비', '용돈']);
+  expect(await names(page, '지출')).toEqual(['공과금', '관리비', '식비', '용돈']);
   expect(lineOf(db, 'custom', '관리비')).toBeUndefined();
   await planSaveNow(page);
   expect(lineOf(db, 'custom', '관리비')?.amount).toBe(100_000);
@@ -451,14 +453,12 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   await fillAmount(page, '매달 얼마씩?', 10000);
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByText('이미 있는 이름이에요')).toBeVisible();
-  // 2026-12-02 스테퍼: ‹는 한 겹씩(2단계 → 1단계 → 화면 닫기), 닫는 겹은 입력한 게 있으면 물어봄
+  // 2026-12-02 스테퍼: ‹는 한 겹씩(2단계 → 1단계 → 화면 닫기).
+  // 2026-12-16 사용자 결정으로 닫는 겹에서도 묻지 않는다(초안이라 지워지는 게 없다)
   await page.getByRole('button', { name: '뒤로' }).click();
   await expect(page.getByText('1/2')).toBeVisible();
   await page.getByRole('button', { name: '뒤로' }).click();
-  await page
-    .getByRole('alertdialog', { name: '그만둘까요?' })
-    .getByRole('button', { name: '그만둘게요' })
-    .click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
   // 직접 추가 줄: 시트 → ‘상세 보기’ → 상세 화면 접힌 줄에서 이름 바꾸기(2026-12-04)
   await page.getByRole('button', { name: '관리비 100,000원' }).click();
   await page.getByRole('button', { name: '상세 보기' }).click();
@@ -562,13 +562,13 @@ test('순서 바꾸기(2026-11-26, 예전 편집 모드): 키보드 위·아래�
   await expect(up).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByText('관리비, 1번째')).toBeAttached();
-  expect(await names(page, '지출')).toEqual(['식비', '관리비', '공과금', '용돈']);
+  expect(await names(page, '지출')).toEqual(['관리비', '공과금', '식비', '용돈']);
   // 아직 저장 전
   expect(db.rpc.includes('save_template_lines')).toBe(false);
   // 2026-12-16 ‘템플릿 저장 로직’: ‘완료’는 순서 바꾸기 상태를 끌 뿐이고 저장은 머리 ‘저장하기’에서 한 번에
   await page.getByRole('button', { name: '완료' }).click();
   expect(db.rpc.includes('save_template_lines')).toBe(false);
-  expect(await names(page, '지출')).toEqual(['식비', '관리비', '공과금', '용돈']);
+  expect(await names(page, '지출')).toEqual(['관리비', '공과금', '식비', '용돈']);
   await planSaveNow(page);
   expect(db.rpc.filter((x) => x === 'save_template_lines')).toHaveLength(1);
   expect(
@@ -576,13 +576,43 @@ test('순서 바꾸기(2026-11-26, 예전 편집 모드): 키보드 위·아래�
       .sort((a, b) => Number(a.sort) - Number(b.sort))
       .map((l) => l.kind),
   ).toEqual(['saving', 'saving', 'custom', 'custom', 'custom', 'custom']);
-  // 이번 달 체크리스트도 같은 순서(지출 묶음 순서: 생활비 식비·관리비 → 주거 공과금 → 묶음 없는 용돈)
+  // 이번 달 체크리스트도 같은 순서(묶음 차례 = 첫 줄이 나온 차례: 주거 관리비·공과금 → 생활비 식비 → 용돈)
   await page.goto('/salary'); // 2026-11-19 W-01 머리 링크 없앰
-  await expect(page.locator('.hg-transfer__label').nth(2)).toHaveText('식비');
+  await expect(page.locator('.hg-transfer__label').nth(2)).toHaveText('공과금');
   await page.goto('/salary/plan/current');
   await planAction(page, '순서 바꾸기');
   await page.getByRole('button', { name: '완료' }).click();
   expect(await planItems(page)).toContain('순서 바꾸기');
+});
+
+// 2026-12-16 사용자 결정 “주거 생활비 등 대분류끼리도 순서 바꿀 수 있으면 좋을 듯”
+test('순서 바꾸기: 묶음(대분류)도 통째로 위아래로, 저장해야 반영', async ({ page }) => {
+  const { db, go } = await open(page);
+  await go();
+  // 시드 묶음 차례는 주거(공과금) → 생활비(식비)
+  const card = page.getByRole('region', { name: '지출', exact: true });
+  await expect(card.locator('.hg-plancard__subhead')).toHaveText([
+    '주거880,000원',
+    '생활비880,000원',
+  ]);
+  await planAction(page, '순서 바꾸기');
+  // 묶음 머리 소계 자리에 위·아래 버튼(묶음이 둘 이상일 때만)
+  const up = page.getByRole('button', { name: '생활비 묶음 위로' });
+  await expect(page.getByRole('button', { name: '주거 묶음 위로' })).toBeDisabled();
+  await up.click();
+  await expect(card.locator('.hg-plancard__subhead')).toHaveText(['생활비', '주거']);
+  expect(await names(page, '지출')).toEqual(['식비', '공과금', '용돈']);
+  // 아직 서버는 그대로
+  expect(db.rpc.includes('save_template_lines')).toBe(false);
+  await planAction(page, '완료');
+  await planSaveNow(page);
+  // 줄 차례가 통째로 바뀌어 저장됨(묶음 차례는 첫 줄이 나온 차례라 따로 저장할 열이 없다)
+  expect(
+    [...(db.splits[0]?.split_line ?? [])]
+      .sort((a, b) => Number(a.sort) - Number(b.sort))
+      .map((l) => l.name)
+      .filter(Boolean),
+  ).toEqual(['식비', '공과금', '용돈']);
 });
 
 test('합쳐서: 두 사람 Avatar 겹침, 입금 합, 월 수입날 둘, 지출 줄은 모두 지울 수 있음(2026-12-01 용돈 기본 줄 없음)', async ({
@@ -1088,16 +1118,17 @@ test('지출 묶음(2026-11-27 ‘대분류 안 소분류’): 묶음 소제목 
   }
   await go();
   const card = page.getByRole('region', { name: '지출', exact: true });
+  // 2026-12-16 ‘대분류끼리도 순서 바꾸기’: 묶음 차례는 그 묶음 첫 줄이 나온 차례(시드 공과금(주거)이 먼저)
   await expect(card.locator('.hg-plancard__subhead')).toHaveText([
-    '생활비1,480,000원',
     '주거1,580,000원',
+    '생활비1,480,000원',
   ]);
   await expect(card.locator('.hg-plancard__subhead').first()).toHaveCSS('font-size', '13px');
   expect(await names(page, '지출')).toEqual([
-    '식비',
-    '생활용품',
     '공과금',
     '월세',
+    '식비',
+    '생활용품',
     '용돈',
     '헬스장',
   ]);
@@ -1123,7 +1154,7 @@ test('지출 묶음(2026-11-27 ‘대분류 안 소분류’): 묶음 소제목 
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect
     .poll(() => names(page, '지출'))
-    .toEqual(['식비', '생활용품', '의류', '공과금', '월세', '용돈', '헬스장', '세차']);
+    .toEqual(['공과금', '월세', '식비', '생활용품', '의류', '용돈', '헬스장', '세차']);
   await planSaveNow(page);
   expect(lineOf(db, 'custom', '세차')?.category ?? null).toBeNull();
 });

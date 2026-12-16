@@ -35,6 +35,7 @@ import {
 import {
   Button,
   Icon,
+  IconButton,
   ListRow,
   Modal,
   PlanCard,
@@ -568,6 +569,23 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     // 순서도 초안에 담는다(저장해야 반영, 2026-12-16)
     draft.order([...pick(savingLines), ...spendBlocks.flatMap(pick)]);
   };
+  /**
+   * 묶음(대분류)끼리 순서 바꾸기(2026-12-16 사용자 결정 “주거 생활비 등 대분류끼리도 순서 바꿀 수 있으면
+   * 좋을 듯”): 그 묶음 줄을 **블록째** 앞뒤로 옮긴다. 묶음 차례는 첫 줄이 나온 차례라(core groupSpendLines)
+   * 줄 차례만 바꾸면 묶음 차례도 따라 바뀐다 — 묶음 차례를 담을 열이 따로 없다
+   */
+  const moveGroup = (from: number, to: number) => {
+    const blocks = spendGrouped.groups.map((g) => g.lines);
+    if (to < 0 || to >= blocks.length) return;
+    const [b] = blocks.splice(from, 1);
+    if (!b) return;
+    blocks.splice(to, 0, b);
+    draft.order([
+      ...savingLines.map((l) => l.id),
+      ...blocks.flatMap((g) => g.map((l) => l.id)),
+      ...spendGrouped.rest.map((l) => l.id),
+    ]);
+  };
   // 순서 바꾸기 ‘완료’: 순서는 이미 초안에 있으니 상태만 끈다(저장은 머리 ‘저장하기’)
   const finish = () => {
     setEdit(false);
@@ -929,7 +947,9 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   // ⋯ 안에 있던 기능(이번 달 이 템플릿 쓰기 / 순서 바꾸기 / 공유하기)은 화면 맨 아래 작은 글자 버튼으로 내렸다.
   // 순서 바꾸기 중에는 예전처럼 ‘완료’
   const bottomActions = edit
-    ? []
+    ? // 2026-12-16 사용자 결정 “순서바꾸기할 때 완료 버튼은 다른 곳으로 배치해야겠다”: 머리 오른쪽은
+      // ‘저장하기’ 자리로 두고(순서도 저장해야 반영된다), ‘완료’는 맨 아래 버튼 묶음 자리로 내린다
+      [{ label: copy.editDone, icon: 'check' as const, onSelect: finish }]
     : [
         ...(!isCurrent && canEdit ? [{ label: copy.templateUse, onSelect: useThis }] : []),
         // 2026-12-03 사용자 결정 “순서 바꿀 항목이 없거나 1개일 때 비활성화”: 줄이 둘 이상일 때만 보임
@@ -955,13 +975,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         ))}
       </p>
     ) : null;
-  // 순서 바꾸기 중 머리 오른쪽은 ‘완료’: ‘저장하기’와 같은 자리(버튼 끝 = 화면 오른쪽 8, 높이 44)
-  const doneAction = (cls: string) =>
-    edit ? (
-      <button type="button" className={cls} aria-busy={busy || undefined} onClick={finish}>
-        {copy.editDone}
-      </button>
-    ) : undefined;
   // 2026-12-16 사용자 결정 “저장하기는 프라이머리 색상이 낫지 않나”: 머리 자리라 채운 버튼이 아니라
   // 오렌지 글자(accent-app-text, 대비 예외 ‘14px 이상 짧은 말’). 변경사항이 없으면 평소 회색으로 흐려진다
   const saveAction = (cls: string) =>
@@ -1126,13 +1139,33 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
             }
           >
             {/* 2026-11-27 ‘대분류 안 소분류’: 묶음 소제목(13/400 slate) + 소계, 그 아래 그 묶음 줄 */}
-            {spendGrouped.groups.map((g) => {
+            {spendGrouped.groups.map((g, gi) => {
               const title = copy.spendCategoryNames[g.category];
               return (
                 <div key={g.category} className="hg-plancard__sub">
                   <p className="hg-plancard__subhead">
                     <span>{title}</span>
-                    <span>{shown(won(g.lines.reduce((t, l) => t + l.amount, 0)))}</span>
+                    {/* 2026-12-16 사용자 결정: 순서 바꾸기 중에는 묶음도 위아래로 통째로 옮긴다 */}
+                    {edit && spendGrouped.groups.length > 1 ? (
+                      <span className="hg-plancard__submove">
+                        <IconButton
+                          icon="chevron-up"
+                          label={copy.groupMoveUp(title)}
+                          ghost
+                          disabled={gi === 0}
+                          onClick={() => moveGroup(gi, gi - 1)}
+                        />
+                        <IconButton
+                          icon="chevron-down"
+                          label={copy.groupMoveDown(title)}
+                          ghost
+                          disabled={gi === spendGrouped.groups.length - 1}
+                          onClick={() => moveGroup(gi, gi + 1)}
+                        />
+                      </span>
+                    ) : (
+                      <span>{shown(won(g.lines.reduce((t, l) => t + l.amount, 0)))}</span>
+                    )}
                   </p>
                   <ReceiptRows
                     label={title}
@@ -1179,8 +1212,9 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         }}
       />
     );
-  const headMenu = edit ? doneAction('hg-btn hg-headaction') : saveAction('hg-btn hg-headaction');
-  const wideHead = edit ? doneAction('hg-btn hg-btn--link') : saveAction('hg-btn hg-btn--link');
+  // 순서 바꾸기 중에도 머리 오른쪽은 ‘저장하기’ 그대로(2026-12-16): 순서도 저장해야 반영되므로
+  const headMenu = saveAction('hg-btn hg-headaction');
+  const wideHead = saveAction('hg-btn hg-btn--link');
   return (
     <>
       <MainFrame

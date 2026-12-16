@@ -41,8 +41,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { sharedCopy } from '../../../shared/copy';
 import { usePlanDraft } from '../plan-draft';
-import { useLeaveConfirm } from '../../../shared/confirm';
 import { track } from '../../../shared/analytics';
 import { toast } from '../../../shared/toast';
 import { money, useMask } from '../../../shared/mask';
@@ -103,7 +103,6 @@ export function W11SavingAdd() {
   // ‘직접 정하기’ 이름 시트(2026-12-02)
   const [nameSheet, setNameSheet] = useState(false);
   // 머리 ✕·‹ 그만두기 확인(2026-12-02 사용자 결정: 입력한 게 있을 때만, 2026-12-04 공통 훅 useLeaveConfirm)
-  const leaveAsk = useLeaveConfirm();
   // 고치던 템플릿의 초안(열려 있으면 새 항목도 초안에 담는다, 2026-12-16)
   const plan = usePlanDraft();
   // 누구 몫(20 ‘월급 탭 v3’ 줄 주인 1번): 처음 값 ‘같이’, 연결된 두 사람만 고름
@@ -118,23 +117,17 @@ export function W11SavingAdd() {
     : 'direct';
   // 첫 저금 흐름(O-60 뒤) 이어하기와 ‹ = O-60으로 돌아가는 길은 2026-12-07 ADR 0013으로 없앰
   const back = useBackOr(salaryPaths.checklist);
-  // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준, 2026-12-02 사용자 결정)
-  const dirty =
-    draft.name.trim() !== '' ||
-    draft.monthly !== null ||
-    draft.target !== null ||
-    draft.hasStart ||
-    draft.memo.trim() !== '' ||
-    draft.custom;
   const quitNow = () => {
     writeDraft(null);
     back();
   };
   // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기.
-  // 2026-12-02 사용자 제보: 화면을 닫는 한 겹에서는 ✕와 같게 물어본다(‹로 나가면 아무것도 안 묻고 닫히던 것)
+  // 2026-12-16 사용자 결정 “저축투자나 지출 항목 추가하다가 뒤로가기 할 때 컨펌창 뜨는 건 이제 없애도 될 듯,
+  // 바로 저장되는 게 아니라서”: 추가 화면은 템플릿 **초안**에 담는 자리라 나가도 지워지는 게 없고,
+  // 저장하지 않고 W-01을 떠날 때 한 번만 묻는다(확인창 기준 ②). 그래서 여기서는 바로 닫는다
   const goBack = () => {
     if (!atPick) return setAtPick(true);
-    return leaveAsk.tryLeave(dirty, quitNow);
+    return quitNow();
   };
   if (!me.data || !space.data || !splits.data) return <QuestionSkeleton title={copy.formTitle} />;
   // 공동 월급 계획 하나(2026-11-30 ADR 0011). 템플릿이 없으면(첫 사용) 빈 계획으로 폼을 열고
@@ -296,12 +289,7 @@ export function W11SavingAdd() {
         backLabel={copy.back}
         onBack={goBack}
         action={
-          <IconButton
-            icon="x"
-            label={leaveAsk.label}
-            ghost
-            onClick={() => leaveAsk.tryLeave(dirty, quitNow)}
-          />
+          <IconButton icon="x" label={sharedCopy.leaveLabel} ghost onClick={quitNow} />
         }
         // 2026-12-02 스테퍼: 1단계는 ‘무엇을 모을까요?’만 묻는 자리라 요약 문장(‘매달 얼마씩’)을 두지 않음
         hero={
@@ -462,7 +450,6 @@ export function W11SavingAdd() {
           </>
         )}
       </FormScreen>
-      {leaveAsk.modal}
       {nameSheet && (
         <NameSheet
           title={copy.formNameQ}

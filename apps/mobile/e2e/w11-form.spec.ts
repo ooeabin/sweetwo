@@ -151,7 +151,10 @@ test('1단계 칩(2026-12-02 ‘종류만’): 주제 탭 없이 저축·투자 
   );
 });
 
-test('머리 ✕ 그만두기(2026-12-02): 입력한 게 있으면 확인, 없으면 바로 닫음', async ({ page }) => {
+// 2026-12-16 사용자 결정 “저축투자나 지출 항목 추가하다가 뒤로가기 할 때 컨펌창 뜨는 건 이제 없애도 될 듯,
+// 바로 저장되는 게 아니라서”: 추가 화면은 템플릿 초안에 담는 자리라 나가도 지워지는 게 없다.
+// 저장하지 않고 W-01을 떠날 때만 한 번 묻는다(확인창 기준 ②)
+test('머리 ✕·‹ 그만두기: 입력한 게 있어도 확인창 없이 바로 닫힘', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
@@ -165,19 +168,12 @@ test('머리 ✕ 그만두기(2026-12-02): 입력한 게 있으면 확인, 없�
   // 아무것도 안 골랐으면 바로 닫힘
   await page.getByRole('button', { name: '그만두기' }).click();
   await expect(page).toHaveURL(/\/salary\/plan/);
-  // 고른 뒤에는 확인 대화상자: ‘이어서 쓸게요’면 그대로, ‘그만둘게요’면 닫히고 초안도 지움
+  // 고른 뒤에도 묻지 않고 바로 닫히고 초안도 지운다
   await openAdd();
   await page.getByRole('button', { name: '적금', exact: true }).click();
   await fillAmount(page, '매달 얼마씩?', 100000);
   await page.getByRole('button', { name: '그만두기' }).click();
-  const ask = page.getByRole('alertdialog', { name: '그만둘까요?' });
-  await expect(ask).toBeVisible();
-  await ask.getByRole('button', { name: '이어서 쓸게요' }).click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
-    '적금을 매달 100,000원씩 모을까요?',
-  );
-  await page.getByRole('button', { name: '그만두기' }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: '그만둘게요' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(page).toHaveURL(/\/salary\/plan/);
   // 초안을 지웠으니 다시 열면 빈 1단계
   await page.goto('/salary/items/new');

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mockOnboarding, seed } from './mocks';
-import { planAction } from './plan-menu';
+import { planAction, planItems } from './plan-menu';
 
 // 구역 2 W-01 화면 고침(2026-11-23): 긴 시트의 ‘확인’이 화면 안, ⋯ 팝오버가 화면 안, 새 항목 강조 2초 + 시트는 그 뒤,
 // 편집 모드 ‘지우기’ 회색. 휴대폰 크기(375x640)에서 확인한다.
@@ -116,43 +116,28 @@ test('새 항목 강조: ‘동작 줄이기’면 전환 없이 오렌지 글�
 // 2026-12-16 사용자 결정으로 요약 문장 “월 수입의 40%를 모으고 있어요”를 없애, 그 퍼센트 색 테스트도 지웠다
 // (남은 문장은 월 수입을 넘겼을 때의 경고뿐이고 그 금액 색은 .hg-over로 따로 본다)
 
-test('순서 바꾸기(2026-11-26): 줄 지우기 버튼 없음, 머리 오른쪽 ‘완료’는 ‘저장하기’와 같은 자리·높이·글자 모양', async ({
+// 2026-12-16 사용자 결정 “순서바꾸기할 때 완료 버튼은 다른 곳으로 배치해야겠다”: 머리 오른쪽은
+// 순서 바꾸기 중에도 ‘저장하기’ 그대로(순서도 저장해야 반영된다)이고, ‘완료’는 맨 아래 버튼 묶음 자리로 내렸다
+test('순서 바꾸기: 줄 지우기 버튼 없음, 머리는 ‘저장하기’ 그대로, ‘완료’는 맨 아래', async ({
   page,
 }) => {
   await open(page, '/salary/plan/current');
-  const narrow = (page.viewportSize()?.width ?? 1280) < 768;
-  // 2026-12-16: 머리 오른쪽은 ⋯가 아니라 ‘저장하기’. ‘완료’는 그 자리를 그대로 쓴다
-  const more = page.getByRole('button', { name: '저장하기', exact: true }).first();
-  const mb = await more.boundingBox();
+  const save = page.getByRole('button', { name: '저장하기', exact: true }).first();
+  const before = await save.boundingBox();
+  // 평소 맨 아래 버튼: 순서 바꾸기·공유하기
+  expect(await planItems(page)).toEqual(expect.arrayContaining(['순서 바꾸기', '공유하기']));
   await planAction(page, '순서 바꾸기');
   await expect(page.locator('.hg-receipt__del')).toHaveCount(0);
-  await expect(more).toHaveCount(0);
-  const done = page.getByRole('button', { name: '완료', exact: true });
-  await expect(done).toBeVisible();
+  // 머리 ‘저장하기’는 자리·크기 그대로(버튼이 튀지 않음)
   await page.evaluate(() => window.scrollTo(0, 0));
-  const db = await done.boundingBox();
-  if (!mb || !db) throw new Error('no box');
-  // 오른쪽 끝·세로 가운데·높이가 같아 버튼이 튀거나 옮겨지지 않음
-  expect(Math.round(db.x + db.width)).toBe(Math.round(mb.x + mb.width));
-  expect(Math.abs(db.y + db.height / 2 - (mb.y + mb.height / 2))).toBeLessThanOrEqual(1);
-  if (narrow) {
-    expect(Math.round(db.height)).toBe(Math.round(mb.height));
-    // 머리 오른쪽 글자 동작(hg-headaction): 15/400 ink-2, 글자 끝 = 화면 오른쪽 24
-    await expect(done).toHaveClass(/hg-headaction/);
-    await expect(done).toHaveCSS('font-size', '15px');
-    await expect(done).toHaveCSS('font-weight', '400');
-    const end = await done.evaluate((b) => {
-      const r = document.createRange();
-      r.selectNodeContents(b);
-      return Math.round(r.getBoundingClientRect().right);
-    });
-    expect(end).toBe((page.viewportSize()?.width ?? 0) - 24);
-  }
-  await done.click();
-  await expect(more).toBeVisible();
+  await expect(save).toBeVisible();
+  expect(await save.boundingBox()).toEqual(before);
+  // 맨 아래는 ‘완료’ 하나
+  expect(await planItems(page)).toEqual(['완료']);
+  await planAction(page, '완료');
+  expect(await planItems(page)).toEqual(expect.arrayContaining(['순서 바꾸기', '공유하기']));
   await page.evaluate(() => window.scrollTo(0, 0));
-  const mb2 = await more.boundingBox();
-  expect(mb2).toEqual(mb);
+  expect(await save.boundingBox()).toEqual(before);
 });
 
 // 2026-12-04 ‘두 시트 통일’: 지우기는 금액 시트가 아니라 줄 상세(W-01d) 맨 아래 빨간 글자 버튼

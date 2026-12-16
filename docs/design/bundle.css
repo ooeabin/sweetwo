@@ -3892,6 +3892,9 @@ button.hg-plansum__sal { cursor: pointer; }
 .hg-plancard__sub { display: block; }
 .hg-plancard__subhead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); margin: var(--space-4) 0 0; font: var(--text-note); color: var(--slate); }
 .hg-plancard__subhead > span:last-child { flex: none; font-variant-numeric: normal; }
+/* 순서 바꾸기 중 묶음 위아래 버튼(2026-12-16 사용자 결정 “대분류끼리도 순서 바꿀 수 있으면”):
+   소계 자리에 들어가므로 줄 높이가 그대로다. 아이콘 버튼 규칙대로 누르는 칸 44 */
+.hg-plancard__submove { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); margin: -6px 0; }
 
 /* W-01 영수증 맨 아래 작은 글자 버튼 묶음(2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 머리 ⋯ 안에 있던
    ‘이번 달 이 템플릿 쓰기 / 순서 바꾸기 / 공유하기’를 여기로 내리고, ⋯ 자리에는 ‘저장하기’를 뒀다).

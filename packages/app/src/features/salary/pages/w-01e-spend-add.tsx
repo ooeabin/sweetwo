@@ -11,8 +11,8 @@ import {
   IconButton,
 } from '@sweetwo/ui';
 import { useState } from 'react';
-import { useLeaveConfirm } from '../../../shared/confirm';
 import { money } from '../../../shared/mask';
+import { sharedCopy } from '../../../shared/copy';
 import { copy, spendLineArt } from '../copy';
 import { formHero } from '../form-logic';
 import { NameChipGroups } from '../../../shared/name-chips';
@@ -71,8 +71,6 @@ export function W01eSpendAdd({
   // 메모(2026-12-03 사용자 결정): 접힌 줄 → 시트
   const [memo, setMemo] = useState('');
   const [memoSheet, setMemoSheet] = useState(false);
-  // 머리 ✕·‹ 그만두기 확인(2026-12-02 사용자 결정: 입력한 게 있을 때만, 2026-12-04 공통 훅 useLeaveConfirm)
-  const leaveAsk = useLeaveConfirm();
   const shown = (v: number) => money(v, masked);
   // 2026-11-27 칩 한 벌(copy.spendChipGroups): 맨 위 ‘자주 쓰는 것’ + 주제 묶음.
   // 2026-12-02 사용자 결정: ‘자주 쓰는 것’에 올라온 칩도 제 주제 묶음에 그대로 둔다(주제로 찾는 사람에게는
@@ -104,13 +102,13 @@ export function W01eSpendAdd({
   // 새 줄이라 바꾸기 전 0원: 0원보다 커서 월급을 넘으면 ‘추가하기’를 막음(06 3-3, 2026-11-26)
   const check = planInputCheck({ left0, before: 0, after: amount });
   const ready = name.trim() !== '' && amount !== null && amount > 0 && !unit && !check.blocked;
-  // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준, 2026-12-02 사용자 결정)
-  const dirty = name.trim() !== '' || amount !== null || memo.trim() !== '';
   // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기.
-  // 2026-12-02 사용자 제보: 화면을 닫는 한 겹에서는 ✕와 같게 물어본다
+  // 2026-12-16 사용자 결정 “저축투자나 지출 항목 추가하다가 뒤로가기 할 때 컨펌창 뜨는 건 이제 없애도 될 듯,
+  // 바로 저장되는 게 아니라서”: 추가 화면은 이제 템플릿 **초안**에 담는 자리라, 나가도 지워지는 게 없고
+  // 저장하지 않고 W-01을 떠날 때 한 번만 묻는다(확인창 기준 ②). 그래서 여기서는 바로 닫는다
   const goBack = () => {
     if (!atPick) return setAtPick(true);
-    return leaveAsk.tryLeave(dirty, onBack);
+    return onBack();
   };
   const pickChip = (c: { name: string; code: string }) => {
     setCustom(false);
@@ -123,12 +121,7 @@ export function W01eSpendAdd({
       backLabel={copy.back}
       onBack={goBack}
       action={
-        <IconButton
-          icon="x"
-          label={leaveAsk.label}
-          ghost
-          onClick={() => leaveAsk.tryLeave(dirty, onBack)}
-        />
+        <IconButton icon="x" label={sharedCopy.leaveLabel} ghost onClick={onBack} />
       }
       step={
         atPick
@@ -261,7 +254,6 @@ export function W01eSpendAdd({
           }}
         />
       )}
-      {leaveAsk.modal}
       {nameSheet && (
         <NameSheet
           title={copy.formSpendNameQ}
