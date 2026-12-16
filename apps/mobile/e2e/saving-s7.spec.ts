@@ -94,9 +94,9 @@ test('D1 합쳐서: 찬우가 주인인 저금을 예빈도 고치고, 찬우 �
 
   await y.goto('/salary/items/goal-e');
   await expect(y.getByRole('heading', { name: '청약' })).toBeVisible();
-  // 보기만 안내 없음, ⋯ 메뉴와 고치기(목표 금액 정하기)가 있음
+  // 보기만 안내 없음, 머리 ‘수정하기’(2026-12-16 ⋯ 대신)와 고치기(목표 금액 정하기)가 있음
   await expect(y.getByText('보기만 할 수 있어요')).toHaveCount(0);
-  await expect(y.getByRole('button', { name: '더보기' }).first()).toBeVisible();
+  await expect(y.getByRole('button', { name: '수정하기' })).toBeVisible();
   // 2026-12-04: 상세는 템플릿 줄을 고치는 화면 — 접힌 줄로 목표 금액을 정하고, 확인은 W-02에서
   await expect(y.locator('.hg-form__fold', { hasText: '목표 금액' })).toBeEnabled();
   await axe(y);

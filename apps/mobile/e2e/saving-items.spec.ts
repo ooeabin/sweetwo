@@ -292,9 +292,8 @@ test('W-10a 고치기: 이름 바로 저장, 목표 금액 지우기, 항목 지
   seed(db);
   const home = db.goals.find((g) => g.id === 'goal-h');
   if (!home) throw new Error('seed');
-  await page.goto('/salary/items/goal-h');
-  await page.getByRole('button', { name: '더보기' }).first().click();
-  await page.getByRole('menuitem', { name: '이름 바꾸기' }).click();
+  // 2026-12-16 사용자 결정으로 W-10 ⋯(이름 바꾸기)는 없앰. W-10a 이름 화면 자체는 주소로 그대로 연다
+  await page.goto('/salary/items/goal-h/edit/name');
   await page.getByRole('textbox').first().fill('우리 집');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('이름을 바꿨어요')).toBeVisible();

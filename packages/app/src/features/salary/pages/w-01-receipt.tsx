@@ -201,6 +201,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     in_checklist: true,
     auto_pay: false,
     auto_day: null,
+    created_at: null,
+    created_by: null,
     draft: d,
   });
   const lines = draftLines.map(asLine);
@@ -546,7 +548,17 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     run(async () => {
       if (!split || draft.version === null || !dirty) return;
       try {
-        await write(() => saveTemplateLines(split.id, draft.version as number, payload()));
+        // 저축·투자 줄의 누구 몫은 항목(goal) 것이라 save_template_lines가 아니라 항목 주인 바꾸기로(W-10 ‘수정하기’)
+        const owners = draftLines.flatMap((d) => {
+          const b = draft.base.find((x) => x.key === d.key);
+          return d.kind === 'saving' && d.goalId && b && (d.userId ?? null) !== (b.userId ?? null)
+            ? [{ goal: d.goalId, owner: d.userId ?? null }]
+            : [];
+        });
+        await write(async () => {
+          await saveTemplateLines(split.id, draft.version as number, payload());
+          for (const o of owners) await setSavingOwner(o.goal, o.owner);
+        });
       } catch (e) {
         if (e instanceof StaleTemplate) return setStale(true);
         throw e;

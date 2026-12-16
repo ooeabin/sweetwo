@@ -2874,6 +2874,8 @@ export type Database = {
           auto_day: number | null
           auto_pay: boolean
           category: string | null
+          created_at: string | null
+          created_by: string | null
           goal_id: string | null
           id: string
           in_checklist: boolean
@@ -2892,6 +2894,8 @@ export type Database = {
           auto_day?: number | null
           auto_pay: boolean
           category?: string | null
+          created_at?: string | null
+          created_by?: string | null
           goal_id?: string | null
           id?: string
           in_checklist: boolean
@@ -2909,6 +2913,8 @@ export type Database = {
           auto_day?: number | null
           auto_pay?: boolean
           category?: string | null
+          created_at?: string | null
+          created_by?: string | null
           goal_id?: string | null
           id?: string
           in_checklist?: boolean

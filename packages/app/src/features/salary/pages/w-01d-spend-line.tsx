@@ -1,5 +1,7 @@
-import { deleteSplitLine, qk, setLineOwner, setSplitLine } from '@sweetwo/api';
+import { deleteSplitLine, qk } from '@sweetwo/api';
 import {
+  formatDateFull,
+  kstDateOf as kstDay,
   leftover,
   lineOwnerSide,
   lineShares,
@@ -9,16 +11,16 @@ import {
   sharesToSave,
   type LineOwnerSide,
 } from '@sweetwo/core';
-import { FormAmount, FormFold, FormFolds, FormSection, PageHeader } from '@sweetwo/ui';
+import { Band, FormAmount, FormFold, FormFolds, FormSection, PageHeader } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
 import { useFlowExit } from '../../../shared/flow-exit';
-import { useRemoveConfirm } from '../../../shared/confirm';
-import { usePlanDraft } from '../plan-draft';
+import { useLeaveConfirm, useRemoveConfirm } from '../../../shared/confirm';
+import { usePlanDraft, type DraftLine } from '../plan-draft';
 import { sharedCopy } from '../../../shared/copy';
-import { money, useMask } from '../../../shared/mask';
+import { PersonDot } from '../../../shared/person';
 import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy, spendLineArt } from '../copy';
@@ -28,10 +30,14 @@ import { NameSheet } from '../name-sheet';
 import { MemoSheet, OwnerChoice } from '../receipt-parts';
 import { salaryPaths } from '../paths';
 
+/** 이 화면에서 고친 값(‘수정하기’를 누르면 템플릿 초안에 담는다) */
+type Edit = Partial<Pick<DraftLine, 'amount' | 'starter' | 'name' | 'memo' | 'userId'>>;
+
 /**
  * W-01d 지출 줄 상세(2026-12-04 사용자 결정 “지출에서 세부 항목 눌렀을 때 보이는 바텀시트가 저축·투자 세부 항목 눌렀을 때랑 다름, 통일해 줘”):
- * 저축·투자 상세(W-10)와 같은 틀 — 매달 금액은 화면에서 바로 고치는 칸, 이름·메모·누구 몫은 접힌 줄, 맨 아래 ‘항목 지우기’.
- * 줄 금액 시트는 두 종류 모두 ‘금액 + 상세 보기’ 하나로 같아진다.
+ * 저축·투자 상세(W-10)와 같은 틀 — 매달 금액은 화면에서 바로 고치는 칸, 이름·메모는 접힌 줄, 맨 아래 ‘항목 지우기’.
+ * 2026-12-16 사용자 결정: 고친 것은 이 화면에 들고 있다가 머리 ‘수정하기’로 템플릿 초안에 담고(서버 저장은 W-01 ‘저장하기’),
+ * 고친 채 ‹를 누르면 “그만둘까요?”로 묻고 버린다.
  */
 export function W01dSpendLine() {
   const { id = '' } = useParams();
@@ -43,31 +49,38 @@ export function W01dSpendLine() {
   const me = useMe();
   const partner = usePartner();
   const space = useSpace();
-  const { masked } = useMask();
   const [fold, setFold] = useState<'name' | 'memo' | null>(null);
-  // 2026-12-07 사용자 결정: 줄 금액 0원 불가. 0원을 넣으면 저장하지 않고 칸 아래로 안내 한 줄
+  const [edit, setEdit] = useState<Edit>({});
+  // 2026-12-07 사용자 결정: 줄 금액 0원 불가. 0원을 넣으면 칸 아래로 안내 한 줄
   const [zeroAmount, setZeroAmount] = useState(false);
-  // ‘같이’ 줄 두 칸(2026-12-07 ADR 0013): 두 onChange(좁은 창 시트는 둘을 잇달아 커밋)를 한 번의 저장으로 모음
+  // 월 수입을 넘거나 1만 원 단위가 아닌 금액이 칸에 있으면 ‘수정하기’를 막는다
+  const [badAmount, setBadAmount] = useState(false);
+  // ‘같이’ 줄 두 칸(2026-12-07 ADR 0013): 두 onChange(좁은 창 시트는 둘을 잇달아 커밋)를 한 번에 모음
   const pending = useRef<{ mine: number; partner: number } | null>(null);
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기는 늘 확인창(줄은 되살릴 수 없음)
   const removeAsk = useRemoveConfirm({ body: sharedCopy.removeForeverBody });
-  // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 고치던 템플릿의 초안이 열려 있으면 여기서 고친 것도
-  // 바로 저장하지 않고 초안에 담는다(저장은 W-01 머리 ‘저장하기’ 한 번)
+  const leaveAsk = useLeaveConfirm();
+  // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 고친 것은 그 템플릿의 초안에 담고 저장은 W-01 머리 ‘저장하기’ 한 번
   const plan = usePlanDraft();
   const back = useBackOr(salaryPaths.plan);
-  if (!splits.data || !me.data || !space.data)
-    return <LoadingFrame current="salary" sub="detail" />;
-  // 2026-12-16 사용자 결정 “상세보기로 통일”: 아직 저장하지 않은 줄(초안에만 있는 줄)도 이 화면으로 온다.
+  // 아직 저장하지 않은 줄(초안에만 있는 줄)도 이 화면으로 온다(2026-12-16 “상세보기로 통일”).
   // 그 줄은 서버에 없으므로 고치던 템플릿에서 초안 key로 찾는다
   const split =
-    splits.data.find((s) => s.split_line.some((l) => l.id === id)) ??
-    splits.data.find((s) => s.id === plan.splitId);
+    splits.data?.find((s) => s.split_line.some((l) => l.id === id)) ??
+    splits.data?.find((s) => s.id === plan.splitId);
+  // 다른 길로 바로 들어왔으면 이 줄의 템플릿 초안을 연다(‘수정하기’는 늘 초안에 담는다)
+  useEffect(() => {
+    if (split && plan.splitId !== split.id) plan.open(split.id, split.version, split.split_line);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [split?.id, plan.splitId]);
+  if (!splits.data || !me.data || !space.data)
+    return <LoadingFrame current="salary" sub="detail" />;
   const serverLine = split?.split_line.find((l) => l.id === id);
   // 초안이 이 템플릿 것이면 화면도 초안 값으로 그린다(서버 값은 아직 예전 그대로다)
   const dl =
     plan.splitId && plan.splitId === split?.id ? plan.lines.find((d) => d.key === id) : undefined;
   const onDraft = !!dl;
-  const line = serverLine
+  const base = serverLine
     ? dl
       ? {
           ...serverLine,
@@ -80,7 +93,7 @@ export function W01dSpendLine() {
         }
       : serverLine
     : dl && split
-      ? // 저장해야 생기는 새 줄: 초안 값만으로 그린다(저축·투자면 이름은 만들려는 항목 이름)
+      ? // 저장해야 생기는 새 줄: 초안 값만으로 그린다
         {
           id,
           split_id: split.id,
@@ -97,45 +110,39 @@ export function W01dSpendLine() {
           in_checklist: true,
           auto_pay: false,
           auto_day: null,
+          created_at: null,
+          created_by: null,
         }
       : undefined;
-  if (!line) return <Navigate to={salaryPaths.plan} replace />;
-  const m = (v: number) => money(v, masked);
+  if (!base) return <Navigate to={salaryPaths.plan} replace />;
+  // 화면은 고친 값을 얹어 그린다
+  const line = {
+    ...base,
+    amount: edit.amount ?? base.amount,
+    starter_amount: edit.starter !== undefined ? edit.starter : base.starter_amount,
+    name: edit.name !== undefined ? edit.name : base.name,
+    memo: edit.memo !== undefined ? edit.memo : base.memo,
+    user_id: edit.userId !== undefined ? edit.userId : base.user_id,
+  };
+  const dirty =
+    line.amount !== base.amount ||
+    (line.starter_amount ?? null) !== (base.starter_amount ?? null) ||
+    (line.name ?? null) !== (base.name ?? null) ||
+    (line.memo || null) !== (base.memo || null) ||
+    (line.user_id ?? null) !== (base.user_id ?? null);
   const income = (me.data.monthly_income ?? 0) + (partner.data?.monthly_income ?? 0);
   const lines = splits.data.flatMap((s) => (s.id === split?.id ? s.split_line : []));
   const left0 = leftover(
     income,
     lines.map((l) => ({ kind: l.kind, amount: l.id === id ? 0 : l.amount, goalId: l.goal_id })),
   );
-  const refresh = () =>
-    Promise.all([qk.splits, ['pay_checklist']].map((k) => qc.invalidateQueries({ queryKey: k })));
-  const save = async (patch: Parameters<typeof setSplitLine>[1], text: string) => {
-    // 초안이면 서버로 가지 않는다(저장은 W-01 ‘저장하기’). 화면은 초안 값으로 바로 바뀌어 결과가 보이므로 Toast도 없다
-    if (onDraft) {
-      plan.set(id, {
-        ...(patch.amount !== undefined ? { amount: patch.amount } : {}),
-        ...(patch.name !== undefined ? { name: patch.name } : {}),
-        ...(patch.memo !== undefined ? { memo: patch.memo || null } : {}),
-        ...(patch.starter !== undefined ? { starter: patch.starter } : {}),
-        ...(patch.category !== undefined ? { category: patch.category } : {}),
-      });
-      return;
-    }
-    try {
-      await setSplitLine(id, patch);
-      await refresh();
-      toast(text);
-    } catch {
-      toast(copy.saveFailed);
-    }
-  };
-  const saveAmount = (v: number) => {
-    // 2026-12-07 사용자 결정: 줄 금액 0원은 저장하지 않고 안내만(칸 아래 “0원보다 큰 금액을 넣어 주세요”)
+  const put = (patch: Edit) => setEdit((e) => ({ ...e, ...patch }));
+  const setAmount = (v: number) => {
     setZeroAmount(v <= 0);
-    if (v <= 0 || v === line.amount) return;
-    // 늘려서 월급을 넘으면 저장하지 않음(06 3-3, core planInputCheck)
-    if (planInputCheck({ left0, before: line.amount, after: v }).blocked) return;
-    void save({ amount: v }, copy.lineChanged(line.name ?? '', m(v)));
+    // 늘려서 월 수입을 넘으면 담지 않음(06 3-3, core planInputCheck)
+    const bad = v <= 0 || planInputCheck({ left0, before: base.amount, after: v }).blocked;
+    setBadAmount(bad);
+    if (!bad) put({ amount: v });
   };
   // ‘같이’ 줄(연결)이면 내 몫·상대 몫 두 칸(2026-12-07 ADR 0013)
   const meId = me.data.id;
@@ -144,23 +151,25 @@ export function W01dSpendLine() {
   const myName = me.data.nickname || copy.ownerMeFallback;
   const partnerName = partner.data?.nickname || copy.partnerFallback;
   const sh = connected && line.user_id == null ? lineShares(line, { me: meId, starterId }) : null;
-  // 두 칸 저장: 어느 칸이 바뀌든 둘을 합쳐 총액·시작한 사람 몫으로 한 번 저장(좁은 창 시트의 잇단 커밋을 마이크로태스크로 모음).
-  // 총액이 1만 원 단위가 아니면 저장하지 않음(각 칸은 1만 원 단위가 아니어도 됨)
-  const saveShares = (patch: { mine?: number; partner?: number }) => {
-    const base = pending.current ?? { mine: sh?.mine ?? 0, partner: sh?.partner ?? 0 };
-    pending.current = { ...base, ...patch };
+  // 두 칸: 어느 칸이 바뀌든 둘을 합쳐 총액·시작한 사람 몫으로 담음(좁은 창 시트의 잇단 커밋을 마이크로태스크로 모음).
+  // 총액이 1만 원 단위가 아니면 담지 않음(각 칸은 1만 원 단위가 아니어도 됨)
+  const setShares = (patch: { mine?: number; partner?: number }) => {
+    const cur = pending.current ?? { mine: sh?.mine ?? 0, partner: sh?.partner ?? 0 };
+    pending.current = { ...cur, ...patch };
     queueMicrotask(() => {
       const p = pending.current;
       if (!p) return;
       pending.current = null;
       const total = p.mine + p.partner;
       setZeroAmount(total <= 0);
-      if (total <= 0 || total % 10_000 !== 0) return;
-      const saveVals = sharesToSave({ mine: p.mine, partner: p.partner }, { me: meId, starterId });
-      const curStarter = line.starter_amount ?? Math.floor(line.amount / 2);
-      if (saveVals.amount === line.amount && saveVals.starter === curStarter) return;
-      if (planInputCheck({ left0, before: line.amount, after: total }).blocked) return;
-      void save(saveVals, copy.lineChanged(line.name ?? '', m(total)));
+      const bad =
+        total <= 0 ||
+        total % 10_000 !== 0 ||
+        planInputCheck({ left0, before: base.amount, after: total }).blocked;
+      setBadAmount(bad);
+      if (bad) return;
+      const v = sharesToSave({ mine: p.mine, partner: p.partner }, { me: meId, starterId });
+      put({ amount: v.amount, starter: v.starter });
     });
   };
   const owner = partner.data
@@ -170,14 +179,40 @@ export function W01dSpendLine() {
         myName: me.data.nickname ?? '',
       }
     : null;
+  const commit = () => {
+    if (!dirty || badAmount) return;
+    plan.set(id, {
+      amount: line.amount,
+      starter: line.starter_amount,
+      name: line.name,
+      memo: line.memo || null,
+      userId: line.user_id,
+    });
+    exit();
+  };
+  // 만든 날·만든 사람(2026-12-16 사용자 결정, W-10과 같은 정보 묶음). 예전 줄은 몰라서 숨긴다
+  const createdAt = serverLine?.created_at ?? null;
+  const createdBy = serverLine?.created_by ?? null;
+  const nameOf = (uid: string) => (uid === meId ? myName : partnerName);
   const body = (
     <div key="l" className="hg-stack">
       <PageHeader
         // 2026-12-16 사용자 결정 “추가 상세 화면에서도 항목 이름 앞에 이모지”: W-01 줄과 같은 칩 그림
-        title={<NameWithArt name={line.name ?? ''} art={spendLineArt(line.name ?? '')} />}
+        title={<NameWithArt name={base.name ?? ''} art={spendLineArt(base.name ?? '')} />}
         backLabel={copy.back}
         backTo={copy.planTitle}
-        onBack={back}
+        onBack={() => leaveAsk.tryLeave(dirty, back)}
+        // 2026-12-16 사용자 결정: 머리 오른쪽 ‘수정하기’(고친 게 있을 때만). 템플릿 초안에 담기만 한다
+        action={
+          <button
+            type="button"
+            className="hg-btn hg-headaction hg-headaction--save"
+            disabled={!dirty || badAmount}
+            onClick={commit}
+          >
+            {copy.detailApply}
+          </button>
+        }
       />
       <div className="hg-page">
         <div className="hg-form hg-form--inline">
@@ -189,13 +224,13 @@ export function W01dSpendLine() {
               closeLabel={copy.close}
               confirmLabel={copy.ok}
               value={sh ? sh.mine : line.amount}
-              onChange={sh ? (v) => saveShares({ mine: v ?? 0 }) : (v) => saveAmount(v ?? 0)}
+              onChange={sh ? (v) => setShares({ mine: v ?? 0 }) : (v) => setAmount(v ?? 0)}
               second={
                 sh
                   ? {
                       label: partnerName,
                       value: sh.partner,
-                      onChange: (v) => saveShares({ partner: v ?? 0 }),
+                      onChange: (v) => setShares({ partner: v ?? 0 }),
                       allowZero: true,
                     }
                   : undefined
@@ -207,28 +242,20 @@ export function W01dSpendLine() {
             />
           </FormSection>
           {/* 2026-12-16 사용자 결정: ‘누구 몫이에요?’는 ‘매달 얼마씩?’ 바로 아래 */}
-          {owner && ownerChangeable({ kind: line.kind, user_id: line.user_id }, me.data.id) && (
+          {owner && ownerChangeable({ kind: base.kind, user_id: base.user_id }, me.data.id) && (
             <FormSection title={copy.ownerQ}>
               <OwnerChoice
                 value={owner.value}
-                onChange={(v: LineOwnerSide) => {
-                  const to =
-                    v === 'together'
-                      ? null
-                      : v === 'me'
-                        ? (me.data?.id ?? null)
-                        : (partner.data?.id ?? null);
-                  // 초안이면 누구 몫도 초안에(2026-12-16)
-                  if (onDraft) return plan.set(id, { userId: to });
-                  void (async () => {
-                    try {
-                      await setLineOwner(id, to);
-                      await refresh();
-                    } catch {
-                      toast(copy.saveFailed);
-                    }
-                  })();
-                }}
+                onChange={(v: LineOwnerSide) =>
+                  put({
+                    userId:
+                      v === 'together'
+                        ? null
+                        : v === 'me'
+                          ? (me.data?.id ?? null)
+                          : (partner.data?.id ?? null),
+                  })
+                }
                 partnerName={owner.partnerName}
                 myName={owner.myName}
                 title={false}
@@ -253,12 +280,37 @@ export function W01dSpendLine() {
             />
           </FormFolds>
         </div>
+        {createdAt && (
+          <>
+            <Band />
+            <section className="hg-page__info" aria-label={copy.info}>
+              <div className="hg-fdinfo">
+                <span>{copy.createdOnLabel}</span>
+                <span>{formatDateFull(kstDay(createdAt))}</span>
+              </div>
+              {createdBy && (
+                <div className="hg-fdinfo">
+                  <span>{copy.createdByLabel}</span>
+                  <span className="hg-row" style={{ gap: 'var(--space-2)', alignItems: 'center' }}>
+                    <PersonDot
+                      name={nameOf(createdBy)}
+                      starter={createdBy === starterId}
+                      userId={createdBy}
+                      size="sm"
+                    />
+                    {nameOf(createdBy)}
+                  </span>
+                </div>
+              )}
+            </section>
+          </>
+        )}
         {/* 2026-12-04: 위험한 동작이라 화면 맨 아래(저축·투자 상세와 같음) */}
         <button
           type="button"
           className="hg-btn hg-btn--link hg-btn--danger-text"
           style={{ alignSelf: 'center', marginTop: 'var(--space-4)' }}
-          aria-label={copy.removeLineLabel(line.name ?? '')}
+          aria-label={copy.removeLineLabel(base.name ?? '')}
           onClick={() => {
             // 2026-12-16: 초안이면 확인창 없이 초안에서만 뺀다 — 아직 지워지는 게 아니라서(저장할 때 지워진다)
             // 되돌릴 수 있고, 저장하지 않고 화면을 떠나면 그때 확인창이 받쳐 준다(확인창 기준 ②)
@@ -267,14 +319,13 @@ export function W01dSpendLine() {
               return exit();
             }
             removeAsk.ask(
-              line.name ?? '',
+              base.name ?? '',
               () =>
                 void deleteSplitLine(id)
                   .then(() => {
-                    toast(copy.lineDeleted(line.name ?? ''));
-                    // /current(한 번 더 넘김) 대신 그 템플릿으로 바로(화면 깜빡임을 줄인다)
+                    toast(copy.lineDeleted(base.name ?? ''));
                     exit();
-                    return refresh();
+                    return qc.invalidateQueries({ queryKey: qk.splits });
                   })
                   .catch(() => toast(copy.saveFailed)),
             );
@@ -283,6 +334,7 @@ export function W01dSpendLine() {
           {copy.removeLine}
         </button>
         {removeAsk.modal}
+        {leaveAsk.modal}
       </div>
       {fold === 'name' && (
         <NameSheet
@@ -292,7 +344,7 @@ export function W01dSpendLine() {
           onClose={() => setFold(null)}
           onConfirm={(v) => {
             setFold(null);
-            void save({ name: v }, copy.nameChanged);
+            put({ name: v });
           }}
         />
       )}
@@ -302,7 +354,7 @@ export function W01dSpendLine() {
           onClose={() => setFold(null)}
           onDone={(v) => {
             setFold(null);
-            void save({ memo: v || null }, copy.saved);
+            put({ memo: v || null });
           }}
         />
       )}
