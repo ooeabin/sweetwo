@@ -72,10 +72,10 @@ insert into public.asset (space_id, side, grp, kind, name, amount, owner, owner_
 select set_config('test.yg', public.add_saving_item('결혼 비용', 300000, 20000000, null, 5000000, auth.uid())::text, true);
 reset role;
 -- 찬우 몫 저금 줄을 확인해 둠(해제 뒤에도 모은 금액 유실 없음, 2026-11-30 ADR 0011)
-update public.salary_split set checklist_from = null where space_id = current_setting('test.space')::uuid;
-select public.make_checklist(current_setting('test.space')::uuid, null, public.kst_today());
+select set_config('test.checklist',
+  public.make_checklist(current_setting('test.space')::uuid, null, public.kst_today())::text, true);
 update public.pay_check_line set state = 'checked', checked_at = now(), checked_by = '11111111-1111-1111-1111-111111111111'
-  where goal_id = current_setting('test.cg')::uuid;
+  where checklist_id = current_setting('test.checklist')::uuid and goal_id = current_setting('test.cg')::uuid;
 
 -- 1. 해제 요청 → 대기: 예빈은 찬우 개인 저축·투자을 못 봄, 묶음은 멈춤
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
