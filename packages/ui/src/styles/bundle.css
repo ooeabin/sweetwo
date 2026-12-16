@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (917791eb). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (246b2781). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3995,17 +3995,17 @@ button.hg-datepill { cursor: pointer; }
 
 /* 2026-12-01 줄 주인 꼬리표(ADR 0011, 20 ‘월급 탭 v3’ 줄 주인 2번, ReceiptCard.md ‘줄 주인’): 이름 바로 앞 작은 회색 “나” / “{이름}”.
    13/400 slate, 이름과 4, 알약·바탕 없음. W-01 줄(ReceiptRows), W-02·W-10 확인 줄(TransferRow 이름 안)에서 같은 모양. ‘같이’ 줄은 없음 */
-/* 2026-12-16 사용자 결정 “템플릿 상세에서 각 항목들 앞에 있는 이모지에 동그라미 배경색 깔아주자”:
-   줄 앞 그림을 회색 원(surface-alt) 24px 안에 14px로 넣는다(2026-12-16 사용자 제보 “이모지가 커진 것
-   같은데 그리고 옆에 항목 문구랑 거리가 먼 듯” → “이모지 크기가 쫌 크지 않나”: 원 32·그림 20에서 두 번
-   줄임 → 같은 날 “동그라미 바탕에 꽉 차게 들어감, 패딩 적용돼야지”: 그림이 네모라 모서리가 둥근 원 가장자리에
-   거의 닿아 꽉 차 보여, 16 → 14로 한 번 더 줄여 원 안 여백을 둔다). 줄 앞 칸 표준(hg-lead 32)보다 한 단계
-   작은 것은 W-01 줄 이름이 15px로 한 단계 작아서다. 줄 높이(64)는 그대로 */
-.hg-receipt__art { display: grid; place-items: center; flex: none; width: 24px; height: 24px; margin-right: calc(var(--space-1) * -1); border-radius: var(--radius-full); background: var(--surface-alt); }
-.hg-receipt__art img { width: 14px; height: 14px; }
-/* 보조 줄이 있는 줄은 줄 상자가 위쪽 맞춤이라(hg-receipt__main), 원은 이름 **첫 줄 가운데**에 맞춘다 */
-.hg-receipt__main .hg-receipt__art { align-self: flex-start; margin-top: calc(var(--space-1) * -1); }
-.hg-receipt__main:not(:has(.hg-receipt__note, .hg-receipt__amtsub)) .hg-receipt__art { align-self: center; margin-top: 0; }
+/* 2026-12-17 사용자 결정 “그냥 원배경 없애”: 줄 앞 그림의 회색 원 배경을 없앤다. 2026-12-16에 원을 깔았으나
+   (“각 항목들 앞에 있는 이모지에 동그라미 배경색 깔아주자”), 가로로 넓적한 그림(관리비 경비 모자 116×84 등)이
+   둥근 원 안에서 세로로 비어 작아 보였다. 파일은 모두 같은 크기로 정규화돼 있고(측정상 덩치 ≈82% 일정, 가로세로
+   비만 다름), 배경이 없는 추가 화면 칩(`hg-chip__art`)에서는 모두 고르게 보인다 — 그래서 재추출 없이 원만 없애고
+   영수증 그림도 칩과 같은 기본(20px, object-fit contain, 배경 없음)으로 둔다. 보조 줄이 있는 줄은 그림을 이름
+   첫 줄에 맞춘다(원이 없어 margin 보정 불필요). 줄 높이(64)는 그대로.
+   2026-12-17 사용자 결정 “이모지들 크기 한단계씩 키워줘”: 배경을 없앤 뒤 그림만 한 단계 키운다(기본 20 → 24,
+   칩은 20 그대로라 영수증에만 둠, object-fit contain은 그대로) */
+.hg-receipt__art { width: 24px; height: 24px; }
+.hg-receipt__main .hg-receipt__art { align-self: flex-start; }
+.hg-receipt__main:not(:has(.hg-receipt__note, .hg-receipt__amtsub)) .hg-receipt__art { align-self: center; }
 .hg-receipt__owner { display: inline-block; margin-right: var(--space-1); font: var(--text-note); font-variant-numeric: normal; color: var(--slate); text-decoration: none; vertical-align: baseline; }  /* 2026-12-16 사용자 결정: 이름 앞이 아니라 금액 바로 앞(“목돈   냥 1,500,000원”) */
 
 /* ── 문장 줄바꿈 2026-12-02(사용자 결정, DESIGN.md ‘정렬’, components/Sentences.md) ──
