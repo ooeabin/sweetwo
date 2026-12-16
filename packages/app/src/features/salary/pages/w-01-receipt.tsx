@@ -53,7 +53,6 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-route
 import { useBackOr } from '../../../shared/back-or';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { draftChanged, toDraft, usePlanDraft, type DraftLine } from '../plan-draft';
-import { PersonDot } from '../../../shared/person';
 import { changeBand, track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
