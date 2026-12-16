@@ -2492,13 +2492,18 @@ button.hg-rankrow:focus-visible { outline: 2px solid var(--focus-ring); outline-
 .hg-plansum__sal { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); width: fit-content; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .hg-plansum__amt { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: 700 34px/38px var(--font-sans); letter-spacing: -0.5px; font-variant-numeric: tabular-nums; text-align: left; }
 button.hg-plansum__amt { cursor: pointer; }
-.hg-plansum__lock { flex: none; color: var(--slate); }
-.hg-plansum__people { margin: var(--space-3) 0 0; padding: 0; list-style: none; }
-.hg-plansum__person { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: var(--weight-medium) 15px/22px var(--font-sans); text-align: left; }
+/* 합계 아래 한 줄: 겹친 프로필 사진 + 사람별 이름과 월 수입. */
+.hg-plansum__people { display: flex; align-items: center; gap: var(--space-2); }
+.hg-plansum__people > .hg-avatars { flex: none; }
+.hg-plansum__plist { display: flex; align-items: center; gap: var(--space-3); min-width: 0; margin: 0; padding: 0; list-style: none; }
+.hg-plansum__plist > li { min-width: 0; }
+.hg-plansum__person { display: flex; align-items: center; gap: var(--space-1); max-width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: var(--text-note); text-align: start; }
 button.hg-plansum__person { cursor: pointer; }
-.hg-plansum__pname { flex: 1; min-width: 0; color: var(--ink-2); }
-.hg-plansum__pnote { display: block; font: 400 13px/18px var(--font-sans); color: var(--slate); }
-.hg-plansum__pamt { flex: none; font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+button.hg-plansum__person .hg-plansum__pamt { text-decoration: underline; text-underline-offset: 0.15em; }
+.hg-plansum__pname, .hg-plansum__pnote, .hg-plansum__pamt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hg-plansum__pname { color: var(--ink-2); }
+.hg-plansum__pnote { color: var(--slate); }
+.hg-plansum__pamt { flex: 0 1 auto; font-weight: 700; }
 .hg-plansum__go { flex: none; color: var(--slate); }  /* 줄 오른쪽 ›(월급 줄 등). 2026-12-02 저축·투자 0원 행동 줄은 없앴지만 다른 줄이 계속 씀 */
 .hg-plansum__title { margin: var(--space-3) 0 0; font: 700 17px/30px var(--font-sans); letter-spacing: -0.3px; }
 .hg-plansum__title--error { color: var(--danger); }  /* 2026-11-19 문장 전체 빨강. 2026-11-26부터 쓰지 않음(금액만 .hg-over) */
@@ -3261,9 +3266,6 @@ button.hg-datepill { cursor: pointer; }
 .hg-plansum__legend li { font: var(--text-value); color: var(--slate); }
 .hg-plansum__lname { color: var(--slate); }
 .hg-plansum__lamt { font-weight: 400; }
-.hg-plansum__pname, .hg-plansum__person { font: var(--text-value); }
-.hg-plansum__pamt { font-weight: 700; }
-.hg-plansum__pnote { font: var(--text-note); }
 .hg-plancard__head { min-height: 0; padding: 0 0 var(--space-1); }
 .hg-plancard__title { font: var(--text-amount); letter-spacing: 0; }
 .hg-plancard__sum { font: var(--text-value); color: var(--slate); }
