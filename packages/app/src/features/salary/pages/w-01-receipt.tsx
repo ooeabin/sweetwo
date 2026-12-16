@@ -6,7 +6,6 @@ import {
   saveTemplateLines,
   scheduleSalaryChange,
   setSavingOwner,
-  SavingItemBlocked,
   SplitBlocked,
   StaleTemplate,
   type SplitLine,
@@ -20,7 +19,6 @@ import {
   groupSpendLines,
   planRatio,
   joinLineNote,
-  lineOwnerOk,
   lineOwnerSide,
   lineShares,
   ownerChoiceShown,
@@ -167,7 +165,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   // 이번 달 쓰는 템플릿이 아니면 월급날 확인 목록·홈과 이어지지 않는다(그 템플릿만 고친다)
   const isCurrent = !!split?.is_active;
   const canEdit = !!split && !pending;
-  const myId = me.data?.id ?? '';
   const serverLines = [...(split?.split_line ?? [])].sort((a, b) => a.sort - b.sort);
   // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 줄을 고쳐도 바로 저장하지 않고 초안(features/salary/plan-draft)에
   // 쌓았다가 머리 ‘저장하기’ 한 번에 보낸다. 순서 바꾸기도 초안에 담긴다
@@ -209,12 +206,12 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   useEffect(() => {
     if (!lineParam || !split) return;
     const l = split.split_line.find((x) => x.goal_id === lineParam);
-    // 남의 몫 저금 줄은 시트를 열지 않음(W-10도 ‘매달 금액 바꾸기’를 숨김, 줄 주인 5번)
-    if (l && canEdit && lineOwnerOk(l.user_id, myId)) setSheet({ line: l, from: 'saving_detail' });
+    // 2026-12-17(ADR 0015): 모든 줄을 누구나 고친다 — 남의 몫 저금 줄도 시트를 연다
+    if (l && canEdit) setSheet({ line: l, from: 'saving_detail' });
     const next = new URLSearchParams(params);
     next.delete('line');
     setParams(next, { replace: true });
-  }, [lineParam, split, canEdit, myId, params, setParams]);
+  }, [lineParam, split, canEdit, params, setParams]);
 
   // `?income=1`: 월급 금액 시트(3b)를 열고 시작(한 번). W-11·W-10 매달 금액이 월급을 넘을 때 ‘월급 고치기’(2026-11-26)
   const incomeParam = params.get('income');
@@ -392,10 +389,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       if (e.reason === 'duplicate_line') return toast(copy.duplicateName);
       if (e.reason === 'too_many_custom') return toast(copy.tooManyLines);
       if (e.reason === 'unlink_pending') return toast(copy.splitPending);
-      if (e.reason === 'not_owner') return toast(copy.notOwner(partnerName));
     }
-    if (e instanceof SavingItemBlocked && e.reason === 'not_owner')
-      return toast(copy.notOwner(partnerName));
     toast(copy.failed);
   };
   const run = async (job: () => Promise<void>) => {
@@ -685,9 +679,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   // ── 화면 ────────────────────────────────────────────────────────────
   const rowsOf = (group: SplitLine[]): ReceiptLine[] =>
     group.map((l) => {
-      // 남의 몫 줄(상대 몫 지출·저축·투자)은 보기만: 자물쇠, 누르면 Toast(20 ‘월급 탭 v3’ 줄 주인 3번).
-      // 상대 몫 저축·투자 줄은 W-10(보기만, 줄 주인 5번)으로 감
-      const lineLocked = !lineOwnerOk(ownerOf(l), m.id);
+      // 2026-12-17(ADR 0015): ‘누구 몫’은 표시일 뿐 — 모든 줄을 누구나 고친다(남의 몫 잠금 없앰).
       // 저축·투자 줄(2026-11-19 시안): 오른쪽 굵은 금액 + 이름 아래 보조 한 줄 “모은 금액 1,240만 원, 목표 금액의 62%”
       // + 목표 금액이 있으면 4px 진행 막대. 자동 줄은 보조 줄 끝 “자동으로 나가요”.
       // 눌러서 W-10 상세로(편집하기 중에는 금액 시트). 같이 모으기에 든 저금은 내 몫만
@@ -748,7 +740,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
               ),
             )
           : spoken(ownerSpoken(l, copy.rowLabel(name, won(l.amount)))),
-        locked: lineLocked,
         fresh: l.id === fresh,
         note,
         // 2026-11-26: 0%면 막대를 그리지 않음(끊긴 구분선처럼 보여서). 보조 줄 “목표 금액 …”은 그대로
@@ -758,19 +749,15 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
             : undefined,
         // 2026-11-26 ‘W-01 정리 A안’: 누르면 열리는 줄은 모두 오른쪽 ›, 금액 끝선을 한 줄로.
         // 2026-12-04 사용자 제보 “목돈 눌렀을 때랑 관리비 눌렀을 때랑 이동 경로가 다름”: 저축·투자 줄도 지출 줄처럼
-        // 금액 시트를 연다(시트 안 ‘자세히 보기’가 W-10으로). 고칠 수 없는 줄만 예전처럼 바로 W-10(보기 전용)
-        go: !lineLocked && (!!(si && l.goal_id) || canEdit),
-        onOpen: lineLocked
-          ? si && l.goal_id
+        // 금액 시트를 연다(시트 안 ‘자세히 보기’가 W-10으로). 2026-12-17(ADR 0015): 모든 줄을 누구나 고친다.
+        go: !!(si && l.goal_id) || canEdit,
+        onOpen: canEdit
+          ? () => {
+              if (!offline()) setSheet({ line: l });
+            }
+          : si && l.goal_id
             ? () => nav(savingPaths.item(l.goal_id as string), { state: { templateId: split?.id } })
-            : () => toast(copy.notOwner(partnerName))
-          : canEdit
-            ? () => {
-                if (!offline()) setSheet({ line: l });
-              }
-            : si && l.goal_id
-              ? () => nav(savingPaths.item(l.goal_id as string), { state: { templateId: split?.id } })
-              : undefined,
+            : undefined,
       };
     });
   // 순서 바꾸기 상태(2026-11-26, 예전 편집 모드)에도 줄 지우기 버튼이 없음: 지우기는 줄 상세에서만(2026-12-04)
@@ -782,7 +769,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     moved: copy.moved,
     remove: copy.remove,
     removeLabel: copy.removeLabel,
-    locked: copy.locked,
   };
   const customs = serverLines.filter((l) => l.kind === 'custom').length;
   // ── 요약 카드 월급(20 W-01 3·3b, 2026-11-19 사용자 결정): 큰 금액 + 연필을 누르면 월급 금액 시트(내 월급만, S-11과 같은 저장 길

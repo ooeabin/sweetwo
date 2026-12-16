@@ -80,15 +80,15 @@ select results_eq(
   $$ values ('achieved', 600000::bigint) $$, '되돌리면 예전 목표 금액으로 달성');
 reset role;
 
--- 예빈 합류: 찬우 몫 저금은 보기만(2026-11-30 줄 주인)
+-- 예빈 합류: 찬우 몫 저금도 예빈이 고침(ADR 0015: 수정은 누구나)
 update public.goal set owner_user_id = '11111111-1111-1111-1111-111111111111' where name = '가전 바꾸기';
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
 select public.complete_signup('kakao', null, false, 'v1');
 select public.join_space(current_setting('test.code'));
 select public.finish_join();
-select throws_ok($$ select public.saving_item_retarget(pg_temp.item('가전 바꾸기'), 2000000) $$, '42501', 'not_owner',
-  '주인 있는 저금은 주인만 바꿈');
+select lives_ok($$ select public.saving_item_retarget(pg_temp.item('가전 바꾸기'), 2000000) $$,
+  '주인 있는 저금도 파트너가 목표 금액을 바꿈(ADR 0015)');
 
 select * from finish();
 rollback;

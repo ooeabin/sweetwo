@@ -2,7 +2,7 @@
 -- 1 데이터 바꾸기 리허설(각자 → 하나, 모은 금액 유실 없음) 2 줄 주인 권한 3 보기 4 옛 관리 형태 함수
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(32);
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
   ('22222222-2222-2222-2222-222222222222', 'yebin@example.com'),
@@ -55,41 +55,39 @@ select results_eq($$ select g.name, l.user_id from public.split_line l join publ
   '저금 줄은 주인 그대로(줄 주인 = 저금 주인)');
 select is(public.goal_saved(current_setting('test.g1')::uuid), 1000000::bigint, '찬우 결혼 = 시작 100만');
 
--- ── 2. 줄 주인 ──
+-- ── 2. 줄 주인(ADR 0015: 수정은 누구나, ‘누구 몫’은 표시일 뿐) ──
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
-select throws_ok($$ select public.split_line_set((select id from public.split_line where kind = 'saving'
-  and user_id = '11111111-1111-1111-1111-111111111111'), 0) $$, '42501', 'not_owner', '남의 몫 저금 줄 못 고침');
+select lives_ok($$ select public.split_line_set((select id from public.split_line where kind = 'saving'
+  and user_id = '11111111-1111-1111-1111-111111111111'), 50000) $$, '남의 몫 저금 줄도 고침(ADR 0015)');
 select lives_ok($$ select public.split_line_set((select id from public.split_line where kind = 'custom' and name = '식비'), 900000) $$,
   '같이 줄은 누구나');
 select lives_ok($$ select public.split_line_set_owner((select id from public.split_line where kind = 'custom' and name = '식비'), auth.uid()) $$,
   '같이 줄을 내 몫으로');
-update public.goal set name = '예빈이 바꿈' where id = current_setting('test.g1')::uuid;
-select throws_ok($$ select public.adjust_saving(current_setting('test.g1')::uuid, 10000) $$, '42501', 'not_owner',
-  '남의 몫 저금 바로잡기 못 함');
+select lives_ok($$ select public.saving_item_retarget(current_setting('test.g1')::uuid, 2000000) $$,
+  '남의 몫 저금 목표 금액도 고침(ADR 0015)');
+select lives_ok($$ select public.adjust_saving(current_setting('test.g1')::uuid, 10000) $$,
+  '남의 몫 저금 바로잡기도 함(ADR 0015)');
 select isnt(public.add_saving_item('여행', 100000, null, null, 0, '11111111-1111-1111-1111-111111111111'), null,
   '상대 몫 저금도 만들 수 있음');
 select throws_ok($$ select public.add_saving_item('여행2', 100000, null, null, 0, '33333333-3333-3333-3333-333333333333') $$,
   '22023', 'bad_owner', '다른 공간 사람 몫은 못 만듦');
 reset role;
-select is((select name from public.goal where id = current_setting('test.g1')::uuid), '찬우 결혼', '남의 몫 저금 이름 그대로(RLS)');
 select is((select user_id from public.split_line where kind = 'custom' and name = '식비'), '22222222-2222-2222-2222-222222222222'::uuid,
   '누구 몫 저장');
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
-select throws_ok($$ select public.split_line_set((select id from public.split_line where kind = 'custom' and name = '식비'), 0) $$,
-  '42501', 'not_owner', '예빈 몫이 된 줄은 찬우가 못 고침');
-select throws_ok($$ select public.save_split(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '식비', 'amount', 1))) $$,
-  '42501', 'not_owner', '통째 저장으로도 남의 몫 금액은 못 바꿈');
+select lives_ok($$ select public.split_line_set((select id from public.split_line where kind = 'custom' and name = '식비'), 0) $$,
+  '예빈 몫이 된 줄도 찬우가 고침(ADR 0015)');
+select lives_ok($$ select public.save_split(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '식비', 'amount', 1))) $$,
+  '통째 저장으로 남의 몫 금액도 바꿈(ADR 0015)');
 select throws_ok($$ select public.save_split('[]'::jsonb, auth.uid()) $$, '22023', 'joint_split_has_no_owner', '각자 계획 저장 거절');
--- 통째 저장에서 빠진 남의 몫 줄은 그대로 남음
+-- 통째 저장은 받은 줄 목록이 그대로 계획이 된다(ADR 0015: 빠진 줄은 지워짐)
 select lives_ok($$ select public.save_split(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '외식', 'amount', 100000))) $$,
-  '같이 줄만 다시 저장');
+  '통째 저장으로 ‘외식’ 한 줄만 남김');
 reset role;
-select results_eq($$ select kind::text, coalesce(name, '-') from public.split_line where user_id = '22222222-2222-2222-2222-222222222222' order by kind, name $$,
-  $$ values ('custom', '식비'), ('saving', '-') $$, '예빈 몫 줄은 지워지지 않음');
-select is((select count(*)::int from public.split_line where kind = 'saving' and user_id = '11111111-1111-1111-1111-111111111111'), 0,
-  '내 몫 줄은 내가 통째 저장에서 빼면 빠짐(주인이니까)');
+select results_eq($$ select kind::text, coalesce(name, '-') from public.split_line order by kind, name $$,
+  $$ values ('custom', '외식') $$, '통째 저장에서 빠진 줄은 지워짐(누구 것이든)');
 
 -- ── 3. 보기: 같은 공간이면 월급·계획·수입 기록 모두 ──
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');

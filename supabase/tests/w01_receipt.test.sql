@@ -145,32 +145,32 @@ select ok((select closed_at is not null and deleted_at is null from public.goal 
 select is(pg_temp.sl(auth.uid(), 'saving', '청약'), null, '월급 계획에서 빠짐');
 reset role;
 
--- 예빈 합류(2026-11-30 ADR 0011: 공동 월급 계획 하나): 찬우 몫 줄(용돈)은 보기만, 같이 줄은 고침
+-- 예빈 합류(2026-11-30 ADR 0011: 공동 월급 계획 하나). ADR 0015: 수정은 누구나, ‘누구 몫’은 표시일 뿐
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
 select public.complete_signup('kakao', null, false, 'v1');
 select public.join_space(current_setting('test.code'));
 update public.app_user set nickname = '예빈', monthly_income = 2700000, payday = 10 where id = auth.uid();
 select public.complete_join(jsonb_build_array(jsonb_build_object('kind', 'allowance', 'amount', 270000)));
-select throws_ok(format('select public.split_line_set(%L, 0)',
+select lives_ok(format('select public.split_line_set(%L, 300000)',
   pg_temp.sl(null, 'allowance')),
-  '42501', 'not_owner', '파트너 몫(용돈) 금액 막음');
+  '파트너 몫(용돈) 금액도 고침(ADR 0015)');
 select throws_ok(format('select public.split_line_delete(%L)',
   pg_temp.sl(null, 'allowance')),
-  '42501', 'not_owner', '파트너 몫 줄 지우기 막음');
+  '22023', 'keep_allowance', '용돈 줄은 지울 수 없음(주인과 상관없이)');
 select lives_ok(format('select public.split_line_set(%L, 700000)', pg_temp.sl(null, 'living')), '같이 줄은 예빈도 고침');
 select lives_ok(format('select public.split_line_add(%L, %L, 30000, %L, %L)', pg_temp.split(null), 'custom', '운동', auth.uid()),
   '내 몫 줄 추가');
 select throws_ok(format('select public.split_line_add(%L, %L, 30000, %L, %L)', pg_temp.split(null), 'custom', '책',
   '33333333-3333-3333-3333-333333333333'), '22023', 'bad_user', '다른 공간 사람 몫은 못 만듦');
 reset role;
--- 찬우는 예빈 몫 줄을 못 고치고 누구 몫도 못 바꿈, 같이 줄은 누구 몫을 바꿈
+-- 찬우도 예빈 몫 줄을 고치고 누구 몫도 바꿈(ADR 0015)
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
-select throws_ok(format('select public.split_line_set(%L, 0)', pg_temp.sl(null, 'custom', '운동')), '42501', 'not_owner',
-  '예빈 몫 줄은 찬우가 못 고침');
-select throws_ok(format('select public.split_line_set_owner(%L, null)', pg_temp.sl(null, 'custom', '운동')), '42501', 'not_owner',
-  '예빈 몫을 같이로 못 바꿈');
+select lives_ok(format('select public.split_line_set(%L, 0)', pg_temp.sl(null, 'custom', '운동')),
+  '예빈 몫 줄도 찬우가 고침(ADR 0015)');
+select lives_ok(format('select public.split_line_set_owner(%L, null)', pg_temp.sl(null, 'custom', '운동')),
+  '예빈 몫을 같이로 바꿈(ADR 0015)');
 select lives_ok(format('select public.split_line_set_owner(%L, %L)', pg_temp.sl(null, 'custom', '아파트 관리비'), auth.uid()),
   '같이 줄을 내 몫으로');
 reset role;

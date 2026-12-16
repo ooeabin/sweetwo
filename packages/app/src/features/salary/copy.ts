@@ -257,7 +257,6 @@ export const copy = {
   removeLabel: (name: string) => `${name} 지우기`,
   /** 금액 시트의 줄 지우기 화면 읽기 이름(키패드 ‘한 글자 지우기’와 구분, 2026-11-13 UX B M8) */
   removeLineLabel: (name: string) => `${name} 항목 지우기`,
-  locked: '보기만 할 수 있어요',
   // 줄 주인 ‘누구 몫’(2026-11-30 ADR 0011, 20 ‘월급 탭 v3’ 줄 주인 1~7번) [확인 필요]
   // 2026-12-01 사용자 결정: 고르기·꼬리표 ‘같이’ → ‘반반’, ‘나’ → 내 닉네임(상대는 상대 닉네임, 없으면 ‘파트너’)
   // 2026-12-07 ADR 0013: ‘반반’을 ‘같이’로 되돌림 — ‘같이’ 줄이 사람별 금액을 갖게 되어
@@ -272,7 +271,6 @@ export const copy = {
   ownerMeFallback: '나',
   /** 줄 화면 읽기 이름 앞(“예빈 몫, 공과금 880,000원”, 내 몫도 “찬우 몫, …”) */
   ownerSpoken: (owner: string | null, rest: string) => (owner ? `${owner} 몫, ${rest}` : rest),
-  notOwner: (name: string) => `${name}님 몫이라 ${name}님만 고칠 수 있어요`,
   ownerChanged: (name: string) => `${name} 몫을 바꿨어요`,
   lineChanged: (name: string, amount: string) => `${object(name)} ${amount}으로 바꿨어요`,
   lineAdded: (name: string) => `${object(name)} 추가했어요`,
@@ -457,7 +455,6 @@ export const copy = {
   rowSet: '정하기', // [확인 필요] 값 자리(아직 정하지 않음)
   remainMore: (amount: string) => `${amount} 더 필요해요`, // [확인 필요] 기한 줄 보조(날짜는 값 자리에 있음)
   closedNote: '그만 모으기로 했어요', // [확인 필요]
-  partnerItem: (name: string) => `${name}님 몫이에요. 보기만 할 수 있어요`, // [확인 필요] 2026-11-30 20 ‘월급 탭 v3’ 줄 주인 5번(예전 “…님이 모으고 있어요”)
   itemPending: '연결 해제를 기다리는 동안에는 저축·투자를 고칠 수 없어요', // 2026-11-12 S7-09 W-10 맨 위 회색 한 줄
   menu: '더보기',
   rename: '이름 바꾸기',

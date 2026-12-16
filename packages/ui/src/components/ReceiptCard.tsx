@@ -14,8 +14,6 @@ export interface ReceiptLine {
   amount: string;
   /** 줄을 누르면(금액 시트). 없으면 누를 수 없음 */
   onOpen?: () => void;
-  /** 보기만(자물쇠) */
-  locked?: boolean;
   /** 줄 주인 꼬리표(“{내 닉네임}” / “{상대 닉네임}”, 2026-11-30 ADR 0011, 2026-12-01 예전 “나”). ‘같이’ 줄은 없음. 이름 바로 앞 13 slate */
   owner?: string;
   /** 편집 모드 ‘지우기’(없으면 지울 수 없는 줄) */
@@ -43,7 +41,6 @@ export interface ReceiptEditLabels {
   moved: (name: string, pos: number) => string;
   remove: string;
   removeLabel: (name: string) => string;
-  locked: string;
 }
 
 /**
@@ -217,12 +214,6 @@ export function ReceiptRows({
               ) : (
                 <span className="hg-receipt__main" aria-label={l.label}>
                   {main}
-                </span>
-              )}
-              {l.locked && (
-                <span className="hg-receipt__lock" title={labels.locked}>
-                  <Icon name="lock" size={16} />
-                  <span className="hg-sr">{labels.locked}</span>
                 </span>
               )}
               {edit && onMove && lines.length > 1 && (

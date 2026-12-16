@@ -91,13 +91,13 @@ select throws_ok(format('select public.money_in_set(%L, 500000)', current_settin
   '나눠 넣은 것보다 적게 못 고침');
 reset role;
 
--- 다른 사람의 돈·저금
+-- 다른 사람의 돈·저금: 내 돈은 상대 저금에도 나눠 넣음(ADR 0015: 수정은 누구나), 남의 돈은 못 나눔
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
 select public.log_money_in(300000, '2026-10-01', 'family');
-select throws_ok(format('select public.distribute_money_in(%L, %L)', (select id from public.money_in limit 1),
+select isnt(public.distribute_money_in((select id from public.money_in where owner_user_id = auth.uid() limit 1),
   jsonb_build_array(jsonb_build_object('goal_id', current_setting('test.g'), 'amount', 100000))),
-  '42501', 'not_owner', '남의 저금에는 못 넣음');
+  null, '남의 저금에도 내 돈을 나눠 넣음(ADR 0015)');
 select throws_ok(format('select public.distribute_money_in(%L, %L)', current_setting('test.m1'), '[]'), '42501', 'not_found',
   '남의 돈 들어왔어요는 못 나눔');
 reset role;

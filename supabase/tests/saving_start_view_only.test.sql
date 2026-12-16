@@ -68,22 +68,21 @@ select public.split_line_add((select id from public.salary_split where owner_use
 select public.add_saving_item('카메라', 100000, 1000000, null, 0, auth.uid());
 reset role;
 
--- 2) 찬우가 예빈 몫을 고치려 함: 보기만
+-- 2) 찬우가 예빈 몫도 고침(ADR 0015: 수정은 누구나)
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
-select throws_ok($$ select public.split_line_set((select id from public.split_line where kind = 'custom' and name = '용품'), 500000) $$,
-  '42501', 'not_owner', '파트너 몫 지출 줄은 못 고침');
-select throws_ok($$ select public.save_split(jsonb_build_array(
-  jsonb_build_object('kind', 'custom', 'name', '용품', 'amount', 500000))) $$,
-  '42501', 'not_owner', '통째 저장으로도 파트너 몫 금액은 못 바꿈');
-update public.goal set name = '찬우가 바꿈' where id = (select id from public.goal where name = '카메라');
-select is((select count(*)::int from public.goal where name = '카메라'), 1, '파트너 저금 이름은 그대로(RLS)');
-select throws_ok($$ select public.saving_item_stop((select id from public.goal where name = '카메라')) $$,
-  '42501', 'not_owner', '파트너 저금 그만 모으기 못 함');
+select lives_ok($$ select public.split_line_set((select id from public.split_line where kind = 'custom' and name = '용품'), 500000) $$,
+  '파트너 몫 지출 줄도 고침(ADR 0015)');
+select lives_ok($$ update public.goal set name = '찬우가 바꿈' where id = (select id from public.goal where name = '카메라') $$,
+  '파트너 저금 이름도 바로 고침(ADR 0015)');
+select is((select count(*)::int from public.goal where name = '찬우가 바꿈'), 1, '파트너가 고친 저금 이름이 저장됨(ADR 0015)');
+select lives_ok($$ select public.saving_item_stop((select id from public.goal where name = '찬우가 바꿈')) $$,
+  '파트너 저금도 그만 모음(ADR 0015)');
 select lives_ok($$ select public.split_line_set((select id from public.split_line where kind = 'custom' and name = '식비'), 900000) $$,
   '같이 줄은 고침');
 reset role;
-select is((select amount from public.split_line where kind = 'custom' and name = '용품'), 680000::bigint, '예빈 몫 그대로');
+select is((select amount from public.split_line where kind = 'custom' and name = '용품'), 500000::bigint,
+  '찬우가 고친 예빈 몫이 저장됨(ADR 0015)');
 
 -- 파트너 변경 알림 문구: ‘저축·투자’
 select is(public.partner_change_title('goal', '카메라', '예빈'), '예빈님이 카메라 저축·투자를 바꿨어요', '알림 제목은 ‘저축·투자’');
