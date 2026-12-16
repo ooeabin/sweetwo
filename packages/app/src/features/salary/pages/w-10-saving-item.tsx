@@ -5,12 +5,14 @@ import {
   kstDateOf as kstDay,
   leftover,
   lineOwnerSide,
+  lineShares,
   ownerChoiceShown,
   planInputCheck,
   quickChips,
   SAVING_ART,
   savingKindByName,
   savingRemain,
+  sharesToSave,
   type LineOwnerSide,
 } from '@sweetwo/core';
 import {
@@ -24,7 +26,7 @@ import {
   PageHeader,
 } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PersonDot } from '../../../shared/person';
 import { useBackOr } from '../../../shared/back-or';
@@ -63,7 +65,12 @@ export function W10SavingItem() {
   const splits = useSplits();
   // 저금 카드 ‘자세히 보기’(기한, 월 필요액, 예상, 남은 금액). 처음엔 접힘(2026-11-15 3차 검토)
   const [more, setMore] = useState(false);
-  const [edit, setEdit] = useState<{ amount?: number; userId?: string | null }>({});
+  const [edit, setEdit] = useState<{
+    amount?: number;
+    starter?: number | null;
+    userId?: string | null;
+  }>({});
+  const pending = useRef<{ mine: number; partner: number } | null>(null);
   const [badAmount, setBadAmount] = useState(false);
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
@@ -117,9 +124,19 @@ export function W10SavingItem() {
   const dLine = draftLines.find((l) => l.kind === 'saving' && l.goalId === g.id);
   const baseAmount = dLine?.amount ?? i.monthly;
   const baseOwner = dLine ? (dLine.userId ?? null) : g.owner_user_id;
+  const baseStarter = dLine ? (dLine.starter ?? null) : null;
   const monthly = edit.amount ?? baseAmount;
   const ownerNow = edit.userId !== undefined ? edit.userId : baseOwner;
-  const dirty = monthly !== baseAmount || ownerNow !== baseOwner;
+  const starterNow = edit.starter !== undefined ? edit.starter : baseStarter;
+  const dirty =
+    monthly !== baseAmount || ownerNow !== baseOwner || (starterNow ?? null) !== baseStarter;
+  // ‘같이’면 내 몫·상대 몫 두 칸(2026-12-07 ADR 0013, W-01d와 같음. 2026-12-16 사용자 결정 “같이 클릭했을 때는 각각 금액 입력하는 인풋”)
+  const starterId = d.space.created_by;
+  const connected = ownerChoiceShown(d.space.couple_state) && !!partnerQ.data;
+  const sh =
+    connected && ownerNow == null
+      ? lineShares({ amount: monthly, starter_amount: starterNow }, { me: d.meId, starterId })
+      : null;
   const income = (meQ.data?.monthly_income ?? 0) + (partnerQ.data?.monthly_income ?? 0);
   const left0 = leftover(
     income,
@@ -135,10 +152,35 @@ export function W10SavingItem() {
     setBadAmount(bad);
     setEdit((e) => ({ ...e, amount: v }));
   };
+  // 두 칸: 어느 칸이 바뀌든 둘을 합쳐 총액·시작한 사람 몫으로(좁은 창 시트의 잇단 커밋을 마이크로태스크로 모음).
+  // 총액이 1만 원 단위가 아니면 담지 않음(각 칸은 1만 원 단위가 아니어도 됨)
+  const setShares = (patch: { mine?: number; partner?: number }) => {
+    const cur = pending.current ?? { mine: sh?.mine ?? 0, partner: sh?.partner ?? 0 };
+    pending.current = { ...cur, ...patch };
+    queueMicrotask(() => {
+      const p = pending.current;
+      if (!p) return;
+      pending.current = null;
+      const total = p.mine + p.partner;
+      const bad =
+        total % 10_000 !== 0 || planInputCheck({ left0, before: baseAmount, after: total }).blocked;
+      setBadAmount(bad);
+      if (bad) return;
+      const v = sharesToSave({ mine: p.mine, partner: p.partner }, { me: d.meId, starterId });
+      setEdit((e) => ({ ...e, amount: v.amount, starter: v.starter }));
+    });
+  };
   const commit = () => {
     if (!dirty || badAmount || !tpl) return;
-    if (dLine && plan.splitId === tpl.id) plan.set(dLine.key, { amount: monthly, userId: ownerNow });
-    else plan.add({ kind: 'saving', goalId: g.id, amount: monthly, userId: ownerNow });
+    if (dLine && plan.splitId === tpl.id) plan.set(dLine.key, { amount: monthly, starter: starterNow, userId: ownerNow });
+    else
+      plan.add({
+        kind: 'saving',
+        goalId: g.id,
+        amount: monthly,
+        starter: starterNow,
+        userId: ownerNow,
+      });
     if (templateId) back();
     else nav(returnTo);
   };
@@ -222,13 +264,24 @@ export function W10SavingItem() {
               aside={left > 0 ? `${copy.leftoverLabel} ${m(left)}` : undefined}
             >
               <FormAmount
-                label={copy.formMonthlyQ}
+                label={sh ? d.myName : copy.formMonthlyQ}
+                showLabel={!!sh}
                 sheetTitle={copy.formMonthlyKeypad}
                 closeLabel={copy.close}
                 confirmLabel={copy.ok}
-                value={monthly}
-                onChange={(v) => setMonthly(v ?? 0)}
-                quick={quickChips.monthly}
+                value={sh ? sh.mine : monthly}
+                onChange={sh ? (v) => setShares({ mine: v ?? 0 }) : (v) => setMonthly(v ?? 0)}
+                second={
+                  sh
+                    ? {
+                        label: d.partnerName,
+                        value: sh.partner,
+                        onChange: (v) => setShares({ partner: v ?? 0 }),
+                        allowZero: true,
+                      }
+                    : undefined
+                }
+                quick={sh ? undefined : quickChips.monthly}
                 invalid={monthlyOver}
                 error={monthlyOver ? copy.overIncomeSpoken(m(-left)) : undefined}
               />

@@ -174,7 +174,11 @@ test('W-10 저축·투자 상세에서 누구 몫 고르기 → ‘수정하기�
   await page.getByRole('dialog').getByRole('button', { name: '상세 보기' }).click();
   const who = page.getByRole('radiogroup', { name: '누구 몫이에요?' });
   await expect(who.getByRole('radio', { name: '같이' })).toHaveAttribute('aria-checked', 'true');
+  // ‘같이’면 내 몫·상대 몫 두 칸(W-01d와 같음), 사람을 고르면 한 칸
+  await expect(page.getByRole('textbox', { name: '찬우', exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: '예빈', exact: true })).toBeVisible();
   await who.getByRole('radio', { name: '찬우' }).click();
+  await expect(page.getByRole('textbox', { name: '예빈', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '수정하기' }).click();
   await expect(page).toHaveURL(/\/salary\/plan\//);
   expect(db.goals.find((g) => g.id === 'goal-e')?.owner_user_id ?? null).toBeNull();

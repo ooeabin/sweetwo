@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (713aa29a). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (656292ac). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3636,6 +3636,11 @@ button.hg-datepill { cursor: pointer; }
 }
 /* 넓은 창 제목 줄의 같은 ‘저장하기’(글자 버튼 자리) */
 .hg-btn.hg-btn--link.hg-headaction--save:not(:disabled) { color: var(--accent-app-text); font-weight: var(--weight-bold); }
+/* 줄 상세(W-01d·W-10) 머리 ‘수정하기’(2026-12-16 사용자 결정 “저장하기랑 같은 스타일로”): PageHeader 동작 자리도
+   위 앱 머리 ‘저장하기’와 같은 글자 버튼(채운 버튼 아님). 좁은 창·넓은 창 같음 */
+.hg-pagehead > .hg-btn.hg-headaction { height: auto; min-height: 44px; margin: 0 -8px 0 0; padding: 0 var(--space-4); border: 0; background: transparent; font: var(--text-body); color: var(--ink-2); }
+.hg-pagehead > .hg-btn.hg-headaction:disabled { background: transparent; color: var(--muted); }
+.hg-pagehead > .hg-btn.hg-headaction.hg-headaction--save:not(:disabled) { color: var(--accent-app-text); font-weight: var(--weight-bold); }
 /* 2026-11-26 사용자 결정 홈 H-10 그림·머리 사람 원(SaveTogether.md ‘그림 자리’):
    칸 왼쪽 = 그 저축·투자의 그림 40px(core savingArtKey, 파일이 없으면 Illustration이 null이라 자리째 없음, 회색 빈 자리·Phosphor 금지).
    사람 원은 머리 제목 “같이 모으기” 바로 오른쪽 작은 겹친 Avatar(sm 24, 겹침은 기존 hg-avatars 규칙: 뒤 원이 위 + 2px surface 고리), 지금 보이는 칸 기준.
