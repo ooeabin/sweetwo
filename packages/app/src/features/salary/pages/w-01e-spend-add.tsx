@@ -60,7 +60,7 @@ export function W01eSpendAdd({
   /** ‘누구 몫이에요?’ 섹션(20 ‘월급 탭 v3’ 줄 주인 1번, 연결된 두 사람만). 없으면 숨기고 ‘같이’ */
   owner?: { partnerName: string; myName: string };
 }) {
-  const [who, setWho] = useState<LineOwnerSide>('together');
+  const [who, setWho] = useState<LineOwnerSide>('me');
   const [name, setName] = useState(initial.name);
   const [chip, setChip] = useState<string | null>(initial.chip);
   const [custom, setCustom] = useState(initial.custom);

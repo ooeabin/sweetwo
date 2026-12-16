@@ -10,14 +10,17 @@ import {
 import { useState, type ReactNode } from 'react';
 import { MASKED } from '../../shared/mask';
 import { speakMasked } from '../../shared/masked-text';
+import { PersonDot } from '../../shared/person';
 import { copy } from './copy';
+import { useMe, usePartner, useSpace } from './data';
 
 const NAME_MAX = 20;
 /** 메모 한 줄(2026-12-03, 서버 split_line.memo·goal.memo와 같은 한도) */
 export const MEMO_MAX = 40;
 
 /**
- * 줄 주인 ‘누구 몫이에요?’(20 ‘월급 탭 v3’ 줄 주인 1번, 2026-11-30 ADR 0011): SegChoice 세 칸 ‘같이’ / ‘{내 닉네임}’ / ‘{상대 닉네임}’
+ * 줄 주인 ‘누구 몫이에요?’(20 ‘월급 탭 v3’ 줄 주인 1번, 2026-11-30 ADR 0011): SegChoice 세 칸 ‘{내 닉네임}’ / ‘{상대 닉네임}’ / ‘같이’
+ * (2026-12-16 사용자 결정: 본인 → 파트너 → 같이 순서, 두 사람 이름 앞 프로필 사진)
  * (2026-12-01 사용자 결정으로 ‘나’ → 내 닉네임, 2026-12-07 ADR 0013으로 ‘반반’ → ‘같이’). myName = 내 닉네임, 없으면 ‘나’.
  * 보일지는 부르는 쪽이 core ownerChoiceShown(연결된 두 사람만)·ownerChangeable(주인만)로 정함. partnerName = 애칭, 없으면 ‘파트너’
  */
@@ -35,14 +38,37 @@ export function OwnerChoice({
   /** 작은 제목 “누구 몫이에요?”(금액 시트). FormSection 안에서는 섹션 제목이 대신함 */
   title?: boolean;
 }) {
+  const me = useMe();
+  const partner = usePartner();
+  const space = useSpace();
+  const starterId = space.data?.created_by;
+  const meId = me.data?.id;
+  const partnerId = partner.data?.id;
+  const my = myName || copy.ownerMeFallback;
+  const theirs = partnerName || copy.partnerFallback;
   const choice = (
     <SegChoice
       label={copy.ownerQ}
       variant="buttons"
       items={[
+        {
+          value: 'me' as const,
+          label: my,
+          art: <PersonDot name={my} starter={!!meId && starterId === meId} userId={meId} size="sm" />,
+        },
+        {
+          value: 'partner' as const,
+          label: theirs,
+          art: (
+            <PersonDot
+              name={theirs}
+              starter={!!partnerId && starterId === partnerId}
+              userId={partnerId}
+              size="sm"
+            />
+          ),
+        },
         { value: 'together' as const, label: copy.ownerTogether },
-        { value: 'me' as const, label: myName || copy.ownerMeFallback },
-        { value: 'partner' as const, label: partnerName || copy.partnerFallback },
       ]}
       value={value}
       onChange={onChange}
