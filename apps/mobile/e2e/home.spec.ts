@@ -130,6 +130,20 @@ test('H-15 템플릿이 있어도 확인할 항목이 없으면 체크 버튼은
   await expect(planRow(page).getByRole('button', { name: '템플릿 보관함' })).toBeEnabled();
 });
 
+test('H-15 첫 템플릿이 비어 있어도 지정된 템플릿의 체크 목록을 열 수 있다', async ({ page }) => {
+  await open(page, (db) => {
+    const active = db.splits[0];
+    db.splits.unshift({ ...active, id: 'inactive-template', is_active: false, split_line: [] });
+  });
+  await expect(monthLine(page)).toContainText('5개 남음');
+  await expect(planRow(page)).toContainText('미계획 0원');
+  const check = monthLine(page).getByRole('button', { name: '체크하러 가기' });
+  await expect(check).toBeEnabled();
+  await check.click();
+  await expect(page).toHaveURL(/\/salary$/);
+  await expect(page.getByRole('tab', { name: /^남음 5$/ })).toBeVisible();
+});
+
 test('홈 상자 → 화면: 월 수입 줄마다 W-02·W-01, 캘린더, 자산 관리', async ({ page }) => {
   test.setTimeout(60_000);
   await open(page);
