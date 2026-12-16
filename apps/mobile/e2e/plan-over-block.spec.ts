@@ -60,6 +60,8 @@ test('W-01 금액 시트: 늘려서 넘으면 ‘확인’ 막힘 + 금액만 �
   await expect(sheet).toHaveCount(0);
   const income = page.getByRole('dialog', { name: '월 수입 금액' });
   await expect(income).toBeVisible();
+  await income.getByRole('textbox', { name: '월 수입 금액' }).fill('4600000');
+  await expect(income.getByText(/^미계획 금액/)).toHaveCount(0);
   // 월급을 줄여 계획이 넘어도 막지 않음(시트 보조 글만 “계획이 월급보다 n 많아요”)
   await income.getByRole('textbox', { name: '월 수입 금액' }).fill('3000000');
   await expect(income.getByText('계획이 월 수입보다 500,000원 많아요')).toBeVisible();
