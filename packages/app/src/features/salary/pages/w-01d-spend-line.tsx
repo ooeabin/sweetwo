@@ -151,6 +151,8 @@ export function W01dSpendLine() {
   const myName = me.data.nickname || copy.ownerMeFallback;
   const partnerName = partner.data?.nickname || copy.partnerFallback;
   const sh = connected && line.user_id == null ? lineShares(line, { me: meId, starterId }) : null;
+  const soloName =
+    connected && line.user_id != null ? (line.user_id === meId ? myName : partnerName) : undefined;
   // 두 칸: 어느 칸이 바뀌든 둘을 합쳐 총액·시작한 사람 몫으로 담음(좁은 창 시트의 잇단 커밋을 마이크로태스크로 모음).
   // 총액이 1만 원 단위가 아니면 담지 않음(각 칸은 1만 원 단위가 아니어도 됨)
   const setShares = (patch: { mine?: number; partner?: number }) => {
@@ -218,8 +220,9 @@ export function W01dSpendLine() {
         <div className="hg-form hg-form--inline">
           <FormSection title={copy.formMonthlyQ}>
             <FormAmount
-              label={sh ? myName : copy.formMonthlyQ}
-              showLabel={!!sh}
+              // 2026-12-17 사용자 결정 “같이가 아닌 항목에도 누구 몫인지 이름”: 한 사람 몫이면 칸 위에 그 사람 이름
+              label={sh ? myName : soloName ?? copy.formMonthlyQ}
+              showLabel={!!sh || !!soloName}
               sheetTitle={copy.formMonthlyKeypad}
               closeLabel={copy.close}
               confirmLabel={copy.ok}

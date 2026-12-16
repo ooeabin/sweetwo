@@ -138,6 +138,8 @@ export function W10SavingItem() {
     connected && ownerNow == null
       ? lineShares({ amount: monthly, starter_amount: starterNow }, { me: d.meId, starterId })
       : null;
+  const soloName =
+    connected && ownerNow != null ? (ownerNow === d.meId ? d.myName : d.partnerName) : undefined;
   const income = (meQ.data?.monthly_income ?? 0) + (partnerQ.data?.monthly_income ?? 0);
   const left0 = leftover(
     income,
@@ -274,8 +276,9 @@ export function W10SavingItem() {
               aside={left > 0 ? `${copy.leftoverLabel} ${m(left)}` : undefined}
             >
               <FormAmount
-                label={sh ? d.myName : copy.formMonthlyQ}
-                showLabel={!!sh}
+                // 2026-12-17 사용자 결정 “같이가 아닌 항목에도 누구 몫인지 이름”: 한 사람 몫이면 칸 위에 그 사람 이름
+                label={sh ? d.myName : (soloName ?? copy.formMonthlyQ)}
+                showLabel={!!sh || !!soloName}
                 sheetTitle={copy.formMonthlyKeypad}
                 closeLabel={copy.close}
                 confirmLabel={copy.ok}

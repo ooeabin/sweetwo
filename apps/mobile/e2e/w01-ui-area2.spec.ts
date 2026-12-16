@@ -149,9 +149,13 @@ test('항목 지우기: 금액 시트 ‘상세 보기’ 옆(초안에서 빼�
   const sheetDel = sheet.getByRole('button', { name: '항목 지우기', exact: true });
   await expect(sheetDel).toHaveClass(/hg-btn--danger-text/);
   const see = sheet.getByRole('button', { name: '상세 보기' });
-  // 나란히 한 줄
-  const [a, b] = [await see.boundingBox(), await sheetDel.boundingBox()];
-  expect(Math.abs((a?.y ?? 0) - (b?.y ?? 1))).toBeLessThan(2);
+  // 나란히 한 줄(시트가 올라오는 동안 재지 않게 poll)
+  await expect
+    .poll(async () => {
+      const [a, b] = [await see.boundingBox(), await sheetDel.boundingBox()];
+      return Math.abs((a?.y ?? 0) - (b?.y ?? 100));
+    })
+    .toBeLessThan(2);
   await see.click();
   const del = page.getByRole('button', { name: '공과금 항목 지우기' });
   await expect(del).toBeVisible();

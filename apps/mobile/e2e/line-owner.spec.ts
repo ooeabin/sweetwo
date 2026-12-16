@@ -126,10 +126,11 @@ test('W-01 ‘같이’ 줄: 금액 칸 둘 + 줄에 사람별 금액, 사람별
   await planSaveNow(page);
   await expect.poll(() => lineOf(db, '용돈')?.starter_amount).toBe(200_000);
   expect(lineOf(db, '용돈')?.amount).toBe(350_000);
-  // 주인 있는 줄은 칸 하나
+  // 주인 있는 줄은 칸 하나, 칸 위 이름표는 그 사람 이름(2026-12-17)
   await spend.getByRole('button', { name: /^찬우 몫, 식비/ }).click();
   const one = page.getByRole('dialog', { name: '식비 금액' });
-  await expect(one.getByRole('textbox', { name: '식비 금액' })).toBeVisible();
+  await expect(one.getByRole('textbox', { name: '찬우', exact: true })).toBeVisible();
+  await expect(one.getByText('찬우', { exact: true })).toBeVisible();
   await expect(one.getByRole('textbox', { name: '예빈', exact: true })).toHaveCount(0);
 });
 

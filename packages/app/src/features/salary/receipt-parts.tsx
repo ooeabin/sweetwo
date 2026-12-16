@@ -140,6 +140,7 @@ export function PlanSheet({
   onClose,
   onItem,
   onRemove,
+  ownerName,
   masked,
   onFixIncome,
   owner,
@@ -168,6 +169,8 @@ export function PlanSheet({
   onItem?: () => void;
   /** 템플릿 초안에서 이 줄 빼기(‘상세 보기’ 옆 빨간 글자, 2026-12-17) */
   onRemove?: () => void;
+  /** 한 사람 몫 줄이면 금액 칸 위에 그 사람 이름(2026-12-17 “같이가 아닌 항목에도 누구 몫인지 이름”) */
+  ownerName?: string;
   masked?: boolean;
   /** 월급을 넘을 때 ‘월급 고치기’(W-01 3b 월급 금액 시트). 없으면 문구만 */
   onFixIncome?: () => void;
@@ -267,8 +270,8 @@ export function PlanSheet({
         )}
         <AmountInput
           // ‘같이’ 줄이면 내 몫(위)·상대 몫(아래) 두 칸, 아니면 총액 한 칸(2026-12-07 ADR 0013)
-          label={two ? shares.myName : title}
-          showLabel={two}
+          label={two ? shares.myName : (ownerName ?? title)}
+          showLabel={two || !!ownerName}
           value={two ? mineV : v}
           onChange={two ? setMineV : setV}
           second={

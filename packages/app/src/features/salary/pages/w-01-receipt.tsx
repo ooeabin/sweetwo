@@ -887,6 +887,10 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       })()}
       amount={sheetLine.amount}
       shares={sheetShares}
+      ownerName={(() => {
+        const o = connected ? ownerOf(sheetLine) : null;
+        return o == null ? undefined : o === m.id ? myName : partnerName;
+      })()}
       name={sheetLine.name ?? undefined}
       // 2026-12-04 사용자 결정 “지출 세부 항목 바텀시트가 저축·투자 것과 다름, 통일해 줘”:
       // 두 시트 모두 금액 + ‘상세 보기’ 하나. 이름·메모·누구 몫·지우기는 각 상세 화면(W-01d·W-10)으로
