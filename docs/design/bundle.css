@@ -3429,6 +3429,8 @@ button.hg-datepill { cursor: pointer; }
 .hg-choice--rows .hg-choice__item.is-on { border-color: var(--accent-app); background: var(--accent-app-soft); box-shadow: inset 0 0 0 1px var(--accent-app); }
 .hg-choice--rows .hg-choice__text { display: flex; flex-direction: column; min-width: 0; }
 .hg-choice--rows .hg-choice__label { color: var(--ink-2); }
+.hg-choice__art { flex: none; display: inline-flex; margin-right: var(--space-2); }  /* 2026-12-16 ‘누구 몫이에요?’ 이름 앞 사람 사진(Avatar sm 24) */
+.hg-choice--rows .hg-choice__art + .hg-choice__text { flex: 1 1 auto; }
 .hg-choice__dot { flex: none; display: inline-grid; place-items: center; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid var(--border-control); border-radius: var(--radius-full); color: transparent; }
 .hg-choice__item.is-on .hg-choice__dot { border-color: var(--accent-app); background: var(--accent-app); color: var(--on-accent-app); }  /* 고른 선택지 원: 오렌지 채움 + 체크 */
 /* 고른 카드의 설명은 slate(다크에서 떠 있는 판(#3a3a3d) 위 stone은 대비 4.5:1 아래) */

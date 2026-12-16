@@ -62,6 +62,8 @@ export interface ChoiceItem<T extends string> {
   label: string;
   /** 설명(보조 줄). 있으면 라디오 줄 */
   sub?: string;
+  /** 이름 앞 작은 그림(‘누구 몫이에요?’ 사람 사진, 2026-12-16) */
+  art?: ReactNode;
   /** 흐린 선택지(이유 문구 없이, 못 고름) */
   disabled?: boolean;
 }
@@ -103,6 +105,11 @@ export function SegChoice<T extends string>({
           className={cx('hg-choice__item', it.value === value && 'is-on')}
           onClick={() => onChange(it.value)}
         >
+          {it.art && (
+            <span className="hg-choice__art" aria-hidden="true">
+              {it.art}
+            </span>
+          )}
           <span className="hg-choice__text">
             <span className="hg-choice__label">{it.label}</span>
             {it.sub && <span className="hg-choice__sub">{it.sub}</span>}

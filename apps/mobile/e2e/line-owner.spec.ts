@@ -4,7 +4,7 @@ import { fillAmount, formQuestion, pickName } from './form';
 import { chanwoo, mockOnboarding, seed, type MemDb } from './mocks';
 import { planSaveNow } from './plan-menu';
 
-// 줄 주인 ‘누구 몫’(20 ‘월 수입 탭 v3’ 줄 주인 1~7번, 2026-11-30 ADR 0011): 같이 / {내 닉네임} / {상대 닉네임}
+// 줄 주인 ‘누구 몫’(20 ‘월 수입 탭 v3’ 줄 주인 1~7번, 2026-11-30 ADR 0011): {내 닉네임} / {상대 닉네임} / 같이(2026-12-16 순서·처음 값 본인)
 // (2026-12-01 사용자 결정으로 ‘나’ → 내 닉네임, 2026-12-07 ADR 0013으로 ‘반반’ → ‘같이’).
 // 꼬리표, 남의 몫 줄 자물쇠 + Toast, W-02 남의 몫 손 줄 보기만, W-01d·W-01e·W-11 고르기, 미합류면 숨김
 const NOW = new Date('2026-10-07T10:00:00+09:00');
@@ -150,8 +150,9 @@ test('W-01e 지출 추가에서 누구 몫 고르기', async ({ page }) => {
   await pickName(page, '운동');
   await fillAmount(page, '매달 얼마씩?', 100000);
   const who = page.getByRole('radiogroup', { name: '누구 몫이에요?' });
-  await expect(who.getByRole('radio', { name: '같이' })).toHaveAttribute('aria-checked', 'true');
-  await who.getByRole('radio', { name: '찬우' }).click();
+  // 2026-12-16 사용자 결정: 본인 / 파트너 / 같이 순서, 처음 값은 본인
+  await expect(who.getByRole('radio')).toHaveText(['찬우', '예빈', '같이']);
+  await expect(who.getByRole('radio', { name: '찬우' })).toHaveAttribute('aria-checked', 'true');
   await page.getByRole('button', { name: '추가하기' }).click();
   // 2026-12-16: 추가도 초안 → 저장
   await expect(page.getByRole('button', { name: /^찬우 몫, 운동/ })).toBeVisible();
