@@ -36,6 +36,7 @@ import {
   Button,
   Icon,
   IconButton,
+  Illustration,
   ListRow,
   Modal,
   PlanCard,
@@ -852,12 +853,40 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     sheetLine && connected && ownerOf(sheetLine) == null
       ? (() => {
           const s = lineShares(sheetLine, { me: m.id, starterId });
-          return s ? { ...s, myName, partnerName, iAmStarter: starterId === m.id } : undefined;
+          // 2026-12-16 사용자 결정 “바텀모달에 이름 앞에도 프로필 사진 넣어줘”: 두 칸 이름 앞 사람 사진
+          return s
+            ? {
+                ...s,
+                myName,
+                partnerName,
+                iAmStarter: starterId === m.id,
+                myArt: <PersonDot name={myName} starter={starterId === m.id} userId={m.id} size="sm" />,
+                partnerArt: (
+                  <PersonDot
+                    name={partnerName}
+                    starter={starterId !== m.id}
+                    userId={p?.id}
+                    size="sm"
+                  />
+                ),
+              }
+            : undefined;
         })()
       : undefined;
   const sheetEl = sheetLine ? (
     <PlanSheet
       title={copy.lineAmount(nameOf(sheetLine))}
+      // 2026-12-16 사용자 결정 “항목 바텀 모달에 항목 이름 앞에도 항목 이모지”: W-01 줄과 같은 칩 그림
+      titleArt={(() => {
+        const art =
+          sheetLine.kind === 'saving'
+            ? (() => {
+                const chip = savingKindByName(nameOf(sheetLine), copy.chipNames);
+                return chip ? SAVING_ART[chip] : undefined;
+              })()
+            : spendLineArt(nameOf(sheetLine));
+        return art ? <Illustration name={art} className="hg-sheet__art" /> : undefined;
+      })()}
       amount={sheetLine.amount}
       shares={sheetShares}
       name={sheetLine.name ?? undefined}
@@ -894,6 +923,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   ) : sheetIncome ? (
     <IncomeSheet
       title={copy.lineAmount(myIncomeName)}
+      // 2026-12-16 사용자 결정 “냥 월 수입 금액같이 이름 나오는 곳에도 동일하게”: 제목 앞 사람 사진
+      titleArt={<PersonDot name={myName} starter={starterId === m.id} userId={m.id} size="sm" />}
       amount={m.monthly_income ?? 0}
       planned={savingSum + spendSum}
       others={p?.monthly_income ?? 0}

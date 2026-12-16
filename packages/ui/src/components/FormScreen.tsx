@@ -298,6 +298,7 @@ export function FormAmount({
   confirmLabel = '확인',
   below,
   second,
+  labelArt,
   showLabel,
 }: {
   label: string;
@@ -306,6 +307,8 @@ export function FormAmount({
   /** 두 번째 금액 칸(2026-12-07 ADR 0013 ‘같이’ 줄 사람별 금액, W-01d). AmountInput second 그대로 넘김 */
   second?: SecondAmount;
   /** 첫 칸 위에도 이름을 보임(두 칸일 때 둘 다 닉네임) */
+  /** 이름 앞 작은 그림(2026-12-16 ‘같이’ 줄 사람 사진). AmountInput labelArt 그대로 넘김 */
+  labelArt?: ReactNode;
   showLabel?: boolean;
   quick?: readonly { label: string; value: number }[];
   /** 칩이 더하기 대신 그 금액으로 바꾸기(W-11b ‘10만 원’). 기본은 지금 값에 더하기(+100만, 2026-11-24 S-11c 버그: 늘 바꾸기로 동작했음) */
@@ -340,6 +343,7 @@ export function FormAmount({
           error={error}
           allowZero={allowZero}
           second={second}
+          labelArt={labelArt}
           showLabel={showLabel}
           embedded
         />
@@ -409,6 +413,7 @@ export function FormAmount({
             onChange={setTemp}
             error={error}
             allowZero={allowZero}
+            labelArt={labelArt}
             showLabel={showLabel}
             second={
               second ? { ...second, value: temp2, onChange: setTemp2 } : undefined

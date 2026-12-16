@@ -7,7 +7,7 @@ import {
   SegChoice,
   ShortText,
 } from '@sweetwo/ui';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { MASKED } from '../../shared/mask';
 import { speakMasked } from '../../shared/masked-text';
 import { copy } from './copy';
@@ -102,6 +102,7 @@ export function PlanLeftHint({
  */
 export function PlanSheet({
   title,
+  titleArt,
   amount: initial,
   name: initialName,
   memo: initialMemo,
@@ -119,6 +120,8 @@ export function PlanSheet({
   shares,
 }: {
   title: string;
+  /** 제목 앞 항목 그림(2026-12-16 “항목 바텀 모달에 항목 이름 앞에도 항목 이모지”) */
+  titleArt?: ReactNode;
   amount: number;
   name?: string;
   /** 줄 메모 한 줄(2026-12-03). 주면 칸이 보이고, 비우고 저장하면 지움 */
@@ -151,7 +154,16 @@ export function PlanSheet({
    * ‘같이’ 줄 사람별 금액(2026-12-07 ADR 0013): 연결된 두 사람의 ‘같이’ 줄이면 두 칸(내 몫 위·상대 몫 아래).
    * 총액 = 두 칸 합, 각 칸은 1만 원 단위가 아니어도 됨. 저장은 onConfirm의 starter로(시작한 사람 몫)
    */
-  shares?: { mine: number; partner: number; myName: string; partnerName: string; iAmStarter: boolean };
+  shares?: {
+    mine: number;
+    partner: number;
+    myName: string;
+    partnerName: string;
+    iAmStarter: boolean;
+    /** 두 칸 이름 앞 사람 사진(2026-12-16 사용자 결정 “바텀모달에 이름 앞에도 프로필 사진 넣어줘”) */
+    myArt?: ReactNode;
+    partnerArt?: ReactNode;
+  };
 }) {
   const [v, setV] = useState<number | null>(initial);
   const [mineV, setMineV] = useState<number | null>(shares?.mine ?? null);
@@ -173,6 +185,7 @@ export function PlanSheet({
   return (
     <BottomSheet
       title={title}
+      titleArt={titleArt}
       onClose={onClose}
       closeLabel={copy.close}
       actions={
@@ -235,12 +248,19 @@ export function PlanSheet({
         <AmountInput
           // ‘같이’ 줄이면 내 몫(위)·상대 몫(아래) 두 칸, 아니면 총액 한 칸(2026-12-07 ADR 0013)
           label={two ? shares.myName : title}
+          labelArt={two ? shares.myArt : undefined}
           showLabel={two}
           value={two ? mineV : v}
           onChange={two ? setMineV : setV}
           second={
             two
-              ? { label: shares.partnerName, value: partnerV, onChange: setPartnerV, allowZero: true }
+              ? {
+                  label: shares.partnerName,
+                  labelArt: shares.partnerArt,
+                  value: partnerV,
+                  onChange: setPartnerV,
+                  allowZero: true,
+                }
               : undefined
           }
           // 2026-12-03 ‘공통 인풋 규칙’: 총액이 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내(줄이 늘지 않음)
@@ -273,6 +293,7 @@ export function PlanSheet({
  */
 export function IncomeSheet({
   title,
+  titleArt,
   amount: initial,
   planned,
   others,
@@ -283,6 +304,8 @@ export function IncomeSheet({
   onClose,
 }: {
   title: string;
+  /** 제목 앞 사람 사진(2026-12-16 “냥 월 수입 금액같이 이름 나오는 곳에도 동일하게”) */
+  titleArt?: ReactNode;
   amount: number;
   planned: number;
   others: number;
@@ -301,6 +324,7 @@ export function IncomeSheet({
   return (
     <BottomSheet
       title={title}
+      titleArt={titleArt}
       onClose={onClose}
       closeLabel={copy.close}
       actions={

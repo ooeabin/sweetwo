@@ -5,12 +5,18 @@ import { Icon } from './Icon';
 // 넓은 창은 가운데 카드. Esc, 막 누르기, 닫기 버튼으로 닫힘. 포커스는 시트 안에서 돈다.
 export function BottomSheet({
   title,
+  titleArt,
   onClose,
   closeLabel = '닫기',
   children,
   actions,
 }: {
   title: string;
+  /**
+   * 제목 글자 앞 작은 그림(2026-12-16 사용자 결정 “바텀모달에 항목 이름 앞에도 항목 이모지”,
+   * “냥 월 수입 금액같이 이름 나오는 곳에도 동일하게”). 그래픽이라 화면 읽기 이름은 제목 글자 그대로
+   */
+  titleArt?: ReactNode;
   onClose: () => void;
   closeLabel?: string;
   children?: ReactNode;
@@ -63,6 +69,11 @@ export function BottomSheet({
         <span className="hg-sheet__handle" aria-hidden="true" />
         <div className="hg-sheet__head">
           <h2 id={id} className="hg-sheet__title">
+            {titleArt && (
+              <span className="hg-sheet__titleart" aria-hidden="true">
+                {titleArt}
+              </span>
+            )}
             {title}
           </h2>
           <button

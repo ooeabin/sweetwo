@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (db6a6079). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (95566c5b). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3465,6 +3465,16 @@ button.hg-datepill { cursor: pointer; }
 /* 2026-12-16 사용자 결정 “기존 큰 글씨랑 동일하게 가자”: 질문 줄로 내린 문장은 예전 히어로와 같은 크기
    (`--text-title-1`). 질문 줄 자체(15/700)는 다른 섹션에서 그대로라 이 문장에만 입힌다 */
 .hg-form__qtitle { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+/* 2026-12-16 사용자 결정 “바텀모달에 이름 앞에도 프로필 사진 넣어줘”: ‘같이’ 줄 금액 시트의 두 칸
+   이름 앞 사람 원 24px. 이름 글자는 그대로이고 원만 앞에 붙는다 */
+/* 시트 제목 앞 작은 그림(2026-12-16: 항목 바텀 모달은 항목 그림, 월 수입 금액 시트는 사람 사진).
+   그래픽이라 화면 읽기 이름은 제목 글자 그대로(aria-hidden) */
+.hg-sheet__title:has(.hg-sheet__titleart) { display: flex; align-items: center; gap: var(--space-2); }
+.hg-sheet__titleart { flex: none; display: inline-flex; }
+.hg-sheet__art { display: block; width: 24px; height: 24px; }
+.hg-sheet__art img { width: 100%; height: 100%; object-fit: contain; }
+.hg-field__label:has(> .hg-avatar) { display: flex; align-items: center; gap: var(--space-2); }
+.hg-field__label > .hg-avatar { flex: none; }
 .hg-form__qbig { display: flex; align-items: center; gap: var(--space-1); min-width: 0; font: var(--text-title-1); letter-spacing: -0.3px; color: var(--ink); word-break: keep-all; }
 /* 큰 문장이면 오른쪽 보조 글자(미계획 금액)는 아래 줄로 내려 두 글자가 부딪히지 않게 */
 .hg-form__q:has(.hg-form__qbig) { flex-wrap: wrap; align-items: baseline; }

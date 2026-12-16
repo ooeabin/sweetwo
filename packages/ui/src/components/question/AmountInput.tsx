@@ -40,6 +40,8 @@ export function parseKoreanAmount(text: string): number | null {
 /** 한 화면 두 번째 금액 칸(W-11c ‘이미 모은 금액’, 2026-11-09). 첫 칸과 같은 키패드를 씀 */
 export interface SecondAmount {
   label: string;
+  /** 이름 앞 작은 그림(2026-12-16 ‘같이’ 줄 금액 시트의 사람 사진) */
+  labelArt?: ReactNode;
   value: number | null;
   onChange: (v: number | null) => void;
   allowZero?: boolean;
@@ -51,6 +53,7 @@ export interface SecondAmount {
 function AmountBox({
   id,
   label,
+  labelArt,
   showLabel,
   value,
   set,
@@ -67,6 +70,11 @@ function AmountBox({
 }: {
   id: string;
   label: string;
+  /**
+   * 이름 앞 작은 그림(2026-12-16 사용자 결정 “여기 바텀모달에 이름 앞에도 프로필 사진 넣어줘”):
+   * ‘같이’ 줄 금액 시트의 두 칸 이름 앞 사람 사진. 없으면 자리도 없음
+   */
+  labelArt?: ReactNode;
   /** 칸 위에 이름을 보임(두 번째 칸) */
   showLabel?: boolean;
   value: number | null;
@@ -99,6 +107,7 @@ function AmountBox({
   return (
     <>
       <label htmlFor={id} className={showLabel ? 'hg-field__label' : 'hg-sr'}>
+        {showLabel && labelArt}
         {label}
       </label>
       <div
@@ -158,6 +167,7 @@ export function AmountInput({
   onBand,
   extra,
   second,
+  labelArt,
   showLabel,
   error,
   placeholder = '0',
@@ -187,6 +197,8 @@ export function AmountInput({
    * 첫 칸 위에도 이름을 보임(2026-12-07 ADR 0013 ‘같이’ 줄 사람별 금액: 두 칸 모두 닉네임을 머리로).
    * 기본은 안 보임(W-11c ‘이미 모은 금액’은 둘째 칸만 이름을 보였음)
    */
+/** 이름 앞 작은 그림(2026-12-16 ‘같이’ 줄 금액 시트의 사람 사진). showLabel일 때만 보임 */
+  labelArt?: ReactNode;
   showLabel?: boolean;
   /**
    * 칸 아래 읽기(“20,000원”) 자리에 대신 보일 빨간 안내(2026-12-03 사용자 결정 ‘공통 인풋 규칙’):
@@ -309,6 +321,7 @@ export function AmountInput({
       <AmountBox
         id={id}
         label={label}
+        labelArt={labelArt}
         showLabel={showLabel}
         value={value}
         set={set}
@@ -366,6 +379,7 @@ export function AmountInput({
         <AmountBox
           id={`${id}-2`}
           label={second.label}
+          labelArt={second.labelArt}
           showLabel
           value={second.value}
           set={(v) => {

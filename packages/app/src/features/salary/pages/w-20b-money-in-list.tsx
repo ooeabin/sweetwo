@@ -7,7 +7,7 @@ import {
 } from '@sweetwo/api';
 import { isOnline } from '@sweetwo/api';
 import { amountBand, formatDateFull, formatDot2, todayKst } from '@sweetwo/core';
-import { Button, EmptyState, Icon, ListRow, Menu, PageHeader, AddRow, SkelRows } from '@sweetwo/ui';
+import { Button, EmptyState, ListRow, Menu, PageHeader, AddRow, SkelRows } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -17,10 +17,11 @@ import { track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
 import { speakMasked } from '../../../shared/masked-text';
+import { PersonDot } from '../../../shared/person';
 import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
-import { refreshChecks, useChecklists, useMe, usePartner } from '../data';
+import { refreshChecks, useChecklists, useMe, usePartner, useSpace } from '../data';
 import { defaultIncomeLines, PaydayIncomeSheet } from '../money-in-rows';
 import { savingPaths, togetherPaths } from '../paths';
 import { refreshMoneyIn } from '../together';
@@ -36,6 +37,7 @@ export function W20bMoneyInList() {
   const qc = useQueryClient();
   const me = useMe();
   const partner = usePartner();
+  const space = useSpace();
   const lists = useChecklists();
   const { masked } = useMask();
   const [sheet, setSheet] = useState(false);
@@ -45,9 +47,18 @@ export function W20bMoneyInList() {
   const ins = useQuery({ queryKey: qk.moneyIns, queryFn: () => fetchMoneyIns() });
   const puts = useQuery({ queryKey: qk.moneyInPuts, queryFn: fetchMoneyInPuts });
   const back = useBackOr(savingPaths.list);
-  if (!me.data) return <LoadingFrame current="salary" sub="detail" />;
+  const currentUser = me.data;
+  if (!currentUser) return <LoadingFrame current="salary" sub="detail" />;
   const m = (v: number) => money(v, masked);
-  const meId = me.data.id;
+  const meId = currentUser.id;
+  const starterId = space.data?.created_by ?? meId;
+  const profile = (person: { id: string; nickname: string | null }) => (
+    <PersonDot
+      name={person.nickname ?? ''}
+      starter={person.id === starterId}
+      userId={person.id}
+    />
+  );
   const mine = (ins.data ?? []).filter((r) => r.owner_user_id === meId);
   // 이번 사이클 수입 요약(2026-11-23 바탕 기준: W-02 수입 카드를 여기로 옮김). 두 사람 기록 합(2026-11-30 늘 공동)
   const list = (lists.data ?? []).find((c) => c.owner_user_id === null);
@@ -59,7 +70,7 @@ export function W20bMoneyInList() {
     (r) => owners.includes(r.owner_user_id) && r.received_on >= from && r.received_on <= to,
   );
   const sum = inCycle.reduce((t, r) => t + r.amount, 0);
-  // 기록 0건 + 자동 기록 전이면 프로필 월급을 큰 금액으로(연필로 고침, 지금 확인하면 이 월급이 자동 기록됨, 2026-11-20)
+  // 기록 0건 + 자동 기록 전이면 프로필 월급을 큰 금액으로 표시한다. 금액을 누르면 고칠 수 있다.
   const meIncome = me.data.monthly_income ?? 0;
   const base =
     !ins.isLoading && ins.data && inCycle.length === 0 && (!list || !list.auto_income_at)
@@ -115,8 +126,7 @@ export function W20bMoneyInList() {
             aria-label={`${copy.incomeEditLabel}, ${m(base.amount)}`}
             onClick={() => setSheet(true)}
           >
-            <span>{speakMasked(m(base.amount))}</span>
-            <Icon name="pencil" size={20} />
+            {speakMasked(m(base.amount))}
           </button>
         ) : (
           speakMasked(m(summaryAmount))
@@ -165,14 +175,18 @@ export function W20bMoneyInList() {
           <div className="hg-list hg-list--plain">
             {/* 기록 0건 기본값 줄(저장 전): 누를 수 없음 */}
             {mine.length === 0 &&
-              base?.lines.map((l) => (
-                <ListRow
-                  key={l.key}
-                  label={l.name}
-                  sub={`${formatDot2(l.date)}, ${copy.incomeAuto}`}
-                  value={`+${m(l.amount)}`}
-                />
-              ))}
+              base?.lines.map((l) => {
+                const person = l.key === 'me' ? currentUser : partner.data;
+                return (
+                  <ListRow
+                    key={l.key}
+                    lead={person && profile(person)}
+                    label={l.name}
+                    sub={`${formatDot2(l.date)}, ${copy.incomeAuto}`}
+                    value={`+${m(l.amount)}`}
+                  />
+                );
+              })}
             {mine.map((r) => {
               const put = puts.data?.[r.id] ?? 0;
               const sub = [formatDateFull(r.received_on)];
@@ -182,6 +196,7 @@ export function W20bMoneyInList() {
                 <div key={r.id} className="hg-row hg-page__menurow">
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <ListRow
+                      lead={profile(currentUser)}
                       label={copy.moneyInKinds[r.kind]}
                       sub={sub.join(', ')}
                       value={`+${m(r.amount)}`}

@@ -22,6 +22,7 @@ import { money, useMask } from '../../../shared/mask';
 import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy, spendLineArt } from '../copy';
+import { PersonDot } from '../../../shared/person';
 import { NameWithArt } from '../name-art';
 import { useMe, usePartner, useSpace, useSplits } from '../data';
 import { NameSheet } from '../name-sheet';
@@ -161,6 +162,12 @@ export function W01dSpendLine() {
           <FormSection title={copy.formMonthlyQ}>
             <FormAmount
               label={sh ? myName : copy.formMonthlyQ}
+              // 2026-12-16 사용자 결정 “이름 나오는 곳에도 동일하게”: ‘같이’ 줄 두 칸 이름 앞 사람 사진
+              labelArt={
+                sh ? (
+                  <PersonDot name={myName} starter={starterId === meId} userId={meId} size="sm" />
+                ) : undefined
+              }
               showLabel={!!sh}
               sheetTitle={copy.formMonthlyKeypad}
               closeLabel={copy.close}
@@ -171,6 +178,14 @@ export function W01dSpendLine() {
                 sh
                   ? {
                       label: partnerName,
+                      labelArt: (
+                        <PersonDot
+                          name={partnerName}
+                          starter={starterId !== meId}
+                          userId={partner.data?.id}
+                          size="sm"
+                        />
+                      ),
                       value: sh.partner,
                       onChange: (v) => saveShares({ partner: v ?? 0 }),
                       allowZero: true,
