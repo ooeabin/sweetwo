@@ -58,6 +58,7 @@ import { changeBand, track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
 import { speakMasked, spoken } from '../../../shared/masked-text';
+import { PersonDot } from '../../../shared/person';
 import { toast } from '../../../shared/toast';
 import { MainFrame } from '../../frame';
 import { goalLineName } from '../check-line';
@@ -808,6 +809,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           const mineRow = x.id === m.id;
           const name = x.nickname || (mineRow ? copy.ownerMeFallback : copy.partnerFallback);
           const incomeName = copy.incomeRowOf(name);
+          // 2026-12-16 코덱스 ‘입금 → 수입’: 사람 줄 금액은 월 수입 + 이번 사이클에 더 들어온 수입
           const value = (x.monthly_income ?? 0) + extraIncomeOf(x.id);
           return {
             id: `income-${x.id}`,
