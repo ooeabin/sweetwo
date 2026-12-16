@@ -138,6 +138,8 @@ export const copy = {
   // 이번 달 월급 체크 값(H-11 상태를 짧게 줄인 것)
   leftShort: (n: number) => `${n}개 남음`,
   // 2026-12-14 사용자 결정 ‘이 영역 자체를 디자인틱하게’: 주인공 줄의 진행 막대 옆 개수(그림이 아니라 글자로도 전함)
+  // 막대 오른쪽 퍼센트(2026-12-15 사용자 결정 “프로그레스바 옆에 작은 오른쪽 영역으로 몇 퍼센트인지”)
+  checkPct: (pct: number) => `${pct}%`,
   checkCount: (done: number, total: number) => `${done}/${total} 확인`,
   lateShort: (n: number) => `지난달 ${n}개 남음`,
   doneShort: (kind: 'all' | 'mixed') => (kind === 'all' ? '계획대로 됐어요' : '확인을 마쳤어요'),
