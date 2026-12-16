@@ -1,6 +1,6 @@
 // 월급 탭 문구(docs/spec/20-salary-plan.md 체크리스트·저금 항목 W-10~W-12, 홈 19-this-month.md H-03). 기획서 “ ” 안 문장 그대로.
 // [확인 필요] 표시는 기획서에 문구가 없어 임시로 둔 것.
-import { formatMonthDay, object, toward, type SpendCategory } from '@sweetwo/core';
+import { formatMonthDay, object, spendArtKey, toward, type SpendCategory } from '@sweetwo/core';
 import type { MoneyInKind } from '@sweetwo/api';
 
 export const copy = {
@@ -815,4 +815,14 @@ export const copy = {
 export function spendChipCategory(code: string): SpendCategory | null {
   for (const g of copy.spendChipGroups) if (g.chips.some((c) => c.code === code)) return g.category;
   return null;
+}
+
+/** W-01 지출 줄에는 추가 화면의 같은 이름 칩 그림을 쓴다. */
+export function spendLineArt(name: string) {
+  const trimmed = name.trim();
+  for (const group of copy.spendChipGroups) {
+    const chip = group.chips.find((item) => item.name === trimmed);
+    if (chip) return spendArtKey(chip.code);
+  }
+  return undefined;
 }

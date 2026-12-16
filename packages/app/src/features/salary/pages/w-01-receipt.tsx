@@ -26,6 +26,8 @@ import {
   planSummary,
   planTemplateLabel,
   type LineOwnerSide,
+  SAVING_ART,
+  savingKindByName,
   savingLineNote,
   salaryChangedTaskOpen,
   todayKst,
@@ -56,7 +58,7 @@ import { speakMasked, spoken } from '../../../shared/masked-text';
 import { toast } from '../../../shared/toast';
 import { MainFrame } from '../../frame';
 import { goalLineName } from '../check-line';
-import { copy, spendChipCategory } from '../copy';
+import { copy, spendChipCategory, spendLineArt } from '../copy';
 import {
   useGoalSaved,
   useGoals,
@@ -701,9 +703,12 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
               );
             })()
           : undefined;
+      const name = nameOf(l);
+      const savingChip = l.kind === 'saving' ? savingKindByName(name, copy.chipNames) : null;
       return {
         id: l.id,
-        name: nameOf(l),
+        art: l.kind === 'saving' ? (savingChip ? SAVING_ART[savingChip] : undefined) : spendLineArt(name),
+        name,
         amount: won(l.amount),
         amountSub,
         owner: ownerTag(l),
@@ -712,14 +717,14 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
               ownerSpoken(
                 l,
                 copy.savingRowLabel(
-                  nameOf(l),
+                  name,
                   won(l.amount),
                   won(si.saved),
                   si.target !== null ? (si.pct ?? 0) : null,
                 ),
               ),
             )
-          : spoken(ownerSpoken(l, copy.rowLabel(nameOf(l), won(l.amount)))),
+          : spoken(ownerSpoken(l, copy.rowLabel(name, won(l.amount)))),
         locked: lineLocked,
         fresh: l.id === fresh,
         note,

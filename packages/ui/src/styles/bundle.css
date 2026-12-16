@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (3db04ec2). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (0fc1bc46). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -77,8 +77,8 @@ a.hg-btn { box-sizing: border-box; max-width: 100%; text-decoration: none; }
 .hg-chip--sm { height: 32px; padding: 0 var(--space-3); font-size: 13px; line-height: 18px; }
 .hg-chip.is-selected { background: var(--surface); border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); font-weight: var(--weight-semibold); }  /* 2026-11-02 테두리만 진하게 */
 /* 2026-12-02 사용자 결정 ‘그림 칩’: 칩 안 왼쪽 작은 그림 20px(없으면 Illustration이 null이라 자리째 없음) */
-.hg-chip__art { display: block; flex: none; width: 20px; height: 20px; }
-.hg-chip__art img { width: 100%; height: 100%; object-fit: contain; }
+.hg-chip__art, .hg-receipt__art { display: block; flex: none; width: 20px; height: 20px; }
+.hg-chip__art img, .hg-receipt__art img { width: 100%; height: 100%; object-fit: contain; }
 .hg-chip__order { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: var(--radius-full); background: var(--ink); color: var(--on-ink); font: var(--weight-semibold) 12px/1 var(--font-sans); }
 .hg-chip.is-selected .hg-chip__order { background: var(--ink); color: var(--on-ink); }
 .hg-chip.hg-chip--sm { border-color: transparent; background: var(--surface-alt); color: var(--slate); font-weight: var(--weight-semibold); }  /* 2026-11-04 작은 칩: 회색 알약. 2026-11-09 고르면 옅은 오렌지 판 + brand-ink 글자(13px라 오렌지 글자 대신) */
@@ -3964,6 +3964,7 @@ button.hg-plansum__sal { cursor: pointer; }
 
 /* 2026-12-01 줄 주인 꼬리표(ADR 0011, 20 ‘월급 탭 v3’ 줄 주인 2번, ReceiptCard.md ‘줄 주인’): 이름 바로 앞 작은 회색 “나” / “{이름}”.
    13/400 slate, 이름과 4, 알약·바탕 없음. W-01 줄(ReceiptRows), W-02·W-10 확인 줄(TransferRow 이름 안)에서 같은 모양. ‘같이’ 줄은 없음 */
+.hg-receipt__art { margin-right: var(--space-2); }
 .hg-receipt__owner { display: inline-block; margin-right: var(--space-1); font: var(--text-note); font-variant-numeric: normal; color: var(--slate); text-decoration: none; vertical-align: baseline; }  /* 2026-12-16 사용자 결정: 이름 앞이 아니라 금액 바로 앞(“목돈   냥 1,500,000원”) */
 
 /* ── 문장 줄바꿈 2026-12-02(사용자 결정, DESIGN.md ‘정렬’, components/Sentences.md) ──

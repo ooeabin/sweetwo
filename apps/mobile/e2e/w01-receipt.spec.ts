@@ -56,6 +56,22 @@ async function open(page: Page, url = '/salary/plan/current') {
   return { db, go: () => page.goto(url) };
 }
 
+test('템플릿 항목에는 추가 화면에서 쓰는 그림을 표시한다', async ({ page }) => {
+  const { db, go } = await open(page);
+  const goal = db.goals.find((item) => item.id === 'goal-e');
+  if (!goal) throw new Error('저축·투자 테스트 항목이 없어요');
+  goal.name = '목돈';
+  await go();
+
+  const row = (name: string) => page.locator('.hg-receipt__row').filter({ hasText: name });
+  const art = (name: string) =>
+    row(name).locator('img.hg-receipt__art, .hg-receipt__art img').first();
+  await expect(art('목돈')).toHaveAttribute('src', /saving-lump/);
+  await expect(art('식비')).toHaveAttribute('src', /spend-food/);
+  await expect(row('내 집 마련')).toBeVisible();
+  await expect(row('내 집 마련').locator('.hg-receipt__art')).toHaveCount(0);
+});
+
 /** 예빈 합류(각자): 예빈 월급 계획 생활비 68만 + 용돈 27만 */
 function joinYebin(db: MemDb) {
   Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
