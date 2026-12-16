@@ -33,6 +33,8 @@ export async function updateIfUnchanged<T extends Guarded>(
   let q = from().update(patch).eq('id', id);
   for (const [k, v] of Object.entries(base)) q = v === null ? q.is(k, null) : q.eq(k, v);
   const { data, error } = await q.select('id');
+  // 2026-12-16: 서버가 막은 것(저축·투자 같은 이름 goal_name_unique)은 뜻을 그대로 올려 보낸다 — 화면이 안내를 가른다
+  if (error?.message?.includes('duplicate_name')) throw new Error('duplicate_name');
   fail(error);
   if (data?.length) return { ok: true };
   const cur = await from().select('*').eq('id', id);

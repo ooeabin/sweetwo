@@ -1603,6 +1603,17 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           return json(route, { message: 'bad_start', code: '22023' }, 400);
         if (db.space?.couple_state === 'unlink_pending')
           return json(route, { message: 'unlink_pending', code: '55000' }, 400);
+        // 2026-12-16 사용자 결정: 같은 공간·같은 몫에 같은 이름이면 막음(서버 트리거 goal_name_unique)
+        if (
+          db.goals.some(
+            (g) =>
+              !g.deleted_at &&
+              !g.closed_at &&
+              String(g.name ?? '').trim() === String(b.p_name).trim() &&
+              (g.owner_user_id ?? null) === (b.p_owner ?? null),
+          )
+        )
+          return json(route, { message: 'duplicate_name', code: '22023' }, 400);
         // 2026-12-16: 저축·투자 줄은 템플릿마다 따로 → 준 템플릿(없으면 이번 달 쓰는 템플릿)에만 넣는다
         const sp = b.p_split
           ? db.splits.find((x) => x.id === b.p_split)

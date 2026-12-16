@@ -187,3 +187,34 @@ test('머리 ✕ 그만두기(2026-12-02): 입력한 게 있으면 확인, 없�
     'true',
   );
 });
+
+test('이미 있는 이름은 막음(2026-12-16): 같은 이름을 또 만들면 모은 금액이 갈라진다', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  // 시드는 미계획 0원이라 새 줄이 월 수입을 넘어 막힌다(06 3-3). 월 수입을 올려 둔다
+  Object.assign(db.me, { monthly_income: 5_000_000 });
+  // 시드에 있는 ‘같이’ 저축·투자 이름 하나를 그대로 다시 만들어 본다
+  const taken = String(
+    db.goals.find((g) => !g.deleted_at && !g.closed_at && (g.owner_user_id ?? null) === null)
+      ?.name ?? '',
+  );
+  expect(taken).not.toBe('');
+  await page.goto('/salary/items/new');
+  await pickName(page, taken);
+  await fillAmount(page, '매달 얼마씩?', 100000);
+  const before = db.goals.length;
+  await page.getByRole('button', { name: '추가하기' }).click();
+  await expect(page.getByText('이미 있는 이름이에요')).toBeVisible();
+  // 만들어지지 않고 화면도 그대로(W-01로 넘어가지 않음)
+  expect(db.goals.length).toBe(before);
+  await expect(page).toHaveURL(/\/salary\/items\/new/);
+  // 다른 이름이면 만들어진다
+  await page.goto('/salary/items/new');
+  await pickName(page, '비상금');
+  await fillAmount(page, '매달 얼마씩?', 100000);
+  await page.getByRole('button', { name: '추가하기' }).click();
+  await expect(page).toHaveURL(/\/salary\/plan/);
+});

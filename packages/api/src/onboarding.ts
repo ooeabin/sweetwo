@@ -147,6 +147,8 @@ export async function fetchGoals(): Promise<Goal[]> {
 
 export async function updateGoal(id: string, patch: TablesUpdate<'goal'>) {
   const { error } = await supabase().from('goal').update(patch).eq('id', id);
+  // 2026-12-16: 저축·투자 이름이 이미 있음(서버 트리거 goal_name_unique). 뜻을 그대로 올려 보낸다
+  if (error?.message?.includes('duplicate_name')) throw new Error('duplicate_name');
   fail(error);
 }
 

@@ -168,6 +168,14 @@ export function W11SavingAdd() {
       start: d.hasStart ? (d.start ?? 0) : 0,
     });
     if (!input.success) return;
+    // 2026-12-16 사용자 결정: 이미 있는 저축·투자와 같은 이름은 막는다(지출 줄과 같은 규칙).
+    // 저축·투자 항목은 공간 전체 하나라, 같은 이름을 또 만들면 ‘비상금’이 둘이 되고 모은 금액이 갈라진다.
+    // 초안에 담아 둔(아직 만들지 않은) 줄도 같이 본다
+    const taken = [
+      ...(items.ready ? items.live.map((i) => i.goal.name) : []),
+      ...plan.lines.map((l) => l.newGoal?.name ?? '').filter(Boolean),
+    ];
+    if (taken.includes(input.data.name)) return toast(copy.duplicateName);
     setSaving(true);
     try {
       const v = input.data;
@@ -243,7 +251,9 @@ export function W11SavingAdd() {
       toast(
         e instanceof SavingItemBlocked && e.reason === 'unlink_pending'
           ? copy.addBlocked
-          : copy.failed,
+          : e instanceof SavingItemBlocked && e.reason === 'duplicate_name'
+            ? copy.duplicateName
+            : copy.failed,
       );
     } finally {
       setSaving(false);
