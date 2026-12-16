@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { fillAmount, pickName } from './form';
 import { axe as runAxe } from './axe';
 import { chanwoo, emptyV22, type MemDb, mockOnboarding, mockRealtime, seed } from './mocks';
+import { planSaveNow } from './plan-menu';
 import { fakeBridge } from './fake-bridge';
 import { events } from './analytics';
 import { homeTaskTexts } from './home-tasks';
@@ -249,9 +250,11 @@ test('저금 0개(2026-11-18): 홈에 H-10 없음 → 첫 저금 띠 → W-01 �
   );
   await fillAmount(page, '매달 얼마씩?', 300000);
   await page.getByRole('button', { name: '추가하기' }).click();
-  // 저장 → W-01로 돌아와 새 줄 강조(미리 보기 단계 W-11f는 없앰)
+  // W-01로 돌아와 새 줄 강조(미리 보기 단계 W-11f는 없앰).
+  // 2026-12-16 ‘템플릿 저장 로직’: 아직 초안이라 머리 ‘저장하기’를 눌러야 항목이 생긴다
   await expect(page).toHaveURL(/\/salary\/plan/);
   await expect(page.locator('.hg-receipt__row.is-new')).toContainText('신혼집');
+  await planSaveNow(page);
   await page.goto('/');
   await expect(salaryBox(page)).toBeVisible();
   await expect(together(page)).toHaveCount(0);

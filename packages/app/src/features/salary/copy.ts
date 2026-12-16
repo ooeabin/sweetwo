@@ -236,6 +236,16 @@ export const copy = {
   share: '공유하기',
   headMore: '더 보기', // 2026-11-26 ‘W-01 정리 A안’: W-01 머리 오른쪽 ⋯ 화면 읽기 이름(편집, 통장 잔액과 맞추기, 수입 기록, 공유하기, 추천값으로 다시 채우기)
   editDone: '완료',
+  // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: W-01 영수증은 줄을 고쳐도 바로 저장하지 않고 머리 ‘저장하기’ 한 번에 저장한다
+  // (버튼 말투 11 공통: 저장 주 버튼은 ‘저장하기’ 하나). 변경사항이 없으면 비활성
+  templateSave: '저장하기',
+  templateSaved: '저장했어요',
+  // ⋯ 메뉴에 있던 기능들은 화면 맨 아래 작은 글자 버튼으로 내렸다(같은 사용자 결정)
+  // 상대가 먼저 바꿨을 때(서버 stale_template, 2026-12-16 사용자 결정 ‘저장할 때 알려주고 덮어쓸지 물어보기’)
+  staleTitle: (name: string) => `${name}님이 먼저 바꿨어요`,
+  staleBody: '지금 화면을 새로 받아올까요? 고치던 내용은 사라져요.',
+  staleOk: '새로 받아올게요',
+  staleNo: '그대로 둘게요',
   rowLabel: (name: string, amount: string) => `${name} ${amount}`,
   handle: (name: string) => `${name} 끌어서 순서 바꾸기`,
   moveUp: (name: string) => `${name} 위로`,
@@ -402,6 +412,8 @@ export const copy = {
   // 첫 저금 빈 줄(2026-11-09, 내 저금이 없을 때) [확인 필요]. ListRow + 아이콘이 글자 앞 ‘+’를 대신
   firstSaving: (left: string) => `저축·투자 추가 (미계획 금액 ${left})`, // 묶음 밖(홈 H-01)
   firstSavingIn: (left: string) => `추가 (미계획 금액 ${left})`, // [확인 필요] 2026-11-17 묶음 안(W-02)
+  // 2026-12-16 초안 저장: 아직 저장하지 않은 새 줄은 상세 화면이 없어 금액 시트에서 뺀다
+  removeNewLine: '이 줄 빼기',
   seeItem: '상세 보기', // 2026-12-04 사용자 결정(예전 ‘저축·투자 보기’): 줄 금액 시트에서 그 저축·투자 상세(W-10)로
   itemProgress: (saved: string, target: string) => `${saved} / ${target}`,
   closedFold: (n: number) => `그만 모은 것 ${n}개`, // [확인 필요]
@@ -530,6 +542,9 @@ export const copy = {
   afterQLoading: '어떻게 할까요?', // [확인 필요] 이름을 읽기 전 뼈대
   afterKeep: '계속 모을게요', // [확인 필요]
   afterStop: '그만할게요', // [확인 필요]
+  // 2026-12-16 사용자 결정 “템플릿별로 다르게 지정할 수 있게”: 저축·투자 줄은 템플릿마다 따로라
+  // 항목을 닫지 않고 이 템플릿에서만 뺄 수 있다(다른 템플릿 줄·모은 금액은 그대로)
+  menuOffTemplate: '이 템플릿에서 빼기',
   menuStop: '그만 모으기', // 2026-12-04 사용자 결정으로 W-01 줄 시트 ‘항목 지우기’를 없애며 W-10 ⋯로 옮긴 자리
   // W-12a 선택지 보조 한 줄, 셋째 선택지(2026-11-09 round 3) [확인 필요]
   afterKeepSub: '목표 금액만 지우고 지금처럼 모아요',

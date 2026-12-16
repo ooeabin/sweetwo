@@ -41,6 +41,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { usePlanDraft } from '../plan-draft';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { track } from '../../../shared/analytics';
 import { toast } from '../../../shared/toast';
@@ -103,6 +104,8 @@ export function W11SavingAdd() {
   const [nameSheet, setNameSheet] = useState(false);
   // 머리 ✕·‹ 그만두기 확인(2026-12-02 사용자 결정: 입력한 게 있을 때만, 2026-12-04 공통 훅 useLeaveConfirm)
   const leaveAsk = useLeaveConfirm();
+  // 고치던 템플릿의 초안(열려 있으면 새 항목도 초안에 담는다, 2026-12-16)
+  const plan = usePlanDraft();
   // 누구 몫(20 ‘월급 탭 v3’ 줄 주인 1번): 처음 값 ‘같이’, 연결된 두 사람만 고름
   const [who, setWho] = useState<LineOwnerSide>('together');
   const { masked } = useMask();
@@ -168,10 +171,38 @@ export function W11SavingAdd() {
     setSaving(true);
     try {
       const v = input.data;
-      // 월급 계획 템플릿이 없으면 빈 활성 템플릿을 먼저 만든다(2026-12-07 ADR 0013 결정 3).
-      // add_saving_item은 활성 템플릿(is_active)에 줄을 넣으므로, 그 템플릿으로 돌아가 새 줄을 강조한다
+      // 월급 계획 템플릿이 없으면 빈 활성 템플릿을 먼저 만든다(2026-12-07 ADR 0013 결정 3)
       const joints = splits.data?.filter((x) => x.owner_user_id === null) ?? [];
-      const splitId = activePlanTemplate(joints)?.id ?? (await saveSplit([]));
+      const splitId = plan.splitId ?? activePlanTemplate(joints)?.id ?? (await saveSplit([]));
+      // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 고치던 템플릿의 초안이 열려 있으면 항목을 바로 만들지 않고
+      // **초안에 줄 하나로 담는다**. 실제 항목(goal)은 W-01 머리 ‘저장하기’에서 함께 만들어진다
+      // (저축·투자 줄은 템플릿마다 따로라 만든 템플릿에만 들어간다, 20270206090000)
+      if (plan.splitId && plan.splitId === splitId) {
+        const key = plan.add({
+          kind: 'saving',
+          amount: v.monthly,
+          newGoal: {
+            name: v.name,
+            target: v.target,
+            deadline: v.deadline ? ymToDate(v.deadline) : null,
+            start: v.start,
+            owner: ownerId,
+            ...(d.memo.trim() ? { memo: d.memo.trim() } : {}),
+          },
+        });
+        track('saving_item_created', {
+          entry,
+          monthly_band: amountBand(v.monthly),
+          has_target: v.target !== null,
+          has_deadline: v.deadline !== null,
+          has_start: v.start > 0,
+          ...(v.target !== null ? { target_band: amountBand(v.target) } : {}),
+        });
+        writeDraft(null);
+        // 돌아가서 새 줄을 잠깐 강조(아직 항목이 없어 `?new=`(저금 항목 id) 대신 초안 key로)
+        nav(`${salaryPaths.planOf(splitId)}#saving`, { replace: true, state: { freshKey: key } });
+        return;
+      }
       const id = await addSavingItem({
         name: v.name,
         monthly: v.monthly,
@@ -180,6 +211,8 @@ export function W11SavingAdd() {
         start: v.start,
         owner: ownerId,
         memo: d.memo.trim() || undefined,
+        // 저축·투자 줄은 템플릿마다 따로(2026-12-16): 고치던 템플릿에만 줄이 생긴다
+        split: splitId,
       });
       track('saving_item_created', {
         entry,

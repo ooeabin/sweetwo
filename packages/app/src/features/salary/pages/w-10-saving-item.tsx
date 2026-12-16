@@ -45,6 +45,7 @@ import { useTogetherRealtime } from '../together';
 import { useMe, usePartner, useSavingRealtime, useSplits } from '../data';
 import { trackSharedGoal, useSavingItems } from '../saving';
 import { toDraft } from '../split-editor';
+import { usePlanDraft } from '../plan-draft';
 import { AchieveWatch, SavingAskSheet, SavingLoadError } from '../saving-parts';
 import { AfterChoice } from './w-12a-saving-after';
 
@@ -72,6 +73,9 @@ export function W10SavingItem() {
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
   const templateId = (state as { templateId?: string } | null)?.templateId;
+  // 고치던 템플릿의 초안(2026-12-16): 열려 있으면 ‘이 템플릿에서 빼기’를 초안에 담는다
+  const plan = usePlanDraft();
+  const onDraft = !!templateId && plan.splitId === templateId;
   const returnTo = templateId
     ? salaryPaths.planOf(encodeURIComponent(templateId))
     : salaryPaths.plan;
@@ -165,6 +169,20 @@ export function W10SavingItem() {
             onSelect: () => nav(togetherPaths.notes(id)),
           },
         ]),
+    // 2026-12-16 사용자 결정 “템플릿별로 다르게 지정할 수 있게”: 저축·투자 줄은 템플릿마다 따로다.
+    // 고치던 템플릿의 초안이 열려 있으면 ‘이 템플릿에서 빼기’(항목·모은 금액은 그대로, 다른 템플릿 줄도 남는다).
+    // 항목 자체를 닫는 ‘그만 모으기’는 그대로 아래에
+    ...(i.lineId && !closed && onDraft
+      ? [
+          {
+            label: copy.menuOffTemplate,
+            onSelect: () => {
+              plan.remove(i.lineId ?? '');
+              nav(returnTo, { state: { enter: 'back' } });
+            },
+          },
+        ]
+      : []),
     ...(i.lineId && !closed
       ? [{ label: copy.menuStop, onSelect: () => setStop(i.lineId ?? null) }]
       : []),

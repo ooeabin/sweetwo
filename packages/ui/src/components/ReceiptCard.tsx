@@ -118,7 +118,6 @@ export function ReceiptRows({
           const main = (
             <>
               <span className="hg-receipt__name">
-                {l.owner && <span className="hg-receipt__owner">{l.owner}</span>}
                 {l.name}
                 {l.note && <span className="hg-receipt__note">{l.note}</span>}
                 {l.progress && (
@@ -129,13 +128,21 @@ export function ReceiptRows({
                   </span>
                 )}
               </span>
+              {/* 2026-12-16 사용자 결정 “냥 같은 닉네임은 금액 앞에 붙여 주는 게 나을 듯”: 누구 몫 꼬리표는
+                  이름 앞이 아니라 금액 바로 앞(이름 자리는 이름만, 값 쪽에서 누구 몫 + 금액이 한 덩어리로 읽힌다) */}
               {l.amountSub ? (
                 <span className="hg-receipt__amtcol">
-                  <span className="hg-receipt__amt">{l.amount}</span>
+                  <span className="hg-receipt__amt">
+                    {l.owner && <span className="hg-receipt__owner">{l.owner}</span>}
+                    {l.amount}
+                  </span>
                   <span className="hg-receipt__amtsub">{l.amountSub}</span>
                 </span>
               ) : (
-                <span className="hg-receipt__amt">{l.amount}</span>
+                <span className="hg-receipt__amt">
+                  {l.owner && <span className="hg-receipt__owner">{l.owner}</span>}
+                  {l.amount}
+                </span>
               )}
               {l.go && !edit && <Icon name="chevron-right" size={16} className="hg-receipt__go" />}
             </>

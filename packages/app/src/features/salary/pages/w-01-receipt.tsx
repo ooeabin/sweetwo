@@ -1,16 +1,15 @@
 import {
-  addSplitLine,
   dismissHomeTask,
   qk,
-  reorderSplit,
   salaryChangeKeys,
+  saveTemplateLines,
   scheduleSalaryChange,
-  setLineOwner,
   setSavingOwner,
-  setSplitLine,
   SavingItemBlocked,
   SplitBlocked,
+  StaleTemplate,
   type SplitLine,
+  type TemplateLineSave,
   updateMe,
 } from '@sweetwo/api';
 import { isOnline, pickPlanTemplate } from '@sweetwo/api';
@@ -18,7 +17,6 @@ import {
   activePlanTemplate,
   amountBand,
   groupSpendLines,
-  planChangeTouchesMonth,
   planRatio,
   joinLineNote,
   lineOwnerOk,
@@ -35,8 +33,7 @@ import {
 import {
   Icon,
   ListRow,
-  Menu,
-  type MenuAction,
+  Modal,
   PlanCard,
   PlanStage,
   PlanSummary,
@@ -48,6 +45,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { useLeaveConfirm } from '../../../shared/confirm';
+import { draftChanged, toDraft, usePlanDraft, type DraftLine } from '../plan-draft';
 import { PersonDot } from '../../../shared/person';
 import { changeBand, track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
@@ -58,7 +57,6 @@ import { MainFrame } from '../../frame';
 import { goalLineName } from '../check-line';
 import { copy, spendChipCategory } from '../copy';
 import {
-  useChecklists,
   useGoalSaved,
   useGoals,
   useMe,
@@ -96,12 +94,12 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   const splits = useSplits();
   const partner = usePartner();
   const saved = useGoalSaved();
-  const lists = useChecklists();
   const write = useSplitWrite();
   const { masked } = useMask();
   const [edit, setEdit] = useState(false);
-  const [order, setOrder] = useState<string[] | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
+  // 상대가 먼저 바꿔서 저장하지 못함(서버 stale_template, 2026-12-16)
+  const [stale, setStale] = useState(false);
   // 지출 추가 한 화면(W-01e, 2026-11-23): 열려 있으면 W-01 대신 그리고, 닫으면 같은 자리로 돌아옴
   const [spendForm, setSpendForm] = useState<{
     name: string;
@@ -125,8 +123,12 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   const lineParam = params.get('line');
   const loc = useLocation();
   const fromMonth = (loc.state as { from?: string } | null)?.from === 'month';
+  // W-11에서 초안에 담아 온 새 저축·투자 줄(아직 항목이 없어 초안 key로 강조한다, 2026-12-16)
+  const freshKey = (loc.state as { freshKey?: string } | null)?.freshKey;
   // ‹ = 온 곳(W-02 링크로 열었으면 W-02, 2026-11-18), 바로 열렸으면 월급 템플릿(2026-12-03)
   const back = useBackOr(fromMonth ? salaryPaths.checklist : salaryPaths.templates);
+  // 저장하지 않은 초안을 들고 떠날 때(확인창 기준 ②, 공통 훅 shared/confirm)
+  const leave = useLeaveConfirm();
   // 저축·투자 묶음(2026-11-18 W-13을 합침): 줄마다 모은 금액·진행, 방금 만든 줄 강조
   const saving = useSavingItems();
   const [fresh, setFresh] = useState<string | null>(null);
@@ -152,19 +154,44 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     : (activePlanTemplate(joints) ?? undefined);
   // 이번 달 쓰는 템플릿이 아니면 월급날 확인 목록·홈과 이어지지 않는다(그 템플릿만 고친다)
   const isCurrent = !!split?.is_active;
-  // 이번 사이클 공동 체크리스트(링크 줄, 금액 바꾸기 Toast)
-  const month = lists.data?.find((c) => c.owner_user_id === null);
   const canEdit = !!split && !pending;
   const myId = me.data?.id ?? '';
   const serverLines = [...(split?.split_line ?? [])].sort((a, b) => a.sort - b.sort);
-  // 편집 모드에서 옮긴 순서(‘완료’ 전까지 화면에만). 새로 생긴 줄은 뒤에
-  const lines = order
-    ? [...serverLines].sort((a, b) => {
-        const ia = order.indexOf(a.id);
-        const ib = order.indexOf(b.id);
-        return (ia < 0 ? 1e9 + a.sort : ia) - (ib < 0 ? 1e9 + b.sort : ib);
-      })
-    : serverLines;
+  // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 줄을 고쳐도 바로 저장하지 않고 초안(features/salary/plan-draft)에
+  // 쌓았다가 머리 ‘저장하기’ 한 번에 보낸다. 순서 바꾸기도 초안에 담긴다
+  const draft = usePlanDraft();
+  const splitVer = split?.version ?? null;
+  const draftOpen = draft.splitId;
+  useEffect(() => {
+    if (split && splitVer !== null) draft.open(split.id, splitVer, split.split_line);
+    // split.split_line은 version이 오를 때만 바뀐다(서버 RPC마다 version을 올린다).
+    // draftOpen: 저장한 뒤(초안을 버린 뒤)에는 서버 줄로 초안을 다시 연다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [split?.id, splitVer, draftOpen]);
+  // 초안이 아직 이 템플릿 것이 아니면(첫 그림) 서버 줄 그대로
+  const onDraft = draft.splitId === split?.id && split !== undefined;
+  const draftLines: DraftLine[] = onDraft ? draft.lines : serverLines.map(toDraft);
+  const dirty = onDraft && draftChanged(draft);
+  // 초안 줄을 화면이 쓰는 SplitLine 모양으로(새 줄은 id 자리에 임시 키). `draft`로 원래 초안 줄도 들고 다닌다
+  const asLine = (d: DraftLine): SplitLine & { draft: DraftLine } => ({
+    id: d.key,
+    split_id: split?.id ?? '',
+    space_id: sp?.id ?? '',
+    kind: d.kind,
+    goal_id: d.goalId ?? null,
+    user_id: d.userId ?? null,
+    name: d.name ?? d.newGoal?.name ?? null,
+    amount: d.amount,
+    sort: 0,
+    starter_amount: d.starter ?? null,
+    memo: d.memo ?? d.newGoal?.memo ?? null,
+    category: d.category ?? null,
+    in_checklist: true,
+    auto_pay: false,
+    auto_day: null,
+    draft: d,
+  });
+  const lines = draftLines.map(asLine);
 
   // W-10 ‘매달 금액 바꾸기’: 그 저금 줄 시트를 열고 시작(한 번)
   useEffect(() => {
@@ -189,6 +216,13 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     next.delete('income');
     setParams(next, { replace: true });
   }, [incomeParam, m, pending, params, setParams]);
+
+  useEffect(() => {
+    if (!freshKey) return;
+    setFresh(freshKey);
+    const t = setTimeout(() => setFresh(null), 2000);
+    return () => clearTimeout(t);
+  }, [freshKey]);
 
   // W-11로 방금 만든 저축·투자(`?new=`, 2026-11-18): 그 줄을 잠깐 강조 + 묶음으로 스크롤. `?ask=invite`면 초대 물음 시트
   useEffect(() => {
@@ -297,6 +331,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     l.kind === 'saving'
       ? (goals.data.find((g) => g.id === l.goal_id)?.owner_user_id ?? l.user_id ?? null)
       : (l.user_id ?? null);
+  // 줄 하나의 초안(화면 줄 id = 초안 key)
+  const draftOf = (id: string) => draftLines.find((d) => d.key === id);
   const ownerIdOf = (side: LineOwnerSide) =>
     side === 'together' ? null : side === 'me' ? m.id : (p?.id ?? null);
   const showOwner = ownerChoiceShown(sp.couple_state) && !!p;
@@ -311,7 +347,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   };
   const goalName = goalLineName(goals.data);
   const nameOf = (l: Pick<SplitLine, 'kind' | 'goal_id' | 'user_id' | 'name'>) =>
-    l.kind === 'saving' ? goalName(l.goal_id) : (l.name ?? '');
+    // 아직 저장하지 않은 저축·투자 줄은 항목(goal)이 없어서 초안에 적어 둔 이름을 쓴다
+    l.kind === 'saving' ? (l.goal_id ? goalName(l.goal_id) : (l.name ?? '')) : (l.name ?? '');
   const won = (v: number) => money(v, masked);
   // 보이는 금액 글자(가리기면 화면 읽기는 “가려진 금액”, 11 9장)
   const shown = (text: string) => speakMasked(text);
@@ -387,48 +424,41 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     starter?: number,
   ) =>
     run(async () => {
+      const d = draftOf(l.id);
+      if (!d) return setSheet(null);
       const renamed = l.kind === 'custom' && rawName !== '' && rawName !== l.name;
-      // ‘같이’ 줄 두 칸 저장(2026-12-07 ADR 0013): 총액이 같아도 사람별 몫이 바뀌면 저장
+      // ‘같이’ 줄 두 칸(2026-12-07 ADR 0013): 총액이 같아도 사람별 몫이 바뀌면 바뀐 것
       const curStarter = l.starter_amount ?? Math.floor(l.amount / 2);
       const starterMoved = starter !== undefined && starter !== curStarter;
       const moved = amount !== l.amount || starterMoved;
       // 2026-12-03 메모(지출 줄만): 빈 글자면 지움
       const memoed = memo !== undefined && (memo || null) !== (l.memo ?? null);
-      // 누구 몫 바꾸기(20 ‘월급 탭 v3’ 줄 주인 7번): 다른 저장 뒤 맨 마지막(상대 몫이 되면 그 뒤로 못 고침)
       const oldOwner = ownerOf(l);
       const newOwner = owner === undefined ? oldOwner : ownerIdOf(owner);
       const ownerMoved = newOwner !== oldOwner;
-      const setOwner = (to: string | null) =>
-        l.kind === 'saving' && l.goal_id ? setSavingOwner(l.goal_id, to) : setLineOwner(l.id, to);
-      const saveOwner = async () => {
-        if (!ownerMoved) return;
-        await write(() => setOwner(newOwner));
+      // 저축·투자 누구 몫은 항목(goal)의 것이라 템플릿 초안이 아니라 바로 저장한다(모든 템플릿에서 같다).
+      // 아직 저장하지 않은 줄은 초안의 new_goal.owner로 들고 있다가 저장할 때 함께 만든다
+      if (ownerMoved && l.kind === 'saving' && l.goal_id) {
+        await write(() => setSavingOwner(l.goal_id as string, newOwner));
         const side = lineOwnerSide(newOwner, m.id);
         track('split_line_owner_changed', {
           owner: side === 'together' ? 'shared' : side,
           screen_id: 'W-01',
         });
-      };
-      if (!renamed && !moved && !memoed) {
-        if (!ownerMoved) return setSheet(null);
-        await saveOwner();
-        setSheet(null);
         sharedChanged();
-        return toast(copy.ownerChanged(nameOf(l)));
       }
-      // 이번 달 체크 안 한 줄도 바뀌는지(서버 sync_checklist와 같은 맞춤, 바꾸기 전 체크리스트로)
-      const monthToo = moved && planChangeTouchesMonth(l, amount, month?.pay_check_line);
-      await write(() =>
-        setSplitLine(l.id, {
-          amount: moved ? amount : undefined,
-          name: renamed ? rawName : undefined,
-          memo: memoed ? memo || null : undefined,
-          starter: starter !== undefined && moved ? starter : undefined,
-        }),
-      );
-      await saveOwner();
+      if (!renamed && !moved && !memoed && !ownerMoved) return setSheet(null);
+      draft.set(l.id, {
+        ...(moved ? { amount } : {}),
+        ...(renamed ? { name: rawName } : {}),
+        ...(memoed ? { memo: memo || null } : {}),
+        ...(starter !== undefined && moved ? { starter } : {}),
+        ...(ownerMoved && l.kind !== 'saving' ? { userId: newOwner } : {}),
+        ...(ownerMoved && l.kind === 'saving' && d.newGoal
+          ? { newGoal: { ...d.newGoal, owner: newOwner } }
+          : {}),
+      });
       setSheet(null);
-      const name = renamed ? rawName : nameOf(l);
       track('plan_line_changed', {
         line_kind: l.kind,
         field: renamed && moved ? 'both' : renamed ? 'name' : 'amount',
@@ -437,10 +467,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         joint: true,
         entry: edit ? 'edit' : (from ?? 'receipt'),
       });
-      sharedChanged();
-      toast(
-        monthToo ? copy.monthLineToo : moved ? copy.lineChanged(name, won(amount)) : copy.nameChanged,
-      );
+      // 2026-12-16: 저장은 머리 ‘저장하기’에서 한 번에 하므로 줄마다 Toast를 띄우지 않는다
+      // (화면이 눈에 보이게 바뀌어 결과가 이미 보인다, 확인창 기준 ‘Toast는 예전보다 적게’)
     });
 
   const add = (
@@ -453,18 +481,9 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   ) =>
     run(async () => {
       if (!split) return;
-      // 직접 추가 줄(2026-11-28 생활비 기본 줄 없앰). W-01e 이름 칩으로 만든 줄은 그 묶음(category), 글자로 넣은 줄은 묶음 없음
-      const category = chip ? (spendChipCategory(chip) ?? undefined) : undefined;
-      await write(() =>
-        addSplitLine(split.id, {
-          kind: 'custom',
-          name,
-          amount,
-          category,
-          userId: owner ?? undefined,
-          memo,
-        }),
-      );
+      // 직접 추가 줄(2026-11-28 생활비 기본 줄 없앰). W-01e 이름 칩으로 만든 줄은 그 묶음(category)
+      const category = chip ? (spendChipCategory(chip) ?? null) : null;
+      draft.add({ kind: 'custom', name, amount, category, userId: owner, memo: memo || null });
       setSpendForm(null);
       track('plan_line_added', {
         source: chip ? 'chip' : 'text',
@@ -473,8 +492,61 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         joint: true,
         ...(first ? { first_ask: true } : {}),
       });
+    });
+
+  /** 줄 빼기(초안에서만. 저장할 때 지출은 삭제, 저축·투자는 이 템플릿에서만 빠진다) */
+  const removeLine = (id: string) => {
+    draft.remove(id);
+    setSheet(null);
+  };
+
+  // 머리 ‘저장하기’: 초안을 한 번에(서버 save_template_lines, 한 트랜잭션).
+  // 상대가 먼저 바꿨으면 아무것도 저장하지 않고 새로 받아올지 묻는다(2026-12-16 사용자 결정)
+  const payload = (): TemplateLineSave[] =>
+    draftLines.map((d) =>
+      d.kind === 'saving'
+        ? {
+            kind: 'saving' as const,
+            amount: d.amount,
+            ...(d.starter != null ? { starter: d.starter } : {}),
+            ...(d.newGoal
+              ? {
+                  new_goal: {
+                    name: d.newGoal.name,
+                    target: d.newGoal.target,
+                    deadline: d.newGoal.deadline,
+                    start: d.newGoal.start,
+                    owner: d.newGoal.owner,
+                    ...(d.newGoal.memo ? { memo: d.newGoal.memo } : {}),
+                  },
+                }
+              : { goal_id: d.goalId ?? undefined }),
+          }
+        : {
+            kind: 'custom' as const,
+            amount: d.amount,
+            ...(d.id ? { id: d.id } : {}),
+            ...(d.name ? { name: d.name } : {}),
+            ...(d.category ? { category: d.category } : {}),
+            ...(d.starter != null ? { starter: d.starter } : {}),
+            memo: d.memo ?? null,
+            user_id: d.userId ?? null,
+          },
+    );
+  const save = () =>
+    run(async () => {
+      if (!split || draft.version === null || !dirty) return;
+      try {
+        await write(() => saveTemplateLines(split.id, draft.version as number, payload()));
+      } catch (e) {
+        if (e instanceof StaleTemplate) return setStale(true);
+        throw e;
+      }
+      draft.clear();
+      setEdit(false);
+      track('plan_saved', { lines_count: draftLines.length, joint: true });
       sharedChanged();
-      toast(copy.lineAdded(name));
+      toast(copy.templateSaved);
     });
 
   // 2026-12-04 사용자 결정: 줄 지우기·그만 모으기는 이 화면이 아니라 줄 상세(지출 W-01d, 저축·투자 W-10) 맨 아래에서
@@ -490,32 +562,15 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     if (!id) return;
     ids.splice(to, 0, id);
     const pick = (g: SplitLine[]) => (g[0] && g[0].id === group[0]?.id ? ids : g.map((l) => l.id));
-    setOrder([...pick(savingLines), ...spendBlocks.flatMap(pick)]);
+    // 순서도 초안에 담는다(저장해야 반영, 2026-12-16)
+    draft.order([...pick(savingLines), ...spendBlocks.flatMap(pick)]);
   };
-  const finish = () =>
-    void run(async () => {
-      const before = serverLines.map((l) => l.id);
-      const after = lines.map((l) => l.id);
-      setEdit(false);
-      setOrder(null);
-      if (!split || before.join() === after.join()) return;
-      await write(() => reorderSplit(split.id, after));
-      const changed = (k: 'saving' | 'spend') => {
-        const pick = (ids: string[]) =>
-          ids.filter(
-            (id) => (serverLines.find((l) => l.id === id)?.kind === 'saving') === (k === 'saving'),
-          );
-        return pick(before).join() !== pick(after).join();
-      };
-      const s = changed('saving');
-      const d = changed('spend');
-      track('plan_reordered', {
-        sections: s && d ? 'both' : s ? 'saving' : 'spend',
-        lines_count: after.length,
-        joint: true,
-      });
-      toast(copy.orderChanged);
-    });
+  // 순서 바꾸기 ‘완료’: 순서는 이미 초안에 있으니 상태만 끈다(저장은 머리 ‘저장하기’)
+  const finish = () => {
+    setEdit(false);
+    if (savingLines.length + spendLines.length > 1)
+      track('plan_reordered', { sections: 'both', lines_count: lines.length, joint: true });
+  };
 
   // ── 공유(이미지) ─────────────────────────────────────────────────────
   const legend = [
@@ -801,11 +856,16 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         )
       }
       onFixIncome={openIncome}
+      // 2026-12-16: 아직 저장하지 않은 새 줄은 상세 화면이 없어(서버에 줄이 없다) 시트에서 바로 뺀다
       onItem={
-        sheetLine.kind === 'saving' && sheetLine.goal_id
-          ? () => nav(savingPaths.item(sheetLine.goal_id ?? ''), { state: { templateId: split?.id } })
-          : () => nav(salaryPaths.line(sheetLine.id))
+        !draftOf(sheetLine.id)?.id
+          ? undefined
+          : sheetLine.kind === 'saving' && sheetLine.goal_id
+            ? () =>
+                nav(savingPaths.item(sheetLine.goal_id ?? ''), { state: { templateId: split?.id } })
+            : () => nav(salaryPaths.line(sheetLine.id))
       }
+      onRemove={draftOf(sheetLine.id)?.id ? undefined : () => removeLine(sheetLine.id)}
     />
   ) : sheetIncome ? (
     <IncomeSheet
@@ -842,6 +902,65 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   // (2026-12-04 사용자 제보: 저축·투자 1줄 + 지출 1줄이면 합이 2라도 옮길 곳이 없는데 메뉴에 보였음)
   const reorderable = [savingLines, ...spendBlocks].some((g) => g.length >= 2);
   const emptyNote = <p className="hg-plancard__empty">{copy.groupEmpty}</p>;
+  // 2026-11-26 ‘W-01 정리 A안’: 흩어진 동작 입구(머리 ‘편집’, 저축·투자 묶음 ⋯, 맨 아래 ‘공유하기’·‘추천값으로 다시 채우기’)를
+  // 머리 오른쪽 ⋯ 하나(화면 읽기 “더 보기”)로 모음. 좁은 창 = 앱 머리 오른쪽, 넓은 창 = 제목 줄. 편집 중에는 없음(‘완료’)
+  // 이번 달 쓰는 템플릿이 아니면 맨 위에 ‘이번 달 이 템플릿 쓰기’(2026-12-03 ADR 0012 결정 5)
+  const useThis = () =>
+    void (async () => {
+      if (offline() || busy || !split) return;
+      setBusy(true);
+      try {
+        await write(() => pickPlanTemplate(split.id));
+        track('plan_template_used', { count: joints.length, from: 'plan' });
+        toast(copy.templateUsed(planTemplateLabel(split)));
+      } catch {
+        toast(sharedCopy.saveFailed);
+      } finally {
+        setBusy(false);
+      }
+    })();
+  // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: ⋯ 자리에 ‘저장하기’를 두고(변경사항이 있을 때만 활성),
+  // ⋯ 안에 있던 기능(이번 달 이 템플릿 쓰기 / 순서 바꾸기 / 공유하기)은 화면 맨 아래 작은 글자 버튼으로 내렸다.
+  // 순서 바꾸기 중에는 예전처럼 ‘완료’
+  const bottomActions = edit
+    ? []
+    : [
+        ...(!isCurrent && canEdit ? [{ label: copy.templateUse, onSelect: useThis }] : []),
+        // 2026-12-03 사용자 결정 “순서 바꿀 항목이 없거나 1개일 때 비활성화”: 줄이 둘 이상일 때만 보임
+        ...(reorderable && canEdit
+          ? [{ label: copy.reorder, onSelect: () => setEdit(true) }]
+          : []),
+        ...(!planEmpty ? [{ label: copy.share, onSelect: () => void share() }] : []),
+      ];
+  const bottomBar =
+    bottomActions.length > 0 ? (
+      <p className="hg-planfoot">
+        {bottomActions.map((a) => (
+          <button key={a.label} type="button" className="hg-btn hg-btn--link" onClick={a.onSelect}>
+            {a.label}
+          </button>
+        ))}
+      </p>
+    ) : null;
+  // 순서 바꾸기 중 머리 오른쪽은 ‘완료’: ‘저장하기’와 같은 자리(버튼 끝 = 화면 오른쪽 8, 높이 44)
+  const doneAction = (cls: string) =>
+    edit ? (
+      <button type="button" className={cls} aria-busy={busy || undefined} onClick={finish}>
+        {copy.editDone}
+      </button>
+    ) : undefined;
+  const saveAction = (cls: string) =>
+    canEdit ? (
+      <button
+        type="button"
+        className={cls}
+        disabled={!dirty || busy}
+        aria-busy={busy || undefined}
+        onClick={() => void save()}
+      >
+        {copy.templateSave}
+      </button>
+    ) : undefined;
   const column = (
     <div key="l" className="hg-stack">
       {/* 2026-11-26 사용자 결정: ‘편집’ 모드 대신 ‘순서 바꾸기’ 상태. ‘완료’는 머리 오른쪽(⋯ 자리), 본문 머리 줄은 없음 */}
@@ -1021,6 +1140,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           </PlanCard>
         </PlanStage>
       }
+      {/* 2026-12-16: ⋯에 있던 기능들(이번 달 이 템플릿 쓰기·순서 바꾸기·공유하기)은 맨 아래 작은 글자 버튼 */}
+      {bottomBar}
     </div>
   );
   if (spendForm)
@@ -1043,59 +1164,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         }}
       />
     );
-  // 2026-11-26 ‘W-01 정리 A안’: 흩어진 동작 입구(머리 ‘편집’, 저축·투자 묶음 ⋯, 맨 아래 ‘공유하기’·‘추천값으로 다시 채우기’)를
-  // 머리 오른쪽 ⋯ 하나(화면 읽기 “더 보기”)로 모음. 좁은 창 = 앱 머리 오른쪽, 넓은 창 = 제목 줄. 편집 중에는 없음(‘완료’)
-  // 이번 달 쓰는 템플릿이 아니면 맨 위에 ‘이번 달 이 템플릿 쓰기’(2026-12-03 ADR 0012 결정 5)
-  const useThis = () =>
-    void (async () => {
-      if (offline() || busy || !split) return;
-      setBusy(true);
-      try {
-        await write(() => pickPlanTemplate(split.id));
-        track('plan_template_used', { count: joints.length, from: 'plan' });
-        toast(copy.templateUsed(planTemplateLabel(split)));
-      } catch {
-        toast(sharedCopy.saveFailed);
-      } finally {
-        setBusy(false);
-      }
-    })();
-  const headActions: MenuAction[] = edit
-    ? []
-    : [
-        ...(!isCurrent && canEdit ? [{ label: copy.templateUse, onSelect: useThis }] : []),
-        // 2026-12-03 사용자 결정 “순서 바꿀 항목이 없거나 1개일 때 비활성화”: 줄이 둘 이상일 때만 보임
-        ...(reorderable && canEdit
-          ? [
-              {
-                label: copy.reorder,
-                onSelect: () => {
-                  if (offline()) return;
-                  setOrder(null);
-                  setEdit(true);
-                },
-              },
-            ]
-          : []),
-        ...(!planEmpty ? [{ label: copy.share, onSelect: () => void share() }] : []),
-      ];
-  // 순서 바꾸기 중 머리 오른쪽은 ‘완료’: ⋯와 같은 자리(버튼 끝 = 화면 오른쪽 8, 높이 44), 글자는 머리 오른쪽 글자 동작(hg-headaction)
-  const doneAction = (cls: string) =>
-    edit ? (
-      <button type="button" className={cls} aria-busy={busy || undefined} onClick={finish}>
-        {copy.editDone}
-      </button>
-    ) : undefined;
-  const headMenu = edit ? (
-    doneAction('hg-btn hg-headaction')
-  ) : headActions.length > 0 ? (
-    <Menu label={copy.headMore} actions={headActions} />
-  ) : undefined;
-  const wideHead = edit ? (
-    doneAction('hg-btn hg-btn--link')
-  ) : headActions.length > 0 ? (
-    <Menu label={copy.headMore} actions={headActions} />
-  ) : undefined;
+  const headMenu = edit ? doneAction('hg-btn hg-headaction') : saveAction('hg-btn hg-headaction');
+  const wideHead = edit ? doneAction('hg-btn hg-btn--link') : saveAction('hg-btn hg-btn--link');
   return (
     <>
       <MainFrame
@@ -1106,12 +1176,30 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           actions: wideHead ? <span className="hg-wide-only">{wideHead}</span> : undefined,
         }}
         narrowAction={headMenu}
-        // W-02 링크로 열었으면 ‹ = W-02(2026-11-18), 그 밖에는 월급 템플릿(2026-12-03)
-        onBack={back}
+        // W-02 링크로 열었으면 ‹ = W-02(2026-11-18), 그 밖에는 월급 템플릿(2026-12-03).
+        // 2026-12-16: 저장하지 않은 초안이 있으면 먼저 묻는다(확인창 기준 ② 입력하다 화면 떠나기)
+        onBack={() => leave.tryLeave(dirty, () => { draft.clear(); back(); })}
         columns={[column]}
       />
       {sheetEl}
       {askFor && <SavingAskSheet onClose={() => setAskFor(null)} />}
+      {leave.modal}
+      {/* 상대가 먼저 바꿔서 저장하지 못함(서버 stale_template, 2026-12-16 사용자 결정) */}
+      {stale && (
+        <Modal
+          title={copy.staleTitle(partnerName)}
+          body={copy.staleBody}
+          confirmLabel={copy.staleOk}
+          cancelLabel={copy.staleNo}
+          tone="primary"
+          onConfirm={() => {
+            setStale(false);
+            draft.clear();
+            void qc.invalidateQueries({ queryKey: qk.splits });
+          }}
+          onCancel={() => setStale(false)}
+        />
+      )}
     </>
   );
 }

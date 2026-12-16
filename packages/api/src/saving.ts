@@ -36,6 +36,11 @@ export async function addSavingItem(o: {
   owner?: string | null;
   /** 저축·투자 메모 한 줄(40자, 2026-12-03) */
   memo?: string;
+  /**
+   * 줄을 넣을 템플릿(2026-12-16: 저축·투자 줄은 템플릿마다 따로라 **만든 템플릿에만** 줄이 생긴다).
+   * 없으면 예전처럼 이번 달 쓰는 템플릿
+   */
+  split?: string;
 }): Promise<string> {
   const { data, error } = await supabase().rpc('add_saving_item', {
     p_name: o.name,
@@ -45,6 +50,7 @@ export async function addSavingItem(o: {
     p_start: o.start ?? 0,
     p_owner: o.owner ?? undefined,
     p_memo: o.memo,
+    p_split: o.split,
   });
   if (error?.message?.includes('unlink_pending')) throw new SavingItemBlocked('unlink_pending');
   if (error?.message?.includes('no_split')) throw new SavingItemBlocked('no_split');

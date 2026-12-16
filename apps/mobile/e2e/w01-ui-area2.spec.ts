@@ -46,12 +46,13 @@ test('줄 고치기 시트는 낮은 화면에서도 ‘확인’이 화면 안(
   if (r.scrolls) expect(r.sheetBottom).toBeLessThanOrEqual(r.vh + 1);
 });
 
-test('머리 ⋯ 팝오버는 화면 왼쪽·오른쪽 안에 들어옴', async ({ page }) => {
+// 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 머리 ⋯(팝오버)는 없애고 그 안의 기능을 맨 아래 글자 버튼으로 내렸다
+test('맨 아래 글자 버튼 묶음은 화면 왼쪽·오른쪽 안에 들어옴', async ({ page }) => {
   await open(page, '/salary/plan/current');
-  await page.getByRole('button', { name: '더 보기' }).click();
-  const menu = page.getByRole('menu', { name: '더 보기' });
-  await expect(menu).toBeVisible();
-  const r = await menu.evaluate((el) => {
+  await expect(page.getByRole('button', { name: '더 보기' })).toHaveCount(0);
+  const foot = page.locator('.hg-planfoot');
+  await expect(foot).toBeVisible();
+  const r = await foot.evaluate((el) => {
     const b = el.getBoundingClientRect();
     return { l: b.left, r: b.right, w: document.documentElement.clientWidth };
   });
@@ -112,30 +113,16 @@ test('새 항목 강조: ‘동작 줄이기’면 전환 없이 오렌지 글�
   expect(ink).not.toBe(orange);
 });
 
-test('요약 문장의 퍼센트는 도넛 저축·투자 조각과 같은 chart-save(2026-12-04 ‘도넛 오렌지 C안’으로 브랜드 오렌지)', async ({
-  page,
-}) => {
-  await open(page, '/salary/plan/current');
-  const r = await page.locator('.hg-plansum__title em').evaluate((el) => {
-    const probe = document.createElement('i');
-    document.body.append(probe);
-    probe.style.color = 'var(--chart-save)';
-    const a = getComputedStyle(probe).color;
-    probe.style.color = 'var(--accent-app-text)';
-    const b = getComputedStyle(probe).color;
-    probe.remove();
-    return { c: getComputedStyle(el).color, a, b };
-  });
-  expect(r.c).toBe(r.a);
-  void r.b; // 2026-11-26 ‘오렌지가 아님’ 단언은 2026-12-04 도넛이 오렌지 계단이 되며 뜻이 없어짐
-});
+// 2026-12-16 사용자 결정으로 요약 문장 “월 수입의 40%를 모으고 있어요”를 없애, 그 퍼센트 색 테스트도 지웠다
+// (남은 문장은 월 수입을 넘겼을 때의 경고뿐이고 그 금액 색은 .hg-over로 따로 본다)
 
-test('순서 바꾸기(2026-11-26): 줄 지우기 버튼 없음, 머리 오른쪽 ‘완료’는 ⋯와 같은 자리·높이·글자 모양', async ({
+test('순서 바꾸기(2026-11-26): 줄 지우기 버튼 없음, 머리 오른쪽 ‘완료’는 ‘저장하기’와 같은 자리·높이·글자 모양', async ({
   page,
 }) => {
   await open(page, '/salary/plan/current');
   const narrow = (page.viewportSize()?.width ?? 1280) < 768;
-  const more = page.getByRole('button', { name: '더 보기', exact: true });
+  // 2026-12-16: 머리 오른쪽은 ⋯가 아니라 ‘저장하기’. ‘완료’는 그 자리를 그대로 쓴다
+  const more = page.getByRole('button', { name: '저장하기', exact: true }).first();
   const mb = await more.boundingBox();
   await planAction(page, '순서 바꾸기');
   await expect(page.locator('.hg-receipt__del')).toHaveCount(0);

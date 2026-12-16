@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { axe } from './axe';
 import { fillAmount } from './form';
 import { type MemDb, mockOnboarding, seed } from './mocks';
+import { planAction, planSaveNow } from './plan-menu';
 
 // 월급 템플릿(W-01t, 2026-12-03 ADR 0012): 여러 벌 + 이번 달 쓰는 템플릿 하나.
 // 목록 → 열기, 새 템플릿(새로 시작 / 복사), 이름 바꾸기, 이번 달 쓰기, 지우기(2026-12-14부터 어떤 것이든), 확인 목록과의 관계
@@ -115,9 +116,10 @@ test('이번 달 쓰기: 확인한 줄은 그대로, 안 한 줄만 새 템플�
   await expect(
     page.getByRole('region', { name: '지출', exact: true }).getByText('여행', { exact: true }),
   ).toBeVisible();
-  // 안내 문장 없이 머리 ⋯에 ‘이번 달 이 템플릿 쓰기’(2026-12-03 사용자 결정)
-  await page.getByRole('button', { name: '더 보기' }).click();
-  await page.getByRole('menuitem', { name: '이번 달 이 템플릿 쓰기' }).click();
+  // 2026-12-16 ‘템플릿 저장 로직’: 새 줄은 초안이라 먼저 저장한다
+  await planSaveNow(page);
+  // 안내 문장 없이 화면 맨 아래 ‘이번 달 이 템플릿 쓰기’(2026-12-03 사용자 결정, 2026-12-16 ⋯에서 내림)
+  await planAction(page, '이번 달 이 템플릿 쓰기');
   await expect(page.getByText('이번 달은 보너스 달로 해요')).toBeVisible();
   // W-02 확인 목록: 확인한 ‘식비’는 그대로, 새 템플릿의 ‘여행’이 들어옴
   await page.goto('/salary');

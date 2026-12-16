@@ -3879,6 +3879,11 @@ button.hg-plansum__sal { cursor: pointer; }
 .hg-plancard__subhead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); margin: var(--space-4) 0 0; font: var(--text-note); color: var(--slate); }
 .hg-plancard__subhead > span:last-child { flex: none; font-variant-numeric: normal; }
 
+/* W-01 영수증 맨 아래 작은 글자 버튼 묶음(2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 머리 ⋯ 안에 있던
+   ‘이번 달 이 템플릿 쓰기 / 순서 바꾸기 / 공유하기’를 여기로 내리고, ⋯ 자리에는 ‘저장하기’를 뒀다).
+   글자 버튼은 모두 회색(hg-btn--link), 누르는 칸 44는 그 규칙이 ::after로 만든다 */
+.hg-planfoot { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-5); margin: var(--space-4) 0 0; }
+
 /* ── 스크롤바 정리(2026-11-29, DESIGN.md ‘스크롤 표시’) ──
    앱(iOS·Android 웹뷰, 태블릿·마우스 붙인 태블릿 포함)의 스크롤 표시는 자리를 차지하지 않는 떠 있는 막대라 스크롤 칸 오른쪽 끝 바로 안쪽에 그려진다.
    칸 끝까지 닿는 카드·칸이 있으면 막대가 그 위에 겹쳐 붙어 보인다(W-01 금액 시트 ‘어떻게 챙겨요?’ 카드).
@@ -3949,7 +3954,7 @@ button.hg-plansum__sal { cursor: pointer; }
 
 /* 2026-12-01 줄 주인 꼬리표(ADR 0011, 20 ‘월급 탭 v3’ 줄 주인 2번, ReceiptCard.md ‘줄 주인’): 이름 바로 앞 작은 회색 “나” / “{이름}”.
    13/400 slate, 이름과 4, 알약·바탕 없음. W-01 줄(ReceiptRows), W-02·W-10 확인 줄(TransferRow 이름 안)에서 같은 모양. ‘같이’ 줄은 없음 */
-.hg-receipt__owner { display: inline-block; margin-right: var(--space-1); font: var(--text-note); color: var(--slate); text-decoration: none; vertical-align: baseline; }
+.hg-receipt__owner { display: inline-block; margin-right: var(--space-1); font: var(--text-note); font-variant-numeric: normal; color: var(--slate); text-decoration: none; vertical-align: baseline; }  /* 2026-12-16 사용자 결정: 이름 앞이 아니라 금액 바로 앞(“목돈   냥 1,500,000원”) */
 
 /* ── 문장 줄바꿈 2026-12-02(사용자 결정, DESIGN.md ‘정렬’, components/Sentences.md) ──
    가운데 정렬된 짧은 안내 문장이 “초대가 만료됐어요. 새 코드를 요청해 / 주세요”처럼 어절 중간·문장 중간에서 끊기던 것.

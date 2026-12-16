@@ -377,6 +377,11 @@ export type AnalyticsEvent =
       name: 'plan_reordered';
       props: { sections: 'saving' | 'spend' | 'both'; lines_count: number; joint: boolean };
     }
+  // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: W-01 머리 ‘저장하기’로 초안을 한 번에 저장
+  | {
+      name: 'plan_saved';
+      props: { lines_count: number; joint: boolean };
+    }
   | {
       name: 'plan_shared';
       props: {
