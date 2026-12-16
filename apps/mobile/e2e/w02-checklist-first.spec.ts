@@ -30,7 +30,7 @@ async function open(page: Page, now: Date, prep?: (db: MemDb, sv: SavingDb) => v
   return db;
 }
 
-test('월 수입날 확인이 남은 달: 날짜 알약 → 큰 금액 → 칩 → 목록 → 입금 카드, 일괄 확인 버튼과 머리 링크·‘+ 추가’ 없음', async ({
+test('월 수입날 확인이 남은 달: 날짜 알약 → 큰 금액 → 칩 → 목록 → 수입 카드, 일괄 확인 버튼과 머리 링크·‘+ 추가’ 없음', async ({
   page,
 }) => {
   await open(page, new Date('2026-10-07T10:00:00+09:00'));
@@ -85,11 +85,11 @@ test('첫 월 수입날 전: 미리 만든 목록을 그대로 보여 주고 지
   await checkRow(page, '청약');
   await expect(doneRow(page, '청약')).toBeVisible();
   await expect(page.getByRole('tab', { name: /^남음 4$/ })).toBeVisible();
-  const income = page.getByRole('group', { name: /입금$/ });
+  const income = page.getByRole('group', { name: /수입$/ });
   await expect(income.getByRole('button')).toBeVisible();
 });
 
-test('입금 한 줄 기록 없음 상태: 월 수입 기본값 3,500,000원 ›, 누르면 W-20b에서 “+ 수입 추가하기” → W-20', async ({
+test('수입 한 줄 기록 없음 상태: 월 수입 기본값 3,500,000원 ›, 누르면 W-20b에서 “+ 수입 추가하기” → W-20', async ({
   page,
 }) => {
   await open(page, new Date('2026-10-07T10:00:00+09:00'));
@@ -101,7 +101,7 @@ test('입금 한 줄 기록 없음 상태: 월 수입 기본값 3,500,000원 ›
   await expect(page).toHaveURL(/\/salary\/money-in$/);
 });
 
-test('입금 한 줄 있음 상태: 합계 1,300,000원 ›, 누르면 W-20b에 기록(최근 것부터)', async ({
+test('수입 한 줄 있음 상태: 합계 1,300,000원 ›, 누르면 W-20b에 기록(최근 것부터)', async ({
   page,
 }) => {
   await open(page, new Date('2026-10-07T10:00:00+09:00'), (d, sv) => {
@@ -125,7 +125,8 @@ test('입금 한 줄 있음 상태: 합계 1,300,000원 ›, 누르면 W-20b에 
   await expect(income).toContainText('1,300,000원');
   await income.getByRole('button').click();
   await expect(page).toHaveURL(/\/salary\/money-in\/list$/);
-  await expect(page.locator('.hg-fdhero__amt')).toContainText('1,300,000원');
+  // 2026-12-16 ‘입금 → 수입’: W-20b 합계는 월 수입 기본값 + 기록한 수입(350만 + 130만)
+  await expect(page.locator('.hg-fdhero__amt')).toContainText('4,800,000원');
   await expect(page.getByText('프리랜스·부업')).toBeVisible();
   await expect(page.getByText('+200,000원')).toBeVisible();
   await expect(page.getByText('+1,000,000원')).toBeVisible();
