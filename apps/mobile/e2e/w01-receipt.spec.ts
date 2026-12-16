@@ -472,19 +472,24 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   // 닫는 겹(1단계 ‹)은 묻지 않는다 — 그 겹에서 사라지는 입력이 없다
   await page.getByRole('button', { name: '뒤로' }).click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
-  // 직접 추가 줄: 시트 → ‘상세 보기’ → 상세 화면 접힌 줄에서 이름 바꾸기(2026-12-04)
+  // 2026-12-16 사용자 결정: 칩으로 만든 줄은 이름을 바꾸지 않는다(접힌 ‘항목 이름’ 줄 없음)
   await page.getByRole('button', { name: '관리비 100,000원' }).click();
   await page.getByRole('button', { name: '상세 보기' }).click();
   await expect(page).toHaveURL(/\/salary\/lines\//);
+  await expect(page.locator('.hg-form__fold', { hasText: '항목 이름' })).toHaveCount(0);
+  await page.getByRole('button', { name: '뒤로' }).click();
+  // ‘직접 정하기’ 줄(묶음 없음): 시트 → ‘상세 보기’ → 상세 화면 접힌 줄에서 이름 바꾸기(2026-12-04)
+  await page.getByRole('button', { name: /^용돈 / }).click();
+  await page.getByRole('button', { name: '상세 보기' }).click();
   await page.locator('.hg-form__fold', { hasText: '항목 이름' }).click();
-  await page.getByRole('dialog').getByRole('textbox').first().fill('아파트 관리비');
+  await page.getByRole('dialog').getByRole('textbox').first().fill('찬우 용돈');
   await page.getByRole('dialog').getByRole('button', { name: '다음' }).click();
   // 2026-12-16: 상세 화면에서 고친 것도 초안이라 Toast 없이 바로 보이고, W-01으로 돌아가 저장한다
   await expect(page.locator('.hg-toast')).toHaveCount(0);
   await page.getByRole('button', { name: '뒤로' }).click();
-  await expect(page.getByRole('button', { name: '아파트 관리비 100,000원' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^찬우 용돈 / })).toBeVisible();
   await planSaveNow(page);
-  expect(lineOf(db, 'custom', '아파트 관리비')?.amount).toBe(100_000);
+  expect(lineOf(db, 'custom', '찬우 용돈')).toBeDefined();
 });
 
 test('지출 줄 지우기는 상세 화면 → 초안 → 저장, 저금 줄은 W-10 ⋯ ‘그만 모으기’ 확인', async ({

@@ -155,10 +155,12 @@ export function W10SavingItem() {
   };
 
   // v2.2 ⋯: 모은 금액 바로잡기, 쓸 곳 메모(같이 모으기 시작하기는 2026-11-30 없앰)
+  // 2026-12-16 사용자 결정: 칩 이름(목돈·적금 …)으로 만든 항목은 이름을 바꾸지 않는다. ‘직접 정하기’ 이름만
+  const renamable = !closed && !savingKindByName(g.name, copy.chipNames);
   const actions: MenuAction[] = [
-    ...(closed
-      ? []
-      : [{ label: copy.rename, onSelect: () => nav(savingPaths.edit(id, 'name'), { state }) }]),
+    ...(renamable
+      ? [{ label: copy.rename, onSelect: () => nav(savingPaths.edit(id, 'name'), { state }) }]
+      : []),
     // 2026-12-03 사용자 결정: 저축·투자에도 메모 한 줄
     ...(closed
       ? []

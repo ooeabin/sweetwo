@@ -206,20 +206,7 @@ export function W01dSpendLine() {
               error={zeroAmount ? copy.zeroAmount : undefined}
             />
           </FormSection>
-          <FormFolds>
-            <FormFold
-              label={copy.newLineName}
-              value={line.name ?? undefined}
-              placeholder={copy.foldWrite}
-              onClick={() => setFold('name')}
-            />
-            <FormFold
-              label={copy.foldMemo}
-              value={line.memo || undefined}
-              placeholder={copy.foldWrite}
-              onClick={() => setFold('memo')}
-            />
-          </FormFolds>
+          {/* 2026-12-16 사용자 결정: ‘누구 몫이에요?’는 ‘매달 얼마씩?’ 바로 아래 */}
           {owner && ownerChangeable({ kind: line.kind, user_id: line.user_id }, me.data.id) && (
             <FormSection title={copy.ownerQ}>
               <OwnerChoice
@@ -248,6 +235,23 @@ export function W01dSpendLine() {
               />
             </FormSection>
           )}
+          <FormFolds>
+            {/* 2026-12-16 사용자 결정: 칩으로 만든 줄(묶음이 있는 줄)은 이름을 바꾸지 않는다. ‘직접 정하기’ 줄만 */}
+            {!line.category && (
+              <FormFold
+                label={copy.newLineName}
+                value={line.name ?? undefined}
+                placeholder={copy.foldWrite}
+                onClick={() => setFold('name')}
+              />
+            )}
+            <FormFold
+              label={copy.foldMemo}
+              value={line.memo || undefined}
+              placeholder={copy.foldWrite}
+              onClick={() => setFold('memo')}
+            />
+          </FormFolds>
         </div>
         {/* 2026-12-04: 위험한 동작이라 화면 맨 아래(저축·투자 상세와 같음) */}
         <button
