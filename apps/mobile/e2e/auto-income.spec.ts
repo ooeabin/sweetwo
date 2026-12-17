@@ -16,7 +16,7 @@ async function open(page: Page) {
   return { db, sv };
 }
 
-test('첫 확인 → 입금 카드에 “월 수입 +3,500,000원 자동”, 지우면 다시 확인해도 안 생김', async ({
+test('첫 확인 → 입금 카드에 “월 수입 +3,500,000원 자동”, 그 줄은 지울 수 없음(2026-12-17)', async ({
   page,
 }) => {
   const { sv } = await open(page);
@@ -30,23 +30,17 @@ test('첫 확인 → 입금 카드에 “월 수입 +3,500,000원 자동”, 지
   await checkRow(page, '내 집 마련');
   await expect(page.getByRole('tab', { name: /^완료 2$/ })).toBeVisible();
   expect(sv.moneyIns.filter((m) => m.source === 'payday_auto')).toHaveLength(1);
-  // W-20b에서 지우기
+  // W-20b: 서버가 만든 ‘월 수입’ 줄은 ⋯에 ‘고치기’만(2026-12-17 사용자 결정 “월 수입은 지우기가 되면 안 되는데”)
   await income.getByRole('button').click();
   await expect(page).toHaveURL(/\/salary\/money-in\/list/);
   await expect(page.getByText(/, 자동/)).toBeVisible();
   await page.getByRole('button', { name: '3,500,000원 기록 메뉴' }).click();
-  await page.getByRole('menuitem', { name: '지우기' }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: '지울게요' }).click();
-  await expect(page.getByText('아직 추가한 수입이 없어요')).toBeVisible();
-  // 화면 전체가 빈 상태: “수입 입력하기”는 아래 고정 주 버튼 하나(요약의 “+ 수입 입력하기”는 숨김, 2026-11-26 빈 상태 A안)
-  await expect(page.getByRole('button', { name: '수입 추가하기' })).toHaveCount(1);
-  await expect(
-    page.locator('.hg-stickybar').getByRole('button', { name: '수입 추가하기' }),
-  ).toBeVisible();
-  // 같은 사이클에서 다른 줄을 확인해도 다시 안 생김
+  await expect(page.getByRole('menuitem', { name: '고치기' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: '지우기' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // 같은 사이클에서 다른 줄을 확인해도 기록은 한 줄 그대로
   await page.goto('/salary');
   await checkRow(page, '식비');
   await expect(page.getByRole('tab', { name: /^완료 3$/ })).toBeVisible();
-  await expect(page.getByRole('group', { name: '이번 달 수입' })).not.toContainText('만 원');
-  expect(sv.moneyIns.filter((m) => !m.deleted_at)).toHaveLength(0);
+  expect(sv.moneyIns.filter((m) => !m.deleted_at)).toHaveLength(1);
 });

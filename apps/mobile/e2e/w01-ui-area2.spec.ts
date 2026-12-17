@@ -60,21 +60,18 @@ test('맨 아래 글자 버튼 묶음은 화면 왼쪽·오른쪽 안에 들어�
   expect(r.r).toBeLessThanOrEqual(r.w);
 });
 
-test('새 항목 강조: 바탕·여백은 그대로, 이름·금액 글자만 2초간 오렌지, “같이 모을까요?” 시트는 그 뒤에', async ({
+test('새 항목 강조(2026-12-17): 색은 그대로 두고 움직임만, “같이 모을까요?” 시트는 그 뒤에', async ({
   page,
 }) => {
   await open(page, '/salary/plan?new=goal-h&ask=invite');
   const row = page.locator('.hg-receipt__row.is-new');
   await expect(row).toHaveCount(1);
-  const before = await row.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    const main = el.querySelector('.hg-receipt__main')?.getBoundingClientRect();
+  const shown = await row.evaluate((el) => {
     const cs = getComputedStyle(el);
     return {
       bg: cs.backgroundColor,
       pad: cs.padding,
-      h: r.height,
-      mainLeft: main?.left,
+      anim: cs.animationName,
       name: getComputedStyle(el.querySelector('.hg-receipt__name') as Element).color,
       amt: getComputedStyle(el.querySelector('.hg-receipt__amt') as Element).color,
       accent: (() => {
@@ -87,30 +84,32 @@ test('새 항목 강조: 바탕·여백은 그대로, 이름·금액 글자만 2
       })(),
     };
   });
-  expect(before.bg).toBe('rgba(0, 0, 0, 0)');
-  expect(before.pad).toBe('0px');
-  expect(before.name).toBe(before.amt);
-  expect(before.name).toBe(before.accent);
+  // 바탕·여백은 그대로, 글자 색도 평소 색(오렌지로 깜빡이지 않음) — 알리는 것은 움직임뿐
+  expect(shown.bg).toBe('rgba(0, 0, 0, 0)');
+  expect(shown.pad).toBe('0px');
+  expect(shown.anim).toBe('hg-receipt-appear');
+  expect(shown.name).not.toBe(shown.accent);
+  expect(shown.amt).not.toBe(shown.accent);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(row).toHaveCount(0, { timeout: 5000 });
   await expect(page.getByRole('dialog')).toHaveCount(1, { timeout: 3000 });
 });
 
-test('새 항목 강조: ‘동작 줄이기’면 전환 없이 오렌지 글자 2초 뒤 원래대로', async ({ page }) => {
+test('새 항목 강조: ‘동작 줄이기’면 움직임 없이 그대로(2026-12-17)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, '/salary/plan?new=goal-h');
   const row = page.locator('.hg-receipt__row.is-new');
   await expect(row).toHaveCount(1);
-  const name = row.locator('.hg-receipt__name');
-  expect(await name.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  expect(await row.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
   expect(await row.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
-  const orange = await name.evaluate((el) => getComputedStyle(el).color);
+  // 강조 중에도 글자 색은 평소와 같다(강조가 끝난 뒤와 같은 색)
+  const during = await row.locator('.hg-receipt__name').evaluate((el) => getComputedStyle(el).color);
   await expect(row).toHaveCount(0, { timeout: 5000 });
-  const ink = await page
+  const after = await page
     .locator('.hg-receipt__name')
     .first()
     .evaluate((el) => getComputedStyle(el).color);
-  expect(ink).not.toBe(orange);
+  expect(after).toBe(during);
 });
 
 // 2026-12-16 사용자 결정으로 요약 문장 “월 수입의 40%를 모으고 있어요”를 없애, 그 퍼센트 색 테스트도 지웠다
