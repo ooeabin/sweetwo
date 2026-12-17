@@ -775,11 +775,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
             id: `income-${x.id}`,
             name,
             amount: shown(won(value)),
-            label: spoken(
-              mineRow
-                ? copy.incomeRowLabel(incomeName, won(value))
-                : copy.rowLabel(incomeName, won(value)),
-            ),
+            // 2026-12-17 사용자 결정 “밑줄 경로 없애고”: 내 줄도 누를 수 없어 ‘금액 고치기’를 뺌
+            label: spoken(copy.rowLabel(incomeName, won(value))),
             art: (
               <PersonDot
                 name={x.nickname ?? ''}
@@ -789,7 +786,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
               />
             ),
             note: !mineRow && value === 0 ? copy.incomeByPartner(name) : undefined,
-            onOpen: mineRow && canEditIncome ? openIncome : undefined,
+            // 2026-12-17 사용자 결정 “밑줄 경로 없애고”: 사람 줄은 보여 주기만(고치기는 수입 기록에서)
           };
         })
       : undefined;
@@ -1004,7 +1001,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           <PlanSummary
             label={copy.incomeRow}
             amount={shown(won(displayedIncome))}
-            incomeRecords={canEditIncome ? { label: copy.moneyInList, onClick: openMoneyIn } : undefined}
+            // 2026-12-17 사용자 결정 “8,700,000원에 밑줄로 경로 만들자 클릭하면 수입 기록 화면으로 이동”
+            onAmount={canEditIncome ? { label: copy.moneyInList, onClick: openMoneyIn } : undefined}
             people={incomePeople}
             empty={
               summary.empty

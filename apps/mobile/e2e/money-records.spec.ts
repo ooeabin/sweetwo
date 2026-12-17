@@ -83,7 +83,8 @@ test('템플릿에서 수입 추가 후 저장하면 입력한 사람의 수입�
   await sheet.getByRole('textbox', { name: '찬우', exact: true }).fill('360000');
   await sheet.getByRole('button', { name: '확인' }).click();
   await expect(page.getByRole('button', { name: '식비 800,000원' })).toBeVisible();
-  const records = page.getByRole('button', { name: '수입 기록', exact: true });
+  // 2026-12-17: 수입 기록 입구는 요약의 큰 금액(밑줄)
+  const records = page.locator('.hg-plansum__amtbtn');
   await expect(records).toBeVisible();
   const templateUrl = page.url();
   await records.click();
@@ -103,7 +104,8 @@ test('템플릿에서 수입 추가 후 저장하면 입력한 사람의 수입�
   await page.goBack();
   await expect(page).toHaveURL(templateUrl);
   await expect(page.getByRole('button', { name: '식비 800,000원' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '찬우 월 수입 4,500,000원, 금액 고치기' })).toBeVisible();
+  // 2026-12-17: 사람 줄은 보여 주기만(고치기는 수입 기록에서)
+  await expect(page.locator('.hg-plansum__people')).toContainText('찬우 4,500,000원');
   await expect(page.locator('.hg-plansum__people')).toContainText('예빈 3,100,000원');
   await expect(page.locator('.hg-plansum__amt')).toHaveText('7,600,000원');
   expect(db.splits[0]?.split_line.find((line) => line.name === '식비')?.amount).toBe(880_000);
@@ -151,7 +153,7 @@ test('W-20b: 수입 기록 수정과 삭제(2026-12-17 저축·투자 나눠 넣
     });
   });
 
-  await page.getByRole('button', { name: '수입 기록', exact: true }).click();
+  await page.locator('.hg-plansum__amtbtn').click();
   await expect(page.getByRole('heading', { name: '수입 기록' })).toBeVisible();
   await expect(page.getByText(/저축·투자에/)).toHaveCount(0);
   await axe(page);

@@ -298,11 +298,11 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
   await axe(page);
   const summaryHead = page.locator('.hg-plansum__head');
   await expect(summaryHead.locator('.hg-plansum__label')).toHaveText('월 수입');
-  const records = summaryHead.getByRole('button', { name: '수입 기록' });
-  await expect(records).toHaveText('');
-  await expect(records.locator('.hg-addrow__icon')).toHaveCSS('width', '16px');
-  await expect(records.locator('.hg-plusic')).toHaveCSS('width', '12px');
-  await expect(records).toHaveCSS('min-height', '44px');
+  // 2026-12-17 사용자 결정 “+랑 밑줄 경로 없애고 금액에 밑줄로 경로 만들자”: 이름표 옆 ‘+’는 없고
+  // 큰 금액 자체가 수입 기록으로 가는 밑줄 길
+  await expect(summaryHead.getByRole('button')).toHaveCount(0);
+  const records = page.locator('.hg-plansum__amtbtn');
+  await expect(records).toHaveCSS('text-decoration-line', 'underline');
   await expect(page.locator('.hg-plansum__amt')).toHaveJSProperty('tagName', 'P');
   await records.click();
   await expect(page).toHaveURL(/\/salary\/money-in\/list$/);
@@ -698,15 +698,14 @@ test('합쳐서: 두 사람 Avatar 겹침, 입금 합, 월 수입날 둘, 지출
   if (!firstAvatar || !secondAvatar) throw new Error('월 수입 프로필 사진이 없어요');
   expect(secondAvatar.x).toBeLessThan(firstAvatar.x + firstAvatar.width);
   await expect(page.locator('.hg-plansum__amt')).toHaveText('6,200,000원');
-  await expect(
-    page.getByRole('button', { name: '찬우 월 수입 3,500,000원, 금액 고치기' }),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: /예빈 월 수입/ })).toHaveCount(0);
+  // 2026-12-17 사용자 결정 “밑줄 경로 없애고”: 사람 줄은 보여 주기만(고치기는 수입 기록에서)
+  await expect(page.getByRole('button', { name: /월 수입 3,500,000원/ })).toHaveCount(0);
   const incomes = people.locator('.hg-plansum__person');
   await expect(incomes.nth(1)).toHaveText('예빈 2,700,000원');
-  await expect(incomes.nth(0).locator('.hg-plansum__pamt')).toHaveCSS('text-decoration-line', 'underline');
-  await expect(incomes.nth(0).locator('.hg-plansum__pname')).toHaveCSS('text-decoration-line', 'none');
-  await expect(incomes.nth(1).locator('.hg-plansum__pamt')).toHaveCSS('text-decoration-line', 'none');
+  await expect(incomes.nth(0).locator('.hg-plansum__pamt')).toHaveCSS(
+    'text-decoration-line',
+    'none',
+  );
   await expect(people.locator('.hg-ico')).toHaveCount(0);
   expect((await incomes.nth(0).boundingBox())?.y).toBe((await incomes.nth(1).boundingBox())?.y);
   expect(await names(page, '지출')).toEqual(['공과금', '찬우 용돈', '예빈 용돈']);

@@ -78,6 +78,8 @@ export function W20bMoneyInList() {
         .filter((line) => !recordedSalaries.has(line.key === 'me' ? meId : visiblePartner?.id ?? ''))
     : [];
   const paydayEditable = beforeAuto && !!list && list.cycle_end >= today && !recordedSalaries.has(meId);
+  /** 내 월 수입 기본값 줄(월 수입이 0원이면 없음) */
+  const myBaseLine = baseLines.some((line) => line.key === 'me');
   const saveIncome = async (checklist: string, amount: number) => {
     if (saving) return;
     if (!isOnline()) return toast(sharedCopy.needOnline);
@@ -111,8 +113,10 @@ export function W20bMoneyInList() {
   const summary = (
     <section className="hg-fdhero" aria-label={copy.incomeCardLabel}>
       <p className="hg-fdhero__label">{copy.incomeCardLabel}</p>
+      {/* 2026-12-17 사용자 결정 “수입 기록에서 내 월 수입은 고치기 가능하도록”: 고치는 자리는 아래 ‘월 수입’ 줄이다.
+          월 수입이 0원이라 그 줄이 없을 때만 큰 금액이 고치는 길이 된다 */}
       <p className="hg-fdhero__amt">
-        {paydayEditable ? (
+        {paydayEditable && !myBaseLine ? (
           <button
             type="button"
             className="hg-fdhero__edit"
@@ -167,7 +171,10 @@ export function W20bMoneyInList() {
         ) : records.length || baseLines.length ? (
           <div className="hg-list hg-list--plain">
             {baseLines.map((line) => {
-              const person = line.key === 'me' ? currentUser : visiblePartner;
+              const mineRow = line.key === 'me';
+              const person = mineRow ? currentUser : visiblePartner;
+              // 2026-12-17 사용자 결정: 내 월 수입 줄은 눌러서 금액을 고친다(아직 기록되기 전일 때)
+              const editable = mineRow && paydayEditable;
               return (
                 <ListRow
                   key={line.key}
@@ -175,6 +182,7 @@ export function W20bMoneyInList() {
                   label={line.name}
                   sub={`${formatDot2(line.date)}, ${copy.incomeAuto}`}
                   value={`+${m(line.amount)}`}
+                  onClick={editable ? () => setSheet(true) : undefined}
                 />
               );
             })}

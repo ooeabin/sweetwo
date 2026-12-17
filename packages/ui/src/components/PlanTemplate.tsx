@@ -88,7 +88,7 @@ export interface PlanSummaryPerson {
 export function PlanSummary({
   label,
   amount,
-  incomeRecords,
+  onAmount,
   people,
   title,
   titleError,
@@ -102,8 +102,11 @@ export function PlanSummary({
   label: string;
   /** 큰 금액 글자(금액 가리기면 앱이 화면 읽기 글자를 붙인 노드로) */
   amount: ReactNode;
-  /** 월 수입 이름표 옆의 원형 수입 기록 버튼. */
-  incomeRecords?: { label: string; onClick: () => void };
+  /**
+   * 큰 금액을 누르는 길(2026-12-17 사용자 결정 “+랑 밑줄 경로 없애고 금액에 밑줄로 경로 만들자”):
+   * 금액 글자에 밑줄이 붙고 누르면 수입 기록(W-20b)으로. 예전 이름표 옆 원형 ‘+’ 버튼은 없앰
+   */
+  onAmount?: { label: string; onClick: () => void };
   people?: PlanSummaryPerson[];
   /** 굵은 한 문장(숫자는 <em>) */
   title?: ReactNode;
@@ -144,20 +147,21 @@ export function PlanSummary({
       <div className="hg-plansum__sal">
         <div className="hg-plansum__head">
           <p className="hg-plansum__label">{label}</p>
-          {incomeRecords && (
+        </div>
+        <p className="hg-plansum__amt">
+          {onAmount ? (
             <button
               type="button"
-              className="hg-addrow hg-plansum__add"
-              aria-label={incomeRecords.label}
-              onClick={incomeRecords.onClick}
+              className="hg-plansum__amtbtn"
+              aria-label={onAmount.label}
+              onClick={onAmount.onClick}
             >
-              <span className="hg-addrow__icon" aria-hidden="true">
-                <PlusIcon />
-              </span>
+              {amount}
             </button>
+          ) : (
+            amount
           )}
-        </div>
-        <p className="hg-plansum__amt">{amount}</p>
+        </p>
       </div>
       {people && people.length > 0 && (
         <div className="hg-plansum__people">

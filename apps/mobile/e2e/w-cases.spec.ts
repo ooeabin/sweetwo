@@ -32,7 +32,7 @@ test('W-01 b: 줄이 하나도 없으면 도넛·범례·문장 없이 금액 + 
   const db = await open(page);
   for (const s of db.splits) s.split_line = [];
   await page.goto('/salary/plan/current');
-  await expect(page.getByRole('button', { name: '수입 기록', exact: true })).toBeVisible();
+  await expect(page.locator('.hg-plansum__amtbtn')).toBeVisible();
   // 2026-11-26 사용자 결정: 저축·투자 0원일 때 “월급을 어떻게 나눌지 정해 보세요”는 없앰
   await expect(page.getByText('월 수입을 어떻게 나눌지 정해 보세요')).toHaveCount(0);
   // 2026-12-04 사용자 결정 “블러 다 빼고”: 줄이 없으면 문장·도넛·범례 없이 금액 + 행동 버튼만

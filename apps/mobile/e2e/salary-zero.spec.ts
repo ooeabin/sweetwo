@@ -66,7 +66,7 @@ test('온보딩에서 넣은 월 수입은 W-01 월 수입 줄에 그대로, 줄
 
   await openFirstTemplate(page);
   await expect(page.locator('.hg-plansum__amt')).toHaveText('3,500,000원');
-  const row = page.getByRole('button', { name: '수입 기록', exact: true });
+  const row = page.locator('.hg-plansum__amtbtn');
   await expect(row).toBeVisible();
   await expect(page.getByText('월 수입 알려 주기')).toHaveCount(0);
   // 2026-12-14: 빈 템플릿이라 추천 지출 줄(월세 등)이 들어 있지 않다
@@ -106,7 +106,7 @@ test('월 수입 0원: W-01은 월 수입 0원 줄을 보여 주고 고칠 수 �
 
   // W-01: 0원 줄 + 빈 계획(월급 0원이라 추천 지출 줄도 없음, 추가 줄만)
   await expect(page.locator('.hg-plansum__amt')).toHaveText('0원');
-  const row = page.getByRole('button', { name: '수입 기록', exact: true });
+  const row = page.locator('.hg-plansum__amtbtn');
   await expect(row).toBeVisible();
   // 2026-11-19: 요약 카드 “월급 입력하기”. 2026-11-27 A안: 빈 카드는 칩 없이 추가 줄 한 줄씩
   await expect(page.getByRole('button', { name: '월 수입 입력하기' })).toBeVisible();
@@ -172,7 +172,7 @@ test('월 수입 계획 템플릿이 없으면 W-01은 보관함으로 보내고
   await expect.poll(() => db.splits.length).toBe(1);
 });
 
-test('합쳐서: 사람마다 월 수입 줄, 내 줄만 고치고 상대 줄은 보기만(월 수입 0원이면 “{이름}님이 입력해요”)', async ({
+test('합쳐서: 사람마다 월 수입 줄은 보여 주기만(2026-12-17, 고치기는 수입 기록에서), 월 수입 0원이면 “{이름}님이 입력해요”', async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -198,11 +198,9 @@ test('합쳐서: 사람마다 월 수입 줄, 내 줄만 고치고 상대 줄은
   for (const c of db.checklists) c.owner_user_id = null;
   await page.goto('/salary/plan/current');
   await heading(page, '기본 템플릿'); // 2026-12-03: 영수증 제목 = 템플릿 이름
-  const mine = page.getByRole('button', { name: '찬우 월 수입 3,500,000원, 금액 고치기' });
-  await expect(mine).toBeVisible();
-  // 예빈 줄: 누를 수 없고 자물쇠 + 회색 보조
-  await expect(page.getByRole('button', { name: /^예빈 월 수입/ })).toHaveCount(0);
+  // 2026-12-17: 사람 줄은 누를 수 없고, 큰 금액을 누르면 수입 기록으로 간다
+  await expect(page.getByRole('button', { name: /월 수입 3,500,000원/ })).toHaveCount(0);
   await expect(page.getByText('예빈님이 입력해요')).toBeVisible();
-  await mine.click();
-  await expect(page.getByRole('dialog', { name: '찬우 월 수입 금액' })).toBeVisible();
+  await page.locator('.hg-plansum__amtbtn').click();
+  await expect(page).toHaveURL(/\/salary\/money-in\/list$/);
 });
