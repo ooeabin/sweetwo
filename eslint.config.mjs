@@ -28,6 +28,8 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       '@typescript-eslint/no-explicit-any': 'error',
+      // 서명을 지켜야 하는데 몸통에서 안 쓰는 인자·변수는 _ 접두어로 표시(예: 늘 같은 값을 돌려주는 규칙 함수)
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       'boundaries/element-types': [
         'error',
         {

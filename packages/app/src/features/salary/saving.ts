@@ -142,8 +142,9 @@ export function useSavingItems() {
       late: savingLate({ target, saved: s, deadline }, monthly),
       owner,
       ownerName: owner === 'partner' ? partnerName : owner === 'mine' ? myName : '',
-      mayEdit: owner !== 'partner',
-      canEdit: owner !== 'partner' && !pending,
+      // 2026-12-17(ADR 0015): ‘누구 몫’은 표시일 뿐 — 공간 구성원이면 누구나 고친다(해제 대기 중만 막음)
+      mayEdit: true,
+      canEdit: !pending,
       thisMonth: lines.find((l) => l.kind === 'saving' && l.goal_id === g.id),
     };
   };

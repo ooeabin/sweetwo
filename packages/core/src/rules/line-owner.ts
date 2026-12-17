@@ -1,7 +1,10 @@
-// 줄 주인(‘누구 몫’, ADR 0011 결정 4, docs/spec/08 v3 5장·06 v3). 서버와 같은 결과(표 테스트):
-// line_owner_ok·allowance_editable(줄 고치기), pay_line_mine(월급날 확인), goal_editable(저금 고치기),
-// split_line_set_owner(지출 줄 누구 몫 바꾸기). 마이그레이션 20270112090000_joint_only_step1.sql 계약 3·8.
-// 주인 = split_line.user_id / goal.owner_user_id, null = ‘같이’. 모든 줄은 둘 다 보고, 주인 있는 줄은 주인만 고친다.
+// 줄 주인(‘누구 몫’, ADR 0011 결정 4 → ADR 0015, docs/spec/08·06). 서버와 같은 결과(표 테스트):
+// pay_line_mine(월급날 확인), split_line_set_owner(지출 줄 누구 몫 바꾸기).
+// 마이그레이션 20270112090000_joint_only_step1.sql + 20270209090000_edit_any_owner.sql.
+// 주인 = split_line.user_id / goal.owner_user_id, null = ‘같이’.
+// 2026-12-17 사용자 결정(ADR 0015, “수정은 누구나, 확인은 각자”): 고치기는 공간 구성원이면 누구나(줄 금액·이름·
+// 누구 몫·지우기, 저금 설정 모두). ‘누구 몫’은 이제 고치기를 막지 않는 표시일 뿐이다. 오직 월급날 확인(pay_line_mine)만
+// 사람별로 남는다(‘같이’ 줄은 사람마다 자기 몫을 확인). lineOwnerOk는 pay_line_mine이 쓰는 ‘확인은 각자’ 규칙으로 남긴다.
 
 import type { SplitKind } from './salary-split';
 import type { Won } from '../money';
@@ -9,7 +12,10 @@ import type { Won } from '../money';
 /** 누구 몫: 같이(주인 없음) / 나 / 상대 */
 export type LineOwnerSide = 'together' | 'me' | 'partner';
 
-/** 주인 없음(같이) 또는 나 = 서버 line_owner_ok(owner) = allowance_editable(space, owner) */
+/**
+ * 주인 없음(같이) 또는 나. 이제 고치기에는 쓰지 않고(고치기는 누구나, ADR 0015),
+ * 월급날 확인(payLineMine)의 ‘확인은 각자’ 규칙으로만 남는다 = 서버 pay_line_mine의 같은 조각.
+ */
 export const lineOwnerOk = (owner: string | null | undefined, me: string): boolean =>
   owner == null || owner === me;
 
@@ -18,11 +24,10 @@ export const lineOwnerSide = (owner: string | null | undefined, me: string): Lin
   owner == null ? 'together' : owner === me ? 'me' : 'partner';
 
 /**
- * 줄 금액·이름·누구 몫·설정·지우기(서버 split_line_set·split_line_delete·split_lines_configure·save_split의 not_owner).
- * 용돈·지출·저축·투자 줄 모두 같은 규칙(예전 관리하는 사람 예외 없음)
+ * 줄 금액·이름·누구 몫·설정·지우기(서버 split_line_set·split_line_delete·split_lines_configure·save_split).
+ * 2026-12-17(ADR 0015): 공간 구성원이면 누구나 고친다 — 늘 true. 서버도 공간 구성원만 확인하고 주인 검사를 뺐다.
  */
-export const splitLineEditable = (line: { user_id?: string | null }, me: string): boolean =>
-  lineOwnerOk(line.user_id, me);
+export const splitLineEditable = (_line: { user_id?: string | null }, _me: string): boolean => true;
 
 /**
  * 월급날 확인(체크·풀기·건너뛰기, confirm_payday가 체크하는 줄) = 서버 pay_line_mine(kind, user, owner, space, uid).
@@ -40,18 +45,18 @@ export function payLineMine(
 
 /**
  * 저금(저금 항목) 고치기 = 서버 goal_editable·saving_item_editable·goal 고치기 RLS: 목표 금액·기한·이름·바로잡기·
- * 달성 뒤 선택·그만 모음·삭제·수입 나눠 넣기. 주인 있는 저금은 주인만(2026-11-12 D1 ‘누구나 고침’은 없앰)
+ * 달성 뒤 선택·그만 모음·삭제·수입 나눠 넣기.
+ * 2026-12-17(ADR 0015): 공간 구성원이면 누구나 고친다 — 늘 true(서버도 주인 검사를 뺐다).
  */
-export const savingEditable = (goal: { owner_user_id: string | null }, me: string): boolean =>
-  lineOwnerOk(goal.owner_user_id, me);
+export const savingEditable = (_goal: { owner_user_id: string | null }, _me: string): boolean => true;
 
 /**
  * 누구 몫을 바꿀 수 있는 줄: 지출 줄(직접 추가 줄, split_line_set_owner는 kind custom만)과 저축·투자 줄(goal 주인).
- * 용돈 줄은 사람마다 1줄이라 못 바꿈. 주인 있는 줄은 주인만 바꿈
+ * 용돈 줄은 사람마다 1줄이라 못 바꿈.
+ * 2026-12-17(ADR 0015): 주인 검사를 뺐다 — 공간 구성원이면 누구 몫도 누구나 바꾼다(종류 조건만 남음).
  */
-export function ownerChangeable(line: { kind: SplitKind; user_id?: string | null }, me: string) {
-  if (line.kind !== 'custom' && line.kind !== 'saving') return false;
-  return lineOwnerOk(line.user_id, me);
+export function ownerChangeable(line: { kind: SplitKind; user_id?: string | null }, _me: string) {
+  return line.kind === 'custom' || line.kind === 'saving';
 }
 
 /**
@@ -62,26 +67,20 @@ export const ownerChoiceShown = (coupleState: string | null | undefined): boolea
   coupleState === 'connected';
 
 /**
- * ‘추천값으로 다시 채우기’(W-01, core recommendSplit)에서 금액을 그대로 둘 줄 = 남의 몫 줄.
- * 서버는 남의 몫 줄 금액이 바뀌면 not_owner로 거절하므로 추천값이 건드리지 않음.
- * keep = 남의 몫 저축·투자 줄(goal id → 지금 금액). 용돈 줄과 직접 추가 줄은 누구 것이든 원래 금액 그대로라 따로 없음
- * (2026-12-01 사용자 결정: 추천값이 용돈 줄을 새로 만들거나 바꾸지 않음)
+ * ‘추천값으로 다시 채우기’(W-01, core recommendSplit)에서 금액을 그대로 둘 줄.
+ * 2026-12-17(ADR 0015): 고치기가 누구나 가능해져 ‘남의 몫이라 못 건드리는 줄’이 없다 — 그대로 둘 줄도 없다(keep 빈 값).
+ * (서명은 그대로 두어 부르는 쪽을 바꾸지 않는다)
  */
 export function refillLocks(
-  lines: readonly {
+  _lines: readonly {
     kind: SplitKind;
     amount: Won;
     user_id?: string | null;
     goal_id?: string | null;
   }[],
-  me: string,
+  _me: string,
 ): { keep: Record<string, Won> } {
-  const keep: Record<string, Won> = {};
-  for (const l of lines) {
-    if (lineOwnerOk(l.user_id, me)) continue;
-    if (l.kind === 'saving' && l.goal_id) keep[l.goal_id] = l.amount;
-  }
-  return { keep };
+  return { keep: {} };
 }
 
 // ── ‘같이’ 줄의 사람별 금액(2026-12-07 ADR 0013) ─────────────────────────

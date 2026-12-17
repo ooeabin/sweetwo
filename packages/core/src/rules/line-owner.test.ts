@@ -14,13 +14,14 @@ import {
   splitLineEditable,
 } from './line-owner';
 
-// 줄 주인 표(ADR 0011 결정 4). 같은 표를 pgTAP line_owner_table.test.sql이 서버 함수
-// (line_owner_ok·allowance_editable·pay_line_mine·goal_editable)로 확인한다. 찬우 c, 예빈 y, 주인 없음 = 같이.
+// 줄 주인 표(ADR 0011 결정 4 → ADR 0015). 2026-12-17 사용자 결정 ‘수정은 누구나, 확인은 각자’:
+// 고치기(splitLineEditable·savingEditable)는 늘 가능하고, ‘각자’ 규칙(lineOwnerOk)은 월급날 확인(payLineMine)에만 남는다.
+// 같은 확인 표를 pgTAP line_owner_table.test.sql이 서버 pay_line_mine으로 확인한다. 찬우 c, 예빈 y, 주인 없음 = 같이.
 const C = '11111111-1111-1111-1111-111111111111';
 const Y = '22222222-2222-2222-2222-222222222222';
 
-/** [줄 주인, 보는 사람, 고칠 수 있음] */
-const LINE_OWNER_TABLE: readonly [string | null, string, boolean][] = [
+/** [줄 주인, 보는 사람, 내 것이거나 같이(= pay_line_mine의 ‘확인은 각자’ 조각)] */
+const OWNER_MINE_TABLE: readonly [string | null, string, boolean][] = [
   [null, C, true],
   [null, Y, true],
   [C, C, true],
@@ -41,11 +42,16 @@ const PAY_LINE_TABLE: readonly [string | null, string | null, string, boolean][]
   [Y, C, Y, true],
 ];
 
-describe('줄 주인 표(서버 line_owner_ok·allowance_editable·goal_editable와 같음)', () => {
-  it.each(LINE_OWNER_TABLE)('주인 %s, 보는 사람 %s → %s', (owner, me, ok) => {
-    expect(lineOwnerOk(owner, me)).toBe(ok);
-    expect(splitLineEditable({ user_id: owner }, me)).toBe(ok);
-    expect(savingEditable({ owner_user_id: owner }, me)).toBe(ok);
+describe('고치기는 누구나(ADR 0015): 주인과 상관없이 늘 true', () => {
+  it.each(OWNER_MINE_TABLE)('주인 %s, 보는 사람 %s → 고치기 늘 true', (owner, me) => {
+    expect(splitLineEditable({ user_id: owner }, me)).toBe(true);
+    expect(savingEditable({ owner_user_id: owner }, me)).toBe(true);
+  });
+});
+
+describe('lineOwnerOk(‘확인은 각자’ 조각, payLineMine이 씀): 같이 또는 내 것', () => {
+  it.each(OWNER_MINE_TABLE)('주인 %s, 보는 사람 %s → %s', (owner, me, mine) => {
+    expect(lineOwnerOk(owner, me)).toBe(mine);
   });
 });
 
@@ -61,10 +67,10 @@ describe('누구 몫', () => {
     expect(lineOwnerSide(C, C)).toBe('me');
     expect(lineOwnerSide(Y, C)).toBe('partner');
   });
-  it('바꿀 수 있는 줄은 지출·저축·투자 줄(같이·내 것)만, 용돈은 못 바꿈', () => {
+  it('누구 몫을 바꿀 수 있는 줄은 지출·저축·투자 줄, 용돈은 못 바꿈(ADR 0015: 주인과 상관없이 누구나)', () => {
     expect(ownerChangeable({ kind: 'custom', user_id: null }, C)).toBe(true);
     expect(ownerChangeable({ kind: 'saving', user_id: C }, C)).toBe(true);
-    expect(ownerChangeable({ kind: 'custom', user_id: Y }, C)).toBe(false);
+    expect(ownerChangeable({ kind: 'custom', user_id: Y }, C)).toBe(true);
     expect(ownerChangeable({ kind: 'allowance', user_id: C }, C)).toBe(false);
   });
   it('고르기는 연결된 두 사람만(미합류·혼자 쓰기·해제 대기는 숨김)', () => {
@@ -76,19 +82,17 @@ describe('누구 몫', () => {
 });
 
 describe('추천값 다시 채우기에서 그대로 둘 줄(refillLocks)', () => {
-  it('남의 몫 저금 줄만(용돈 줄은 추천값이 늘 그대로 둠, 2026-12-01)', () => {
+  it('ADR 0015: 고치기가 누구나 가능해져 그대로 둘 줄이 없다(keep 빈 값)', () => {
     const r = refillLocks(
       [
         { kind: 'allowance', amount: 300_000, user_id: C },
-        { kind: 'allowance', amount: 500_000, user_id: Y },
         { kind: 'saving', amount: 100_000, user_id: Y, goal_id: 'g1' },
         { kind: 'saving', amount: 200_000, user_id: null, goal_id: 'g2' },
-        { kind: 'saving', amount: 50_000, user_id: C, goal_id: 'g3' },
         { kind: 'custom', amount: 70_000, user_id: Y },
       ],
       C,
     );
-    expect(r).toEqual({ keep: { g1: 100_000 } });
+    expect(r).toEqual({ keep: {} });
   });
 });
 

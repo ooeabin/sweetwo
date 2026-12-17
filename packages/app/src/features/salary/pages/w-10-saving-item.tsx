@@ -249,12 +249,8 @@ export function W10SavingItem() {
         }
       />
       <div className="hg-page hg-page--w10">
-        {/* 맨 위 회색 한 줄(W-01 파트너 탭과 같음, 2026-11-12 S7-08·S7-09) */}
-        {!i.mayEdit ? (
-          <p className="hg-q__help" style={{ margin: 0 }}>
-            {copy.partnerItem(i.ownerName)}
-          </p>
-        ) : closed ? (
+        {/* 맨 위 회색 한 줄. 2026-12-17(ADR 0015): 파트너 몫도 누구나 고쳐 ‘보기만’ 안내는 없앰 */}
+        {closed ? (
           <p className="hg-q__help" style={{ margin: 0 }}>
             {copy.closedNote}
           </p>

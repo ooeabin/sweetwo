@@ -74,8 +74,6 @@ set local role authenticated;
 select is((select count(*)::int from public.goal_move_reasons(current_setting('test.trip')::uuid)), 0, '상대 사유는 못 읽음');
 select is((select count(*)::int from public.goal_move_public where goal_id = current_setting('test.trip')::uuid), 1,
   '사유 뺀 보기로는 움직임이 보임');
--- 상대 개인 저금은 못 고침
-select throws_ok(format('select public.adjust_saving(%L, 10000)', current_setting('test.cam')), '42501', 'not_owner', '남의 개인 저금 못 고침');
 reset role;
 -- 3. 주인 있는 저금도 같은 계획 안이라 상대에게 사람·금액·사유 없이 한 줄(2026-11-30 ADR 0011)
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
@@ -110,6 +108,14 @@ select throws_ok($$ update public.saving_note set paid = true $$, '42501', null,
 select isnt(public.mark_note_paid((select id from public.saving_note), true), null, '냈어요 + 빼기');
 select results_eq($$ select paid, (select reason_code::text from public.goal_move m where m.id = paid_move_id) from public.saving_note $$,
   $$ values (true, 'note_paid') $$, '메모에 바로잡기 연결');
+reset role;
+
+-- 2026-12-17 ADR 0015(수정은 누구나): 남의 개인 저금도 바로잡는다.
+-- 알림·주간 요약·잔액 맞추기 개수 검사를 흔들지 않도록 맨 끝에서 한 번만 본다
+select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
+set local role authenticated;
+select isnt(public.adjust_saving(current_setting('test.cam')::uuid, 10000), null,
+  '남의 개인 저금도 바로잡음(ADR 0015)');
 reset role;
 
 select * from finish();

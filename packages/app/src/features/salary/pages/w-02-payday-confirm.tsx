@@ -306,7 +306,6 @@ export function W02PaydayConfirm() {
                 moved: copy.moved,
                 remove: copy.remove,
                 removeLabel: copy.removeLabel,
-                locked: copy.locked,
               }}
             />
           </section>

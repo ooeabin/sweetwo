@@ -2,7 +2,7 @@
 -- 기간 예시(첫 돈, 15일째, 16일째 막대, 빈 날, 새 기간), 필요한 돈 = 모든 줄 합(생활비·용돈 포함)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(20);
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
   ('22222222-2222-2222-2222-222222222222', 'yebin@example.com'),
@@ -33,6 +33,9 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 880000)
 ));
 select set_config('test.code', (select code from public.create_invite()), true);
+-- 2026-12-17 ADR 0015: 같은 공간 안 ‘찬우 몫’ 저금(예빈이 고칠 수 있어야 함)
+select set_config('test.gc', (select id from public.goal where template = 'home')::text, true);
+update public.goal set owner_user_id = auth.uid() where id = current_setting('test.gc')::uuid;
 reset role;
 select pg_temp.login_as('33333333-3333-3333-3333-333333333333');
 set local role authenticated;
@@ -91,13 +94,17 @@ select throws_ok(format('select public.money_in_set(%L, 500000)', current_settin
   '나눠 넣은 것보다 적게 못 고침');
 reset role;
 
--- 다른 사람의 돈·저금
+-- 다른 사람의 돈·저금: 내 돈은 **같은 공간** 상대 몫 저금에도 나눠 넣음(ADR 0015: 수정은 누구나),
+-- 남의 돈은 못 나누고, 다른 공간 저금에도 못 넣는다(공간이 권한의 울타리)
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
-select public.log_money_in(300000, '2026-10-01', 'family');
-select throws_ok(format('select public.distribute_money_in(%L, %L)', (select id from public.money_in limit 1),
-  jsonb_build_array(jsonb_build_object('goal_id', current_setting('test.g'), 'amount', 100000))),
-  '42501', 'not_owner', '남의 저금에는 못 넣음');
+select set_config('test.m2', public.log_money_in(300000, '2026-10-01', 'family')::text, true);
+select isnt(public.distribute_money_in(current_setting('test.m2')::uuid,
+  jsonb_build_array(jsonb_build_object('goal_id', current_setting('test.gc'), 'amount', 100000))),
+  null, '같은 공간 상대 몫 저금에도 내 돈을 나눠 넣음(ADR 0015)');
+select throws_ok(format('select public.distribute_money_in(%L, %L)', current_setting('test.m2'),
+  jsonb_build_array(jsonb_build_object('goal_id', current_setting('test.g'), 'amount', 10000))::text),
+  '42501', 'not_owner', '다른 공간 저금에는 못 넣음');
 select throws_ok(format('select public.distribute_money_in(%L, %L)', current_setting('test.m1'), '[]'), '42501', 'not_found',
   '남의 돈 들어왔어요는 못 나눔');
 reset role;

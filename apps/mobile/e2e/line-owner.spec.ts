@@ -60,21 +60,24 @@ async function open(page: Page, connected = true) {
 const lineOf = (db: MemDb, name: string) =>
   (db.splits[0]?.split_line as Row[]).find((l) => l.name === name);
 
-test('W-01 꼬리표·남의 몫 자물쇠 Toast, 지출 상세에서 누구 몫 바꾸기', async ({
+test('W-01 꼬리표(표시만), 남의 몫 줄도 열어 고침, 지출 상세에서 누구 몫 바꾸기', async ({
   page,
 }) => {
   const db = await open(page);
   await page.goto('/salary/plan/current');
   const spend = page.getByRole('region', { name: '지출', exact: true });
-  // 꼬리표: 내 몫 “찬우”(내 닉네임, 2026-12-01 예전 “나”), 예빈 몫 “예빈”, ‘같이’ 줄은 없음
+  // 꼬리표: 내 몫 “찬우”(내 닉네임, 2026-12-01 예전 “나”), 예빈 몫 “예빈”, ‘같이’ 줄은 없음. ADR 0015: 표시일 뿐
   await expect(spend.getByRole('button', { name: /^찬우 몫, 식비/ })).toBeVisible();
   await expect(spend.locator('.hg-receipt__owner', { hasText: '찬우' })).toHaveCount(1);
   await expect(page.locator('.hg-receipt__owner', { hasText: '예빈' })).toHaveCount(2);
   await axe(page);
-  // 남의 몫 줄: 시트 대신 Toast
+  // ADR 0015: 남의 몫 줄도 누르면 시트가 열려 금액을 고친다(자물쇠·Toast 없음)
   await spend.getByRole('button', { name: /^예빈 몫, 공과금/ }).click();
-  await expect(page.getByText('예빈님 몫이라 예빈님만 고칠 수 있어요')).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const partnerSheet = page.getByRole('dialog', { name: '공과금 금액' });
+  // 주인 있는 줄은 금액 칸 이름이 그 주인(‘같이’ 줄 두 칸과 같은 모양). 고칠 수 있다(ADR 0015)
+  await expect(partnerSheet.getByRole('textbox', { name: '예빈', exact: true })).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await expect(partnerSheet).toBeHidden();
   // 내 몫 줄 시트에서 상세로 이동해 ‘찬우’를 ‘같이’로 바꿈
   await spend.getByRole('button', { name: /^찬우 몫, 식비/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: '상세 보기' }).click();

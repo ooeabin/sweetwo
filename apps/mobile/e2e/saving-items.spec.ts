@@ -448,7 +448,7 @@ test('W-12a ‘그만할게요’: 월 수입 계획 줄이 빠지고 W-01 접�
   await expect(page.getByText('그만 모은 것 1개')).toBeVisible();
 });
 
-test('각자 모드 파트너 저금 항목: 보기만, ‘금액만 보여 주기’면 “개인 저금”, S-13에는 저금마다 공개 없음', async ({
+test('파트너 저금 항목도 누구나 고침(ADR 0015), S-13에는 저금마다 공개 없음', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -488,12 +488,13 @@ test('각자 모드 파트너 저금 항목: 보기만, ‘금액만 보여 주�
     },
   );
   await page.goto('/salary/items/goal-y');
-  await expect(page.getByRole('heading', { name: '개인 저축·투자' })).toBeVisible();
-  await expect(page.getByText('예빈님 몫이에요. 보기만 할 수 있어요')).toBeVisible();
-  // 보기만: ⋯ 메뉴, 고치기 버튼 없음
+  // ADR 0015: 파트너 저금도 누구나 고친다 — ‘보기만’ 안내·자물쇠 없이 고치는 줄이 보인다
+  // (이름 가리기 ‘개인 저축·투자’는 공개 범위 목(mock)이 그대로 둔 별개 표시).
+  // W-10 ⋯ 메뉴는 2026-12-16 사용자 결정으로 없앴으므로 고칠 수 있는 줄로 본다
+  await expect(page.getByText('예빈님 몫이에요. 보기만 할 수 있어요')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '더보기' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '고치기' })).toHaveCount(0);
-  await expect(page.getByText('예빈 카메라')).toHaveCount(0);
+  await expect(page.locator('.hg-form__fold', { hasText: '목표 금액' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /항목 지우기$/ })).toBeVisible();
 
   // 저금마다 공개는 없앰(2026-11-13), S-13 ① 내 월급 계획 공개도 없앰(2026-11-30 ADR 0011)
   await page.goto('/settings/visibility');

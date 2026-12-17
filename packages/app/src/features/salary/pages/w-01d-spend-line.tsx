@@ -315,11 +315,13 @@ export function W01dSpendLine() {
           style={{ alignSelf: 'center', marginTop: 'var(--space-4)' }}
           aria-label={copy.removeLineLabel(base.name ?? '')}
           onClick={() => {
-            // 2026-12-16: 초안이면 확인창 없이 초안에서만 뺀다 — 아직 지워지는 게 아니라서(저장할 때 지워진다)
-            // 되돌릴 수 있고, 저장하지 않고 화면을 떠나면 그때 확인창이 받쳐 준다(확인창 기준 ②)
+            // 2026-12-17 사용자 결정 “항목 지우기 했을 때 컨펌창 떠야 함”: 초안에서 빼는 것도 묻는다
+            // (확인창 기준 ① 지우기는 늘 묻는다). 서버에서 실제로 지워지는 것은 W-01 ‘저장하기’ 때다
             if (onDraft) {
-              plan.remove(id);
-              return exit();
+              return removeAsk.ask(base.name ?? '', () => {
+                plan.remove(id);
+                exit();
+              });
             }
             removeAsk.ask(
               base.name ?? '',

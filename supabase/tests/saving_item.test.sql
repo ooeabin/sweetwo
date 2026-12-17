@@ -100,7 +100,7 @@ select public.saving_item_reopen(pg_temp.item('여행'));
 select is((select amount from public.split_line where goal_id = pg_temp.item('여행')), 500000::bigint, '되돌리면 그만두기 전 금액');
 reset role;
 
--- 예빈 합류(각자): 찬우 저금 항목은 예빈 월급 계획에 없음, 예빈은 찬우 항목을 고칠 수 없음
+-- 예빈 합류: 찬우 저금 항목은 예빈 월급 계획에 없지만(주인 그대로), 예빈도 찬우 항목을 고침(ADR 0015)
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
 select public.complete_signup('kakao', null, false, 'v1');
@@ -113,7 +113,7 @@ select public.complete_join(jsonb_build_array(
 ));
 select is((select count(*)::int from public.split_line l join public.salary_split s on s.id = l.split_id
   where s.owner_user_id = auth.uid() and l.kind = 'saving'), 0, '예빈 월급 계획에는 찬우 저금 줄 없음');
-select throws_ok($$ select public.saving_item_stop(pg_temp.item('적금')) $$, '42501', 'not_owner', '주인 있는 저금은 파트너가 못 고침');
+select lives_ok($$ select public.saving_item_stop(pg_temp.item('적금')) $$, '주인 있는 저금도 파트너가 고침(ADR 0015)');
 select public.add_saving_item('적금', 200000);
 select is((select count(*)::int from public.goal where name = '적금' and deleted_at is null), 2, '같은 이름도 각자 따로');
 reset role;
