@@ -164,8 +164,18 @@ test('바탕: 홈 월 수입 히어로·월 수입 계획 템플릿·이번 달 
     return v;
   };
   // 2026-12-14 사용자 결정 ‘월 수입 영역과 그 아래를 배경색으로 구분’: 홈 틀은 흰 바탕이고
-  // 회색은 맨 위 월 수입 히어로(hg-inchero)만이다
+  // 맨 위 월 수입 히어로(hg-inchero)만 색 판이다. 2026-12-17부터 그 판은 앱 회색(surface-alt)이 아니라
+  // 월 수입 영역 전용 색(--home-income-surface)이라 W-01t·W-02 회색과 다르다
   const homeHero = await color('.hg-inchero');
+  const incomeSurface = await page.evaluate(() => {
+    const p = document.createElement('i');
+    document.body.append(p);
+    p.style.backgroundColor = 'var(--home-income-surface)';
+    const c = getComputedStyle(p).backgroundColor;
+    p.remove();
+    return c;
+  });
+  expect(homeHero).toBe(incomeSurface);
   await page.goto('/salary/plan/current'); // 흰 바탕 기준(W-01, 다크는 canvas)
   await expect(page.locator('.hg-frame')).toBeVisible();
   const white = await color('.hg-frame');
@@ -176,12 +186,21 @@ test('바탕: 홈 월 수입 히어로·월 수입 계획 템플릿·이번 달 
     expect(await color('.hg-frame')).toBe(white);
   }
   expect(homeHero).not.toBe(white);
-  // 2026-12-03 월급 템플릿(W-01t), 2026-12-04 이번 달 월급 체크(W-02 종이)도 홈과 같은 회색 + 흰 상자
+  // 2026-12-03 월급 템플릿(W-01t), 2026-12-04 이번 달 월급 체크(W-02 종이)는 앱 회색(surface-alt) + 흰 상자
+  const alt = await page.evaluate(() => {
+    const p = document.createElement('i');
+    document.body.append(p);
+    p.style.backgroundColor = 'var(--surface-alt)';
+    const c = getComputedStyle(p).backgroundColor;
+    p.remove();
+    return c;
+  });
+  expect(alt).not.toBe(white);
   for (const path of ['/salary/plan', '/salary']) {
     await page.goto(path);
     await expect(page.locator('.hg-frame')).toBeVisible();
     await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
-    expect(await color('.hg-frame')).toBe(homeHero);
+    expect(await color('.hg-frame')).toBe(alt);
   }
 });
 
