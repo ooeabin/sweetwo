@@ -64,7 +64,8 @@ select lives_ok($$ select public.split_line_set((select id from public.split_lin
   '같이 줄은 누구나');
 select lives_ok($$ select public.split_line_set_owner((select id from public.split_line where kind = 'custom' and name = '식비'), auth.uid()) $$,
   '같이 줄을 내 몫으로');
-select lives_ok($$ select public.saving_item_retarget(current_setting('test.g1')::uuid, 2000000) $$,
+-- 목표 금액 고치기는 W-10a처럼 goal 행을 바로 고친다(saving_item_retarget은 ‘달성 뒤 다시 정하기’ 전용)
+select lives_ok($$ update public.goal set target_amount = 2000000 where id = current_setting('test.g1')::uuid $$,
   '남의 몫 저금 목표 금액도 고침(ADR 0015)');
 select lives_ok($$ select public.adjust_saving(current_setting('test.g1')::uuid, 10000) $$,
   '남의 몫 저금 바로잡기도 함(ADR 0015)');
@@ -77,9 +78,10 @@ select is((select user_id from public.split_line where kind = 'custom' and name 
   '누구 몫 저장');
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
-select lives_ok($$ select public.split_line_set((select id from public.split_line where kind = 'custom' and name = '식비'), 0) $$,
+-- 2026-12-07 사용자 결정으로 줄 금액은 1만 원 단위이고 0원은 없다
+select lives_ok($$ select public.split_line_set((select id from public.split_line where kind = 'custom' and name = '식비'), 30000) $$,
   '예빈 몫이 된 줄도 찬우가 고침(ADR 0015)');
-select lives_ok($$ select public.save_split(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '식비', 'amount', 1))) $$,
+select lives_ok($$ select public.save_split(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '식비', 'amount', 50000))) $$,
   '통째 저장으로 남의 몫 금액도 바꿈(ADR 0015)');
 select throws_ok($$ select public.save_split('[]'::jsonb, auth.uid()) $$, '22023', 'joint_split_has_no_owner', '각자 계획 저장 거절');
 -- 통째 저장은 받은 줄 목록이 그대로 계획이 된다(ADR 0015: 빠진 줄은 지워짐)

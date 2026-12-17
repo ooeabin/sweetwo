@@ -74,7 +74,8 @@ test('W-01 꼬리표(표시만), 남의 몫 줄도 열어 고침, 지출 상세�
   // ADR 0015: 남의 몫 줄도 누르면 시트가 열려 금액을 고친다(자물쇠·Toast 없음)
   await spend.getByRole('button', { name: /^예빈 몫, 공과금/ }).click();
   const partnerSheet = page.getByRole('dialog', { name: '공과금 금액' });
-  await expect(partnerSheet.getByRole('textbox', { name: '공과금 금액' })).toBeEnabled();
+  // 주인 있는 줄은 금액 칸 이름이 그 주인(‘같이’ 줄 두 칸과 같은 모양). 고칠 수 있다(ADR 0015)
+  await expect(partnerSheet.getByRole('textbox', { name: '예빈', exact: true })).toBeEnabled();
   await page.keyboard.press('Escape');
   await expect(partnerSheet).toBeHidden();
   // 내 몫 줄 시트에서 상세로 이동해 ‘찬우’를 ‘같이’로 바꿈

@@ -35,12 +35,13 @@ select results_eq($$ select name from public.goal order by name $$, $$ values ('
   '파트너 저금도 모두 보임(2026-11-30 공개 단계 없앰)');
 select results_eq($$ select name from public.space_goals() where owner_user_id is not null order by name $$,
   $$ values ('비밀 취미'), ('자기계발') $$, 'space_goals도 이름 그대로(2026-12-01 goal.visibility 없앰)');
+-- 2026-12-17 ADR 0015(사용자 결정 “수정은 누구나, 확인은 각자”): 남의 몫 저금도 고칠 수 있다
 update public.goal set target_amount = 1 where name = '자기계발';
-select is((select target_amount from public.goal where name = '자기계발'), 2000000::bigint, '파트너 내 목표는 못 고침');
+select is((select target_amount from public.goal where name = '자기계발'), 1::bigint, '파트너 몫 목표도 고침(ADR 0015)');
 update public.goal set name = '우리 집' where name = '집';
 select is((select count(*)::int from public.goal where name = '우리 집'), 1, '우리 목표는 고침');
 update public.goal set owner_user_id = '22222222-2222-2222-2222-222222222222' where name = '자기계발';
-select is((select owner_user_id from public.goal where name = '자기계발'), '11111111-1111-1111-1111-111111111111'::uuid, '남의 저금 주인은 못 바꿈');
+select is((select owner_user_id from public.goal where name = '자기계발'), '22222222-2222-2222-2222-222222222222'::uuid, '누구 몫도 누구나 바꿈(ADR 0015)');
 select throws_ok($$ update public.goal set template = 'custom' where name = '우리 집' $$,
   '42501', null, '템플릿은 못 바꿈');
 select throws_ok($$ update public.goal set status = 'achieved' where name = '우리 집' $$,

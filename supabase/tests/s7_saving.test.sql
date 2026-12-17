@@ -3,7 +3,7 @@
 -- goal Realtime 발행(S7-02), 연결 해제 대기 중 바로 고치기 막기(S7-05)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(22);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -62,8 +62,13 @@ select public.complete_join(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 680000),
   jsonb_build_object('kind', 'allowance', 'amount', 270000)
 ));
-select lives_ok($$ select public.saving_item_retarget(current_setting('test.trip')::uuid, 900000) $$,
+-- 목표 금액 고치기는 W-10a처럼 goal 행을 바로 고친다(saving_item_retarget은 ‘달성 뒤 다시 정하기’ 전용이라
+-- 모으는 중인 저금에는 not_achieved로 막힌다)
+select lives_ok(
+  $$ update public.goal set target_amount = 900000 where id = current_setting('test.trip')::uuid $$,
   '파트너 저금 목표 금액도 고침(ADR 0015)');
+select is((select target_amount from public.goal where id = current_setting('test.trip')::uuid),
+  900000::bigint, '바뀐 목표 금액이 남음');
 select lives_ok($$ update public.goal set name = '예빈이 바꿈' where id = current_setting('test.trip')::uuid $$,
   '파트너 저금 이름 바로 고치기도 됨(ADR 0015)');
 reset role;
