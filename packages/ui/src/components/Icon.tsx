@@ -7,6 +7,7 @@ export type IconName =
   | 'arrow-left'
   | 'arrow-right'
   | 'arrows-clockwise'
+  | 'arrows-down-up'
   | 'baby'
   | 'bank'
   | 'bell'

@@ -198,6 +198,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     in_checklist: true,
     auto_pay: false,
     auto_day: null,
+    created_at: null,
+    created_by: null,
     draft: d,
   });
   const lines = draftLines.map(asLine);
@@ -540,7 +542,17 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     run(async () => {
       if (!split || draft.version === null || !dirty) return;
       try {
-        await write(() => saveTemplateLines(split.id, draft.version as number, payload()));
+        // 저축·투자 줄의 누구 몫은 항목(goal) 것이라 save_template_lines가 아니라 항목 주인 바꾸기로(W-10 ‘확인’)
+        const owners = draftLines.flatMap((d) => {
+          const b = draft.base.find((x) => x.key === d.key);
+          return d.kind === 'saving' && d.goalId && b && (d.userId ?? null) !== (b.userId ?? null)
+            ? [{ goal: d.goalId, owner: d.userId ?? null }]
+            : [];
+        });
+        await write(async () => {
+          await saveTemplateLines(split.id, draft.version as number, payload());
+          for (const o of owners) await setSavingOwner(o.goal, o.owner);
+        });
       } catch (e) {
         if (e instanceof StaleTemplate) return setStale(true);
         throw e;
@@ -842,24 +854,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     sheetLine && connected && ownerOf(sheetLine) == null
       ? (() => {
           const s = lineShares(sheetLine, { me: m.id, starterId });
-          // 2026-12-16 사용자 결정 “바텀모달에 이름 앞에도 프로필 사진 넣어줘”: 두 칸 이름 앞 사람 사진
-          return s
-            ? {
-                ...s,
-                myName,
-                partnerName,
-                iAmStarter: starterId === m.id,
-                myArt: <PersonDot name={myName} starter={starterId === m.id} userId={m.id} size="sm" />,
-                partnerArt: (
-                  <PersonDot
-                    name={partnerName}
-                    starter={starterId !== m.id}
-                    userId={p?.id}
-                    size="sm"
-                  />
-                ),
-              }
-            : undefined;
+          return s ? { ...s, myName, partnerName, iAmStarter: starterId === m.id } : undefined;
         })()
       : undefined;
   const sheetEl = sheetLine ? (
@@ -878,6 +873,10 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       })()}
       amount={sheetLine.amount}
       shares={sheetShares}
+      ownerName={(() => {
+        const o = connected ? ownerOf(sheetLine) : null;
+        return o == null ? undefined : o === m.id ? myName : partnerName;
+      })()}
       name={sheetLine.name ?? undefined}
       // 2026-12-04 사용자 결정 “지출 세부 항목 바텀시트가 저축·투자 것과 다름, 통일해 줘”:
       // 두 시트 모두 금액 + ‘상세 보기’ 하나. 이름·메모·누구 몫·지우기는 각 상세 화면(W-01d·W-10)으로
@@ -905,6 +904,11 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           ? () => nav(savingPaths.item(sheetLine.goal_id ?? ''), { state: { templateId: split?.id } })
           : () => nav(salaryPaths.line(sheetLine.id))
       }
+      // 2026-12-17 사용자 결정: 시트에서도 바로 지운다. 초안에서만 빠지고 ‘저장하기’에서 지워진다(저축·투자는 이 템플릿에서만 빠짐)
+      onRemove={() => {
+        draft.remove(sheetLine.id);
+        setSheet(null);
+      }}
     />
   ) : sheetIncome ? (
     <IncomeSheet
@@ -971,7 +975,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         ...(!isCurrent && canEdit ? [{ label: copy.templateUse, onSelect: useThis }] : []),
         // 2026-12-03 사용자 결정 “순서 바꿀 항목이 없거나 1개일 때 비활성화”: 줄이 둘 이상일 때만 보임
         ...(reorderable && canEdit
-          ? [{ label: copy.reorder, onSelect: () => setEdit(true) }]
+          ? [{ label: copy.reorder, icon: 'arrows-down-up' as const, onSelect: () => setEdit(true) }]
           : []),
         // 2026-12-16 사용자 결정 “공유하기 앞에는 어울리는 이모지” → “설정 같은 이모지 스타일로”(사용자가 보낸 그림: 종이비행기):
         // 색 이모지가 아니라 설정 화면과 같은 Phosphor 선 아이콘(그림 원칙 ‘UI 아이콘은 Phosphor’)

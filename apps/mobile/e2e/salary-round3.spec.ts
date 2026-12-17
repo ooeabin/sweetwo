@@ -4,6 +4,7 @@ import { mockOnboarding, seed } from './mocks';
 import { homeTask, homeTaskTexts } from './home-tasks';
 import { checkRow } from './w02-row';
 import { expectAmount, fillAmount } from './form';
+import { planSaveNow } from './plan-menu';
 
 // 월급 탭 다음 개선(20 ‘다음 개선’ 2026-11-09 검토 → round 3에서 만듦). 찬우(시작), 각자.
 const axe = async (page: Page) => {
@@ -62,7 +63,7 @@ test('W-01 저축·투자 묶음(2026-11-18 옛 W-13 합침): W-02에는 저금 
   await expect(page.getByRole('button', { name: /^저축·투자, / })).toHaveCount(0);
 });
 
-test('W-10 매달 금액: 상세 화면 금액 칸에서 바로 저장(2026-12-04 사용자 결정, 되돌리기 없음)', async ({
+test('W-10 매달 금액: 상세 화면 칸 → ‘확인’으로 초안 → W-01 ‘저장하기’, 고친 채 ‹면 확인창(2026-12-16)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -73,7 +74,22 @@ test('W-10 매달 금액: 상세 화면 금액 칸에서 바로 저장(2026-12-0
   // 매달 금액은 상세 화면 칸(가리키는 화면은 칸에 바로, 터치는 누르면 키패드 시트) — W-10a로 가지 않음
   await expectAmount(page, '매달 얼마씩?', '950,000');
   await fillAmount(page, '매달 얼마씩?', 800_000);
-  await expect(page.locator('.hg-toast')).toContainText('매달 금액을 바꿨어요');
+  // 2026-12-16 사용자 결정: 상세에서는 서버로 가지 않는다
+  expect(amountOf()).toBe(950_000);
+  // 고친 채 ‹면 “그만둘까요?” → ‘그만둘게요’면 버리고 나감
+  await page.getByRole('button', { name: /^뒤로/ }).click();
+  await page
+    .getByRole('alertdialog', { name: '그만둘까요?' })
+    .getByRole('button', { name: '그만둘게요' })
+    .click();
+  await page.goto('/salary/items/goal-h');
+  await expectAmount(page, '매달 얼마씩?', '950,000');
+  await fillAmount(page, '매달 얼마씩?', 800_000);
+  // ‘확인’ → 그 템플릿(W-01) 초안에 담기고 W-01 ‘저장하기’에서 서버로
+  await page.getByRole('button', { name: '확인', exact: true }).click();
+  await expect(page).toHaveURL(/\/salary\/plan\//);
+  expect(amountOf()).toBe(950_000);
+  await planSaveNow(page);
   await expect.poll(amountOf).toBe(800_000);
   // 다른 줄은 그대로
   expect(db.splits[0]?.split_line.map((l) => l.amount)).toEqual([
