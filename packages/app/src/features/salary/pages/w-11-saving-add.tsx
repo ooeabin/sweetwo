@@ -292,6 +292,8 @@ export function W11SavingAdd() {
               </Button>
             }
           >
+            {/* 2026-12-17 사용자 결정 “항목을 모두 템플릿에 사용해서 직접 추가하는 것밖에 없을 때 문구” */}
+            {chips.length === 0 && <p className="hg-help">{copy.savingChipsEmpty}</p>}
             <div className="hg-form__chips" role="group" aria-label={copy.addNameChips}>
               {chips.map((c) => (
                 <Chip

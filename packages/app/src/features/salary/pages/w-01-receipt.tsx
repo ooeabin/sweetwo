@@ -20,6 +20,7 @@ import {
   planRatio,
   joinLineNote,
   lineOwnerSide,
+  leftoverMine,
   lineShares,
   ownerChoiceShown,
   planSummary,
@@ -909,6 +910,30 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     spend: spendSum,
     lines: savingLines.length + spendLines.length,
   });
+  // 2026-12-17 사용자 결정 “저축·투자/지출 돈 분배한 남은 금액 각각 알려줘야 할 것 같은데”:
+  // 사람마다 ‘제 월 수입 − 제가 낼 줄 금액 합’(core `leftoverMine`). 기준은 미계획과 같은 정기 월 수입(20 W-01 4e)
+  // 2026-12-17 사용자 결정 “둘 다 아무것도 계획 안 된 상태에서도 남은 금액 영역 보여 주지 말자”:
+  // 도넛·범례가 나오는 때(계획한 줄이 있을 때)만 함께 그린다
+  const remains =
+    twoPeople && p && summary.chart
+      ? [m, p].map((x) => {
+          const value = leftoverMine(x.monthly_income ?? 0, lines, { me: x.id, starterId });
+          return {
+            id: `remain-${x.id}`,
+            art: (
+              <PersonDot
+                name={x.nickname ?? ''}
+                starter={x.id === starterId}
+                userId={x.id}
+                size="sm"
+              />
+            ),
+            name: x.nickname || (x.id === m.id ? copy.ownerMeFallback : copy.partnerFallback),
+            amount: shown(won(value)),
+            short: value < 0,
+          };
+        })
+      : undefined;
   const showChart = summary.chart;
   const remaining = { key: 'free', name: copy.legendFreeName, value: left, short: summary.over };
   // 빈 지출 카드: 고정지출·생활비·직접 추가 줄이 하나도 없을 때(용돈·보내기 줄은 셈하지 않음). ‘+ 지출 추가’가 W-01e를 첫 달 칩(월세 …)으로 엶(spendAsk)
@@ -1004,6 +1029,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
             // 2026-12-17 사용자 결정 “8,700,000원에 밑줄로 경로 만들자 클릭하면 수입 기록 화면으로 이동”
             onAmount={canEditIncome ? { label: copy.moneyInList, onClick: openMoneyIn } : undefined}
             people={incomePeople}
+            remains={remains}
+            remainsLabel={copy.remainsLabel}
             empty={
               summary.empty
                 ? {

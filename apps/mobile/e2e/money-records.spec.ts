@@ -101,6 +101,9 @@ test('템플릿에서 수입 추가 후 저장하면 입력한 사람의 수입�
   await expect(page.getByText('예빈님 월 수입', { exact: true })).toBeVisible();
   await expect(page.getByText('예빈님 상여', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '400,000원 기록 메뉴' })).toHaveCount(0);
+  // 2026-12-17: 새 기록이 맨 아래(오래된 것부터)
+  const rows = page.locator('.hg-list .hg-listrow__value');
+  await expect(rows.last()).toHaveText('+1,000,000원');
   await page.goBack();
   await expect(page).toHaveURL(templateUrl);
   await expect(page.getByRole('button', { name: '식비 800,000원' })).toBeVisible();
@@ -108,6 +111,15 @@ test('템플릿에서 수입 추가 후 저장하면 입력한 사람의 수입�
   await expect(page.locator('.hg-plansum__people')).toContainText('찬우 4,500,000원');
   await expect(page.locator('.hg-plansum__people')).toContainText('예빈 3,100,000원');
   await expect(page.locator('.hg-plansum__amt')).toHaveText('7,600,000원');
+  // 2026-12-17: 요약 아래 사람별 ‘남은 금액’ 두 줄, 합은 범례 ‘미계획’과 같음
+  const remains = page.locator('.hg-plansum__remains li');
+  await expect(remains).toHaveCount(2);
+  await expect(remains.nth(0)).toContainText('찬우');
+  await expect(remains.nth(1)).toContainText('예빈');
+  const won = (t: string) => Number(t.replace(/[^0-9-]/g, '')) * (t.includes('-') ? -1 : 1);
+  const each = await remains.locator('.hg-plansum__rval').allInnerTexts();
+  const free = await page.locator('.hg-plansum__legend li.is-free, .hg-plansum__legend li').last().innerText();
+  expect(each.reduce((t, v) => t + won(v), 0)).toBe(won(free));
   expect(db.splits[0]?.split_line.find((line) => line.name === '식비')?.amount).toBe(880_000);
   expect(s.moneyIns.at(-1)).toMatchObject({ amount: 1_000_000, kind: 'bonus', owner_user_id: chanwoo.id });
   expect(s.moves).toEqual([]);
@@ -151,6 +163,18 @@ test('W-20b: 수입 기록 수정과 삭제(2026-12-17 저축·투자 나눠 넣
       created_at: NOW.toISOString(),
       deleted_at: null,
     });
+    // 2026-12-17 사용자 결정 “월 수입은 지우기가 되면 안 되는데”: 서버가 만든 월 수입 줄
+    saving.moneyIns.push({
+      id: 'in-auto',
+      space_id: 'space-1',
+      owner_user_id: chanwoo.id,
+      amount: 4_800_000,
+      received_on: '2026-10-25',
+      kind: 'salary',
+      source: 'payday_auto',
+      created_at: NOW.toISOString(),
+      deleted_at: null,
+    });
   });
 
   await page.locator('.hg-plansum__amtbtn').click();
@@ -175,4 +199,8 @@ test('W-20b: 수입 기록 수정과 삭제(2026-12-17 저축·투자 나눠 넣
   await expect(page.getByText('수입 기록을 지웠어요')).toBeVisible();
   await expect(page.getByRole('button', { name: '700,000원 기록 메뉴' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
+  // 월 수입(자동) 줄은 ⋯에 ‘고치기’만 있고 지울 수 없음
+  await page.getByRole('button', { name: '4,800,000원 기록 메뉴' }).click();
+  await expect(page.getByRole('menuitem', { name: '고치기' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: '지우기' })).toHaveCount(0);
 });

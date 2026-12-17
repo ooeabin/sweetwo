@@ -29,6 +29,7 @@ export function NameChipGroups({
   onPick,
   tail,
   tabs = false,
+  empty,
 }: {
   /** 화면 읽기 이름(칩 묶음 전체) */
   label: string;
@@ -42,6 +43,11 @@ export function NameChipGroups({
   tail?: ReactNode;
   /** 주제를 밑줄 탭으로 넘겨 보기(고르는 것만 묻는 화면) */
   tabs?: boolean;
+  /**
+   * 고른 주제에 남은 칩이 하나도 없을 때의 설명 한 줄(2026-12-17 사용자 결정 “지출에서 빈 탭일 때도
+   * 문구 적어 줘야 할 듯”): 이미 다 넣어 빈 자리만 보이던 것을 말로 알려 준다(13 `stone` `hg-help`)
+   */
+  empty?: ReactNode;
 }) {
   const shown = groups.filter((g) => g.chips.length > 0);
   const [open, setOpen] = useState(
@@ -72,7 +78,11 @@ export function NameChipGroups({
             ...shown.map((g) => ({ value: g.title, label: g.title })),
           ]}
         />
-        <div className="hg-form__chips">{chips.map(chip)}</div>
+        {chips.length === 0 && empty ? (
+          <p className="hg-help">{empty}</p>
+        ) : (
+          <div className="hg-form__chips">{chips.map(chip)}</div>
+        )}
         {tail && <div className="hg-form__chips hg-chipgroups__last">{tail}</div>}
       </div>
     );

@@ -194,6 +194,27 @@ test('머리 ✕·‹ 그만두기: 2/2에서 입력한 게 있으면 묻고, �
   await expect(page.getByText('1/2')).toBeVisible();
 });
 
+test('종류를 모두 넣었으면 칩 자리에 안내 한 줄(2026-12-17 사용자 결정)', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  // 종류 칩 6개를 모두 쓰고 있는 상태로 둔다
+  const [base] = db.goals;
+  if (!base) throw new Error('시드 저축·투자가 없음');
+  db.goals.length = 0;
+  for (const [i, name] of ['목돈', '적금', '투자', '주식', '금', '연금'].entries())
+    db.goals.push({ ...base, id: `goal-kind-${i}`, name, closed_at: null, deleted_at: null });
+  await page.goto('/salary/items/new');
+  const chips = page.getByRole('group', { name: '이름 고르기' });
+  await expect(chips.getByRole('button')).toHaveCount(0);
+  await expect(
+    page.getByText('종류를 이미 다 넣었어요. ‘직접 정하기’로 이름을 정해 보세요.'),
+  ).toBeVisible();
+  // ‘직접 정하기’는 그대로 있어 길이 막히지 않는다
+  await expect(page.getByRole('button', { name: '직접 정하기' })).toBeVisible();
+  await axe(page);
+});
+
 test('이미 있는 이름은 막음(2026-12-16): 같은 이름을 또 만들면 모은 금액이 갈라진다', async ({
   page,
 }) => {

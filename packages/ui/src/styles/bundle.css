@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (6bce04dd). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (c14c570e). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3627,7 +3627,16 @@ button.hg-datepill { cursor: pointer; }
 .hg-plansum__chart .hg-plansum__legend li.is-short .hg-plansum__lpct { color: var(--danger); }
 .hg-plansum__dot.hg-plansum__seg--saving { background: var(--chart-save); }
 .hg-plansum__dot.hg-plansum__seg--spend { background: var(--chart-spend); }
-.hg-plansum__chart .hg-plansum__dot.hg-plansum__seg--free { background: var(--chart-free); box-shadow: none; }  /* 2026-12-03: 미계획 점도 색이 보이는 채움이라 slate 1px 테두리가 필요 없음(막대 版 점은 그대로) */
+.hg-plansum__chart .hg-plansum__dot.hg-plansum__seg--free { background: var(--chart-free); box-shadow: none; }
+/* 사람별 남은 금액(2026-12-17 사용자 결정 “저축·투자/지출 돈 분배한 남은 금액 각각 알려줘야 할 것 같은데”, W-01 요약 아래).
+   범례와 같은 리듬: 이름표 13 slate + 줄 높이 32(프로필 24가 들어가 범례 28보다 한 칸 큼, 누르는 줄이 아니라 44 기준 밖) */
+.hg-plansum__remains { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--hairline-soft); }
+.hg-plansum__rlist { display: flex; flex-direction: column; margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.hg-plansum__rlist li { display: flex; align-items: center; gap: var(--space-2); height: 32px; font: var(--text-value); }
+.hg-plansum__rart { display: inline-flex; flex: none; }
+.hg-plansum__rname { flex: 1; min-width: 0; overflow: hidden; color: var(--ink-2); text-overflow: ellipsis; white-space: nowrap; }
+.hg-plansum__rval { flex: none; font-weight: 700; color: var(--ink); }
+.hg-plansum__rlist li.is-short .hg-plansum__rval { color: var(--danger); }  /* 2026-12-03: 미계획 점도 색이 보이는 채움이라 slate 1px 테두리가 필요 없음(막대 版 점은 그대로) */
 /* 머리 오른쪽 글자 동작(2026-11-26 사용자 결정, hg-headaction): 좁은 창 앱 머리(W-01 ‘편집’)와 N-02 머리(‘모두 읽음’)가 한 규칙.
    글자 13/400 ink-2(꺼짐 muted), 누르는 칸 높이 44, 글자 끝 = 화면 오른쪽 24(본문 끝: 머리 옆 16 + 안쪽 16 − 8). 넓은 창은 제목 줄 글자 버튼 그대로 */
 @media (max-width: 767px) {

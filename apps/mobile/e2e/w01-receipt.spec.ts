@@ -972,6 +972,40 @@ test('빈 지출 카드(2026-11-27 A안): 칩 없이 ‘+ 지출 추가’ 한 �
   expect(await planItems(page)).toContain('순서 바꾸기');
 });
 
+test('지출 1단계: 주제에 남은 칩이 없으면 안내 한 줄(2026-12-17 사용자 결정)', async ({ page }) => {
+  const { db, go } = await open(page);
+  const sp = db.splits[0];
+  // ‘자주 쓰는 것’ 칩 여섯을 모두 쓰고 있는 상태로 둔다
+  if (sp)
+    sp.split_line = ['식비', '월세', '관리비', '공과금', '휴대폰 요금', '보험료'].map(
+      (name, i) => ({
+        id: `line-top-${i}`,
+        split_id: sp.id,
+        kind: 'custom',
+        goal_id: null,
+        user_id: null,
+        name,
+        amount: 10_000,
+        sort: i,
+        category: null,
+      }),
+    );
+  await go();
+  await addSpend(page);
+  const chips = page.getByRole('group', { name: '지출 이름' });
+  const topics = page.getByRole('tablist', { name: '주제' });
+  await expect(chips.getByRole('button')).toHaveCount(0);
+  await expect(
+    page.getByText('이 주제는 이미 다 넣었어요. 다른 주제를 보거나 ‘직접 정하기’로 이름을 정해 보세요.'),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: '직접 정하기' })).toBeVisible();
+  await axe(page);
+  // 다른 주제로 넘기면 칩이 다시 보이고 안내는 사라짐
+  await topics.getByRole('tab', { name: '가족' }).click();
+  await expect(chips.getByRole('button', { name: '반려동물', exact: true })).toBeVisible();
+  await expect(page.getByText('이 주제는 이미 다 넣었어요.', { exact: false })).toHaveCount(0);
+});
+
 test('빈 지출 카드: ‘+ 지출 추가’ → “직접 정하기” → 이름 칸', async ({ page }) => {
   const { db, go } = await open(page);
   noSpend(db);

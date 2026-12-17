@@ -61,6 +61,9 @@ export function W20bMoneyInList() {
   const records = (ins.data ?? []).filter(
     (r) => r.owner_user_id === meId || r.owner_user_id === visiblePartner?.id,
   );
+  // 2026-12-17 사용자 결정 “새로 추가된 기록이 아래로 추가돼야 자연스러울 듯”:
+  // 서버는 최근 받은 날부터 주지만(`fetchMoneyIns`, 다른 화면은 그대로) 이 목록만 오래된 것부터 그린다
+  const listed = [...records].reverse();
   const list = (lists.data ?? []).find((c) => c.owner_user_id === null);
   const today = todayKst();
   const inCurrentCycle = list && list.cycle_start <= today;
@@ -186,7 +189,7 @@ export function W20bMoneyInList() {
                 />
               );
             })}
-            {records.map((r) => {
+            {listed.map((r) => {
               const isMine = r.owner_user_id === meId;
               const person = isMine ? currentUser : visiblePartner;
               // 2026-12-17: ‘직접 정하기’로 이름을 붙인 기록은 종류 이름 대신 그 이름
@@ -213,11 +216,17 @@ export function W20bMoneyInList() {
                         label: copy.moneyInEdit,
                         onSelect: () => nav(togetherPaths.moneyInEdit(r.id)),
                       },
-                      {
-                        label: copy.moneyInDelete,
-                        danger: true,
-                        onSelect: () => removeAsk.ask(kind, () => void remove(r.id)),
-                      },
+                      // 2026-12-17 사용자 결정 “월 수입은 지우기가 되면 안 되는데”:
+                      // 서버가 만든 월 수입 줄(자동)은 고치기만 하고 지우지 않는다
+                      ...(r.source === 'payday_auto'
+                        ? []
+                        : [
+                            {
+                              label: copy.moneyInDelete,
+                              danger: true,
+                              onSelect: () => removeAsk.ask(kind, () => void remove(r.id)),
+                            },
+                          ]),
                     ]}
                   />
                 </div>
