@@ -1,6 +1,7 @@
 import { qk, trashGoals, updateGoal } from '@sweetwo/api';
 import {
   formatDateFull,
+  formatMonthDay,
   kstDateOf as kstDay,
   leftover,
   lineOwnerSide,
@@ -316,17 +317,14 @@ export function W10SavingItem() {
         {/* 월 필요액·예상 달성·늦어짐 ‘더 보기’는 2026-12-17 ‘목표 금액·이미 모은 금액 없애기’로 없앰 */}
         {/* 2026-12-04 사용자 결정 “여기서 체크하는 건 자연스럽지 않음, 템플릿 만드는 화면이잖아”: ‘이번 달’ 줄은 없앰(확인은 W-02) */}
         {/* 2026-12-04 사용자 결정 “모은 내역도 마찬가지로 제거”: 이 화면은 템플릿 줄을 고치는 곳이라 기록은 두지 않는다 */}
-        {/* 정보(2026-11-23 바탕 기준): 라벨-값 두 줄.
-            2026-12-17 사용자 결정 “메모랑 만든 날·만든 사람을 굵은 디바이더로 구분하지 말고 메모 아래 바로”: 띠 없앰 */}
+        {/* 정보(2026-11-23 바탕 기준): 라벨-값 한 줄.
+            2026-12-17 사용자 결정 “메모랑 만든 날·만든 사람을 굵은 디바이더로 구분하지 말고 메모 아래 바로”: 띠 없앰,
+            같은 날 “만든 날 만든 사람 그냥 한 줄로 합쳐서 축약해서”: 사람 + 날짜 한 줄(만든 사람을 모르면 날짜만) */}
         <section className="hg-page__info" aria-label={copy.info}>
           <div className="hg-fdinfo">
-            <span>{copy.createdOnLabel}</span>
-            <span>{formatDateFull(kstDay(g.created_at))}</span>
-          </div>
-          {g.created_by && (
-            <div className="hg-fdinfo">
-              <span>{copy.createdByLabel}</span>
-              {/* 2026-12-04 사용자 결정 “만든 사람 닉네임 앞에 프로필 사진도” */}
+            <span>{g.created_by ? copy.createdLabel : copy.createdOnLabel}</span>
+            {g.created_by ? (
+              // 2026-12-04 사용자 결정 “만든 사람 닉네임 앞에 프로필 사진도”
               <span className="hg-row" style={{ gap: 'var(--space-2)', alignItems: 'center' }}>
                 <PersonDot
                   name={g.created_by === d.meId ? d.myName : nameOf(g.created_by)}
@@ -334,10 +332,15 @@ export function W10SavingItem() {
                   userId={g.created_by}
                   size="sm"
                 />
-                {g.created_by === d.meId ? d.myName || copy.createdByMe : nameOf(g.created_by)}
+                {copy.createdBy(
+                  g.created_by === d.meId ? d.myName || copy.createdByMe : nameOf(g.created_by),
+                  formatMonthDay(kstDay(g.created_at)),
+                )}
               </span>
-            </div>
-          )}
+            ) : (
+              <span>{formatDateFull(kstDay(g.created_at))}</span>
+            )}
+          </div>
         </section>
         {/* 2026-12-04 사용자 결정 “항목 삭제하는 기능도 여기 있어야 할 듯”: 위험한 동작이라 화면 맨 아래 */}
         {canForm && (

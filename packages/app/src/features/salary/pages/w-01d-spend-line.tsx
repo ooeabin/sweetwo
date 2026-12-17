@@ -1,6 +1,7 @@
 import { deleteSplitLine, qk } from '@sweetwo/api';
 import {
   formatDateFull,
+  formatMonthDay,
   kstDateOf as kstDay,
   leftover,
   lineOwnerSide,
@@ -286,14 +287,11 @@ export function W01dSpendLine() {
         {createdAt && (
           <>
             {/* 2026-12-17 사용자 결정 “굵은 디바이더로 구분하지 말고 메모 아래 바로”: 띠 없앰(W-10과 같음) */}
+            {/* 2026-12-17 사용자 결정 “만든 날 만든 사람 그냥 한 줄로 합쳐서 축약해서”(W-10과 같음) */}
             <section className="hg-page__info" aria-label={copy.info}>
               <div className="hg-fdinfo">
-                <span>{copy.createdOnLabel}</span>
-                <span>{formatDateFull(kstDay(createdAt))}</span>
-              </div>
-              {createdBy && (
-                <div className="hg-fdinfo">
-                  <span>{copy.createdByLabel}</span>
+                <span>{createdBy ? copy.createdLabel : copy.createdOnLabel}</span>
+                {createdBy ? (
                   <span className="hg-row" style={{ gap: 'var(--space-2)', alignItems: 'center' }}>
                     <PersonDot
                       name={nameOf(createdBy)}
@@ -301,10 +299,12 @@ export function W01dSpendLine() {
                       userId={createdBy}
                       size="sm"
                     />
-                    {nameOf(createdBy)}
+                    {copy.createdBy(nameOf(createdBy), formatMonthDay(kstDay(createdAt)))}
                   </span>
-                </div>
-              )}
+                ) : (
+                  <span>{formatDateFull(kstDay(createdAt))}</span>
+                )}
+              </div>
             </section>
           </>
         )}
