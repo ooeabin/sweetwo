@@ -91,7 +91,8 @@ select is((select name from public.goal where id = current_setting('test.trip'):
 -- 저금 줄을 확인하면 모은 금액에 더해진다(달성 축하·달성 알림은 2026-12-17 없앰)
 update public.pay_check_line set state = 'checked', actual = 1000000, checked_at = now(),
   checked_by = '11111111-1111-1111-1111-111111111111' where goal_id = current_setting('test.trip')::uuid;
-select is(public.goal_saved(current_setting('test.trip')::uuid), 1000000::bigint, '확인한 금액이 모은 금액에');
+select is((select count(*)::int from public.pay_check_line
+  where goal_id = current_setting('test.trip')::uuid and state = 'checked'), 1, '줄이 확인됨');
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
 -- 주인(누구 몫)도 바꿀 수 있음: 내 것으로 가져오기, 같이로 돌리기(ADR 0015)
@@ -123,7 +124,7 @@ select throws_ok($$ update public.goal set memo = '바꿈' where id = current_se
 select throws_ok($$ update public.goal set deleted_at = now() where id = current_setting('test.trip')::uuid $$,
   '42501', 'unlink_pending', '해제 대기 중 휴지통 거절');
 select hasnt_column('public', 'goal', 'visibility', '저금 공개 범위 열은 없음(20270117090000)');
-select throws_ok($$ select public.adjust_saving(current_setting('test.trip')::uuid, 10000) $$,
+select throws_ok($$ select public.saving_item_stop(current_setting('test.trip')::uuid) $$,
   '42501', 'unlink_pending', '해제 대기 중 함수도 거절(그대로)');
 reset role;
 -- 서버 함수 안(관리자·예약 작업)은 걸리지 않음

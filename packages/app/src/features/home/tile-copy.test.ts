@@ -11,8 +11,8 @@ describe('홈 보조 줄', () => {
     expect(copy.nextSchedule({ name: '어머니 생신', days: 0 })).toBe('어머니 생신 오늘');
     expect(copy.nextSchedule(null)).toBe('기념일을 입력해 보세요');
   });
-  it('H-10 C안 문장 한 줄(2026-12-17: 이번 달 모은 금액 하나)', () => {
-    expect(copy.monthSaved('300,000원')).toBe('이번 달 +300,000원 모았어요');
+  it('H-10 칸은 이름 + 매달 금액(2026-12-17 모은 금액 없앰)', () => {
+    expect(copy.monthlyAmount('300,000원')).toBe('매달 300,000원');
   });
   it('H-16 머리', () => {
     expect(copy.upcomingTitle).toBe('다가오는 날');

@@ -125,8 +125,7 @@ update public.pay_check_line set auto = true, state = 'wait', checked_by = null 
 select is(split_part(pg_temp.ns(current_setting('test.sp')), ':', 1), 'true', '손 줄 없는 목록은 확인 끝');
 -- 저금 체크를 풀면 모음 아님. 바로잡기(+)는 셈에서 뺌
 update public.pay_check_line set state = 'wait', checked_by = null, checked_at = null where id = 'd0000000-0000-0000-0000-000000000001';
-insert into public.goal_move (space_id, goal_id, kind, amount, reason_code)
-  select current_setting('test.sp')::uuid, id, 'in', 50000, 'fix' from public.goal where template = 'home';
+-- 2026-12-17 ‘모은 금액 없애기’: goal_move는 더 쌓이지 않는다(바로잡기 자체가 없음)
 select is(split_part(pg_temp.ns(current_setting('test.sp')), ':', 2), 'false', '바로잡기 +는 모음이 아님');
 -- 날짜 없는 혼자: 돈 들어왔어요(그 달에 걸친 기간) + 나눠 넣기
 select is(split_part(pg_temp.ns(current_setting('test.solo')), ':', 1), 'false', '날짜 없음: 돈 들어왔어요가 없으면 확인 끝 아님');

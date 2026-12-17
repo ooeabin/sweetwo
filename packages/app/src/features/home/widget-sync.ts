@@ -19,17 +19,17 @@ import { copy } from './copy';
 
 type SaveIn = {
   hero: HeroItem | undefined;
-  savedOf: (id: string) => number;
   /** S-22 ‘위젯에 금액 보이기’(기기마다)를 켰고 앱 금액 가리기가 꺼져 있을 때만 true */
   amounts?: boolean;
 };
 type NextIn = { today: string; care: HomeUpcoming | undefined; note: SavingNoteRow | undefined };
 
 /**
- * WG-01: 대표 저금(H-10 첫 칸) → 이름 + “모으는 중”.
- * 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 퍼센트·진행 원·기한 줄·‘다 모았어요’는 없앴다
+ * WG-01: 대표 저축·투자(H-10 첫 칸) → 이름 + “모으는 중”.
+ * 2026-12-17 사용자 결정(목표 금액·이미 모은 금액·모은 금액 없애기): 퍼센트·진행 원·기한 줄·‘다 모았어요’는 없고,
+ * 금액을 켜면 **매달 모을 금액** 한 줄(쌓인 금액이라는 것이 없다)
  */
-export function widgetSave({ hero, savedOf, amounts = false }: SaveIn): WidgetData['save'] {
+export function widgetSave({ hero, amounts = false }: SaveIn): WidgetData['save'] {
   if (!hero) return null;
   const g = hero.goal;
   return {
@@ -38,7 +38,7 @@ export function widgetSave({ hero, savedOf, amounts = false }: SaveIn): WidgetDa
     pct: null,
     line: null,
     done: null,
-    amount: amounts ? copy.widgetAmount(readWon(Math.max(savedOf(g.id), 0))) : null,
+    amount: amounts ? copy.widgetAmount(readWon(Math.max(g.monthly, 0))) : null,
     to: savingPaths.item(g.id),
   };
 }

@@ -11,7 +11,6 @@ export {
   useChecklists,
   useCheckRealtime,
   useGoalRealtime,
-  useGoalSaved,
   useSplitRealtime,
   useSplits,
   waiting,
@@ -41,7 +40,6 @@ export { EMPTY_DRAFT, writeDraft } from './saving-draft';
 export { PeriodLine } from './period-line';
 export { autoDayText, baseDayOf, firstPaydayOf, salaryChangedDay, useShownPayday } from './cycle';
 // v2.2 같이 모으기와 돈 기록(PR 10)
-export { W10bAdjust } from './pages/w-10b-adjust';
 export { W14Notes } from './pages/w-14-notes';
 export { W14aNoteEdit } from './pages/w-14a-note-edit';
 export { W20MoneyIn } from './pages/w-20-money-in';

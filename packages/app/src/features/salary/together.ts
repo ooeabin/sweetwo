@@ -1,6 +1,4 @@
 import {
-  fetchGoalMoves,
-  fetchMyMoveReasons,
   fetchSavingNotes,
   moneyInKeys,
   qk,
@@ -11,23 +9,10 @@ import {
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-// 같이 모으기와 돈 기록 데이터(20 ‘월급 탭 v2.2’ W-10·W-13·W-14·W-15·W-20, ADR 0009).
+// 같이 모으기와 돈 기록 데이터(20 ‘월급 탭 v2.2’ W-10·W-14·W-20, ADR 0009).
+// 2026-12-17 사용자 결정으로 ‘모은 금액’이 없어져 돈 움직임 쪽은 모두 뺐다.
 
-/** 한 저금의 돈 움직임(goal_move_public, 사유 글 없음) */
-export const useGoalMoves = (goalId: string, enabled = true) =>
-  useQuery({
-    queryKey: qk.goalMoves(goalId),
-    queryFn: () => fetchGoalMoves(goalId),
-    enabled: enabled && !!goalId,
-  });
-
-/** 내가 넣은 움직임의 사유 글(본인만, goal_move_reasons) */
-export const useMoveReasons = (goalId: string, enabled = true) =>
-  useQuery({
-    queryKey: qk.goalMoveReasons(goalId),
-    queryFn: () => fetchMyMoveReasons(goalId),
-    enabled: enabled && !!goalId,
-  });
+// 2026-12-17 사용자 결정 ‘모은 금액 없애기’: 돈 움직임(goal_move)과 사유 읽기는 없앴다
 
 /** 저금 하나의 쓸 곳 메모 */
 export const useSavingNotes = (o: { goalId: string }) =>
@@ -37,7 +22,7 @@ export const useSavingNotes = (o: { goalId: string }) =>
     enabled: !!o.goalId,
   });
 
-/** 바로잡기·냈어요·잔액 맞추기 뒤 다시 읽기(저금, 모은 금액, 움직임, 메모, 체크 줄) */
+/** 쓸 곳 메모가 바뀐 뒤 다시 읽기(저축·투자, 메모) */
 export const refreshSaving = (qc: QueryClient) =>
   Promise.all(
     [...savingKeys, ['pay_check_line'], ['pay_checklist']].map((k) =>

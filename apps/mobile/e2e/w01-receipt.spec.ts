@@ -1104,25 +1104,11 @@ test('월 수입 0원이어도 줄이 0개면 아래 버튼 숨김', async ({ pa
     expect(await planItems(page)).not.toContain(n);
 });
 
-test('공유 이미지: 저축·투자 줄 보조 줄이 화면과 같은 글(모은 금액), 가리기면 금액만 •••', async ({
-  page,
-}) => {
+test('공유 이미지: 저축·투자 줄 보조 줄이 화면과 같은 글(메모), 요약 범례', async ({ page }) => {
   const { db, go } = await open(page);
-  // 2026-12-17 ‘이미 모은 금액’을 없애 모은 금액은 확인·바로잡기로만 쌓인다
+  // 2026-12-17 사용자 결정(모은 금액 없애기): 저축·투자 줄 보조 줄은 메모뿐
   const g = db.goals.find((x) => x.id === 'goal-h');
-  if (g)
-    db.goalMoves.push({
-      id: 'mv-share',
-      space_id: 'space-1',
-      goal_id: g.id,
-      kind: 'in',
-      amount: 33_000_000,
-      reason_code: 'fix',
-      money_in_id: null,
-      created_by: db.me.id,
-      created_at: '2026-10-01T00:00:00Z',
-      deleted_at: null,
-    });
+  if (g) g.memo = '청약 통장';
   await page.addInitScript(() => {
     const w = window as unknown as { __drawn: string[] };
     w.__drawn = [];
@@ -1133,7 +1119,7 @@ test('공유 이미지: 저축·투자 줄 보조 줄이 화면과 같은 글(�
     };
   });
   await go();
-  const note = '모은 금액 33,000,000원';
+  const note = '청약 통장';
   await expect(page.getByText(note)).toBeVisible();
   const dl = page.waitForEvent('download');
   await planAction(page, '공유하기');

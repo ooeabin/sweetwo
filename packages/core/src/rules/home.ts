@@ -302,7 +302,8 @@ export interface HeroGoal {
   closed_at: string | null;
   deleted_at?: string | null;
   owner_user_id: string | null;
-  saved: number;
+  /** 매달 모을 금액(2026-12-17 ‘모은 금액’ 개념을 없애 저축·투자에 남은 숫자) */
+  monthly: number;
 }
 
 export type HeroItem = { kind: 'goal'; goal: HeroGoal };
@@ -312,13 +313,13 @@ export const HERO_MAX = 3;
 
 /**
  * 대표 저금 순서(19 H-10 ‘pickHero’, 2026-11-30 ADR 0011: 묶음 없음).
- * 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 목표 금액이 없어져 진행률로 줄 세울 수 없다 —
- * 모은 금액이 많은 것 먼저, 같으면 이름 순. 모으는 중(닫히지 않은 것)만, 최대 HERO_MAX개
+ * 2026-12-17 사용자 결정(목표 금액·이미 모은 금액·모은 금액 없애기): 줄 세울 숫자가 매달 금액뿐이라
+ * 매달 많이 모으는 것 먼저, 같으면 이름 순. 모으는 중(닫히지 않은 것)만, 최대 HERO_MAX개
  */
 export function pickHeroes(i: { goals: readonly HeroGoal[] }, max = HERO_MAX): HeroItem[] {
   return i.goals
     .filter((g) => !g.deleted_at && !g.closed_at)
-    .sort((a, b) => b.saved - a.saved || a.name.localeCompare(b.name))
+    .sort((a, b) => b.monthly - a.monthly || a.name.localeCompare(b.name))
     .map((g) => ({ kind: 'goal' as const, goal: g }))
     .slice(0, max);
 }
@@ -472,31 +473,8 @@ export function pickMonthLine(i: MonthLineInput): HomeMonthLine {
   };
 }
 
-/** 잔액 맞추기 주기와 띠 날 수(H-06 12번, G7) */
-export const RECONCILE_EVERY_DAYS = 90;
-export const RECONCILE_TASK_DAYS = 14;
+// 잔액 맞추기 띠(H-06 12번)는 2026-12-17 ‘모은 금액’ 개념을 없애며 함께 없앰
 
-/**
- * 잔액 맞추기 띠(H-06 12번): 저금이 있고 마지막 맞추기(없으면 첫 저금 만든 날)부터 90일마다, 그날부터 14일 동안.
- * 열려 있으면 그 회차 띠 키(`reconcile:YYYY-MM-DD`, 닫으면 dismiss_home_task)와 날짜, 아니면 null
- */
-export function reconcileTask(o: {
-  today: string;
-  hasSaving: boolean;
-  /** 마지막 잔액 맞추기 날(KST) */
-  lastReconciledOn: string | null;
-  /** 첫 저금 만든 날(KST) */
-  firstSavingOn: string | null;
-}): { key: string; due: string } | null {
-  const base = o.lastReconciledOn ?? o.firstSavingOn;
-  if (!o.hasSaving || !base) return null;
-  const d = daysBetween(base, o.today);
-  if (d < RECONCILE_EVERY_DAYS) return null;
-  const k = Math.floor(d / RECONCILE_EVERY_DAYS);
-  const due = addDays(base, k * RECONCILE_EVERY_DAYS);
-  if (daysBetween(due, o.today) >= RECONCILE_TASK_DAYS) return null;
-  return { key: `reconcile:${due}`, due };
-}
 
 /** 첫 저금 띠가 뜨는 날 수(H-06 7번, 온보딩 끝부터) */
 export const FIRST_TASK_DAYS = 30;
@@ -539,8 +517,6 @@ export interface TopTaskInput {
   /** 알림 다시 묻기(O-55를 거절했고 아직 다시 묻지 않음) */
   pushReask?: boolean;
   paydayNone?: boolean;
-  /** 잔액 맞추기(reconcileTask 결과) */
-  reconcile?: { key: string; due: string } | null;
   /** 만기(예전 homeTodo와 같은 입력), 경조사, 쓸 곳 메모 */
   assets?: readonly HomeAsset[];
   cares?: readonly HomeCare[];
@@ -565,7 +541,6 @@ export type TopTask =
   | { kind: 'first_saving'; key: string; to: string }
   | { kind: 'push_reask'; paydayNone: boolean; key: string; to: null }
   | { kind: 'next_goal'; key: string; to: string }
-  | { kind: 'reconcile'; key: string; to: string }
   | { kind: 'matured'; asset: string; key: string; to: string }
   | { kind: 'care'; name: string; date: string; key: string; to: string }
   | { kind: 'note'; name: string; date: string; key: string; to: string }

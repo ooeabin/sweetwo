@@ -76,7 +76,7 @@ export function S22WidgetSettings() {
               ...choices.map((i) => ({
                 value: i.goal.id,
                 label: i.goal.name,
-                sub: copy.widgetGoalSub(formatWon(i.saved)),
+                sub: copy.widgetGoalSub(formatWon(i.monthly)),
               })),
             ]}
           />

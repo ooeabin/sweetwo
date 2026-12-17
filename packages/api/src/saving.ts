@@ -1,10 +1,4 @@
-import {
-  GoalMovePublicSchema,
-  SavingNoteRowSchema,
-  savingItemId,
-  type GoalMovePublic,
-  type SavingNoteRow,
-} from '@sweetwo/core';
+import { SavingNoteRowSchema, savingItemId, type SavingNoteRow } from '@sweetwo/core';
 import { AuthCallError } from './auth';
 import { supabase } from './client';
 
@@ -117,58 +111,8 @@ const failAdjust = (e: { message?: string } | null) => {
   fail(e);
 };
 
-/**
- * W-10b ‘모은 금액 바로잡기’(adjust_saving): delta + 더함 / − 뺌, 사유 글(40자, 본인만 읽음),
- * hideFromSummary = ‘주간 요약에 넣지 않기’(G11). 같이 모으는 저금이면 상대에게 사람·금액·사유 없는 한 줄. 움직임 id
- */
-export async function adjustSaving(o: {
-  goalId: string;
-  delta: number;
-  reasonCode?: SavingReasonCode;
-  reason?: string;
-  hideFromSummary?: boolean;
-}): Promise<string> {
-  const { data, error } = await supabase().rpc('adjust_saving', {
-    p_goal: o.goalId,
-    p_delta: o.delta,
-    p_reason_code: o.reasonCode ?? 'fix',
-    p_reason: o.reason,
-    p_hide_from_summary: o.hideFromSummary ?? false,
-  });
-  failAdjust(error);
-  if (typeof data !== 'string') throw new AuthCallError('unknown');
-  return data;
-}
-
-/** W-10c 잔액 맞추기(reconcile_savings): 저금마다 실제 금액, 차이만큼 바로잡기. 바꾼 저금 수 */
-export async function reconcileSavings(
-  items: { goalId: string; actual: number }[],
-): Promise<number> {
-  const { data, error } = await supabase().rpc('reconcile_savings', {
-    p_items: items.map((i) => ({ goal_id: i.goalId, actual: i.actual })),
-  });
-  failAdjust(error);
-  return typeof data === 'number' ? data : 0;
-}
-
-/** 한 저금의 돈 움직임(goal_move_public, 사유 글 없음). 최근 것부터(W-10 저금 내역) */
-export async function fetchGoalMoves(goalId: string): Promise<GoalMovePublic[]> {
-  const { data, error } = await supabase()
-    .from('goal_move_public')
-    .select('*')
-    .eq('goal_id', goalId)
-    .order('created_at', { ascending: false })
-    .limit(100);
-  fail(error);
-  return (data ?? []).map((r) => GoalMovePublicSchema.parse(r));
-}
-
-/** 내가 넣은 움직임의 사유 글(goal_move_reasons, 본인만). id → 사유 */
-export async function fetchMyMoveReasons(goalId: string): Promise<Record<string, string>> {
-  const { data, error } = await supabase().rpc('goal_move_reasons', { p_goal: goalId });
-  fail(error);
-  return Object.fromEntries((data ?? []).map((r) => [r.id, r.reason]));
-}
+// 2026-12-17 사용자 결정 ‘모은 금액 개념 자체 없애기’: 바로잡기(W-10b)·잔액 맞추기(W-10c)·돈 움직임(goal_move)
+// 읽기는 모두 없앴다. 저축·투자에 쌓인 금액이라는 것이 없다.
 
 /** 쓸 곳 메모(W-14). 저금 하나의 메모, 기한 순 */
 export async function fetchSavingNotes(o: { goalId: string }): Promise<SavingNoteRow[]> {
@@ -240,23 +184,16 @@ export async function updateSavingNote(
   fail(error);
 }
 
-/** W-14 ‘냈어요’(mark_note_paid): subtract = “모은 금액에서 뺄게요”. 뺐으면 움직임 id, 아니면 null */
-export async function markNotePaid(id: string, subtract: boolean): Promise<string | null> {
-  const { data, error } = await supabase().rpc('mark_note_paid', {
-    p_note: id,
-    p_subtract: subtract,
-  });
-  failAdjust(error);
-  return typeof data === 'string' ? data : null;
-}
-
-/** 바로잡기 되돌리기(Toast, undo_saving_adjust): 내가 넣은 바로잡기 한 줄을 지우고 상대 한 줄도 지움 */
-export async function undoSavingAdjust(moveId: string) {
-  const { error } = await supabase().rpc('undo_saving_adjust', { p_move: moveId });
+/**
+ * W-14 ‘냈어요’(mark_note_paid): 메모를 ‘냈음’으로 표시만 한다.
+ * 2026-12-17 사용자 결정 ‘모은 금액 없애기’: 금액을 빼지 않는다(뺄 금액이라는 것이 없다)
+ */
+export async function markNotePaid(id: string) {
+  const { error } = await supabase().rpc('mark_note_paid', { p_note: id, p_subtract: false });
   failAdjust(error);
 }
 
-/** 냈어요 되돌리기(Toast, unpay_saving_note): 뺀 바로잡기도 되돌리고 메모는 안 냄으로 */
+/** 냈어요 되돌리기(unpay_saving_note): 메모를 안 냄으로 */
 export async function unpaySavingNote(id: string) {
   const { error } = await supabase().rpc('unpay_saving_note', { p_note: id });
   failAdjust(error);

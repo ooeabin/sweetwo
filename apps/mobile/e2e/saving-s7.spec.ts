@@ -96,8 +96,8 @@ test('D1 합쳐서: 찬우가 주인인 저금을 예빈도 고치고, 찬우 �
   // 보기만 안내 없음, 머리 ‘확인’(2026-12-16 ⋯ 대신)와 고치기(목표 금액 정하기)가 있음
   await expect(y.getByText('보기만 할 수 있어요')).toHaveCount(0);
   await expect(y.getByRole('button', { name: '확인', exact: true })).toBeVisible();
-  // 2026-12-17: 접힌 줄은 모은 금액(→ 바로잡기)과 메모뿐(목표 금액·기한은 없앰)
-  await expect(y.locator('.hg-form__fold', { hasText: '모은 금액' })).toBeEnabled();
+  // 2026-12-17: 접힌 줄은 메모뿐(목표 금액·기한·모은 금액 모두 없앰)
+  await expect(y.locator('.hg-form__fold', { hasText: '메모' })).toBeEnabled();
   await axe(y);
 
   await y.goto('/salary/items/goal-e/edit/name');

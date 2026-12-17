@@ -43,10 +43,10 @@ select lives_ok($$ select public.add_saving_item('적금', 300000) $$, '저금 �
 select is((select start_saved from public.goal where id = pg_temp.item('내 집 마련')), 0::bigint,
   '이미 모은 금액 열은 0(2026-12-17)');
 select is((select saved from public.goal_saved_sums() where goal_id = pg_temp.item('내 집 마련')), 0::bigint,
-  '확인 전 모은 금액은 0원');
+  '모은 금액 합은 늘 0(2026-12-17)');
 select public.check_pay_line((select id from public.pay_check_line where goal_id = pg_temp.item('내 집 마련')), 'checked');
-select is((select saved from public.goal_saved_sums() where goal_id = pg_temp.item('내 집 마련')), 950000::bigint,
-  '모은 금액 = 확인한 저금 줄');
+select is((select count(*)::int from public.pay_check_line
+  where goal_id = pg_temp.item('내 집 마련') and state = 'checked'), 1, '확인한 줄이 남음');
 select throws_ok($$ update public.goal set start_saved = 20000000 where id = pg_temp.item('내 집 마련') $$, '42501', null,
   '이미 모은 금액 열은 앱이 못 씀');
 reset role;

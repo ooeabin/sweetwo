@@ -86,7 +86,6 @@ import {
   planData,
   DoneRedirect,
   SalaryTab,
-  W10bAdjust,
   W14Notes,
   W14aNoteEdit,
   W20MoneyIn,
@@ -160,7 +159,6 @@ export const routes: RouteObject[] = [
           ['/salary/items/:id/after', <SavingItemRedirect key="w12a" />],
           ['/salary/items/:id/next', <SavingItemRedirect key="w12b" />],
           // v2.2 같이 모으기와 돈 기록(20 ‘월급 탭 v2.2’, PR 10)
-          ['/salary/items/:id/adjust/:step?', <W10bAdjust key="w10b" />], // W-10b 모은 금액 바로잡기
           ['/salary/items/:id/notes', <W14Notes key="w14" />], // W-14 쓸 곳 메모(저금)
           ['/salary/items/:id/notes/:note', <W14aNoteEdit key="w14a" />], // W-14a
           // W-15·W-15a·묶음 메모·W-12 묶음 축하는 2026-11-30 없앰(ADR 0011): 옛 링크는 W-01 저축·투자 묶음으로

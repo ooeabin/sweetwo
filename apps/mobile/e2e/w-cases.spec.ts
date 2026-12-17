@@ -74,36 +74,16 @@ test('W-01 e: 계획이 월 수입보다 많으면 “계획이 월 수입보다
   await axe(page);
 });
 
-test('W-01 저축·투자 줄 보조 줄: 모은 금액 한 줄, 0원이면 줄 없음(2026-12-17)', async ({
-  page,
-}) => {
+test('W-01 저축·투자 줄 보조 줄: 2026-12-17 모은 금액까지 없애 메모만 남음', async ({ page }) => {
   const db = await open(page);
-  // 모은 금액이 있어야 보조 줄이 나온다(확인한 줄이 없으면 0원 → 줄 없음)
-  db.goalMoves.push({
-    id: 'mv-w',
-    space_id: 'space-1',
-    goal_id: 'goal-h',
-    kind: 'in',
-    amount: 1_200_000,
-    reason_code: 'fix',
-    money_in_id: null,
-    created_by: db.me.id,
-    created_at: '2026-10-01T00:00:00Z',
-    deleted_at: null,
-  });
+  const g = db.goals.find((x) => x.id === 'goal-h');
+  if (g) g.memo = '청약 통장';
   await page.goto('/salary/plan#saving');
   const group = page.getByRole('region', { name: '저축·투자', exact: true });
   const house = group.locator('.hg-receipt__row', { hasText: '내 집 마련' });
-  await expect(house.locator('.hg-receipt__note')).toHaveText('모은 금액 1,200,000원');
-  await expect(
-    group.locator('.hg-receipt__row', { hasText: '청약' }).locator('.hg-receipt__note'),
-  ).toHaveCount(0);
-  await expect(group).not.toContainText('모은 금액 0원');
-  // 보조 줄은 한 줄(말줄임)
-  const wrap = await house
-    .locator('.hg-receipt__note')
-    .evaluate((el) => getComputedStyle(el).whiteSpace);
-  expect(wrap).toBe('nowrap');
+  await expect(house.locator('.hg-receipt__note')).toHaveText('청약 통장');
+  await expect(group).not.toContainText('모은 금액');
+  await expect(group).not.toContainText('목표 금액');
 });
 
 test('W-02 a: 확인 목록이 비면 날짜·금액·칩·예시 판 대신 빈 상태 문구를 표시', async ({ page }) => {

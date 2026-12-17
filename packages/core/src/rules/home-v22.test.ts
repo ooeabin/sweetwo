@@ -7,7 +7,6 @@ import {
   pickTopTask,
   pickTopTasks,
   pushReaskOpen,
-  reconcileTask,
   type HeroGoal,
   type MonthChecklist,
   type MonthLineInput,
@@ -20,20 +19,20 @@ const goal = (o: Partial<HeroGoal> & { id: string }): HeroGoal => ({
   name: o.id,
   closed_at: null,
   owner_user_id: 'c',
-  saved: 0,
+  monthly: 0,
   ...o,
 });
 
 describe('pickHero(H-10 대표 저금)', () => {
   const goals = [
-    goal({ id: '비상금', saved: 900 * MAN }),
-    goal({ id: '여행', saved: 150 * MAN }),
-    goal({ id: '가전', saved: 160 * MAN }),
-    goal({ id: '예빈 적금', owner_user_id: 'y', saved: 99 * MAN }),
-    goal({ id: '그만 모은 것', saved: 100 * MAN, closed_at: '2026-11-01' }),
+    goal({ id: '비상금', monthly: 90 * MAN }),
+    goal({ id: '여행', monthly: 15 * MAN }),
+    goal({ id: '가전', monthly: 16 * MAN }),
+    goal({ id: '예빈 적금', owner_user_id: 'y', monthly: 9 * MAN }),
+    goal({ id: '그만 모은 것', monthly: 100 * MAN, closed_at: '2026-11-01' }),
   ];
-  // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 진행률로 줄 세우지 못해 모은 금액 많은 순
-  it('모은 금액이 많은 것 먼저, 그만 모은 것은 빼고(2026-11-30 늘 공동)', () => {
+  // 2026-12-17 사용자 결정(목표 금액·이미 모은 금액·모은 금액 없애기): 줄 세울 숫자는 매달 금액뿐
+  it('매달 금액이 큰 것 먼저, 그만 모은 것은 빼고(2026-11-30 늘 공동)', () => {
     expect(pickHeroes({ goals }).map((h) => h.goal.id)).toEqual(['비상금', '가전', '여행']);
     expect(pickHero({ goals })?.goal.id).toBe('비상금');
     expect(pickHero({ goals: [] })).toBeNull();
@@ -138,19 +137,7 @@ describe('pickMonthLine(H-11 상태)', () => {
   });
 });
 
-it('잔액 맞추기 띠 규칙(2026-12-03 띠는 없앴고 reconcileTask 함수만 남음): 90일마다 14일 동안', () => {
-  const o = { hasSaving: true, lastReconciledOn: null, firstSavingOn: '2026-08-01' };
-  expect(reconcileTask({ ...o, today: '2026-10-29' })).toBeNull();
-  expect(reconcileTask({ ...o, today: '2026-10-30' })).toEqual({
-    key: 'reconcile:2026-10-30',
-    due: '2026-10-30',
-  });
-  expect(reconcileTask({ ...o, today: '2026-11-12' })?.key).toBe('reconcile:2026-10-30');
-  expect(reconcileTask({ ...o, today: '2026-11-13' })).toBeNull();
-  expect(reconcileTask({ ...o, today: '2027-01-28' })?.due).toBe('2027-01-28');
-  expect(reconcileTask({ ...o, lastReconciledOn: '2026-11-01', today: '2026-11-13' })).toBeNull();
-  expect(reconcileTask({ ...o, hasSaving: false, today: '2026-10-30' })).toBeNull();
-});
+// 잔액 맞추기(reconcileTask)는 2026-12-17 ‘모은 금액’ 개념과 함께 없앰
 
 describe('pickTopTask(H-06 16순서)', () => {
   const base: TopTaskInput = {

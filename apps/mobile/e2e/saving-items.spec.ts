@@ -15,7 +15,7 @@ const axe = async (page: Page) => {
 };
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 
-test('W-02 저금 줄, 시트 ‘상세 보기’ → W-10 상세(모은 금액, 매달)', async ({ page }) => {
+test('W-02 저금 줄, 시트 ‘상세 보기’ → W-10 상세(매달 금액)', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
@@ -35,18 +35,16 @@ test('W-02 저금 줄, 시트 ‘상세 보기’ → W-10 상세(모은 금액,
   await expect(info.locator('.hg-fdinfo').nth(0)).toContainText('만든 날');
   await expect(info.locator('.hg-fdinfo').nth(1)).toContainText('만든 사람');
   await expect(info.locator('.hg-fdinfo').nth(1)).toContainText('찬우');
-  // 2026-12-17: 접힌 줄은 모은 금액(→ 바로잡기)과 메모뿐. 목표 금액·기한·이미 모은 금액·‘자세히 보기’는 없앰
+  // 2026-12-17: 접힌 줄은 메모 하나뿐(목표 금액·기한·이미 모은 금액·모은 금액·‘자세히 보기’ 모두 없앰)
   const folds = page.locator('.hg-form__fold');
   await expect(folds.filter({ hasText: '목표 금액' })).toHaveCount(0);
   await expect(folds.filter({ hasText: '기한' })).toHaveCount(0);
-  await expect(folds.filter({ hasText: '이미 모은 금액' })).toHaveCount(0);
-  await expect(folds.filter({ hasText: '모은 금액' })).toBeVisible();
+  await expect(folds.filter({ hasText: '모은 금액' })).toHaveCount(0);
+  await expect(folds).toHaveCount(1);
+  await expect(folds.filter({ hasText: '메모' })).toBeVisible();
   await expect(page.getByRole('button', { name: '자세히 보기' })).toHaveCount(0);
   await expectAmount(page, '매달 얼마씩?', '950,000');
   await axe(page);
-  // 모은 금액 줄을 누르면 바로잡기(W-10b)
-  await folds.filter({ hasText: '모은 금액' }).click();
-  await expect(page).toHaveURL(/\/salary\/items\/goal-h\/adjust\/1$/);
 });
 
 test('W-11 저금 항목 추가: 이름 → 매달 → W-10, 월 수입 계획 저금 줄과 이번 달 체크리스트', async ({
@@ -256,7 +254,7 @@ test('파트너 저금 항목도 누구나 고침(ADR 0015), S-13에는 저금�
   // W-10 ⋯ 메뉴는 2026-12-16 사용자 결정으로 없앴으므로 고칠 수 있는 줄로 본다
   await expect(page.getByText('예빈님 몫이에요. 보기만 할 수 있어요')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '더보기' })).toHaveCount(0);
-  await expect(page.locator('.hg-form__fold', { hasText: '모은 금액' })).toBeEnabled();
+  await expect(page.locator('.hg-form__fold', { hasText: '메모' })).toBeEnabled();
   await expect(page.getByRole('button', { name: /항목 지우기$/ })).toBeVisible();
 
   // 저금마다 공개는 없앰(2026-11-13), S-13 ① 내 월급 계획 공개도 없앰(2026-11-30 ADR 0011)

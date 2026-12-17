@@ -41,7 +41,7 @@ describe('칩 이름 한 가지만', () => {
     expect([...keys].sort()).toEqual(Object.keys(INCOME_ART).sort());
   });
   it('이름을 입력하는 끝 칩은 ‘직접 정하기’', () => {
-    expect(copy.adjustReasons.custom).toBe('직접 정하기');
     expect(copy.savingEmptyCustom).toBe('직접 정하기');
+    expect(copy.moneyInKinds.etc).toBe('직접 정하기');
   });
 });

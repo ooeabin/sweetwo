@@ -27,7 +27,6 @@ import {
   type LineOwnerSide,
   SAVING_ART,
   savingKindByName,
-  savingLineNote,
   salaryChangedTaskOpen,
   todayKst,
 } from '@sweetwo/core';
@@ -61,7 +60,6 @@ import { MainFrame } from '../../frame';
 import { goalLineName } from '../check-line';
 import { copy, spendChipCategory, spendLineArt } from '../copy';
 import {
-  useGoalSaved,
   useGoals,
   useMe,
   usePartner,
@@ -103,7 +101,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     queryKey: [...qk.moneyIns, 'additional', monthStart, today],
     queryFn: () => fetchAdditionalIncome(monthStart, today),
   });
-  const saved = useGoalSaved();
   const write = useSplitWrite();
   const { masked } = useMask();
   const [edit, setEdit] = useState(false);
@@ -698,12 +695,9 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         l.kind === 'saving' && l.goal_id && !edit && saving.ready
           ? saving.byId(l.goal_id)
           : undefined;
-      // 보조 줄(2026-11-19 짧게): 모은 금액 한 줄, 0원은 뺌(core savingLineNote, 2026-12-17 목표 금액 없앰)
-      const savedNote = si ? savingLineNote({ saved: si.saved }, won) : undefined;
-      // 2026-12-02 ‘자동으로 나가요’ 보조 줄은 없앰(자동 줄 자체를 없앰).
-      // 2026-12-03: 메모가 있으면 보조 줄로 보여 줌(저금은 모은 금액 줄 다음)
+      // 2026-12-17: 저축·투자 줄 보조 줄(모은 금액)은 없앰. 메모가 있으면 그것만 보조 줄로
       const memo = l.memo?.trim() || (si ? (si.goal.memo?.trim() ?? undefined) : undefined);
-      const note = joinLineNote(undefined, [savedNote, memo]);
+      const note = joinLineNote(undefined, [memo]);
       // ‘같이’ 줄(연결)은 오른쪽 금액 아래 사람별 금액 한 줄(시작한 사람 먼저, 2026-12-07 ADR 0013)
       const amountSub =
         connected && ownerOf(l) == null
@@ -729,7 +723,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         amountSub,
         owner: ownerTag(l),
         label: si
-          ? spoken(ownerSpoken(l, copy.savingRowLabel(name, won(l.amount), won(si.saved))))
+          ? spoken(ownerSpoken(l, copy.savingRowLabel(name, won(l.amount))))
           : spoken(ownerSpoken(l, copy.rowLabel(name, won(l.amount)))),
         fresh: l.id === fresh,
         note,
@@ -1123,7 +1117,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
                 <ListRow
                   key={g.id}
                   label={g.name}
-                  value={won(saved.data?.[g.id] ?? 0)}
                   onClick={() => nav(savingPaths.item(g.id), { state: { templateId: split?.id } })}
                 />
               ))}

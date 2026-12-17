@@ -51,21 +51,17 @@ select results_eq(
 select is((select count(*)::int from public.pay_check_line where goal_id = pg_temp.item('적금') and state = 'wait'), 1,
   '이번 사이클 체크리스트에도 줄');
 
--- 모은 금액 = 체크한 금액 합(06 4-1)
+-- 2026-12-17 사용자 결정 ‘모은 금액 개념 없애기’: 확인은 그대로 하되 쌓인 금액을 셈하지 않는다
 select public.check_pay_line((select id from public.pay_check_line where goal_id = pg_temp.item('여행')), 'checked', 600000);
-select is((select saved from public.goal_saved_sums() where goal_id = pg_temp.item('여행')), 600000::bigint,
-  '다른 금액으로 보낸 60만 원');
+select is((select state::text from public.pay_check_line where goal_id = pg_temp.item('여행')), 'checked',
+  '다른 금액으로 확인');
 select public.check_pay_line((select id from public.pay_check_line where goal_id = pg_temp.item('여행')), 'wait');
-select is((select saved from public.goal_saved_sums() where goal_id = pg_temp.item('여행')), 0::bigint, '체크 풀면 뺌');
+select is((select state::text from public.pay_check_line where goal_id = pg_temp.item('여행')), 'wait', '확인 풀기');
 select public.check_pay_line((select id from public.pay_check_line where goal_id = pg_temp.item('적금')), 'skipped');
-select is((select saved from public.goal_saved_sums() where goal_id = pg_temp.item('적금')), 0::bigint, '못 함은 더하지 않음');
+select is((select state::text from public.pay_check_line where goal_id = pg_temp.item('적금')), 'skipped', '건너뜀');
 reset role;
--- 예전 넣기·이미 모은 금액은 세지 않음
-update public.goal set other_held = 5000000 where id = pg_temp.item('적금');
-insert into public.goal_move (space_id, goal_id, kind, amount, created_by)
-  select space_id, id, 'in', 700000, '11111111-1111-1111-1111-111111111111' from public.goal where id = pg_temp.item('적금');
-select is((select saved from public.goal_saved_sums() where goal_id = pg_temp.item('적금')), 0::bigint,
-  '이미 모은 금액·넣기는 모은 금액이 아님');
+select is((select saved from public.goal_saved_sums() where goal_id = pg_temp.item('여행')), 0::bigint,
+  '모은 금액 합은 늘 0(2026-12-17)');
 
 -- 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 달성 축하(W-12)·달성 알림·계속 모을게요(W-12a)는 없앰
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
@@ -78,7 +74,8 @@ select is((select status::text from public.goal where id = pg_temp.item('여행'
 -- ‘그만 모을게요’: 월급 계획에서 줄이 빠짐, 기록은 남김 → 되돌리면 그 금액으로
 select public.saving_item_stop(pg_temp.item('여행'));
 select is((select count(*)::int from public.split_line where goal_id = pg_temp.item('여행')), 0, '그만하면 월급 계획 줄 빠짐');
-select is((select saved from public.goal_saved_sums() where goal_id = pg_temp.item('여행')), 1000000::bigint, '저금 내역은 남음');
+select is((select count(*)::int from public.pay_check_line
+  where goal_id = pg_temp.item('여행') and state = 'checked'), 1, '확인 기록은 남음');
 select public.saving_item_reopen(pg_temp.item('여행'));
 select is((select amount from public.split_line where goal_id = pg_temp.item('여행')), 500000::bigint, '되돌리면 그만두기 전 금액');
 reset role;

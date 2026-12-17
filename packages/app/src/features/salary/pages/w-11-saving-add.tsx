@@ -208,7 +208,7 @@ export function W11SavingAdd() {
       trackSharedGoal({ joined: space.data?.couple_state === 'connected' });
       writeDraft(null);
       await Promise.all(
-        [qk.goals, qk.splits, ['pay_checklist'], qk.goalSaved].map((k) =>
+        [qk.goals, qk.splits, ['pay_checklist']].map((k) =>
           qc.invalidateQueries({ queryKey: k }),
         ),
       );

@@ -37,9 +37,10 @@ test('W-01 저축·투자 묶음(2026-11-18 옛 W-13 합침): W-02에는 저금 
   await page.goto('/salary/plan?from=checklist#saving');
   await expect(page.getByRole('heading', { name: '기본 템플릿', level: 1 })).toBeVisible();
   const group = page.getByRole('region', { name: '저축·투자', exact: true });
-  // 2026-12-17: 줄 화면 읽기 이름은 이름 + 매달 금액 + 모은 금액(진행 %는 없앰)
-  await expect(group.getByRole('button', { name: /청약.*모은 금액 0원/ })).toBeVisible();
-  await expect(group.getByRole('button', { name: /내 집 마련.*모은 금액 0원/ })).toBeVisible();
+  // 2026-12-17: 줄 화면 읽기 이름은 이름 + 매달 금액뿐(모은 금액·진행 %는 없앰)
+  await expect(group.getByRole('button', { name: /^청약 매달/ })).toBeVisible();
+  await expect(group.getByRole('button', { name: /^내 집 마련 매달/ })).toBeVisible();
+  await expect(group).not.toContainText('모은 금액');
   // 그만 모은 저금은 묶음 맨 끝 접힌 줄
   await expect(page.getByRole('button', { name: /^노트북/ })).toHaveCount(0);
   await group.getByRole('button', { name: '그만 모은 것 1개' }).click();

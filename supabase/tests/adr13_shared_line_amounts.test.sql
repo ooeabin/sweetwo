@@ -38,10 +38,6 @@ returns table (who text, planned bigint, state text) language sql as $$
     and c.cycle_start <= public.kst_today() and c.cycle_end >= public.kst_today()
   order by 1;
 $$;
-/** 모은 금액(goal_saved는 authenticated에게 막혀 있어 목록 함수로) */
-create function pg_temp.saved(g uuid) returns bigint language sql as $$
-  select s.saved from public.goal_saved_sums() s where s.goal_id = g;
-$$;
 
 -- ── 찬우: 혼자인 동안은 한 줄(ADR 0013 계약 3) ───────────────────────
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
@@ -125,19 +121,24 @@ select public.split_line_set((pg_temp.line('목돈')).id, null, null, null, null
 select results_eq($$ select * from pg_temp.checks('목돈') $$,
   $$ values ('예빈', 400000::bigint, 'wait'), ('찬우', 600000::bigint, 'wait') $$,
   '저축·투자 줄도 사람별로 쪼개짐(6 : 4)');
-select is(pg_temp.saved(current_setting('test.goal')::uuid), 0::bigint,
-  '아무도 확인 전에는 모은 금액 0');
+-- 2026-12-17 ‘모은 금액’ 개념을 없애 확인한 줄 금액 합으로 본다
+create function pg_temp.checked(g uuid) returns bigint language sql security definer as $$
+  select coalesce(sum(coalesce(l.actual, l.planned)), 0)::bigint from public.pay_check_line l
+  where l.goal_id = g and l.state = 'checked';
+$$;
+select is(pg_temp.checked(current_setting('test.goal')::uuid), 0::bigint,
+  '아무도 확인 전에는 0');
 
 select public.check_pay_line((select x.id from public.pay_check_line x
   where x.goal_id = current_setting('test.goal')::uuid and x.user_id = auth.uid()), 'checked');
-select is(pg_temp.saved(current_setting('test.goal')::uuid), 600000::bigint,
-  '한 사람만 확인하면 그 사람 몫만 더해짐');
+select is(pg_temp.checked(current_setting('test.goal')::uuid), 600000::bigint,
+  '한 사람만 확인하면 그 사람 몫만');
 
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
 select public.check_pay_line((select x.id from public.pay_check_line x
   where x.goal_id = current_setting('test.goal')::uuid and x.user_id = auth.uid()), 'checked');
-select is(pg_temp.saved(current_setting('test.goal')::uuid), 1000000::bigint,
+select is(pg_temp.checked(current_setting('test.goal')::uuid), 1000000::bigint,
   '둘 다 확인하면 쪼개기 전 총액과 같음(ADR 0013 계약 5)');
 
 -- ── 주인 있는 줄은 그대로 한 줄 ─────────────────────────────────────

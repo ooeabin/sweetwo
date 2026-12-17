@@ -1,6 +1,5 @@
 import {
   deleteMoneyIn,
-  fetchMoneyInPuts,
   fetchMoneyIns,
   qk,
   setPaydayIncome,
@@ -45,7 +44,6 @@ export function W20bMoneyInList() {
   const removeAsk = useRemoveConfirm({ body: sharedCopy.removeForeverBody });
   const [saving, setSaving] = useState(false);
   const ins = useQuery({ queryKey: qk.moneyIns, queryFn: () => fetchMoneyIns() });
-  const puts = useQuery({ queryKey: qk.moneyInPuts, queryFn: fetchMoneyInPuts });
   const back = useBackOr(savingPaths.list);
   const currentUser = me.data;
   if (!currentUser) return <LoadingFrame current="salary" sub="detail" />;
@@ -96,13 +94,12 @@ export function W20bMoneyInList() {
     }
   };
   const remove = async (id: string) => {
-    const put = puts.data?.[id] ?? 0;
     try {
       await deleteMoneyIn(id);
-      track('money_in_deleted', { distributed: put > 0 });
+      track('money_in_deleted', { distributed: false });
       await refreshMoneyIn(qc);
       // 2026-12-04 사용자 결정: 지우기는 확인창으로 묻고 되돌리기 Toast는 없앰
-      toast(put > 0 ? copy.moneyInDeletedPut : copy.moneyInDeleted);
+      toast(copy.moneyInDeleted);
     } catch {
       toast(copy.failed);
     }
@@ -187,10 +184,8 @@ export function W20bMoneyInList() {
               // 2026-12-17: ‘직접 정하기’로 이름을 붙인 기록은 종류 이름 대신 그 이름
               const kind = r.name?.trim() || copy.moneyInKinds[r.kind];
               const label = isMine ? kind : copy.partnerIncomeKind(person?.nickname ?? '', kind);
-              const put = isMine ? (puts.data?.[r.id] ?? 0) : 0;
               const sub = [formatDateFull(r.received_on)];
               if (r.source === 'payday_auto') sub.push(copy.incomeAuto);
-              if (put > 0) sub.push(copy.moneyInPutOf(m(put)));
               const row = (
                 <ListRow
                   lead={person && profile(person)}

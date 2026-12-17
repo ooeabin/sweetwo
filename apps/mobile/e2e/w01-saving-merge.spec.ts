@@ -38,7 +38,7 @@ test('옛 주소 넘김: /salary?view=plan(who·line 유지), /salary/split, /sa
   await expect(page.getByRole('heading', { name: '기본 템플릿', level: 1 })).toBeVisible();
 });
 
-test('W-01 저축·투자 묶음: 줄마다 매달 금액 + 모은 금액(0원이면 줄 없음), 줄 › → W-10', async ({
+test('W-01 저축·투자 묶음: 줄마다 매달 금액(2026-12-17 모은 금액 없앰), 줄 › → W-10', async ({
   page,
 }) => {
   await open(page);
@@ -46,10 +46,10 @@ test('W-01 저축·투자 묶음: 줄마다 매달 금액 + 모은 금액(0원�
   const group = page.getByRole('region', { name: '저축·투자', exact: true });
   const home = group.getByRole('button', { name: /^내 집 마련/ });
   await expect(home).toContainText('950,000원');
-  // 2026-12-17 ‘목표 금액·이미 모은 금액 없애기’: 보조 줄은 모은 금액 한 줄뿐이고 0원이면 줄이 없다
+  // 2026-12-17(목표 금액·이미 모은 금액·모은 금액 없애기): 줄에는 매달 금액만, 보조 줄은 메모가 있을 때만
   await expect(home).not.toContainText('모은 금액');
   await expect(home).not.toContainText('목표 금액');
-  await expect(home).toHaveAccessibleName('내 집 마련 매달 950,000원, 모은 금액 0원');
+  await expect(home).toHaveAccessibleName('내 집 마련 매달 950,000원');
   const sub = group.getByRole('button', { name: /^청약/ });
   await expect(sub).not.toContainText('모은 금액');
   // 진행 막대는 없앰

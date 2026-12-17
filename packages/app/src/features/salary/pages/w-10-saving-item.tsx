@@ -14,7 +14,6 @@ import {
   type LineOwnerSide,
 } from '@sweetwo/core';
 import {
-  Band,
   FormAmount,
   FormFold,
   FormFolds,
@@ -34,7 +33,7 @@ import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { NameWithArt } from '../name-art';
-import { salaryPaths, togetherPaths } from '../paths';
+import { salaryPaths } from '../paths';
 import { useTogetherRealtime } from '../together';
 import { useMe, usePartner, useSavingRealtime, useSplits } from '../data';
 import { trackSharedGoal, useSavingItems } from '../saving';
@@ -101,7 +100,7 @@ export function W10SavingItem() {
   };
   const refresh = () =>
     Promise.all(
-      [qk.goals, qk.splits, ['pay_checklist'], qk.goalSaved, qk.trash].map((k) =>
+      [qk.goals, qk.splits, ['pay_checklist'], qk.trash].map((k) =>
         qc.invalidateQueries({ queryKey: k }),
       ),
     );
@@ -179,8 +178,6 @@ export function W10SavingItem() {
     if (templateId) back();
     else nav(returnTo);
   };
-  /** 고친 채 다른 화면으로 가면 묻는다(가면 이 화면에서 고친 것은 버려진다) */
-  const go = (to: string) => leaveAsk.tryLeave(dirty, () => nav(to, { state }));
 
   // 2026-12-04 사용자 결정 “항목 삭제하는 기능도 여기 있어야 할 듯”: ⋯ 안에만 있던 지우기를 화면 맨 아래 빨간 글자 버튼으로
   const removeItem = () =>
@@ -300,13 +297,8 @@ export function W10SavingItem() {
               </FormSection>
             )}
             <FormFolds>
-              {/* 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 목표 금액·기한·이미 모은 금액 줄은 없애고,
-                  그 자리에 지금 모은 금액 한 줄(누르면 바로잡기 W-10b) */}
-              <FormFold
-                label={copy.rowSaved}
-                value={m(i.saved)}
-                onClick={() => go(`${togetherPaths.adjust(id)}/1`)}
-              />
+              {/* 2026-12-17 사용자 결정: 목표 금액·기한·이미 모은 금액에 이어 **모은 금액**도 없앴다.
+                  접힌 줄은 메모 하나뿐이다 */}
               {/* 2026-12-17 사용자 결정 “메모 입력하기 눌렀을 때 바텀 모달로”: 다른 화면으로 가지 않고 시트(W-01d와 같음) */}
               <FormFold
                 label={copy.foldMemo}
@@ -324,8 +316,8 @@ export function W10SavingItem() {
         {/* 월 필요액·예상 달성·늦어짐 ‘더 보기’는 2026-12-17 ‘목표 금액·이미 모은 금액 없애기’로 없앰 */}
         {/* 2026-12-04 사용자 결정 “여기서 체크하는 건 자연스럽지 않음, 템플릿 만드는 화면이잖아”: ‘이번 달’ 줄은 없앰(확인은 W-02) */}
         {/* 2026-12-04 사용자 결정 “모은 내역도 마찬가지로 제거”: 이 화면은 템플릿 줄을 고치는 곳이라 기록은 두지 않는다 */}
-        {/* 정보(2026-11-23 바탕 기준): 라벨-값 두 줄 */}
-        <Band />
+        {/* 정보(2026-11-23 바탕 기준): 라벨-값 두 줄.
+            2026-12-17 사용자 결정 “메모랑 만든 날·만든 사람을 굵은 디바이더로 구분하지 말고 메모 아래 바로”: 띠 없앰 */}
         <section className="hg-page__info" aria-label={copy.info}>
           <div className="hg-fdinfo">
             <span>{copy.createdOnLabel}</span>

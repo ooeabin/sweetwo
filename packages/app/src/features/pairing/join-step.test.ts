@@ -28,7 +28,7 @@ describe('movedJoinScreen', () => {
 });
 
 describe('afterJoinScreen', () => {
-  it('합류를 마치면 늘 P-09(더할 공동 저금이 없으면 그 화면이 넘김)', () => {
-    expect(afterJoinScreen()).toBe('p-09');
+  it('합류를 마치면 바로 P-11 알림 종류(2026-12-17 P-09 모은 금액 없앰)', () => {
+    expect(afterJoinScreen()).toBe('p-11');
   });
 });

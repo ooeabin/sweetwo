@@ -24,8 +24,6 @@ export async function cancelAccountDeletion() {
 export type ExportData = {
   assets: Tables<'asset'>[];
   goals: Tables<'goal'>[];
-  /** 목표별 모은 금액 */
-  saved: Record<string, number>;
   splits: (Tables<'salary_split'> & { split_line: Tables<'split_line'>[] })[];
   checklists: (Tables<'pay_checklist'> & { pay_check_line: Tables<'pay_check_line'>[] })[];
   careDays: Tables<'care_day'>[];
@@ -35,21 +33,19 @@ export type ExportData = {
 /** 내보내기에 쓰는 행들(RLS가 공개 범위·서프라이즈를 거름) */
 export async function fetchExportData(): Promise<ExportData> {
   const s = supabase();
-  const [assets, goals, saved, splits, checklists, careDays, careRecords] = await Promise.all([
+  const [assets, goals, splits, checklists, careDays, careRecords] = await Promise.all([
     s.from('asset').select('*').is('deleted_at', null).order('created_at'),
     s.rpc('space_goals').is('deleted_at', null).order('priority'),
-    s.rpc('goal_saved_sums'),
     s.from('salary_split').select('*, split_line(*)'),
     s.from('pay_checklist').select('*, pay_check_line(*)').order('cycle_start'),
     s.from('care_day').select('*').is('deleted_at', null),
     s.from('care_record').select('*').is('deleted_at', null).order('occurs_on'),
   ]);
-  for (const r of [assets, goals, saved, splits, checklists, careDays, careRecords]) fail(r.error);
+  for (const r of [assets, goals, splits, checklists, careDays, careRecords]) fail(r.error);
   const arr = <T>(x: T[] | null): T[] => (Array.isArray(x) ? x : []);
   return {
     assets: arr(assets.data),
     goals: arr(goals.data),
-    saved: Object.fromEntries(arr(saved.data).map((r) => [r.goal_id, r.saved])),
     splits: arr(splits.data) as ExportData['splits'],
     checklists: arr(checklists.data) as ExportData['checklists'],
     careDays: arr(careDays.data),

@@ -25,7 +25,7 @@ export interface PdfModel {
   year: {
     year: number;
     months: Won[];
-    goals: { name: string; saved: Won; note: string | null }[];
+    goals: { name: string; note: string | null }[];
   };
 }
 
@@ -67,14 +67,10 @@ export function buildPdfModel(
       ),
     year,
   );
-  // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 목표 금액·진행 막대·예상 달성은 없앴다
+  // 2026-12-17 사용자 결정(목표 금액·이미 모은 금액·모은 금액 없애기): 이름과 상태만
   const goals = d.goals
     .filter((g) => !g.deleted_at && (joint || g.owner_user_id === n.myId))
-    .map((g) => ({
-      name: g.name,
-      saved: d.saved[g.id] ?? 0,
-      note: savingState(g) === 'closed' ? copy.pdf.closed : null,
-    }));
+    .map((g) => ({ name: g.name, note: savingState(g) === 'closed' ? copy.pdf.closed : null }));
   return {
     scope,
     today,
@@ -293,8 +289,6 @@ export async function renderPdf(m: PdfModel): Promise<Uint8Array> {
     }
     text(g.name, M, y, { size: 12, bold: true });
     if (g.note) text(g.note, W - M, y, { size: 10, color: SLATE, align: 'right' });
-    y -= 22;
-    text(formatWon(g.saved), M, y, { size: 10, color: SLATE });
     y -= 30;
   }
   footer();

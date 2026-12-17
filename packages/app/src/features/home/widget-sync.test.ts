@@ -12,13 +12,13 @@ const goal = (o: Partial<HeroItem['goal']> = {}): HeroItem => ({
     name: '결혼 비용',
     closed_at: null,
     owner_user_id: null,
-    saved: 0,
+    monthly: 300_000,
     ...o,
   },
 });
 describe('WG-01 같이 모으기 글', () => {
   it('저금: 이름 + ‘모으는 중’, 금액 없음', () => {
-    const s = widgetSave({ hero: goal(), savedOf: () => 31_000_000 });
+    const s = widgetSave({ hero: goal() });
     expect(s).toEqual({
       name: '결혼 비용',
       big: '모으는 중',
@@ -28,16 +28,14 @@ describe('WG-01 같이 모으기 글', () => {
       amount: null,
       to: `/salary/items/${G}`,
     });
-    expect(JSON.stringify(s)).not.toMatch(/31,000,000|3,100만|원/);
+    expect(JSON.stringify(s)).not.toMatch(/원/);
   });
-  it('금액 보이기를 켜면 모은 금액 한 줄, 끄면 없음(기본)', () => {
-    expect(widgetSave({ hero: goal(), savedOf: () => 31_000_000, amounts: true })?.amount).toBe(
-      '3,100만 원 모았어요',
-    );
-    expect(widgetSave({ hero: goal(), savedOf: () => 31_000_000 })?.amount).toBeNull();
+  it('금액 보이기를 켜면 매달 금액 한 줄, 끄면 없음(기본)', () => {
+    expect(widgetSave({ hero: goal(), amounts: true })?.amount).toBe('매달 30만 원');
+    expect(widgetSave({ hero: goal() })?.amount).toBeNull();
   });
   it('저금이 없으면 null', () => {
-    expect(widgetSave({ hero: undefined, savedOf: () => 0 })).toBeNull();
+    expect(widgetSave({ hero: undefined })).toBeNull();
   });
 });
 

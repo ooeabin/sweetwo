@@ -11,8 +11,8 @@ import { finishJoin } from './join-split';
 
 export const joinPath = (id: string) => `/join/${id}`;
 
-/** 합류를 마친 다음 화면: P-09 모은 금액(더할 공동 저금이 없으면 그 화면이 바로 알림 질문으로 넘김, 18 ‘P-09 v3’) */
-export const afterJoinScreen = () => 'p-09';
+/** 합류를 마친 다음 화면: P-11 알림 종류(2026-12-17 P-09 모은 금액을 없애 바로 알림 질문) */
+export const afterJoinScreen = () => 'p-11';
 
 /**
  * 진행 막대(18): P-03, P-05, P-05b. 월급 계획(P-06)는 안 보여 줌(2026-11-03, 온보딩 ADR 0005처럼).
@@ -21,7 +21,8 @@ export const afterJoinScreen = () => 'p-09';
 const BAR = ['p-03', 'p-05', 'p-05b'];
 
 /**
- * 합류 화면 순서(18 ‘파트너 합류 v3’): P-03 → P-05 → P-05b → 합류 완료 → (P-09) → P-11(2026-12-11 P-10 축하 없앰).
+ * 합류 화면 순서(18 ‘파트너 합류 v3’): P-03 → P-05 → P-05b → 합류 완료 → P-11
+ * (2026-12-11 P-10 축하, 2026-12-17 P-09 모은 금액 없앰).
  * 월급이 없으면 P-05b 없이 끝. 시작한 사람이 아직 온보딩 중이어도 같은 순서(합류만 하고 홈 대기)
  */
 export function joinScreens(): string[] {

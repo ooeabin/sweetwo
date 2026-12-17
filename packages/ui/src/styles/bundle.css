@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (d5e28dd9). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (26598e49). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3846,6 +3846,11 @@ button.hg-datepill { cursor: pointer; }
 /* 정보 줄(`hg-fdinfo`, 라벨-값 15/20)은 같은 56 줄이지만 글자 줄 상자가 20이라 가운데 맞춤이 18(= (56 − 20) / 2).
    56 줄 기준값(--row-inset 16)을 그대로 쓰면 띠 아래가 24가 아니라 26으로 보였다(2026-12-04) */
 :is(.hg-band, .hg-page__band):has(+ .hg-page__info) { --next-lead: 18px; }
+/* 2026-12-17 사용자 결정 “메모랑 만든 날·만든 사람을 굵은 디바이더로 구분하지 말고 메모 아래 바로”,
+   “너무 먼 듯 거리가”: 띠를 없앤 W-10·W-01d에서는 접힌 줄 묶음 바로 아래에 정보 줄이 이어지게
+   stack 사이 간격(12)을 덜어 줄 리듬을 그대로 잇는다 */
+.hg-stack > :has(> .hg-form__folds) + .hg-page__info,
+.hg-stack > .hg-form__folds + .hg-page__info { margin-top: calc(var(--space-3) * -1); }
 /* 달력(Y-04) 아래 접기 손잡이(누르는 칸 44, 보이는 막대 4): 보이는 막대 → 띠 32 */
 .hg-cal + :is(.hg-band, .hg-page__band) { --prev-trail: 20px; }
 /* ‘+ … 추가’(AddRow 줄 48, 원 32)로 끝나는 묶음 → 띠: 원 끝에서 32 */

@@ -48,7 +48,6 @@ select set_config('test.prev', pg_temp.cl('44444444-4444-4444-4444-444444444444'
   (date_trunc('month', public.kst_today()) - interval '1 month')::date)::text, true);
 select set_config('test.cur', pg_temp.cl('44444444-4444-4444-4444-444444444444',
   date_trunc('month', public.kst_today())::date)::text, true);
-select set_config('test.saved0', public.goal_saved((select id from public.goal where template = 'trip'))::text, true);
 
 -- 이번 달 목록
 select is(pg_temp.autos('44444444-4444-4444-4444-444444444444'), 0, '처음엔 자동 수입 없음');
@@ -65,11 +64,12 @@ select results_eq(
   '첫 확인 → 그 사이클 월급날 날짜로 월급 3,500,000원 한 줄(종류 월급, 출처 자동)');
 select isnt((select auto_income_at from public.pay_checklist where id = current_setting('test.cur')::uuid), null, '사이클에 한 번 넣었다는 표시');
 reset role;
-select is(public.goal_saved((select id from public.goal where template = 'trip')) - current_setting('test.saved0')::bigint, 500000::bigint,
+select is((select sum(coalesce(l.actual, l.planned))::bigint from public.pay_check_line l
+  where l.goal_id = (select id from public.goal where template = 'trip') and l.state = 'checked'), 500000::bigint,
   '모은 금액은 저금 줄 50만 원만 늘고 자동 수입은 안 들어감');
 select pg_temp.login_as('44444444-4444-4444-4444-444444444444');
 set local role authenticated;
-select is((select count(*)::int from public.goal_move where money_in_id is not null), 0, '자동 수입에 저축·투자 배정(goal_move) 없음');
+select is((select count(*)::int from public.goal_move), 0, '자동 수입에 저축·투자 배정(goal_move) 없음');
 -- 멱등: 다른 줄 확인, 건너뜀, 한 번 확인, 다시 풀기·다시 확인
 select public.check_pay_line(pg_temp.line(current_setting('test.cur')::uuid, 'fixed'), 'checked', 650000);
 select public.check_pay_line(pg_temp.line(current_setting('test.cur')::uuid, 'custom'), 'skipped');

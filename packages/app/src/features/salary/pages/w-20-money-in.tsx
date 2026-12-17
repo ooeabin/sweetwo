@@ -129,11 +129,7 @@ export function W20MoneyIn() {
       else close();
     } catch (e) {
       toast(
-        e instanceof MoneyInBlocked && e.reason === 'future_date'
-          ? copy.moneyInFuture
-          : e instanceof MoneyInBlocked && e.reason === 'bad_amount' && rec
-            ? copy.moneyInEditBelow
-            : copy.failed,
+        e instanceof MoneyInBlocked && e.reason === 'future_date' ? copy.moneyInFuture : copy.failed,
       );
     } finally {
       setBusy(false);

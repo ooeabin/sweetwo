@@ -11,7 +11,7 @@ import {
   sharesToSave,
   type LineOwnerSide,
 } from '@sweetwo/core';
-import { Band, FormAmount, FormFold, FormFolds, FormSection, PageHeader } from '@sweetwo/ui';
+import { FormAmount, FormFold, FormFolds, FormSection, PageHeader } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
@@ -285,7 +285,7 @@ export function W01dSpendLine() {
         </div>
         {createdAt && (
           <>
-            <Band />
+            {/* 2026-12-17 사용자 결정 “굵은 디바이더로 구분하지 말고 메모 아래 바로”: 띠 없앰(W-10과 같음) */}
             <section className="hg-page__info" aria-label={copy.info}>
               <div className="hg-fdinfo">
                 <span>{copy.createdOnLabel}</span>

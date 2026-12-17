@@ -1,7 +1,6 @@
 import {
   checkPayLine,
   fetchChecklistsEnsured,
-  fetchGoalSaved,
   fetchGoals,
   fetchMe,
   fetchPastChecklists,
@@ -37,7 +36,6 @@ export const useGoals = () => useQuery({ queryKey: qk.goals, queryFn: fetchGoals
 export const usePartner = () => useQuery({ queryKey: qk.partner, queryFn: fetchPartner });
 export const useSplits = () => useQuery({ queryKey: qk.splits, queryFn: fetchSplits });
 /** 저금 항목별 모은 금액(체크한 저금 합, 06 4장) */
-export const useGoalSaved = () => useQuery({ queryKey: qk.goalSaved, queryFn: fetchGoalSaved });
 
 /**
  * 화면을 지우지 않는 로딩(2026-12-08, shared/screen-load.ts)이 미리 받아 둘 것.
@@ -97,15 +95,11 @@ export const waiting = (c: PayChecklist) => c.pay_check_line.filter((l) => l.sta
 export const doneCount = (c: PayChecklist) =>
   c.pay_check_line.filter((l) => l.state !== 'wait').length;
 
-/**
- * 체크 뒤 새로 읽을 것: 체크리스트, 저금 항목 모은 금액, 저금 항목(달성 되돌림·다시 달성, 2026-11-12 S6-04),
- * W-10 저금 내역(qk.goalLines, 2026-11-12 S7-03: 체크·풀기·되돌리기·다른 금액·Realtime 뒤 바로 바뀜)
- */
+/** 확인 뒤 새로 읽을 것: 확인 목록, 확인 줄, 저축·투자(2026-12-17 모은 금액은 없앰) */
 export const refreshChecks = (qc: QueryClient) =>
   Promise.all([
     qc.invalidateQueries({ queryKey: ['pay_checklist'] }),
     qc.invalidateQueries({ queryKey: ['pay_check_line'] }),
-    qc.invalidateQueries({ queryKey: qk.goalSaved }),
     qc.invalidateQueries({ queryKey: qk.goals }),
     // 월급날 확인이 그 사이클 월급을 수입 기록으로 자동 기록함(2026-11-20): W-02 수입 카드
     qc.invalidateQueries({ queryKey: qk.moneyIns }),
@@ -332,7 +326,7 @@ export function useGoalRealtime(spaceId: string | null | undefined) {
   useEffect(() => {
     if (!spaceId) return;
     return subscribeGoals(spaceId, () => {
-      for (const k of [qk.goals, qk.goalSaved, ['pay_check_line', 'goal']])
+      for (const k of [qk.goals, ['pay_check_line', 'goal']])
         void qc.invalidateQueries({ queryKey: k });
     });
   }, [spaceId, qc]);

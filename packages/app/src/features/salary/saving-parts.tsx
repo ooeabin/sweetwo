@@ -17,8 +17,8 @@ import { savingPaths } from './paths';
 import { useFirstSaving, type SavingItem } from './saving';
 
 /**
- * 저금 항목 줄(GoalRow, 홈 H-02와 저금 목록): 저금통 그림 + 이름(파트너 항목은 이름 칩) + “모은 금액 300만 원”.
- * 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 진행 %·‘달성’ 배지·막대는 없앴다
+ * 저축·투자 줄(GoalRow): 저금통 그림 + 이름(파트너 항목은 이름 칩) + “매달 300,000원”.
+ * 2026-12-17 사용자 결정(목표 금액·이미 모은 금액·모은 금액 없애기): 진행 %·배지·막대·모은 금액은 없앴다
  */
 export function SavingGoalRow({
   item: i,
@@ -36,7 +36,7 @@ export function SavingGoalRow({
         {i.goal.name}
         {i.owner === 'partner' && i.ownerName && <Badge kind="temp">{i.ownerName}</Badge>}
       </span>
-      <span className="hg-goalrow__sub">{copy.listSaved(money(i.saved, masked))}</span>
+      <span className="hg-goalrow__sub">{copy.monthlyShort(money(i.monthly, masked))}</span>
     </button>
   );
 }

@@ -18,7 +18,6 @@ import {
   periodFillPct,
   periodNeeded,
   savedSum,
-  savingLineNote,
   checkLinesFor,
   type CheckChip,
   kstDateOf,
@@ -249,9 +248,7 @@ export function W02PaydayConfirm() {
               name: si.goal.name,
               amount: won(l.amount),
               label: spoken(copy.rowLabel(si.goal.name, won(l.amount))),
-              note: joinLineNote(receiptAutoNote(l, null, true), [
-                savingLineNote({ saved: si.saved }, won),
-              ]),
+              note: joinLineNote(receiptAutoNote(l, null, true), []),
               onOpen: () => nav(savingPaths.item(si.goal.id)),
             },
           ];

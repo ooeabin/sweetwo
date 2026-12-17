@@ -109,7 +109,7 @@ export function W10aSavingEdit() {
   }[f];
   const refresh = () =>
     Promise.all(
-      [qk.goals, qk.splits, ['pay_checklist'], qk.goalSaved].map((k) =>
+      [qk.goals, qk.splits, ['pay_checklist']].map((k) =>
         qc.invalidateQueries({ queryKey: k }),
       ),
     );

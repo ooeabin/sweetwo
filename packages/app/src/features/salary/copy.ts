@@ -397,9 +397,8 @@ export const copy = {
   // 월급 탭(2026-11-08 ADR 0007)
   tabTitle: '월 수입',
   monthlyShort: (amount: string) => `매달 ${amount}`, // [확인 필요] 2026-11-18 W-01 저축·투자 줄 큰 금액
-  // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 진행 글자(‘목표 금액의 n%’)는 없앰
-  savingRowLabel: (name: string, monthly: string, saved: string) =>
-    `${name} 매달 ${monthly}, 모은 금액 ${saved}`, // 화면 읽기 이름
+  // 2026-12-17 사용자 결정(목표 금액·이미 모은 금액·모은 금액 없애기): 줄 읽기 이름은 이름 + 매달 금액
+  savingRowLabel: (name: string, monthly: string) => `${name} 매달 ${monthly}`,
   addItemInReceipt: '+ 저축·투자 추가', // [확인 필요] 2026-11-18 W-01 영수증 구획 끝(묶음이 여럿이라 무엇을 더하는지 보이게, ‘+ 지출 추가’와 같은 꼴)
   addItemIn: '+ 추가', // [확인 필요] 2026-11-17 ‘저축·투자’ 구획·묶음 안(분할 편집기)
   // 첫 저금 빈 줄(2026-11-09, 내 저금이 없을 때) [확인 필요]. ListRow + 아이콘이 글자 앞 ‘+’를 대신
@@ -590,30 +589,10 @@ export const copy = {
   historyReconcileName: '잔액 맞추기', // [확인 필요]
   historyNotePaidName: '쓸 곳 메모', // [확인 필요]
   moneyIn: '수입 추가하기', // AddRow 글자(+ 아이콘이 ‘+’를 대신)
-  menuAdjust: '모은 금액 바로잡기', // [확인 필요]
   menuNotes: '쓸 곳 메모', // [확인 필요]
-  menuReconcile: '통장 잔액과 맞추기', // W-13 ⋯
   // 묶음 카드(W-10 0번, W-13 묶음 줄, SaveTogether.md)
   together: '같이 모으기',
-  // W-10b 모은 금액 바로잡기
-  adjustSignQ: '더할까요, 뺄까요?', // [확인 필요] 한 화면 첫 섹션 제목
-  adjustQ: '모은 금액 바로잡기', // [확인 필요]
-  adjustAdd: '더할게요', // [확인 필요]
-  adjustSub: '뺄게요', // [확인 필요]
-  adjustAmountQ: (sign: 'add' | 'sub') => (sign === 'add' ? '얼마를 더할까요?' : '얼마를 뺄까요?'), // [확인 필요]
-  adjustNow: (amount: string) => `지금 모은 금액 ${amount}`, // [확인 필요]
-  adjustOver: '모은 금액보다 많이 뺄 수 없어요', // [확인 필요]
-  adjustReasonQ: '왜 바꾸나요?', // [확인 필요]
-  adjustReasonHelp: '이 내용은 나만 봐요', // [확인 필요]
-  adjustReasons: {
-    used: '꺼내 썼어요',
-    interest: '이자가 붙었어요',
-    fix: '숫자를 맞춰요',
-    custom: '직접 정하기', // 2026-11-29 글을 입력하는 끝 칩은 ‘직접 정하기’ 하나(예전 ‘직접 쓰기’)
-  }, // [확인 필요]
-  adjustReasonLabel: '바꾸는 까닭', // 화면 읽기
-  adjustCustomPlaceholder: '예: 여행 경비', // [확인 필요]
-  adjustHide: '주간 요약에 넣지 않기', // [확인 필요] G11
+  // W-10b 모은 금액 바로잡기 문구는 2026-12-17 ‘모은 금액 없애기’로 없앰
   adjustSave: '바로잡기', // [확인 필요] 주 버튼
   adjusted: '모은 금액을 바로잡았어요', // [확인 필요]
   // W-10c 실제 잔액 맞추기
@@ -651,15 +630,13 @@ export const copy = {
   notesTitle: (name: string) => `쓸 곳 메모 ${name}`, // [확인 필요] 제목 “쓸 곳 메모” + 저금 이름
   notesEmpty: '아직 메모가 없어요', // [확인 필요]
   noteAdd: '메모 추가', // [확인 필요] AddRow(+ 아이콘)
-  notePaid: '냈어요', // [확인 필요]
+  notePaid: '냈어요',
+  notePayMarkQ: (name: string) => `${name}, 냈다고 표시할까요?`, // [확인 필요] 2026-12-17
+  notePaidMark: '표시할게요', // [확인 필요] 2026-12-17
   notePaidDone: '냈어요', // 줄 표시 [확인 필요]
   notePaidLabel: (name: string) => `${name} 냈어요`, // 화면 읽기
-  notePayQ: (amount: string) => `모은 금액에서 ${amount} 뺄까요?`, // [확인 필요] F3
-  notePayAmountQ: '얼마를 냈어요?', // [확인 필요] 금액이 없는 메모
-  notePaySub: '뺄게요', // [확인 필요]
   notePayKeep: '그대로 둘게요', // [확인 필요]
-  notePaidToast: (name: string) => `${name}, 냈어요`, // [확인 필요]
-  notePaidSubToast: (amount: string) => `모은 금액에서 ${amount} 뺐어요`, // [확인 필요]
+  notePaidToast: (name: string) => `${name}, 냈다고 표시했어요`, // [확인 필요] 2026-12-17
   noteNameQ: '모은 금액을 어디에 쓸 거예요?', // W-14a 이름
   noteNamePlaceholder: '예: 예식장 잔금', // [확인 필요]
   noteAmountQ: '얼마쯤 들어요?', // [확인 필요] 예상 금액(선택)
@@ -711,14 +688,11 @@ export const copy = {
   wonUnit: '원',
   moneyInList: '수입 기록', // W-20b
   moneyInListEmpty: '아직 추가한 수입이 없어요',
-  moneyInPutOf: (amount: string) => `저축·투자에 ${amount} 넣었어요`, // [확인 필요] W-20b 줄 보조
   moneyInRowMenu: (amount: string) => `${amount} 기록 메뉴`, // 화면 읽기
   moneyInEdit: '고치기',
   moneyInDelete: '지우기',
   moneyInDeleted: '수입 기록을 지웠어요',
-  moneyInDeletedPut: '수입 기록과 저축·투자에 넣은 금액을 지웠어요', // 나눠 넣은 게 있을 때
   moneyInEdited: '수입 기록을 고쳤어요',
-  moneyInEditBelow: '저축·투자에 넣은 금액보다 적게 고칠 수 없어요', // [확인 필요]
   noteOverdue: (date: string) => `${date}이 지났어요`, // W-14 안 낸 메모(날짜는 ‘…일’로 끝남)
   // ── W-21 지난 달 모아보기(20 W-21, 2026-11-17) [모두 확인 필요] ──
   archiveTitle: '지난 달 모아보기',

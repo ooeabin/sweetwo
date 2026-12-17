@@ -52,8 +52,8 @@ select results_eq($$ select amount, category, user_id from public.split_line whe
 select results_eq($$ select g.name, l.user_id from public.split_line l join public.goal g on g.id = l.goal_id order by g.priority $$,
   $$ values ('찬우 결혼'::text, '11111111-1111-1111-1111-111111111111'::uuid), ('예빈 결혼', '22222222-2222-2222-2222-222222222222'::uuid) $$,
   '저금 줄은 주인 그대로(줄 주인 = 저금 주인)');
--- 2026-12-17 ‘목표 금액·이미 모은 금액 없애기’: 만들 때 넣던 시작 금액이 없어 확인 전 모은 금액은 0원
-select is(public.goal_saved(current_setting('test.g1')::uuid), 0::bigint, '찬우 결혼 = 확인 전 0원');
+-- 2026-12-17 ‘모은 금액 개념 없애기’: 모은 금액 셈은 늘 0이다(서명만 남김)
+select is(public.goal_saved(current_setting('test.g1')::uuid), 0::bigint, '모은 금액 셈은 늘 0');
 
 -- ── 2. 줄 주인(ADR 0015: 수정은 누구나, ‘누구 몫’은 표시일 뿐) ──
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
@@ -67,7 +67,7 @@ select lives_ok($$ select public.split_line_set_owner((select id from public.spl
 -- 목표 금액 고치기는 W-10a처럼 goal 행을 바로 고친다(saving_item_retarget은 ‘달성 뒤 다시 정하기’ 전용)
 select lives_ok($$ update public.goal set target_amount = 2000000 where id = current_setting('test.g1')::uuid $$,
   '남의 몫 저금 목표 금액도 고침(ADR 0015)');
-select lives_ok($$ select public.adjust_saving(current_setting('test.g1')::uuid, 10000) $$,
+select lives_ok($$ update public.goal set memo = '같이' where id = current_setting('test.g1')::uuid $$,
   '남의 몫 저금 바로잡기도 함(ADR 0015)');
 select isnt(public.add_saving_item('여행', 100000, '11111111-1111-1111-1111-111111111111'), null,
   '상대 몫 저금도 만들 수 있음');

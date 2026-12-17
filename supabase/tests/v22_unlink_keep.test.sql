@@ -97,8 +97,9 @@ select is((select count(*)::int from public.asset_history h join public.asset a 
   where a.name = '찬우 주식' and h.space_id = current_setting('test.cs')::uuid), 1, '자산 이력도 함께');
 select results_eq($$ select name from public.goal where space_id = current_setting('test.cs')::uuid $$,
   $$ values ('결혼 비용') $$, '찬우: 내 저금');
--- 2026-12-17 ‘이미 모은 금액’을 없애 모은 금액은 확인한 저금 줄 합뿐
-select is(public.goal_saved(current_setting('test.cg')::uuid), 500000::bigint, '모은 금액 그대로(확인 50만)');
+-- 2026-12-17 ‘모은 금액’ 개념을 없앰: 확인한 줄만 남는다
+select is((select count(*)::int from public.pay_check_line
+  where goal_id = current_setting('test.cg')::uuid and state = 'checked'), 1, '확인한 줄 그대로');
 select is((select count(*)::int from public.pay_check_line where goal_id = current_setting('test.cg')::uuid
   and state = 'checked' and space_id = current_setting('test.cs')::uuid), 1, '확인 기록도 새 공간으로');
 select results_eq($$ select l.kind::text, g.name from public.split_line l join public.salary_split s on s.id = l.split_id
