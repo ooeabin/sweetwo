@@ -3,7 +3,6 @@ import {
   fetchChecklistsEnsured,
   fetchCareDays,
   fetchCareRecords,
-  fetchGoals,
   fetchUpcomingNotes,
   fetchHolidays,
   fetchMe,
@@ -59,7 +58,6 @@ export const calendarData = (qc: QueryClient) => [
   qc.ensureQueryData({ queryKey: qk.space, queryFn: fetchSpace }),
   qc.ensureQueryData({ queryKey: qk.partner, queryFn: fetchPartner }),
   qc.ensureQueryData({ queryKey: qk.assets, queryFn: fetchAssets }),
-  qc.ensureQueryData({ queryKey: qk.goals, queryFn: fetchGoals }),
   qc.ensureQueryData({ queryKey: qk.careDays, queryFn: fetchCareDays }),
   qc.ensureQueryData({ queryKey: qk.careRecords, queryFn: fetchCareRecords }),
   qc.ensureQueryData({ queryKey: qk.holidays, queryFn: fetchHolidays, staleTime: 24 * 3_600_000 }),
@@ -80,7 +78,6 @@ export function useCalendarData() {
   const space = useQuery({ queryKey: qk.space, queryFn: fetchSpace });
   const partner = useQuery({ queryKey: qk.partner, queryFn: fetchPartner });
   const assets = useQuery({ queryKey: qk.assets, queryFn: fetchAssets });
-  const goals = useQuery({ queryKey: qk.goals, queryFn: fetchGoals });
   // 안 낸 쓸 곳 메모 날짜(W-14, 24 v2.2). 날짜가 있는 것 모두(달력은 앞뒤 달로 넘겨 봄). 못 읽어도 캘린더는 그대로
   const notes = useQuery({
     queryKey: qk.upcomingNotes(NOTE_FROM, NOTE_TO),
@@ -100,7 +97,7 @@ export function useCalendarData() {
     queryFn: () => fetchChecklistsEnsured(today),
     enabled: !!me.data?.onboarding_done_at,
   });
-  const all = [me, space, partner, assets, goals, cares, records, holidays];
+  const all = [me, space, partner, assets, cares, records, holidays];
   // 뼈대는 한 번 그리면 0.4초 유지(2026-12-08 사용자 결정, ui useSkeletonHold)
   const loading = useSkeletonHold(
     all.some((q) => q.isLoading) || (!!me.data?.onboarding_done_at && lists.isPending),
@@ -123,15 +120,7 @@ export function useCalendarData() {
   const holidaySet = new Set(holidayList.map((h) => h.date));
   /** 그 날 공휴일 */
   const holidayOf = (date: string) => holidayList.find((h) => h.date === date) ?? null;
-  // 저금 항목 기한(ADR 0007): 목표 금액과 기한이 있고 모으는 중인 것만. 달성·그만 모음은 표시하지 않음
-  const openGoals = (goals.data ?? []).filter(
-    (g) =>
-      !g.deleted_at &&
-      !g.closed_at &&
-      g.status !== 'achieved' &&
-      g.target_amount !== null &&
-      !!g.deadline,
-  );
+  // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 저축·투자 기한 일정은 없앴다
   const monthOf = (y: number, m: number) =>
     moneyDates(y, m, {
       holidays: holidaySet,
@@ -142,7 +131,6 @@ export function useCalendarData() {
       maturities: (assets.data ?? [])
         .filter((a) => a.maturity_date)
         .map((a) => ({ id: a.id, name: a.name, date: a.maturity_date ?? '' })),
-      goalDeadlines: openGoals.map((g) => ({ id: g.id, name: g.name, date: g.deadline ?? '' })),
       yearlyGoals: [],
       notes: (notes.data ?? [])
         .filter((n) => n.due_on)
@@ -183,7 +171,6 @@ export function useCalendarData() {
     caresOf,
     upcoming,
     cares: careList,
-    goals: openGoals,
     couple: c,
     me: me.data ?? null,
     space: sp ?? null,
@@ -199,13 +186,11 @@ export function moneyLine(d: MoneyDate, withWeekday = false) {
       ? copy.money.payday(d.name)
       : d.kind === 'review'
         ? copy.money.review
-        : d.kind === 'deadline'
-          ? copy.money.deadline(d.name)
-          : d.kind === 'goal'
-            ? copy.money.goal(d.name)
-            : d.kind === 'note'
-              ? copy.money.note(d.name)
-              : copy.money.maturity(d.name);
+        : d.kind === 'goal'
+          ? copy.money.goal(d.name)
+          : d.kind === 'note'
+            ? copy.money.note(d.name)
+            : copy.money.maturity(d.name);
   const to =
     d.kind === 'payday'
       ? '/salary'
@@ -259,6 +244,25 @@ export const trackCareShared = (linked: boolean) => {
  * 다가오는 일정 n개(홈 H-16 ‘다가오는 날’ 상자, 2026-11-20): 경조사(다음 날짜) + 금융 일정(월급날·확인 목록은 뺌) 중
  * 오늘부터 60일 안, 이른 순, 같은 날이면 경조사 먼저, 같은 반복 일정(월세 매달 1일)은 가장 가까운 회차 하나만. 날짜 계산은 홈 H-08과 같은 재료(`monthOf`·`upcoming`)
  */
+/**
+ * 홈 H-08 캘린더 타일 값 한 줄(2026-12-17 사용자 결정 “가장 가까운 공휴일이나 일정을 항상 넣어서
+ * 비어 있을 일이 없도록”): 60일 안 일정(경조사·금융)이 있으면 그 첫 줄, 없으면 **가장 가까운 공휴일**.
+ * 공휴일까지 없을 때만 null(그때는 안내 문구)
+ */
+export function nextCalendarItem(
+  d: Pick<ReturnType<typeof useCalendarData>, 'today' | 'upcoming' | 'monthOf' | 'holidayList'>,
+): { label: string; date: string; care: boolean } | null {
+  const [first] = upcomingSchedules(d, 1);
+  if (first) return first;
+  const holiday = d.holidayList
+    .filter((h) => h.date >= d.today)
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  // 대체공휴일 이름의 꼬리말(“… (대체)”)은 한 줄에 길어 떼고 보여 준다
+  return holiday
+    ? { label: holiday.name.replace(/\s*\(.*\)$/, '').trim(), date: holiday.date, care: false }
+    : null;
+}
+
 export function upcomingSchedules(
   d: Pick<ReturnType<typeof useCalendarData>, 'today' | 'upcoming' | 'monthOf'>,
   n: number,

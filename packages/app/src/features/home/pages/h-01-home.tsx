@@ -6,7 +6,6 @@ import {
   formatDateWeekday,
   formatMonthDay,
   homeUpcoming,
-  kstDateOf,
   leftover,
   lineIsMine,
   homeOrder,
@@ -20,7 +19,6 @@ import {
   PUSH_KINDS,
   pushKindOn,
   pushReaskOpen,
-  reconcileTask,
   todayKst,
   type HeroGoal,
   type HomeBlock,
@@ -33,7 +31,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { track, type AnalyticsEvent } from '../../../shared/analytics';
 import { money, moneyShort, useMask } from '../../../shared/mask';
 import { speakMasked } from '../../../shared/masked-text';
-import { upcomingSchedules, useCalendarData } from '../../calendar';
+import { nextCalendarItem, useCalendarData } from '../../calendar';
 import {
   AddMenu,
   LineBand,
@@ -49,7 +47,6 @@ import {
   useRank,
 } from '../../frame';
 import {
-  AchieveWatch,
   baseDayOf,
   firstPaydayOf,
   useShownPayday,
@@ -151,18 +148,15 @@ export function H01Home() {
     list ? list.owner_user_id : undefined,
     list?.cycle_start ?? null,
   );
-  // 대표 저금(core pickHeroes): 목표 금액에 가까운 순 → 목표 금액 없는 것(2026-11-30 묶음 없음)
+  // 대표 저축·투자(core pickHeroes): 매달 금액이 큰 순(2026-12-17 모은 금액까지 없앰, 2026-11-30 묶음 없음)
   const heroGoals: HeroGoal[] = saving.ready
     ? saving.live.map((i) => ({
         id: i.goal.id,
         name: i.goal.name,
-        status: i.goal.status,
         closed_at: i.goal.closed_at,
         deleted_at: i.goal.deleted_at,
         owner_user_id: i.goal.owner_user_id,
-        target_amount: i.target,
-        deadline: i.goal.deadline,
-        saved: i.saved,
+        monthly: i.monthly,
       }))
     : [];
   const heroes = meId && sp ? pickHeroes({ goals: heroGoals }) : [];
@@ -178,9 +172,8 @@ export function H01Home() {
       (widgetSettings.value !== null || !widgetSettingsAvailable()),
     {
       save: widgetSave({
-        // S-22: 계정마다 고른 저축·투자(없으면 대표 저금), 금액은 기기마다 켰고 앱 금액 가리기가 꺼져 있을 때만
+        // S-22: 계정마다 고른 저축·투자(없으면 대표 저축·투자), 금액은 기기마다 켰고 앱 금액 가리기가 꺼져 있을 때만
         hero: widgetHero({ first, goals: heroGoals, chosenId: me.data?.widget_goal_id }),
-        savedOf: (id) => (saving.ready ? (saving.byId(id)?.saved ?? 0) : 0),
         amounts: !!widgetSettings.value?.showAmounts && !masked,
       }),
       next: widgetNext({
@@ -193,12 +186,10 @@ export function H01Home() {
 
   // 처음 받을 때만 기다림(다시 받는 동안은 홈을 그대로, S4-01)
   const listsFirstLoad = lists.isLoading && lists.errorUpdateCount === 0;
-  // 모은 금액도 처음 받을 때까지 기다림(2026-11-14 R7: 먼저 0원·옛 숫자를 2초쯤 보였다가 바뀌었음)
-  const sumsFirstLoad = saving.ready && saving.savedLoading;
   // 계정·공간·저금을 못 받았고 받아 둔 것도 없으면(서버 오류) 끝없는 뼈대 대신 같은 틀에 오류 + 다시 시도(13 공통 상태 7번, 2026-11-25 구역 7)
   const needed = [me, space, goals];
   const loadFailed = needed.some(queryFailed);
-  if (!me.data || !sp || !goals.data || listsFirstLoad || sumsFirstLoad)
+  if (!me.data || !sp || !goals.data || listsFirstLoad)
     return (
       <LoadingFrame
         current="month"
@@ -287,21 +278,13 @@ export function H01Home() {
   const live = saving.ready ? saving.live : [];
   // 공간의 모든 저금(2026-11-30 늘 공동)
   const mine = live;
-  const firstSavingOn =
-    mine
-      .map((i) => kstDateOf(i.goal.created_at))
-      .sort()
-      .find(Boolean) ?? null;
   // 띠 10번 기간: 다가오는 월급날 3일 전 ~ 당일(날짜 없음은 온보딩 7일 뒤부터, core pushReaskOpen)
   const nextPayday = list
     ? today === list.cycle_start
       ? list.cycle_start
       : addDays(list.cycle_end, 1)
     : (firstPayday ?? null);
-  // 띠 5c: 다 모았는데 아직 W-12a에서 고르지 않은 저금(고칠 수 있는 것, 먼저 닿은 것부터 하나씩). 고르면 상태가 바뀌어 사라짐
-  const achieved = mine
-    .filter((i) => i.state === 'achieved' && i.canEdit)
-    .sort((a, b) => (a.goal.achieved_at ?? '').localeCompare(b.goal.achieved_at ?? ''))[0];
+  // 띠 5c(달성)·11(기한 지난 저금)은 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’로 없앰
   const tasks0: TopTask[] = h.input
     ? pickTopTasks({
         today,
@@ -311,7 +294,6 @@ export function H01Home() {
         unlinkRequestedBy: h.input.unlinkRequestedBy,
         reconnectFrom: h.input.reconnectFrom,
         monthCheck: monthCheck(monthLine),
-        achievedGoal: achieved ? { id: achieved.goal.id, name: achieved.goal.name } : null,
         hasClosedSaving: saving.ready && saving.closed.some((i) => i.canEdit),
         rankRequest: rankReq.data
           ? {
@@ -335,26 +317,6 @@ export function H01Home() {
             onboardedOn: h.input.onboardedOn ?? null,
           }),
         paydayNone,
-        deadlineGoals: mine
-          .filter((i) => i.owner !== 'partner')
-          .map((i) => ({
-            id: i.goal.id,
-            name: i.goal.name,
-            status: i.goal.status,
-            closed_at: i.goal.closed_at,
-            target_amount: i.target,
-            deadline: i.goal.deadline,
-            saved: i.saved,
-          })),
-        reconcile: reconcileTask({
-          today,
-          // 맞춰 볼 돈이 있는 저금만(모은 금액 0원뿐이면 띠 없음, 2026-11-14 R7)
-          hasSaving: mine.some((i) => i.canEdit && i.saved > 0),
-          lastReconciledOn: me.data.last_reconciled_at
-            ? kstDateOf(me.data.last_reconciled_at)
-            : null,
-          firstSavingOn,
-        }),
         assets: h.input.assets,
         cares: h.input.cares,
         notes: notes.data ?? [],
@@ -386,8 +348,6 @@ export function H01Home() {
           ? copy.monthBefore(start, x.check.left)
           : copy.monthPayday(x.check.left);
       }
-      case 'goal_achieved':
-        return copy.taskGoalAchieved(x.name);
       case 'next_goal':
         return copy.taskNextGoal;
       case 'salary_changed':
@@ -397,10 +357,6 @@ export function H01Home() {
         return left && left > 0 ? copy.taskFirstSaving(m(left)) : copy.taskFirstSavingPlain;
       case 'push_reask':
         return x.paydayNone ? copy.taskPushNoDate : copy.taskPush;
-      case 'next_saving':
-        return copy.taskNextSaving(x.name);
-      case 'reconcile':
-        return copy.taskReconcile;
       case 'matured':
         return homeText.todoMatured(x.asset);
       case 'care':
@@ -565,10 +521,10 @@ export function H01Home() {
   // 2026-12-14 사용자 제보 “캘린더 영역에 다가오는 날 보여 주는데 아래 영역에서 또 보여 줌”:
   // H-16 다가오는 날 상자를 없앴다(타일과 같은 목록이라 두 번 보였다). 전체 목록은 달력(Y-04)
   const calReady = !cal.loading && !cal.failed;
-  const upList = calReady ? upcomingSchedules(cal, 1) : [];
-  const nextUp = upList[0]
-    ? { name: upList[0].label, days: daysBetween(today, upList[0].date) }
-    : null;
+  // 2026-12-17 사용자 결정 “가장 가까운 공휴일이나 일정을 항상 넣어서 비어 있을 일이 없도록”:
+  // 60일 안 일정이 없으면 가장 가까운 공휴일을 보여 준다(calendar `nextCalendarItem`)
+  const upNext = calReady ? nextCalendarItem(cal) : null;
+  const nextUp = upNext ? { name: upNext.label, days: daysBetween(today, upNext.date) } : null;
 
   // ── H-04 자산 관리(순위 배지는 ‘홈에 보여 주기’를 켰을 때만, 2026-11-13 기본 끔) ──
   // 2026-11-13 H-04 배지는 (가) + ‘홈에 보여 주기’를 켰을 때만(기본 끔, 23 F-08 v2.2, frame useRank)
@@ -663,7 +619,6 @@ export function H01Home() {
       banner={banner}
       columns={[
         <div key="hub" className="hg-stack" style={{ gap: 'var(--space-3)' }}>
-          <AchieveWatch quiet />
           <Hub label={copy.hubLabel}>{order.map((b) => blocks[b])}</Hub>
           {taskList}
         </div>,

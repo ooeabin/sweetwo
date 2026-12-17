@@ -1,9 +1,7 @@
-import { addDays, daysBetween } from '../date';
-import type { Won } from '../money';
-import { deadlineDay } from './saving-item';
-
-// 저축·투자 종류 칩과 다음 저축·투자 권유(docs/spec/19 ‘이름 칩 표’, 20 W-11a·W-12b, G4).
-// 칩은 코드만 돌려주고 이름(“결혼 비용” 등)은 앱 copy가 정함.
+// 저축·투자 종류 칩(docs/spec/19 ‘이름 칩 표’, 20 W-11 1단계).
+// 칩은 코드만 돌려주고 이름(‘목돈’ 등)은 앱 copy가 정함.
+// 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 기한이 없어져 다음 저축·투자 권유(W-12b)와
+// 그 판정(deadlinePassed·nextSavingReason·nextSavingOptions·nextSavingTaskOpen)은 함께 없앴다.
 
 /**
  * DB enum 값 그대로(지우지 않음). 앱 선택지는 married/engaged/dating 3지선다(2026-11-30 사용자 결정:
@@ -30,7 +28,7 @@ export function normalizeMarriage(m: MarriageStatus | null | undefined): Relatio
 export const SAVING_KINDS = ['lump', 'installment', 'invest', 'stock', 'gold', 'pension'] as const;
 export type SavingChip = (typeof SAVING_KINDS)[number];
 
-/** W-11 1단계 ‘어떤 저축·투자예요?’ 칩과 W-12b 다음 저축·투자 권유 칩(같은 6개, 표 순서) */
+/** W-11 1단계 ‘어떤 저축·투자예요?’ 칩(6개, 표 순서) */
 export const savingKinds = (): readonly SavingChip[] => SAVING_KINDS;
 
 /**
@@ -38,9 +36,9 @@ export const savingKinds = (): readonly SavingChip[] => SAVING_KINDS;
  * 종류 칩마다 하나 + 직접 정한 이름은 공통 키 하나(2026-12-09: 칩 6개 + 공통 1개).
  * 키 = 파일 이름(`packages/ui/src/assets/illustrations/<키>.webp`).
  * 파일이 없으면 그 자리를 그리지 않음(`Illustration` null). 쓰는 곳: 홈 H-10 같이 모으기 칸 왼쪽 40px, W-11 1단계 칩 안 20px,
- * W-12b 선택지 문구 앞 36px(2026-12-11 7장 들어옴, Illustrations.md 11번)
+ * 2026-12-17 W-12b가 없어져 쓰는 곳은 홈 H-10과 W-11 1단계 칩
  */
-/** 저축·투자 그림 키(= 파일 이름). ui `ChoiceCards` `icon`도 이 타입을 받음(W-12b) */
+/** 저축·투자 그림 키(= 파일 이름). ui `ChoiceCards` `icon`도 이 타입을 받음 */
 export type SavingArtKey = `saving-${SavingChip | 'custom'}`;
 export const SAVING_ART: Record<SavingChip, SavingArtKey> = {
   lump: 'saving-lump',
@@ -66,7 +64,7 @@ export function savingArtKey(name: string, chipNames: Record<SavingChip, string>
 }
 
 /**
- * 큰 자리용 저축·투자 그림 키(2026-12-14 사용자 결정, W-12 달성 축하 DoneMark 96px).
+ * 큰 자리용 저축·투자 그림 키(2026-12-14 사용자 결정, 96px DoneMark 자리).
  * 칩 그림(120px 파일)은 큰 자리에 해상도가 모자라 같은 그림을 큰 그림 기준(288px + @2x 192px)으로 따로 둠.
  * 키 = 칩 그림 키 + `-lg`(Illustrations.md 1번 표, 파일 7장. `saving-custom-lg`만 다크 파일 있음)
  */
@@ -83,47 +81,4 @@ export function savingKindByName(
 ): SavingChip | null {
   const n = name.trim();
   return SAVING_KINDS.find((c) => chipNames[c] === n) ?? null;
-}
-
-export interface NextSavingGoal {
-  status: string;
-  closed_at: string | null;
-  target_amount: Won | null;
-  /** 기한 'YYYY-MM'(또는 그 달 아무 날) */
-  deadline: string | null;
-  saved: Won;
-}
-
-/** 기한 지남(06 5-5): 기한 달 말일이 지났고 목표 금액에 못 닿음 */
-export function deadlinePassed(g: NextSavingGoal, today: string): boolean {
-  if (!g.deadline || g.target_amount === null || g.closed_at) return false;
-  return deadlineDay(g.deadline) < today && g.saved < g.target_amount;
-}
-
-/** W-12b를 여는 까닭: 다 모음(achieved) / 기한 지남(deadline). 둘 다 아니면 null */
-export function nextSavingReason(g: NextSavingGoal, today: string): 'achieved' | 'deadline' | null {
-  if (g.status === 'achieved' || (g.target_amount !== null && g.saved >= g.target_amount))
-    return 'achieved';
-  return deadlinePassed(g, today) ? 'deadline' : null;
-}
-
-/**
- * W-12b 선택지(20): 기한 지남이면 맨 위 ‘기한 새로 정하기’, 그다음 종류 칩 6개 + ‘직접 정할게요’.
- * 2026-12-09: 두 사람 사이별 ‘추천’ 칩을 없애 W-11 1단계와 같은 6개
- */
-export function nextSavingOptions(
-  reason: 'achieved' | 'deadline',
-): ('redeadline' | SavingChip | 'custom')[] {
-  return [...(reason === 'deadline' ? (['redeadline'] as const) : []), ...SAVING_KINDS, 'custom'];
-}
-
-/** 다음 저금 띠 날 수(H-06 11번): 기한 지난 달 다음 달 1일부터 14일 */
-export const NEXT_SAVING_TASK_DAYS = 14;
-
-/** 다음 저금 띠(H-06 11번)가 열려 있나: 기한 지남이고 오늘이 기한 다음 달 1일부터 14일 안 */
-export function nextSavingTaskOpen(g: NextSavingGoal, today: string): boolean {
-  if (!g.deadline || !deadlinePassed(g, today)) return false;
-  const from = addDays(deadlineDay(g.deadline), 1);
-  const d = daysBetween(from, today);
-  return d >= 0 && d < NEXT_SAVING_TASK_DAYS;
 }

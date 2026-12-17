@@ -10,7 +10,6 @@ export const sharedCopy = {
   notifKinds: {
     care: '경조사가 다가올 때', // 2026-11-13 UX B(예전 ‘경조사 일주일 전’은 D-30 알림과 안 맞음)
     payday: '월 수입날 확인할 게 있을 때',
-    achieved: '같이 모으기를 다 모았을 때',
     shared_change: (name: string) => `${name ? `${name}님이` : '파트너가'} 같이 쓰는 걸 바꿨을 때`,
     my_allowance: '내 용돈이 바뀌었을 때',
     progress_news: '진행 소식',

@@ -61,7 +61,7 @@ select is((select amount from public.money_in where owner_user_id = auth.uid() a
 select public.confirm_payday(pg_temp.cl('44444444-4444-4444-4444-444444444444'));
 select is(pg_temp.autos(auth.uid()), 1, '저장 뒤 첫 확인해도 자동 기록 한 줄 유지');
 select is((select amount from public.money_in where owner_user_id = auth.uid() and source = 'payday_auto'), 3000000::bigint, '확인이 금액을 덮지 않음');
-select is((select count(*)::int from public.goal_move where money_in_id is not null), 0, '저축·투자 배정 없음');
+select is((select count(*)::int from public.goal_move), 0, '저축·투자 배정 없음(2026-12-17 goal_move 없음)');
 select throws_ok($$ select public.set_payday_income(pg_temp.cl('44444444-4444-4444-4444-444444444444'), -1) $$, '22023', null, '음수 금액 막힘');
 select throws_ok($$ select public.set_payday_income(pg_temp.cl('44444444-4444-4444-4444-444444444444'), 100000000000) $$, '22023', null, '999억 넘는 금액 막힘');
 reset role;

@@ -1,7 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { chanwoo, emptyV22, fakeJwt, type MemDb, mockOnboarding, SB, seed } from './mocks';
-import { events } from './analytics';
 import { pickYear } from './wheel';
 import { fakeBridge } from './fake-bridge';
 
@@ -112,16 +111,15 @@ async function salary(page: Page) {
   await page.getByRole('button', { name: '다음' }).click();
 }
 
-test('합류: 월 수입(공개 고지 고정 한 줄) → 월 수입날 → 공동 월 수입 계획(용돈 줄 없음) → P-09 공동 저금에 더하기 → 축하 → 알림 종류 → 홈', async ({
+test('합류: 월 수입(공개 고지 고정 한 줄) → 월 수입날 → 공동 월 수입 계획(용돈 줄 없음) → 알림 종류 → 홈', async ({
   page,
 }) => {
   test.setTimeout(90_000);
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   joining(db);
-  // 찬우가 만든 첫 공동 저금 ‘내 집 마련’에 더할 수 있음(18 ‘P-09 v3’)
-  db.v22 = { ...emptyV22(), joinOffer: { bundle_id: null, goal_id: 'g-home', name: '내 집 마련' } };
-  const ev = events(page);
+  // 2026-12-17 사용자 결정 ‘모은 금액 없애기’: P-09(합류 때 모은 금액)는 없앴다
+  db.v22 = emptyV22();
   await answerBasics(page);
   await expect(page.getByRole('heading', { name: '한 달 실수령액은 얼마예요?' })).toBeVisible();
   await expect(page.getByText('월 수입은 파트너와 같이 봐요')).toHaveCount(0);
@@ -131,29 +129,12 @@ test('합류: 월 수입(공개 고지 고정 한 줄) → 월 수입날 → 공
   await axe(page);
   await salary(page);
 
-  await expect(page).toHaveURL(/\/join\/p-09$/);
-  await expect(
-    page.getByRole('heading', { name: '지금까지 모은 금액을 알려 주세요' }),
-  ).toBeVisible();
-  await expect(
-    page.getByText('찬우님과 같이 모으는 ‘내 집 마련’에 더해서 둘이 모은 금액을 바로 보여 드려요'),
-  ).toBeVisible();
-  await expect(page.getByText('이 금액은 처음 한 번만 넣어요', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '더하기' })).toBeDisabled();
+  // 2026-12-17: 합류를 마치면 바로 알림 질문(P-11)
+  await expect(page).toHaveURL(/\/join\/p-11$/);
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('sweetwo.join-after')))
-    .toBe(`${db.me.id}|p-09`);
+    .toBe(`${db.me.id}|p-11`);
   await axe(page);
-  await page.getByLabel('지금까지 모은 금액').fill('4000000');
-  await page.getByRole('button', { name: '더하기' }).click();
-  // 2026-12-11: 합류한 사람은 축하 없이 바로 알림 질문으로
-  await expect(page).toHaveURL(/\/join\/p-11$/);
-  expect(db.v22?.calls.find((c) => c.fn === 'join_saving_start')?.body).toEqual({
-    p_amount: 4_000_000,
-  });
-  await expect
-    .poll(() => ev.find((e) => e.name === 'join_saved_answered')?.props)
-    .toEqual({ entered: true, amount_band: '300-1000만', new_bundle: false });
 
   await pushKinds(page);
   expect(await page.evaluate(() => localStorage.getItem('sweetwo.join-after'))).toBeNull();
@@ -469,13 +450,13 @@ test('초대 코드로 가입 도중 앱을 다시 열면(돌아갈 자리 없�
   expect(db.rpc).toContain('join_space');
 });
 
-test('합류를 마치고 P-09에서 앱을 닫았다 열면 A-06 권장보다 P-09부터, A-06은 P-11 뒤(r5 A1)', async ({
+test('합류를 마치고 앱을 닫았다 열면 A-06 권장보다 P-11부터(r5 A1, 2026-12-17 P-09 없앰)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   joining(db);
-  db.v22 = { ...emptyV22(), joinOffer: { bundle_id: null, goal_id: 'g-home', name: '내 집 마련' } };
+  db.v22 = emptyV22();
   // 합류를 마친 예빈(월급 없이 합류)
   Object.assign(db.me, { onboarding_done_at: '2026-10-07T00:50:00Z', onboarding_step: 'P-06' });
   Object.assign(db.space ?? {}, { couple_state: 'connected' });
@@ -489,15 +470,9 @@ test('합류를 마치고 P-09에서 앱을 닫았다 열면 A-06 권장보다 P
         localStorage.setItem('sweetwo.join-after', mark);
       }
     },
-    [fakeJwt(id), `${id}|p-09`] as const,
+    [fakeJwt(id), `${id}|p-11`] as const,
   );
   await page.goto('/');
-  await expect(page).toHaveURL(/\/join\/p-09$/);
-  await expect(
-    page.getByRole('heading', { name: '지금까지 모은 금액을 알려 주세요' }),
-  ).toBeVisible();
-  await expect(page.getByText('이 금액은 처음 한 번만 넣어요', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '나중에 할게요' }).click();
   await expect(page).toHaveURL(/\/join\/p-11$/);
   // 알림 질문에서 다시 열어도 거기부터
   await page.reload();

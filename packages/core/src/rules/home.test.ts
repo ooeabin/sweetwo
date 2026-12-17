@@ -142,7 +142,8 @@ it('할 일 한 줄 순서: 해제 요청 → 다시 연결 → 월급 전 확�
   expect(homeTodo({ ...noMatured, today: '2026-10-13', coupleState: 'connected' })).toBeNull();
 });
 
-it('일정: 월급날, 월급 전 확인, 경조사, 목표 기한(목표 금액·기한이 있는 저금 항목만), 만기를 날짜순(같은 날은 경조사 먼저)', () => {
+// 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 목표 기한 일정은 없앰
+it('일정: 월급날, 월급 전 확인, 경조사, 만기를 날짜순(같은 날은 경조사 먼저)', () => {
   const u = homeUpcoming(
     base({
       cares: [
@@ -156,27 +157,7 @@ it('일정: 월급날, 월급 전 확인, 경조사, 목표 기한(목표 금액
           once_on: null,
         },
       ],
-      goals: [
-        {
-          id: 'g',
-          name: '여행',
-          status: 'active',
-          target_amount: 1,
-          // 기한 2026년 10월 = 10월 31일(그 달 말일, 2026-11-09)
-          deadline: '2026-10-01',
-          owner_user_id: null,
-          closed_at: null,
-        },
-        {
-          id: 'x',
-          name: '그만 모은 여행',
-          status: 'active',
-          target_amount: 1,
-          deadline: '2026-11-01',
-          owner_user_id: null,
-          closed_at: '2026-10-01',
-        },
-      ],
+      goals: [{ id: 'g', name: '여행', owner_user_id: null, closed_at: null }],
       assets: [
         {
           id: 'a',
@@ -195,18 +176,13 @@ it('일정: 월급날, 월급 전 확인, 경조사, 목표 기한(목표 금액
     ['care', '2026-10-25', 18],
     ['payday', '2026-10-25', 18],
     ['maturity', '2026-10-30', 23],
-    ['goal', '2026-10-31', 24],
   ]);
-  expect(u.find((x) => x.kind === 'goal')?.to).toBe('/salary/items/g');
 });
 
 it('첫 주 할 일 ‘첫 저금 추가’(19 H-06 4b, 2026-11-09 round 3): 초대보다 먼저, 7일 안, 내 저금이 없을 때만', () => {
   const goal = (over: Partial<HomeInput['goals'][number]> = {}) => ({
     id: 'g1',
     name: '여행',
-    status: 'active',
-    target_amount: null,
-    deadline: null,
     owner_user_id: 'c',
     closed_at: null,
     ...over,

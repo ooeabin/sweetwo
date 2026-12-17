@@ -1,8 +1,5 @@
 import {
   JoinContextSchema,
-  JoinSavingOfferSchema,
-  JoinSavingStartSchema,
-  type JoinSavingOffer,
   TERMS_VERSION,
   type JoinContext,
   type Json,
@@ -164,18 +161,5 @@ export async function fetchJoinContext(): Promise<JoinContext | null> {
   return JoinContextSchema.parse(data ?? null);
 }
 
-/** P-09 합류 때 모은 금액: 더할 상대 첫 공동 저금(없으면 null, 서버 join_saving_offer) */
-export async function fetchJoinSavingOffer(): Promise<JoinSavingOffer> {
-  const { data, error } = await supabase().rpc('join_saving_offer');
-  fail(error);
-  return JoinSavingOfferSchema.parse(data ?? null);
-}
+// P-09 ‘지금까지 모은 금액’ 합치기는 2026-12-17 사용자 결정 ‘모은 금액 없애기’로 없앰
 
-/** P-09: 지금까지 모은 금액(amount)을 상대가 만든 첫 공동 저금에 더함(2026-11-30 ADR 0011 결정 9). 그 저금 id */
-export async function startJoinSaving(amount: number): Promise<string> {
-  const { data, error } = await supabase().rpc('join_saving_start', { p_amount: amount });
-  fail(error);
-  const r = JoinSavingStartSchema.safeParse(data);
-  if (!r.success) throw new AuthCallError('unknown');
-  return r.data.goal_id;
-}

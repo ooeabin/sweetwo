@@ -255,13 +255,17 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
     ],
     rpc: [],
   };
-  // 서버 goal_saved 흉내(ADR 0007, 2026-11-09): 모은 금액 = 시작할 때 모은 금액 + 그 저금 항목을 체크한 금액의 합
+  // 서버 goal_saved 흉내(ADR 0007). 2026-12-17 ‘이미 모은 금액’을 없애 모은 금액 =
+  // 확인한 저금 줄 합 + 바로잡기 등 돈 움직임(goal_move, 사유가 있는 것만)
   const goalSaved = (id: string) => {
-    let v = Number(db.goals.find((g) => g.id === id)?.start_saved ?? 0);
+    let v = 0;
     for (const c of db.checklists)
       for (const l of c.pay_check_line as Record<string, unknown>[])
         if (l.goal_id === id && l.kind === 'saving' && l.state === 'checked')
           v += Number(l.actual ?? l.planned);
+    for (const m of db.goalMoves)
+      if (m.goal_id === id && !m.deleted_at && m.reason_code != null)
+        v += (m.kind === 'in' ? 1 : -1) * Number(m.amount ?? 0);
     return v;
   };
   // 서버 goal_lines_sync 흉내(ADR 0007): 지우지 않고 그만 모으지 않은 저금 항목만 월급 계획 저금 줄.

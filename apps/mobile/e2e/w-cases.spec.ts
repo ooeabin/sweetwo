@@ -32,7 +32,7 @@ test('W-01 b: 줄이 하나도 없으면 도넛·범례·문장 없이 금액 + 
   const db = await open(page);
   for (const s of db.splits) s.split_line = [];
   await page.goto('/salary/plan/current');
-  await expect(page.getByRole('button', { name: '수입 기록', exact: true })).toBeVisible();
+  await expect(page.locator('.hg-plansum__amtbtn')).toBeVisible();
   // 2026-11-26 사용자 결정: 저축·투자 0원일 때 “월급을 어떻게 나눌지 정해 보세요”는 없앰
   await expect(page.getByText('월 수입을 어떻게 나눌지 정해 보세요')).toHaveCount(0);
   // 2026-12-04 사용자 결정 “블러 다 빼고”: 줄이 없으면 문장·도넛·범례 없이 금액 + 행동 버튼만
@@ -74,23 +74,16 @@ test('W-01 e: 계획이 월 수입보다 많으면 “계획이 월 수입보다
   await axe(page);
 });
 
-test('W-01 저축·투자 줄 보조 줄: 모은 금액 0원은 빼고 “목표 금액 …”, 자동은 앞에 “26일 자동”', async ({
-  page,
-}) => {
-  await open(page);
+test('W-01 저축·투자 줄 보조 줄: 2026-12-17 모은 금액까지 없애 메모만 남음', async ({ page }) => {
+  const db = await open(page);
+  const g = db.goals.find((x) => x.id === 'goal-h');
+  if (g) g.memo = '청약 통장';
   await page.goto('/salary/plan#saving');
   const group = page.getByRole('region', { name: '저축·투자', exact: true });
   const house = group.locator('.hg-receipt__row', { hasText: '내 집 마련' });
-  await expect(house.locator('.hg-receipt__note')).toHaveText('목표 금액 150,000,000원');
-  await expect(
-    group.locator('.hg-receipt__row', { hasText: '청약' }).locator('.hg-receipt__note'),
-  ).toHaveCount(0);
-  await expect(group).not.toContainText('모은 금액 0원');
-  // 보조 줄은 한 줄(말줄임)
-  const wrap = await house
-    .locator('.hg-receipt__note')
-    .evaluate((el) => getComputedStyle(el).whiteSpace);
-  expect(wrap).toBe('nowrap');
+  await expect(house.locator('.hg-receipt__note')).toHaveText('청약 통장');
+  await expect(group).not.toContainText('모은 금액');
+  await expect(group).not.toContainText('목표 금액');
 });
 
 test('W-02 a: 확인 목록이 비면 날짜·금액·칩·예시 판 대신 빈 상태 문구를 표시', async ({ page }) => {
@@ -156,9 +149,7 @@ test('W-02 h: 월 수입날 없는 사람은 같은 모양(제목, 기간 알약
   await expect(card.getByRole('button')).toBeVisible();
   await expect(page.getByText('아직 추가한 수입이 없어요')).toHaveCount(0);
   const group = page.getByRole('region', { name: '저축·투자', exact: true });
-  await expect(group.locator('.hg-receipt__row', { hasText: '내 집 마련' })).toContainText(
-    '목표 금액',
-  );
+  await expect(group.locator('.hg-receipt__row', { hasText: '내 집 마련' })).toBeVisible();
   // 막대는 오렌지가 아닌 ink-2
   const fill = await page
     .locator('.hg-w02hero__bar > i')

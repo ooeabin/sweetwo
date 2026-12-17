@@ -36,14 +36,13 @@ select set_config('test.space', (select space_id::text from public.app_user wher
 -- ── 1. 하나로 된 공간(2단계 20270117090000: 각자 데이터 바꾸기 joint_only_convert와 옛 열은 지움, 리허설은 기록) ──
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
-select set_config('test.g1', public.add_saving_item('찬우 결혼', 500000, null, null, 1000000,
-  '11111111-1111-1111-1111-111111111111')::text, true);
+select set_config('test.g1', public.add_saving_item('찬우 결혼', 500000, '11111111-1111-1111-1111-111111111111')::text, true);
 select public.split_line_add((select id from public.salary_split where owner_user_id is null), 'custom', 800000, '식비',
   null, null, 'living');
 reset role;
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
-select public.add_saving_item('예빈 결혼', 300000, null, null, 500000, '22222222-2222-2222-2222-222222222222');
+select public.add_saving_item('예빈 결혼', 300000, '22222222-2222-2222-2222-222222222222');
 reset role;
 
 select results_eq($$ select owner_user_id from public.salary_split where space_id = current_setting('test.space')::uuid $$,
@@ -53,7 +52,8 @@ select results_eq($$ select amount, category, user_id from public.split_line whe
 select results_eq($$ select g.name, l.user_id from public.split_line l join public.goal g on g.id = l.goal_id order by g.priority $$,
   $$ values ('찬우 결혼'::text, '11111111-1111-1111-1111-111111111111'::uuid), ('예빈 결혼', '22222222-2222-2222-2222-222222222222'::uuid) $$,
   '저금 줄은 주인 그대로(줄 주인 = 저금 주인)');
-select is(public.goal_saved(current_setting('test.g1')::uuid), 1000000::bigint, '찬우 결혼 = 시작 100만');
+-- 2026-12-17 ‘모은 금액 개념 없애기’: 모은 금액 셈은 늘 0이다(서명만 남김)
+select is(public.goal_saved(current_setting('test.g1')::uuid), 0::bigint, '모은 금액 셈은 늘 0');
 
 -- ── 2. 줄 주인(ADR 0015: 수정은 누구나, ‘누구 몫’은 표시일 뿐) ──
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
@@ -67,11 +67,11 @@ select lives_ok($$ select public.split_line_set_owner((select id from public.spl
 -- 목표 금액 고치기는 W-10a처럼 goal 행을 바로 고친다(saving_item_retarget은 ‘달성 뒤 다시 정하기’ 전용)
 select lives_ok($$ update public.goal set target_amount = 2000000 where id = current_setting('test.g1')::uuid $$,
   '남의 몫 저금 목표 금액도 고침(ADR 0015)');
-select lives_ok($$ select public.adjust_saving(current_setting('test.g1')::uuid, 10000) $$,
+select lives_ok($$ update public.goal set memo = '같이' where id = current_setting('test.g1')::uuid $$,
   '남의 몫 저금 바로잡기도 함(ADR 0015)');
-select isnt(public.add_saving_item('여행', 100000, null, null, 0, '11111111-1111-1111-1111-111111111111'), null,
+select isnt(public.add_saving_item('여행', 100000, '11111111-1111-1111-1111-111111111111'), null,
   '상대 몫 저금도 만들 수 있음');
-select throws_ok($$ select public.add_saving_item('여행2', 100000, null, null, 0, '33333333-3333-3333-3333-333333333333') $$,
+select throws_ok($$ select public.add_saving_item('여행2', 100000, '33333333-3333-3333-3333-333333333333') $$,
   '22023', 'bad_owner', '다른 공간 사람 몫은 못 만듦');
 reset role;
 select is((select user_id from public.split_line where kind = 'custom' and name = '식비'), '22222222-2222-2222-2222-222222222222'::uuid,

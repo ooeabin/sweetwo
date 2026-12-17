@@ -1,6 +1,7 @@
 import { deleteSplitLine, qk } from '@sweetwo/api';
 import {
   formatDateFull,
+  formatSlash,
   kstDateOf as kstDay,
   leftover,
   lineOwnerSide,
@@ -11,7 +12,7 @@ import {
   sharesToSave,
   type LineOwnerSide,
 } from '@sweetwo/core';
-import { Band, FormAmount, FormFold, FormFolds, FormSection, PageHeader } from '@sweetwo/ui';
+import { FormAmount, FormFold, FormFolds, FormSection, PageHeader } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
@@ -20,7 +21,6 @@ import { useFlowExit } from '../../../shared/flow-exit';
 import { useLeaveConfirm, useRemoveConfirm } from '../../../shared/confirm';
 import { usePlanDraft, type DraftLine } from '../plan-draft';
 import { sharedCopy } from '../../../shared/copy';
-import { PersonDot } from '../../../shared/person';
 import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy, spendLineArt } from '../copy';
@@ -285,26 +285,17 @@ export function W01dSpendLine() {
         </div>
         {createdAt && (
           <>
-            <Band />
+            {/* 2026-12-17 사용자 결정 “굵은 디바이더로 구분하지 말고 메모 아래 바로”: 띠 없앰(W-10과 같음) */}
+            {/* 2026-12-17 사용자 결정 “만든 날 만든 사람 그냥 한 줄로 합쳐서 축약해서”(W-10과 같음) */}
             <section className="hg-page__info" aria-label={copy.info}>
               <div className="hg-fdinfo">
-                <span>{copy.createdOnLabel}</span>
-                <span>{formatDateFull(kstDay(createdAt))}</span>
+                <span>{createdBy ? copy.createdLabel : copy.createdOnLabel}</span>
+                {createdBy ? (
+                  <span>{copy.createdBy(nameOf(createdBy), formatSlash(kstDay(createdAt)))}</span>
+                ) : (
+                  <span>{formatDateFull(kstDay(createdAt))}</span>
+                )}
               </div>
-              {createdBy && (
-                <div className="hg-fdinfo">
-                  <span>{copy.createdByLabel}</span>
-                  <span className="hg-row" style={{ gap: 'var(--space-2)', alignItems: 'center' }}>
-                    <PersonDot
-                      name={nameOf(createdBy)}
-                      starter={createdBy === starterId}
-                      userId={createdBy}
-                      size="sm"
-                    />
-                    {nameOf(createdBy)}
-                  </span>
-                </div>
-              )}
             </section>
           </>
         )}

@@ -2,7 +2,7 @@
 -- 기간 예시(첫 돈, 15일째, 16일째 막대, 빈 날, 새 기간), 필요한 돈 = 모든 줄 합(생활비·용돈 포함)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(17);
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
   ('22222222-2222-2222-2222-222222222222', 'yebin@example.com'),
@@ -59,7 +59,7 @@ update public.app_user set monthly_income = 3000000, payday_none = true where id
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 1000000),
   jsonb_build_object('kind', 'custom', 'name', '용돈', 'amount', 300000)));
-select set_config('test.g', public.add_saving_item('비상금', 500000, null, null, 0)::text, true);
+select set_config('test.g', public.add_saving_item('비상금', 500000)::text, true);
 select is(pg_temp.p('2026-07-31')->>'status', 'none', '돈이 들어오기 전엔 기간 없음');
 select set_config('test.m1', public.log_money_in(2000000, '2026-08-01', 'work')::text, true);
 select public.log_money_in(500000, '2026-08-20', 'bonus');
@@ -84,30 +84,17 @@ select public.money_in_set(current_setting('test.m1')::uuid, null, '2026-09-13')
 select results_eq($$ select v->>'start', (v->>'received')::bigint from pg_temp.p('2026-09-13') v $$,
   $$ values ('2026-08-20', 4000000::bigint) $$, '받은 날을 옮기면 기간을 다시 셈(8월 20일 시작, 세 번 모두)');
 
--- 나눠 넣기
-select is(public.distribute_money_in(current_setting('test.m1')::uuid,
-  jsonb_build_array(jsonb_build_object('goal_id', current_setting('test.g'), 'amount', 700000))), 1, '저금에 나눠 넣기');
-select is((select saved from public.goal_saved_sums() where goal_id = current_setting('test.g')::uuid), 700000::bigint, '모은 금액에 더함');
-select throws_ok(format('select public.distribute_money_in(%L, %L)', current_setting('test.m1'),
-  jsonb_build_array(jsonb_build_object('goal_id', current_setting('test.g'), 'amount', 1400000))), '22023', 'over', '들어온 금액보다 많이 못 넣음');
-select throws_ok(format('select public.money_in_set(%L, 500000)', current_setting('test.m1')), '22023', 'bad_amount',
-  '나눠 넣은 것보다 적게 못 고침');
+-- 2026-12-17 사용자 결정 ‘모은 금액 없애기’: 수입을 저축·투자에 나눠 넣기(W-20a)는 없앴다
+select hasnt_function('public', 'distribute_money_in', '나눠 넣기 함수 없음');
+select lives_ok(format('select public.money_in_set(%L, 500000)', current_setting('test.m1')),
+  '나눠 넣은 합 검사도 없어 금액을 자유롭게 고침');
 reset role;
-
--- 다른 사람의 돈·저금: 내 돈은 **같은 공간** 상대 몫 저금에도 나눠 넣음(ADR 0015: 수정은 누구나),
--- 남의 돈은 못 나누고, 다른 공간 저금에도 못 넣는다(공간이 권한의 울타리)
+-- 예빈도 수입을 하나 적는다(아래 읽기 검사 재료)
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
 select set_config('test.m2', public.log_money_in(300000, '2026-10-01', 'family')::text, true);
-select isnt(public.distribute_money_in(current_setting('test.m2')::uuid,
-  jsonb_build_array(jsonb_build_object('goal_id', current_setting('test.gc'), 'amount', 100000))),
-  null, '같은 공간 상대 몫 저금에도 내 돈을 나눠 넣음(ADR 0015)');
-select throws_ok(format('select public.distribute_money_in(%L, %L)', current_setting('test.m2'),
-  jsonb_build_array(jsonb_build_object('goal_id', current_setting('test.g'), 'amount', 10000))::text),
-  '42501', 'not_owner', '다른 공간 저금에는 못 넣음');
-select throws_ok(format('select public.distribute_money_in(%L, %L)', current_setting('test.m1'), '[]'), '42501', 'not_found',
-  '남의 돈 들어왔어요는 못 나눔');
 reset role;
+
 -- 읽기: 주인만, 공개 ‘모두’면 상대도
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
@@ -123,6 +110,17 @@ reset role;
 select is((select string_agg(tablename::text collate "C", ',' order by tablename::text collate "C") from pg_publication_tables
     where pubname::text = 'supabase_realtime' and tablename::text in ('money_in', 'saving_note', 'goal_move')),
   'money_in,saving_note', 'Realtime: money_in·saving_note(goal_move는 사유 열 때문에 뺌)');
+
+-- 2026-12-17 사용자 결정 ‘수입 직접 정하기’(20270211090000): 이름을 함께 저장하고, 지울 수도 있다
+select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
+set local role authenticated;
+select set_config('test.m3', public.log_money_in(120000, '2026-10-02', 'etc', '중고 거래')::text, true);
+select is((select name from public.money_in where id = current_setting('test.m3')::uuid), '중고 거래',
+  '‘직접 정하기’ 이름이 저장됨');
+select public.money_in_set(current_setting('test.m3')::uuid, null, null, 'bonus', null, true);
+select is((select name from public.money_in where id = current_setting('test.m3')::uuid), null,
+  '다른 종류로 바꾸면 이름을 지움');
+reset role;
 
 select * from finish();
 rollback;

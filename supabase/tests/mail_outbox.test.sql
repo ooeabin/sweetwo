@@ -49,13 +49,14 @@ select is(public.enqueue_mail('22222222-2222-2222-2222-222222222222', 'x_test', 
   true, '예전 이메일 끄기 설정과 상관없이 쌓음');
 delete from public.mail_outbox;
 
--- 주간 요약: 예빈이 우리 목표 금액을 바꿈 → 월요일 찬우에게 알림만(메일 없음)
+-- 주간 요약: 예빈이 우리 저축·투자 이름을 바꿈 → 월요일 찬우에게 알림만(메일 없음)
+-- (2026-12-17 ‘목표 금액·이미 모은 금액 없애기’로 바뀌는 값은 이름·메모뿐)
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
-update public.goal set target_amount = 150000000 where template = 'home';
+update public.goal set name = '우리 집' where template = 'home';
 select is(public.send_weekly_summary(public.kst_today() + 1), 1, '요약 하나');
 select is((select count(*)::int from public.mail_outbox), 0, '주간 요약 메일은 안 보냄');
 select is((select count(*)::int from public.notification where kind = 'weekly_summary'), 1, '알림은 남김');
-select ok((select body_text like '예빈님이 바꾼 것' || E'\n' || '- 목표 금액 100,000,000원 → 150,000,000원%'
+select ok((select body_text like '예빈님이 바꾼 것' || E'\n' || '- 이름 내 집 마련 → 우리 집%'
   from public.weekly_mail_body('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', public.kst_today() + 1)),
   '요약 본문 바뀐 것 전 → 후');
 

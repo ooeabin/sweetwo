@@ -2,54 +2,40 @@ import type { HeroItem } from '@sweetwo/core';
 import { describe, expect, it } from 'vitest';
 import { widgetHero, widgetLanding, widgetNext, widgetSave } from './widget-sync';
 
-// 홈 화면 위젯 글(26 ‘위젯 v2.2’): 금액 없이 %·이름·기한 달, 다가오는 날은 날짜만
+// 홈 화면 위젯 글(26 ‘위젯 v2.2’): 금액 없이 이름 + ‘모으는 중’, 다가오는 날은 날짜만
+// (2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’로 %·기한 줄·‘다 모았어요’는 없앰)
 const G = '0b9c1d2e-3f40-4a5b-8c6d-7e8f90a1b2c3';
 const goal = (o: Partial<HeroItem['goal']> = {}): HeroItem => ({
   kind: 'goal',
   goal: {
     id: G,
     name: '결혼 비용',
-    status: 'active',
     closed_at: null,
     owner_user_id: null,
-    target_amount: 50_000_000,
-    deadline: '2027-05-31',
-    saved: 0,
+    monthly: 300_000,
     ...o,
   },
 });
 describe('WG-01 같이 모으기 글', () => {
-  it('저금: % + 기한 달, 금액 없음', () => {
-    const s = widgetSave({ hero: goal(), savedOf: () => 31_000_000 });
+  it('저금: 이름 + ‘모으는 중’, 금액 없음', () => {
+    const s = widgetSave({ hero: goal() });
     expect(s).toEqual({
       name: '결혼 비용',
-      big: '62%',
-      pct: 62,
-      line: '2027년 5월까지',
+      big: '모으는 중',
+      pct: null,
+      line: null,
       done: null,
       amount: null,
       to: `/salary/items/${G}`,
     });
-    expect(JSON.stringify(s)).not.toMatch(/31,000,000|3,100만|원/);
+    expect(JSON.stringify(s)).not.toMatch(/원/);
   });
-  it('금액 보이기를 켜면 모은 금액 한 줄, 끄면 없음(기본)', () => {
-    expect(widgetSave({ hero: goal(), savedOf: () => 31_000_000, amounts: true })?.amount).toBe(
-      '3,100만 원 모았어요',
-    );
-    expect(widgetSave({ hero: goal(), savedOf: () => 31_000_000 })?.amount).toBeNull();
-  });
-  it('목표 금액이 없으면 “모으는 중”, 막대 없음', () => {
-    const s = widgetSave({ hero: goal({ target_amount: null, deadline: null }), savedOf: () => 5 });
-    expect(s?.big).toBe('모으는 중');
-    expect(s?.pct).toBeNull();
-  });
-  it('다 모으면 배지, 기한 줄 없음', () => {
-    const s = widgetSave({ hero: goal(), savedOf: () => 50_000_000 });
-    expect(s?.done).toBe('다 모았어요');
-    expect(s?.line).toBeNull();
+  it('금액 보이기를 켜면 매달 금액 한 줄, 끄면 없음(기본)', () => {
+    expect(widgetSave({ hero: goal(), amounts: true })?.amount).toBe('매달 30만 원');
+    expect(widgetSave({ hero: goal() })?.amount).toBeNull();
   });
   it('저금이 없으면 null', () => {
-    expect(widgetSave({ hero: undefined, savedOf: () => 0 })).toBeNull();
+    expect(widgetSave({ hero: undefined })).toBeNull();
   });
 });
 
@@ -108,7 +94,6 @@ describe('S-22 위젯에 보일 저축·투자', () => {
   const g = (o: Record<string, unknown> = {}) => ({
     id: G,
     name: '결혼 비용',
-    target_amount: 50_000_000,
     deleted_at: null,
     closed_at: null,
     ...o,
@@ -122,9 +107,9 @@ describe('S-22 위젯에 보일 저축·투자', () => {
     const h = run([g()], G);
     expect(h?.kind === 'goal' && h.goal.id).toBe(G);
   });
-  it('지워졌거나 목표 금액이 없으면 대표로 돌아감', () => {
+  it('지워졌거나 그만 모았으면 대표로 돌아감', () => {
     expect(run([g({ deleted_at: 'x' })], G)).toBe(first);
-    expect(run([g({ target_amount: null })], G)).toBe(first);
+    expect(run([g({ closed_at: 'x' })], G)).toBe(first);
     expect(run([], G)).toBe(first);
   });
 });

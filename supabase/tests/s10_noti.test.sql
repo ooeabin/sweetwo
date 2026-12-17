@@ -1,9 +1,9 @@
 -- pgTAP: QA 10구간 알림(2026-11-12, 20261126090000). 찬우, 예빈
--- S10-02 D1 ‘금액만 보여 주기’ 저금 달성은 파트너에게 이름 없이 + W-02, S10-03 notification_sent 서버 이벤트,
+-- S10-03 notification_sent 서버 이벤트,
 -- S10-04 12시간 넘는 방해 금지 뒤에도 푸시, S10-06 메일 반송 → S-11b, S10-08 D3 관리 방식 변경 본문·링크
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -35,8 +35,8 @@ select public.save_split(jsonb_build_array(
 ));
 select public.start_checklist();
 select set_config('test.code', (select code from public.create_invite()), true);
-select public.add_saving_item('여행', 100000, 300000);
-select public.add_saving_item('비밀', 100000, 300000);
+select public.add_saving_item('여행', 100000);
+select public.add_saving_item('비밀', 100000);
 reset role;
 select set_config('test.trip', pg_temp.item('여행')::text, true);
 select set_config('test.secret', pg_temp.item('비밀')::text, true);
@@ -56,29 +56,26 @@ select public.complete_join(jsonb_build_array(
 ));
 reset role;
 
--- S10-02 D1: 찬우 저금 달성
-select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
-set local role authenticated;
-select is(public.achieve_goal(current_setting('test.secret')::uuid), true, '금액만 보여 주기 저금 달성');
-select is(public.achieve_goal(current_setting('test.trip')::uuid), true, '모두 보여 주기 저금 달성');
-reset role;
-select is(pg_temp.noti('22222222-2222-2222-2222-222222222222', 'goal_achieved', current_setting('test.secret')),
-  '비밀 목표 금액을 다 모았어요 | /salary/items/' || current_setting('test.secret') || '/achieved',
-  '파트너에게도 이름 그대로 + W-12(2026-11-30 공개 단계 없음)');
-select is(pg_temp.noti('11111111-1111-1111-1111-111111111111', 'goal_achieved', current_setting('test.secret')),
-  '비밀 목표 금액을 다 모았어요 | /salary/items/' || current_setting('test.secret') || '/achieved',
-  '금액만: 주인 알림은 그대로(W-12)');
-select is(pg_temp.noti('22222222-2222-2222-2222-222222222222', 'goal_achieved', current_setting('test.trip')),
-  '여행 목표 금액을 다 모았어요 | /salary/items/' || current_setting('test.trip') || '/achieved',
-  '파트너도 W-12(늘 같은 계획)');
+-- 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 달성 알림(goal_achieved)은 없앴다.
+-- notification_sent 이벤트 검사용 알림은 공통 notify로 만든다(종류는 상한 안 payday)
+select public.notify('11111111-1111-1111-1111-111111111111', null, 'shared_change', '같이 쓰는 걸 바꿨어요', null,
+  '/salary', 'calendar-check', null, 's10:pay:c1');
+select public.notify('22222222-2222-2222-2222-222222222222', null, 'shared_change', '같이 쓰는 걸 바꿨어요', null,
+  '/salary', 'calendar-check', null, 's10:pay:y1');
+select public.notify('11111111-1111-1111-1111-111111111111', null, 'shared_change', '같이 쓰는 걸 바꿨어요', null,
+  '/salary', 'calendar-check', null, 's10:pay:c2');
+select public.notify('22222222-2222-2222-2222-222222222222', null, 'shared_change', '같이 쓰는 걸 바꿨어요', null,
+  '/salary', 'calendar-check', null, 's10:pay:y2');
+select is(pg_temp.noti('22222222-2222-2222-2222-222222222222', 'shared_change', 's10:pay:y1'),
+  '같이 쓰는 걸 바꿨어요 | /salary', '알림 한 줄(제목 | 링크)');
 
 -- S10-03 notification_sent(inapp): 알림 행마다 하나, type = kind
 select is((select count(*)::int from public.server_event where name = 'notification_sent'
-  and props->>'type' = 'goal_achieved' and props->>'channel' = 'inapp'), 4, '달성 알림 4개 → notification_sent inapp 4개');
+  and props->>'type' = 'shared_change' and props->>'channel' = 'inapp'), 4, '알림 4개 → notification_sent inapp 4개');
 select is((select count(*)::int from public.server_event e where e.name = 'notification_sent' and e.props->>'channel' = 'inapp'),
   (select count(*)::int from public.notification), '알림 행 수 = inapp 이벤트 수');
 select is((select props->>'cap_scope' from public.server_event where name = 'notification_sent'
-  and props->>'type' = 'goal_achieved' limit 1), 'in_cap', '상한 안 종류는 cap_scope in_cap');
+  and props->>'type' = 'shared_change' limit 1), 'in_cap', '상한 안 종류는 cap_scope in_cap');
 -- 같은 dedupe면 다시 안 남김
 select public.notify('22222222-2222-2222-2222-222222222222', null, 'new_device', '새 기기에서 로그인했어요', null, '/', 'shield-warning', null, 's10:dup');
 select public.notify('22222222-2222-2222-2222-222222222222', null, 'new_device', '새 기기에서 로그인했어요', null, '/', 'shield-warning', null, 's10:dup');

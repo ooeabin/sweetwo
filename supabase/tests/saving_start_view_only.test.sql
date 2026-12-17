@@ -1,9 +1,9 @@
--- pgTAP: 기획 검토 2차(2026-11-09). 찬우(시작), 예빈(합류), 각자
--- 1) 시작할 때 모은 금액(W-11c ‘이미 모은 금액이 있어요’): 만들 때만, 모은 금액 = 시작값 + 체크한 저금 합, 앱이 바로 못 고침
--- 2) 각자 모드 파트너 것은 모두 보기만: 월급 계획(save_split), 체크리스트(check_pay_line), 저금(goal 고치기, 달성 뒤 선택)
+-- pgTAP: 기획 검토 2차(2026-11-09). 찬우(시작), 예빈(합류)
+-- 1) 모은 금액 = 확인한 저금 줄 합(2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’로 시작값은 없앰)
+-- 2) 파트너 것도 누구나 고침(ADR 0015): 월급 계획 줄, 저금(이름·그만 모음)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(13);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -37,23 +37,18 @@ select pg_temp.no_backdate();
 select public.start_checklist();
 select set_config('test.code', (select code from public.create_invite()), true);
 
--- 1) 시작할 때 모은 금액
-select throws_ok($$ select public.add_saving_item('내 집 마련', 950000, 150000000, null, -1) $$, '22023', 'bad_start',
-  '시작값은 0원 이상');
-select throws_ok($$ select public.add_saving_item('내 집 마련', 950000, 150000000, null, 150000000) $$, '22023', 'bad_start',
-  '시작값은 목표 금액보다 적게');
-select lives_ok($$ select public.add_saving_item('내 집 마련', 950000, 150000000, null, 20000000) $$,
-  '이미 모은 2,000만 원으로 시작');
-select lives_ok($$ select public.add_saving_item('적금', 300000, null, null, 5000000) $$, '목표 금액 없이도 시작값');
-select lives_ok($$ select public.add_saving_item('여행', 100000) $$, '시작값 없이(기본 0, 예전 호출과 같음)');
-select is((select start_saved from public.goal where id = pg_temp.item('내 집 마련')), 20000000::bigint, '시작값 저장');
-select is((select saved from public.goal_saved_sums() where goal_id = pg_temp.item('내 집 마련')), 20000000::bigint,
-  '체크 전 모은 금액 = 시작값');
+-- 1) 모은 금액은 확인한 저금 줄 합(이미 모은 금액 칸은 없앰)
+select lives_ok($$ select public.add_saving_item('내 집 마련', 950000) $$, '저금 항목 추가');
+select lives_ok($$ select public.add_saving_item('적금', 300000) $$, '저금 항목 하나 더');
+select is((select start_saved from public.goal where id = pg_temp.item('내 집 마련')), 0::bigint,
+  '이미 모은 금액 열은 0(2026-12-17)');
+select is((select saved from public.goal_saved_sums() where goal_id = pg_temp.item('내 집 마련')), 0::bigint,
+  '모은 금액 합은 늘 0(2026-12-17)');
 select public.check_pay_line((select id from public.pay_check_line where goal_id = pg_temp.item('내 집 마련')), 'checked');
-select is((select saved from public.goal_saved_sums() where goal_id = pg_temp.item('내 집 마련')), 20950000::bigint,
-  '모은 금액 = 시작값 + 체크한 저금');
-select throws_ok($$ update public.goal set start_saved = 0 where id = pg_temp.item('내 집 마련') $$, '42501', null,
-  '시작값은 만들 때만(앱이 바로 못 고침)');
+select is((select count(*)::int from public.pay_check_line
+  where goal_id = pg_temp.item('내 집 마련') and state = 'checked'), 1, '확인한 줄이 남음');
+select throws_ok($$ update public.goal set start_saved = 20000000 where id = pg_temp.item('내 집 마련') $$, '42501', null,
+  '이미 모은 금액 열은 앱이 못 씀');
 reset role;
 
 -- 예빈 합류 + 예빈 몫 줄·저금(2026-11-30 ADR 0011: 공동 월급 계획 안의 ‘예빈’ 몫)
@@ -65,7 +60,7 @@ select public.join_space(current_setting('test.code'));
 select public.finish_join();
 update public.app_user set nickname = '예빈', monthly_income = 2700000, payday = 10 where id = auth.uid();
 select public.split_line_add((select id from public.salary_split where owner_user_id is null), 'custom', 680000, '용품', auth.uid());
-select public.add_saving_item('카메라', 100000, 1000000, null, 0, auth.uid());
+select public.add_saving_item('카메라', 100000, auth.uid());
 reset role;
 
 -- 2) 찬우가 예빈 몫도 고침(ADR 0015: 수정은 누구나)

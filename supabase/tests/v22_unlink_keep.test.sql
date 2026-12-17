@@ -25,8 +25,8 @@ set local role authenticated;
 select public.complete_signup('kakao', null, false, 'v1');
 select public.ensure_my_space();
 update public.app_user set nickname = '찬우', monthly_income = 3500000, payday = 25 where id = auth.uid();
-insert into public.goal (space_id, template, name, kind, priority, target_amount)
-  select space_id, 'home', '내 집 마련', 'once', 1, 100000000 from public.app_user where id = auth.uid();
+insert into public.goal (space_id, template, name, kind, priority)
+  select space_id, 'home', '내 집 마련', 'once', 1 from public.app_user where id = auth.uid();
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', (select id from public.goal where template = 'home'), 'amount', 950000),
   jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 680000),
@@ -58,7 +58,7 @@ insert into public.asset (space_id, side, grp, kind, name, amount, owner, owner_
   select space_id, 'asset', 'invest', 'stock', '찬우 주식', 10000000, 'person', auth.uid(), 'all' from public.app_user where id = auth.uid();
 insert into public.asset (space_id, side, grp, kind, name, amount, owner)
   select space_id, 'asset', 'cash', 'bank', '생활비 통장', 3000000, 'joint' from public.app_user where id = auth.uid();
-select set_config('test.cg', public.add_saving_item('결혼 비용', 500000, 30000000, null, 10000000, auth.uid())::text, true);
+select set_config('test.cg', public.add_saving_item('결혼 비용', 500000, auth.uid())::text, true);
 select public.split_line_add((select id from public.salary_split where owner_user_id is null), 'custom', 50000, '운동', auth.uid());
 select public.log_money_in(500000, public.kst_today(), 'bonus');
 select public.schedule_salary_change(3600000, '2027-01-01');
@@ -69,7 +69,7 @@ select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
 insert into public.asset (space_id, side, grp, kind, name, amount, owner, owner_user_id, visibility)
   select space_id, 'debt', 'loan', 'credit', '예빈 대출', 5000000, 'person', auth.uid(), 'all' from public.app_user where id = auth.uid();
-select set_config('test.yg', public.add_saving_item('결혼 비용', 300000, 20000000, null, 5000000, auth.uid())::text, true);
+select set_config('test.yg', public.add_saving_item('결혼 비용', 300000, auth.uid())::text, true);
 reset role;
 -- 찬우 몫 저금 줄을 확인해 둠(해제 뒤에도 모은 금액 유실 없음, 2026-11-30 ADR 0011)
 select set_config('test.checklist',
@@ -97,7 +97,9 @@ select is((select count(*)::int from public.asset_history h join public.asset a 
   where a.name = '찬우 주식' and h.space_id = current_setting('test.cs')::uuid), 1, '자산 이력도 함께');
 select results_eq($$ select name from public.goal where space_id = current_setting('test.cs')::uuid $$,
   $$ values ('결혼 비용') $$, '찬우: 내 저금');
-select is(public.goal_saved(current_setting('test.cg')::uuid), 10500000::bigint, '모은 금액 그대로(시작 1,000만 + 확인 50만)');
+-- 2026-12-17 ‘모은 금액’ 개념을 없앰: 확인한 줄만 남는다
+select is((select count(*)::int from public.pay_check_line
+  where goal_id = current_setting('test.cg')::uuid and state = 'checked'), 1, '확인한 줄 그대로');
 select is((select count(*)::int from public.pay_check_line where goal_id = current_setting('test.cg')::uuid
   and state = 'checked' and space_id = current_setting('test.cs')::uuid), 1, '확인 기록도 새 공간으로');
 select results_eq($$ select l.kind::text, g.name from public.split_line l join public.salary_split s on s.id = l.split_id

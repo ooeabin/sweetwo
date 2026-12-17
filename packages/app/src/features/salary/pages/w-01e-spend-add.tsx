@@ -182,6 +182,8 @@ export function W01eSpendAdd({
             topTitle={copy.spendChipTopTitle}
             top={top}
             groups={groups}
+            // 2026-12-17 사용자 결정 “지출에서 빈 탭일 때도 문구 적어 줘야 할 듯”
+            empty={copy.spendChipsEmpty}
             selected={custom ? null : chip}
             onPick={(c) => {
               pickChip({ name: c.name, code: c.key });

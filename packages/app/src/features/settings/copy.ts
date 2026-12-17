@@ -289,11 +289,8 @@ export const copy = {
     yearSaved: '올해 모은 금액', // 2026-11-08 ADR 0007
     monthly: '월별 모은 금액',
     month: (m: number) => `${m}월`,
-    goals: '저축·투자별 진행', // [확인 필요]
+    goals: '저축·투자별 모은 금액', // [확인 필요] 2026-12-17(예전 ‘진행’)
     noGoals: '저축·투자가 없어요', // [확인 필요]
-    savedOf: (saved: string, target: string) => `${saved} / ${target}`,
-    eta: (ym: string) => `${ym} 달성 예정`,
-    achieved: '달성', // [확인 필요]
     closed: '그만 모음', // [확인 필요]
     made: (date: string) => `만든 날 ${date}`, // [확인 필요]
   },
@@ -311,13 +308,13 @@ export const copy = {
     heads: {
       assets: ['이름', '종류', '명의', '금액', '넣은 원금', '만기일', '공개 범위', '마지막 갱신일'],
       debts: ['이름', '종류', '명의', '잔액', '금리', '월 상환액', '만기일'],
-      goals: ['이름', '목표 금액', '모은 금액', '기한', '상태', '월 수입 계획 저축·투자 금액'],
+      goals: ['이름', '상태', '매달 모을 금액'],
       splits: ['사람', '항목 종류', '항목 이름', '금액'],
       checklists: ['월', '사람', '항목', '금액', '상태', '체크한 사람', '체크한 날'],
       care: ['날짜', '대상', '구분', '예산', '실제 금액', '낸 곳', '드린 것'],
     },
     // 저금 항목 상태(ADR 0007) [확인 필요]
-    goalStatus: { saving: '모으는 중', achieved: '달성', closed: '그만 모음' },
+    goalStatus: { saving: '모으는 중', closed: '그만 모음' },
     lineKinds: {
       saving: '저축·투자',
       fixed: '고정지출',
@@ -426,8 +423,9 @@ export const copy = {
   widgetGoal: '위젯에 보일 저축·투자',
   widgetGoalDefault: '대표 저축·투자',
   widgetGoalDefaultSub: '홈 같이 모으기의 첫 칸을 보여 줘요',
-  widgetGoalTarget: (won: string) => `목표 금액 ${won}`,
-  widgetGoalNone: '목표 금액이 있는 저축·투자가 없어요',
+  // 2026-12-17 사용자 결정(모은 금액까지 없앰): 고를 때 보조 줄은 매달 모을 금액
+  widgetGoalSub: (won: string) => `매달 ${won}`,
+  widgetGoalNone: '모으는 중인 저축·투자가 없어요',
   widgetGoalSaved: '위젯에 보일 저축·투자를 바꿨어요',
 
   // S-20 도움말

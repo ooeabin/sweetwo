@@ -20,6 +20,7 @@ import {
   planRatio,
   joinLineNote,
   lineOwnerSide,
+  leftoverMine,
   lineShares,
   ownerChoiceShown,
   planSummary,
@@ -27,7 +28,6 @@ import {
   type LineOwnerSide,
   SAVING_ART,
   savingKindByName,
-  savingLineNote,
   salaryChangedTaskOpen,
   todayKst,
 } from '@sweetwo/core';
@@ -50,7 +50,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
 import { useLeaveConfirm, useRemoveConfirm } from '../../../shared/confirm';
-import { draftChanged, toDraft, usePlanDraft, type DraftLine } from '../plan-draft';
+import { draftChanged, toDraft, toSave, usePlanDraft, type DraftLine } from '../plan-draft';
 import { changeBand, track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
@@ -61,7 +61,6 @@ import { MainFrame } from '../../frame';
 import { goalLineName } from '../check-line';
 import { copy, spendChipCategory, spendLineArt } from '../copy';
 import {
-  useGoalSaved,
   useGoals,
   useMe,
   usePartner,
@@ -103,7 +102,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     queryKey: [...qk.moneyIns, 'additional', monthStart, today],
     queryFn: () => fetchAdditionalIncome(monthStart, today),
   });
-  const saved = useGoalSaved();
   const write = useSplitWrite();
   const { masked } = useMask();
   const [edit, setEdit] = useState(false);
@@ -509,37 +507,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
 
   // 머리 ‘저장하기’: 초안을 한 번에(서버 save_template_lines, 한 트랜잭션).
   // 상대가 먼저 바꿨으면 아무것도 저장하지 않고 새로 받아올지 묻는다(2026-12-16 사용자 결정)
-  const payload = (): TemplateLineSave[] =>
-    draftLines.map((d) =>
-      d.kind === 'saving'
-        ? {
-            kind: 'saving' as const,
-            amount: d.amount,
-            ...(d.starter != null ? { starter: d.starter } : {}),
-            ...(d.newGoal
-              ? {
-                  new_goal: {
-                    name: d.newGoal.name,
-                    target: d.newGoal.target,
-                    deadline: d.newGoal.deadline,
-                    start: d.newGoal.start,
-                    owner: d.newGoal.owner,
-                    ...(d.newGoal.memo ? { memo: d.newGoal.memo } : {}),
-                  },
-                }
-              : { goal_id: d.goalId ?? undefined }),
-          }
-        : {
-            kind: 'custom' as const,
-            amount: d.amount,
-            ...(d.id ? { id: d.id } : {}),
-            ...(d.name ? { name: d.name } : {}),
-            ...(d.category ? { category: d.category } : {}),
-            ...(d.starter != null ? { starter: d.starter } : {}),
-            memo: d.memo ?? null,
-            user_id: d.userId ?? null,
-          },
-    );
+  const payload = (): TemplateLineSave[] => draftLines.map(toSave);
   const save = () =>
     run(async () => {
       if (!split || draft.version === null || !dirty) return;
@@ -701,22 +669,9 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         l.kind === 'saving' && l.goal_id && !edit && saving.ready
           ? saving.byId(l.goal_id)
           : undefined;
-      // 보조 줄(2026-11-19 짧게): 자동 정보가 맨 앞, 모은 금액 0원은 뺌(core savingLineNote)
-      const savedNote = si
-        ? savingLineNote(
-            {
-              saved: si.saved,
-              target: si.target,
-              pct: si.pct,
-              achieved: si.state === 'achieved',
-            },
-            won,
-          )
-        : undefined;
-      // 2026-12-02 ‘자동으로 나가요’ 보조 줄은 없앰(자동 줄 자체를 없앰).
-      // 2026-12-03: 메모가 있으면 보조 줄로 보여 줌(저금은 모은 금액 줄 다음)
+      // 2026-12-17: 저축·투자 줄 보조 줄(모은 금액)은 없앰. 메모가 있으면 그것만 보조 줄로
       const memo = l.memo?.trim() || (si ? (si.goal.memo?.trim() ?? undefined) : undefined);
-      const note = joinLineNote(undefined, [savedNote, memo]);
+      const note = joinLineNote(undefined, [memo]);
       // ‘같이’ 줄(연결)은 오른쪽 금액 아래 사람별 금액 한 줄(시작한 사람 먼저, 2026-12-07 ADR 0013)
       const amountSub =
         connected && ownerOf(l) == null
@@ -742,25 +697,11 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         amountSub,
         owner: ownerTag(l),
         label: si
-          ? spoken(
-              ownerSpoken(
-                l,
-                copy.savingRowLabel(
-                  name,
-                  won(l.amount),
-                  won(si.saved),
-                  si.target !== null ? (si.pct ?? 0) : null,
-                ),
-              ),
-            )
+          ? spoken(ownerSpoken(l, copy.savingRowLabel(name, won(l.amount))))
           : spoken(ownerSpoken(l, copy.rowLabel(name, won(l.amount)))),
         fresh: l.id === fresh,
         note,
-        // 2026-11-26: 0%면 막대를 그리지 않음(끊긴 구분선처럼 보여서). 보조 줄 “목표 금액 …”은 그대로
-        progress:
-          si && si.target !== null && (si.state === 'achieved' || si.bar > 0)
-            ? { percent: si.state === 'achieved' ? 100 : si.bar }
-            : undefined,
+        // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 진행 막대는 없앰
         // 2026-11-26 ‘W-01 정리 A안’: 누르면 열리는 줄은 모두 오른쪽 ›, 금액 끝선을 한 줄로.
         // 2026-12-04 사용자 제보 “목돈 눌렀을 때랑 관리비 눌렀을 때랑 이동 경로가 다름”: 저축·투자 줄도 지출 줄처럼
         // 금액 시트를 연다(시트 안 ‘자세히 보기’가 W-10으로). 2026-12-17(ADR 0015): 모든 줄을 누구나 고친다.
@@ -808,11 +749,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
             id: `income-${x.id}`,
             name,
             amount: shown(won(value)),
-            label: spoken(
-              mineRow
-                ? copy.incomeRowLabel(incomeName, won(value))
-                : copy.rowLabel(incomeName, won(value)),
-            ),
+            // 2026-12-17 사용자 결정 “밑줄 경로 없애고”: 내 줄도 누를 수 없어 ‘금액 고치기’를 뺌
+            label: spoken(copy.rowLabel(incomeName, won(value))),
             art: (
               <PersonDot
                 name={x.nickname ?? ''}
@@ -822,7 +760,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
               />
             ),
             note: !mineRow && value === 0 ? copy.incomeByPartner(name) : undefined,
-            onOpen: mineRow && canEditIncome ? openIncome : undefined,
+            // 2026-12-17 사용자 결정 “밑줄 경로 없애고”: 사람 줄은 보여 주기만(고치기는 수입 기록에서)
           };
         })
       : undefined;
@@ -945,6 +883,22 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     spend: spendSum,
     lines: savingLines.length + spendLines.length,
   });
+  // 2026-12-17 사용자 결정 “저축·투자/지출 돈 분배한 남은 금액 각각 알려줘야 할 것 같은데”:
+  // 사람마다 ‘제 월 수입 − 제가 낼 줄 금액 합’(core `leftoverMine`). 기준은 미계획과 같은 정기 월 수입(20 W-01 4e)
+  // 2026-12-17 사용자 결정 “둘 다 아무것도 계획 안 된 상태에서도 남은 금액 영역 보여 주지 말자”:
+  // 도넛·범례가 나오는 때(계획한 줄이 있을 때)만 함께 그린다
+  const remains =
+    twoPeople && p && summary.chart
+      ? [m, p].map((x) => {
+          const value = leftoverMine(x.monthly_income ?? 0, lines, { me: x.id, starterId });
+          return {
+            id: `remain-${x.id}`,
+            name: x.nickname || (x.id === m.id ? copy.ownerMeFallback : copy.partnerFallback),
+            amount: shown(won(value)),
+            short: value < 0,
+          };
+        })
+      : undefined;
   const showChart = summary.chart;
   const remaining = { key: 'free', name: copy.legendFreeName, value: left, short: summary.over };
   // 빈 지출 카드: 고정지출·생활비·직접 추가 줄이 하나도 없을 때(용돈·보내기 줄은 셈하지 않음). ‘+ 지출 추가’가 W-01e를 첫 달 칩(월세 …)으로 엶(spendAsk)
@@ -1037,8 +991,11 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           <PlanSummary
             label={copy.incomeRow}
             amount={shown(won(displayedIncome))}
-            incomeRecords={canEditIncome ? { label: copy.moneyInList, onClick: openMoneyIn } : undefined}
+            // 2026-12-17 사용자 결정 “8,700,000원에 밑줄로 경로 만들자 클릭하면 수입 기록 화면으로 이동”
+            onAmount={canEditIncome ? { label: copy.moneyInList, onClick: openMoneyIn } : undefined}
             people={incomePeople}
+            remains={remains}
+            remainsLabel={copy.remainsLabel}
             empty={
               summary.empty
                 ? {
@@ -1150,7 +1107,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
                 <ListRow
                   key={g.id}
                   label={g.name}
-                  value={won(saved.data?.[g.id] ?? 0)}
                   onClick={() => nav(savingPaths.item(g.id), { state: { templateId: split?.id } })}
                 />
               ))}

@@ -655,7 +655,7 @@ test('두 계정(찬우·예빈, 합쳐서): 예빈이 같이 쓰는 줄을 확�
   await yCtx.close();
 });
 
-test('홈 화면 위젯(26 v2.2): 홈 값으로 WG-01 대표 저금 %·기한 달, WG-04 다가오는 날을 금액 없이 브리지에 넘김', async ({
+test('홈 화면 위젯(26 v2.2): 홈 값으로 WG-01 대표 저축·투자, WG-04 다가오는 날을 금액 없이 브리지에 넘김', async ({
   page,
 }) => {
   await fakeBridge(page, { signedIn: true, pin: null });
@@ -682,12 +682,12 @@ test('홈 화면 위젯(26 v2.2): 홈 값으로 WG-01 대표 저금 %·기한 �
       next: { name: string; date: string; to: string } | null;
     };
   });
-  // 위젯 대표 저금에는 금액 없이 진행률과 기한을 전달
+  // 2026-12-17 ‘목표 금액·이미 모은 금액 없애기’: 퍼센트·기한 줄이 없어 이름 + ‘모으는 중’만 전달
   expect(last.save).toMatchObject({
     name: '내 집 마련',
-    big: '0%',
-    pct: 0,
-    line: '2031년 10월까지',
+    big: '모으는 중',
+    pct: null,
+    line: null,
   });
   expect(last.save?.to).toMatch(/^\/salary\/items\//);
   expect(JSON.stringify(last)).not.toMatch(/원/);

@@ -4,14 +4,14 @@ import { cx } from './cx';
 
 // 같이 모으기 상자(docs/design/components/SaveTogether.md, 2026-11-13 ADR 0009). 홈 주인공 H-10.
 // SaveTogether(틀: 머리 “같이 모으기” + D-day 알약 → 가로 넘김 칸 최대 3 + ‘저금 모두 보기 ›’ + 점 → ‘+ 수입 입력하기’),
-// 칸 하나 = SaveTogetherSlide(사람 + 이름 → 큰 숫자 → 막대 + 보조 줄들, 칸 전체가 버튼, 화면 읽기는 문장 하나).
+// 칸 하나 = SaveTogetherSlide(사람 + 이름 → 큰 숫자 → 보조 줄들, 칸 전체가 버튼, 화면 읽기는 문장 하나).
 // 2026-11-18: 누를 수 없는 정보 상자(칸은 div, onClick 없음, ‘모두 보기’ 칸 없음). 같이 모으기가 0개면 홈이 상자를 그리지 않음.
 // 2026-11-26 사용자 결정: 홈 칸 왼쪽 자리는 그 저축·투자의 그림(`art`, 파일이 없으면 칸째 없음), 사람 원은 머리 제목 오른쪽
 // 작은 겹친 Avatar(`owners`, 지금 보이는 칸 기준). W-10 묶음 카드(머리 없음)는 `people`을 칸 안에 그대로.
-// 2026-11-26 사용자 결정 ‘같이 모으기 C안’(홈 H-10, `variant="sentence"`): 막대·보조 줄 없이 칸 = 그림 + 이름표 13 slate
+// 2026-11-26 사용자 결정 ‘같이 모으기 C안’(홈 H-10, `variant="sentence"`): 보조 줄 없이 칸 = 그림 + 이름표 13 slate
 // → 4 → 금액 22/700 → 8 → 문장 한 줄 15/400 ink(`say`, 강조 금액만 accent-app-text 700). W-10 묶음 카드는 그대로.
 
-/** C안 문장 한 줄. 글자 하나, 또는 가운데 금액만 강조(“목표까지 {em} 남았어요”) */
+/** C안 문장 한 줄. 글자 하나, 또는 가운데 금액만 강조 */
 export type SaveTogetherSay = string | { lead: string; em: string; tail: string };
 
 export interface SaveTogetherSlideProps {
@@ -20,14 +20,11 @@ export interface SaveTogetherSlideProps {
   /** 이름 왼쪽 그림(2026-11-26 홈 H-10, `Illustration`이 파일이 없으면 null을 돌려주면 자리도 없음) */
   art?: ReactNode;
   name: string;
-  /** 큰 숫자(모은 금액, 퍼센트만이면 “62%”) */
+  /** 큰 숫자(모은 금액) */
   amount: ReactNode;
-  /** 막대 채움 0~100(목표 금액이 없으면 null = 막대 없음) */
-  bar: number | null;
-  /** 막대·숫자 아래 회색 줄들(목표 금액의 몇 %, 이번 달 +, 기한까지, 각자 금액, 멈춤). 순서대로, 줄마다 두 줄까지 */
+  /** 숫자 아래 회색 줄들(이번 달 +, 각자 금액). 순서대로, 줄마다 두 줄까지
+   *  (2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 진행 막대·‘다 모았어요’ 배지는 없앰) */
   lines?: ReactNode[];
-  /** 다 모음 배지(“다 모았어요”) */
-  done?: string;
   /** C안 문장 한 줄(홈 H-10, `variant="sentence"`일 때만 그림. 없으면 문장 줄 없음) */
   say?: SaveTogetherSay;
   /** 화면 읽기 문장 하나 */
@@ -41,9 +38,7 @@ export function SaveTogetherSlide({
   art,
   name,
   amount,
-  bar,
   lines = [],
-  done,
   say,
   label,
   onClick,
@@ -84,14 +79,8 @@ export function SaveTogetherSlide({
         {art}
         {people}
         <span className="hg-together__name">{name}</span>
-        {done && <span className="hg-badge hg-badge--achieved">{done}</span>}
       </span>
       <span className="hg-together__amount">{amount}</span>
-      {bar !== null && (
-        <span className="hg-together__bar" aria-hidden="true">
-          <i style={{ width: `${Math.max(0, Math.min(100, bar))}%` }} />
-        </span>
-      )}
       {lines.map((l, i) => (
         <span key={i} className="hg-together__line">
           {l}

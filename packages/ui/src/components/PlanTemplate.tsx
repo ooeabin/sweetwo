@@ -88,13 +88,15 @@ export interface PlanSummaryPerson {
 export function PlanSummary({
   label,
   amount,
-  incomeRecords,
+  onAmount,
   people,
   title,
   titleError,
   bar,
   barLabel,
   legend,
+  remains,
+  remainsLabel,
   table,
   empty,
 }: {
@@ -102,8 +104,11 @@ export function PlanSummary({
   label: string;
   /** 큰 금액 글자(금액 가리기면 앱이 화면 읽기 글자를 붙인 노드로) */
   amount: ReactNode;
-  /** 월 수입 이름표 옆의 원형 수입 기록 버튼. */
-  incomeRecords?: { label: string; onClick: () => void };
+  /**
+   * 큰 금액을 누르는 길(2026-12-17 사용자 결정 “+랑 밑줄 경로 없애고 금액에 밑줄로 경로 만들자”):
+   * 금액 글자에 밑줄이 붙고 누르면 수입 기록(W-20b)으로. 예전 이름표 옆 원형 ‘+’ 버튼은 없앰
+   */
+  onAmount?: { label: string; onClick: () => void };
   people?: PlanSummaryPerson[];
   /** 굵은 한 문장(숫자는 <em>) */
   title?: ReactNode;
@@ -125,6 +130,20 @@ export function PlanSummary({
     short?: boolean;
   }[];
   /**
+   * 사람별 남은 금액(2026-12-17 사용자 결정 “저축·투자/지출 돈 분배한 남은 금액 각각 알려줘야 할 것 같은데”):
+   * 범례 아래 구분선 + **프로필 사진 없이 한 줄**(2026-12-17 사용자 결정 “프사 없이 한 줄로 표현해 줘”) —
+   * 왼쪽 이름표 “남은 금액” + 오른쪽에 사람마다 “{이름} {금액}”(13px, 금액만 700).
+   * 그 사람 몫이 제 월 수입을 넘으면 `short`로 금액만 danger. 연결된 두 사람일 때만 준다
+   */
+  remains?: {
+    id: string;
+    name: string;
+    amount: ReactNode;
+    short?: boolean;
+  }[];
+  /** 사람별 남은 금액 묶음의 이름표(“남은 금액”) */
+  remainsLabel?: string;
+  /**
    * 저축·투자 0원 행동 줄(2026-11-27 사용자 결정 ‘저축·투자 0원 요약 ①’):
    * 왼쪽 40 둥근 사각 칸(surface-alt + ink-2 Phosphor plus) + 두 줄(위 13/400 slate, 아래 15/700 ink) + 오른쪽 ›, 줄 전체가 버튼.
    * 화면 읽기 이름은 두 줄을 이은 문장. 주면 도넛·범례 대신 이 줄 + table
@@ -144,20 +163,21 @@ export function PlanSummary({
       <div className="hg-plansum__sal">
         <div className="hg-plansum__head">
           <p className="hg-plansum__label">{label}</p>
-          {incomeRecords && (
+        </div>
+        <p className="hg-plansum__amt">
+          {onAmount ? (
             <button
               type="button"
-              className="hg-addrow hg-plansum__add"
-              aria-label={incomeRecords.label}
-              onClick={incomeRecords.onClick}
+              className="hg-plansum__amtbtn"
+              aria-label={onAmount.label}
+              onClick={onAmount.onClick}
             >
-              <span className="hg-addrow__icon" aria-hidden="true">
-                <PlusIcon />
-              </span>
+              {amount}
             </button>
+          ) : (
+            amount
           )}
-        </div>
-        <p className="hg-plansum__amt">{amount}</p>
+        </p>
       </div>
       {people && people.length > 0 && (
         <div className="hg-plansum__people">
@@ -238,6 +258,19 @@ export function PlanSummary({
               ))}
             </ul>
           )}
+        </div>
+      )}
+      {remains && remains.length > 0 && (
+        <div className="hg-plansum__remains">
+          <p className="hg-plansum__label">{remainsLabel}</p>
+          <ul className="hg-plansum__rlist" role="list" aria-label={remainsLabel}>
+            {remains.map((r) => (
+              <li key={r.id} className={cx(r.short && 'is-short')}>
+                <span className="hg-plansum__rname">{r.name}</span>{' '}
+                <span className="hg-plansum__rval">{r.amount}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </>

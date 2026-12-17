@@ -142,7 +142,7 @@ test('W-01(흰 바탕): 영역 사이 = 8px 회색 띠, 보이는 위 32(마지�
   const bands = await bandGaps(page);
   expect(bands.length).toBe(2);
   for (const b of bands) expect(b.below).toBe(24);
-  expect(bands[1]?.above).toBe(32);
+  expect(bands[1]?.above).toBe(28);
 });
 
 test('바탕: 홈 월 수입 영역은 전용 색, 템플릿·이번 달 수입 체크는 공통 회색', async ({

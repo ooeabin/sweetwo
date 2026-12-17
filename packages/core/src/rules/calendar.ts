@@ -1,18 +1,18 @@
 import { addDays, daysBetween } from '../date';
 import { baseDateIn } from '../onboarding/cycle';
 import type { BaseDay } from '../onboarding/cycle';
-import { deadlineDay } from './saving-item';
 
 // 캘린더 금융 일정(docs/spec/24-calendar.md ‘캘린더 범위’, 재기획 2026-10-25). 읽기 전용이고 누르면 해당 화면.
 // 월급날(주말·공휴일이면 직전 영업일, 두 사람이 끄면 그대로), 월급날 확인 목록 안내 띠(다음 월급날 3일 전 ~ 전날, 손 줄이 남았을 때만, W-02),
-// 저금 항목 목표 기한(기한의 달 말일, 2026-11-09), 매년 목표 쓸 곳(그 달 1일, 지금 쓰는 곳 없음), 자산·대출 만기.
+// 매년 목표 쓸 곳(그 달 1일, 지금 쓰는 곳 없음), 자산·대출 만기.
+// 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 저축·투자 목표 기한 일정(kind 'deadline')은 없앴다.
 
 /**
  * note = 쓸 곳 메모 날짜(W-14, 2026-11-13 v2.2, 24 ‘캘린더 v2.2’).
  * auto = 날짜 없는 사람의 자동 줄 나가는 날(07 6장, 2026-11-14 R6: 확인 목록이 없어 그날 보이는 곳이 없었음)
  */
 // 2026-12-02 자동 줄을 없애며 kind 'auto'(자동으로 나가는 날)도 없앰
-export type MoneyKind = 'payday' | 'review' | 'deadline' | 'goal' | 'maturity' | 'note';
+export type MoneyKind = 'payday' | 'review' | 'goal' | 'maturity' | 'note';
 export interface MoneyDate {
   date: string;
   kind: MoneyKind;
@@ -71,7 +71,6 @@ export interface MoneyInput {
   reviewFor?: string | null;
   maturities: { id: string; name: string; date: string }[];
   /** 저금 항목 기한(YYYY-MM-DD, 저장은 그 달 1일). 일정은 그 달 말일. 모으는 중인 것만 넘김 */
-  goalDeadlines: { id: string; name: string; date: string }[];
   /** 매년 목표 쓸 곳(기한의 달) */
   yearlyGoals: { id: string; name: string; month: number }[];
   /** 안 낸 쓸 곳 메모 날짜(W-14, 2026-11-13). goal = 저금 id */
@@ -123,9 +122,6 @@ export function moneyDates(y: number, m: number, o: MoneyInput) {
   for (const a of o.maturities)
     if (a.date.slice(0, 7) === ym)
       out.push({ date: a.date, kind: 'maturity', name: a.name, ref: a.id });
-  for (const g of o.goalDeadlines)
-    if (g.date.slice(0, 7) === ym)
-      out.push({ date: deadlineDay(g.date), kind: 'deadline', name: g.name, ref: g.id });
   for (const g of o.yearlyGoals)
     if (g.month === m) out.push({ date: first, kind: 'goal', name: g.name, ref: g.id });
   for (const n of o.notes ?? [])

@@ -1,10 +1,10 @@
 import { type Won } from '../money';
 import { type SpendCategory } from './spend-category';
-import { type YearMonth } from '../onboarding/month';
-import { savingNeed } from './saving-item';
 
 // 월급 계획 추천값(docs/spec/17-onboarding-2.md O-50, 06-calc-allocation.md 3장, 18 P-06).
-// 2026-11-08 ADR 0007: 비상금 기본 항목 없음, 저금 줄 = 저금 항목(목표 금액·기한이 있으면 월 필요액까지).
+// 2026-11-08 ADR 0007: 비상금 기본 항목 없음, 저금 줄 = 저금 항목.
+// 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 월 필요액(목표 금액 ÷ 기한)이라는 셈이 없어져
+// 저금 줄 추천값은 늘 지금 금액 그대로다(새 저금 줄을 앱이 지어내지 않는다).
 
 // 줄 종류 'send'·'shared_account'는 DB enum에만 남은 옛 값(2026-11-30 ADR 0011로 없앰, 서버가 받지 않음).
 // 앱 화면 PR(3·4)이 마지막 비교를 지운 뒤 타입에서도 뺌.
@@ -22,8 +22,6 @@ export interface SplitLineDraft {
   userId?: string;
   /** 직접 추가 줄 */
   name?: string;
-  /** 저금 줄: 월 필요액(목표 금액과 기한이 있는 저금 항목만) */
-  need?: Won | null;
 }
 
 /** 1만 원 단위 반올림 */
@@ -60,12 +58,9 @@ export function recommendSpendLines(income: Won): SplitLineDraft[] {
   })).filter((l) => l.amount > 0);
 }
 
-/** 저금 항목(추천값 재료). 목표 금액·기한이 있으면 월 필요액까지 채움 */
+/** 저금 항목(추천값 재료): 줄 순서를 맞추는 id만(2026-12-17 목표 금액·기한 없앰) */
 export interface SavingPlanItem {
   id: string;
-  target: Won | null;
-  saved: Won;
-  deadline: YearMonth | null;
 }
 
 export interface RecommendInput {
@@ -73,7 +68,7 @@ export interface RecommendInput {
   income: Won;
   /** 저금 줄 순서대로(저금 묶음 순서 = 만든 순서) */
   items: SavingPlanItem[];
-  /** 지금 저금 줄 금액. 월 필요액이 없는 항목(목표 금액·기한 없음)은 이 금액 그대로(06 3-2) */
+  /** 지금 저금 줄 금액(저금 줄은 늘 이 금액 그대로, 06 3-2) */
   current?: Record<string, Won>;
   /** 금액을 그대로 두는 저금 줄(남의 몫 저축·투자 줄, core refillLocks, ADR 0011 결정 4) */
   keep?: Record<string, Won>;
@@ -108,21 +103,12 @@ export function recommendSplit(o: RecommendInput): SplitLineDraft[] {
   }));
   // 처음 만들 때(spend)만 추천 지출 줄. 지출 줄이 이미 있으면 그대로 둔다(‘추천값으로 다시 채우기’)
   const spend = custom.length > 0 ? custom : o.spend ? recommendSpendLines(income) : [];
-  const customSum = spend.reduce((t, c) => t + c.amount, 0);
-  const plan = o.items.map((it) => {
-    const need = savingNeed(it, o.now);
-    const fixedAmount = o.keep?.[it.id] ?? (need === null ? (o.current?.[it.id] ?? 0) : undefined);
-    return { it, need, fixedAmount };
-  });
-  const kept = plan.reduce((t, p) => t + (p.fixedAmount ?? 0), 0);
-  let left = income - customSum - kept;
-  const savings: SplitLineDraft[] = plan.map(({ it, need, fixedAmount }) => {
-    if (fixedAmount !== undefined)
-      return { kind: 'saving', goalId: it.id, amount: fixedAmount, need };
-    const amount = Math.max(Math.min(need ?? 0, floor10k(left)), 0);
-    left -= amount;
-    return { kind: 'saving', goalId: it.id, amount, need };
-  });
+  // 저금 줄은 지금 금액 그대로(2026-12-17: 월 필요액이 없어져 앱이 새 금액을 정하지 않는다)
+  const savings: SplitLineDraft[] = o.items.map((it) => ({
+    kind: 'saving',
+    goalId: it.id,
+    amount: o.keep?.[it.id] ?? o.current?.[it.id] ?? 0,
+  }));
   return [...savings, ...spend].filter((l) => l.amount > 0);
 }
 
@@ -141,29 +127,6 @@ export const splitLineDefaults = (kind: SplitKind) => ({
   autoDay: null as number | null,
 });
 
-export interface JointRefillInput {
-  /** 지금 공동 월급 계획 줄(시작한 사람이 정한 값) */
-  lines: SplitLineDraft[];
-  /** 합류한 사람 실수령 */
-  income: Won;
-  /** 저금 줄의 저금 항목(월 필요액 계산) */
-  items: SavingPlanItem[];
-  now?: Date;
-}
-
-/**
- * 합류: 공동 월급 계획 다시 채우기(18 P-06). 있던 줄은 줄이지 않음. 늘어난 수입을 저금 묶음 순서대로
- * 목표 금액·기한이 있는 항목의 월 필요액까지 더함. 남으면 미계획 금액.
- * 2026-12-01 사용자 결정: 합류한 사람 용돈 줄(예전 실수령 × 10%)은 만들지 않음
- */
-export function jointRefill(o: JointRefillInput): SplitLineDraft[] {
-  let extra = Math.max(o.income, 0);
-  return o.lines.map((l) => {
-    if (l.kind !== 'saving') return l;
-    const it = o.items.find((x) => x.id === l.goalId);
-    const need = it ? savingNeed(it, o.now) : null;
-    const add = need === null ? 0 : Math.max(Math.min(need - l.amount, floor10k(extra)), 0);
-    extra -= add;
-    return { ...l, amount: l.amount + add };
-  });
-}
+// 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 합류할 때 늘어난 수입을 저금 줄 월 필요액까지
+// 채우던 jointRefill은 없앴다(채울 기준이 없다). 합류한 사람 수입은 그대로 미계획 금액이 되고,
+// 어디에 쓸지는 둘이 W-01에서 정한다

@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 export type BadgeKind =
   | 'temp'
   | 'done'
-  | 'achieved'
   | 'warn'
   | 'together'
   | 'family'

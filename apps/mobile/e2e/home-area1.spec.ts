@@ -126,7 +126,20 @@ test('H-16 다가오는 날 상자는 없앰: 캘린더 타일 한 곳에서만 
   await expect(page).toHaveURL(/\/calendar$/);
 });
 
-test('일정이 없으면 캘린더 타일은 “기념일을 입력해 보세요”', async ({ page }) => {
+test('일정이 없으면 캘린더 타일은 가장 가까운 공휴일(2026-12-17 사용자 결정)', async ({ page }) => {
+  await open(page, (db) => {
+    db.holidays.push(
+      { date: '2026-10-03', name: '개천절', kind: 'holiday' }, // 지난 날은 안 씀
+      { date: '2026-10-09', name: '한글날 (대체)', kind: 'substitute' },
+      { date: '2026-12-25', name: '성탄절', kind: 'holiday' },
+    );
+  });
+  // 가장 가까운 공휴일 하나, 대체공휴일 꼬리말은 떼고 D-day로
+  await expect(page.getByRole('button', { name: /^캘린더/ })).toContainText('한글날 D-2');
+  await expect(page.locator('.hg-hubup')).toHaveCount(0);
+});
+
+test('일정도 공휴일도 없을 때만 캘린더 타일은 “기념일을 입력해 보세요”', async ({ page }) => {
   await open(page);
   await expect(page.getByRole('button', { name: /^캘린더/ })).toContainText(
     '기념일을 입력해 보세요',
@@ -224,29 +237,7 @@ test('H-12 결혼 준비 메모 상자는 없앰(2026-11-26 사용자 결정): �
   await expect(page.locator('.hg-hubtile.hg-hub__wide')).toHaveCount(0);
 });
 
-test('목표 달성: 홈을 열어도 W-12로 넘어가지 않고 띠 “{이름} 다 모았어요”가 뜸 → W-12(머리글 없음) → 고르면 띠가 사라짐', async ({
-  page,
-}) => {
-  const db = await open(page, (d) => {
-    const g = d.goals.find((x) => x.id === 'goal-h');
-    Object.assign(g ?? {}, { status: 'achieved', achieved_seen: [] });
-    d.goalStory = { months: 3, together: 0 };
-  });
-  await expect(page.locator('.hg-hub')).toBeVisible();
-  await page.waitForTimeout(800);
-  await expect(page).toHaveURL(/\/$/);
-  expect(await homeTaskTexts(page)).toContain('내 집 마련 다 모았어요');
-  await (await homeTask(page, '내 집 마련 다 모았어요')).click();
-  await expect(page).toHaveURL(/\/salary\/items\/goal-h\/achieved$/);
-  await expect(page.locator('.hg-celebrate__title')).toHaveText('내 집 마련');
-  await expect(page.locator('.hg-celebrate__eyebrow')).toHaveCount(0);
-  await expect(page.getByText('다 모았어요')).toHaveCount(0);
-  await page.getByRole('button', { name: '다음' }).click();
-  await page.getByRole('radio', { name: '계속 모을게요' }).click();
-  await expect.poll(() => db.goals.find((g) => g.id === 'goal-h')?.target_amount).toBeNull();
-  await page.goto('/');
-  expect(await homeTaskTexts(page)).not.toContain('내 집 마련 다 모았어요');
-});
+// 달성 띠(5c) 검사는 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’로 그 띠와 함께 없앰
 
 test('모으는 저금이 하나도 없고 그만 모은 것이 있으면 H-10이 없고 띠 “다음엔 뭘 모을까요?” → W-01 저축·투자 묶음', async ({
   page,

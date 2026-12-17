@@ -34,13 +34,12 @@ test('기록 0건: 한 줄 3,500,000원 → W-20b 월 수입 3,500,000원 → 3,
   await openList(page);
   const hero = page.locator('.hg-fdhero');
   await expect(hero.locator('.hg-fdhero__amt')).toContainText('3,500,000원');
-  await expect(
-    hero.getByRole('button', { name: /월 수입 금액 고치기/ }).locator('.hg-ico'),
-  ).toHaveCount(0);
   await expect(page.getByText('+3,500,000원')).toBeVisible();
   await expect(page.getByText('자동', { exact: false }).first()).toBeVisible();
   expect(sv.moneyIns).toHaveLength(0); // 저장 전에는 기록 없음
-  await hero.getByRole('button', { name: /월 수입 금액 고치기/ }).click();
+  // 2026-12-17 사용자 결정 “수입 기록에서 내 월 수입은 고치기 가능하도록”: 월 수입 줄을 눌러 고친다
+  await expect(hero.getByRole('button', { name: /월 수입 금액 고치기/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /^월 수입/ }).first().click();
   const sheet = page.getByRole('dialog');
   await sheet.getByLabel('월 수입 금액').fill('3000000');
   await sheet.getByRole('button', { name: '확인' }).click();
@@ -99,10 +98,7 @@ test('손대지 않고 첫 확인 → 프로필 월 수입으로 자동 기록(�
 test('0원으로 저장하면 기록 없이 닫고 다시 안 물음', async ({ page }) => {
   const { sv } = await open(page);
   await openList(page);
-  await page
-    .locator('.hg-fdhero')
-    .getByRole('button', { name: /월 수입 금액 고치기/ })
-    .click();
+  await page.getByRole('button', { name: /^월 수입/ }).first().click();
   await page.getByRole('dialog').getByLabel('월 수입 금액').fill('0');
   await page.getByRole('dialog').getByRole('button', { name: '확인' }).click();
   await expect(page.locator('.hg-fdhero__amt')).toContainText('0원');
@@ -113,7 +109,7 @@ test('0원으로 저장하면 기록 없이 닫고 다시 안 물음', async ({ 
   expect(sv.moneyIns).toHaveLength(0);
 });
 
-test('월 수입 0원 + 기록 없음: W-02 한 줄 값 0원, W-20b 큰 금액 0원 버튼, 기본값 줄 없음', async ({
+test('월 수입 0원 + 기록 없음: W-02 한 줄 값 0원, W-20b 큰 금액 0원 버튼(고칠 줄이 없을 때만), 기본값 줄 없음', async ({
   page,
 }) => {
   await open(page, (db) => Object.assign(db.me, { monthly_income: 0 }));

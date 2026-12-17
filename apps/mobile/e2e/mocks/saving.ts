@@ -124,6 +124,7 @@ export async function mockSaving(page: Page, db: MemDb, s: SavingDb, viewer: str
           amount: pay,
           received_on: c.cycle_start,
           kind: 'salary',
+          name: null,
           source: 'payday_auto',
           created_at: new Date().toISOString(),
           deleted_at: null,
@@ -148,6 +149,7 @@ export async function mockSaving(page: Page, db: MemDb, s: SavingDb, viewer: str
         amount: amt,
         received_on: c.cycle_start,
         kind: 'salary',
+        name: null,
         source: 'payday_auto',
         created_at: new Date().toISOString(),
         deleted_at: null,
@@ -246,6 +248,8 @@ export async function mockSaving(page: Page, db: MemDb, s: SavingDb, viewer: str
         amount: b0.p_amount,
         received_on: b0.p_received_on ?? new Date().toISOString().slice(0, 10),
         kind: b0.p_kind ?? 'etc',
+        // 2026-12-17 ‘직접 정하기’ 이름(20270211090000)
+        name: b0.p_name ?? null,
         source: 'manual',
         created_at: new Date().toISOString(),
         deleted_at: null,
@@ -309,6 +313,8 @@ export async function mockSaving(page: Page, db: MemDb, s: SavingDb, viewer: str
       if (b0.p_amount != null) mi.amount = b0.p_amount;
       if (b0.p_received_on) mi.received_on = b0.p_received_on;
       if (b0.p_kind) mi.kind = b0.p_kind;
+      if (b0.p_clear_name) mi.name = null;
+      else if (b0.p_name != null) mi.name = b0.p_name;
       return json(route, null);
     }
     if (

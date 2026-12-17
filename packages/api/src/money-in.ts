@@ -1,6 +1,5 @@
 import {
   MoneyInPeriodSchema,
-  MoneyInPutSchema,
   MoneyInRowSchema,
   type MoneyInPeriod,
   type MoneyInRowResponse,
@@ -64,45 +63,45 @@ export async function fetchAdditionalIncome(from: string, to: string): Promise<R
   }
 }
 
-/** 기록마다 저금에 나눠 넣은 금액 합(내가 볼 수 있는 goal_move_public, W-20b). money_in id → 합 */
-export async function fetchMoneyInPuts(): Promise<Record<string, number>> {
-  const { data, error } = await supabase()
-    .from('goal_move_public')
-    .select('money_in_id, amount')
-    .not('money_in_id', 'is', null);
-  fail(error);
-  const out: Record<string, number> = {};
-  for (const r of (data ?? []).map((x) => MoneyInPutSchema.parse(x)))
-    if (r.money_in_id) out[r.money_in_id] = (out[r.money_in_id] ?? 0) + r.amount;
-  return out;
-}
+// 2026-12-17 사용자 결정 ‘모은 금액 없애기’: 수입을 저축·투자에 나눠 넣기(W-20a)와 그 합계 읽기는 없앴다
 
 /** W-20 기록(log_money_in). receivedOn 생략 = 오늘(KST). 새 기록 id */
 export async function logMoneyIn(o: {
   amount: number;
   receivedOn?: string;
   kind?: MoneyInKind;
+  /** 사람이 붙인 이름(2026-12-17 ‘직접 정하기’로 만든 기록만. 종류 칩 기록은 없음) */
+  name?: string;
 }): Promise<string> {
   const { data, error } = await supabase().rpc('log_money_in', {
     p_amount: o.amount,
     p_received_on: o.receivedOn,
     p_kind: o.kind,
+    p_name: o.name,
   });
   failMoney(error);
   if (typeof data !== 'string') throw new AuthCallError('unknown');
   return data;
 }
 
-/** 받은 날·금액·종류 고치기(money_in_set). 나눠 넣은 합보다 적게는 못 줄임(bad_amount) */
+/** 받은 날·금액·종류·이름 고치기(money_in_set) */
 export async function updateMoneyIn(
   id: string,
-  o: { amount?: number; receivedOn?: string; kind?: MoneyInKind },
+  o: {
+    amount?: number;
+    receivedOn?: string;
+    kind?: MoneyInKind;
+    /** 이름(2026-12-17). null을 주면 지움(종류 칩으로 바꿀 때) */
+    name?: string | null;
+  },
 ) {
   const { error } = await supabase().rpc('money_in_set', {
     p_id: id,
     p_amount: o.amount,
     p_received_on: o.receivedOn,
     p_kind: o.kind,
+    p_name: o.name ?? undefined,
+    p_clear_name: o.name === null ? true : undefined,
   });
   failMoney(error);
 }
@@ -132,18 +131,6 @@ export async function restoreMoneyIn(id: string) {
   failMoney(error);
 }
 
-/** W-20a 저금에 나눠 넣기(distribute_money_in). 0원 줄은 건너뜀. 넣은 저금 수 */
-export async function distributeMoneyIn(
-  id: string,
-  items: { goalId: string; amount: number }[],
-): Promise<number> {
-  const { data, error } = await supabase().rpc('distribute_money_in', {
-    p_money_in: id,
-    p_items: items.map((i) => ({ goal_id: i.goalId, amount: i.amount })),
-  });
-  failMoney(error);
-  return typeof data === 'number' ? data : 0;
-}
 
 /** 날짜 없는 사람의 기간(money_in_period, core moneyInPeriod와 같은 값). today 생략 = 오늘(KST) */
 export async function fetchMoneyInPeriod(today?: string): Promise<MoneyInPeriod> {

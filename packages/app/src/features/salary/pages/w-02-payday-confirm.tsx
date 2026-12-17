@@ -18,7 +18,6 @@ import {
   periodFillPct,
   periodNeeded,
   savedSum,
-  savingLineNote,
   checkLinesFor,
   type CheckChip,
   kstDateOf,
@@ -71,7 +70,6 @@ import { salaryPaths, savingListPath, savingPaths, togetherPaths } from '../path
 import { IncomeLine } from '../money-in-rows';
 import { SalaryLoadError, SalaryLoading, useSalaryTitle } from '../salary-tab';
 import { useSavingItems } from '../saving';
-import { AchieveWatch } from '../saving-parts';
 import { LastMonthNote, lateLines, lateOpen } from './w-02-last-month';
 import { W02aOtherAmount } from './w-02a-other-amount';
 import { useBackOr } from '../../../shared/back-or';
@@ -250,21 +248,7 @@ export function W02PaydayConfirm() {
               name: si.goal.name,
               amount: won(l.amount),
               label: spoken(copy.rowLabel(si.goal.name, won(l.amount))),
-              note: joinLineNote(receiptAutoNote(l, null, true), [
-                savingLineNote(
-                  {
-                    saved: si.saved,
-                    target: si.target,
-                    pct: si.pct,
-                    achieved: si.state === 'achieved',
-                  },
-                  won,
-                ),
-              ]),
-              progress:
-                si.target !== null
-                  ? { percent: si.state === 'achieved' ? 100 : si.bar }
-                  : undefined,
+              note: joinLineNote(receiptAutoNote(l, null, true), []),
               onOpen: () => nav(savingPaths.item(si.goal.id)),
             },
           ];
@@ -597,7 +581,6 @@ export function W02PaydayConfirm() {
 
   return frame(
     <>
-      <AchieveWatch from="checklist" />
       {noLines && (!ownEmpty || cycles.length > 1) && <MonthHero pill={datePill} />}
       {!noLines && (
         <PaydayPaper>

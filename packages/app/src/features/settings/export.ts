@@ -148,14 +148,8 @@ export function buildExport(
       copy.ex.heads.goals,
       d.goals
         .filter((g) => !g.deleted_at)
-        .map((g) => [
-          g.name,
-          g.target_amount,
-          d.saved[g.id] ?? 0,
-          g.deadline,
-          copy.ex.goalStatus[savingState(g)],
-          monthly(g.id),
-        ]),
+        // 2026-12-17 사용자 결정(목표 금액·이미 모은 금액·모은 금액 없애기): 이름·상태·매달 금액만
+        .map((g) => [g.name, copy.ex.goalStatus[savingState(g)], monthly(g.id)]),
     ),
   });
   files.push({

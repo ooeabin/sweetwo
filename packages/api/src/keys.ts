@@ -60,8 +60,6 @@ export const qk = {
   checklists: (today: string) => ['pay_checklist', today] as const,
   pastChecklists: (owner: string | null, before: string) =>
     ['pay_checklist', 'past', owner ?? 'joint', before] as const,
-  /** 저금 항목별 모은 금액 */
-  goalSaved: ['goal_saved'] as const,
   pendingTerms: ['pending_terms'] as const,
   mailBounced: ['mail_bounced'] as const,
   /** 저금 항목 하나의 체크 줄(W-10 저금 내역) */
@@ -90,19 +88,17 @@ export const qk = {
   rankViewed: ['rank_view'] as const,
   /** 다시 연결 요청(reconnect_request, 보낸 것·받은 것). 해제 기록 키 아래라 해제가 바뀌면 같이 */
   reconnectRequests: ['couple_unlink', 'reconnect_request'] as const,
-  /** 합류 때 모은 금액을 더할 상대 첫 공동 저금(join_saving_offer, 18 P-09). 저금 키 아래 */
-  joinSavingOffer: ['goals', 'join_offer'] as const,
   /** 이번 달 우리 둘 카드(month_us_card, 19 H-14) */
   monthUs: ['month_us'] as const,
 };
 
-/** 월급 계획이 바뀌면 다시 읽을 것(W-01 줄 RPC 뒤, Realtime salary_split 신호): 월급 계획, 체크리스트, 저금 항목, 모은 금액 */
-export const splitKeys = [qk.splits, ['pay_checklist'], qk.goals, qk.goalSaved] as const;
+/** 월 수입 계획이 바뀌면 다시 읽을 것(W-01 줄 RPC 뒤, Realtime salary_split 신호): 계획, 확인 목록, 저축·투자 */
+export const splitKeys = [qk.splits, ['pay_checklist'], qk.goals] as const;
 
 /** 월급 변경이 바뀌면 다시 읽을 것(schedule/cancel_salary_change 뒤, Realtime salary_change): 변경 목록, 나, 상대, 월급 계획 쪽 */
 export const salaryChangeKeys = [qk.salaryChanges, qk.me, qk.partner, ...splitKeys] as const;
-/** 모은 금액이 바뀌면 다시 읽을 것(바로잡기, 잔액 맞추기, 냈어요, 돈 나눠 넣기 뒤): 저금, 모은 금액, 움직임, 메모 */
-export const savingKeys = [qk.goals, qk.goalSaved, ['goal_move'], ['saving_note']] as const;
+/** 저축·투자 쪽이 바뀌면 다시 읽을 것(2026-12-17 ‘모은 금액’을 없애 저금과 쓸 곳 메모만) */
+export const savingKeys = [qk.goals, ['saving_note']] as const;
 /** 수입 적기가 바뀌면(기록·고치기·지우기·나눠 넣기 뒤, Realtime money_in) */
 export const moneyInKeys = [qk.moneyIns, ...savingKeys] as const;
 /** 순위·동의가 바뀌면(request/answer/turnOff, record_rank_view, Realtime rank_consent_request) */

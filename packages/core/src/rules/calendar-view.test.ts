@@ -50,7 +50,6 @@ describe('경조사 그림 키', () => {
     expect(MONEY_ART_KEYS).toHaveLength(4);
     expect(moneyArtKey('payday')).toBe('wallet');
     expect(moneyArtKey('maturity')).toBe('vault');
-    expect(moneyArtKey('deadline')).toBe('flag-pennant');
     expect(moneyArtKey('goal')).toBe('flag-pennant');
     expect(moneyArtKey('note')).toBe('receipt');
     expect(moneyArtKey('review')).toBeNull();

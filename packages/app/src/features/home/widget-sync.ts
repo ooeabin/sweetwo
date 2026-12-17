@@ -1,7 +1,6 @@
 import {
   addDays,
   readWon,
-  savingPct,
   type HeroGoal,
   type HeroItem,
   type HomeUpcoming,
@@ -20,32 +19,33 @@ import { copy } from './copy';
 
 type SaveIn = {
   hero: HeroItem | undefined;
-  savedOf: (id: string) => number;
   /** S-22 ‘위젯에 금액 보이기’(기기마다)를 켰고 앱 금액 가리기가 꺼져 있을 때만 true */
   amounts?: boolean;
 };
 type NextIn = { today: string; care: HomeUpcoming | undefined; note: SavingNoteRow | undefined };
 
-/** WG-01: 대표 저금(H-10 첫 칸) → 이름 + 큰 % (목표 금액이 없으면 “모으는 중”) + 기한 달 */
-export function widgetSave({ hero, savedOf, amounts = false }: SaveIn): WidgetData['save'] {
+/**
+ * WG-01: 대표 저축·투자(H-10 첫 칸) → 이름 + “모으는 중”.
+ * 2026-12-17 사용자 결정(목표 금액·이미 모은 금액·모은 금액 없애기): 퍼센트·진행 원·기한 줄·‘다 모았어요’는 없고,
+ * 금액을 켜면 **매달 모을 금액** 한 줄(쌓인 금액이라는 것이 없다)
+ */
+export function widgetSave({ hero, amounts = false }: SaveIn): WidgetData['save'] {
   if (!hero) return null;
   const g = hero.goal;
-  const pct = savingPct(savedOf(g.id), g.target_amount);
-  const done = pct !== null && pct >= 100;
   return {
     name: g.name,
-    big: pct === null ? copy.widgetSaving : `${pct}%`,
-    pct: pct === null ? null : Math.min(pct, 100),
-    line: g.deadline && !done ? copy.remainPercent(g.deadline) : null,
-    done: done ? copy.doneBadge : null,
-    amount: amounts ? copy.widgetAmount(readWon(Math.max(savedOf(g.id), 0))) : null,
+    big: copy.widgetSaving,
+    pct: null,
+    line: null,
+    done: null,
+    amount: amounts ? copy.widgetAmount(readWon(Math.max(g.monthly, 0))) : null,
     to: savingPaths.item(g.id),
   };
 }
 
 /**
  * WG-01에 보일 저축·투자(S-22 ‘위젯에 보일 저축·투자’, 계정마다 고른 항목 하나).
- * 고른 항목이 없거나(기본) 휴지통·그만 모음·목표 금액 없음이면 대표 저금(H-10 첫 칸)으로 돌아감.
+ * 고른 항목이 없거나(기본) 휴지통·그만 모음이면 대표 저금(H-10 첫 칸)으로 돌아감.
  */
 export function widgetHero({
   first,
@@ -58,8 +58,7 @@ export function widgetHero({
 }): HeroItem | undefined {
   if (!chosenId) return first;
   const g = goals.find((x) => x.id === chosenId);
-  const ok =
-    !!g && !g.deleted_at && !g.closed_at && g.target_amount !== null && g.target_amount > 0;
+  const ok = !!g && !g.deleted_at && !g.closed_at;
   return ok ? { kind: 'goal', goal: g } : first;
 }
 

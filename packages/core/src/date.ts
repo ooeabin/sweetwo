@@ -37,6 +37,12 @@ export function formatMonthDay(s: string): string {
   return `${m}월 ${d}일`;
 }
 
+/** '2026-12-16' → "12/16"(만든 날처럼 아주 짧게, 2026-12-17 사용자 결정) */
+export function formatSlash(s: string): string {
+  const { m, d } = ymd(s);
+  return `${m}/${d}`;
+}
+
 /** '2026-08-26' → "08.26"(체크한 날, 월급 기간처럼 두 자리. 2026-11-03) */
 export function formatDot2(s: string): string {
   return s.slice(5, 10).replace('-', '.');

@@ -58,11 +58,12 @@ reset role;
 delete from public.partner_change;
 delete from public.notification;
 
--- 1. 예빈이 공동 저금 목표 금액을 바꿈 → 찬우 알림 → 돌릴 수 있음
+-- 1. 예빈이 공동 저금 이름을 바꿈 → 찬우 알림 → 돌릴 수 있음
+-- (2026-12-17 ‘목표 금액·이미 모은 금액 없애기’: 저축·투자에서 돌릴 수 있는 값은 이름뿐)
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
-update public.goal set target_amount = 120000000 where id = 'a0000000-0000-0000-0000-000000000001';
-select results_eq($$ select before_raw, after_raw from public.partner_change where field = 'amount' $$,
-  $$ values ('100000000'::jsonb, '120000000'::jsonb) $$, '원래 값 열(jsonb)');
+update public.goal set name = '우리 집' where id = 'a0000000-0000-0000-0000-000000000001';
+select results_eq($$ select before_raw, after_raw from public.partner_change where field = 'name' $$,
+  $$ values ('"내 집 마련"'::jsonb, '"우리 집"'::jsonb) $$, '원래 값 열(jsonb)');
 select ok(pg_temp.flush() >= 1, '알림 보냄');
 select set_config('test.n1', pg_temp.last_noti('11111111-1111-1111-1111-111111111111')::text, true);
 select ok(pg_temp.can(current_setting('test.n1')::uuid), '돌릴 수 있는 알림');
@@ -78,12 +79,12 @@ select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
 select is(public.revert_partner_change(current_setting('test.n1')::uuid), 1, '1개 돌림');
 reset role;
-select is((select target_amount from public.goal where id = 'a0000000-0000-0000-0000-000000000001'), 100000000::bigint,
-  '목표 금액이 원래 값으로');
+select is((select name from public.goal where id = 'a0000000-0000-0000-0000-000000000001'), '내 집 마련',
+  '이름이 원래 값으로');
 select ok((select bool_and(reverted_at is not null and reverted_by = '11111111-1111-1111-1111-111111111111')
   from public.partner_change where actor_id = '22222222-2222-2222-2222-222222222222'), '돌렸다고 기록');
 select results_eq($$ select title, body from public.notification where user_id = '22222222-2222-2222-2222-222222222222' $$,
-  $$ values ('찬우님이 이전 값으로 돌렸어요', '내 집 마련') $$, '바꾼 사람에게 알림 1건');
+  $$ values ('찬우님이 이전 값으로 돌렸어요', '우리 집') $$, '바꾼 사람에게 알림 1건');
 -- 돌리면서 남긴 기록은 다시 알리지 않음
 select is((select count(*)::int from public.partner_change where actor_id = '11111111-1111-1111-1111-111111111111' and sent_at is null),
   0, '돌린 기록은 보낸 것으로');
@@ -97,11 +98,11 @@ reset role;
 
 -- 2. 그 뒤 또 바뀌면(누가 바꿨든) 돌리지 않음
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
-update public.goal set deadline = '2028-05-01' where id = 'a0000000-0000-0000-0000-000000000001';
+update public.goal set name = '우리 신혼집' where id = 'a0000000-0000-0000-0000-000000000001';
 select pg_temp.flush();
 select set_config('test.n2', pg_temp.last_noti('11111111-1111-1111-1111-111111111111')::text, true);
-select ok(pg_temp.can(current_setting('test.n2')::uuid), '기한 변경 돌릴 수 있음');
-update public.goal set deadline = '2029-05-01' where id = 'a0000000-0000-0000-0000-000000000001';
+select ok(pg_temp.can(current_setting('test.n2')::uuid), '이름 변경 돌릴 수 있음');
+update public.goal set name = '우리 집' where id = 'a0000000-0000-0000-0000-000000000001';
 select ok(not pg_temp.can(current_setting('test.n2')::uuid), '그 뒤 또 바뀌면 못 돌림');
 
 -- 3. 공동 월급 계획 줄 금액(save_split) → 돌리면 줄 금액이 원래대로 + 확인 목록 맞춤
@@ -121,7 +122,7 @@ select is((select l.amount from public.split_line l join public.salary_split s o
 
 -- 4. 원래 값이 없는 예전 기록, 해제 대기 중에는 돌리지 않음
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
-update public.goal set name = '우리 집' where id = 'a0000000-0000-0000-0000-000000000001';
+update public.goal set name = '우리 둘의 집' where id = 'a0000000-0000-0000-0000-000000000001';
 select pg_temp.flush();
 select set_config('test.n4', pg_temp.last_noti('11111111-1111-1111-1111-111111111111')::text, true);
 update public.couple_space set couple_state = 'unlink_pending' where id = current_setting('test.sp')::uuid;

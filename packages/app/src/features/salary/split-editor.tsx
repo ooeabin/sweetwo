@@ -1,10 +1,8 @@
 import type { Goal } from '@sweetwo/api';
 import {
-  dateToYm,
   leftover,
   planInputCheck,
   formatWon,
-  savingNeed,
   type SplitLineDraft,
 } from '@sweetwo/core';
 import {
@@ -112,18 +110,15 @@ export function SplitEditor({
         : l.kind === 'fixed' || l.kind === 'living'
           ? copy.lineNames[l.kind]
           : (l.name ?? '');
-  /** 저금 줄 보조 글: 목표 금액이 있으면 “120만 / 500만 원”, 기한도 있으면 + “기한까지 매달 246만 원이면 돼요”(06 5-2) */
+  /**
+   * 저금 줄 보조 글: 모은 금액 한 줄(“모은 금액 120만 원”).
+   * 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: “120만 / 500만 원”·월 필요액은 없앴다
+   */
   const savingSub = (l: SplitLineDraft) => {
     const g = goalOf(l.goalId);
-    if (!g || g.target_amount === null) return undefined;
+    if (!g) return undefined;
     const saved = l.goalId ? (savedOf?.(l.goalId) ?? 0) : 0;
-    const need = savingNeed({
-      target: g.target_amount,
-      saved,
-      deadline: g.deadline ? dateToYm(g.deadline) : null,
-    });
-    const progress = copy.itemProgress(formatWon(saved), formatWon(g.target_amount));
-    return need ? `${progress}, ${copy.needPerMonth(formatWon(need))}` : progress;
+    return saved > 0 ? copy.listSaved(formatWon(saved)) : undefined;
   };
   const paydayText = payday === 'last' ? copy.paydayLast : payday ? copy.payday(payday) : '';
 

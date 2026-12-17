@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (83d75db5). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (dc3172b8). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2498,6 +2498,10 @@ button.hg-rankrow:focus-visible { outline: 2px solid var(--focus-ring); outline-
 .hg-plansum__sal { display: flex; flex-direction: column; align-items: flex-start; width: fit-content; max-width: 100%; }
 .hg-plansum__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .hg-plansum__amt { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: 700 34px/38px var(--font-sans); letter-spacing: -0.5px; font-variant-numeric: tabular-nums; text-align: left; }
+/* 2026-12-17 사용자 결정 “+랑 밑줄 경로 없애고 8,700,000원에 밑줄로 경로 만들자”: 큰 금액 자체가 수입 기록으로 가는 길.
+   글자 모양은 그대로 두고 밑줄만 붙인다(누르는 칸은 금액 글자 높이) */
+.hg-plansum__amtbtn { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; font-variant-numeric: inherit; text-align: inherit; text-decoration: underline; text-underline-offset: 0.15em; cursor: pointer; }
+.hg-plansum__amtbtn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-xs, 4px); }
 /* 합계 아래 한 줄: 겹친 프로필 사진 + 사람별 이름과 월 수입. */
 .hg-plansum__people { display: flex; align-items: center; gap: var(--space-2); }
 .hg-plansum__people > .hg-avatars { flex: none; }
@@ -2818,10 +2822,13 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-receipt__prog { display: block; margin-top: var(--space-2); }  /* 2026-11-19 시안: 보조 줄 아래 4px 진행 막대 140px(그래픽, 뜻은 보조 줄 글자 “목표 금액의 23%”) */
 .hg-receipt__progbar { display: block; width: 140px; max-width: 100%; height: 4px; border-radius: var(--radius-full); background: var(--bar-track); overflow: hidden; }
 .hg-receipt__progbar > i { display: block; height: 100%; border-radius: inherit; background: var(--accent-app); }
-/* 2026-11-23 사용자 결정: 새 줄은 바탕·안쪽 여백이 바뀌지 않고, 이름·금액 글자만 2초간 accent-app-text로 보였다가(0.5초 동안) 원래 색으로 돌아옴(화면이 2.5초 뒤 클래스를 뗌). ‘동작 줄이기’면 전환 없이 2초 뒤 원래대로(화면이 2초 뒤 클래스를 뗌). 14px 이상 600 이상 짧은 말이라 대비 예외 */
-@keyframes hg-receipt-flash { 0%, 80% { color: var(--accent-app-text); } 100% { color: var(--ink); } }
-.hg-receipt__row.is-new :is(.hg-receipt__name, .hg-receipt__amt) { color: var(--accent-app-text); animation: hg-receipt-flash 2.5s var(--ease-out) 1; }
-@media (prefers-reduced-motion: reduce) { .hg-receipt__row.is-new :is(.hg-receipt__name, .hg-receipt__amt) { animation: none; } }
+/* 새 줄 강조(2026-12-17 사용자 결정 “문구가 프라이머리로 잠시 뜨다가 없어지는데 색상은 건들지 말고 다른 애니메이션으로”):
+   예전 2026-11-23 ‘이름·금액 글자가 2초간 accent-app-text’ 깜빡임을 없애고 **색은 그대로 둔 채 움직임만**으로 알린다 —
+   줄이 살짝 위에서 내려오며 또렷해진다(opacity + translateY, 0.45초). 바탕·안쪽 여백·글자 색은 그대로.
+   ‘동작 줄이기’면 움직임 없이 바로 제자리(화면이 2.5초 뒤 클래스를 뗌) */
+@keyframes hg-receipt-appear { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.hg-receipt__row.is-new { animation: hg-receipt-appear 0.45s var(--ease-out) 1; }
+@media (prefers-reduced-motion: reduce) { .hg-receipt__row.is-new { animation: none; } }
 
 /* AddRow(+ 추가 줄): 2026-11-09 + 버튼(FAB) 대신. 2026-11-27 ‘버튼·색 정리’ 사용자 결정 4: 앱의 ‘+ … 추가’는 이 한 모양 —
    회색 원 32(surface-alt, 왼쪽 = 본문 시작) 안 + 16 slate, 원과 글자 사이 12, 글자 15/400 ink-2, 줄 높이 48(누르는 칸 44 이상).
@@ -3616,7 +3623,16 @@ button.hg-datepill { cursor: pointer; }
 .hg-plansum__chart .hg-plansum__legend li.is-short .hg-plansum__lpct { color: var(--danger); }
 .hg-plansum__dot.hg-plansum__seg--saving { background: var(--chart-save); }
 .hg-plansum__dot.hg-plansum__seg--spend { background: var(--chart-spend); }
-.hg-plansum__chart .hg-plansum__dot.hg-plansum__seg--free { background: var(--chart-free); box-shadow: none; }  /* 2026-12-03: 미계획 점도 색이 보이는 채움이라 slate 1px 테두리가 필요 없음(막대 版 점은 그대로) */
+.hg-plansum__chart .hg-plansum__dot.hg-plansum__seg--free { background: var(--chart-free); box-shadow: none; }
+/* 사람별 남은 금액(2026-12-17 사용자 결정 “저축·투자/지출 돈 분배한 남은 금액 각각 알려줘야 할 것 같은데”, W-01 요약 아래).
+   2026-12-17 사용자 결정 “프사 없이 한 줄로 표현해 줘”: 프로필 사진과 줄마다 한 칸을 없애고
+   이름표(왼쪽) + 사람별 “{이름} {금액}”(오른쪽) 한 줄로 — 사람 줄(hg-plansum__people)과 같은 리듬 */
+.hg-plansum__remains { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--hairline-soft); }
+.hg-plansum__rlist { display: flex; align-items: center; gap: var(--space-3); min-width: 0; margin: 0; padding: 0; list-style: none; }
+.hg-plansum__rlist li { min-width: 0; font: var(--text-note); white-space: nowrap; }
+.hg-plansum__rname { color: var(--ink-2); }
+.hg-plansum__rval { font-weight: 700; color: var(--ink); }
+.hg-plansum__rlist li.is-short .hg-plansum__rval { color: var(--danger); }  /* 2026-12-03: 미계획 점도 색이 보이는 채움이라 slate 1px 테두리가 필요 없음(막대 版 점은 그대로) */
 /* 머리 오른쪽 글자 동작(2026-11-26 사용자 결정, hg-headaction): 좁은 창 앱 머리(W-01 ‘편집’)와 N-02 머리(‘모두 읽음’)가 한 규칙.
    글자 13/400 ink-2(꺼짐 muted), 누르는 칸 높이 44, 글자 끝 = 화면 오른쪽 24(본문 끝: 머리 옆 16 + 안쪽 16 − 8). 넓은 창은 제목 줄 글자 버튼 그대로 */
 @media (max-width: 767px) {
@@ -3683,9 +3699,6 @@ button.hg-datepill { cursor: pointer; }
    글자 사이 −0.4px, 숫자는 비례(tabular-nums 없음: 고정폭이면 “1”이 벌어져 보임). 큰 금액 클래스는 모두 이 한 규칙. 어드민·웹사이트는 예전 그대로 */
 :is(.hg-plansum__amt, .hg-amount__value, .hg-w02hero__amt, .hg-fdhero__amt, .hg-resultcard__value, .hg-networth__value, .hg-celebrate__value, .hg-chart__value--lg, .hg-today__value):not(.hg-admin *, .hg-adminauth *, .hg-site *) { letter-spacing: -0.4px; font-variant-numeric: normal; }
 .hg-plansum__sal .hg-plansum__label { font: var(--text-note); color: var(--slate); }
-.hg-plansum__head .hg-plansum__add { justify-content: center; width: 44px; min-height: 44px; margin-block: calc((var(--space-4) - 44px) / 2); margin-inline-start: calc((var(--space-4) - 44px) / 2); }
-.hg-plansum__add .hg-addrow__icon { width: var(--space-4); height: var(--space-4); }
-.hg-plansum__add .hg-plusic { width: var(--space-3); height: var(--space-3); }
 /* ── W-01 정리 A안(2026-11-26 사용자 결정) ──
    묶음 머리: 큰 합계 22/700·묶음 ⋯ 없앰 → 한 줄 “저축·투자” 왼쪽 + 합계 오른쪽, 둘 다 13/400 slate(요약 이름표 “월급”과 같은 단계).
    간격 한 값: 보이는 간격(글자·그림 끝 기준) 16 — 회색 띠 → 묶음 머리 글자 16, 묶음 머리 → 첫 줄 글자 16(머리 아래 0 + 줄 안 12 + 글자 여백),
@@ -3782,6 +3795,9 @@ button.hg-datepill { cursor: pointer; }
 .hg-chipgroups > div + div { margin-top: var(--space-4); }
 /* 2026-12-02 맨 끝 ‘직접 정하기’: 칩 줄과 붙어 보이지 않게 한 칸 띄우고, 내용 폭만큼인 작은 테두리 버튼 */
 .hg-chipgroups__last { margin-top: var(--space-6); }
+/* 남은 칩이 없을 때의 안내(2026-12-17 사용자 결정 “문구를 저런 식으로 배치하면 어떡해, 공간 가운데로 오게 해서 띄어쓰기”):
+   칩 줄에 바싹 붙어 왼쪽에 끼어 있던 글을 칩이 있던 자리 가운데로 두고 위아래로 띄운다(13/20 stone, 누르는 것 아님) */
+.hg-chipgroups__empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 96px; margin: 0; padding: var(--space-6) var(--space-4); font: var(--text-desc); color: var(--stone); text-align: center; word-break: keep-all; text-wrap: balance; }
 .hg-chipgroups__more.hg-btn--link { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--space-1); font: var(--text-value); }  /* 누르는 칸 44, 칩 줄과 글자 사이 보이는 간격 약 16 */
 /* ── 간격 정리(2026-11-27 사용자 결정 ‘간격 정리’, DESIGN.md ‘간격 정리 2026-11-27’) ──
    보이는 간격 = 글자 줄 상자 사이. 56 줄(ListRow·TransferRow)은 위아래 끝에서 글자 줄까지 16(--row-inset = 안쪽 12 + 가운데 4). 숫자는 tokens.css.
@@ -3839,6 +3855,11 @@ button.hg-datepill { cursor: pointer; }
 /* 정보 줄(`hg-fdinfo`, 라벨-값 15/20)은 같은 56 줄이지만 글자 줄 상자가 20이라 가운데 맞춤이 18(= (56 − 20) / 2).
    56 줄 기준값(--row-inset 16)을 그대로 쓰면 띠 아래가 24가 아니라 26으로 보였다(2026-12-04) */
 :is(.hg-band, .hg-page__band):has(+ .hg-page__info) { --next-lead: 18px; }
+/* 2026-12-17 사용자 결정 “메모랑 만든 날·만든 사람을 굵은 디바이더로 구분하지 말고 메모 아래 바로”,
+   “너무 먼 듯 거리가”: 띠를 없앤 W-10·W-01d에서는 접힌 줄 묶음 바로 아래에 정보 줄이 이어지게
+   stack 사이 간격(12)을 덜어 줄 리듬을 그대로 잇는다 */
+.hg-stack > :has(> .hg-form__folds) + .hg-page__info,
+.hg-stack > .hg-form__folds + .hg-page__info { margin-top: calc(var(--space-3) * -1); }
 /* 달력(Y-04) 아래 접기 손잡이(누르는 칸 44, 보이는 막대 4): 보이는 막대 → 띠 32 */
 .hg-cal + :is(.hg-band, .hg-page__band) { --prev-trail: 20px; }
 /* ‘+ … 추가’(AddRow 줄 48, 원 32)로 끝나는 묶음 → 띠: 원 끝에서 32 */

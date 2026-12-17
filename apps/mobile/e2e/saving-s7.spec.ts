@@ -1,7 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { chanwoo, type MemDb, mockOnboarding, mockRealtime, seed, YEBIN } from './mocks';
-import { pickYearMonth } from './wheel';
 
 // QA 7구간 저금(2026-11-12): D1 합쳐서 모드 주인 있는 저금은 두 사람 모두(찬우·예빈 두 계정), Realtime(S7-02),
 // 저금 내역 다시 읽기(S7-03), 오류 다시 시도(S7-04), W-10a 기한(S7-07), 회색 한 줄(S7-08·S7-09), 모은 금액 → 저금 내역(S7-10),
@@ -97,8 +96,8 @@ test('D1 합쳐서: 찬우가 주인인 저금을 예빈도 고치고, 찬우 �
   // 보기만 안내 없음, 머리 ‘확인’(2026-12-16 ⋯ 대신)와 고치기(목표 금액 정하기)가 있음
   await expect(y.getByText('보기만 할 수 있어요')).toHaveCount(0);
   await expect(y.getByRole('button', { name: '확인', exact: true })).toBeVisible();
-  // 2026-12-04: 상세는 템플릿 줄을 고치는 화면 — 접힌 줄로 목표 금액을 정하고, 확인은 W-02에서
-  await expect(y.locator('.hg-form__fold', { hasText: '목표 금액' })).toBeEnabled();
+  // 2026-12-17: 접힌 줄은 메모뿐(목표 금액·기한·모은 금액 모두 없앰)
+  await expect(y.locator('.hg-form__fold', { hasText: '메모' })).toBeEnabled();
   await axe(y);
 
   await y.goto('/salary/items/goal-e/edit/name');
@@ -181,48 +180,8 @@ test('S7-04: 저금을 못 불러오면 오류 카드 + 다시 시도(W-10, W-13
   await expect(page.getByRole('heading', { name: '무엇을 위해 모을까요?' })).toBeVisible();
 });
 
-test('S7-07·S7-12: 목표 금액을 처음 정한 뒤 기한은 1년 뒤 + 필요액 + ‘기한 없이 모을게요’, 지우기는 글자 버튼', async ({
-  page,
-}) => {
-  test.setTimeout(90_000);
-  const db = await open(page, undefined, '/salary/items/goal-e');
-  await page.locator('.hg-form__fold', { hasText: '목표 금액' }).click();
-  await page.getByRole('textbox').first().fill('12000000');
-  await page.getByRole('button', { name: '저장하기' }).click();
-  await expect(page).toHaveURL(/\/salary\/items\/goal-e\/edit\/deadline\?first=1$/);
-  // 처음 값 1년 뒤(2027년 10월): 1,200만 원 ÷ 13개월 = 93만 원
-  await expect(page.getByText('기한까지 매달 930,000원이면 돼요')).toBeVisible();
-  // 2026-11-13: 늦어지면 판정 대신 “지금 속도면 …에 다 모아요”
-  await expect(page.getByText(/지금 속도면 \d+년 \d+월에 다 모아요/)).toBeVisible();
-  await page.getByRole('button', { name: '기한 없이 모을게요' }).click();
-  await expect(page).toHaveURL(/\/salary\/items\/goal-e$/);
-  expect(db.goals.find((g) => g.id === 'goal-e')?.deadline ?? null).toBeNull();
-
-  await page.goto('/salary/items/goal-h/edit/amount');
-  await expect(page.getByRole('button', { name: '목표 금액 지우기' })).toHaveClass(/hg-btn--link/);
-  await page.goto('/salary/items/goal-h/edit/deadline');
-  await expect(page.getByRole('button', { name: '기한 지우기' })).toHaveClass(/hg-btn--link/);
-  await expect(page.getByRole('button', { name: '기한 없이 모을게요' })).toHaveCount(0);
-  await axe(page);
-});
-
-test('S7-11: 충돌에서 ‘내 값’을 고르면 그 칸의 문장(기한을 바꿨어요)', async ({ page }) => {
-  const db = await open(page, undefined, '/salary/items/goal-h/edit/deadline');
-  if (db.space) db.space.partner_nickname = '예빈';
-  await expect(page.getByRole('heading', { name: '언제까지 모을까요?' })).toBeVisible();
-  const home = db.goals.find((g) => g.id === 'goal-h');
-  Object.assign(home ?? {}, {
-    deadline: '2032-01-01',
-    updated_by: 'yebin-id',
-    updated_at: new Date(NOW.getTime() - 30_000).toISOString(),
-  });
-  await pickYearMonth(page, 2033, 6);
-  await page.getByRole('button', { name: '저장하기' }).click();
-  const choice = page.getByRole('group', { name: '어느 쪽으로 할까요?' });
-  await expect(choice).toBeVisible();
-  await choice.getByRole('button', { name: /내 값/ }).click();
-  await expect(page.locator('.hg-toast')).toContainText('기한을 바꿨어요');
-});
+// S7-07·S7-12(목표 금액을 처음 정한 뒤 기한)·S7-11(기한 충돌) 검사는 2026-12-17 사용자 결정
+// ‘목표 금액·이미 모은 금액 없애기’로 그 칸과 함께 없앴다
 
 test('S7-13·S7-15: W-11b 미계획 금액은 금액 가리기를 따름, 해제 대기면 W-02 + 이유 Toast(월 수입 0원은 막지 않음)', async ({
   page,

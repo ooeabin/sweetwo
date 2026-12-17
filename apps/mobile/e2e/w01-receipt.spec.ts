@@ -258,8 +258,8 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
     page.getByRole('region', { name: '지출', exact: true }).locator('.hg-plancard__title'),
   );
   // 묶음 끝 → 띠: 보이는 32, 띠 8, 띠 → 다음 묶음 머리 글자 24(2026-11-27 간격 정리).
-  // 2026-12-03: 마지막 줄이 보조 줄 있는 줄이라 끝 안쪽 12 → 상자 사이 20
-  expect(Math.round(spendTitle.y - (cardBox.y + cardBox.height))).toBe(20 + 8 + 24);
+  // 2026-12-17: 저축·투자 줄 보조 줄(모은 금액)이 0원이면 없어 끝 안쪽 12가 빠진다 → 상자 사이 12
+  expect(Math.round(spendTitle.y - (cardBox.y + cardBox.height))).toBe(12 + 8 + 24);
   // ‘+ … 추가’: 머리 오른쪽 + 아이콘만(회색 원 32, 글자 없음, 2026-12-03). 누르는 칸 44는 ::after
   for (const n of ['+ 저축·투자 추가', '+ 지출 추가']) {
     const add = page.getByRole('button', { name: n });
@@ -292,17 +292,17 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
     .locator('.hg-plancard .hg-receipt__amt')
     .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().right)));
   expect(new Set(amtRights).size).toBe(1);
-  // 저축·투자 0%가 아닌 목표 진행만 막대(내 집 마련 목표 금액 1억 5,000만 원 중 0%면 막대 없음, 보조 줄은 그대로)
-  await expect(savingCard.getByText('목표 금액 150,000,000원')).toBeVisible();
+  // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 보조 줄은 모은 금액뿐이고 진행 막대는 없다
+  await expect(savingCard.getByText(/목표 금액/)).toHaveCount(0);
   await expect(savingCard.locator('.hg-receipt__prog')).toHaveCount(0);
   await axe(page);
   const summaryHead = page.locator('.hg-plansum__head');
   await expect(summaryHead.locator('.hg-plansum__label')).toHaveText('월 수입');
-  const records = summaryHead.getByRole('button', { name: '수입 기록' });
-  await expect(records).toHaveText('');
-  await expect(records.locator('.hg-addrow__icon')).toHaveCSS('width', '16px');
-  await expect(records.locator('.hg-plusic')).toHaveCSS('width', '12px');
-  await expect(records).toHaveCSS('min-height', '44px');
+  // 2026-12-17 사용자 결정 “+랑 밑줄 경로 없애고 금액에 밑줄로 경로 만들자”: 이름표 옆 ‘+’는 없고
+  // 큰 금액 자체가 수입 기록으로 가는 밑줄 길
+  await expect(summaryHead.getByRole('button')).toHaveCount(0);
+  const records = page.locator('.hg-plansum__amtbtn');
+  await expect(records).toHaveCSS('text-decoration-line', 'underline');
   await expect(page.locator('.hg-plansum__amt')).toHaveJSProperty('tagName', 'P');
   await records.click();
   await expect(page).toHaveURL(/\/salary\/money-in\/list$/);
@@ -698,15 +698,14 @@ test('합쳐서: 두 사람 Avatar 겹침, 입금 합, 월 수입날 둘, 지출
   if (!firstAvatar || !secondAvatar) throw new Error('월 수입 프로필 사진이 없어요');
   expect(secondAvatar.x).toBeLessThan(firstAvatar.x + firstAvatar.width);
   await expect(page.locator('.hg-plansum__amt')).toHaveText('6,200,000원');
-  await expect(
-    page.getByRole('button', { name: '찬우 월 수입 3,500,000원, 금액 고치기' }),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: /예빈 월 수입/ })).toHaveCount(0);
+  // 2026-12-17 사용자 결정 “밑줄 경로 없애고”: 사람 줄은 보여 주기만(고치기는 수입 기록에서)
+  await expect(page.getByRole('button', { name: /월 수입 3,500,000원/ })).toHaveCount(0);
   const incomes = people.locator('.hg-plansum__person');
   await expect(incomes.nth(1)).toHaveText('예빈 2,700,000원');
-  await expect(incomes.nth(0).locator('.hg-plansum__pamt')).toHaveCSS('text-decoration-line', 'underline');
-  await expect(incomes.nth(0).locator('.hg-plansum__pname')).toHaveCSS('text-decoration-line', 'none');
-  await expect(incomes.nth(1).locator('.hg-plansum__pamt')).toHaveCSS('text-decoration-line', 'none');
+  await expect(incomes.nth(0).locator('.hg-plansum__pamt')).toHaveCSS(
+    'text-decoration-line',
+    'none',
+  );
   await expect(people.locator('.hg-ico')).toHaveCount(0);
   expect((await incomes.nth(0).boundingBox())?.y).toBe((await incomes.nth(1).boundingBox())?.y);
   expect(await names(page, '지출')).toEqual(['공과금', '찬우 용돈', '예빈 용돈']);
@@ -973,6 +972,38 @@ test('빈 지출 카드(2026-11-27 A안): 칩 없이 ‘+ 지출 추가’ 한 �
   expect(await planItems(page)).toContain('순서 바꾸기');
 });
 
+test('지출 1단계: 주제에 남은 칩이 없으면 안내 한 줄(2026-12-17 사용자 결정)', async ({ page }) => {
+  const { db, go } = await open(page);
+  const sp = db.splits[0];
+  // ‘자주 쓰는 것’ 칩 여섯을 모두 쓰고 있는 상태로 둔다
+  if (sp)
+    sp.split_line = ['식비', '월세', '관리비', '공과금', '휴대폰 요금', '보험료'].map(
+      (name, i) => ({
+        id: `line-top-${i}`,
+        split_id: sp.id,
+        kind: 'custom',
+        goal_id: null,
+        user_id: null,
+        name,
+        amount: 10_000,
+        sort: i,
+        category: null,
+      }),
+    );
+  await go();
+  await addSpend(page);
+  const chips = page.getByRole('group', { name: '지출 이름' });
+  const topics = page.getByRole('tablist', { name: '주제' });
+  await expect(chips.getByRole('button')).toHaveCount(0);
+  await expect(page.getByText('자주 쓰는 것 항목이 모두 추가되었어요.')).toBeVisible();
+  await expect(page.getByRole('button', { name: '직접 정하기' })).toBeVisible();
+  await axe(page);
+  // 다른 주제로 넘기면 칩이 다시 보이고 안내는 사라짐
+  await topics.getByRole('tab', { name: '가족' }).click();
+  await expect(chips.getByRole('button', { name: '반려동물', exact: true })).toBeVisible();
+  await expect(page.getByText('항목이 모두 추가되었어요.', { exact: false })).toHaveCount(0);
+});
+
 test('빈 지출 카드: ‘+ 지출 추가’ → “직접 정하기” → 이름 칸', async ({ page }) => {
   const { db, go } = await open(page);
   noSpend(db);
@@ -1104,12 +1135,11 @@ test('월 수입 0원이어도 줄이 0개면 아래 버튼 숨김', async ({ pa
     expect(await planItems(page)).not.toContain(n);
 });
 
-test('공유 이미지: 저축·투자 줄 보조 줄이 화면과 같은 글(모은 금액 + 목표 금액의 %), 가리기면 금액만 •••', async ({
-  page,
-}) => {
+test('공유 이미지: 저축·투자 줄 보조 줄이 화면과 같은 글(메모), 요약 범례', async ({ page }) => {
   const { db, go } = await open(page);
+  // 2026-12-17 사용자 결정(모은 금액 없애기): 저축·투자 줄 보조 줄은 메모뿐
   const g = db.goals.find((x) => x.id === 'goal-h');
-  if (g) g.start_saved = 33_000_000;
+  if (g) g.memo = '청약 통장';
   await page.addInitScript(() => {
     const w = window as unknown as { __drawn: string[] };
     w.__drawn = [];
@@ -1120,7 +1150,7 @@ test('공유 이미지: 저축·투자 줄 보조 줄이 화면과 같은 글(�
     };
   });
   await go();
-  const note = '목표 금액의 22%'; // 2026-11-23: “모은 금액 …, ”를 지움
+  const note = '청약 통장';
   await expect(page.getByText(note)).toBeVisible();
   const dl = page.waitForEvent('download');
   await planAction(page, '공유하기');

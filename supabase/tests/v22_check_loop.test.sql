@@ -3,7 +3,7 @@
 -- 미래 날짜(2027)는 make_checklist(p_today)로, 늦은 확인은 실제 오늘 기준 지난 달·지지난 달로
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(48);
+select plan(47);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -92,10 +92,11 @@ select results_eq(
             ('custom', false, null::date, 'wait') $$,
   '① 0원이 아닌 모든 줄, 자동 확인 없이 모두 사람이 확인');
 
--- ② 2026-12-02 자동 줄 없앰: 자동으로 확인되는 줄이 없으니 모은 금액은 시작 금액 그대로,
--- 달성·달성 알림도 없고, auto_confirm_due_lines는 늘 0
-select is(public.goal_saved((select id from public.goal where template = 'trip')), 500000::bigint,
-  '② 여행 모은 금액 = 시작 금액 그대로(자동 확인 없음)');
+-- ② 2026-12-02 자동 줄 없앰: 자동으로 확인되는 줄이 없고(2026-12-17 모은 금액 개념도 없앰),
+-- 달성·달성 알림도 없고 auto_confirm_due_lines는 늘 0
+select is((select count(*)::int from public.pay_check_line l
+  where l.goal_id = (select id from public.goal where template = 'trip') and l.state = 'checked'), 0,
+  '② 여행 줄은 자동으로 확인되지 않음');
 select is((select status::text from public.goal where template = 'trip'), 'active', '② 자동 달성 없음');
 select is((select count(*)::int from public.notification where kind = 'goal_achieved'), 0, '② 달성 알림 없음');
 select is(public.auto_confirm_due_lines('2027-03-26'), 0, '② 자동 확인은 늘 0');
@@ -126,7 +127,8 @@ select is(public.send_morning_notifications('2027-04-01'), 0, '⑥ 목록에 넣
 select is(public.send_progress_news('2027-04-01'), 1, '⑥ 진행 소식 1건');
 select results_eq($$ select title, body from public.notification where kind = 'progress_news' $$,
   -- 2026-12-02 자동 줄을 없애 이 달에는 아무도 확인하지 않아 0%(예전엔 자동 확인으로 31%)
-  $$ values ('월 수입날이에요', '내 집 마련, 목표 금액의 0%까지 모았어요') $$, '⑥ 진행 소식 문구(대표 저금 이름 + %, 금액 없음)');
+  $$ values ('월 수입날이에요', '내 집 마련, 지금까지 모은 금액을 확인해 보세요') $$,
+  '⑥ 진행 소식 문구(대표 저금 이름, 금액 없음)');
 select is(public.send_progress_news('2027-04-01'), 1, '⑥ 다시 돌려도 알림은 한 번(dedupe)');
 select is((select count(*)::int from public.notification where kind = 'progress_news'), 1, '⑥ 한 건');
 select is(public.send_evening_notifications('2027-04-28'), 0, '⑥ 손 줄 0 → 월급 전 확인 없음');
@@ -201,8 +203,7 @@ select is(public.cycle_day((select space_id from public.app_user where id = '333
   '33333333-3333-3333-3333-333333333333'), null, '⑦ 기준일 없음');
 -- 2026-12-02 자동 줄 없앰: 날짜 없는 사람의 자동 저금 넣기도 없다(사람이 수입 입력하기·바로잡기로 넣음)
 select is(public.auto_confirm_due_lines('2027-05-01'), 0, '⑦ 자동 넣기 없음');
-select is((select count(*)::int from public.goal_move), 0, '⑦ goal_move 없음');
-select is(public.goal_saved((select id from public.goal where template = 'rainy')), 0::bigint, '⑦ 모은 금액 0');
+select is((select count(*)::int from public.goal_move), 0, '⑦ goal_move 없음(2026-12-17 더 쌓지 않음)');
 delete from public.notification;
 select is(public.send_progress_news('2027-05-01'), 1, '⑦ 날짜 없는 사람은 1일에 진행 소식');
 

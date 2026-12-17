@@ -1,6 +1,5 @@
 import { addDays, daysBetween } from '../date';
 import { nextCareDate, type CareRule } from './care';
-import { deadlineDay } from './saving-item';
 import { inReviewWindow } from './review-window';
 import type { BaseDay } from '../onboarding/cycle';
 import { periodDisplay, periodFillPct, periodFull, type MoneyInPeriod } from './money-in-period';
@@ -12,7 +11,6 @@ import {
   type ConfirmLine,
 } from './pay-confirm';
 import { salaryChangedTaskOpen } from './salary-change';
-import { nextSavingTaskOpen, type NextSavingGoal } from './next-saving';
 import { canInvite, inviteTo } from './couple';
 
 // 홈(19)이 쓰는 계산(위젯 26도 같은 규칙): 할 일 한 줄(H-06), 일정(WG-03, 캘린더 타일 H-08), 이번 달 월급 상태(H-03, WG-01),
@@ -36,9 +34,6 @@ export interface HomeChecklist {
 export interface HomeGoal {
   id: string;
   name: string;
-  status: string;
-  target_amount: number | null;
-  deadline: string | null;
   owner_user_id: string | null;
   closed_at: string | null;
   deleted_at?: string | null;
@@ -281,18 +276,7 @@ export function homeUpcoming(i: HomeInput, days = 30): HomeUpcoming[] {
         to: `/calendar/day/${c.id}`,
       });
   }
-  // 목표 기한: 목표 금액과 기한이 있는, 모으는 중인 저금 항목만(24, ADR 0007). 기한 = 그 달 말일(2026-11-09)
-  for (const g of i.goals) {
-    const due = g.deadline ? deadlineDay(g.deadline) : null;
-    if (g.status === 'active' && !g.closed_at && g.target_amount !== null && within(due))
-      add({
-        key: `goal-${g.id}`,
-        kind: 'goal',
-        date: due,
-        name: g.name,
-        to: `/salary/items/${g.id}`,
-      });
-  }
+  // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 목표 기한 일정은 없앴다(기한이 없음)
   for (const a of i.assets)
     if (a.side === 'asset' && within(a.maturity_date))
       add({
@@ -315,13 +299,11 @@ export function homeUpcoming(i: HomeInput, days = 30): HomeUpcoming[] {
 export interface HeroGoal {
   id: string;
   name: string;
-  status: string;
   closed_at: string | null;
   deleted_at?: string | null;
   owner_user_id: string | null;
-  target_amount: number | null;
-  deadline: string | null;
-  saved: number;
+  /** 매달 모을 금액(2026-12-17 ‘모은 금액’ 개념을 없애 저축·투자에 남은 숫자) */
+  monthly: number;
 }
 
 export type HeroItem = { kind: 'goal'; goal: HeroGoal };
@@ -329,26 +311,15 @@ export type HeroItem = { kind: 'goal'; goal: HeroGoal };
 /** H-10 가로 넘김 최대 칸 수(+ ‘저금 모두 보기’) */
 export const HERO_MAX = 3;
 
-const goalPct = (g: HeroGoal) =>
-  g.target_amount && g.target_amount > 0 ? (Math.max(g.saved, 0) * 10_000) / g.target_amount : 0;
-/** 목표 금액에 가장 가까운 것 먼저(진행률 큰 순, 같으면 남은 금액 적은 순, 그다음 이름) */
-const closest = (a: HeroGoal, b: HeroGoal) =>
-  goalPct(b) - goalPct(a) ||
-  (a.target_amount ?? 0) - a.saved - ((b.target_amount ?? 0) - b.saved) ||
-  a.name.localeCompare(b.name);
-
 /**
- * 대표 저금 순서(19 H-10 ‘pickHero’ [확인 필요], 2026-11-30 ADR 0011: 묶음 없음, 예전 합쳐서 규칙 그대로):
- * ‘같이’ 저금과 주인 있는 저금 모두에서 목표 금액에 가장 가까운 것 → 목표 금액 없는 저금 중 모은 금액이 가장 큰 것.
- * 모으는 중(닫히지 않고 달성 전)만. 최대 HERO_MAX개
+ * 대표 저금 순서(19 H-10 ‘pickHero’, 2026-11-30 ADR 0011: 묶음 없음).
+ * 2026-12-17 사용자 결정(목표 금액·이미 모은 금액·모은 금액 없애기): 줄 세울 숫자가 매달 금액뿐이라
+ * 매달 많이 모으는 것 먼저, 같으면 이름 순. 모으는 중(닫히지 않은 것)만, 최대 HERO_MAX개
  */
 export function pickHeroes(i: { goals: readonly HeroGoal[] }, max = HERO_MAX): HeroItem[] {
-  const live = i.goals.filter((g) => !g.deleted_at && !g.closed_at && g.status !== 'achieved');
-  const withTarget = live.filter((g) => g.target_amount !== null && g.target_amount > 0);
-  const rest = live
-    .filter((g) => !withTarget.includes(g))
-    .sort((a, b) => b.saved - a.saved || a.name.localeCompare(b.name));
-  return [...[...withTarget].sort(closest), ...rest]
+  return i.goals
+    .filter((g) => !g.deleted_at && !g.closed_at)
+    .sort((a, b) => b.monthly - a.monthly || a.name.localeCompare(b.name))
     .map((g) => ({ kind: 'goal' as const, goal: g }))
     .slice(0, max);
 }
@@ -502,31 +473,8 @@ export function pickMonthLine(i: MonthLineInput): HomeMonthLine {
   };
 }
 
-/** 잔액 맞추기 주기와 띠 날 수(H-06 12번, G7) */
-export const RECONCILE_EVERY_DAYS = 90;
-export const RECONCILE_TASK_DAYS = 14;
+// 잔액 맞추기 띠(H-06 12번)는 2026-12-17 ‘모은 금액’ 개념을 없애며 함께 없앰
 
-/**
- * 잔액 맞추기 띠(H-06 12번): 저금이 있고 마지막 맞추기(없으면 첫 저금 만든 날)부터 90일마다, 그날부터 14일 동안.
- * 열려 있으면 그 회차 띠 키(`reconcile:YYYY-MM-DD`, 닫으면 dismiss_home_task)와 날짜, 아니면 null
- */
-export function reconcileTask(o: {
-  today: string;
-  hasSaving: boolean;
-  /** 마지막 잔액 맞추기 날(KST) */
-  lastReconciledOn: string | null;
-  /** 첫 저금 만든 날(KST) */
-  firstSavingOn: string | null;
-}): { key: string; due: string } | null {
-  const base = o.lastReconciledOn ?? o.firstSavingOn;
-  if (!o.hasSaving || !base) return null;
-  const d = daysBetween(base, o.today);
-  if (d < RECONCILE_EVERY_DAYS) return null;
-  const k = Math.floor(d / RECONCILE_EVERY_DAYS);
-  const due = addDays(base, k * RECONCILE_EVERY_DAYS);
-  if (daysBetween(due, o.today) >= RECONCILE_TASK_DAYS) return null;
-  return { key: `reconcile:${due}`, due };
-}
 
 /** 첫 저금 띠가 뜨는 날 수(H-06 7번, 온보딩 끝부터) */
 export const FIRST_TASK_DAYS = 30;
@@ -556,8 +504,6 @@ export interface TopTaskInput {
   rankRequest?: OpenRequest | null;
   /** 월급날 확인할 것(monthCheck, 2026-11-17 H-11을 맨 위로 올리던 규칙을 띠 5b로 바꿈) */
   monthCheck?: MonthCheck | null;
-  /** 다 모았는데 아직 W-12a에서 고르지 않은 저금(상태 achieved, 고칠 수 있는 것, 먼저 닿은 것) — 띠 5c */
-  achievedGoal?: { id: string; name: string } | null;
   /** 그만 모은 저금이 있음(‘그만할게요’를 고른 적 있음) — 띠 11a 재료 */
   hasClosedSaving?: boolean;
   /** 월급이 바뀐 사이클 시작일(내 salary_change 마지막 적용·되돌림의 적용일)과 W-01을 열었나 */
@@ -571,10 +517,6 @@ export interface TopTaskInput {
   /** 알림 다시 묻기(O-55를 거절했고 아직 다시 묻지 않음) */
   pushReask?: boolean;
   paydayNone?: boolean;
-  /** 다음 저금 띠 후보(기한이 있는 내 저금·공동 저금) */
-  deadlineGoals?: readonly (NextSavingGoal & { id: string; name: string })[];
-  /** 잔액 맞추기(reconcileTask 결과) */
-  reconcile?: { key: string; due: string } | null;
   /** 만기(예전 homeTodo와 같은 입력), 경조사, 쓸 곳 메모 */
   assets?: readonly HomeAsset[];
   cares?: readonly HomeCare[];
@@ -595,13 +537,10 @@ export type TopTask =
   | { kind: 'rank_request'; id: string; key: string; to: string }
   | { kind: 'asset_share'; key: string; to: string }
   | { kind: 'month_check'; check: MonthCheck; key: string; to: string }
-  | { kind: 'goal_achieved'; goalId: string; name: string; key: string; to: string }
   | { kind: 'salary_changed'; key: string; to: string }
   | { kind: 'first_saving'; key: string; to: string }
   | { kind: 'push_reask'; paydayNone: boolean; key: string; to: null }
-  | { kind: 'next_saving'; goalId: string; name: string; key: string; to: string }
   | { kind: 'next_goal'; key: string; to: string }
-  | { kind: 'reconcile'; key: string; to: string }
   | { kind: 'matured'; asset: string; key: string; to: string }
   | { kind: 'care'; name: string; date: string; key: string; to: string }
   | { kind: 'note'; name: string; date: string; key: string; to: string }
@@ -709,17 +648,7 @@ function openTopTasks(i: TopTaskInput): TopTask[] {
       i.monthCheck
         ? { kind: 'month_check', check: i.monthCheck, key: 'month_check', to: i.monthCheck.to }
         : null,
-    // 5c 목표 금액을 다 모았어요(2026-11-20, 홈을 열면 W-12로 넘어가던 것을 대신함). 누르면 W-12, W-12a에서 고르면 사라짐
-    () =>
-      i.achievedGoal
-        ? {
-            kind: 'goal_achieved',
-            goalId: i.achievedGoal.id,
-            name: i.achievedGoal.name,
-            key: `goal_achieved:${i.achievedGoal.id}`,
-            to: `/salary/items/${i.achievedGoal.id}/achieved`,
-          }
-        : null,
+    // 5c 달성 띠는 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’로 없앰(달성이라는 상태가 없다)
     // 6 월급이 바뀐 달(적용된 사이클 첫 7일, W-01을 열 때까지)
     () =>
       i.salaryChanged && salaryChangedTaskOpen({ ...i.salaryChanged, today: i.today })
@@ -745,26 +674,13 @@ function openTopTasks(i: TopTaskInput): TopTask[] {
       i.pushReask
         ? { kind: 'push_reask', paydayNone: !!i.paydayNone, key: 'push_reask', to: null }
         : null,
-    // 11 다음 저금(기한 지난 달 다음 달 1일부터 14일)
+    // 11번(기한 지난 저금의 다음 저금 권유)은 2026-12-17 ‘목표 금액·이미 모은 금액 없애기’로 없앰
+    // 11a 다음엔 뭘 모을까요(2026-11-20): 모으는 저금이 하나도 없는데 그만 모은 것이 있을 때.
+    // 7번(첫 저금)이 같은 말을 하니 그것이 열려 있으면 내지 않음
     () => {
-      const g = (i.deadlineGoals ?? []).find((x) => nextSavingTaskOpen(x, i.today));
-      return g
-        ? {
-            kind: 'next_saving',
-            goalId: g.id,
-            name: g.name,
-            key: `next_saving:${g.id}`,
-            to: `/salary/items/${g.id}/next`,
-          }
-        : null;
-    },
-    // 11a 다음엔 뭘 모을까요(2026-11-20): 모으는 저금이 하나도 없는데 그만 모은 것이 있을 때. 11번(기한 지남)·7번(첫 저금)이
-    // 같은 말을 하니 그것들이 열려 있으면 내지 않고, 다 모았는데 아직 안 고른 저금(5c)이 있으면 W-12a·W-12b가 이어 물으니 내지 않음
-    () => {
-      if (i.savingCount > 0 || !i.hasClosedSaving || i.achievedGoal) return null;
+      if (i.savingCount > 0 || !i.hasClosedSaving) return null;
       if (inFirst(FIRST_TASK_DAYS)) return null; // 7번이 같은 말을 함
       if (i.coupleState === 'unlink_pending') return null;
-      if ((i.deadlineGoals ?? []).some((x) => nextSavingTaskOpen(x, i.today))) return null;
       return { kind: 'next_goal', key: 'next_goal', to: `${SALARY_PATHS.plan}?from=home#saving` };
     },
     // 12번(실제 잔액 맞추기)은 2026-12-03 사용자 결정 ‘통장 잔액과 맞추기 기능 제거’로 없앰(W-10c 화면도 지움)

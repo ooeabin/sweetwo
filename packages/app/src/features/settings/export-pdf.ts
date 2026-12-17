@@ -2,12 +2,9 @@ import type { ExportData, PartnerAssetSum } from '@sweetwo/api';
 import {
   formatDateFull,
   formatManWon,
-  formatYm,
   netWorth,
   netWorthSeries,
   formatWon,
-  savingEta,
-  savingPct,
   savingState,
   yearlySavings,
   type Won,
@@ -28,13 +25,7 @@ export interface PdfModel {
   year: {
     year: number;
     months: Won[];
-    goals: {
-      name: string;
-      saved: Won;
-      target: Won | null;
-      pct: number | null;
-      note: string | null;
-    }[];
+    goals: { name: string; note: string | null }[];
   };
 }
 
@@ -76,34 +67,10 @@ export function buildPdfModel(
       ),
     year,
   );
-  const monthlyOf = (gid: string) =>
-    d.splits
-      .filter((x) => mine(x.owner_user_id))
-      .flatMap((x) => x.split_line)
-      .filter((l) => l.kind === 'saving' && l.goal_id === gid)
-      .reduce((t, l) => t + l.amount, 0);
+  // 2026-12-17 사용자 결정(목표 금액·이미 모은 금액·모은 금액 없애기): 이름과 상태만
   const goals = d.goals
     .filter((g) => !g.deleted_at && (joint || g.owner_user_id === n.myId))
-    .map((g) => {
-      const saved = d.saved[g.id] ?? 0;
-      const target = g.target_amount;
-      const state = savingState(g);
-      const eta = state === 'saving' ? savingEta({ target, saved }, monthlyOf(g.id)) : null;
-      return {
-        name: g.name,
-        saved,
-        target,
-        pct: savingPct(saved, target),
-        note:
-          state === 'achieved'
-            ? copy.pdf.achieved
-            : state === 'closed'
-              ? copy.pdf.closed
-              : eta && target
-                ? copy.pdf.eta(formatYm(eta))
-                : null,
-      };
-    });
+    .map((g) => ({ name: g.name, note: savingState(g) === 'closed' ? copy.pdf.closed : null }));
   return {
     scope,
     today,
@@ -167,7 +134,6 @@ export async function renderPdf(m: PdfModel): Promise<Uint8Array> {
   const SLATE = c(t.slate);
   const STONE = c(t.stone);
   const LINE = c(t.hairline);
-  const TRACK = c(t.track);
   const W = 595.28;
   const H = 841.89;
   const M = 48;
@@ -323,26 +289,6 @@ export async function renderPdf(m: PdfModel): Promise<Uint8Array> {
     }
     text(g.name, M, y, { size: 12, bold: true });
     if (g.note) text(g.note, W - M, y, { size: 10, color: SLATE, align: 'right' });
-    y -= 14;
-    if (g.pct !== null) {
-      page.drawRectangle({ x: M, y: y - 6, width: W - 2 * M, height: 6, color: TRACK });
-      if (g.pct > 0)
-        page.drawRectangle({
-          x: M,
-          y: y - 6,
-          width: ((W - 2 * M) * g.pct) / 100,
-          height: 6,
-          color: INK,
-        });
-      y -= 22;
-      text(`${copy.pdf.savedOf(formatWon(g.saved), formatWon(g.target ?? 0))}, ${g.pct}%`, M, y, {
-        size: 10,
-        color: SLATE,
-      });
-    } else {
-      y -= 8;
-      text(formatWon(g.saved), M, y, { size: 10, color: SLATE });
-    }
     y -= 30;
   }
   footer();

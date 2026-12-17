@@ -2007,6 +2007,7 @@ export type Database = {
           deleted_at: string | null
           id: string
           kind: Database["public"]["Enums"]["money_in_kind"]
+          name: string | null
           owner_user_id: string
           received_on: string
           source: string
@@ -2019,6 +2020,7 @@ export type Database = {
           deleted_at?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["money_in_kind"]
+          name?: string | null
           owner_user_id: string
           received_on: string
           source?: string
@@ -2030,6 +2032,7 @@ export type Database = {
           deleted_at?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["money_in_kind"]
+          name?: string | null
           owner_user_id?: string
           received_on?: string
           source?: string
@@ -3156,7 +3159,6 @@ export type Database = {
         Returns: string
       }
       account_deletion_for: { Args: { uid: string }; Returns: string }
-      achieve_goal: { Args: { p_goal: string }; Returns: boolean }
       add_care_photo: {
         Args: { p_path: string; p_record: string; p_size: number }
         Returns: string
@@ -3164,14 +3166,11 @@ export type Database = {
       add_inquiry_message: { Args: { p_body: string; p_inquiry: string }; Returns: undefined }
       add_saving_item: {
         Args: {
-          p_deadline?: string
           p_memo?: string
           p_monthly: number
           p_name: string
           p_owner?: string
           p_split?: string
-          p_start?: number
-          p_target?: number
         }
         Returns: string
       }
@@ -3796,7 +3795,6 @@ export type Database = {
       discard_prefill: { Args: Record<PropertyKey, never>; Returns: undefined }
       dismiss_home_task: { Args: { p_key: string; p_state?: string }; Returns: undefined }
       dismiss_month_us: { Args: { p_id: string }; Returns: undefined }
-      distribute_money_in: { Args: { p_items: Json; p_money_in: string }; Returns: number }
       done_storage_move: { Args: { p_ids: number[] }; Returns: undefined }
       done_storage_purge: { Args: { p_ids: number[] }; Returns: undefined }
       drop_push_tokens: { Args: { p_tokens: string[] }; Returns: number }
@@ -3847,26 +3845,12 @@ export type Database = {
       goal_is_together: { Args: { p_goal: string }; Returns: boolean }
       goal_lines_sync: { Args: { p_goal: string }; Returns: undefined }
       goal_mark_achieved: { Args: { p_actor: string; p_goal: string }; Returns: undefined }
-      goal_move_reasons: {
-        Args: { p_goal: string }
-        Returns: {
-          id: string
-          reason: string
-        }[]
-      }
       goal_saved: { Args: { p_goal: string }; Returns: number }
       goal_saved_sums: {
         Args: Record<PropertyKey, never>
         Returns: {
           goal_id: string
           saved: number
-        }[]
-      }
-      goal_story: {
-        Args: { p_goal: string }
-        Returns: {
-          months: number
-          together: number
         }[]
       }
       goal_visible: { Args: { p_goal: string }; Returns: boolean }
@@ -3916,8 +3900,6 @@ export type Database = {
       is_space_member: { Args: { p_space_id: string }; Returns: boolean }
       join_context: { Args: Record<PropertyKey, never>; Returns: Json }
       join_moving_records: { Args: { p_code: string; p_vis?: Json }; Returns: string }
-      join_saving_offer: { Args: Record<PropertyKey, never>; Returns: Json }
-      join_saving_start: { Args: { p_amount: number }; Returns: Json }
       join_saving_target: {
         Args: { p_user: string }
         Returns: {
@@ -3947,6 +3929,7 @@ export type Database = {
         Args: {
           p_amount: number
           p_kind?: Database["public"]["Enums"]["money_in_kind"]
+          p_name?: string
           p_received_on?: string
         }
         Returns: string
@@ -3995,7 +3978,7 @@ export type Database = {
         Args: { p_owner: string; p_space: string; p_today?: string }
         Returns: string
       }
-      mark_note_paid: { Args: { p_note: string; p_subtract: boolean }; Returns: string }
+      mark_note_paid: { Args: { p_note: string; p_subtract?: boolean }; Returns: string }
       mark_notifications_read: { Args: { p_ids?: string[] }; Returns: number }
       mark_social_avatar_checked: { Args: Record<PropertyKey, never>; Returns: undefined }
       mask_email: { Args: { e: string }; Returns: string }
@@ -4016,8 +3999,10 @@ export type Database = {
       money_in_set: {
         Args: {
           p_amount?: number
+          p_clear_name?: boolean
           p_id: string
           p_kind?: Database["public"]["Enums"]["money_in_kind"]
+          p_name?: string
           p_received_on?: string
         }
         Returns: undefined
@@ -4264,7 +4249,6 @@ export type Database = {
         Returns: {
           goal_id: string
           name: string
-          pct: number
         }[]
       }
       purge_abandoned_signups: { Args: { p_now?: string }; Returns: number }
@@ -4293,7 +4277,6 @@ export type Database = {
           goal_id: string
         }[]
       }
-      reconcile_savings: { Args: { p_items: Json }; Returns: number }
       reconnect_ok: { Args: { p_id: string }; Returns: boolean }
       record_care: {
         Args: {
@@ -4344,14 +4327,8 @@ export type Database = {
       }
       saving_after_change: { Args: { p_goal: string }; Returns: undefined }
       saving_item_editable: { Args: { p_goal: string }; Returns: undefined }
-      saving_item_keep: { Args: { p_goal: string }; Returns: undefined }
       saving_item_reopen: { Args: { p_goal: string }; Returns: undefined }
-      saving_item_retarget: { Args: { p_goal: string; p_target: number }; Returns: undefined }
       saving_item_stop: { Args: { p_goal: string }; Returns: undefined }
-      saving_item_unkeep: {
-        Args: { p_deadline?: string; p_goal: string; p_target: number }
-        Returns: undefined
-      }
       saving_note_editable: { Args: { p_goal: string }; Returns: boolean }
       saving_note_visible: { Args: { p_goal: string }; Returns: boolean }
       saving_owner_hidden: { Args: { p_owner: string; p_space: string }; Returns: boolean }
@@ -4537,7 +4514,6 @@ export type Database = {
         }[]
       }
       undo_goal_move: { Args: { p_id: string }; Returns: undefined }
-      undo_saving_adjust: { Args: { p_move: string }; Returns: undefined }
       unlink_partner_name: { Args: Record<PropertyKey, never>; Returns: string }
       unpay_saving_note: { Args: { p_note: string }; Returns: undefined }
       unregister_push_device: { Args: { p_token: string }; Returns: undefined }

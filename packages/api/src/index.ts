@@ -13,7 +13,6 @@ export * from './account';
 export * from './inquiry';
 export * from './security';
 export * from './admin';
-export * from './goal-achieve';
 export * from './guides';
 export * from './avatar';
 export * from './photos';

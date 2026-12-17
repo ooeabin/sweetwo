@@ -25,7 +25,6 @@ export interface ReceiptLine {
   /** 이름 아래 회색 한 줄(“모은 금액 1,140만 원, 목표 금액의 23%”, 2026-11-19 시안: 자동이면 “자동으로 나가요”도 이 줄) */
   note?: string;
   /** note 아래 진행 막대(4px, 140px, 그래픽이라 뜻은 note 글자로도. 2026-11-19 시안에서 글자는 note로 합침) */
-  progress?: { percent: number };
   /** 누르면 다른 화면으로 감(오른쪽 ›, 2026-11-26 W-01 저축·투자 줄 → W-10). 시트만 여는 줄은 없음 */
   go?: boolean;
   /** 새로 만든 줄 잠깐 강조(2026-11-18, ‘동작 줄이기’면 없음) */
@@ -121,13 +120,6 @@ export function ReceiptRows({
               <span className="hg-receipt__name">
                 {l.name}
                 {l.note && <span className="hg-receipt__note">{l.note}</span>}
-                {l.progress && (
-                  <span className="hg-receipt__prog" aria-hidden="true">
-                    <span className="hg-receipt__progbar">
-                      <i style={{ width: `${l.progress.percent}%` }} />
-                    </span>
-                  </span>
-                )}
               </span>
               {/* 2026-12-16 사용자 결정 “냥 같은 닉네임은 금액 앞에 붙여 주는 게 나을 듯”: 누구 몫 꼬리표는
                   이름 앞이 아니라 금액 바로 앞(이름 자리는 이름만, 값 쪽에서 누구 몫 + 금액이 한 덩어리로 읽힌다) */}

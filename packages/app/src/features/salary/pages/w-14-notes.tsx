@@ -1,6 +1,5 @@
-import { markNotePaid, SavingAdjustBlocked, updateSavingNote } from '@sweetwo/api';
+import { markNotePaid } from '@sweetwo/api';
 import {
-  amountBand as amountBandOf,
   formatMonthDay,
   todayKst,
   type SavingNoteRow,
@@ -22,7 +21,6 @@ import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
 import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
-import { MoneyField } from '../money-field';
 import { copy } from '../copy';
 import { salaryPaths, savingPaths, togetherPaths } from '../paths';
 import { useSavingItems } from '../saving';
@@ -47,9 +45,8 @@ export function useNoteTarget(id: string) {
 }
 
 /**
- * W-14 쓸 곳 메모(20 v2.2, N7·F3): 저금 이름 + 메모 줄(항목, 예상 금액, 날짜, 오른쪽 ‘냈어요’).
- * ‘냈어요’ = 시트 “모은 금액에서 {금액} 뺄까요?”(Esc·닫기는 아무것도 안 바꿈) ‘뺄게요’ / ‘그대로 둘게요’, 금액이 없으면 금액 칸(시트).
- * ‘뺄게요’ = mark_note_paid(subtract) = 바로잡기 −(사유 “쓸 곳 메모: …”, 나만 봄). Toast ‘되돌리기’ = unpay_saving_note.
+ * W-14 쓸 곳 메모(20 v2.2, N7·F3): 저축·투자 이름 + 메모 줄(항목, 예상 금액, 날짜, 오른쪽 ‘냈어요’).
+ * 2026-12-17 사용자 결정 ‘모은 금액 없애기’: ‘냈어요’는 **표시만** 한다(모은 금액에서 빼던 길은 없앰).
  * 날짜는 캘린더 금융 일정, D-7 알림(서버). “+ 메모 추가” → W-14a(고칠 수 있는 사람만)
  */
 export function W14Notes() {
@@ -60,7 +57,6 @@ export function W14Notes() {
   const notes = useSavingNotes({ goalId: id });
   const { masked } = useMask();
   const [paying, setPaying] = useState<SavingNoteRow | null>(null);
-  const [payAmount, setPayAmount] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   useTogetherRealtime(t.d.ready ? t.d.space.id : null);
   const back = useBackOr(salaryPaths.checklist);
@@ -68,32 +64,18 @@ export function W14Notes() {
   if (!t.ready) return <LoadingFrame current="salary" sub="detail" />;
   if (!t.found) return <Navigate to={salaryPaths.checklist} replace />;
   const m = (v: number) => money(v, masked);
-  const pay = async (n: SavingNoteRow, subtract: boolean, amount: number | null) => {
+  // 2026-12-17 사용자 결정 ‘모은 금액 없애기’: ‘냈어요’는 메모를 냈다고 표시만 한다(뺄 금액이 없다)
+  const pay = async (n: SavingNoteRow) => {
     if (busy) return;
     setBusy(true);
     try {
-      if (subtract && amount !== null && amount !== n.amount)
-        await updateSavingNote(n.id, { amount });
-      await markNotePaid(n.id, subtract && !!amount);
-      const did = subtract && !!amount;
-      track('saving_note_paid', { has_due: !!n.due_on, subtracted: did });
-      if (did)
-        track('saving_adjusted', {
-          sign: 'minus',
-          amount_band: amountBandOf(amount ?? 0),
-          reason_code: 'note_paid',
-          from: 'note_paid',
-        });
+      await markNotePaid(n.id);
+      track('saving_note_paid', { has_due: !!n.due_on, subtracted: false });
       await refreshSaving(qc);
-      // 2026-12-04 사용자 결정: 되돌리기 Toast 없앰(잘못 뺐으면 모은 금액 바로잡기로)
-      toast(did ? copy.notePaidSubToast(m(amount ?? 0)) : copy.notePaidToast(n.name));
+      toast(copy.notePaidToast(n.name));
       setPaying(null);
-    } catch (e) {
-      toast(
-        e instanceof SavingAdjustBlocked && e.reason === 'below_zero'
-          ? copy.adjustOver
-          : copy.failed,
-      );
+    } catch {
+      toast(copy.failed);
     } finally {
       setBusy(false);
     }
@@ -161,10 +143,7 @@ export function W14Notes() {
                     size="sm"
                     variant="secondary"
                     aria-label={copy.notePaidLabel(n.name)}
-                    onClick={() => {
-                      setPayAmount(n.amount);
-                      setPaying(n);
-                    }}
+                    onClick={() => setPaying(n)}
                   >
                     {copy.notePaid}
                   </Button>
@@ -192,37 +171,22 @@ export function W14Notes() {
       {t.canEdit && !emptyShown && (
         <AddRow label={copy.noteAdd} block onClick={() => nav(t.noteTo('new'))} />
       )}
-      {/* 금액이 있으면 “모은 금액에서 {금액} 뺄까요?”, 없으면 금액 칸(시트, 닫으면 아무것도 안 바뀜) */}
+      {/* 2026-12-17: ‘냈어요’는 표시만 — 확인 시트 하나 */}
       {paying && (
         <BottomSheet
-          title={paying.amount ? copy.notePayQ(m(paying.amount)) : copy.notePayAmountQ}
+          title={copy.notePayMarkQ(paying.name)}
           onClose={() => setPaying(null)}
           actions={
             <div className="hg-row" style={{ gap: 'var(--space-2)' }}>
-              <Button
-                block
-                variant="secondary"
-                loading={busy}
-                onClick={() => void pay(paying, false, null)}
-              >
+              <Button block variant="secondary" onClick={() => setPaying(null)}>
                 {copy.notePayKeep}
               </Button>
-              <Button
-                block
-                variant="primary"
-                loading={busy}
-                disabled={!payAmount}
-                onClick={() => void pay(paying, true, payAmount)}
-              >
-                {copy.notePaySub}
+              <Button block variant="primary" loading={busy} onClick={() => void pay(paying)}>
+                {copy.notePaidMark}
               </Button>
             </div>
           }
-        >
-          {!paying.amount && (
-            <MoneyField label={copy.notePayAmountQ} value={payAmount} onChange={setPayAmount} />
-          )}
-        </BottomSheet>
+        />
       )}
     </div>
   );

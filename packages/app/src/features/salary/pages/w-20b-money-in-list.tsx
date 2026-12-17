@@ -1,6 +1,5 @@
 import {
   deleteMoneyIn,
-  fetchMoneyInPuts,
   fetchMoneyIns,
   qk,
   setPaydayIncome,
@@ -45,7 +44,6 @@ export function W20bMoneyInList() {
   const removeAsk = useRemoveConfirm({ body: sharedCopy.removeForeverBody });
   const [saving, setSaving] = useState(false);
   const ins = useQuery({ queryKey: qk.moneyIns, queryFn: () => fetchMoneyIns() });
-  const puts = useQuery({ queryKey: qk.moneyInPuts, queryFn: fetchMoneyInPuts });
   const back = useBackOr(savingPaths.list);
   const currentUser = me.data;
   if (!currentUser) return <LoadingFrame current="salary" sub="detail" />;
@@ -63,6 +61,9 @@ export function W20bMoneyInList() {
   const records = (ins.data ?? []).filter(
     (r) => r.owner_user_id === meId || r.owner_user_id === visiblePartner?.id,
   );
+  // 2026-12-17 사용자 결정 “새로 추가된 기록이 아래로 추가돼야 자연스러울 듯”:
+  // 서버는 최근 받은 날부터 주지만(`fetchMoneyIns`, 다른 화면은 그대로) 이 목록만 오래된 것부터 그린다
+  const listed = [...records].reverse();
   const list = (lists.data ?? []).find((c) => c.owner_user_id === null);
   const today = todayKst();
   const inCurrentCycle = list && list.cycle_start <= today;
@@ -80,6 +81,8 @@ export function W20bMoneyInList() {
         .filter((line) => !recordedSalaries.has(line.key === 'me' ? meId : visiblePartner?.id ?? ''))
     : [];
   const paydayEditable = beforeAuto && !!list && list.cycle_end >= today && !recordedSalaries.has(meId);
+  /** 내 월 수입 기본값 줄(월 수입이 0원이면 없음) */
+  const myBaseLine = baseLines.some((line) => line.key === 'me');
   const saveIncome = async (checklist: string, amount: number) => {
     if (saving) return;
     if (!isOnline()) return toast(sharedCopy.needOnline);
@@ -96,13 +99,12 @@ export function W20bMoneyInList() {
     }
   };
   const remove = async (id: string) => {
-    const put = puts.data?.[id] ?? 0;
     try {
       await deleteMoneyIn(id);
-      track('money_in_deleted', { distributed: put > 0 });
+      track('money_in_deleted', { distributed: false });
       await refreshMoneyIn(qc);
       // 2026-12-04 사용자 결정: 지우기는 확인창으로 묻고 되돌리기 Toast는 없앰
-      toast(put > 0 ? copy.moneyInDeletedPut : copy.moneyInDeleted);
+      toast(copy.moneyInDeleted);
     } catch {
       toast(copy.failed);
     }
@@ -114,8 +116,10 @@ export function W20bMoneyInList() {
   const summary = (
     <section className="hg-fdhero" aria-label={copy.incomeCardLabel}>
       <p className="hg-fdhero__label">{copy.incomeCardLabel}</p>
+      {/* 2026-12-17 사용자 결정 “수입 기록에서 내 월 수입은 고치기 가능하도록”: 고치는 자리는 아래 ‘월 수입’ 줄이다.
+          월 수입이 0원이라 그 줄이 없을 때만 큰 금액이 고치는 길이 된다 */}
       <p className="hg-fdhero__amt">
-        {paydayEditable ? (
+        {paydayEditable && !myBaseLine ? (
           <button
             type="button"
             className="hg-fdhero__edit"
@@ -170,7 +174,10 @@ export function W20bMoneyInList() {
         ) : records.length || baseLines.length ? (
           <div className="hg-list hg-list--plain">
             {baseLines.map((line) => {
-              const person = line.key === 'me' ? currentUser : visiblePartner;
+              const mineRow = line.key === 'me';
+              const person = mineRow ? currentUser : visiblePartner;
+              // 2026-12-17 사용자 결정: 내 월 수입 줄은 눌러서 금액을 고친다(아직 기록되기 전일 때)
+              const editable = mineRow && paydayEditable;
               return (
                 <ListRow
                   key={line.key}
@@ -178,18 +185,18 @@ export function W20bMoneyInList() {
                   label={line.name}
                   sub={`${formatDot2(line.date)}, ${copy.incomeAuto}`}
                   value={`+${m(line.amount)}`}
+                  onClick={editable ? () => setSheet(true) : undefined}
                 />
               );
             })}
-            {records.map((r) => {
+            {listed.map((r) => {
               const isMine = r.owner_user_id === meId;
               const person = isMine ? currentUser : visiblePartner;
-              const kind = copy.moneyInKinds[r.kind];
+              // 2026-12-17: ‘직접 정하기’로 이름을 붙인 기록은 종류 이름 대신 그 이름
+              const kind = r.name?.trim() || copy.moneyInKinds[r.kind];
               const label = isMine ? kind : copy.partnerIncomeKind(person?.nickname ?? '', kind);
-              const put = isMine ? (puts.data?.[r.id] ?? 0) : 0;
               const sub = [formatDateFull(r.received_on)];
               if (r.source === 'payday_auto') sub.push(copy.incomeAuto);
-              if (put > 0) sub.push(copy.moneyInPutOf(m(put)));
               const row = (
                 <ListRow
                   lead={person && profile(person)}
@@ -209,11 +216,17 @@ export function W20bMoneyInList() {
                         label: copy.moneyInEdit,
                         onSelect: () => nav(togetherPaths.moneyInEdit(r.id)),
                       },
-                      {
-                        label: copy.moneyInDelete,
-                        danger: true,
-                        onSelect: () => removeAsk.ask(kind, () => void remove(r.id)),
-                      },
+                      // 2026-12-17 사용자 결정 “월 수입은 지우기가 되면 안 되는데”:
+                      // 서버가 만든 월 수입 줄(자동)은 고치기만 하고 지우지 않는다
+                      ...(r.source === 'payday_auto'
+                        ? []
+                        : [
+                            {
+                              label: copy.moneyInDelete,
+                              danger: true,
+                              onSelect: () => removeAsk.ask(kind, () => void remove(r.id)),
+                            },
+                          ]),
                     ]}
                   />
                 </div>
