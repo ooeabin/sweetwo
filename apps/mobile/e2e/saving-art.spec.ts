@@ -3,8 +3,8 @@ import { axe as runAxe } from './axe';
 import { mockOnboarding, seed } from './mocks';
 
 // 저축·투자 그림 7장(2026-12-11, docs/design/assets/Illustrations.md ‘나중 과제’ 11번, core `SAVING_ART`):
-// 종류 칩 6개마다 하나 + 직접 정한 이름 공통 `saving-custom`. 쓰는 곳은 W-11 1단계 칩 안 20px,
-// W-12b 선택지 문구 앞 36px. 장식이라 alt 빈 값. 남색 통장(`saving-custom`)만 다크 전용 파일이 있어 다크에서는 그 파일이 보임.
+// 종류 칩 6개마다 하나 + 직접 정한 이름 공통 `saving-custom`. 쓰는 곳은 W-11 1단계 칩 안 20px.
+// 장식이라 alt 빈 값. 남색 통장(`saving-custom`)만 다크 전용 파일이 있어 다크에서는 그 파일이 보임.
 
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 const KINDS: [string, string][] = [
@@ -22,8 +22,6 @@ const axe = async (page: Page) => {
     r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
   ).toEqual([]);
 };
-const isDark = (page: Page) =>
-  page.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark');
 
 /** 그 자리에 보이는 그림 한 장: 키가 맞고, alt 빈 값, 다 받았고, 크기가 size */
 async function expectArt(slot: Locator, key: string, size: number) {
@@ -67,29 +65,5 @@ test('W-11 1단계: 종류 칩 6개 모두 칩 안 20px 그림, 칩 높이 그�
   await axe(page);
 });
 
-test('W-12b: 종류 칩은 같은 그림, ‘직접 정할게요’는 공통 통장, 기한 새로 정하기는 그림 없음(36px), axe', async ({
-  page,
-}) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  seed(db);
-  // 기한이 지났는데 다 못 모은 저금 → W-12b 맨 위 ‘기한 새로 정하기’
-  const home = db.goals.find((g) => g.id === 'goal-h');
-  if (!home) throw new Error('seed');
-  Object.assign(home, { deadline: '2026-08-01' });
-  await page.goto('/salary/items/goal-h/next');
-  await expect(page.getByRole('heading', { name: '다음엔 뭘 같이 모을까요?' })).toBeVisible();
-  for (const [name, key] of KINDS)
-    await expectArt(
-      page.getByRole('radio', { name, exact: true }).locator('.hg-option__icon'),
-      key,
-      36,
-    );
-  const custom = page.getByRole('radio', { name: '직접 정할게요' }).locator('.hg-option__icon');
-  const src = await expectArt(custom, 'saving-custom', 36);
-  expect(src.includes('saving-custom-dark')).toBe(await isDark(page));
-  await expect(
-    page.getByRole('radio', { name: /기한을 새로 정할게요/ }).locator('.hg-option__icon'),
-  ).toHaveCount(0);
-  await axe(page);
-});
+// W-12b(다음 저축·투자 권유) 그림 검사는 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’로
+// 그 화면과 함께 없앰. 같은 그림은 W-11 1단계 칩에서 그대로 본다

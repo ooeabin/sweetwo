@@ -35,14 +35,14 @@ import { useSettingsData } from '../data';
 // 마케팅 정보 받기(기본 꺼짐): 켜고 끌 때마다 동의 기록(consent, 추가만), 켜면 “{날짜} 동의”.
 // 모바일 앱에서 휴대폰 알림 권한이 꺼져 있으면(브리지 push.status) “휴대폰 설정에서 알림을 켜 주세요” + ‘설정 열기’, 푸시 토글은 꺼짐으로.
 // 푸시가 꺼져 있으면 묶음 줄·경조사 체크도 꺼짐으로 보임(저장된 묶음 값은 그대로, 2026-11-12 QA 11구간 S11-04).
-// ‘알림 종류’ = P-11과 같은 목록(18 ‘P-11 v3’, app_user.push_kinds: care, payday(손 줄이 있을 때만), achieved,
-// shared_change·month_us(이번 달 우리 둘)는 연결됐을 때, progress_news. my_allowance는 2026-11-30 없앰) + 잠금 화면 한 줄.
+// ‘알림 종류’ = P-11과 같은 목록(18 ‘P-11 v3’, app_user.push_kinds: care, payday(손 줄이 있을 때만),
+// shared_change·month_us(이번 달 우리 둘)는 연결됐을 때, progress_news. my_allowance는 2026-11-30,
+// achieved(다 모았을 때)는 2026-12-17 없앰) + 잠금 화면 한 줄.
 // 같은 일을 하는 옛 묶음(plan, partner_change, goal)도 같은 값으로 맞춤(서버 claim_push가 둘 다 봄).
 // 금융 일정·파트너 초대와 경조사 시점은 ‘그 밖의 알림’으로 그대로.
 const KIND_TOPIC: Partial<Record<PushKind, NotiTopic>> = {
   payday: 'plan',
   shared_change: 'partner_change',
-  achieved: 'goal',
 };
 const CARE: NotiTopic[] = ['care_30', 'care_14', 'care_7', 'care_0'];
 
@@ -178,7 +178,6 @@ export function S14Notifications() {
         </h2>
         {kindRow('care', copy.kinds.care, copy.kindsHelp.care)}
         {manual && kindRow('payday', copy.kinds.payday)}
-        {kindRow('achieved', copy.kinds.achieved)}
         {c.joined && kindRow('shared_change', copy.kinds.shared_change(c.partnerName))}
         {kindRow(
           'progress_news',

@@ -252,17 +252,9 @@ export type AnalyticsEvent =
           // onboarding(O-60 ‘첫 저금 만들기’)은 2026-12-07 ADR 0013으로 없앰
           | 'next'
           | 'direct';
+        // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: has_target·has_deadline·has_start·target_band는 뺌
         monthly_band: AmountBand;
-        has_target: boolean;
-        has_deadline: boolean;
-        /** W-11c 이미 모은 금액을 넣었는지(2026-11-09) */
-        has_start: boolean;
-        target_band?: AmountBand;
       };
-    }
-  | {
-      name: 'saving_item_target_set';
-      props: { had_target: boolean; has_deadline: boolean; target_band: AmountBand };
     }
   | {
       // W-02 묶음 ‘모두 계획대로 했어요’(2026-11-09 round 3). all = 남은 줄을 모두 체크했는지(상대가 먼저 체크한 줄은 빠짐)
@@ -274,8 +266,6 @@ export type AnalyticsEvent =
       name: 'saving_list_viewed';
       props: { entry: 'checklist' | 'split' | 'home' | 'direct'; items_count: number };
     }
-  | { name: 'saving_item_achieved'; props: { months_taken: number } }
-  | { name: 'saving_item_after_achieve'; props: { choice: 'keep' | 'stop' | 'retarget' } }
   | {
       // W-10 매달 금액 바로 바꾸기(2026-11-09 round 3, W-10a monthly)
       name: 'saving_monthly_changed';

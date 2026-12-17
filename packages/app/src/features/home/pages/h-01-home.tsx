@@ -49,7 +49,6 @@ import {
   useRank,
 } from '../../frame';
 import {
-  AchieveWatch,
   baseDayOf,
   firstPaydayOf,
   useShownPayday,
@@ -151,17 +150,14 @@ export function H01Home() {
     list ? list.owner_user_id : undefined,
     list?.cycle_start ?? null,
   );
-  // 대표 저금(core pickHeroes): 목표 금액에 가까운 순 → 목표 금액 없는 것(2026-11-30 묶음 없음)
+  // 대표 저금(core pickHeroes): 모은 금액이 많은 순(2026-12-17 목표 금액 없앰, 2026-11-30 묶음 없음)
   const heroGoals: HeroGoal[] = saving.ready
     ? saving.live.map((i) => ({
         id: i.goal.id,
         name: i.goal.name,
-        status: i.goal.status,
         closed_at: i.goal.closed_at,
         deleted_at: i.goal.deleted_at,
         owner_user_id: i.goal.owner_user_id,
-        target_amount: i.target,
-        deadline: i.goal.deadline,
         saved: i.saved,
       }))
     : [];
@@ -298,10 +294,7 @@ export function H01Home() {
       ? list.cycle_start
       : addDays(list.cycle_end, 1)
     : (firstPayday ?? null);
-  // 띠 5c: 다 모았는데 아직 W-12a에서 고르지 않은 저금(고칠 수 있는 것, 먼저 닿은 것부터 하나씩). 고르면 상태가 바뀌어 사라짐
-  const achieved = mine
-    .filter((i) => i.state === 'achieved' && i.canEdit)
-    .sort((a, b) => (a.goal.achieved_at ?? '').localeCompare(b.goal.achieved_at ?? ''))[0];
+  // 띠 5c(달성)·11(기한 지난 저금)은 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’로 없앰
   const tasks0: TopTask[] = h.input
     ? pickTopTasks({
         today,
@@ -311,7 +304,6 @@ export function H01Home() {
         unlinkRequestedBy: h.input.unlinkRequestedBy,
         reconnectFrom: h.input.reconnectFrom,
         monthCheck: monthCheck(monthLine),
-        achievedGoal: achieved ? { id: achieved.goal.id, name: achieved.goal.name } : null,
         hasClosedSaving: saving.ready && saving.closed.some((i) => i.canEdit),
         rankRequest: rankReq.data
           ? {
@@ -335,17 +327,6 @@ export function H01Home() {
             onboardedOn: h.input.onboardedOn ?? null,
           }),
         paydayNone,
-        deadlineGoals: mine
-          .filter((i) => i.owner !== 'partner')
-          .map((i) => ({
-            id: i.goal.id,
-            name: i.goal.name,
-            status: i.goal.status,
-            closed_at: i.goal.closed_at,
-            target_amount: i.target,
-            deadline: i.goal.deadline,
-            saved: i.saved,
-          })),
         reconcile: reconcileTask({
           today,
           // 맞춰 볼 돈이 있는 저금만(모은 금액 0원뿐이면 띠 없음, 2026-11-14 R7)
@@ -386,8 +367,6 @@ export function H01Home() {
           ? copy.monthBefore(start, x.check.left)
           : copy.monthPayday(x.check.left);
       }
-      case 'goal_achieved':
-        return copy.taskGoalAchieved(x.name);
       case 'next_goal':
         return copy.taskNextGoal;
       case 'salary_changed':
@@ -397,8 +376,6 @@ export function H01Home() {
         return left && left > 0 ? copy.taskFirstSaving(m(left)) : copy.taskFirstSavingPlain;
       case 'push_reask':
         return x.paydayNone ? copy.taskPushNoDate : copy.taskPush;
-      case 'next_saving':
-        return copy.taskNextSaving(x.name);
       case 'reconcile':
         return copy.taskReconcile;
       case 'matured':
@@ -663,7 +640,6 @@ export function H01Home() {
       banner={banner}
       columns={[
         <div key="hub" className="hg-stack" style={{ gap: 'var(--space-3)' }}>
-          <AchieveWatch quiet />
           <Hub label={copy.hubLabel}>{order.map((b) => blocks[b])}</Hub>
           {taskList}
         </div>,

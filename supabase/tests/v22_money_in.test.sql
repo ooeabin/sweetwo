@@ -59,7 +59,7 @@ update public.app_user set monthly_income = 3000000, payday_none = true where id
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 1000000),
   jsonb_build_object('kind', 'custom', 'name', '용돈', 'amount', 300000)));
-select set_config('test.g', public.add_saving_item('비상금', 500000, null, null, 0)::text, true);
+select set_config('test.g', public.add_saving_item('비상금', 500000)::text, true);
 select is(pg_temp.p('2026-07-31')->>'status', 'none', '돈이 들어오기 전엔 기간 없음');
 select set_config('test.m1', public.log_money_in(2000000, '2026-08-01', 'work')::text, true);
 select public.log_money_in(500000, '2026-08-20', 'bonus');

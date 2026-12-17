@@ -2,7 +2,6 @@ import { formatMonthDay } from '@sweetwo/core';
 import { whoDid } from '../frame';
 
 // 홈 문구(docs/spec/19-this-month.md ‘홈 v2.2’). 기획서 “ ” 안 문장 그대로. [확인 필요]는 기획서에 문구가 없거나 확인 중인 것.
-const ym = (d: string) => `${Number(d.slice(0, 4))}년 ${Number(d.slice(5, 7))}월`;
 /** “{이름}님”, 이름(애칭)이 없으면 ‘파트너’ */
 const nim = (name: string) => (name ? `${name}님` : '파트너');
 
@@ -17,14 +16,9 @@ export const copy = {
   dday: (n: number) => `결혼식 D-${n}`,
   ddayToday: '결혼식 D-day',
   weddingDateAsk: '결혼식 날짜 알려 주기',
-  remain: (deadline: string, amount: string) => `${ym(deadline)}까지 ${amount} 더 필요해요`,
-  remainPercent: (deadline: string) => `${ym(deadline)}까지`,
-  /** C안 문장 한 줄(2026-11-26 사용자 결정 ‘같이 모으기 C안’): “목표까지 {남은 금액} 남았어요”, 금액만 강조 */
-  leftLead: '목표까지 ',
-  leftTail: ' 남았어요',
-  /** C안 목표 금액이 없을 때 문장(2026-11-26) */
+  // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: “목표까지 n원 남았어요”·‘다 모았어요’·기한 줄은 없앰
+  /** C안 문장 한 줄(2026-11-26 사용자 결정 ‘같이 모으기 C안’) */
   monthSaved: (amount: string) => `이번 달 +${amount} 모았어요`,
-  doneBadge: '다 모았어요',
   seeAll: '저축·투자 모두 보기',
   emptyAsk: '무엇을 같이 모을까요?',
   /** 빈 상태에 상대 저금 권유가 있을 때 칩(2026-11-14 R4) */
@@ -32,11 +26,10 @@ export const copy = {
   emptyAdd: '모으기 시작하기', // [확인 필요] 2026-11-18 H-10 빈 상태 버튼(예전 ‘+ 저축·투자 추가’, O-60과 같은 말)
   emptyCustom: '직접 정하기', // [확인 필요] 2026-11-18 H-10 빈 상태 맨 끝 칩(W-11a를 이름 칸 빈 채로 엶)
   widgetAmount: (won: string) => `${won} 모았어요`, // [확인 필요] 26 WG-01 S-22 ‘위젯에 금액 보이기’를 켰을 때 한 줄
-  widgetSaving: '모으는 중', // [확인 필요] 26 WG-01 목표 금액이 없고 금액 가림
-  /** 화면 읽기 문장 하나(“같이 모으기, 결혼 비용, 3,100만 원, 목표 금액의 62%, …”) */
+  widgetSaving: '모으는 중', // [확인 필요] 26 WG-01 금액 가림
+  /** 화면 읽기 문장 하나(“같이 모으기, 결혼 비용, 3,100만 원, …”) */
   togetherLabel: (parts: string[], title = '같이 모으기') =>
     [title, ...parts].filter(Boolean).join(', '),
-  targetPctLabel: (pct: number) => `목표 금액의 ${pct}%`,
 
   // H-11 이번 달 한 줄 [모두 확인 필요]
   monthFirst: (date: string) => `${formatMonthDay(date)} 첫 월 수입날에 확인해요`,
@@ -71,13 +64,11 @@ export const copy = {
   tasksCount: (n: number) => `할 일 ${n}개`, // [확인 필요]
   tasksTitle: '할 일', // [확인 필요] 목록 시트 제목
   // 띠 5c(2026-11-20): 홈을 열면 W-12로 넘어가던 것을 대신함 [확인 필요]
-  taskGoalAchieved: (name: string) => `${name} 다 모았어요`, // [확인 필요]
   // 띠 11a(2026-11-20): 모으는 저금이 하나도 없는데 그만 모은 것이 있을 때 [확인 필요]
   taskNextGoal: '다음엔 뭘 모을까요?', // [확인 필요]
   taskAutoPick: '자동으로 나가는 걸 골라 주세요',
   taskPush: '월 수입날 아침에 알려 드릴까요?',
   taskPushNoDate: '경조사 일주일 전에 알려 드릴까요?',
-  taskNextSaving: (name: string) => `‘${name}’ 기한이 지났어요. 다음엔 뭘 같이 모을까요?`,
   taskReconcile: '통장 잔액과 모은 금액을 맞춰 볼까요?',
   taskInvite: '같이 모을 사람을 초대해 보세요',
   inviteNow: '초대하기',

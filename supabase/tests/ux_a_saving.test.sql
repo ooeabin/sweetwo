@@ -47,17 +47,23 @@ update public.app_user set nickname = '예빈', monthly_income = 2700000, payday
 select public.complete_join(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '공과금', 'category', 'housing', 'amount', 680000)));
 reset role;
 delete from public.notification;
--- 찬우 결혼 비용(목표 3,000만, 시작 1,000만), 예빈 신혼집(목표 2,000만, 시작 500만)
+-- 찬우 결혼 비용, 예빈 신혼집(2026-12-17 ‘목표 금액·이미 모은 금액 없애기’: 시작 잔액은 바로잡기 기록으로 둔다)
 -- 2026-12-16 사용자 결정 ‘이미 있는 이름이면 막기’로 같은 공간·같은 몫에 같은 이름을 둘 수 없어 이름을 갈랐다
 -- (예전 fixture는 둘 다 ‘결혼 비용’이었고, 그게 바로 모은 금액이 갈라지던 경우다)
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
-select set_config('test.cg', public.add_saving_item('결혼 비용', 500000, 30000000, null, 10000000)::text, true);
+select set_config('test.cg', public.add_saving_item('결혼 비용', 500000)::text, true);
 reset role;
+insert into public.goal_move (space_id, goal_id, kind, amount, reason_code, created_by)
+  select space_id, current_setting('test.cg')::uuid, 'in', 10000000, 'fix', '11111111-1111-1111-1111-111111111111'
+  from public.goal where id = current_setting('test.cg')::uuid;
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
-select set_config('test.yg', public.add_saving_item('신혼집', 300000, 20000000, null, 5000000)::text, true);
+select set_config('test.yg', public.add_saving_item('신혼집', 300000)::text, true);
 reset role;
+insert into public.goal_move (space_id, goal_id, kind, amount, reason_code, created_by)
+  select space_id, current_setting('test.yg')::uuid, 'in', 5000000, 'fix', '22222222-2222-2222-2222-222222222222'
+  from public.goal where id = current_setting('test.yg')::uuid;
 select is((select owner_user_id from public.goal where id = current_setting('test.cg')::uuid), null::uuid,
   '새 저금은 같이(2026-11-30 ADR 0011)');
 -- (2026-11-30: 1·2 같이 모으기 묶음 검사는 묶음을 없애 뺌)

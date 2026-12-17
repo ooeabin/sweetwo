@@ -520,9 +520,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
               ? {
                   new_goal: {
                     name: d.newGoal.name,
-                    target: d.newGoal.target,
-                    deadline: d.newGoal.deadline,
-                    start: d.newGoal.start,
                     owner: d.newGoal.owner,
                     ...(d.newGoal.memo ? { memo: d.newGoal.memo } : {}),
                   },
@@ -701,18 +698,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         l.kind === 'saving' && l.goal_id && !edit && saving.ready
           ? saving.byId(l.goal_id)
           : undefined;
-      // 보조 줄(2026-11-19 짧게): 자동 정보가 맨 앞, 모은 금액 0원은 뺌(core savingLineNote)
-      const savedNote = si
-        ? savingLineNote(
-            {
-              saved: si.saved,
-              target: si.target,
-              pct: si.pct,
-              achieved: si.state === 'achieved',
-            },
-            won,
-          )
-        : undefined;
+      // 보조 줄(2026-11-19 짧게): 모은 금액 한 줄, 0원은 뺌(core savingLineNote, 2026-12-17 목표 금액 없앰)
+      const savedNote = si ? savingLineNote({ saved: si.saved }, won) : undefined;
       // 2026-12-02 ‘자동으로 나가요’ 보조 줄은 없앰(자동 줄 자체를 없앰).
       // 2026-12-03: 메모가 있으면 보조 줄로 보여 줌(저금은 모은 금액 줄 다음)
       const memo = l.memo?.trim() || (si ? (si.goal.memo?.trim() ?? undefined) : undefined);
@@ -742,25 +729,11 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         amountSub,
         owner: ownerTag(l),
         label: si
-          ? spoken(
-              ownerSpoken(
-                l,
-                copy.savingRowLabel(
-                  name,
-                  won(l.amount),
-                  won(si.saved),
-                  si.target !== null ? (si.pct ?? 0) : null,
-                ),
-              ),
-            )
+          ? spoken(ownerSpoken(l, copy.savingRowLabel(name, won(l.amount), won(si.saved))))
           : spoken(ownerSpoken(l, copy.rowLabel(name, won(l.amount)))),
         fresh: l.id === fresh,
         note,
-        // 2026-11-26: 0%면 막대를 그리지 않음(끊긴 구분선처럼 보여서). 보조 줄 “목표 금액 …”은 그대로
-        progress:
-          si && si.target !== null && (si.state === 'achieved' || si.bar > 0)
-            ? { percent: si.state === 'achieved' ? 100 : si.bar }
-            : undefined,
+        // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 진행 막대는 없앰
         // 2026-11-26 ‘W-01 정리 A안’: 누르면 열리는 줄은 모두 오른쪽 ›, 금액 끝선을 한 줄로.
         // 2026-12-04 사용자 제보 “목돈 눌렀을 때랑 관리비 눌렀을 때랑 이동 경로가 다름”: 저축·투자 줄도 지출 줄처럼
         // 금액 시트를 연다(시트 안 ‘자세히 보기’가 W-10으로). 2026-12-17(ADR 0015): 모든 줄을 누구나 고친다.

@@ -3,7 +3,7 @@
 -- 각자 모드는 주인 월급 계획에만, 합쳐서 → 각자는 만든 사람에게 통째로
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select plan(24);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -37,16 +37,14 @@ select pg_temp.no_backdate();
 select public.start_checklist();
 select set_config('test.code', (select code from public.create_invite()), true);
 
--- W-11: 이름 + 매달 금액 + 목표 금액 + 기한
+-- W-11: 이름 + 매달 금액(2026-12-17 사용자 결정으로 목표 금액·기한·이미 모은 금액은 없앰)
 select throws_ok($$ select public.add_saving_item('여행', 15000) $$, '22023', 'bad_amount', '매달 금액은 1만 원 단위');
-select throws_ok($$ select public.add_saving_item('여행', 100000, null, '2030-01-01') $$, '22023', 'bad_deadline',
-  '기한은 목표 금액이 있을 때만');
 select throws_ok($$ select public.add_saving_item('', 100000) $$, '22023', 'bad_name', '이름 필요');
-select lives_ok($$ select public.add_saving_item('여행', 500000, 1000000, '2030-01-15') $$, '목표 금액·기한 있는 저금 항목');
-select lives_ok($$ select public.add_saving_item('적금', 300000, null, null, 0, auth.uid()) $$, '목표 금액 없는 저금 항목(내 몫)');
+select lives_ok($$ select public.add_saving_item('여행', 500000) $$, '저금 항목');
+select lives_ok($$ select public.add_saving_item('적금', 300000, auth.uid()) $$, '내 몫 저금 항목');
 select is((select owner_user_id from public.goal where id = pg_temp.item('여행')), null, '누구 몫 기본은 같이(2026-11-30)');
 select is((select owner_user_id from public.goal where id = pg_temp.item('적금')), auth.uid(), '내 몫으로 만들면 주인은 나');
-select is((select deadline from public.goal where id = pg_temp.item('여행')), '2030-01-01'::date, '기한은 그 달 1일');
+select is((select target_amount from public.goal where id = pg_temp.item('여행')), null, '목표 금액 열은 비어 있음');
 select results_eq(
   $$ select l.amount, l.sort from public.split_line l where l.goal_id = pg_temp.item('여행') $$,
   $$ values (500000::bigint, 0::smallint) $$, '내 월급 계획 저금 묶음에 W-11b 금액으로');
@@ -57,7 +55,6 @@ select is((select count(*)::int from public.pay_check_line where goal_id = pg_te
 select public.check_pay_line((select id from public.pay_check_line where goal_id = pg_temp.item('여행')), 'checked', 600000);
 select is((select saved from public.goal_saved_sums() where goal_id = pg_temp.item('여행')), 600000::bigint,
   '다른 금액으로 보낸 60만 원');
-select is(public.achieve_goal(pg_temp.item('여행')), false, '목표 금액 아래면 달성 아님');
 select public.check_pay_line((select id from public.pay_check_line where goal_id = pg_temp.item('여행')), 'wait');
 select is((select saved from public.goal_saved_sums() where goal_id = pg_temp.item('여행')), 0::bigint, '체크 풀면 뺌');
 select public.check_pay_line((select id from public.pay_check_line where goal_id = pg_temp.item('적금')), 'skipped');
@@ -70,29 +67,15 @@ insert into public.goal_move (space_id, goal_id, kind, amount, created_by)
 select is((select saved from public.goal_saved_sums() where goal_id = pg_temp.item('적금')), 0::bigint,
   '이미 모은 금액·넣기는 모은 금액이 아님');
 
--- 달성(W-12): 모은 금액 ≥ 목표 금액, 줄은 그대로, 두 사람(지금은 찬우만)에게 알림
+-- 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 달성 축하(W-12)·달성 알림·계속 모을게요(W-12a)는 없앰
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
 select public.check_pay_line((select id from public.pay_check_line where goal_id = pg_temp.item('여행')), 'checked', 1000000);
-select is(public.achieve_goal(pg_temp.item('여행')), true, '달성, 처음 봄');
-select is(public.achieve_goal(pg_temp.item('여행')), false, '축하는 한 번');
-select is((select count(*)::int from public.split_line where goal_id = pg_temp.item('여행')), 1, '달성해도 줄은 그대로');
-reset role;
-select is((select title from public.notification where kind = 'goal_achieved'), '여행 목표 금액을 다 모았어요', '달성 알림');
-select is((select target from public.notification where kind = 'goal_achieved'), '/salary/items/' || pg_temp.item('여행') || '/achieved',
-  '주인에게 알림은 달성 축하(W-12)로(2026-11-12 S6-18, 20261122090000)');
+select is((select count(*)::int from public.split_line where goal_id = pg_temp.item('여행')), 1, '확인해도 줄은 그대로');
+select is((select count(*)::int from public.notification where kind = 'goal_achieved'), 0, '달성 알림은 없음');
+select is((select status::text from public.goal where id = pg_temp.item('여행')), 'active', '달성 상태가 되지 않음');
 
--- W-12a 계속 모을게요: 목표 금액·기한만 지움 → 되돌리기
-select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
-set local role authenticated;
-select public.saving_item_keep(pg_temp.item('여행'));
-select results_eq($$ select target_amount, deadline, status::text from public.goal where id = pg_temp.item('여행') $$,
-  $$ values (null::bigint, null::date, 'active') $$, '계속 모을게요: 목표 금액·기한 지움');
-select is((select amount from public.split_line where goal_id = pg_temp.item('여행')), 500000::bigint, '줄은 그대로');
-select public.saving_item_unkeep(pg_temp.item('여행'), 1000000, '2030-01-01');
-select is((select status::text from public.goal where id = pg_temp.item('여행')), 'achieved', '되돌리면 다시 달성');
-
--- W-12a 그만할게요: 월급 계획에서 줄이 빠짐, 기록은 남김 → 되돌리면 그 금액으로
+-- ‘그만 모을게요’: 월급 계획에서 줄이 빠짐, 기록은 남김 → 되돌리면 그 금액으로
 select public.saving_item_stop(pg_temp.item('여행'));
 select is((select count(*)::int from public.split_line where goal_id = pg_temp.item('여행')), 0, '그만하면 월급 계획 줄 빠짐');
 select is((select saved from public.goal_saved_sums() where goal_id = pg_temp.item('여행')), 1000000::bigint, '저금 내역은 남음');

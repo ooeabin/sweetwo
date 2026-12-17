@@ -1,5 +1,3 @@
-import { achieveGoal, qk } from '@sweetwo/api';
-import { reachedTarget } from '@sweetwo/core';
 import {
   Badge,
   BottomSheet,
@@ -10,20 +8,17 @@ import {
   PageHeader,
   QuestionLayout,
 } from '@sweetwo/ui';
-import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { sharedCopy } from '../../shared/copy';
 import { money, useMask } from '../../shared/mask';
-import { hideToast } from '../../shared/toast';
 import { LoadErrorCard, MainFrame } from '../frame';
 import { copy } from './copy';
 import { savingPaths } from './paths';
-import { useFirstSaving, useSavingItems, type SavingItem } from './saving';
+import { useFirstSaving, type SavingItem } from './saving';
 
 /**
- * 저금 항목 줄(GoalRow, 홈 H-02와 저금 목록 W-13): 저금통 아이콘(goal 원, 진행 원 아님: %와 막대가 진행을 말함) + 이름(파트너 항목은 이름 칩) + 오른쪽 %(달성이면 ‘달성’ 배지)
- * + “2,700만 / 1억 5,000만 원” + 얇은 막대. 목표 금액이 없으면(W-13만) % 자리 비우고 “모은 금액 300만 원”, 막대 없음.
+ * 저금 항목 줄(GoalRow, 홈 H-02와 저금 목록): 저금통 그림 + 이름(파트너 항목은 이름 칩) + “모은 금액 300만 원”.
+ * 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 진행 %·‘달성’ 배지·막대는 없앴다
  */
 export function SavingGoalRow({
   item: i,
@@ -34,7 +29,6 @@ export function SavingGoalRow({
   masked: boolean;
   onClick: () => void;
 }) {
-  const m = (v: number) => money(v, masked);
   return (
     <button type="button" className="hg-goalrow" onClick={onClick}>
       <Lead {...leadOf('line', 'saving')} />
@@ -42,37 +36,9 @@ export function SavingGoalRow({
         {i.goal.name}
         {i.owner === 'partner' && i.ownerName && <Badge kind="temp">{i.ownerName}</Badge>}
       </span>
-      <span className="hg-goalrow__pct">
-        {i.target === null ? null : i.state === 'achieved' ? (
-          <Badge kind="achieved">{copy.achieved}</Badge>
-        ) : (
-          <>
-            {i.pct ?? 0}
-            <small>%</small>
-          </>
-        )}
-      </span>
-      <span className="hg-goalrow__sub">
-        {i.target === null
-          ? copy.listSaved(m(i.saved))
-          : copy.itemProgress(m(i.saved), m(i.target))}
-      </span>
-      {i.target !== null && i.state !== 'achieved' && (
-        <span className="hg-goalrow__bar" aria-hidden="true">
-          <i style={{ width: `${i.bar}%` }} />
-        </span>
-      )}
+      <span className="hg-goalrow__sub">{copy.listSaved(money(i.saved, masked))}</span>
     </button>
   );
-}
-
-/**
- * 저금 줄 보조 줄(20 W-02 4번): “2,700만 / 1억 5,000만 원”. 목표 금액이 없으면 없음.
- * 진행은 이 글자로만(2026-11-15 줄 앞 진행 원 없앰, 한 줄에 원 하나)
- */
-export function SavingMeta({ item, masked }: { item: SavingItem | undefined; masked: boolean }) {
-  if (!item || item.target === null) return null;
-  return <>{copy.itemProgress(money(item.saved, masked), money(item.target, masked))}</>;
 }
 
 /**
@@ -103,74 +69,6 @@ export function FirstSavingRow({
 }
 
 /**
- * 달성 지켜보기(20 W-12): 고칠 수 있는 저금 항목의 모은 금액(서버 goal_saved_sums) ≥ 목표 금액이 되면 서버에 달성 표시(achieve_goal)하고,
- * 이 사람이 처음이면 축하 화면으로. 합쳐서 모드 다른 사람은 다음에 앱을 열 때 한 번. 파트너 저금 항목(각자)은 알림만.
- * 홈(2026-11-20부터 quiet: 달성만 남기고 넘어가지 않음, 띠 5c가 대신), 월급 탭(W-02), 월급 전 확인(W-05, 2026-11-12 S6-09), 저금 상세에 붙음. 축하로 넘어갈 때 떠 있는 Toast(체크 ‘되돌리기’)를 닫음. 그 전에 되돌리거나
- * 다른 곳에서 체크를 풀어 모은 금액이 목표 금액 아래로 내려가면 서버(check_pay_line)가 달성을 되돌림.
- */
-export function AchieveWatch({ from, quiet }: { from?: 'checklist'; quiet?: boolean } = {}) {
-  const d = useSavingItems();
-  const nav = useNavigate();
-  const qc = useQueryClient();
-  const tried = useRef(new Set<string>());
-  // 한 번에 하나만(2026-11-09 round 3 ‘모두 계획대로 했어요’로 여러 항목이 한 번에 닿을 때): 축하로 넘어가는 동안 다른 항목을
-  // 서버에 ‘봄’으로 남기지 않음. 남은 항목은 다음에 홈·월급 탭을 열 때 한 번씩
-  const inflight = useRef(false);
-  const [tick, setTick] = useState(0);
-  const meId = d.ready ? d.meId : null;
-  const items = useRef<SavingItem[] | null>(null);
-  items.current = d.ready ? d.live : null;
-  // 상태·모은 금액이 바뀔 때만 다시 봄
-  const key = (items.current ?? [])
-    .map((i) => `${i.goal.id}:${i.goal.status}:${i.saved}:${(i.goal.achieved_seen ?? []).length}`)
-    .join('|');
-  useEffect(() => {
-    const list = items.current;
-    if (!meId || !list || inflight.current) return;
-    // 체크를 풀어 목표 금액 아래로 내려가면 서버가 ‘모으는 중’으로 되돌림(2026-11-09). 다시 닿으면 또 축하.
-    // 상태를 다시 읽기 전에 모은 금액이 먼저 내려와도 잊음(2026-11-12 S6-04: 같은 화면에서 바로 다시 체크)
-    for (const i of list)
-      if (i.goal.target_amount !== null && i.saved < i.goal.target_amount)
-        tried.current.delete(i.goal.id);
-    const next = list.find(
-      (i) =>
-        i.canEdit &&
-        !tried.current.has(i.goal.id) &&
-        (reachedTarget(i.goal, i.saved) ||
-          (!quiet && i.state === 'achieved' && !(i.goal.achieved_seen ?? []).includes(meId))),
-    );
-    if (!next) return;
-    tried.current.add(next.goal.id);
-    inflight.current = true;
-    void achieveGoal(next.goal.id)
-      .then(async (show) => {
-        if (!show) {
-          inflight.current = false;
-          await qc.invalidateQueries({ queryKey: qk.goals });
-          setTick((x) => x + 1);
-          return;
-        }
-        // 홈(quiet, 2026-11-20): 달성만 서버에 남기고 W-12로 넘어가지 않음. 홈 할 일 띠 5c “{이름} 다 모았어요”가 W-12로 이어 줌
-        if (quiet) {
-          inflight.current = false;
-          await qc.invalidateQueries({ queryKey: qk.goals });
-          return;
-        }
-        // 축하 화면 위에 체크 ‘되돌리기’ 토스트가 남지 않게 닫고 넘어감(2026-11-09)
-        hideToast(1500);
-        // 체크리스트(W-02·W-05)에서 닿았으면 W-12a 뒤 W-02로 돌아옴(2026-11-12 S6-09)
-        nav(`${savingPaths.achieved(next.goal.id)}${from ? `?from=${from}` : ''}`);
-        void qc.invalidateQueries({ queryKey: qk.goals });
-      })
-      .catch(() => {
-        inflight.current = false;
-        setTick((x) => x + 1);
-      });
-  }, [meId, key, tick, nav, qc, from, quiet]);
-  return null;
-}
-
-/**
  * 저금 화면을 못 불러옴(13 공통 상태 7번, 2026-11-12 QA 7구간 S7-04): W-10·W-13 = ‘‹ 저금’ 머리 + 오류 카드
  * “잠시 문제가 생겼어요” + ‘다시 시도’(월급 탭 SalaryLoadError와 같은 모양)
  */
@@ -194,7 +92,7 @@ export function SavingLoadError({ onBack, onRetry }: { onBack: () => void; onRet
   );
 }
 
-/** 질문 화면(W-10a, W-12, W-12a)을 못 불러옴(S7-04): W-05와 같은 오류 질문 화면 + ‘다시 시도’ */
+/** 질문 화면(W-10a)을 못 불러옴(S7-04): W-05와 같은 오류 질문 화면 + ‘다시 시도’ */
 export function SavingQuestionError({
   onBack,
   onRetry,

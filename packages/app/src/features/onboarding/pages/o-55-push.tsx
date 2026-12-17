@@ -11,7 +11,7 @@ import { firstPaydayLabel } from '../first-payday';
 import { secondsSinceStart, useStep } from '../step';
 
 /** 시작한 사람 기본으로 켜지는 알림 종류(18 P-11 표, 14 v2.2). 시작한 사람은 따로 고르지 않음(S-14에서) */
-const STARTER_KINDS = ['care', 'payday', 'achieved', 'shared_change', 'progress_news'];
+const STARTER_KINDS = ['care', 'payday', 'shared_change', 'progress_news'];
 
 // O-55 알림 허용(17 v2.2, 2026-11-13 새). 96px 그림 자리 + 날짜 있음 “11월 25일 월급날 아침에 알려 드릴까요?”
 // (+ 보조 “경조사 일주일 전에도 알려 드려요”) / 날짜 없음·월급 없음 “경조사와 금융 일정 일주일 전에 알려 드릴까요?”.

@@ -258,8 +258,8 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
     page.getByRole('region', { name: '지출', exact: true }).locator('.hg-plancard__title'),
   );
   // 묶음 끝 → 띠: 보이는 32, 띠 8, 띠 → 다음 묶음 머리 글자 24(2026-11-27 간격 정리).
-  // 2026-12-03: 마지막 줄이 보조 줄 있는 줄이라 끝 안쪽 12 → 상자 사이 20
-  expect(Math.round(spendTitle.y - (cardBox.y + cardBox.height))).toBe(20 + 8 + 24);
+  // 2026-12-17: 저축·투자 줄 보조 줄(모은 금액)이 0원이면 없어 끝 안쪽 12가 빠진다 → 상자 사이 12
+  expect(Math.round(spendTitle.y - (cardBox.y + cardBox.height))).toBe(12 + 8 + 24);
   // ‘+ … 추가’: 머리 오른쪽 + 아이콘만(회색 원 32, 글자 없음, 2026-12-03). 누르는 칸 44는 ::after
   for (const n of ['+ 저축·투자 추가', '+ 지출 추가']) {
     const add = page.getByRole('button', { name: n });
@@ -292,8 +292,8 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
     .locator('.hg-plancard .hg-receipt__amt')
     .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().right)));
   expect(new Set(amtRights).size).toBe(1);
-  // 저축·투자 0%가 아닌 목표 진행만 막대(내 집 마련 목표 금액 1억 5,000만 원 중 0%면 막대 없음, 보조 줄은 그대로)
-  await expect(savingCard.getByText('목표 금액 150,000,000원')).toBeVisible();
+  // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 보조 줄은 모은 금액뿐이고 진행 막대는 없다
+  await expect(savingCard.getByText(/목표 금액/)).toHaveCount(0);
   await expect(savingCard.locator('.hg-receipt__prog')).toHaveCount(0);
   await axe(page);
   const summaryHead = page.locator('.hg-plansum__head');
@@ -1104,12 +1104,25 @@ test('월 수입 0원이어도 줄이 0개면 아래 버튼 숨김', async ({ pa
     expect(await planItems(page)).not.toContain(n);
 });
 
-test('공유 이미지: 저축·투자 줄 보조 줄이 화면과 같은 글(모은 금액 + 목표 금액의 %), 가리기면 금액만 •••', async ({
+test('공유 이미지: 저축·투자 줄 보조 줄이 화면과 같은 글(모은 금액), 가리기면 금액만 •••', async ({
   page,
 }) => {
   const { db, go } = await open(page);
+  // 2026-12-17 ‘이미 모은 금액’을 없애 모은 금액은 확인·바로잡기로만 쌓인다
   const g = db.goals.find((x) => x.id === 'goal-h');
-  if (g) g.start_saved = 33_000_000;
+  if (g)
+    db.goalMoves.push({
+      id: 'mv-share',
+      space_id: 'space-1',
+      goal_id: g.id,
+      kind: 'in',
+      amount: 33_000_000,
+      reason_code: 'fix',
+      money_in_id: null,
+      created_by: db.me.id,
+      created_at: '2026-10-01T00:00:00Z',
+      deleted_at: null,
+    });
   await page.addInitScript(() => {
     const w = window as unknown as { __drawn: string[] };
     w.__drawn = [];
@@ -1120,7 +1133,7 @@ test('공유 이미지: 저축·투자 줄 보조 줄이 화면과 같은 글(�
     };
   });
   await go();
-  const note = '목표 금액의 22%'; // 2026-11-23: “모은 금액 …, ”를 지움
+  const note = '모은 금액 33,000,000원';
   await expect(page.getByText(note)).toBeVisible();
   const dl = page.waitForEvent('download');
   await planAction(page, '공유하기');

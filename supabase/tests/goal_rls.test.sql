@@ -18,12 +18,12 @@ set local role authenticated;
 select public.complete_signup('kakao', null, false, 'v1');
 select public.ensure_my_space();
 select set_config('test.code', (select code from public.create_invite()), true);
-insert into public.goal (space_id, template, name, kind, priority, target_amount)
-  select space_id, 'home', '집', 'once', 1, 100000000 from public.app_user;
-insert into public.goal (space_id, template, name, kind, priority, target_amount, owner_user_id)
-  select space_id, 'custom', '비밀 취미', 'once', 1, 3000000, id from public.app_user;
-insert into public.goal (space_id, template, name, kind, priority, target_amount, owner_user_id)
-  select space_id, 'custom', '자기계발', 'once', 2, 2000000, id from public.app_user;
+insert into public.goal (space_id, template, name, kind, priority)
+  select space_id, 'home', '집', 'once', 1 from public.app_user;
+insert into public.goal (space_id, template, name, kind, priority, owner_user_id)
+  select space_id, 'custom', '비밀 취미', 'once', 1, id from public.app_user;
+insert into public.goal (space_id, template, name, kind, priority, owner_user_id)
+  select space_id, 'custom', '자기계발', 'once', 2, id from public.app_user;
 reset role;
 
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
@@ -36,16 +36,18 @@ select results_eq($$ select name from public.goal order by name $$, $$ values ('
 select results_eq($$ select name from public.space_goals() where owner_user_id is not null order by name $$,
   $$ values ('비밀 취미'), ('자기계발') $$, 'space_goals도 이름 그대로(2026-12-01 goal.visibility 없앰)');
 -- 2026-12-17 ADR 0015(사용자 결정 “수정은 누구나, 확인은 각자”): 남의 몫 저금도 고칠 수 있다
-update public.goal set target_amount = 1 where name = '자기계발';
-select is((select target_amount from public.goal where name = '자기계발'), 1::bigint, '파트너 몫 목표도 고침(ADR 0015)');
+update public.goal set memo = '내 몫' where name = '자기계발';
+select is((select memo from public.goal where name = '자기계발'), '내 몫',
+  '파트너 몫 저축·투자 메모도 고침(ADR 0015)');
 update public.goal set name = '우리 집' where name = '집';
 select is((select count(*)::int from public.goal where name = '우리 집'), 1, '우리 목표는 고침');
 update public.goal set owner_user_id = '22222222-2222-2222-2222-222222222222' where name = '자기계발';
 select is((select owner_user_id from public.goal where name = '자기계발'), '22222222-2222-2222-2222-222222222222'::uuid, '누구 몫도 누구나 바꿈(ADR 0015)');
 select throws_ok($$ update public.goal set template = 'custom' where name = '우리 집' $$,
   '42501', null, '템플릿은 못 바꿈');
+-- 2026-12-17 ‘목표 금액·이미 모은 금액 없애기’: 달성 상태는 앱이 못 쓴다(그대로 status_by_function)
 select throws_ok($$ update public.goal set status = 'achieved' where name = '우리 집' $$,
-  '42501', null, '달성은 함수로만');
+  '42501', null, '달성 상태는 앱이 못 씀');
 update public.goal set status = 'paused' where name = '우리 집';
 select is((select status::text from public.goal where name = '우리 집'), 'paused', '보류는 바로');
 select throws_ok($$ insert into public.goal (space_id, template, name, kind, priority, owner_user_id)

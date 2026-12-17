@@ -28,16 +28,13 @@ export const savingPaths = {
   list: `${salaryPaths.plan}#saving`, // W-13 저금 목록은 없앰(2026-11-18) → W-01 저축·투자 묶음. 옛 /salary/items는 넘김
   add: '/salary/items/new', // W-11a~d
   item: (id: string) => `/salary/items/${id}`, // W-10
-  edit: (id: string, field: 'name' | 'amount' | 'deadline' | 'monthly' | 'memo') =>
-    `/salary/items/${id}/edit/${field}`, // W-10a(monthly = 매달 금액, 2026-11-09 round 3)
-  achieved: (id: string) => `/salary/items/${id}/achieved`, // W-12
-  after: (id: string) => `/salary/items/${id}/after`, // W-12a
+  // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 고칠 것은 이름·매달 금액·메모뿐
+  edit: (id: string, field: 'name' | 'monthly' | 'memo') => `/salary/items/${id}/edit/${field}`, // W-10a
 };
 
 // v2.2 같이 모으기와 돈 기록(20 ‘월급 탭 v2.2’, PR 10). 서버 알림 링크와 core pickTopTask가 같은 주소를 씀
 export const togetherPaths = {
   adjust: (id: string) => `/salary/items/${id}/adjust`, // W-10b
-  next: (id: string) => `/salary/items/${id}/next`, // W-12b
   notes: (id: string) => `/salary/items/${id}/notes`, // W-14(저금)
   note: (id: string, note: string) => `/salary/items/${id}/notes/${note}`, // W-14a(note = 'new' 또는 메모 id)
   moneyIn: '/salary/money-in', // W-20

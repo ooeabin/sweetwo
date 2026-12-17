@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  Badge,
   Button,
   Card,
   Chip,
@@ -33,7 +32,6 @@ export function DevUiGallery() {
         <Button variant="ghost">취소</Button>
         <IconButton icon="bell" label="알림" dot />
         <Icon name="calendar" />
-        <Badge kind="achieved">달성</Badge>
         <Chip selected={chip} onClick={() => setChip(!chip)}>
           생활비
         </Chip>

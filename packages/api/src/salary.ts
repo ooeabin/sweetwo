@@ -390,9 +390,6 @@ export type TemplateLineSave = {
   goal_id?: string;
   new_goal?: {
     name: string;
-    target?: number | null;
-    deadline?: string | null;
-    start?: number;
     owner?: string | null;
     memo?: string;
   };

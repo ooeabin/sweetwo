@@ -49,11 +49,15 @@ reset role;
 delete from public.notification;
 create function pg_temp.saved(g uuid) returns bigint language sql security definer as $$ select public.goal_saved(g) $$;
 -- 공동 저금(주인 없음) ‘여행’, 찬우 개인 저금 ‘카메라’
-insert into public.goal (space_id, template, name, kind, priority, target_amount, start_saved)
-  select space_id, 'trip', '여행', 'once', 3, 5000000, 3000000 from public.app_user where id = '11111111-1111-1111-1111-111111111111';
+insert into public.goal (space_id, template, name, kind, priority)
+  select space_id, 'trip', '여행', 'once', 3 from public.app_user where id = '11111111-1111-1111-1111-111111111111';
+-- 2026-12-17 ‘이미 모은 금액’ 열이 없어져 시작 잔액은 바로잡기 기록(goal_move)으로 둔다
+insert into public.goal_move (space_id, goal_id, kind, amount, reason_code, created_by)
+  select space_id, id, 'in', 3000000, 'fix', '11111111-1111-1111-1111-111111111111'
+  from public.goal where template = 'trip';
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
-select set_config('test.cam', public.add_saving_item('카메라', 100000, 2000000, null, 1000000, auth.uid())::text, true);
+select set_config('test.cam', public.add_saving_item('카메라', 100000, auth.uid())::text, true);
 select set_config('test.trip', (select id::text from public.goal where template = 'trip'), true);
 
 -- 1. 바로잡기 −: 모은 금액 줄고, 사유는 나만
@@ -72,8 +76,8 @@ select is((select count(*)::int from public.notification where kind = 'saving_ad
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
 select is((select count(*)::int from public.goal_move_reasons(current_setting('test.trip')::uuid)), 0, '상대 사유는 못 읽음');
-select is((select count(*)::int from public.goal_move_public where goal_id = current_setting('test.trip')::uuid), 1,
-  '사유 뺀 보기로는 움직임이 보임');
+select is((select count(*)::int from public.goal_move_public where goal_id = current_setting('test.trip')::uuid), 2,
+  '사유 뺀 보기로는 움직임이 보임(시작 잔액 기록 + 꺼내 씀)');
 reset role;
 -- 3. 주인 있는 저금도 같은 계획 안이라 상대에게 사람·금액·사유 없이 한 줄(2026-11-30 ADR 0011)
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
@@ -97,7 +101,7 @@ select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
 select is(public.reconcile_savings(jsonb_build_array(
   jsonb_build_object('goal_id', current_setting('test.trip'), 'actual', 2500000),
-  jsonb_build_object('goal_id', current_setting('test.cam'), 'actual', 1050000))), 1, '차이가 있는 것만(카메라는 같음)');
+  jsonb_build_object('goal_id', current_setting('test.cam'), 'actual', 50000))), 1, '차이가 있는 것만(카메라는 같음)');
 select is(pg_temp.saved(current_setting('test.trip')::uuid), 2500000::bigint, '실제 잔액으로');
 select ok((select last_reconciled_at is not null from public.app_user where id = auth.uid()), '마지막 맞춘 때');
 

@@ -62,7 +62,7 @@ export function checkToast(
  * ‘못 함’ 줄(2026-11-12 D2)은 빈 원·취소선 없음 + 보조 줄 “이번 달은 못 했어요”, 화면 읽기 “{이름} 못 함”. 체크 칸을 누르면 체크.
  * 줄(이름·금액)을 누르면 시트: ‘보냈어요’(체크) + ‘다른 금액으로 했어요’(W-02a) + 글자 버튼 ‘이번 달은 건너뛸게요’(`hg-btn--quiet`, 2026-11-23)
  * + 저금 줄은 글자 버튼 ‘저금 보기’(W-10, 체크한 줄도). 줄마다 링크를 반복하지 않음(2026-11-03).
- * 목표 금액이 있는 저금 줄은 보조 줄에 “2,700만 / 1억 5,000만 원”(progress). 줄 앞 칸 없음(한 줄에 원 하나, 2026-11-15)
+ * 줄 앞 칸 없음(한 줄에 원 하나, 2026-11-15). 저금 줄 진행 글자는 2026-12-17 ‘목표 금액 없애기’로 없앰
  */
 export function CheckLine({
   line,
@@ -75,7 +75,6 @@ export function CheckLine({
   onOther,
   onSkip,
   onItem,
-  progress,
   lead,
   entry = 'w02',
   changed = false,
@@ -101,8 +100,6 @@ export function CheckLine({
   onSkip?: () => void;
   /** 저금 줄 시트 ‘저금 보기’(W-10) */
   onItem?: () => void;
-  /** 저금 줄 진행 글자(목표 금액이 있을 때, 체크한 사람·때 자리) */
-  progress?: ReactNode;
   /** 줄 앞 아이콘(홈) */
   lead?: ReactNode;
   /** 분석 checklist_line_checked entry */
@@ -198,7 +195,7 @@ export function CheckLine({
       : shownDone && line.auto && !line.checked_by
         ? copy.autoSent
         : (autoNote ?? sub);
-  const meta = button ? statusMeta : skipped ? checkMeta : (progress ?? checkMeta);
+  const meta = button ? statusMeta : checkMeta;
   // 자동 줄은 자동 확인된 뒤에도 시트에서 건너뜀·다른 금액으로 바꿈(20 W-02 5번, 2026-11-13)
   const open = (!done || !!line.auto) && !readOnly && !viewOnly;
   // 상태 줄은 체크한 줄도 시트로 ‘체크 풀기’(2026-11-19)

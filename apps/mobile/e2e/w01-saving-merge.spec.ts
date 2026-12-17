@@ -38,7 +38,7 @@ test('옛 주소 넘김: /salary?view=plan(who·line 유지), /salary/split, /sa
   await expect(page.getByRole('heading', { name: '기본 템플릿', level: 1 })).toBeVisible();
 });
 
-test('W-01 저축·투자 묶음: 줄마다 매달 금액 + 모은 금액 + 목표 금액 진행(0%면 막대 없음), 줄 › → W-10', async ({
+test('W-01 저축·투자 묶음: 줄마다 매달 금액 + 모은 금액(0원이면 줄 없음), 줄 › → W-10', async ({
   page,
 }) => {
   await open(page);
@@ -46,17 +46,13 @@ test('W-01 저축·투자 묶음: 줄마다 매달 금액 + 모은 금액 + 목�
   const group = page.getByRole('region', { name: '저축·투자', exact: true });
   const home = group.getByRole('button', { name: /^내 집 마련/ });
   await expect(home).toContainText('950,000원');
-  // 2026-11-19: 모은 금액이 0원이면 “모은 금액 0원”을 빼고 “목표 금액 …”만
+  // 2026-12-17 ‘목표 금액·이미 모은 금액 없애기’: 보조 줄은 모은 금액 한 줄뿐이고 0원이면 줄이 없다
   await expect(home).not.toContainText('모은 금액');
-  await expect(home).toContainText('목표 금액');
-  await expect(home).toHaveAccessibleName(
-    '내 집 마련 매달 950,000원, 모은 금액 0원, 목표 금액의 0%',
-  );
-  // 목표 금액이 없는 저금은 모은 금액만(막대·% 없음)
+  await expect(home).not.toContainText('목표 금액');
+  await expect(home).toHaveAccessibleName('내 집 마련 매달 950,000원, 모은 금액 0원');
   const sub = group.getByRole('button', { name: /^청약/ });
   await expect(sub).not.toContainText('모은 금액');
-  await expect(sub).not.toContainText('목표 금액');
-  // 2026-11-26 사용자 결정: 목표 진행이 0%면 막대를 그리지 않음(보조 줄 “목표 금액 …”은 그대로)
+  // 진행 막대는 없앰
   await expect(group.locator('.hg-receipt__progbar')).toHaveCount(0);
   // 누르면 열리는 줄은 금액 오른쪽 ›
   await expect(home.locator('.hg-receipt__go')).toBeVisible();

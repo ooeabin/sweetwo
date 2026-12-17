@@ -29,15 +29,15 @@ select public.finish_join();
 reset role;
 delete from public.partner_change;
 
--- 찬우가 금액 → 기한 순서로 고침
+-- 2026-12-17 ‘목표 금액·이미 모은 금액 없애기’: 저축·투자에서 고치는 값은 이름·메모뿐 — 메모 → 이름 순서로 고침
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
-update public.goal set target_amount = 4000000 where name = '여행';
+update public.goal set memo = '항공권 먼저' where name = '여행';
 reset role;
 update public.partner_change set created_at = now() - interval '1 hour';
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
-update public.goal set deadline = '2027-12-01' where name = '여행';
+update public.goal set name = '제주 여행' where name = '여행';
 select is((select count(*)::int from public.recent_goal_changes()), 0, '고친 사람에게는 없음');
 reset role;
 
@@ -45,7 +45,7 @@ select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
 select results_eq(
   $$ select field, actor_id from public.recent_goal_changes() $$,
-  $$ values ('deadline', '11111111-1111-1111-1111-111111111111'::uuid) $$,
+  $$ values ('name', '11111111-1111-1111-1111-111111111111'::uuid) $$,
   '예빈: 목표마다 마지막 변경 하나');
 select throws_ok($$ select * from public.partner_change $$, '42501', null, 'partner_change는 직접 못 읽음');
 reset role;

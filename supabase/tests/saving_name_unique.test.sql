@@ -31,7 +31,7 @@ select throws_ok($$select public.add_saving_item('  비상금 ', 100000)$$, '220
 
 -- 2) 누구 몫이 다르면 괜찮다(찬우 몫 ‘비상금’)
 select lives_ok(
-  $$select public.add_saving_item('비상금', 100000, null, null, 0, '11111111-1111-1111-1111-111111111111')$$,
+  $$select public.add_saving_item('비상금', 100000, '11111111-1111-1111-1111-111111111111')$$,
   '누구 몫이 다르면 같은 이름을 쓸 수 있음');
 
 -- 3) 이름 바꾸기(W-10a는 goal 행을 바로 고친다)도 같은 규칙 — 트리거가 두 길을 다 덮는다

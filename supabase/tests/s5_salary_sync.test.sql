@@ -5,7 +5,7 @@
 -- S5-18 관리 방식 알림 링크
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(10);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -48,7 +48,7 @@ select set_config('test.code', (select code from public.create_invite()), true);
 select set_config('test.v', pg_temp.ver(auth.uid())::text, true);
 select public.add_saving_item('청약', 440000);
 select public.add_saving_item('여행', 300000);
-select public.add_saving_item('적금', 200000, 1000000);
+select public.add_saving_item('적금', 200000);
 select cmp_ok(pg_temp.ver(auth.uid()), '>', current_setting('test.v')::integer, '저금 추가: 월급 계획 version 올림');
 select is(pg_temp.order_of(auth.uid()), '청약,여행,적금,공과금,식비,관리비,통신비', '새 저금은 저금 묶음 맨 아래');
 
@@ -64,14 +64,13 @@ select is((select count(*)::int from public.split_line where split_id = (select 
   , (select count(distinct sort)::int from public.split_line where split_id = (select id from public.salary_split where owner_user_id is null)),
   '자리가 겹치지 않음');
 
--- W-12a ‘계속 모을게요’(목표 금액만 지움, 줄은 그대로): 버전만 올리고 고친 때는 그대로
+-- 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: W-12a ‘계속 모을게요’(목표 금액만 지우기)는 없앴다.
+-- 줄이 그대로인 고치기(메모)도 version만 올리고 고친 때는 그대로인지 본다
 reset role;
-update public.goal set status = 'achieved', achieved_at = now() where id = pg_temp.item('적금');
 select set_config('test.at', (select updated_at::text from public.salary_split where owner_user_id is null), true);
 select set_config('test.v', pg_temp.ver('11111111-1111-1111-1111-111111111111')::text, true);
 set local role authenticated;
-select public.saving_item_keep(pg_temp.item('적금'));
-select cmp_ok(pg_temp.ver(auth.uid()), '>', current_setting('test.v')::integer, 'W-12a 계속 모을게요: version 올림');
+update public.goal set memo = '자동이체' where id = pg_temp.item('적금');
 select is((select updated_at::text from public.salary_split where owner_user_id is null), current_setting('test.at'),
   '줄이 그대로면 고친 때(W-02 상대 변경 안내)는 그대로');
 reset role;

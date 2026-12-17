@@ -18,11 +18,8 @@ import {
 const MAN = 10_000;
 const goal = (o: Partial<HeroGoal> & { id: string }): HeroGoal => ({
   name: o.id,
-  status: 'active',
   closed_at: null,
   owner_user_id: 'c',
-  target_amount: null,
-  deadline: null,
   saved: 0,
   ...o,
 });
@@ -30,14 +27,15 @@ const goal = (o: Partial<HeroGoal> & { id: string }): HeroGoal => ({
 describe('pickHero(H-10 대표 저금)', () => {
   const goals = [
     goal({ id: '비상금', saved: 900 * MAN }),
-    goal({ id: '여행', target_amount: 300 * MAN, saved: 150 * MAN }),
-    goal({ id: '가전', target_amount: 200 * MAN, saved: 160 * MAN }),
-    goal({ id: '예빈 적금', owner_user_id: 'y', target_amount: 100 * MAN, saved: 99 * MAN }),
-    goal({ id: '끝난 것', target_amount: 100 * MAN, saved: 100 * MAN, status: 'achieved' }),
+    goal({ id: '여행', saved: 150 * MAN }),
+    goal({ id: '가전', saved: 160 * MAN }),
+    goal({ id: '예빈 적금', owner_user_id: 'y', saved: 99 * MAN }),
+    goal({ id: '그만 모은 것', saved: 100 * MAN, closed_at: '2026-11-01' }),
   ];
-  it('‘같이’ 저금과 주인 있는 저금 모두에서 목표 금액에 가까운 것 먼저, 달성한 것 빼고(2026-11-30 늘 공동)', () => {
-    expect(pickHeroes({ goals }).map((h) => h.goal.id)).toEqual(['예빈 적금', '가전', '여행']);
-    expect(pickHero({ goals })?.goal.id).toBe('예빈 적금');
+  // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 진행률로 줄 세우지 못해 모은 금액 많은 순
+  it('모은 금액이 많은 것 먼저, 그만 모은 것은 빼고(2026-11-30 늘 공동)', () => {
+    expect(pickHeroes({ goals }).map((h) => h.goal.id)).toEqual(['비상금', '가전', '여행']);
+    expect(pickHero({ goals })?.goal.id).toBe('비상금');
     expect(pickHero({ goals: [] })).toBeNull();
   });
 });
@@ -260,7 +258,7 @@ describe('pickTopTask(H-06 16순서)', () => {
       })?.kind,
     ).toBe('asset_share');
   });
-  it('자동 줄 고르기 → 알림 다시 묻기 → 다음 저금 → 잔액 맞추기 → 파트너 저금 → 날짜 → 초대 → 기다리는 합류자', () => {
+  it('알림 다시 묻기 → 날짜 → 초대(2026-12-17 다음 저금 띠 없앰)', () => {
     const o: TopTaskInput = {
       ...base,
       today: '2027-01-02',
@@ -268,17 +266,6 @@ describe('pickTopTask(H-06 16순서)', () => {
       coupleState: 'not_joined',
       pushReask: true,
       paydayNone: true,
-      deadlineGoals: [
-        {
-          id: 'g',
-          name: '여행',
-          status: 'active',
-          closed_at: null,
-          target_amount: 300,
-          deadline: '2026-12',
-          saved: 100,
-        },
-      ],
       cares: [
         {
           id: 'k',
@@ -299,7 +286,7 @@ describe('pickTopTask(H-06 16순서)', () => {
       order.push(t.kind);
       i = { ...i, closedKeys: [...(i.closedKeys ?? []), t.key] };
     }
-    expect(order).toEqual(['push_reask', 'next_saving', 'care', 'invite']);
+    expect(order).toEqual(['push_reask', 'care', 'invite']);
   });
   it('쓸 곳 메모 날짜(7일 안, 안 낸 것)', () => {
     const notes = [
@@ -372,16 +359,8 @@ describe('띠 5c 다 모았어요, 11a 다음엔 뭘 모을까요(2026-11-20)', 
     onboardedOn: '2026-09-01',
     savingCount: 1,
   };
-  const ach = { id: 'g1', name: '여행' };
-  it('5c: 다 모았는데 아직 안 고른 저금이 있으면 그 띠, 누르면 W-12', () => {
-    const t = pickTopTask({ ...base, achievedGoal: ach });
-    expect(t).toMatchObject({
-      kind: 'goal_achieved',
-      name: '여행',
-      to: '/salary/items/g1/achieved',
-    });
-  });
-  it('5c 순서: 월급날 확인(5b) 다음, 월급 바뀜(6)·첫 저금 앞', () => {
+  // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 달성 띠(5c)는 없앴다
+  it('달성 띠가 없어져 월급날 확인(5b) 다음은 월급 바뀜(6)', () => {
     const mc = {
       kind: 'payday' as const,
       left: 1,
@@ -390,18 +369,10 @@ describe('띠 5c 다 모았어요, 11a 다음엔 뭘 모을까요(2026-11-20)', 
       to: '/salary',
     };
     const t = pickTopTasks(
-      {
-        ...base,
-        achievedGoal: ach,
-        monthCheck: mc,
-        salaryChanged: { appliedDay: '2026-11-24', done: false },
-      },
+      { ...base, monthCheck: mc, salaryChanged: { appliedDay: '2026-11-24', done: false } },
       5,
     );
-    expect(t.map((x) => x.kind)).toEqual(['month_check', 'goal_achieved', 'salary_changed']);
-  });
-  it('5c는 고르면(achievedGoal 없음) 사라짐', () => {
-    expect(pickTopTask(base)).toBeNull();
+    expect(t.map((x) => x.kind)).toEqual(['month_check', 'salary_changed']);
   });
   it('11a: 모으는 저금이 없고 그만 모은 것이 있으면 “다음엔 뭘 모을까요?” → W-01 저축·투자 묶음', () => {
     const t = pickTopTask({ ...base, savingCount: 0, hasClosedSaving: true });
@@ -411,12 +382,7 @@ describe('띠 5c 다 모았어요, 11a 다음엔 뭘 모을까요(2026-11-20)', 
     expect(pickTopTask({ ...base, savingCount: 0 })).toBeNull();
     expect(pickTopTask({ ...base, savingCount: 1, hasClosedSaving: true })).toBeNull();
   });
-  it('11a: 안 고른 달성(5c)·첫 저금(7)과는 같이 안 뜸(하나로 합침)', () => {
-    expect(
-      pickTopTasks({ ...base, savingCount: 0, hasClosedSaving: true, achievedGoal: ach }).map(
-        (x) => x.kind,
-      ),
-    ).toEqual(['goal_achieved']);
+  it('11a: 첫 저금(7)과는 같이 안 뜸(하나로 합침)', () => {
     expect(
       pickTopTasks({
         ...base,

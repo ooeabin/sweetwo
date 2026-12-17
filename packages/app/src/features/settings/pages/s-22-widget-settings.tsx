@@ -25,8 +25,9 @@ export function S22WidgetSettings() {
   if (d.loading || !d.me || !saving.ready || widget.value === null)
     return <LoadingFrame sub="settings" current={null} />;
   const me = d.me;
-  const choices = saving.live.filter((i) => i.target !== null && i.target > 0);
-  // 고른 항목이 목록에 없으면(휴지통·그만 모음·목표 금액 지움) 기본으로 보임
+  // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 모으는 중인 저축·투자는 모두 고를 수 있다
+  const choices = saving.live;
+  // 고른 항목이 목록에 없으면(휴지통·그만 모음) 기본으로 보임
   const picked = choices.find((i) => i.goal.id === me.widget_goal_id)?.goal.id ?? '';
   const pick = async (v: string) => {
     if (v === picked) return;
@@ -75,7 +76,7 @@ export function S22WidgetSettings() {
               ...choices.map((i) => ({
                 value: i.goal.id,
                 label: i.goal.name,
-                sub: copy.widgetGoalTarget(formatWon(i.target ?? 0)),
+                sub: copy.widgetGoalSub(formatWon(i.saved)),
               })),
             ]}
           />

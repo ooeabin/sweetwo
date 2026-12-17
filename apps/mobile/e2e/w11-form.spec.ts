@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
-import { fillAmount, foldAmount, formQuestion, pickName } from './form';
+import { fillAmount, formQuestion, pickName } from './form';
 import { mockOnboarding, seed } from './mocks';
 
 // W-11 저축·투자 추가(2026-11-23 FormScreen + 2026-12-02 스테퍼): 필수 비활성, 주제 탭·칩, ‘직접 정하기’ 이름 시트, 칩 미리 고름
@@ -84,20 +84,7 @@ test('진입점(2026-11-27 A안): 빈 묶음은 ‘+ 저축·투자 추가’ �
   );
 });
 
-test('선택 항목 접힌 줄: 목표 금액을 정하면 기한 줄이 생기고 지우면 사라짐', async ({ page }) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  seed(db);
-  await page.goto('/salary/items/new');
-  await pickName(page, '적금', true);
-  await foldAmount(page, '목표 금액', 3000000);
-  await expect(page.getByRole('button', { name: /^목표 금액,/ })).toContainText('3,000,000원');
-  await expect(page.getByRole('button', { name: /^기한,/ })).toBeVisible();
-  await page.getByRole('button', { name: /^목표 금액,/ }).click();
-  await page.getByRole('dialog').getByRole('button', { name: '목표 금액 지우기' }).click();
-  await expect(page.getByRole('button', { name: /^목표 금액,/ })).toContainText('정하기');
-  await expect(page.getByRole('button', { name: /^기한,/ })).toHaveCount(0);
-});
+// ‘목표 금액 → 기한’ 접힌 줄 검사는 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’로 없앰
 
 test('1단계 칩(2026-12-02 ‘종류만’): 주제 탭 없이 저축·투자 종류 한 줄, 이름은 시트에서', async ({
   page,

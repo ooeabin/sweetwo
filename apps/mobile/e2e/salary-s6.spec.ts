@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { chanwoo, type MemDb, mockOnboarding, mockRealtime, seed } from './mocks';
-import { checkRow, doneRow, goRow, skippedRow, uncheckRow } from './w02-row';
+import { skippedRow, uncheckRow } from './w02-row';
 
 // QA 6구간(2026-11-12): W-02 다 끝난 달 한 줄(W-02 끝 없앰), 상대가 끝내도 이동 없음, 달성 되돌린 뒤 같은 화면 다시 축하,
 // W-02a Toast·뒤로, W-05 그 체크리스트만(옛 링크·기간 밖·끝난 사이클), W-05 Realtime 강조.
@@ -77,50 +77,15 @@ test('합쳐서: 상대가 줄을 끝내면 바로 바뀌고 2초 강조, 마지
   await expect(page.locator('.hg-transfer.is-changed')).toHaveCount(0, { timeout: 4000 });
 });
 
-test('달성 되돌린 뒤 같은 화면에서 다시 체크하면 다시 W-12(배경 있음), W-12a 고른 뒤 W-02로', async ({
-  page,
-}) => {
-  test.setTimeout(60_000); // 체크, 체크 풀기, 다시 체크로 15~20초 걸려 병렬 부하에선 30초를 넘김
-  const { db } = await open(page);
-  const home = db.goals.find((g) => g.id === 'goal-h');
-  if (!home) throw new Error('seed');
-  Object.assign(home, { target_amount: 950_000, deadline: null });
-  await page.goto('/salary');
-  await checkRow(page, '내 집 마련');
-  await expect(page).toHaveURL(/\/salary\/items\/goal-h\/achieved\?from=checklist$/);
-  // 축하 배경(2026-11-12 D5)
-  await expect(page.locator('main.hg-qmain.hg-celebrate-bg')).toBeVisible();
-  await page.goBack();
-  await expect(page).toHaveURL(/\/salary$/);
-  // 체크를 풀어 목표 금액 아래로 → 모으는 중(배지도 바로 사라짐)
-  await doneRow(page, '내 집 마련').click();
-  await page.getByRole('dialog').getByRole('button', { name: '체크 풀기' }).click();
-  await expect.poll(() => home.status).toBe('active');
-  await expect(goRow(page, '내 집 마련')).toBeVisible();
-  // 새로 고치지 않고 다시 체크 → 다시 축하
-  await checkRow(page, '내 집 마련');
-  await expect(page).toHaveURL(/\/salary\/items\/goal-h\/achieved\?from=checklist$/);
-  await axe(page);
-  await page.getByRole('button', { name: '다음' }).click();
-  await page.getByRole('radio', { name: '계속 모을게요' }).click();
-  // 2026-11-13: 고른 뒤 W-12b(다음 저금) → ‘나중에 할게요’면 W-02
-  await expect(page).toHaveURL(/\/salary\/items\/goal-h\/next\?why=achieved&back=checklist$/);
-  await expect(page.getByText('목표 금액을 지우고 계속 모을게요')).toBeVisible();
-  await expect(page.getByRole('heading', { name: '다음엔 뭘 같이 모을까요?' })).toBeVisible();
-  // 2026-12-09: 칩은 W-11과 같은 저축·투자 종류 6개 + ‘직접 정할게요’(두 사람 사이별 추천 칩은 없앰)
-  await expect(page.getByRole('radio')).toHaveText([
-    '목돈',
-    '적금',
-    '투자',
-    '주식',
-    '금',
-    '연금',
-    '직접 정할게요',
-  ]);
-  await page.getByRole('button', { name: '나중에 할게요' }).click();
-  await expect(page).toHaveURL(/\/salary$/);
-  // 이제 달성이 아니면 W-12 주소는 저금 상세로
+// 달성 되돌리기·W-12·W-12a·W-12b 검사는 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’로
+// 그 화면들과 함께 없앰. 옛 주소는 저축·투자 상세로 넘어간다
+test('옛 달성 주소는 저축·투자 상세로 넘어감(2026-12-17)', async ({ page }) => {
+  await open(page);
   await page.goto('/salary/items/goal-h/achieved');
+  await expect(page).toHaveURL(/\/salary\/items\/goal-h$/);
+  await page.goto('/salary/items/goal-h/after');
+  await expect(page).toHaveURL(/\/salary\/items\/goal-h$/);
+  await page.goto('/salary/items/goal-h/next');
   await expect(page).toHaveURL(/\/salary\/items\/goal-h$/);
 });
 

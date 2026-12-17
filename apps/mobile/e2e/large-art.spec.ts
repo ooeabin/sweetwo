@@ -1,8 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
-import { chanwoo, type MemDb, mockOnboarding, seed } from './mocks';
+import { mockOnboarding, seed } from './mocks';
 import { fillAmount } from './form';
-import { checkRow } from './w02-row';
 
 // 큰 그림 자리(docs/design/assets/Illustrations.md 1번 표). 상태 그림과 같은 크기 맞춤(덩치 62%·긴 변 88%, 288px + @2x 192px).
 // 2026-12-14 사용자 결정 ‘큰 그림 v2’:
@@ -10,7 +9,6 @@ import { checkRow } from './w02-row';
 // - empty-trash(휴지통) = S-21 빈 휴지통만(EmptyState `art`)
 // - done-sold(연두 꼬리표 + 흰 체크) = F-04b DoneMark 96px
 // - status-unlinked(사슬 고리) = S-12h 96px, 문구는 제목 + 한 줄
-// - W-12 달성 축하 = 그 저축·투자 항목의 그림 큰 파일(saving-*-lg, 직접 정한 이름은 saving-custom-lg) DoneMark 96px
 // - S-18 처리 중 = 그림 대신 처리 중 막대(BusyBar, role="progressbar")
 // 장식이라 alt 빈 값.
 
@@ -143,79 +141,8 @@ test('F-04b 팔았어요 결과: done-sold 96px, axe', async ({ page }) => {
   await axe(page);
 });
 
-function achievable(db: MemDb, name = '가전 바꾸기') {
-  db.goals.push({
-    id: 'goal-tv',
-    template: 'custom',
-    name,
-    kind: 'once',
-    priority: 2,
-    target_amount: 300_000,
-    other_held: 0,
-    deadline: null,
-    status: 'active',
-    achieved_seen: [],
-    owner_user_id: null,
-    created_by: chanwoo.id,
-    visibility: 'all',
-    details: {},
-    closed_at: null,
-    deleted_at: null,
-    created_at: '2026-06-01T00:00:00Z',
-  });
-  const sp = db.splits[0];
-  if (!sp) throw new Error('seed');
-  sp.split_line.push({
-    id: 'split-1-line-tv',
-    split_id: 'split-1',
-    kind: 'saving',
-    goal_id: 'goal-tv',
-    user_id: null,
-    name: null,
-    amount: 300_000,
-    sort: 2,
-  });
-  (db.checklists[0]?.pay_check_line as Record<string, unknown>[]).push({
-    id: 'split-1-line-tv-c',
-    split_id: 'split-1',
-    kind: 'saving',
-    goal_id: 'goal-tv',
-    user_id: null,
-    name: null,
-    amount: 300_000,
-    planned: 300_000,
-    actual: null,
-    state: 'wait',
-    sort: 2,
-    checked_by: null,
-    checked_at: null,
-  });
-  db.goalStory = { months: 4, together: 0 };
-}
-
-for (const [name, key] of [
-  ['목돈', 'saving-lump-lg'],
-  ['가전 바꾸기', 'saving-custom-lg'],
-] as const)
-  test(`W-12 달성 축하(${name}): 항목 그림 ${key} 96px, 움직이는 그림 없음, axe`, async ({
-    page,
-  }) => {
-    const db = await home(page);
-    achievable(db, name);
-    await page.goto('/salary');
-    await checkRow(page, name);
-    await expect(page).toHaveURL(/\/salary\/items\/goal-tv\/achieved(\?from=checklist)?$/);
-    await expect(page.getByText('4개월 만에 모았어요')).toBeVisible();
-    const img = shown(page, 'hg-doneart');
-    await expectArt(img, key, 96);
-    await expect(page.locator('img[src*="celebrate"]')).toHaveCount(0);
-    await expect(page.locator('.hg-motion')).toHaveCount(0);
-    await axe(page);
-    if (key === 'saving-custom-lg') {
-      await setDark(page);
-      await expectArt(shown(page, 'hg-doneart'), 'saving-custom-lg-dark', 96);
-    }
-  });
+// W-12 달성 축하 그림 검사는 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’로 그 화면과 함께 없앰
+// (큰 그림 파일 saving-*-lg는 그대로 두고, 쓰는 자리가 생기면 다시 본다)
 
 test('S-18 내보내기 처리 중: 그림 대신 처리 중 막대(progressbar, 중립 색), axe', async ({
   page,

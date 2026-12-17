@@ -84,11 +84,9 @@ import {
   paydayCheckData,
   savingItemData,
   planData,
-  AchieveWatch,
   DoneRedirect,
   SalaryTab,
   W10bAdjust,
-  W12bNextSaving,
   W14Notes,
   W14aNoteEdit,
   W20MoneyIn,
@@ -99,8 +97,6 @@ import {
   W10SavingItem,
   W10aSavingEdit,
   W11SavingAdd,
-  W12SavingAchieved,
-  W12aSavingAfter,
   SalaryPlanTab,
   SalaryTemplatesTab,
   PlanCurrentRedirect,
@@ -116,6 +112,15 @@ function GoalRedirect() {
   return <Navigate to={/^[0-9a-f-]{36}$/.test(id) ? `/salary/items/${id}` : '/salary'} replace />;
 }
 
+/**
+ * 옛 달성 흐름 주소(W-12·W-12a·W-12b)를 그 저축·투자 상세로(2026-12-17 사용자 결정
+ * ‘목표 금액·이미 모은 금액 없애기’). 알림·띠에 남아 있던 링크를 받아 준다
+ */
+function SavingItemRedirect() {
+  const { id = '' } = useParams();
+  return <Navigate to={id ? `/salary/items/${id}` : '/salary'} replace />;
+}
+
 // 경로 표. 화면 ID를 주석으로 남긴다. 모든 화면은 A-01(실행 판단) 아래에.
 export const routes: RouteObject[] = [
   {
@@ -128,7 +133,6 @@ export const routes: RouteObject[] = [
           <RequireAccount>
             <OnboardingGate>
               <H01Home />
-              <AchieveWatch quiet />
             </OnboardingGate>
           </RequireAccount>
         ),
@@ -150,11 +154,13 @@ export const routes: RouteObject[] = [
           ['/salary/items/new/:step?', <W11SavingAdd key="w11" />], // W-11a~d 저금 항목 추가
           ['/salary/items/:id', <W10SavingItem key="w10" />], // W-10 저금 항목 상세
           ['/salary/items/:id/edit/:field', <W10aSavingEdit key="w10a" />], // W-10a 고치기
-          ['/salary/items/:id/achieved', <W12SavingAchieved key="w12" />], // W-12 달성 축하
-          ['/salary/items/:id/after', <W12aSavingAfter key="w12a" />], // W-12a 달성 뒤
+          // W-12 달성 축하·W-12a 달성 뒤·W-12b 다음 저축·투자는 2026-12-17 사용자 결정
+          // ‘목표 금액·이미 모은 금액 없애기’로 없앰(옛 알림·띠 링크는 W-10 상세로)
+          ['/salary/items/:id/achieved', <SavingItemRedirect key="w12" />],
+          ['/salary/items/:id/after', <SavingItemRedirect key="w12a" />],
+          ['/salary/items/:id/next', <SavingItemRedirect key="w12b" />],
           // v2.2 같이 모으기와 돈 기록(20 ‘월급 탭 v2.2’, PR 10)
           ['/salary/items/:id/adjust/:step?', <W10bAdjust key="w10b" />], // W-10b 모은 금액 바로잡기
-          ['/salary/items/:id/next', <W12bNextSaving key="w12b" />], // W-12b 다음엔 뭘 같이 모을까요
           ['/salary/items/:id/notes', <W14Notes key="w14" />], // W-14 쓸 곳 메모(저금)
           ['/salary/items/:id/notes/:note', <W14aNoteEdit key="w14a" />], // W-14a
           // W-15·W-15a·묶음 메모·W-12 묶음 축하는 2026-11-30 없앰(ADR 0011): 옛 링크는 W-01 저축·투자 묶음으로

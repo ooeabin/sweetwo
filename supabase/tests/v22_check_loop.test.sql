@@ -92,10 +92,10 @@ select results_eq(
             ('custom', false, null::date, 'wait') $$,
   '① 0원이 아닌 모든 줄, 자동 확인 없이 모두 사람이 확인');
 
--- ② 2026-12-02 자동 줄 없앰: 자동으로 확인되는 줄이 없으니 모은 금액은 시작 금액 그대로,
--- 달성·달성 알림도 없고, auto_confirm_due_lines는 늘 0
-select is(public.goal_saved((select id from public.goal where template = 'trip')), 500000::bigint,
-  '② 여행 모은 금액 = 시작 금액 그대로(자동 확인 없음)');
+-- ② 2026-12-02 자동 줄 없앰: 자동으로 확인되는 줄이 없으니 모은 금액은 0원 그대로
+-- (2026-12-17 ‘이미 모은 금액’도 없앰), 달성·달성 알림도 없고 auto_confirm_due_lines는 늘 0
+select is(public.goal_saved((select id from public.goal where template = 'trip')), 0::bigint,
+  '② 여행 모은 금액 = 그대로(자동 확인 없음)');
 select is((select status::text from public.goal where template = 'trip'), 'active', '② 자동 달성 없음');
 select is((select count(*)::int from public.notification where kind = 'goal_achieved'), 0, '② 달성 알림 없음');
 select is(public.auto_confirm_due_lines('2027-03-26'), 0, '② 자동 확인은 늘 0');
@@ -126,7 +126,8 @@ select is(public.send_morning_notifications('2027-04-01'), 0, '⑥ 목록에 넣
 select is(public.send_progress_news('2027-04-01'), 1, '⑥ 진행 소식 1건');
 select results_eq($$ select title, body from public.notification where kind = 'progress_news' $$,
   -- 2026-12-02 자동 줄을 없애 이 달에는 아무도 확인하지 않아 0%(예전엔 자동 확인으로 31%)
-  $$ values ('월 수입날이에요', '내 집 마련, 목표 금액의 0%까지 모았어요') $$, '⑥ 진행 소식 문구(대표 저금 이름 + %, 금액 없음)');
+  $$ values ('월 수입날이에요', '내 집 마련, 지금까지 모은 금액을 확인해 보세요') $$,
+  '⑥ 진행 소식 문구(대표 저금 이름, 금액 없음)');
 select is(public.send_progress_news('2027-04-01'), 1, '⑥ 다시 돌려도 알림은 한 번(dedupe)');
 select is((select count(*)::int from public.notification where kind = 'progress_news'), 1, '⑥ 한 건');
 select is(public.send_evening_notifications('2027-04-28'), 0, '⑥ 손 줄 0 → 월급 전 확인 없음');

@@ -2,8 +2,6 @@ import { addSavingItem, qk, SavingItemBlocked, saveSplit } from '@sweetwo/api';
 import {
   activePlanTemplate,
   amountBand,
-  defaultDeadline,
-  formatYm,
   leftover,
   planInputCheck,
   quickChips,
@@ -11,19 +9,11 @@ import {
   savingKinds,
   savingKindByName,
   savingItemInput,
-  savingEta,
-  savingLate,
-  savingNeed,
-  thisMonth,
-  ymToDate,
   ownerChoiceShown,
   type LineOwnerSide,
   type SavingChip,
-  type YearMonth,
 } from '@sweetwo/core';
 import {
-  AmountInput,
-  BottomSheet,
   Button,
   Chip,
   FormAmount,
@@ -35,7 +25,6 @@ import {
   IconButton,
   Illustration,
   QuestionSkeleton,
-  YearMonthField,
 } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -56,11 +45,11 @@ import { formHero, savingFormReady } from '../form-logic';
 import { MemoSheet, OwnerChoice, PlanLeftHint } from '../receipt-parts';
 import { trackSharedGoal, useSavingItems } from '../saving';
 
-// W-11 저금 항목 추가(20, ADR 0007, 2026-11-23 한 화면 입력 FormScreen). 예전 W-11a~e 단계(이름 → 매달 → 자동 → 목표 금액 → 기한)를 한 화면으로:
-// 맨 위 요약 문장(고르는 대로 바뀜) + “무엇을 모아요?” 칩 + “매달 얼마씩?” + “어떻게 챙겨요?” 구간 + 접힌 선택 줄(목표 금액, 기한, 이미 모은 금액) + 아래 “추가하기”.
+// W-11 저금 항목 추가(20, ADR 0007, 2026-11-23 한 화면 입력 FormScreen).
+// 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 1단계 종류 칩 + 2단계 “매달 얼마씩 모을까요?” + 누구 몫 + 메모뿐이다
+// (목표 금액·기한·이미 모은 금액 칸과 그 시트는 없앴다).
 // 저장 = add_saving_item(내 월급 계획, 합쳐서면 공동 저금 묶음 맨 아래 + 이번 사이클 체크리스트) → W-01 저축·투자 묶음(새 줄 강조).
 // 입력값은 기기에 두고 다시 열면 이어서(20 W-11). 월급 계획이 없거나 해제 대기 중이면 추가할 수 없음.
-// 이미 모은 금액은 만들 때만 넣는 시작값. 목표 금액보다 적어야 함. 기한은 목표 금액이 있을 때만.
 // 들어온 곳(32 saving_item_created entry, 2026-11-12 S7-16): home·salary = 첫 저금 빈 줄(홈·W-02), salary_row = W-02 저금 묶음
 // ‘+ 저금 추가’ 줄, salary_wide = W-02 넓은 창 제목 줄 버튼, split = W-01, list = W-13, add_menu = 홈 ‘추가’ 메뉴,
 // palette = 검색 ‘바로 하기’, shortcut = Ctrl(⌘)+N, 그 밖 direct.
@@ -79,7 +68,7 @@ const ENTRIES = [
 ] as const;
 type Entry = (typeof ENTRIES)[number] | 'direct';
 type Draft = SavingDraft;
-type Fold = 'target' | 'deadline' | 'start' | 'memo';
+type Fold = 'memo';
 
 export function W11SavingAdd() {
   const [params] = useSearchParams();
@@ -126,12 +115,7 @@ export function W11SavingAdd() {
   };
   // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준)
   const dirty =
-    draft.name.trim() !== '' ||
-    draft.monthly !== null ||
-    draft.target !== null ||
-    draft.hasStart ||
-    draft.memo.trim() !== '' ||
-    draft.custom;
+    draft.name.trim() !== '' || draft.monthly !== null || draft.memo.trim() !== '' || draft.custom;
   // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기.
   // 2026-12-16 사용자 결정 “추가하기 화면에서 뭔가 입력하고 뒤로가기 누르면 컨펌창 뜨기, 컨펌하고
   // 뒤로가면 데이터 초기화”(같은 날 ‘안 묻기’ 결정을 되돌림): 화면을 닫는 겹에서 입력한 게 있으면 묻고,
@@ -176,13 +160,7 @@ export function W11SavingAdd() {
 
   const save = async (d: Draft) => {
     if (saving) return;
-    const input = savingItemInput().safeParse({
-      name: d.name,
-      monthly: d.monthly ?? 0,
-      target: d.target,
-      deadline: d.target !== null ? (d.deadline?.slice(0, 7) ?? null) : null,
-      start: d.hasStart ? (d.start ?? 0) : 0,
-    });
+    const input = savingItemInput().safeParse({ name: d.name, monthly: d.monthly ?? 0 });
     if (!input.success) return;
     // 2026-12-16 사용자 결정: 이미 있는 저축·투자와 같은 이름은 막는다(지출 줄과 같은 규칙).
     // 저축·투자 항목은 공간 전체 하나라, 같은 이름을 또 만들면 ‘비상금’이 둘이 되고 모은 금액이 갈라진다.
@@ -207,21 +185,11 @@ export function W11SavingAdd() {
           amount: v.monthly,
           newGoal: {
             name: v.name,
-            target: v.target,
-            deadline: v.deadline ? ymToDate(v.deadline) : null,
-            start: v.start,
             owner: ownerId,
             ...(d.memo.trim() ? { memo: d.memo.trim() } : {}),
           },
         });
-        track('saving_item_created', {
-          entry,
-          monthly_band: amountBand(v.monthly),
-          has_target: v.target !== null,
-          has_deadline: v.deadline !== null,
-          has_start: v.start > 0,
-          ...(v.target !== null ? { target_band: amountBand(v.target) } : {}),
-        });
+        track('saving_item_created', { entry, monthly_band: amountBand(v.monthly) });
         writeDraft(null);
         // 돌아가서 새 줄을 잠깐 강조(아직 항목이 없어 `?new=`(저금 항목 id) 대신 초안 key로)
         nav(`${salaryPaths.planOf(splitId)}#saving`, { replace: true, state: { freshKey: key } });
@@ -230,22 +198,12 @@ export function W11SavingAdd() {
       const id = await addSavingItem({
         name: v.name,
         monthly: v.monthly,
-        target: v.target,
-        deadline: v.deadline ? ymToDate(v.deadline) : null,
-        start: v.start,
         owner: ownerId,
         memo: d.memo.trim() || undefined,
         // 저축·투자 줄은 템플릿마다 따로(2026-12-16): 고치던 템플릿에만 줄이 생긴다
         split: splitId,
       });
-      track('saving_item_created', {
-        entry,
-        monthly_band: amountBand(v.monthly),
-        has_target: v.target !== null,
-        has_deadline: v.deadline !== null,
-        has_start: v.start > 0,
-        ...(v.target !== null ? { target_band: amountBand(v.target) } : {}),
-      });
+      track('saving_item_created', { entry, monthly_band: amountBand(v.monthly) });
       // 같이 쓰는 저금(연결, 32 4-6, 2026-11-12 S7-16)
       trackSharedGoal({ joined: space.data?.couple_state === 'connected' });
       writeDraft(null);
@@ -294,14 +252,9 @@ export function W11SavingAdd() {
   const unit = monthly !== null && monthly % 10_000 !== 0;
   // 2026-12-07 사용자 결정: 0원 불가. 터치 화면은 시트가 닫힌 뒤 칸 아래로 같은 말을 보임
   const zeroAmount = monthly === 0;
-  const start = draft.hasStart ? (draft.start ?? 0) : 0;
-  const ym = (draft.deadline?.slice(0, 7) as YearMonth | undefined) ?? defaultDeadline();
   // 매달 금액이 월급을 넘으면 ‘추가하기’를 막음(06 3-3, 2026-11-26 사용자 결정, 새 줄이라 바꾸기 전 0원, 0원은 추가 가능)
   const over = planInputCheck({ left0: left, before: 0, after: monthly });
-  const ready =
-    savingFormReady(name, monthly) &&
-    !over.blocked &&
-    !(draft.target !== null && start >= draft.target);
+  const ready = savingFormReady(name, monthly) && !over.blocked;
   const shown = (v: number) => money(v, masked);
   const closeFold = () => setFold(null);
 
@@ -433,26 +386,7 @@ export function W11SavingAdd() {
             )}
             {/* 2026-12-02 ‘어떻게 챙겨요?’는 없앰: 자동 줄을 없애 저금 줄은 고를 게 없음(늘 확인 목록) */}
             <FormFolds>
-              <FormFold
-                label={copy.foldTarget}
-                value={draft.target !== null ? shown(draft.target) : undefined}
-                placeholder={copy.foldPick}
-                onClick={() => setFold('target')}
-              />
-              {draft.target !== null && (
-                <FormFold
-                  label={copy.foldDeadline}
-                  value={draft.deadline ? formatYm(ym) : undefined}
-                  placeholder={copy.foldPick}
-                  onClick={() => setFold('deadline')}
-                />
-              )}
-              <FormFold
-                label={copy.foldStart}
-                value={shown(start)}
-                placeholder={copy.foldPick}
-                onClick={() => setFold('start')}
-              />
+              {/* 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 목표 금액·기한·이미 모은 금액 줄은 없앰 */}
               {/* 2026-12-03 사용자 결정: 항목마다 메모 한 줄 */}
               <FormFold
                 label={copy.foldMemo}
@@ -481,38 +415,6 @@ export function W11SavingAdd() {
           }}
         />
       )}
-      {fold === 'target' && (
-        <AmountSheet
-          title={copy.foldTarget}
-          help={copy.foldTargetHelp}
-          value={draft.target}
-          clearLabel={draft.target !== null ? copy.foldClear(copy.foldTarget) : undefined}
-          error={(v) => (v !== null && start > 0 && start >= v ? copy.addStartOver : undefined)}
-          onClose={closeFold}
-          onDone={(v) =>
-            setDraft({
-              ...draft,
-              target: v && v > 0 ? v : null,
-              deadline: v && v > 0 ? draft.deadline : null,
-            })
-          }
-        />
-      )}
-      {fold === 'start' && (
-        <AmountSheet
-          title={copy.foldStart}
-          help={copy.foldStartHelp}
-          value={draft.hasStart ? (draft.start ?? 0) : 0}
-          allowZero
-          error={(v) =>
-            v !== null && draft.target !== null && v >= draft.target ? copy.addStartOver : undefined
-          }
-          onClose={closeFold}
-          onDone={(v) =>
-            setDraft({ ...draft, hasStart: !!v && v > 0, start: v && v > 0 ? v : null })
-          }
-        />
-      )}
       {fold === 'memo' && (
         <MemoSheet
           value={draft.memo}
@@ -523,172 +425,7 @@ export function W11SavingAdd() {
           }}
         />
       )}
-      {fold === 'deadline' && draft.target !== null && (
-        <DeadlineSheet
-          initial={ym}
-          has={draft.deadline !== null}
-          target={draft.target}
-          saved={start}
-          monthly={monthly ?? 0}
-          together={space.data.couple_state === 'connected'}
-          onClose={closeFold}
-          onDone={(x) => setDraft({ ...draft, deadline: x })}
-        />
-      )}
     </>
-  );
-}
-
-/** 금액 시트(목표 금액, 이미 모은 금액): 기존 키패드 + ‘확인’ + 값이 있으면 ‘… 지우기’ */
-function AmountSheet({
-  title,
-  help,
-  value,
-  allowZero,
-  clearLabel,
-  error,
-  onClose,
-  onDone,
-}: {
-  title: string;
-  /** 그 칸이 무엇인지 한 줄(2026-12-03 사용자 결정: 목표 금액·이미 모은 금액처럼 이름만으로는 모를 때만) */
-  help?: string;
-  value: number | null;
-  allowZero?: boolean;
-  clearLabel?: string;
-  error: (v: number | null) => string | undefined;
-  onClose: () => void;
-  onDone: (v: number | null) => void;
-}) {
-  const [v, setV] = useState<number | null>(value);
-  const err = error(v);
-  return (
-    <BottomSheet
-      title={title}
-      closeLabel={copy.close}
-      onClose={onClose}
-      actions={
-        <>
-          <Button
-            variant="primary"
-            block
-            disabled={!!err || v === null}
-            onClick={() => {
-              onDone(v);
-              onClose();
-            }}
-          >
-            {copy.ok}
-          </Button>
-          {clearLabel && (
-            <button
-              type="button"
-              className="hg-btn hg-btn--link"
-              style={{ alignSelf: 'center' }}
-              onClick={() => {
-                onDone(null);
-                onClose();
-              }}
-            >
-              {clearLabel}
-            </button>
-          )}
-        </>
-      }
-    >
-      <AmountInput label={title} value={v} onChange={setV} allowZero={allowZero} />
-      {help && !err && <p className="hg-help">{help}</p>}
-      {err && (
-        <p className="hg-help is-error" role="alert">
-          {err}
-        </p>
-      )}
-    </BottomSheet>
-  );
-}
-
-/** 기한 시트: 연·월 휠(처음 값 1년 뒤) + 미리보기 “기한까지 매달 …이면 돼요”(늦으면 “지금 속도면 …에 다 모아요”) */
-function DeadlineSheet({
-  initial,
-  has,
-  target,
-  saved,
-  monthly,
-  together,
-  onClose,
-  onDone,
-}: {
-  initial: YearMonth;
-  has: boolean;
-  target: number;
-  saved: number;
-  monthly: number;
-  together: boolean;
-  onClose: () => void;
-  onDone: (v: string | null) => void;
-}) {
-  const [ym, setYm] = useState<YearMonth>(initial);
-  const { masked } = useMask();
-  const err = ym < thisMonth() ? copy.notBeforeThisMonth : undefined;
-  const need = savingNeed({ target, saved, deadline: ym });
-  const late = savingLate({ target, saved, deadline: ym }, monthly);
-  const eta = savingEta({ target, saved }, monthly);
-  const mm = (v: number) => money(v, masked);
-  return (
-    <BottomSheet
-      title={copy.foldDeadline}
-      closeLabel={copy.close}
-      onClose={onClose}
-      actions={
-        <>
-          <Button
-            variant="primary"
-            block
-            disabled={!!err}
-            onClick={() => {
-              onDone(ym);
-              onClose();
-            }}
-          >
-            {copy.ok}
-          </Button>
-          {has && (
-            <button
-              type="button"
-              className="hg-btn hg-btn--link"
-              style={{ alignSelf: 'center' }}
-              onClick={() => {
-                onDone(null);
-                onClose();
-              }}
-            >
-              {copy.foldClear(copy.foldDeadline)}
-            </button>
-          )}
-        </>
-      }
-    >
-      <YearMonthField
-        label={copy.foldDeadline}
-        value={ym}
-        onChange={(x) => x && setYm(x as YearMonth)}
-        error={err}
-      />
-      {need !== null && (
-        <p className="hg-help">
-          {/* 같이 계열(합쳐서 + 연결)은 둘이 같이 모으는 금액(2026-11-14) */}
-          {together
-            ? copy.needPerMonthTogether(mm(need), monthly ? mm(monthly) : undefined)
-            : copy.needPerMonth(mm(need), monthly ? mm(monthly) : undefined)}
-          {late !== null && eta && (
-            <>
-              <br />
-              {copy.etaAt(formatYm(eta))}
-            </>
-          )}
-        </p>
-      )}
-    </BottomSheet>
   );
 }
 

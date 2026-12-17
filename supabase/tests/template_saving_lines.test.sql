@@ -34,7 +34,7 @@ set local role authenticated;
 select public.split_template_add('아낄 때', null);
 
 -- 1) 새 저축·투자 항목은 만든 템플릿에만 줄이 생긴다
-select public.add_saving_item('비상금', 300000, null, null, 0, null, null, pg_temp.sid('기본'));
+select public.add_saving_item('비상금', 300000, null, null, pg_temp.sid('기본'));
 reset role;
 select is(pg_temp.lines('기본'), 1, '만든 템플릿에는 줄이 생김');
 select is(pg_temp.amt('기본'), 300000::bigint, '그 템플릿 금액은 매달 모을 금액');

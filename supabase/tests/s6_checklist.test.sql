@@ -4,7 +4,7 @@
 -- 달성 알림 링크(고칠 수 있는 사람 W-12, 파트너 W-10). 찬우(25일), 예빈(10일), 각자. 날짜는 2027년
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(6);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -87,16 +87,7 @@ select is((select count(*)::int from public.notification where kind = 'behalf_ch
 
 -- (2026-11-30: 4·5 각자 목록 월급 전 확인·파트너 확인 끝 알림은 각자 모드 것이라 없앰. 월급 전 확인은 checklist_cron_noti)
 
--- 6. 달성 알림 링크: 주인(찬우) = W-12, 파트너(예빈, 보기만) = W-10(목표 금액·주인은 위에서 정함)
-select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
-set local role authenticated;
-select is(public.achieve_goal((select id from public.goal where template = 'home')), true, '달성');
-reset role;
-select results_eq(
-  $$ select user_id, target from public.notification where kind = 'goal_achieved' order by user_id $$,
-  $$ values ('11111111-1111-1111-1111-111111111111'::uuid, '/salary/items/' || (select id from public.goal where template = 'home') || '/achieved'),
-            ('22222222-2222-2222-2222-222222222222'::uuid, '/salary/items/' || (select id from public.goal where template = 'home') || '/achieved') $$,
-  '달성 알림은 둘 다 W-12(2026-11-30 같은 계획)');
+-- 6. 달성 알림은 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’로 없앰
 
 -- 7. checklist_closed: 그다음 사이클 시작에 찬우 3월 월급이 끝남(2026-11-23 늦은 확인 기간 뒤)(끝나기 전 ‘다 끝남’, 체크 1/2 = 50%, 못 한 저금 없음)
 delete from public.server_event;

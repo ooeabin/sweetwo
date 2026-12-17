@@ -23,7 +23,7 @@ select public.ensure_my_space();
 update public.app_user set nickname = '찬우', monthly_income = 3500000, payday = 25,
   onboarding_done_at = now() where id = auth.uid();
 select public.save_split(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 880000)));
-select set_config('test.cg', public.add_saving_item('결혼 비용', 500000, 30000000, null, 0)::text, true);
+select set_config('test.cg', public.add_saving_item('결혼 비용', 500000)::text, true);
 insert into public.asset (space_id, side, grp, kind, name, amount, owner, owner_user_id)
   select space_id, 'asset', 'deposit', 'saving', '찬우 적금', 5000000, 'person', id from public.app_user where id = auth.uid();
 insert into public.asset (space_id, side, grp, kind, name, amount, owner, owner_user_id, visibility)

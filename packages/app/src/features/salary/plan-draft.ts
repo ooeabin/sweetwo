@@ -32,9 +32,6 @@ export type DraftLine = {
   /** 저장할 때 만들 새 저축·투자 항목(W-11에서 넘어온 값) */
   newGoal?: {
     name: string;
-    target: number | null;
-    deadline: string | null;
-    start: number;
     owner: string | null;
     memo?: string;
   };

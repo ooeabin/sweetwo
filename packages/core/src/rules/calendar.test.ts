@@ -25,10 +25,6 @@ it('금융 일정: 월급날, 월급날 확인 목록 띠, 목표 기한, 매년
       { id: 'a', name: '청년 적금', date: '2026-10-30' },
       { id: 'b', name: '예금', date: '2027-01-01' },
     ],
-    goalDeadlines: [
-      { id: 'h', name: '내 집 마련', date: '2026-10-01' },
-      { id: 't', name: '여행', date: '2027-03-01' },
-    ],
     yearlyGoals: [{ id: 'g', name: '자동차 유지비', month: 10 }],
   });
   expect(r.dates.map((d) => `${d.date} ${d.kind} ${d.name}`)).toEqual([
@@ -38,8 +34,6 @@ it('금융 일정: 월급날, 월급날 확인 목록 띠, 목표 기한, 매년
     '2026-10-20 review ',
     '2026-10-23 payday 찬우',
     '2026-10-30 maturity 청년 적금',
-    // 기한은 그 달 말일(2026-11-09)
-    '2026-10-31 deadline 내 집 마련',
   ]);
   expect(r.bands).toEqual([{ start: '2026-10-20', end: '2026-10-22' }]);
   // 앞당긴 까닭(2026-11-16 R4-9: “25일이 일요일이라 23일”)
@@ -51,7 +45,7 @@ it('금융 일정: 월급날, 월급날 확인 목록 띠, 목표 기한, 매년
 });
 
 it('금융 일정: 공휴일 월급날은 까닭 holiday, 앞당기지 않으면 moved 없음', () => {
-  const base = { reviewDay: null, maturities: [], goalDeadlines: [], yearlyGoals: [] };
+  const base = { reviewDay: null, maturities: [], yearlyGoals: [] };
   const r = moneyDates(2026, 12, {
     ...base,
     paydays: [{ name: '', day: 25 }],
@@ -72,7 +66,6 @@ it('합쳐서 모드: 월급날 하나(이름 없음), 확인 목록 안내는 �
     paydays: [{ name: '', day: 10 }],
     reviewDay: 10,
     maturities: [],
-    goalDeadlines: [],
     yearlyGoals: [],
   });
   expect(r.dates.map((d) => `${d.date} ${d.kind} ${d.name}`)).toEqual([
@@ -88,7 +81,6 @@ it('월급날 확인 목록 안내: reviewFor가 있으면 그 월급날 앞만,
     paydays: [{ name: '', day: 10 as const }],
     reviewDay: 10 as const,
     maturities: [],
-    goalDeadlines: [],
     yearlyGoals: [],
   };
   // 12월 10일(목) 월급날: 12월 7~9일만. 11월 10일 앞 띠는 거름
@@ -105,7 +97,6 @@ it('쓸 곳 메모 날짜(W-14, v2.2): 그 달 것만, 저금 메모는 ref', ()
     paydays: [],
     reviewDay: null,
     maturities: [],
-    goalDeadlines: [],
     yearlyGoals: [],
     notes: [
       { name: '예식장 잔금', date: '2026-12-03', goal: 'g1' },
@@ -134,7 +125,6 @@ it('앞당기기를 끄면 월급날 그대로', () => {
     paydays: [{ name: '찬우', day: 25 as const }],
     reviewDay: null,
     maturities: [],
-    goalDeadlines: [],
     yearlyGoals: [],
   };
   expect(moneyDates(2026, 10, o).dates[0]?.date).toBe('2026-10-23');

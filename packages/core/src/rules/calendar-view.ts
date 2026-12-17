@@ -43,11 +43,11 @@ export const careArtDefault = (kind: string): CareArtKey => CARE_ART_DEFAULT[kin
 export const careArtKey = (c: { kind: string; art_key?: string | null }): CareArtKey =>
   isCareArtKey(c.art_key) ? c.art_key : careArtDefault(c.kind);
 
-/** 금융 일정 종류별 고정 그림 키 4개. 월급날 확인 목록 안내·자동으로 나가는 날·공휴일은 그림 없음 */
+/** 금융 일정 종류별 고정 그림 키. 월급날 확인 목록 안내·자동으로 나가는 날·공휴일은 그림 없음
+ * (2026-12-17 저축·투자 기한 일정 'deadline'은 없앰) */
 const MONEY_ART: Partial<Record<MoneyKind, string>> = {
   payday: 'wallet',
   maturity: 'vault',
-  deadline: 'flag-pennant',
   goal: 'flag-pennant',
   note: 'receipt',
 };

@@ -365,17 +365,8 @@ export const copy = {
   lineNames: { fixed: '고정지출', living: '생활비' },
   fixedSub: '월세·관리비·보험·통신·대출 상환처럼 매달 정해진 지출',
   livingSub: '식비·장보기처럼 그때그때 쓰는 지출', // [확인 필요]
-  /**
-   * 기한까지 월 필요액(06 5-3). now = 지금 매달 넣는 금액(다르면 덧붙임). 2026-11-16 4차 검토 R4-2: “매달 24만 원이 필요해요”가
-   * 내가 정한 30만 원과 달라 틀린 줄 알았음 → 기한 기준임을 말하고 지금 금액을 나란히 [확인 필요]
-   */
-  needPerMonth: (amount: string, now?: string) =>
-    `기한까지 매달 ${amount}이면 돼요${now && now !== amount ? `. 지금은 ${now}씩 모아요` : ''}`,
-  // 월 필요액 > 매달 금액(2026-11-09, W-10 3번, W-11d 보조) [확인 필요]
-  lateBy: (n: number) => `지금대로면 기한보다 ${n}개월 늦어요`,
   changeMonthly: '매달 금액 바꾸기', // [확인 필요]
   setMonthly: '매달 모을 금액 정하기', // [확인 필요] 2026-11-16 r6 W-10 매달 0원이면 안내 줄 → W-01 금액 시트
-  changeDeadline: '기한 바꾸기', // [확인 필요]
   addLine: '+ 항목 추가',
   addLineTitle: '항목 추가',
   newLineName: '항목 이름', // [확인 필요]
@@ -406,16 +397,15 @@ export const copy = {
   // 월급 탭(2026-11-08 ADR 0007)
   tabTitle: '월 수입',
   monthlyShort: (amount: string) => `매달 ${amount}`, // [확인 필요] 2026-11-18 W-01 저축·투자 줄 큰 금액
-  targetPct: (pct: number) => `목표 금액의 ${pct}%`, // [확인 필요] 2026-11-18 W-01 저축·투자 줄 진행 글자
-  savingRowLabel: (name: string, monthly: string, saved: string, pct: number | null) =>
-    `${name} 매달 ${monthly}, 모은 금액 ${saved}${pct === null ? '' : `, 목표 금액의 ${pct}%`}`, // 화면 읽기 이름
+  // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 진행 글자(‘목표 금액의 n%’)는 없앰
+  savingRowLabel: (name: string, monthly: string, saved: string) =>
+    `${name} 매달 ${monthly}, 모은 금액 ${saved}`, // 화면 읽기 이름
   addItemInReceipt: '+ 저축·투자 추가', // [확인 필요] 2026-11-18 W-01 영수증 구획 끝(묶음이 여럿이라 무엇을 더하는지 보이게, ‘+ 지출 추가’와 같은 꼴)
   addItemIn: '+ 추가', // [확인 필요] 2026-11-17 ‘저축·투자’ 구획·묶음 안(분할 편집기)
   // 첫 저금 빈 줄(2026-11-09, 내 저금이 없을 때) [확인 필요]. ListRow + 아이콘이 글자 앞 ‘+’를 대신
   firstSaving: (left: string) => `저축·투자 추가 (미계획 금액 ${left})`, // 묶음 밖(홈 H-01)
   firstSavingIn: (left: string) => `추가 (미계획 금액 ${left})`, // [확인 필요] 2026-11-17 묶음 안(W-02)
   seeItem: '상세 보기', // 2026-12-04 사용자 결정(예전 ‘저축·투자 보기’): 줄 금액 시트에서 그 저축·투자 상세(W-10)로
-  itemProgress: (saved: string, target: string) => `${saved} / ${target}`,
   closedFold: (n: number) => `그만 모은 것 ${n}개`, // [확인 필요]
   // W-10 저금 카드 접기 줄(2026-11-15 3차 검토) [확인 필요]
   foldOpen: '자세히 보기',
@@ -430,32 +420,23 @@ export const copy = {
   back: '뒤로',
   thisMonth: '이번 달', // [확인 필요] 매달 카드의 이번 달 줄
   savedLabel: '모은 금액',
-  targetOf: (target: string, pct: number) => `목표 금액 ${target}의 ${pct}%`, // [확인 필요]
   edit: '고치기',
   until: (ym: string) => `${ym}까지`,
-  setDeadline: '기한 정하기', // [확인 필요]
-  noTarget: '아직 목표 금액이 없어요', // [확인 필요] 2026-11-26 제목 한 줄(행동은 아래 ‘목표 금액 · 정하기’ 줄)
-  setTarget: '금액 정하기', // [확인 필요]
-  reachedAll: (target: string) => `${target}을 다 모았어요`, // [확인 필요]
-  achieved: '달성',
   monthlyOf: (amount: string) => `매달 ${amount}씩`,
   change: '바꾸기',
   history: '모은 내역', // [확인 필요]
   // 모은 내역 줄(2026-11-23 바탕 기준): 이름(+ 날짜 보조 줄) + 오른쪽 “+30만 원”. 예전 한 문장 “… 30만 원”을 이름과 금액으로 나눔 [확인 필요]
   historyOtherName: (label: string) => `${label} 다른 금액`,
   historySkipped: (label: string) => `${label} 건너뜀`,
-  historyStartName: '이미 모은 금액', // 2026-11-09(2026-11-16 ‘시작할 때 모은 금액’에서)
   noHistory: '아직 기록이 없어요', // [확인 필요]
   more: '더보기',
   info: '정보',
   createdOnLabel: '만든 날', // [확인 필요] 2026-11-23 정보 라벨-값(값은 날짜)
   createdByLabel: '만든 사람', // [확인 필요]
   createdByMe: '나', // [확인 필요] 만든 사람이 본인이고 닉네임이 없을 때(2026-11-23, 2026-12-01부터 내 닉네임)
-  rowDeadline: '기한', // [확인 필요] 2026-11-23 W-10 항목 줄
   rowMonthly: '매달 모으는 금액', // [확인 필요]
-  rowTarget: '목표 금액', // [확인 필요]
+  rowSaved: '모은 금액', // [확인 필요] 2026-12-17 W-10 접힌 줄(누르면 바로잡기 W-10b)
   rowSet: '정하기', // [확인 필요] 값 자리(아직 정하지 않음)
-  remainMore: (amount: string) => `${amount} 더 필요해요`, // [확인 필요] 기한 줄 보조(날짜는 값 자리에 있음)
   closedNote: '그만 모으기로 했어요', // [확인 필요]
   itemPending: '연결 해제를 기다리는 동안에는 저축·투자를 고칠 수 없어요', // 2026-11-12 S7-09 W-10 맨 위 회색 한 줄
   menu: '더보기',
@@ -465,19 +446,8 @@ export const copy = {
   loadFailed: '잠시 문제가 생겼어요. 다시 시도해 주세요',
   // W-10a 고치기
   saveEdit: '저장하기', // 2026-11-29 맨 아래 저장 주 버튼은 ‘저장하기’ 하나
-  amountChanged: '목표 금액을 바꿨어요', // [확인 필요]
-  deadlineChanged: '기한을 바꿨어요',
   nameChanged: '이름을 바꿨어요', // [확인 필요]
-  targetCleared: '목표 금액을 지웠어요', // [확인 필요]
-  deadlineCleared: '기한을 지웠어요', // [확인 필요]
-  clearTarget: '목표 금액 지우기', // [확인 필요]
-  clearDeadline: '기한 지우기', // [확인 필요]
-  // W-10a 매달 금액·새 목표 금액(2026-11-09 round 3) [확인 필요]
-  monthlyChanged: '매달 금액을 바꿨어요',
-  retargetQ: '새 목표 금액은 얼마예요?',
-  retargetHelp: (saved: string) => `지금 모은 금액 ${saved}`,
-  retargetLow: '지금 모은 금액보다 크게 넣어 주세요',
-  notBeforeThisMonth: '이번 달부터 고를 수 있어요', // [확인 필요]
+  monthlyChanged: '매달 금액을 바꿨어요', // W-10a 매달 금액(2026-11-09 round 3)
   nameRequired: '이름을 넣어 주세요',
   saveFailed: '저장하지 못했어요',
   conflictQ: '어느 쪽으로 할까요?',
@@ -491,15 +461,6 @@ export const copy = {
   // 2026-11-23: 미계획 금액이 있으면 “미계획 금액 550,000원 안에서 정해 보세요” [확인 필요], 0원 이하면 예전 문구(2026-12-01 ‘용돈 빼고’ 없앰)
   addMonthlyHelp: (left: string, positive = false) =>
     positive ? `미계획 금액 ${left} 안에서 정해 보세요` : `미계획 금액 ${left}`,
-  addTargetQ: '모으고 싶은 목표 금액이 있나요?', // [확인 필요]
-  addTargetHelp: '정하면 얼마나 모았는지 보여 드려요', // [확인 필요]
-  addNoTarget: '목표 금액 없이 모을게요', // [확인 필요]
-  // W-11c 선택 칸(2026-11-09, 만들 때만) [확인 필요]
-  addHasStart: '이미 모은 금액이 있어요',
-  addStart: '이미 모은 금액',
-  addStartOver: '목표 금액보다 적게 넣어 주세요',
-  addDeadlineQ: '언제까지 모을까요?',
-  addNoDeadline: '기한 없이 모을게요', // [확인 필요]
   addDone: '추가하기', // [확인 필요]
   // 한 화면 입력(FormScreen, 2026-11-23): W-11 저축·투자 추가, W-01 지출 추가, W-01 줄 시트가 같이 씀 [확인 필요]
   // 머리 ✕·‹로 나갈 때 묻는 문구는 2026-12-04부터 공통(shared/copy.ts leaveTitle 묶음, shared/confirm.tsx)
@@ -521,36 +482,17 @@ export const copy = {
   memoClear: '메모 지우기', // [확인 필요]
   memoChanged: '메모를 바꿨어요', // [확인 필요]
   memoQ: '메모를 남길까요?', // [확인 필요] W-10a 메모 고치기 제목
-  foldTarget: '목표 금액',
-  // 2026-12-03 사용자 결정 ‘기능 설명 간단하게’: 이름만으로는 무엇인지 모르는 두 칸만 시트 안 한 줄
-  foldTargetHelp: '목표 금액을 정해 두면 진행률이 표시돼요', // [확인 필요]
-  foldStartHelp: '이미 모아 둔 돈이 있으면 그만큼부터 시작해요', // [확인 필요]
-  foldDeadline: '기한',
-  foldStart: '이미 모은 금액',
   foldPick: '정하기',
   // 2026-12-04 사용자 결정 “메모 칸은 정하기가 아니라 입력하기로(전체 공통)”: 고르는 게 아니라 쓰는 칸은 ‘입력하기’
   foldWrite: '입력하기',
   foldClear: (what: string) => `${what} 지우기`,
   added: '월 수입 계획에 넣었어요', // [확인 필요] 2026-11-18 W-11 끝 W-01로(예전 ‘저축·투자를 추가했어요’). 2026-12-03 ADR 0012로 ‘월급 계획 템플릿’은 화면 이름이 아니라 템플릿 하나라 문구를 줄임
   addBlocked: '연결 해제를 기다리는 동안에는 저축·투자를 추가할 수 없어요',
-  // W-12 달성 축하, W-12a
-  storyAll: (n: number) => `${n}개월 동안 매달 둘이 같이 모았어요`,
-  storySome: (n: number, m: number) => `${n}개월 중 ${m}번은 둘이 같이 모았어요`,
-  storySolo: (n: number) => `${n}개월 만에 모았어요`,
-  afterQ: (name: string) => `${object(name)} 어떻게 할까요?`, // [확인 필요] 2026-11-17 이름을 넣음(J-6)
-  afterQLoading: '어떻게 할까요?', // [확인 필요] 이름을 읽기 전 뼈대
-  afterKeep: '계속 모을게요', // [확인 필요]
-  afterStop: '그만할게요', // [확인 필요]
+  // W-12 달성 축하·W-12a 달성 뒤 선택 문구는 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’로 없앰
   // 2026-12-16 사용자 결정 “템플릿별로 다르게 지정할 수 있게”: 저축·투자 줄은 템플릿마다 따로라
   // 항목을 닫지 않고 이 템플릿에서만 뺄 수 있다(다른 템플릿 줄·모은 금액은 그대로)
   menuOffTemplate: '이 템플릿에서 빼기',
   menuStop: '그만 모으기', // 2026-12-04 사용자 결정으로 W-01 줄 시트 ‘항목 지우기’를 없애며 W-10 ⋯로 옮긴 자리
-  // W-12a 선택지 보조 한 줄, 셋째 선택지(2026-11-09 round 3) [확인 필요]
-  afterKeepSub: '목표 금액만 지우고 지금처럼 모아요',
-  afterStopSub: '월 수입 계획에서는 빠지지만 모은 내역은 남아요',
-  afterRetarget: '목표 금액을 새로 정할게요',
-  afterRetargetSub: '모은 금액은 그대로 두고 더 큰 금액으로 이어서 모아요',
-  keptToast: '목표 금액을 지우고 계속 모을게요',
   stoppedToast: '그만 모으기로 했어요', // [확인 필요]
 
   // ── v2.2 확인 루프(20 ‘월급 탭 v2.2’, 2026-11-13) [모두 확인 필요] ──
@@ -642,9 +584,6 @@ export const copy = {
     `이번 기간 수입 ${inn}, 월 수입 계획 ${need}, ${since}`,
   // ───────── v2.2 같이 모으기와 수입 기록(20 ‘월급 탭 v2.2’, ADR 0009, PR 10) ─────────
   // W-10 고친 점
-  etaAt: (ym: string) => `지금 속도면 ${ym}에 다 모아요`, // [확인 필요] 3a(‘기한보다 n개월 늦어요’ 대신)
-  remainUntil: (ym: string, amount: string) => `${ym}까지 ${amount} 더 필요해요`, // [확인 필요] 3b G5
-  remainUntilPct: (ym: string) => `${ym}까지`, // [확인 필요] 퍼센트만(SaveTogether.md)
   historyMoneyInName: '수입에서 넣었어요', // 2026-11-23 이름과 금액을 나눔
   historyAutoName: '자동으로 넣었어요', // [확인 필요] 날짜 없는 사람 자동 넣기
   historyAdjustName: '바로잡기', // [확인 필요]
@@ -697,10 +636,6 @@ export const copy = {
   inviteAskQ: '같이 모을 사람을 초대할까요?', // [확인 필요]
   inviteAskYes: '초대할게요', // [확인 필요]
   laterAnswer: '나중에 할게요',
-  // W-12b 다음엔 뭘 같이 모을까요
-  nextQ: '다음엔 뭘 같이 모을까요?', // [확인 필요]
-  nextRedeadline: (name: string) => `‘${name}’ 기한을 새로 정할게요`, // [확인 필요]
-  nextCustom: '직접 정할게요', // [확인 필요]
   savingEmptyCustom: '직접 정하기', // [확인 필요] W-11a 이름 칩 끝(누르면 이름 칸). 2026-11-27 ‘W-01 빈 묶음 A안’: W-01 빈 묶음 칩은 없앰, W-11 안에만
   addNameChips: '이름 고르기', // [확인 필요] W-11a 칩 묶음 화면 읽기 이름
   // 19 ‘이름 칩 표’ [확인 필요]. 2026-12-09 사용자 결정: 저축·투자 종류 6개만(예전 생활·집·가족·취미·결혼 묶음 칩과 묶음 이름은 없앰)
@@ -785,8 +720,6 @@ export const copy = {
   moneyInEdited: '수입 기록을 고쳤어요',
   moneyInEditBelow: '저축·투자에 넣은 금액보다 적게 고칠 수 없어요', // [확인 필요]
   noteOverdue: (date: string) => `${date}이 지났어요`, // W-14 안 낸 메모(날짜는 ‘…일’로 끝남)
-  needPerMonthTogether: (amount: string, now?: string) =>
-    `기한까지 둘이 매달 ${amount}이면 돼요${now && now !== amount ? `. 지금은 ${now}씩 모아요` : ''}`, // [확인 필요] 같이 계열 W-11d·W-10, 2026-11-16 R4-2
   // ── W-21 지난 달 모아보기(20 W-21, 2026-11-17) [모두 확인 필요] ──
   archiveTitle: '지난 달 모아보기',
   archiveResult: {

@@ -14,7 +14,8 @@ create function pg_temp.login_as(uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
 $$;
 
--- 찬우(시작한 사람, 25일): 같이 저금 ‘결혼 비용’(시작 1,000만) + 찬우 몫 ‘용돈 통장’
+-- 찬우(시작한 사람, 25일): 같이 저금 ‘결혼 비용’ + 찬우 몫 ‘용돈 통장’
+-- (2026-12-17 ‘이미 모은 금액’을 없애 시작 잔액이 없다 — 합류한 사람이 넣는 400만 원만 쌓인다)
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
 set local role authenticated;
 select public.complete_signup('kakao', null, false, 'v1');
@@ -22,8 +23,8 @@ select public.ensure_my_space();
 update public.app_user set nickname = '찬우', monthly_income = 3500000, payday = 25,
   onboarding_done_at = now() where id = auth.uid();
 select public.save_split(jsonb_build_array(jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'amount', 880000)));
-select set_config('test.mine', public.add_saving_item('용돈 통장', 100000, null, null, 0, auth.uid())::text, true);
-select set_config('test.cg', public.add_saving_item('결혼 비용', 500000, 30000000, null, 10000000)::text, true);
+select set_config('test.mine', public.add_saving_item('용돈 통장', 100000, auth.uid())::text, true);
+select set_config('test.cg', public.add_saving_item('결혼 비용', 500000)::text, true);
 select set_config('test.code', (select code from public.create_invite()), true);
 reset role;
 
@@ -39,7 +40,7 @@ select is(public.join_saving_offer()->>'name', '결혼 비용', '이름');
 select throws_ok($$ select public.join_saving_start(0) $$, '22023', 'bad_amount', '0원은 거절');
 select is(public.join_saving_start(4000000)->>'goal_id', current_setting('test.cg'), '그 저금에 더함');
 reset role;
-select is(public.goal_saved(current_setting('test.cg')::uuid), 14000000::bigint, '모은 금액 1,000만 + 400만');
+select is(public.goal_saved(current_setting('test.cg')::uuid), 4000000::bigint, '모은 금액 400만');
 select results_eq($$ select kind, amount, reason_code::text, reason, created_by from public.goal_move
     where goal_id = current_setting('test.cg')::uuid $$,
   $$ values ('in'::text, 4000000::bigint, 'custom', '합류할 때 모은 금액', '22222222-2222-2222-2222-222222222222'::uuid) $$,
@@ -68,13 +69,13 @@ select is(public.send_month_us('2026-11-25'), 0, '기준일 당일은 없음');
 select is(public.send_month_us('2026-11-11'), 0, '예빈 월급날 다음 날은 아님(공동 기준일 하나)');
 select is(public.send_month_us('2026-11-26'), 2, '기준일 다음 날 두 사람');
 select is((select saved_total from public.month_us where user_id = '22222222-2222-2222-2222-222222222222'),
-  14000000::bigint, '모은 금액 합(같이 + 주인 있는 저금)');
+  4000000::bigint, '모은 금액 합(같이 + 주인 있는 저금)');
 select is((select title || '/' || body from public.notification where kind = 'month_us' limit 1),
   '이번 달 우리 둘/모은 금액과 다가올 일정을 확인해 보세요', '알림 문구(금액 없음)');
 select is(public.send_month_us('2026-11-26'), 0, '같은 달 두 번 없음');
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
-select is((public.month_us_card('2026-11-27')->>'saved_total')::bigint, 14000000::bigint, '카드 읽기');
+select is((public.month_us_card('2026-11-27')->>'saved_total')::bigint, 4000000::bigint, '카드 읽기');
 select lives_ok(format('select public.dismiss_month_us(%L)', public.month_us_card('2026-11-27')->>'id'), '닫기');
 select is(public.month_us_card('2026-11-27'), null, '닫으면 없음');
 select throws_ok('select count(*) from public.month_us', '42501', null, '표는 직접 못 읽음');

@@ -3159,7 +3159,6 @@ export type Database = {
         Returns: string
       }
       account_deletion_for: { Args: { uid: string }; Returns: string }
-      achieve_goal: { Args: { p_goal: string }; Returns: boolean }
       add_care_photo: {
         Args: { p_path: string; p_record: string; p_size: number }
         Returns: string
@@ -3167,14 +3166,11 @@ export type Database = {
       add_inquiry_message: { Args: { p_body: string; p_inquiry: string }; Returns: undefined }
       add_saving_item: {
         Args: {
-          p_deadline?: string
           p_memo?: string
           p_monthly: number
           p_name: string
           p_owner?: string
           p_split?: string
-          p_start?: number
-          p_target?: number
         }
         Returns: string
       }
@@ -3865,13 +3861,6 @@ export type Database = {
           saved: number
         }[]
       }
-      goal_story: {
-        Args: { p_goal: string }
-        Returns: {
-          months: number
-          together: number
-        }[]
-      }
       goal_visible: { Args: { p_goal: string }; Returns: boolean }
       html_esc: { Args: { t: string }; Returns: string }
       in_force_terms_version: { Args: { p_kind: string }; Returns: string }
@@ -4270,7 +4259,6 @@ export type Database = {
         Returns: {
           goal_id: string
           name: string
-          pct: number
         }[]
       }
       purge_abandoned_signups: { Args: { p_now?: string }; Returns: number }
@@ -4350,14 +4338,8 @@ export type Database = {
       }
       saving_after_change: { Args: { p_goal: string }; Returns: undefined }
       saving_item_editable: { Args: { p_goal: string }; Returns: undefined }
-      saving_item_keep: { Args: { p_goal: string }; Returns: undefined }
       saving_item_reopen: { Args: { p_goal: string }; Returns: undefined }
-      saving_item_retarget: { Args: { p_goal: string; p_target: number }; Returns: undefined }
       saving_item_stop: { Args: { p_goal: string }; Returns: undefined }
-      saving_item_unkeep: {
-        Args: { p_deadline?: string; p_goal: string; p_target: number }
-        Returns: undefined
-      }
       saving_note_editable: { Args: { p_goal: string }; Returns: boolean }
       saving_note_visible: { Args: { p_goal: string }; Returns: boolean }
       saving_owner_hidden: { Args: { p_owner: string; p_space: string }; Returns: boolean }

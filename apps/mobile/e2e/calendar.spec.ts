@@ -198,7 +198,8 @@ test('캘린더 첫 화면은 달력(Y-04): 아래 ‘다가오는 일정’ 60�
   // 경조사와 금융 일정은 “다가오는 일정” 한 목록, 오른쪽 D-day(2026-11-03)
   const money = page.getByRole('region', { name: '다가오는 일정' });
   // 월급날은 공동 확인 목록을 만드는 날 하나(2026-11-30 ADR 0011, 늦은 월급날 25일(일) → 23일(금)), 사람 이름 없음.
-  // 월급날 확인 목록 20일(23일 앞 3일, 2026-11-14 R3), 만기 30일, 여행 기한 11월 30일(그 달 말일, 2026-11-09)
+  // 월급날 확인 목록 20일(23일 앞 3일, 2026-11-14 R3), 만기 30일
+  // (2026-12-17 ‘목표 금액·이미 모은 금액 없애기’로 저축·투자 기한 일정은 없앰)
   await expect(money.locator('.hg-list').getByRole('button').first()).toBeVisible();
   const rows = await money.locator('.hg-list').getByRole('button').allTextContents();
   expect(rows[0]).toContain('월 수입날 확인 목록');
@@ -211,8 +212,7 @@ test('캘린더 첫 화면은 달력(Y-04): 아래 ‘다가오는 일정’ 60�
   expect(all).not.toContain('찬우 월 수입날');
   expect(all).toContain('월 수입날 확인 목록');
   expect(all).toContain('청년 적금 만기');
-  expect(all).toContain('여행 기한');
-  // 달성한 저금 항목 기한은 없음
+  expect(all).not.toContain('여행 기한');
   expect(all).not.toContain('자동차 기한');
   await axe(page);
 
@@ -220,9 +220,6 @@ test('캘린더 첫 화면은 달력(Y-04): 아래 ‘다가오는 일정’ 60�
   await expect(money.locator('.hg-list').getByRole('button')).toHaveCount(0);
   await page.getByRole('tab', { name: '금융 일정', exact: true }).click();
   await expect(page.locator('.hg-empty')).toHaveCount(0);
-  await money.getByRole('button', { name: /여행 기한/ }).click();
-  await expect(page).toHaveURL(/\/salary\/items\/g-trip$/);
-  await page.goto('/calendar');
   await page
     .getByRole('region', { name: '다가오는 일정' })
     .getByRole('button', { name: /청년 적금 만기/ })
@@ -301,11 +298,8 @@ test('달력(Y-04): 금융 일정 점, 확인 목록 안내 띠(→ W-02, W-05 �
   await expect(page.getByRole('region', { name: '2026년 11월' })).toBeVisible();
   // 다른 달이면 ‘오늘’로 돌아오기
   await expect(page.getByRole('button', { name: '오늘' })).toBeVisible();
-  // 기한은 그 달 말일(2026-11-09)
-  await page.getByRole('button', { name: '11월 30일, 일정 1개' }).click();
-  await expect(
-    page.locator('.hg-cal__agenda').getByRole('button', { name: /여행 기한/ }),
-  ).toBeVisible();
+  // 2026-12-17: 저축·투자 기한 일정이 없어 11월 30일에는 일정이 없다
+  await expect(page.getByRole('button', { name: '11월 30일, 일정 1개' })).toHaveCount(0);
   // 경조사만 보면 금융 일정 점·띠 없음
   await page.getByRole('tab', { name: '경조사·기념일', exact: true }).click();
   await expect(page.getByRole('button', { name: '11월 30일' })).toBeVisible();
@@ -616,13 +610,18 @@ test('2026-11-04 사용성: 달력은 보던 날 기억, Y-05 그날엔 ‘다�
 
   await page.goto('/calendar');
   await goCalMonth(page, 2026, 11);
-  await page.getByRole('button', { name: /^11월 10일/ }).click();
+  // 2026-12-17: 저축·투자 기한 일정이 없어져 일정이 있는 날로 본다(11월 25일 월 수입날)
+  await page.getByRole('button', { name: /^11월 25일/ }).click();
+  // 고른 날 머리가 뜬 뒤에 누른다(바로 누르면 아직 손이 안 붙어 눌러도 안 움직임)
+  await expect(page.getByRole('heading', { name: '11월 25일 수요일' })).toBeVisible();
   await page
+    .locator('.hg-cal__agenda')
     .getByRole('button', { name: /월 수입날/ })
     .first()
     .click();
+  await expect(page).toHaveURL(/\/salary$/);
   await page.goBack();
-  await expect(page.getByRole('heading', { name: '11월 10일 화요일' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '11월 25일 수요일' })).toBeVisible();
 
   await page.goto('/calendar/day/c-mom');
   const status = page.getByRole('radiogroup', { name: '준비 상황' });

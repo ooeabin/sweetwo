@@ -129,7 +129,8 @@ test('W-01(흰 바탕): 영역 사이 = 8px 회색 띠, 보이는 위 32(마지�
 }) => {
   await open(page, '/salary/plan/current');
   await expect(page.locator('.hg-plancard').first()).toBeVisible();
-  // 상자 간격 = 위 32 − 줄 끝 안쪽 20 + 띠 8 + 아래 24(2026-12-03: 묶음 끝이 ‘+ 추가’ 줄에서 영수증 줄로 바뀜)
+  // 상자 간격 = 위 32 − 줄 끝 안쪽 + 띠 8 + 아래 24. 2026-12-17: 저축·투자 줄 보조 줄(모은 금액)이
+  // 없는 줄로 끝나면 안쪽이 12라 36
   expect(await gap(page, '.hg-plancard:nth-of-type(1)', '.hg-plancard:nth-of-type(2)')).toBe(44);
   const band = await page.evaluate(() => {
     const c = document.querySelectorAll('.hg-plancard')[1] as HTMLElement;
@@ -142,7 +143,7 @@ test('W-01(흰 바탕): 영역 사이 = 8px 회색 띠, 보이는 위 32(마지�
   const bands = await bandGaps(page);
   expect(bands.length).toBe(2);
   for (const b of bands) expect(b.below).toBe(24);
-  expect(bands[1]?.above).toBe(32);
+  expect(bands[1]?.above).toBe(28);
 });
 
 test('바탕: 홈 월 수입 히어로·월 수입 계획 템플릿·이번 달 수입 체크만 회색(surface-alt), 그 밖은 흰 바탕(surface)', async ({

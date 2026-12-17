@@ -2,7 +2,6 @@ import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { mockOnboarding, seed } from './mocks';
 import { homeTask, homeTaskTexts } from './home-tasks';
-import { checkRow } from './w02-row';
 import { expectAmount, fillAmount } from './form';
 import { planSaveNow } from './plan-menu';
 
@@ -18,7 +17,7 @@ type Line = { kind: string; state: string; goal_id: string | null };
 
 // W-02 확인은 줄마다 진행한다.
 
-test('W-01 저축·투자 묶음(2026-11-18 옛 W-13 합침): W-02에는 저금 묶음 머리가 없어 주소로 염(2026-11-19), 목표 금액 없는 저금, 그만 모은 저금, 홈 월 수입 상자엔 저축·투자 줄 없음', async ({
+test('W-01 저축·투자 묶음(2026-11-18 옛 W-13 합침): W-02에는 저금 묶음 머리가 없어 주소로 염(2026-11-19), 그만 모은 저금, 홈 월 수입 상자엔 저축·투자 줄 없음', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -38,11 +37,9 @@ test('W-01 저축·투자 묶음(2026-11-18 옛 W-13 합침): W-02에는 저금 
   await page.goto('/salary/plan?from=checklist#saving');
   await expect(page.getByRole('heading', { name: '기본 템플릿', level: 1 })).toBeVisible();
   const group = page.getByRole('region', { name: '저축·투자', exact: true });
-  // 목표 금액이 없는 청약도 모은 금액과 함께
+  // 2026-12-17: 줄 화면 읽기 이름은 이름 + 매달 금액 + 모은 금액(진행 %는 없앰)
   await expect(group.getByRole('button', { name: /청약.*모은 금액 0원/ })).toBeVisible();
-  await expect(
-    group.getByRole('button', { name: /내 집 마련.*모은 금액 0원.*목표 금액의 0%/ }),
-  ).toBeVisible();
+  await expect(group.getByRole('button', { name: /내 집 마련.*모은 금액 0원/ })).toBeVisible();
   // 그만 모은 저금은 묶음 맨 끝 접힌 줄
   await expect(page.getByRole('button', { name: /^노트북/ })).toHaveCount(0);
   await group.getByRole('button', { name: '그만 모은 것 1개' }).click();
@@ -98,44 +95,8 @@ test('W-10 매달 금액: 상세 화면 칸 → ‘확인’으로 초안 → W-
   // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장
   await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
 });
-test('W-12a 선택지 보조 한 줄 + ‘목표 금액을 새로 정할게요’ → 새 목표 금액(모은 금액보다 크게) → 기한', async ({
-  page,
-}) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  seed(db);
-  const g = db.goals.find((x) => x.id === 'goal-e');
-  if (!g) throw new Error('seed');
-  Object.assign(g, { target_amount: 440_000, deadline: '2026-12-01' });
-  await page.goto('/salary');
-  await checkRow(page, '청약');
-  await expect(page).toHaveURL(/\/salary\/items\/goal-e\/achieved(\?from=checklist)?$/);
-  await page.getByRole('button', { name: '다음' }).click();
-  await expect(page.getByRole('heading', { name: '청약을 어떻게 할까요?' })).toBeVisible();
-  await expect(page.getByText('목표 금액만 지우고 지금처럼 모아요')).toBeVisible();
-  await expect(page.getByText('월 수입 계획에서는 빠지지만 모은 내역은 남아요')).toBeVisible();
-  await expect(
-    page.getByText('모은 금액은 그대로 두고 더 큰 금액으로 이어서 모아요'),
-  ).toBeVisible();
-  await axe(page);
-  await page.getByRole('radio', { name: /목표 금액을 새로 정할게요/ }).click();
-  await expect(page).toHaveURL(/\/salary\/items\/goal-e\/edit\/amount\?retarget=1$/);
-  await expect(page.getByRole('heading', { name: '새 목표 금액은 얼마예요?' })).toBeVisible();
-  await expect(page.getByText('지금 모은 금액 440,000원')).toBeVisible();
-  // 고르기 전이라 아직 달성 그대로
-  expect(g.status).toBe('achieved');
-  await page.getByLabel('새 목표 금액은 얼마예요?').fill('400000');
-  await expect(page.getByText('지금 모은 금액보다 크게 넣어 주세요')).toBeVisible();
-  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
-  await page.getByLabel('새 목표 금액은 얼마예요?').fill('2000000');
-  await page.getByRole('button', { name: '저장하기' }).click();
-  await expect(page.getByText('목표 금액을 바꿨어요')).toBeVisible();
-  // 기한은 지우고 기한 화면으로 이어짐
-  await expect(page).toHaveURL(/\/salary\/items\/goal-e\/edit\/deadline\?first=1$/);
-  expect(g).toMatchObject({ target_amount: 2_000_000, deadline: null, status: 'active' });
-  // 2026-12-04 사용자 결정: 되돌리기 Toast 없음
-  await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
-});
+// W-12a 선택지·‘목표 금액을 새로 정할게요’ 검사는 2026-12-17 사용자 결정
+// ‘목표 금액·이미 모은 금액 없애기’로 그 화면과 함께 없앰
 
 test('홈 H-06 띠 7번 ‘첫 저금’(첫 30일)은 초대보다 먼저(초대는 맨 끝), 홈 순위 줄 없음(2026-11-11 H-04 타일 배지로)', async ({
   page,

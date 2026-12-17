@@ -46,21 +46,21 @@ reset role;
 select is((select count(*)::int from public.partner_change), 0, '합류 전 변경은 남기지 않음');
 delete from public.notification;
 
--- 예빈(고친 사람)이 우리 목표 금액을 바꿈 → 10분 전에는 안 보냄, 지나면 찬우에게 하나
+-- 2026-12-17 ‘목표 금액·이미 모은 금액 없애기’: 저축·투자에서 바뀌는 값은 이름뿐이다
+-- 예빈(고친 사람)이 우리 저축·투자 이름을 바꿈 → 10분 전에는 안 보냄, 지나면 찬우에게 하나
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
-update public.goal set target_amount = 150000000 where template = 'home';
-update public.goal set name = '내 공부' where template = 'hobby';
+update public.goal set name = '우리 집' where template = 'home';
 select is(public.flush_partner_changes(now() + interval '5 minutes'), 0, '10분 전에는 안 보냄');
-select is(public.flush_partner_changes(now() + interval '11 minutes'), 1, '10분 지나면 보냄(내 목표는 없음)');
+select is(public.flush_partner_changes(now() + interval '11 minutes'), 1, '10분 지나면 보냄');
 select results_eq(
   $$ select user_id, title, body, target, topic from public.notification $$,
-  $$ values ('11111111-1111-1111-1111-111111111111'::uuid, '예빈님이 내 집 마련 저축·투자를 바꿨어요', '목표 금액 100,000,000원 → 150,000,000원',
+  $$ values ('11111111-1111-1111-1111-111111111111'::uuid, '예빈님이 우리 집 저축·투자를 바꿨어요', '이름 내 집 마련 → 우리 집',
              '/salary/items/' || (select id from public.goal where template = 'home'), 'partner_change') $$,
-  '목표 변경 알림');
+  '이름 변경 알림');
 
 -- 되돌리기(같은 값으로 돌아옴)는 알리지 않음
-update public.goal set target_amount = 200000000 where template = 'home';
-update public.goal set target_amount = 150000000 where template = 'home';
+update public.goal set name = '내 집 마련' where template = 'home';
+update public.goal set name = '우리 집' where template = 'home';
 select is(public.flush_partner_changes(now() + interval '11 minutes'), 0, '되돌린 변경은 안 알림');
 
 -- 2026-11-30(ADR 0011): 월급 계획은 늘 공동이라 금액 변경은 알림, 자산 금액은 활동 기록(인앱만)

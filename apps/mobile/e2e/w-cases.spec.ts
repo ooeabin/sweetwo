@@ -74,14 +74,27 @@ test('W-01 e: 계획이 월 수입보다 많으면 “계획이 월 수입보다
   await axe(page);
 });
 
-test('W-01 저축·투자 줄 보조 줄: 모은 금액 0원은 빼고 “목표 금액 …”, 자동은 앞에 “26일 자동”', async ({
+test('W-01 저축·투자 줄 보조 줄: 모은 금액 한 줄, 0원이면 줄 없음(2026-12-17)', async ({
   page,
 }) => {
-  await open(page);
+  const db = await open(page);
+  // 모은 금액이 있어야 보조 줄이 나온다(확인한 줄이 없으면 0원 → 줄 없음)
+  db.goalMoves.push({
+    id: 'mv-w',
+    space_id: 'space-1',
+    goal_id: 'goal-h',
+    kind: 'in',
+    amount: 1_200_000,
+    reason_code: 'fix',
+    money_in_id: null,
+    created_by: db.me.id,
+    created_at: '2026-10-01T00:00:00Z',
+    deleted_at: null,
+  });
   await page.goto('/salary/plan#saving');
   const group = page.getByRole('region', { name: '저축·투자', exact: true });
   const house = group.locator('.hg-receipt__row', { hasText: '내 집 마련' });
-  await expect(house.locator('.hg-receipt__note')).toHaveText('목표 금액 150,000,000원');
+  await expect(house.locator('.hg-receipt__note')).toHaveText('모은 금액 1,200,000원');
   await expect(
     group.locator('.hg-receipt__row', { hasText: '청약' }).locator('.hg-receipt__note'),
   ).toHaveCount(0);
@@ -156,9 +169,7 @@ test('W-02 h: 월 수입날 없는 사람은 같은 모양(제목, 기간 알약
   await expect(card.getByRole('button')).toBeVisible();
   await expect(page.getByText('아직 추가한 수입이 없어요')).toHaveCount(0);
   const group = page.getByRole('region', { name: '저축·투자', exact: true });
-  await expect(group.locator('.hg-receipt__row', { hasText: '내 집 마련' })).toContainText(
-    '목표 금액',
-  );
+  await expect(group.locator('.hg-receipt__row', { hasText: '내 집 마련' })).toBeVisible();
   // 막대는 오렌지가 아닌 ink-2
   const fill = await page
     .locator('.hg-w02hero__bar > i')
