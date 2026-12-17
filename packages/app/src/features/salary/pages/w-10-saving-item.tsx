@@ -1,7 +1,7 @@
 import { qk, trashGoals, updateGoal } from '@sweetwo/api';
 import {
   formatDateFull,
-  formatMonthDay,
+  formatSlash,
   kstDateOf as kstDay,
   leftover,
   lineOwnerSide,
@@ -25,7 +25,6 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { PersonDot } from '../../../shared/person';
 import { useBackOr } from '../../../shared/back-or';
 import { money, useMask } from '../../../shared/mask';
 import { useLeaveConfirm, useRemoveConfirm } from '../../../shared/confirm';
@@ -323,18 +322,12 @@ export function W10SavingItem() {
         <section className="hg-page__info" aria-label={copy.info}>
           <div className="hg-fdinfo">
             <span>{g.created_by ? copy.createdLabel : copy.createdOnLabel}</span>
+            {/* 2026-12-17 사용자 결정 “프사는 만든 사람에 넣지 말자”: 이름 + 괄호 안 짧은 날짜 한 덩어리 */}
             {g.created_by ? (
-              // 2026-12-04 사용자 결정 “만든 사람 닉네임 앞에 프로필 사진도”
-              <span className="hg-row" style={{ gap: 'var(--space-2)', alignItems: 'center' }}>
-                <PersonDot
-                  name={g.created_by === d.meId ? d.myName : nameOf(g.created_by)}
-                  starter={g.created_by === d.space.created_by}
-                  userId={g.created_by}
-                  size="sm"
-                />
+              <span>
                 {copy.createdBy(
                   g.created_by === d.meId ? d.myName || copy.createdByMe : nameOf(g.created_by),
-                  formatMonthDay(kstDay(g.created_at)),
+                  formatSlash(kstDay(g.created_at)),
                 )}
               </span>
             ) : (

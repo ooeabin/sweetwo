@@ -1,7 +1,7 @@
 import { deleteSplitLine, qk } from '@sweetwo/api';
 import {
   formatDateFull,
-  formatMonthDay,
+  formatSlash,
   kstDateOf as kstDay,
   leftover,
   lineOwnerSide,
@@ -21,7 +21,6 @@ import { useFlowExit } from '../../../shared/flow-exit';
 import { useLeaveConfirm, useRemoveConfirm } from '../../../shared/confirm';
 import { usePlanDraft, type DraftLine } from '../plan-draft';
 import { sharedCopy } from '../../../shared/copy';
-import { PersonDot } from '../../../shared/person';
 import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy, spendLineArt } from '../copy';
@@ -292,15 +291,7 @@ export function W01dSpendLine() {
               <div className="hg-fdinfo">
                 <span>{createdBy ? copy.createdLabel : copy.createdOnLabel}</span>
                 {createdBy ? (
-                  <span className="hg-row" style={{ gap: 'var(--space-2)', alignItems: 'center' }}>
-                    <PersonDot
-                      name={nameOf(createdBy)}
-                      starter={createdBy === starterId}
-                      userId={createdBy}
-                      size="sm"
-                    />
-                    {copy.createdBy(nameOf(createdBy), formatMonthDay(kstDay(createdAt)))}
-                  </span>
+                  <span>{copy.createdBy(nameOf(createdBy), formatSlash(kstDay(createdAt)))}</span>
                 ) : (
                   <span>{formatDateFull(kstDay(createdAt))}</span>
                 )}

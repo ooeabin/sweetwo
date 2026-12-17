@@ -155,10 +155,10 @@ test('W-01d 지출 상세: ‘같이’ 줄은 금액 칸 둘, 한 칸만 고쳐
   await page.getByRole('dialog').getByRole('button', { name: '상세 보기' }).click();
   await expect(page).toHaveURL(/\/salary\/lines\//);
   await expect(page.getByText('찬우', { exact: true }).first()).toBeVisible();
-  // 2026-12-17: 만든 사람 + 날짜 한 줄(축약 날짜)
+  // 2026-12-17: 만든 사람 + 괄호 안 짧은 날짜 한 줄(프로필 사진 없음)
   const info = page.getByRole('region', { name: '정보' });
   await expect(info.locator('.hg-fdinfo')).toHaveCount(1);
-  await expect(info).toContainText('예빈 10월 1일');
+  await expect(info).toContainText('예빈 (10/1)');
   // 내 몫만 17.5만 → 18.5만(총액 36만, 1만 원 단위). 2026-12-16: ‘확인’으로 초안에 담고 W-01에서 저장
   await fillAmount(page, '찬우', 185000);
   await page.getByRole('button', { name: '확인', exact: true }).click();

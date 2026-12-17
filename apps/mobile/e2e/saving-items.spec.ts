@@ -30,7 +30,7 @@ test('W-02 저금 줄, 시트 ‘상세 보기’ → W-10 상세(매달 금액)
 
   await page.goto('/salary/items/goal-h');
   await expect(page.getByRole('heading', { name: '내 집 마련' })).toBeVisible();
-  // 2026-12-17 사용자 결정 “만든 날 만든 사람 그냥 한 줄로 합쳐서 축약해서”: 한 줄 “만든 사람 | 찬우 10월 1일”
+  // 2026-12-17 사용자 결정(한 줄로 합쳐 축약, 괄호, 프로필 사진 없음): “만든 사람 | 찬우 (10/1)”
   const info = page.getByRole('region', { name: '정보' });
   await expect(info.locator('.hg-fdinfo')).toHaveCount(1);
   await expect(info.locator('.hg-fdinfo')).toContainText('만든 사람');
