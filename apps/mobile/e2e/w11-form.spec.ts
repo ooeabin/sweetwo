@@ -200,19 +200,67 @@ test('종류를 모두 넣었으면 칩 자리에 안내 한 줄(2026-12-17 사�
   seed(db);
   // 종류 칩 6개를 모두 쓰고 있는 상태로 둔다
   const [base] = db.goals;
-  if (!base) throw new Error('시드 저축·투자가 없음');
+  const sp = db.splits[0];
+  if (!base || !sp) throw new Error('시드 저축·투자가 없음');
   db.goals.length = 0;
-  for (const [i, name] of ['목돈', '적금', '투자', '주식', '금', '연금'].entries())
+  // 종류 6개를 이번 달 템플릿 줄로 모두 쓰고 있는 상태(칩은 ‘이 템플릿에 든 줄’만 보고 뺀다, 2026-12-17)
+  sp.split_line = ['목돈', '적금', '투자', '주식', '금', '연금'].map((name, i) => {
     db.goals.push({ ...base, id: `goal-kind-${i}`, name, closed_at: null, deleted_at: null });
+    return {
+      id: `line-kind-${i}`,
+      split_id: sp.id,
+      kind: 'saving',
+      goal_id: `goal-kind-${i}`,
+      user_id: null,
+      name: null,
+      amount: 10_000,
+      sort: i,
+      category: null,
+    };
+  });
   await page.goto('/salary/items/new');
   const chips = page.getByRole('group', { name: '이름 고르기' });
   await expect(chips.getByRole('button')).toHaveCount(0);
-  await expect(
-    page.getByText('종류를 이미 다 넣었어요. ‘직접 정하기’로 이름을 정해 보세요.'),
-  ).toBeVisible();
+  await expect(page.getByText('준비된 항목이 모두 추가되었어요.')).toBeVisible();
+  await expect(page.getByText('‘직접 정하기’로 새로운 항목을 추가해 보세요.')).toBeVisible();
   // ‘직접 정하기’는 그대로 있어 길이 막히지 않는다
   await expect(page.getByRole('button', { name: '직접 정하기' })).toBeVisible();
   await axe(page);
+});
+
+test('초안에 담은 저축·투자 이름도 칩에서 바로 빠짐(2026-12-17 사용자 제보)', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  db.goals.length = 0;
+  Object.assign(db.me, { monthly_income: 5_000_000 });
+  // 템플릿 초안에 ‘적금’ 줄을 담는다(서버에는 아직 없음, 2026-12-16 ‘템플릿 저장 로직’)
+  await page.goto('/salary/plan/current');
+  await page.getByRole('button', { name: '+ 저축·투자 추가' }).click();
+  await page
+    .getByRole('group', { name: '이름 고르기' })
+    .getByRole('button', { name: '적금', exact: true })
+    .click();
+  await fillAmount(page, '매달 얼마씩?', 100000);
+  await page.getByRole('button', { name: '추가하기' }).click();
+  await expect(page.getByRole('button', { name: /적금 100,000원/ })).toBeVisible();
+  // 다시 추가하러 가면 ‘적금’ 칩은 없다(저장 전이라도)
+  await page.getByRole('button', { name: '+ 저축·투자 추가' }).click();
+  const chips = page.getByRole('group', { name: '이름 고르기' });
+  await expect(chips.getByRole('button', { name: '목돈', exact: true })).toBeVisible();
+  await expect(chips.getByRole('button', { name: '적금', exact: true })).toHaveCount(0);
+  // 그 줄을 지우면 칩이 다시 보인다(2026-12-17 사용자 결정 “항목 지웠을 때는 다시 보여야지”)
+  await page.goBack();
+  await page.getByRole('button', { name: /적금 100,000원/ }).click();
+  await page.getByRole('button', { name: '상세 보기' }).click();
+  await page.getByRole('button', { name: /항목 지우기$/ }).click();
+  await page
+    .getByRole('alertdialog', { name: '적금을 지울까요?' })
+    .getByRole('button', { name: '지울게요' })
+    .click();
+  await expect(page.getByRole('button', { name: /적금 100,000원/ })).toHaveCount(0);
+  await page.getByRole('button', { name: '+ 저축·투자 추가' }).click();
+  await expect(chips.getByRole('button', { name: '적금', exact: true })).toBeVisible();
 });
 
 test('이미 있는 이름은 막음(2026-12-16): 같은 이름을 또 만들면 모은 금액이 갈라진다', async ({

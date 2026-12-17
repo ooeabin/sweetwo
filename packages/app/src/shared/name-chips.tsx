@@ -1,4 +1,4 @@
-import { Chip, Illustration, LineTabs } from '@sweetwo/ui';
+import { Chip, Illustration, LineTabs, Sentences } from '@sweetwo/ui';
 import { useState, type ReactNode } from 'react';
 import { sharedCopy } from './copy';
 
@@ -45,9 +45,9 @@ export function NameChipGroups({
   tabs?: boolean;
   /**
    * 고른 주제에 남은 칩이 하나도 없을 때의 설명 한 줄(2026-12-17 사용자 결정 “지출에서 빈 탭일 때도
-   * 문구 적어 줘야 할 듯”): 이미 다 넣어 빈 자리만 보이던 것을 말로 알려 준다(13 `stone` `hg-help`)
+   * 문구 적어 줘야 할 듯”): 지금 보고 있는 주제 이름을 받아 “{주제} 항목이 모두 추가되었어요.”로 알려 준다
    */
-  empty?: ReactNode;
+  empty?: (topic: string) => ReactNode;
 }) {
   const shown = groups.filter((g) => g.chips.length > 0);
   const [open, setOpen] = useState(
@@ -79,7 +79,9 @@ export function NameChipGroups({
           ]}
         />
         {chips.length === 0 && empty ? (
-          <p className="hg-help">{empty}</p>
+          <p className="hg-chipgroups__empty">
+            <Sentences>{empty(tab === '' ? topTitle : tab)}</Sentences>
+          </p>
         ) : (
           <div className="hg-form__chips">{chips.map(chip)}</div>
         )}

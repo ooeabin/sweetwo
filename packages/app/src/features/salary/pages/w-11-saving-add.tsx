@@ -25,6 +25,7 @@ import {
   IconButton,
   Illustration,
   QuestionSkeleton,
+  Sentences,
 } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -235,11 +236,20 @@ export function W11SavingAdd() {
   };
 
   // 이름 칩(19 ‘이름 칩 표’, 2026-12-09 종류 6개) + ‘직접 정하기’. 이미 모으는 중인 이름은 뺌(2026-11-23, W-12b와 같음)
-  const taken = new Set(
-    items.ready
-      ? items.live.filter((x) => x.state === 'saving').map((x) => x.goal.name.trim())
-      : [],
-  );
+  // 칩에서 뺄 이름 = **지금 고치는 템플릿에 들어 있는 저축·투자 줄**뿐이다(2026-12-17 사용자 결정
+  // “항목 지웠을 때는 다시 보여야지 저장된 거랑 상관없이” + “다른 템플릿에서는 보이는 항목에 영향이 있으면 안 됨”).
+  // 그래서 ① 초안에서 줄을 지우면 칩이 바로 돌아오고 ② 다른 템플릿에서 쓰는 항목은 여기 칩을 가리지 않는다.
+  // (2026-12-17 제보 “적금 항목 이미 넣었는데 여전히 추가 칩에서 보인다”: 초안에만 담긴 줄도 같이 센다)
+  const goalName = (id: string | null | undefined) =>
+    (items.ready ? items.live.find((x) => x.goal.id === id)?.goal.name : undefined)?.trim() ?? '';
+  const inThisTemplate = plan.splitId
+    ? plan.lines
+        .filter((l) => l.kind === 'saving')
+        .map((l) => l.newGoal?.name?.trim() || goalName(l.goalId))
+    : (activePlanTemplate(splits.data.filter((x) => x.owner_user_id === null))?.split_line ?? [])
+        .filter((l) => l.kind === 'saving')
+        .map((l) => goalName(l.goal_id));
+  const taken = new Set(inThisTemplate.filter(Boolean));
   const free = (c: SavingChip) => !taken.has(copy.chipNames[c]);
   // 2026-12-02 사용자 결정: 1단계는 주제 묶음 없이 저축·투자 **종류** 칩 한 줄(core savingKinds).
   // 무엇을 위해 모으는지(여행·내 집 마련 …)는 이름 시트에서 직접 씀(2026-12-09: 그 이름은 공통 그림 하나)
@@ -293,7 +303,11 @@ export function W11SavingAdd() {
             }
           >
             {/* 2026-12-17 사용자 결정 “항목을 모두 템플릿에 사용해서 직접 추가하는 것밖에 없을 때 문구” */}
-            {chips.length === 0 && <p className="hg-help">{copy.savingChipsEmpty}</p>}
+            {chips.length === 0 && (
+              <p className="hg-chipgroups__empty">
+                <Sentences>{copy.savingChipsEmpty}</Sentences>
+              </p>
+            )}
             <div className="hg-form__chips" role="group" aria-label={copy.addNameChips}>
               {chips.map((c) => (
                 <Chip
