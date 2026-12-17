@@ -497,12 +497,16 @@ test('지출 줄 지우기는 상세 화면 → 초안 → 저장, W-10에는 �
 }) => {
   const { db, go } = await open(page);
   await go();
-  // 2026-12-04: 지우기는 시트가 아니라 상세 화면 맨 아래. 2026-12-16부터 초안에서만 빼므로
-  // 확인창 없이 바로 빠지고(아직 지워지는 게 아니다) 저장해야 서버에서 지워진다
+  // 2026-12-04: 지우기는 시트가 아니라 상세 화면 맨 아래.
+  // 2026-12-17 사용자 결정 “항목 지우기 했을 때 컨펌창 떠야 함”: 초안에서 빼는 것도 묻는다
   await page.getByRole('button', { name: '공과금 880,000원' }).click();
   await page.getByRole('button', { name: '상세 보기' }).click();
   await page.getByRole('button', { name: /항목 지우기$/ }).click();
-  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await page
+    .getByRole('alertdialog', { name: /지울까요\?$/ })
+    .getByRole('button', { name: '지울게요' })
+    .click();
+
   expect(await names(page, '지출')).toEqual(['식비', '용돈']);
   expect(lineOf(db, 'fixed')).toBeDefined();
   await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
@@ -616,9 +620,13 @@ test('아직 저장하지 않은 줄도 시트에서 ‘상세 보기’(줄 상
   // 줄 상세가 초안 값으로 그려진다(서버에 줄이 없어도)
   await expect(page).toHaveURL(/\/salary\/lines\//);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('세차');
-  // 맨 아래 ‘항목 지우기’는 초안에서만 빼고(확인창 없이) W-01로 돌아온다
+  // 맨 아래 ‘항목 지우기’는 확인창으로 묻고(2026-12-17) 초안에서만 뺀 뒤 W-01로 돌아온다
   await page.getByRole('button', { name: /항목 지우기$/ }).click();
-  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await page
+    .getByRole('alertdialog', { name: /지울까요\?$/ })
+    .getByRole('button', { name: '지울게요' })
+    .click();
+
   await expect(page).toHaveURL(/\/salary\/plan/);
   await expect(page.getByRole('button', { name: '세차 30,000원' })).toHaveCount(0);
 });

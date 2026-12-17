@@ -49,7 +49,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
-import { useLeaveConfirm } from '../../../shared/confirm';
+import { useLeaveConfirm, useRemoveConfirm } from '../../../shared/confirm';
 import { draftChanged, toDraft, usePlanDraft, type DraftLine } from '../plan-draft';
 import { changeBand, track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
@@ -139,6 +139,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   const back = useBackOr(fromMonth ? salaryPaths.checklist : salaryPaths.templates);
   // 저장하지 않은 초안을 들고 떠날 때(확인창 기준 ②, 공통 훅 shared/confirm)
   const leave = useLeaveConfirm();
+  // 줄 지우기(확인창 기준 ①, 2026-12-17 사용자 결정): 초안에서 빼는 것도 묻는다
+  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeForeverBody });
   // 저축·투자 묶음(2026-11-18 W-13을 합침): 줄마다 모은 금액·진행, 방금 만든 줄 강조
   const saving = useSavingItems();
   const [fresh, setFresh] = useState<string | null>(null);
@@ -905,9 +907,16 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           : () => nav(salaryPaths.line(sheetLine.id))
       }
       // 2026-12-17 사용자 결정: 시트에서도 바로 지운다. 초안에서만 빠지고 ‘저장하기’에서 지워진다(저축·투자는 이 템플릿에서만 빠짐)
+      // 2026-12-17 사용자 결정 “항목 지우기 했을 때 컨펌창 떠야 함”: 초안에서 빼는 것도 공통 확인창으로
+      // 묻는다(확인창 기준 ① 지우기는 늘 묻는다). 실제로 서버에서 지워지는 것은 ‘저장하기’ 때다
+      // 2026-12-17 사용자 결정 “항목 지우기 했을 때 컨펌창 떠야 함”: 초안에서 빼는 것도 공통 확인창으로
+      // 묻는다(확인창 기준 ① 지우기는 늘 묻는다). 실제로 서버에서 지워지는 것은 ‘저장하기’ 때다.
+      // 시트를 먼저 닫고 묻는다 — 시트 위에 확인창을 겹치면 시트 덮개가 확인창 버튼을 가린다
       onRemove={() => {
-        draft.remove(sheetLine.id);
+        const id = sheetLine.id;
+        const name = nameOf(sheetLine);
         setSheet(null);
+        removeAsk.ask(name, () => draft.remove(id));
       }}
     />
   ) : sheetIncome ? (
@@ -1256,6 +1265,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       {sheetEl}
       {askFor && <SavingAskSheet onClose={() => setAskFor(null)} />}
       {leave.modal}
+      {removeAsk.modal}
       {/* 상대가 먼저 바꿔서 저장하지 못함(서버 stale_template, 2026-12-16 사용자 결정) */}
       {stale && (
         <Modal

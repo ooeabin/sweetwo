@@ -168,8 +168,12 @@ test('항목 지우기: 금액 시트 ‘상세 보기’ 옆(초안에서 빼�
     .getByRole('dialog', { name: '공과금 금액' })
     .getByRole('button', { name: '항목 지우기', exact: true })
     .click();
+  // 2026-12-17 사용자 결정: 초안에서 빼는 것도 확인창으로 묻는다(시트는 먼저 닫힌다)
   await expect(page.getByRole('dialog', { name: '공과금 금액' })).toHaveCount(0);
-  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await page
+    .getByRole('alertdialog', { name: '공과금을 지울까요?' })
+    .getByRole('button', { name: '지울게요' })
+    .click();
   await expect(page.getByRole('button', { name: /^공과금/ })).toHaveCount(0);
 });
 
