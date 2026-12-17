@@ -31,7 +31,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { track, type AnalyticsEvent } from '../../../shared/analytics';
 import { money, moneyShort, useMask } from '../../../shared/mask';
 import { speakMasked } from '../../../shared/masked-text';
-import { upcomingSchedules, useCalendarData } from '../../calendar';
+import { nextCalendarItem, useCalendarData } from '../../calendar';
 import {
   AddMenu,
   LineBand,
@@ -521,10 +521,10 @@ export function H01Home() {
   // 2026-12-14 사용자 제보 “캘린더 영역에 다가오는 날 보여 주는데 아래 영역에서 또 보여 줌”:
   // H-16 다가오는 날 상자를 없앴다(타일과 같은 목록이라 두 번 보였다). 전체 목록은 달력(Y-04)
   const calReady = !cal.loading && !cal.failed;
-  const upList = calReady ? upcomingSchedules(cal, 1) : [];
-  const nextUp = upList[0]
-    ? { name: upList[0].label, days: daysBetween(today, upList[0].date) }
-    : null;
+  // 2026-12-17 사용자 결정 “가장 가까운 공휴일이나 일정을 항상 넣어서 비어 있을 일이 없도록”:
+  // 60일 안 일정이 없으면 가장 가까운 공휴일을 보여 준다(calendar `nextCalendarItem`)
+  const upNext = calReady ? nextCalendarItem(cal) : null;
+  const nextUp = upNext ? { name: upNext.label, days: daysBetween(today, upNext.date) } : null;
 
   // ── H-04 자산 관리(순위 배지는 ‘홈에 보여 주기’를 켰을 때만, 2026-11-13 기본 끔) ──
   // 2026-11-13 H-04 배지는 (가) + ‘홈에 보여 주기’를 켰을 때만(기본 끔, 23 F-08 v2.2, frame useRank)

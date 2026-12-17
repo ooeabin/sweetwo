@@ -244,6 +244,25 @@ export const trackCareShared = (linked: boolean) => {
  * 다가오는 일정 n개(홈 H-16 ‘다가오는 날’ 상자, 2026-11-20): 경조사(다음 날짜) + 금융 일정(월급날·확인 목록은 뺌) 중
  * 오늘부터 60일 안, 이른 순, 같은 날이면 경조사 먼저, 같은 반복 일정(월세 매달 1일)은 가장 가까운 회차 하나만. 날짜 계산은 홈 H-08과 같은 재료(`monthOf`·`upcoming`)
  */
+/**
+ * 홈 H-08 캘린더 타일 값 한 줄(2026-12-17 사용자 결정 “가장 가까운 공휴일이나 일정을 항상 넣어서
+ * 비어 있을 일이 없도록”): 60일 안 일정(경조사·금융)이 있으면 그 첫 줄, 없으면 **가장 가까운 공휴일**.
+ * 공휴일까지 없을 때만 null(그때는 안내 문구)
+ */
+export function nextCalendarItem(
+  d: Pick<ReturnType<typeof useCalendarData>, 'today' | 'upcoming' | 'monthOf' | 'holidayList'>,
+): { label: string; date: string; care: boolean } | null {
+  const [first] = upcomingSchedules(d, 1);
+  if (first) return first;
+  const holiday = d.holidayList
+    .filter((h) => h.date >= d.today)
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  // 대체공휴일 이름의 꼬리말(“… (대체)”)은 한 줄에 길어 떼고 보여 준다
+  return holiday
+    ? { label: holiday.name.replace(/\s*\(.*\)$/, '').trim(), date: holiday.date, care: false }
+    : null;
+}
+
 export function upcomingSchedules(
   d: Pick<ReturnType<typeof useCalendarData>, 'today' | 'upcoming' | 'monthOf'>,
   n: number,

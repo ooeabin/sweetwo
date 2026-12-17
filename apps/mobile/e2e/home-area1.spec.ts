@@ -126,7 +126,20 @@ test('H-16 다가오는 날 상자는 없앰: 캘린더 타일 한 곳에서만 
   await expect(page).toHaveURL(/\/calendar$/);
 });
 
-test('일정이 없으면 캘린더 타일은 “기념일을 입력해 보세요”', async ({ page }) => {
+test('일정이 없으면 캘린더 타일은 가장 가까운 공휴일(2026-12-17 사용자 결정)', async ({ page }) => {
+  await open(page, (db) => {
+    db.holidays.push(
+      { date: '2026-10-03', name: '개천절', kind: 'holiday' }, // 지난 날은 안 씀
+      { date: '2026-10-09', name: '한글날 (대체)', kind: 'substitute' },
+      { date: '2026-12-25', name: '성탄절', kind: 'holiday' },
+    );
+  });
+  // 가장 가까운 공휴일 하나, 대체공휴일 꼬리말은 떼고 D-day로
+  await expect(page.getByRole('button', { name: /^캘린더/ })).toContainText('한글날 D-2');
+  await expect(page.locator('.hg-hubup')).toHaveCount(0);
+});
+
+test('일정도 공휴일도 없을 때만 캘린더 타일은 “기념일을 입력해 보세요”', async ({ page }) => {
   await open(page);
   await expect(page.getByRole('button', { name: /^캘린더/ })).toContainText(
     '기념일을 입력해 보세요',
