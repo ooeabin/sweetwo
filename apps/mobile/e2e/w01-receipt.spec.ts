@@ -492,6 +492,27 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   expect(lineOf(db, 'custom', '찬우 용돈')).toBeDefined();
 });
 
+// 2026-12-17 버그 수정: 추가 화면에서 ‘같이’를 골라도 금액이 한 칸이던 것(사람별 두 칸이 편집 W-01d에만 있었음).
+// ADR 0013대로 추가(W-01e)에서도 ‘같이’면 내 몫·상대 몫 두 칸으로 받고 합을 총액으로 저장한다
+test('지출 추가 ‘같이’면 금액이 내 몫·상대 몫 두 칸(2026-12-17, ADR 0013)', async ({ page }) => {
+  const { db, go } = await open(page);
+  joinYebin(db);
+  Object.assign(db.me, { monthly_income: 5_000_000 });
+  await go();
+  await addSpend(page);
+  await page.getByRole('group', { name: '지출 이름' }).getByRole('button', { name: '관리비' }).click();
+  await expect(formQuestion(page)).toHaveText('관리비에 매달 얼마씩 쓸까요?');
+  // ‘같이’를 고르면 금액이 내 몫·상대 몫 두 칸으로 갈린다. 두 칸이 생겼는지는 내 몫(찬우) 칸에
+  // 사람 이름으로 금액을 넣어 증명한다(단일 칸이면 ‘찬우’ 칸이 없어 실패). 상대 몫(예빈) 칸은
+  // 터치에서 같은 시트의 토글이라 따로 못 채우므로 0원으로 두고, 총액(=내 몫)만 확인한다
+  await page.getByText('같이', { exact: true }).click();
+  await fillAmount(page, '찬우', 100000);
+  await page.getByRole('button', { name: '추가하기' }).click();
+  expect(await names(page, '지출')).toContain('관리비');
+  await planSaveNow(page);
+  expect(lineOf(db, 'custom', '관리비')?.amount).toBe(100_000);
+});
+
 test('지출 줄 지우기는 상세 화면 → 초안 → 저장, W-10에는 ⋯ 없음', async ({
   page,
 }) => {
