@@ -263,6 +263,56 @@ test('초안에 담은 저축·투자 이름도 칩에서 바로 빠짐(2026-12-
   await expect(chips.getByRole('button', { name: '적금', exact: true })).toBeVisible();
 });
 
+test('다른 템플릿에만 있는 항목은 그대로 넣을 수 있음(2026-12-17 사용자 결정)', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  Object.assign(db.me, { monthly_income: 5_000_000 });
+  const sp = db.splits[0];
+  const [base] = db.goals;
+  if (!sp || !base) throw new Error('seed');
+  // ‘적금’ 항목은 다른 템플릿에만 줄이 있다(이번 달 템플릿에는 없음)
+  // 이번 달 템플릿에서는 빠져 있고(off) 다른 템플릿에만 줄이 있는 항목
+  db.goals.push({
+    ...base,
+    id: 'goal-save',
+    name: '적금',
+    closed_at: null,
+    deleted_at: null,
+    off: { [sp.id]: true },
+  });
+  db.splits.push({
+    ...sp,
+    id: 'split-other',
+    name: '다른 템플릿',
+    is_active: false,
+    split_line: [
+      {
+        id: 'line-other',
+        split_id: 'split-other',
+        kind: 'saving',
+        goal_id: 'goal-save',
+        user_id: null,
+        name: null,
+        amount: 100_000,
+        sort: 0,
+        category: null,
+      },
+    ],
+  });
+  await page.goto('/salary/items/new');
+  const chips = page.getByRole('group', { name: '이름 고르기' });
+  // 다른 템플릿에서 쓰는 항목이어도 칩은 그대로 보인다
+  await chips.getByRole('button', { name: '적금', exact: true }).click();
+  await fillAmount(page, '매달 얼마씩?', 200000);
+  await page.getByRole('button', { name: '추가하기' }).click();
+  // ‘이미 있는 이름이에요’ 없이 이번 달 템플릿에 줄이 생긴다(항목은 새로 만들지 않음)
+  await expect(page.getByText('이미 있는 이름이에요')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/salary\/plan/);
+  await expect(page.getByRole('button', { name: /적금 매달 200,000원/ })).toBeVisible();
+  expect(db.goals.filter((g) => g.name === '적금' && !g.deleted_at)).toHaveLength(1);
+});
+
 test('이미 있는 이름은 막음(2026-12-16): 같은 이름을 또 만들면 모은 금액이 갈라진다', async ({
   page,
 }) => {

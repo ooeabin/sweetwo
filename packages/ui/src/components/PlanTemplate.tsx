@@ -131,13 +131,12 @@ export function PlanSummary({
   }[];
   /**
    * 사람별 남은 금액(2026-12-17 사용자 결정 “저축·투자/지출 돈 분배한 남은 금액 각각 알려줘야 할 것 같은데”):
-   * 범례 아래 구분선 + 이름표 한 줄 + 사람마다 한 줄(프로필 24px + 이름 15/400 + 금액 15/700,
-   * 그 사람 몫이 제 월 수입을 넘으면 `short`로 금액만 danger). 연결된 두 사람일 때만 준다
+   * 범례 아래 구분선 + **프로필 사진 없이 한 줄**(2026-12-17 사용자 결정 “프사 없이 한 줄로 표현해 줘”) —
+   * 왼쪽 이름표 “남은 금액” + 오른쪽에 사람마다 “{이름} {금액}”(13px, 금액만 700).
+   * 그 사람 몫이 제 월 수입을 넘으면 `short`로 금액만 danger. 연결된 두 사람일 때만 준다
    */
   remains?: {
     id: string;
-    /** 프로필 사진(Avatar sm 24) */
-    art?: ReactNode;
     name: string;
     amount: ReactNode;
     short?: boolean;
@@ -267,12 +266,7 @@ export function PlanSummary({
           <ul className="hg-plansum__rlist" role="list" aria-label={remainsLabel}>
             {remains.map((r) => (
               <li key={r.id} className={cx(r.short && 'is-short')}>
-                {r.art && (
-                  <span className="hg-plansum__rart" aria-hidden="true">
-                    {r.art}
-                  </span>
-                )}
-                <span className="hg-plansum__rname">{r.name}</span>
+                <span className="hg-plansum__rname">{r.name}</span>{' '}
                 <span className="hg-plansum__rval">{r.amount}</span>
               </li>
             ))}

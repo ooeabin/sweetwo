@@ -1,4 +1,4 @@
-import type { SplitLine } from '@sweetwo/api';
+import type { SplitLine, TemplateLineSave } from '@sweetwo/api';
 import type { SpendCategory } from '@sweetwo/core';
 import { create } from 'zustand';
 import { onSessionReset } from '../../shared/session-reset';
@@ -50,6 +50,37 @@ export const toDraft = (l: SplitLine): DraftLine => ({
   userId: l.user_id,
   goalId: l.goal_id,
 });
+
+/**
+ * 초안 줄 → 서버로 보낼 줄(`save_template_lines`). W-01 머리 ‘저장하기’와
+ * W-11(이미 있는 항목을 이 템플릿에도 넣을 때, 2026-12-17)이 같은 한 곳을 쓴다
+ */
+export const toSave = (d: DraftLine): TemplateLineSave =>
+  d.kind === 'saving'
+    ? {
+        kind: 'saving',
+        amount: d.amount,
+        ...(d.starter != null ? { starter: d.starter } : {}),
+        ...(d.newGoal
+          ? {
+              new_goal: {
+                name: d.newGoal.name,
+                owner: d.newGoal.owner,
+                ...(d.newGoal.memo ? { memo: d.newGoal.memo } : {}),
+              },
+            }
+          : { goal_id: d.goalId ?? undefined }),
+      }
+    : {
+        kind: 'custom',
+        amount: d.amount,
+        ...(d.id ? { id: d.id } : {}),
+        ...(d.name ? { name: d.name } : {}),
+        ...(d.category ? { category: d.category } : {}),
+        ...(d.starter != null ? { starter: d.starter } : {}),
+        memo: d.memo ?? null,
+        user_id: d.userId ?? null,
+      };
 
 type Draft = {
   /** 고치고 있는 템플릿. 다른 템플릿을 열면 초안은 버린다 */

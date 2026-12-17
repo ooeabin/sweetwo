@@ -50,7 +50,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
 import { useLeaveConfirm, useRemoveConfirm } from '../../../shared/confirm';
-import { draftChanged, toDraft, usePlanDraft, type DraftLine } from '../plan-draft';
+import { draftChanged, toDraft, toSave, usePlanDraft, type DraftLine } from '../plan-draft';
 import { changeBand, track } from '../../../shared/analytics';
 import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
@@ -507,34 +507,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
 
   // 머리 ‘저장하기’: 초안을 한 번에(서버 save_template_lines, 한 트랜잭션).
   // 상대가 먼저 바꿨으면 아무것도 저장하지 않고 새로 받아올지 묻는다(2026-12-16 사용자 결정)
-  const payload = (): TemplateLineSave[] =>
-    draftLines.map((d) =>
-      d.kind === 'saving'
-        ? {
-            kind: 'saving' as const,
-            amount: d.amount,
-            ...(d.starter != null ? { starter: d.starter } : {}),
-            ...(d.newGoal
-              ? {
-                  new_goal: {
-                    name: d.newGoal.name,
-                    owner: d.newGoal.owner,
-                    ...(d.newGoal.memo ? { memo: d.newGoal.memo } : {}),
-                  },
-                }
-              : { goal_id: d.goalId ?? undefined }),
-          }
-        : {
-            kind: 'custom' as const,
-            amount: d.amount,
-            ...(d.id ? { id: d.id } : {}),
-            ...(d.name ? { name: d.name } : {}),
-            ...(d.category ? { category: d.category } : {}),
-            ...(d.starter != null ? { starter: d.starter } : {}),
-            memo: d.memo ?? null,
-            user_id: d.userId ?? null,
-          },
-    );
+  const payload = (): TemplateLineSave[] => draftLines.map(toSave);
   const save = () =>
     run(async () => {
       if (!split || draft.version === null || !dirty) return;
@@ -920,14 +893,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
           const value = leftoverMine(x.monthly_income ?? 0, lines, { me: x.id, starterId });
           return {
             id: `remain-${x.id}`,
-            art: (
-              <PersonDot
-                name={x.nickname ?? ''}
-                starter={x.id === starterId}
-                userId={x.id}
-                size="sm"
-              />
-            ),
             name: x.nickname || (x.id === m.id ? copy.ownerMeFallback : copy.partnerFallback),
             amount: shown(won(value)),
             short: value < 0,

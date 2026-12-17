@@ -1,4 +1,10 @@
-import { addSavingItem, qk, SavingItemBlocked, saveSplit } from '@sweetwo/api';
+import {
+  addSavingItem,
+  qk,
+  SavingItemBlocked,
+  saveSplit,
+  saveTemplateLines,
+} from '@sweetwo/api';
 import {
   activePlanTemplate,
   amountBand,
@@ -33,7 +39,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
-import { usePlanDraft } from '../plan-draft';
+import { toDraft, toSave, usePlanDraft } from '../plan-draft';
 import { track } from '../../../shared/analytics';
 import { toast } from '../../../shared/toast';
 import { money, useMask } from '../../../shared/mask';
@@ -163,14 +169,14 @@ export function W11SavingAdd() {
     if (saving) return;
     const input = savingItemInput().safeParse({ name: d.name, monthly: d.monthly ?? 0 });
     if (!input.success) return;
-    // 2026-12-16 사용자 결정: 이미 있는 저축·투자와 같은 이름은 막는다(지출 줄과 같은 규칙).
-    // 저축·투자 항목은 공간 전체 하나라, 같은 이름을 또 만들면 ‘비상금’이 둘이 되고 모은 금액이 갈라진다.
-    // 초안에 담아 둔(아직 만들지 않은) 줄도 같이 본다
-    const taken = [
-      ...(items.ready ? items.live.map((i) => i.goal.name) : []),
-      ...plan.lines.map((l) => l.newGoal?.name ?? '').filter(Boolean),
-    ];
-    if (taken.includes(input.data.name)) return toast(copy.duplicateName);
+    // 2026-12-17 사용자 결정 “‘이미 있는 이름이에요’가 뜨는 일은 없어야 함. 저장이랑 상관없이
+    // 목록에 있는 항목이면 추가 가능해야지”: 같은 이름 항목이 이미 있으면 **새로 만들지 않고 그 항목을
+    // 이 템플릿에도 줄로 넣는다**(저축·투자 항목은 공간 전체 하나, 줄은 템플릿마다 따로, 20270206090000).
+    // 같은 템플릿 안에 같은 이름이 또 들어가는 것만 막는다(그때만 Toast).
+    const already = items.ready
+      ? items.live.find((i) => i.state === 'saving' && i.goal.name.trim() === input.data.name)
+      : undefined;
+    if (taken.has(input.data.name)) return toast(copy.duplicateName);
     setSaving(true);
     try {
       const v = input.data;
@@ -184,17 +190,45 @@ export function W11SavingAdd() {
         const key = plan.add({
           kind: 'saving',
           amount: v.monthly,
-          newGoal: {
-            name: v.name,
-            owner: ownerId,
-            ...(d.memo.trim() ? { memo: d.memo.trim() } : {}),
-          },
+          // 이미 있는 항목이면 그 항목을 가리키는 줄만 더한다(누구 몫·메모는 그 항목 것을 그대로 씀)
+          ...(already
+            ? { goalId: already.goal.id }
+            : {
+                newGoal: {
+                  name: v.name,
+                  owner: ownerId,
+                  ...(d.memo.trim() ? { memo: d.memo.trim() } : {}),
+                },
+              }),
         });
         track('saving_item_created', { entry, monthly_band: amountBand(v.monthly) });
         writeDraft(null);
         // 돌아가서 새 줄을 잠깐 강조(아직 항목이 없어 `?new=`(저금 항목 id) 대신 초안 key로)
         nav(`${salaryPaths.planOf(splitId)}#saving`, { replace: true, state: { freshKey: key } });
         return;
+      }
+      // 템플릿 초안을 열지 않고 들어온 길(홈·W-02 …)에서 이미 있는 항목을 고르면
+      // 그 템플릿 줄 목록에 줄 하나만 더해 저장한다(2026-12-17 사용자 결정)
+      if (already) {
+        const target = joints.find((x) => x.id === splitId);
+        if (target) {
+          await saveTemplateLines(target.id, target.version, [
+            ...target.split_line.map((l) => toSave(toDraft(l))),
+            toSave({ key: 'new', kind: 'saving', amount: v.monthly, goalId: already.goal.id }),
+          ]);
+          track('saving_item_created', { entry, monthly_band: amountBand(v.monthly) });
+          writeDraft(null);
+          await Promise.all(
+            [qk.goals, qk.splits, ['pay_checklist']].map((k) =>
+              qc.invalidateQueries({ queryKey: k }),
+            ),
+          );
+          toast(copy.added);
+          nav(`${salaryPaths.planOf(splitId)}?${new URLSearchParams({ new: already.goal.id })}#saving`, {
+            replace: true,
+          });
+          return;
+        }
       }
       const id = await addSavingItem({
         name: v.name,
