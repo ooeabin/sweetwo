@@ -26,7 +26,8 @@ jobs:
       - name: 올릴 마이그레이션 목록
         run: supabase migration list
       - name: 마이그레이션 올리기
-        run: supabase db push
+        # --include-all: 병렬 머지로 타임스탬프가 뒤섞인 마이그레이션도 올린다(순서 안전장치가 거부하던 것, 2026-12-17)
+        run: supabase db push --include-all
       - name: Edge Function 올리기(send-mail, mail-events, inbound-mail, send-push, purge-storage, fetch-holidays, social-avatar. 비밀 값은 대시보드에서 따로 넣음)
         run: |
           supabase functions deploy send-mail --project-ref "$PROJECT_REF"
