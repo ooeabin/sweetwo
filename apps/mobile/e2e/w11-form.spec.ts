@@ -328,14 +328,16 @@ test('이미 있는 이름은 막음(2026-12-16): 같은 이름을 또 만들면
   );
   expect(taken).not.toBe('');
   await page.goto('/salary/items/new');
-  await pickName(page, taken);
-  await fillAmount(page, '매달 얼마씩?', 100000);
+  // 2026-12-17: 이 템플릿에 이미 있는 이름은 ‘직접 정하기’ 이름 칸에서 바로 막는다(칩은 숨어 있음)
   const before = db.goals.length;
-  await page.getByRole('button', { name: '추가하기' }).click();
-  await expect(page.getByText('이미 있는 이름이에요')).toBeVisible();
-  // 만들어지지 않고 화면도 그대로(W-01로 넘어가지 않음)
+  await page.getByRole('button', { name: '직접 정하기' }).click();
+  const dlg = page.getByRole('dialog');
+  await dlg.getByLabel('항목 이름', { exact: true }).fill(taken);
+  await expect(dlg.getByText('이미 있는 이름이에요')).toBeVisible();
+  await expect(dlg.getByRole('button', { name: '다음' })).toBeDisabled();
   expect(db.goals.length).toBe(before);
-  await expect(page).toHaveURL(/\/salary\/items\/new/);
+  await page.keyboard.press('Escape');
+  await expect(dlg).toHaveCount(0);
   // 다른 이름이면 만들어진다
   await page.goto('/salary/items/new');
   await pickName(page, '비상금');

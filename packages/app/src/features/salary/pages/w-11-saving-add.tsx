@@ -456,8 +456,16 @@ export function W11SavingAdd() {
           // 칩에 없는 이름(직접 정한 이름·이어하기)이면 그 이름을 채워서 엶
           initial={picked === null ? draft.name : ''}
           onClose={() => setNameSheet(false)}
-          // 2026-12-09 사용자 결정: 종류 칩 이름과 완전히 같은 이름은 “이미 있는 항목이에요”로 막음(칩에서 고르게)
-          blocked={(v) => (savingKindByName(v, copy.chipNames) ? copy.nameIsKindChip : undefined)}
+          // 2026-12-09 사용자 결정: 종류 칩 이름과 완전히 같은 이름은 “이미 있는 항목이에요”로 막음(칩에서 고르게).
+          // 2026-12-17: 이 템플릿에 이미 있는 이름도 여기서 바로 막는다(칩은 숨어 있어 ‘직접 정하기’가 유일한 길이라,
+          // 금액까지 넣은 뒤 Toast로 돌려보내지 않고 이름 칸에서 알려 준다)
+          blocked={(v) =>
+            taken.has(v.trim())
+              ? copy.duplicateName
+              : savingKindByName(v, copy.chipNames)
+                ? copy.nameIsKindChip
+                : undefined
+          }
           onConfirm={(v) => {
             setDraft({ ...draft, custom: true, name: v });
             setNameSheet(false);
