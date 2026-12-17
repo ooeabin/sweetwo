@@ -145,7 +145,7 @@ test('W-01(흰 바탕): 영역 사이 = 8px 회색 띠, 보이는 위 32(마지�
   expect(bands[1]?.above).toBe(32);
 });
 
-test('바탕: 홈 월 수입 히어로·월 수입 계획 템플릿·이번 달 수입 체크만 회색(surface-alt), 그 밖은 흰 바탕(surface)', async ({
+test('바탕: 홈 월 수입 영역은 전용 색, 템플릿·이번 달 수입 체크는 공통 회색', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -162,9 +162,19 @@ test('바탕: 홈 월 수입 히어로·월 수입 계획 템플릿·이번 달 
     await expect.poll(async () => (v = await read(sel))).not.toBe('');
     return v;
   };
-  // 2026-12-14 사용자 결정 ‘월 수입 영역과 그 아래를 배경색으로 구분’: 홈 틀은 흰 바탕이고
-  // 회색은 맨 위 월 수입 히어로(hg-inchero)만이다
-  const homeHero = await color('.hg-inchero');
+  const themeColors = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.hidden = true;
+    document.body.append(probe);
+    probe.style.backgroundColor = 'var(--home-income-surface)';
+    const homeIncome = getComputedStyle(probe).backgroundColor;
+    probe.style.backgroundColor = 'var(--surface-alt)';
+    const alternate = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return { homeIncome, alternate };
+  });
+  expect(await color('.hg-inchero')).toBe(themeColors.homeIncome);
+  expect(themeColors.homeIncome).not.toBe(themeColors.alternate);
   await page.goto('/salary/plan/current'); // 흰 바탕 기준(W-01, 다크는 canvas)
   await expect(page.locator('.hg-frame')).toBeVisible();
   const white = await color('.hg-frame');
@@ -174,13 +184,12 @@ test('바탕: 홈 월 수입 히어로·월 수입 계획 템플릿·이번 달 
     await expect(page.locator('.hg-frame')).not.toHaveClass(/hg-frame--alt/);
     expect(await color('.hg-frame')).toBe(white);
   }
-  expect(homeHero).not.toBe(white);
-  // 2026-12-03 월급 템플릿(W-01t), 2026-12-04 이번 달 월급 체크(W-02 종이)도 홈과 같은 회색 + 흰 상자
+  expect(themeColors.homeIncome).not.toBe(white);
   for (const path of ['/salary/plan', '/salary']) {
     await page.goto(path);
     await expect(page.locator('.hg-frame')).toBeVisible();
     await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
-    expect(await color('.hg-frame')).toBe(homeHero);
+    expect(await color('.hg-frame')).toBe(themeColors.alternate);
   }
 });
 
