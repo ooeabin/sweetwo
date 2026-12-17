@@ -752,7 +752,7 @@ export const copy = {
     family: '가족이 보태 줬어요',
     work: '프리랜스·부업',
     refund: '환급',
-    etc: '그 밖',
+    etc: '직접 정하기', // 2026-12-17 사용자 결정(예전 ‘그 밖’). 이름을 붙인 기록은 그 이름을 보여 준다
   }, // [확인 필요]
   /**
    * W-20 칩(2026-11-29 사용자 결정 ‘칩 이름 한 가지만’): 예전 ‘프리랜스·부업’ 칩을 ‘프리랜스’ ‘부업’ 둘로, 둘 다 종류 work로 저장.
@@ -765,9 +765,10 @@ export const copy = {
     { key: 'freelance', kind: 'work', name: '프리랜스' },
     { key: 'side_job', kind: 'work', name: '부업' },
     { key: 'refund', kind: 'refund', name: '환급' },
-    { key: 'etc', kind: 'etc', name: '그 밖' },
+    { key: 'etc', kind: 'etc', name: '직접 정하기' }, // 2026-12-17 사용자 결정: 누르면 이름 시트
   ] as const satisfies readonly { key: string; kind: MoneyInKind; name: string }[],
-  moneyInKindLabel: '어떤 수입이에요?', // 칩 묶음 이름
+  moneyInKindLabel: '어떤 수입이에요?', // 칩 묶음 이름(이름 시트 제목도 같음)
+  moneyInNamePlaceholder: '예: 중고 거래', // [확인 필요] 2026-12-17 ‘직접 정하기’ 이름 칸 자리표시
   /** W-02 ‘수입’ 묶음(이번 달에 입력한 기록, 2026-11-16 R4-7) */
   moneyInRow: (date: string, kind: string) => `${date}, ${kind}`,
   moneyInLogged: '수입을 추가했어요',

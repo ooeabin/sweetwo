@@ -2007,6 +2007,7 @@ export type Database = {
           deleted_at: string | null
           id: string
           kind: Database["public"]["Enums"]["money_in_kind"]
+          name: string | null
           owner_user_id: string
           received_on: string
           source: string
@@ -2019,6 +2020,7 @@ export type Database = {
           deleted_at?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["money_in_kind"]
+          name?: string | null
           owner_user_id: string
           received_on: string
           source?: string
@@ -2030,6 +2032,7 @@ export type Database = {
           deleted_at?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["money_in_kind"]
+          name?: string | null
           owner_user_id?: string
           received_on?: string
           source?: string
@@ -3947,6 +3950,7 @@ export type Database = {
         Args: {
           p_amount: number
           p_kind?: Database["public"]["Enums"]["money_in_kind"]
+          p_name?: string
           p_received_on?: string
         }
         Returns: string
@@ -4016,8 +4020,10 @@ export type Database = {
       money_in_set: {
         Args: {
           p_amount?: number
+          p_clear_name?: boolean
           p_id: string
           p_kind?: Database["public"]["Enums"]["money_in_kind"]
+          p_name?: string
           p_received_on?: string
         }
         Returns: undefined

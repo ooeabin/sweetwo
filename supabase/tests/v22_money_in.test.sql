@@ -2,7 +2,7 @@
 -- 기간 예시(첫 돈, 15일째, 16일째 막대, 빈 날, 새 기간), 필요한 돈 = 모든 줄 합(생활비·용돈 포함)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(22);
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
   ('22222222-2222-2222-2222-222222222222', 'yebin@example.com'),
@@ -123,6 +123,17 @@ reset role;
 select is((select string_agg(tablename::text collate "C", ',' order by tablename::text collate "C") from pg_publication_tables
     where pubname::text = 'supabase_realtime' and tablename::text in ('money_in', 'saving_note', 'goal_move')),
   'money_in,saving_note', 'Realtime: money_in·saving_note(goal_move는 사유 열 때문에 뺌)');
+
+-- 2026-12-17 사용자 결정 ‘수입 직접 정하기’(20270211090000): 이름을 함께 저장하고, 지울 수도 있다
+select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
+set local role authenticated;
+select set_config('test.m3', public.log_money_in(120000, '2026-10-02', 'etc', '중고 거래')::text, true);
+select is((select name from public.money_in where id = current_setting('test.m3')::uuid), '중고 거래',
+  '‘직접 정하기’ 이름이 저장됨');
+select public.money_in_set(current_setting('test.m3')::uuid, null, null, 'bonus', null, true);
+select is((select name from public.money_in where id = current_setting('test.m3')::uuid), null,
+  '다른 종류로 바꾸면 이름을 지움');
+reset role;
 
 select * from finish();
 rollback;

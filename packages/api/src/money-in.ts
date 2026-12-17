@@ -82,11 +82,14 @@ export async function logMoneyIn(o: {
   amount: number;
   receivedOn?: string;
   kind?: MoneyInKind;
+  /** 사람이 붙인 이름(2026-12-17 ‘직접 정하기’로 만든 기록만. 종류 칩 기록은 없음) */
+  name?: string;
 }): Promise<string> {
   const { data, error } = await supabase().rpc('log_money_in', {
     p_amount: o.amount,
     p_received_on: o.receivedOn,
     p_kind: o.kind,
+    p_name: o.name,
   });
   failMoney(error);
   if (typeof data !== 'string') throw new AuthCallError('unknown');
@@ -96,13 +99,21 @@ export async function logMoneyIn(o: {
 /** 받은 날·금액·종류 고치기(money_in_set). 나눠 넣은 합보다 적게는 못 줄임(bad_amount) */
 export async function updateMoneyIn(
   id: string,
-  o: { amount?: number; receivedOn?: string; kind?: MoneyInKind },
+  o: {
+    amount?: number;
+    receivedOn?: string;
+    kind?: MoneyInKind;
+    /** 이름(2026-12-17). null을 주면 지움(종류 칩으로 바꿀 때) */
+    name?: string | null;
+  },
 ) {
   const { error } = await supabase().rpc('money_in_set', {
     p_id: id,
     p_amount: o.amount,
     p_received_on: o.receivedOn,
     p_kind: o.kind,
+    p_name: o.name ?? undefined,
+    p_clear_name: o.name === null ? true : undefined,
   });
   failMoney(error);
 }

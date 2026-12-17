@@ -24,6 +24,7 @@ import { useLeaveConfirm } from '../../../shared/confirm';
 import { track } from '../../../shared/analytics';
 import { toast } from '../../../shared/toast';
 import { copy } from '../copy';
+import { NameSheet } from '../name-sheet';
 import { useMe } from '../data';
 import { salaryPaths, togetherPaths } from '../paths';
 import { refreshMoneyIn } from '../together';
@@ -49,6 +50,10 @@ export function W20MoneyIn() {
   const [amount, setAmount] = useState<number | null>(null);
   const [date, setDate] = useState<string | null>(todayKst());
   const [chip, setChip] = useState<MoneyInChip['key'] | null>(null);
+  // 2026-12-17 사용자 결정 “‘그 밖’ 선택했을 때 이름 정할 수 있게” + 칩 이름을 ‘직접 정하기’로:
+  // etc 칩을 누르면 이름 시트가 뜨고, 받은 이름을 기록에 함께 저장한다
+  const [name, setName] = useState('');
+  const [nameSheet, setNameSheet] = useState(false);
   const [busy, setBusy] = useState(false);
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 입력하다 ‹로 나가면 확인
   const leaveAsk = useLeaveConfirm();
@@ -66,6 +71,7 @@ export function W20MoneyIn() {
     setAmount(rec.amount);
     // 어느 칩이었는지는 저장하지 않아 work는 첫 칩(‘프리랜스’)
     setChip(copy.moneyInChips.find((c) => c.kind === rec.kind)?.key ?? null);
+    setName(rec.name ?? '');
     setDate(rec.received_on);
   }, [rec?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const close = useBackOr(editId ? togetherPaths.moneyInList : backOf(params));
@@ -81,22 +87,36 @@ export function W20MoneyIn() {
     : copy.moneyInChips;
   const kind: MoneyInKind | null = copy.moneyInChips.find((c) => c.key === chip)?.kind ?? null;
   const dirty = rec
-    ? amount !== rec.amount || date !== rec.received_on || kind !== rec.kind
+    ? amount !== rec.amount || date !== rec.received_on || kind !== rec.kind ||
+      name !== (rec.name ?? '')
     : amount !== null || chip !== null || date !== todayKst();
+  // ‘직접 정하기’ 칩은 이름을 받아야 저장할 수 있다
+  const customName = chip === 'etc';
+  const nameReady = !customName || name.trim() !== '';
   const future = date !== null && date > todayKst();
   const save = async () => {
-    if (busy || !amount || !kind || !date || future) return;
+    if (busy || !amount || !kind || !date || future || !nameReady) return;
     setBusy(true);
     try {
       if (rec) {
-        await updateMoneyIn(rec.id, { amount, receivedOn: date, kind });
+        await updateMoneyIn(rec.id, {
+          amount,
+          receivedOn: date,
+          kind,
+          name: customName ? name.trim() : null,
+        });
         track('money_in_edited', { distributed: false });
         await refreshMoneyIn(qc);
         toast(copy.moneyInEdited);
         close();
         return;
       }
-      await logMoneyIn({ amount, receivedOn: date, kind });
+      await logMoneyIn({
+        amount,
+        receivedOn: date,
+        kind,
+        ...(customName ? { name: name.trim() } : {}),
+      });
       track('money_in_logged', {
         kind,
         amount_band: amountBand(amount),
@@ -125,7 +145,7 @@ export function W20MoneyIn() {
       onBack={() => leaveAsk.tryLeave(dirty, close)}
       primary={{
         label: copy.save,
-        disabled: !amount || !kind || !date || future,
+        disabled: !amount || !kind || !date || future || !nameReady,
         loading: busy,
       }}
       onSubmit={() => void save()}
@@ -145,9 +165,18 @@ export function W20MoneyIn() {
               // 칩 안 20px 그림(2026-12-14, core `INCOME_ART`, W-01e 지출 칩과 같은 hg-chip__art 자리). 파일이 없으면 이름만
               const art = incomeArtKey(c.key);
               return (
-                <Chip key={c.key} selected={chip === c.key} onClick={() => setChip(c.key)}>
+                <Chip
+                  key={c.key}
+                  selected={chip === c.key}
+                  onClick={() => {
+                    // 2026-12-17: ‘직접 정하기’는 누르면 이름 시트(지출·저축·투자 추가와 같은 길)
+                    if (c.key === 'etc') return setNameSheet(true);
+                    setChip(c.key);
+                    setName('');
+                  }}
+                >
                   {art && <Illustration name={art} className="hg-chip__art" />}
-                  {c.name}
+                  {c.key === 'etc' && chip === 'etc' && name.trim() ? name.trim() : c.name}
                 </Chip>
               );
             })}
@@ -172,6 +201,19 @@ export function W20MoneyIn() {
           />
         </FormSection>
       </div>
+      {nameSheet && (
+        <NameSheet
+          title={copy.moneyInKindLabel}
+          placeholder={copy.moneyInNamePlaceholder}
+          initial={name}
+          onClose={() => setNameSheet(false)}
+          onConfirm={(v: string) => {
+            setName(v);
+            setChip('etc');
+            setNameSheet(false);
+          }}
+        />
+      )}
       {leaveAsk.modal}
     </QuestionLayout>
   );

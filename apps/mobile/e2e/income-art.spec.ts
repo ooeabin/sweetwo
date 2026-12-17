@@ -15,7 +15,7 @@ const CHIPS: [string, string][] = [
   ['프리랜스', 'income-freelance'],
   ['부업', 'income-side-job'],
   ['환급', 'income-refund'],
-  ['그 밖', 'income-etc'],
+  ['직접 정하기', 'income-etc'],
 ];
 const DARK = new Set(['income-salary', 'income-freelance']);
 
@@ -88,4 +88,34 @@ test('W-20 수입 입력하기: 칩 7개 모두 칩 안 20px 그림, 다크 전�
   expect(
     res.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
   ).toEqual([]);
+});
+
+// 2026-12-17 사용자 결정 ‘수입 직접 정하기’: 끝 칩(‘직접 정하기’)은 누르면 이름 시트가 뜨고,
+// 이름을 정해야 ‘저장하기’가 켜지며 칩 글자도 정한 이름으로 바뀐다. 이름은 기록에 함께 저장된다
+test('W-20 ‘직접 정하기’: 이름 시트로 이름을 받아야 저장되고 칩 글자가 그 이름이 됨', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  const sv = newSavingDb();
+  await mockSaving(page, db, sv, chanwoo.id);
+  await page.goto('/salary/money-in');
+  const group = page.getByRole('group', { name: '어떤 수입이에요?' });
+  await page.getByRole('textbox', { name: '얼마를 받았어요?' }).fill('50,000');
+  await group.getByRole('button', { name: '직접 정하기', exact: true }).click();
+  // 이름 시트: 제목은 그 화면 질문 그대로
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByText('어떤 수입이에요?')).toBeVisible();
+  await sheet.getByRole('textbox').fill('중고 거래');
+  await sheet.getByRole('button', { name: '다음' }).click();
+  await expect(group.getByRole('button', { name: '중고 거래', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  const save = page.getByRole('button', { name: '저장하기', exact: true });
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(page).toHaveURL(/\/salary(\/|$)/);
+  expect(sv.moneyIns.filter((m) => m.kind === 'etc').map((m) => m.name)).toEqual(['중고 거래']);
 });

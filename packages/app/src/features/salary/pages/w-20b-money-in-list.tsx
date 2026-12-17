@@ -184,7 +184,8 @@ export function W20bMoneyInList() {
             {records.map((r) => {
               const isMine = r.owner_user_id === meId;
               const person = isMine ? currentUser : visiblePartner;
-              const kind = copy.moneyInKinds[r.kind];
+              // 2026-12-17: ‘직접 정하기’로 이름을 붙인 기록은 종류 이름 대신 그 이름
+              const kind = r.name?.trim() || copy.moneyInKinds[r.kind];
               const label = isMine ? kind : copy.partnerIncomeKind(person?.nickname ?? '', kind);
               const put = isMine ? (puts.data?.[r.id] ?? 0) : 0;
               const sub = [formatDateFull(r.received_on)];

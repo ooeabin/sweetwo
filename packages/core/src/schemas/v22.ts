@@ -110,6 +110,8 @@ export const MoneyInRowSchema = z.object({
   amount: won,
   received_on: z.string(),
   kind: MoneyInKindSchema,
+  /** ‘직접 정하기’로 붙인 이름(2026-12-17 사용자 결정, 20270211090000). 종류 칩으로 넣었으면 없음 */
+  name: nullableText,
   /** 직접 적음(manual) / 월급날 확인으로 자동 기록(payday_auto, 2026-11-20). 없으면 직접 적음 */
   source: z.enum(['manual', 'payday_auto']).default('manual'),
   created_at: ts,
