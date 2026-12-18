@@ -1,5 +1,5 @@
 import { planInputCheck, quickChips, spendArtKey } from '@sweetwo/core';
-import type { LineOwnerSide } from '@sweetwo/core';
+import type { LineOwnerSide, PickArtKey } from '@sweetwo/core';
 import {
   Button,
   FormAmount,
@@ -15,7 +15,7 @@ import { useState } from 'react';
 import { money } from '../../../shared/mask';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
-import { copy, spendLineArt } from '../copy';
+import { copy, spendLineArt, spendLineArtOf } from '../copy';
 import { formHero } from '../form-logic';
 import { NameChipGroups } from '../../../shared/name-chips';
 import { NameSheet } from '../name-sheet';
@@ -56,6 +56,8 @@ export function W01eSpendAdd({
     memo?: string;
     /** 누구 몫(owner를 줄 때만, 없으면 같이) */
     owner: LineOwnerSide;
+    /** 직접 정하기 아이콘(2026-12-18, ‘직접 정하기’ 이름 시트에서 고른 것만) */
+    art?: PickArtKey;
   }) => void;
   /** ‘누구 몫이에요?’ 섹션(20 ‘월급 탭 v3’ 줄 주인 1번, 연결된 두 사람만). 없으면 숨기고 ‘같이’ */
   owner?: { partnerName: string; myName: string };
@@ -64,6 +66,8 @@ export function W01eSpendAdd({
   const [name, setName] = useState(initial.name);
   const [chip, setChip] = useState<string | null>(initial.chip);
   const [custom, setCustom] = useState(initial.custom);
+  // 직접 정하기 아이콘(2026-12-18 사용자 결정): 이름 시트에서 고름. 칩으로 고르면 없음(칩 그림)
+  const [art, setArt] = useState<PickArtKey | undefined>(undefined);
   // 2026-12-02 사용자 결정 ‘스테퍼’(W-11과 같은 구조): 1단계는 ‘무엇에 쓸까요?’만 고르고 2단계가 나머지.
   // 늘 1단계부터 연다(추가를 눌렀는데 2/2가 뜨지 않게)
   const [atPick, setAtPick] = useState(true);
@@ -132,6 +136,7 @@ export function W01eSpendAdd({
     setCustom(false);
     setName(c.name);
     setChip(c.code);
+    setArt(undefined);
   };
   return (
     <FormScreen
@@ -160,6 +165,7 @@ export function W01eSpendAdd({
           amount,
           memo: memo.trim() || undefined,
           owner: owner ? who : 'together',
+          art: custom ? art : undefined,
         })
       }
     >
@@ -202,8 +208,8 @@ export function W01eSpendAdd({
             title={
               <FormQuestion
                 art={(() => {
-                  const art = spendLineArt(name);
-                  return art ? <Illustration name={art} className="hg-form__qart" /> : undefined;
+                  const key = spendLineArtOf(name, art);
+                  return key ? <Illustration name={key} className="hg-form__qart" /> : undefined;
                 })()}
                 lines={formHero({
                   name,
@@ -277,10 +283,15 @@ export function W01eSpendAdd({
           placeholder={copy.nameExampleSpend}
           // 칩에 없는 이름(직접 정한 이름)이면 그 이름을 채워서 엶
           initial={chip === null ? name : ''}
+          // 2026-12-18 ‘직접 정하기 아이콘’: 지출 세트 12개, 칩 이름을 그대로 입력하면 칩 그림
+          artSet="spend"
+          initialArt={chip === null ? art : undefined}
+          chipArt={spendLineArt}
           onClose={() => setNameSheet(false)}
-          onConfirm={(v) => {
+          onConfirm={(v, a) => {
             setCustom(true);
             setChip(null);
+            setArt(a);
             setName(v);
             setNameSheet(false);
             setAtPick(false);

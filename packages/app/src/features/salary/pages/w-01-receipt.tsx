@@ -26,8 +26,7 @@ import {
   planSummary,
   planTemplateLabel,
   type LineOwnerSide,
-  SAVING_ART,
-  savingKindByName,
+  type PickArtKey,
   salaryChangedTaskOpen,
   todayKst,
 } from '@sweetwo/core';
@@ -59,7 +58,7 @@ import { PersonDot } from '../../../shared/person';
 import { toast } from '../../../shared/toast';
 import { MainFrame } from '../../frame';
 import { goalLineName } from '../check-line';
-import { copy, spendChipCategory, spendLineArt } from '../copy';
+import { copy, savingLineArt, spendChipCategory, spendLineArtOf } from '../copy';
 import {
   useChecklists,
   useGoals,
@@ -211,6 +210,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     starter_amount: d.starter ?? null,
     memo: d.memo ?? d.newGoal?.memo ?? null,
     category: d.category ?? null,
+    // 직접 정하기 아이콘(2026-12-18): 지출 줄은 줄 것, 아직 저장하지 않은 저축·투자 줄은 새 항목 것
+    art: d.art ?? d.newGoal?.art ?? null,
     in_checklist: true,
     auto_pay: false,
     auto_day: null,
@@ -376,6 +377,15 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   const nameOf = (l: Pick<SplitLine, 'kind' | 'goal_id' | 'user_id' | 'name'>) =>
     // 아직 저장하지 않은 저축·투자 줄은 항목(goal)이 없어서 초안에 적어 둔 이름을 쓴다
     l.kind === 'saving' ? (l.goal_id ? goalName(l.goal_id) : (l.name ?? '')) : (l.name ?? '');
+  // 줄 그림(2026-12-18 ‘직접 정하기 아이콘’): 고른 아이콘(저축·투자는 항목 goal.art, 지출은 줄 art) →
+  // 없으면 이름으로(칩 이름이면 칩 그림) → 없으면 자리째 없음(copy savingLineArt·spendLineArtOf 한 곳)
+  const artOf = (l: SplitLine) =>
+    l.kind === 'saving'
+      ? savingLineArt(
+          nameOf(l),
+          l.goal_id ? goals.data.find((g) => g.id === l.goal_id)?.art : l.art,
+        )
+      : spendLineArtOf(nameOf(l), l.art);
   const won = (v: number) => money(v, masked);
   // 보이는 금액 글자(가리기면 화면 읽기는 “가려진 금액”, 11 9장)
   const shown = (text: string) => speakMasked(text);
@@ -505,12 +515,22 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     first = false,
     owner: string | null = null,
     memo?: string,
+    art?: PickArtKey,
   ) =>
     run(async () => {
       if (!split) return;
       // 직접 추가 줄(2026-11-28 생활비 기본 줄 없앰). W-01e 이름 칩으로 만든 줄은 그 묶음(category)
       const category = chip ? (spendChipCategory(chip) ?? null) : null;
-      draft.add({ kind: 'custom', name, amount, category, userId: owner, memo: memo || null });
+      // 직접 정하기 아이콘(2026-12-18): ‘직접 정하기’ 이름 시트에서 고른 것만(칩으로 만든 줄은 칩 그림)
+      draft.add({
+        kind: 'custom',
+        name,
+        amount,
+        category,
+        userId: owner,
+        memo: memo || null,
+        art: art ?? null,
+      });
       setSpendForm(null);
       track('plan_line_added', {
         source: chip ? 'chip' : 'text',
@@ -704,10 +724,9 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
             })()
           : undefined;
       const name = nameOf(l);
-      const savingChip = l.kind === 'saving' ? savingKindByName(name, copy.chipNames) : null;
       return {
         id: l.id,
-        art: l.kind === 'saving' ? (savingChip ? SAVING_ART[savingChip] : undefined) : spendLineArt(name),
+        art: artOf(l),
         name,
         amount: won(l.amount),
         amountSub,
@@ -818,13 +837,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
       title={copy.lineAmount(nameOf(sheetLine))}
       // 2026-12-16 사용자 결정 “항목 바텀 모달에 항목 이름 앞에도 항목 이모지”: W-01 줄과 같은 칩 그림
       titleArt={(() => {
-        const art =
-          sheetLine.kind === 'saving'
-            ? (() => {
-                const chip = savingKindByName(nameOf(sheetLine), copy.chipNames);
-                return chip ? SAVING_ART[chip] : undefined;
-              })()
-            : spendLineArt(nameOf(sheetLine));
+        const art = artOf(sheetLine);
         return art ? <Illustration name={art} className="hg-sheet__art" /> : undefined;
       })()}
       amount={sheetLine.amount}
@@ -1218,7 +1231,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         owner={showOwner ? { partnerName, myName } : undefined}
         onConfirm={(o) => {
           if (spendLines.some((l) => nameOf(l) === o.name)) return toast(copy.duplicateName);
-          void add(o.name, o.chip, o.amount, spendForm.first, ownerIdOf(o.owner), o.memo);
+          void add(o.name, o.chip, o.amount, spendForm.first, ownerIdOf(o.owner), o.memo, o.art);
         }}
       />
     );

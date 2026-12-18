@@ -9,6 +9,7 @@ import {
   ownerChangeable,
   planInputCheck,
   quickChips,
+  pickArtOf,
   sharesToSave,
   type LineOwnerSide,
 } from '@sweetwo/core';
@@ -23,7 +24,7 @@ import { usePlanDraft, type DraftLine } from '../plan-draft';
 import { sharedCopy } from '../../../shared/copy';
 import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
-import { copy, spendLineArt } from '../copy';
+import { copy, spendLineArt, spendLineArtOf } from '../copy';
 import { NameWithArt } from '../name-art';
 import { useChecklists, useMe, usePartner, useSpace, useSplits } from '../data';
 import { NameSheet } from '../name-sheet';
@@ -31,7 +32,7 @@ import { MemoSheet, OwnerChoice } from '../receipt-parts';
 import { salaryPaths } from '../paths';
 
 /** 이 화면에서 고친 값(‘확인’을 누르면 템플릿 초안에 담는다) */
-type Edit = Partial<Pick<DraftLine, 'amount' | 'starter' | 'name' | 'memo' | 'userId'>>;
+type Edit = Partial<Pick<DraftLine, 'amount' | 'starter' | 'name' | 'memo' | 'userId' | 'art'>>;
 
 /**
  * W-01d 지출 줄 상세(2026-12-04 사용자 결정 “지출에서 세부 항목 눌렀을 때 보이는 바텀시트가 저축·투자 세부 항목 눌렀을 때랑 다름, 통일해 줘”):
@@ -98,6 +99,7 @@ export function W01dSpendLine() {
           starter_amount: dl.starter ?? null,
           user_id: dl.userId ?? null,
           category: dl.category ?? null,
+          art: dl.art ?? null,
         }
       : serverLine
     : dl && split
@@ -115,6 +117,7 @@ export function W01dSpendLine() {
           starter_amount: dl.starter ?? null,
           memo: dl.memo ?? dl.newGoal?.memo ?? null,
           category: dl.category ?? null,
+          art: dl.art ?? null,
           in_checklist: true,
           auto_pay: false,
           auto_day: null,
@@ -131,13 +134,15 @@ export function W01dSpendLine() {
     name: edit.name !== undefined ? edit.name : base.name,
     memo: edit.memo !== undefined ? edit.memo : base.memo,
     user_id: edit.userId !== undefined ? edit.userId : base.user_id,
+    art: edit.art !== undefined ? edit.art : base.art,
   };
   const dirty =
     line.amount !== base.amount ||
     (line.starter_amount ?? null) !== (base.starter_amount ?? null) ||
     (line.name ?? null) !== (base.name ?? null) ||
     (line.memo || null) !== (base.memo || null) ||
-    (line.user_id ?? null) !== (base.user_id ?? null);
+    (line.user_id ?? null) !== (base.user_id ?? null) ||
+    (line.art ?? null) !== (base.art ?? null);
   const income = (me.data.monthly_income ?? 0) + (partner.data?.monthly_income ?? 0);
   const lines = splits.data.flatMap((s) => (s.id === split?.id ? s.split_line : []));
   const left0 = leftover(
@@ -197,6 +202,7 @@ export function W01dSpendLine() {
       name: line.name,
       memo: line.memo || null,
       userId: line.user_id,
+      art: pickArtOf('spend', line.art) ?? null,
     });
     exit();
   };
@@ -208,7 +214,9 @@ export function W01dSpendLine() {
     <div key="l" className="hg-stack">
       <PageHeader
         // 2026-12-16 사용자 결정 “추가 상세 화면에서도 항목 이름 앞에 이모지”: W-01 줄과 같은 칩 그림
-        title={<NameWithArt name={base.name ?? ''} art={spendLineArt(base.name ?? '')} />}
+        title={
+          <NameWithArt name={base.name ?? ''} art={spendLineArtOf(base.name ?? '', base.art)} />
+        }
         backLabel={copy.back}
         backTo={copy.planTitle}
         onBack={() => leaveAsk.tryLeave(dirty, back)}
@@ -349,10 +357,15 @@ export function W01dSpendLine() {
           title={copy.newLineName}
           placeholder={copy.nameExampleSpend}
           initial={line.name ?? ''}
+          // 2026-12-18 ‘직접 정하기 아이콘’: 이름을 고치는 자리에서도 아이콘을 같이 고친다(지출 세트).
+          // 칩 이름 그대로면(아이콘을 안 바꿨을 때) 칩 그림을 그대로 쓴다
+          artSet="spend"
+          initialArt={pickArtOf('spend', line.art)}
+          chipArt={spendLineArt}
           onClose={() => setFold(null)}
-          onConfirm={(v) => {
+          onConfirm={(v, a) => {
             setFold(null);
-            put({ name: v });
+            put(a ? { name: v, art: a } : { name: v });
           }}
         />
       )}

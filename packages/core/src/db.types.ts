@@ -1343,6 +1343,7 @@ export type Database = {
           achieved_seen: string[]
           after_marriage: boolean
           amount_estimated: boolean
+          art: string | null
           closed_at: string | null
           created_at: string
           created_by: string | null
@@ -1377,6 +1378,7 @@ export type Database = {
           achieved_seen?: string[]
           after_marriage?: boolean
           amount_estimated?: boolean
+          art?: string | null
           closed_at?: string | null
           created_at?: string
           created_by?: string | null
@@ -1410,6 +1412,7 @@ export type Database = {
           achieved_seen?: string[]
           after_marriage?: boolean
           amount_estimated?: boolean
+          art?: string | null
           closed_at?: string | null
           created_at?: string
           created_by?: string | null
@@ -2877,6 +2880,7 @@ export type Database = {
       split_line: {
         Row: {
           amount: number
+          art: string | null
           auto_day: number | null
           auto_pay: boolean
           category: string | null
@@ -2897,6 +2901,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount: number
+          art?: string | null
           auto_day?: number | null
           auto_pay: boolean
           category?: string | null
@@ -2916,6 +2921,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          art?: string | null
           auto_day?: number | null
           auto_pay?: boolean
           category?: string | null
@@ -3169,6 +3175,7 @@ export type Database = {
       add_inquiry_message: { Args: { p_body: string; p_inquiry: string }; Returns: undefined }
       add_saving_item: {
         Args: {
+          p_art?: string
           p_memo?: string
           p_monthly: number
           p_name: string
@@ -4247,6 +4254,7 @@ export type Database = {
           version: string
         }[]
       }
+      pick_art_ok: { Args: { p_art: string; p_set: string }; Returns: boolean }
       plan_template_max: { Args: Record<PropertyKey, never>; Returns: number }
       progress_hero: {
         Args: { p_user: string }
@@ -4394,6 +4402,7 @@ export type Database = {
           achieved_seen: string[]
           after_marriage: boolean
           amount_estimated: boolean
+          art: string | null
           closed_at: string | null
           created_at: string
           created_by: string | null
@@ -4454,6 +4463,7 @@ export type Database = {
       split_line_add: {
         Args: {
           p_amount: number
+          p_art?: string
           p_category?: string
           p_kind: Database["public"]["Enums"]["split_line_kind"]
           p_memo?: string
@@ -4468,6 +4478,7 @@ export type Database = {
       split_line_set: {
         Args: {
           p_amount?: number
+          p_art?: string
           p_category?: string
           p_clear_memo?: boolean
           p_line: string

@@ -708,6 +708,8 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
                 start_saved: Number(ng.start ?? 0),
                 target_amount: ng.target ?? null,
                 memo: (ng.memo as string | undefined)?.trim() || null,
+                // 직접 정하기 아이콘(2026-12-18, 서버 goal.art)
+                art: (ng.art as string | undefined) ?? null,
                 deadline: ng.deadline ? `${String(ng.deadline).slice(0, 7)}-01` : null,
                 amount_estimated: false,
                 deadline_estimated: false,
@@ -764,6 +766,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
             line.memo = (l.memo as string | null) ?? null;
             if (l.starter != null) line.starter_amount = Number(l.starter);
             if (l.user_id !== undefined) line.user_id = (l.user_id as string | null) ?? null;
+            if (l.art) line.art = l.art as string;
             seen.push(String(line.id));
             continue;
           }
@@ -783,6 +786,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
             sort: sp.split_line.length,
             category: (l.category as string | null) ?? null,
             memo: (l.memo as string | null) ?? null,
+            art: (l.art as string | null) ?? null,
           });
           seen.push(id);
         }
@@ -1607,6 +1611,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           p_owner?: string | null;
           p_memo?: string | null;
           p_split?: string | null;
+          p_art?: string | null;
         };
         const joint = true; // 늘 공동 월급 계획(20270117090000)
         const start = Number(b.p_start ?? 0);
@@ -1644,6 +1649,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           start_saved: start,
           target_amount: b.p_target ?? null,
           memo: b.p_memo?.trim() || null,
+          art: b.p_art ?? null,
           deadline: b.p_deadline ? `${b.p_deadline.slice(0, 7)}-01` : null,
           amount_estimated: false,
           deadline_estimated: false,

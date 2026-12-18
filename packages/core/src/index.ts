@@ -29,6 +29,7 @@ export * from './rules/relation-date';
 export * from './rules/spend-category';
 export * from './rules/spend-art';
 export * from './rules/income-art';
+export * from './rules/pick-art';
 export * from './rules/calendar';
 export * from './rules/calendar-view';
 export * from './rules/lunar';

@@ -1,5 +1,5 @@
 import type { SplitLine, TemplateLineSave } from '@sweetwo/api';
-import type { SpendCategory } from '@sweetwo/core';
+import { pickArtOf, type PickArtKey, type SpendCategory } from '@sweetwo/core';
 import { create } from 'zustand';
 import { onSessionReset } from '../../shared/session-reset';
 
@@ -25,6 +25,8 @@ export type DraftLine = {
   name?: string | null;
   category?: SpendCategory | null;
   memo?: string | null;
+  /** 직접 정하기 아이콘(지출 줄, 2026-12-18). 없으면 이름으로 그림을 찾음 */
+  art?: PickArtKey | null;
   /** 누구 몫(null = 같이) */
   userId?: string | null;
   /** 이미 있는 저축·투자 항목 */
@@ -34,6 +36,8 @@ export type DraftLine = {
     name: string;
     owner: string | null;
     memo?: string;
+    /** 직접 정하기 아이콘(저축·투자 세트, 2026-12-18) */
+    art?: PickArtKey;
   };
 };
 
@@ -47,6 +51,7 @@ export const toDraft = (l: SplitLine): DraftLine => ({
   name: l.name,
   category: (l.category as SpendCategory | null) ?? null,
   memo: l.memo,
+  art: l.kind === 'saving' ? null : (pickArtOf('spend', l.art) ?? null),
   userId: l.user_id,
   goalId: l.goal_id,
 });
@@ -67,6 +72,7 @@ export const toSave = (d: DraftLine): TemplateLineSave =>
                 name: d.newGoal.name,
                 owner: d.newGoal.owner,
                 ...(d.newGoal.memo ? { memo: d.newGoal.memo } : {}),
+                ...(d.newGoal.art ? { art: d.newGoal.art } : {}),
               },
             }
           : { goal_id: d.goalId ?? undefined }),
@@ -77,6 +83,7 @@ export const toSave = (d: DraftLine): TemplateLineSave =>
         ...(d.id ? { id: d.id } : {}),
         ...(d.name ? { name: d.name } : {}),
         ...(d.category ? { category: d.category } : {}),
+        ...(d.art ? { art: d.art } : {}),
         ...(d.starter != null ? { starter: d.starter } : {}),
         memo: d.memo ?? null,
         user_id: d.userId ?? null,
@@ -105,6 +112,7 @@ const sameness = (l: DraftLine) => [
   l.name ?? null,
   l.category ?? null,
   l.memo ?? null,
+  l.art ?? null,
   l.userId ?? null,
 ];
 

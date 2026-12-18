@@ -1,9 +1,11 @@
-import { daysBetween, savingArtKey, type HeroItem, type MarriageStatus } from '@sweetwo/core';
 import {
-  Illustration,
-  SaveTogether,
-  type SaveTogetherSlideProps,
-} from '@sweetwo/ui';
+  daysBetween,
+  pickArtOf,
+  savingArtKey,
+  type HeroItem,
+  type MarriageStatus,
+} from '@sweetwo/core';
+import { Illustration, SaveTogether, type SaveTogetherSlideProps } from '@sweetwo/ui';
 import type { ReactNode } from 'react';
 import { money, useMask } from '../../../shared/mask';
 import { spoken } from '../../../shared/masked-text';
@@ -62,10 +64,11 @@ export function H10SaveTogether({
   ) : undefined;
 
   type Slide = SaveTogetherSlideProps & { owners?: ReactNode };
-  // 칸 왼쪽 그림 40px(파일이 없으면 Illustration이 null → 자리 없음, 2026-11-26)
-  const art = (name: string) => (
+  // 칸 왼쪽 그림 40px(파일이 없으면 Illustration이 null → 자리 없음, 2026-11-26).
+  // 2026-12-18 ‘직접 정하기 아이콘’: 고른 아이콘(goal.art)이 먼저, 없으면 이름으로(종류 칩 그림, 그 밖 saving-custom)
+  const art = (g: HeroItem['goal']) => (
     <Illustration
-      name={savingArtKey(name, salaryCopy.chipNames)}
+      name={pickArtOf('saving', g.art) ?? savingArtKey(g.name, salaryCopy.chipNames)}
       className="hg-together__art"
     />
   );
@@ -73,7 +76,7 @@ export function H10SaveTogether({
   // 2026-12-17: 칸은 이름 + 매달 모을 금액 한 줄(문장 줄 없음)
   const goalSlide = (g: HeroItem['goal']): Slide => ({
     owners: g.owner_user_id ? ownerDot(g.owner_user_id) : people,
-    art: art(g.name),
+    art: art(g),
     name: g.name,
     amount: copy.monthlyAmount(won(g.monthly)),
     label: spoken(copy.togetherLabel([g.name, copy.monthlyAmount(won(g.monthly))], title)),

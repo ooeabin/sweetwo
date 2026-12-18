@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (07a0697b). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (d1b220ad). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -4192,4 +4192,25 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
      위아래로 같은 만큼(+6 ~ −6) 움직여 제목과의 평균 간격은 멈춰 있을 때와 같게 둔다 */
   0%, 100% { transform: translateY(6px) rotate(-3deg); }
   50% { transform: translateY(-6px) rotate(3deg); }
+}
+
+/* ── 아이콘 고르기 IconPick(2026-12-18 사용자 결정 ‘직접 정하기 아이콘’, components/IconPick.md) ──
+   이름 시트(W-11·W-01e ‘직접 정하기’, W-01d 이름 고치기) 이름 칸 아래 4칸 × 3줄 = 12개(스크롤·탭 없음).
+   칸 = 그림 40 + 아래 이름표 13. 안 고른 칸은 흰 바탕 + 1px hairline 테두리 + 이름표 slate,
+   고른 칸은 앱 공통 ‘카드 줄 테두리형’(2026-12-10)과 같은 표시: 옅은 오렌지 판(accent-app-soft) + 오렌지 테두리
+   (1px + inset 1px = 보이는 2px, 칸 크기가 안 흔들림) + 이름표 ink 700 + 오른쪽 위 오렌지 체크 원.
+   칸 높이 76(누르는 칸 44 이상), 칸 사이 8. 포커스 고리는 앱 공통(focus-ring) */
+.hg-iconpick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.hg-iconpick--cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hg-iconpick__item { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); min-height: 76px; padding: var(--space-2) var(--space-1); border: 1px solid var(--hairline); border-radius: 16px; background: var(--surface); color: var(--slate); font: var(--text-caption); cursor: pointer; }
+.hg-iconpick__item:hover { border-color: var(--border-control); }
+.hg-iconpick__item.is-on, .hg-iconpick__item.is-on:hover { border-color: var(--accent-app); background: var(--accent-app-soft); box-shadow: inset 0 0 0 1px var(--accent-app); color: var(--ink); }
+.hg-iconpick__item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hg-iconpick__art { display: block; width: 40px; height: 40px; object-fit: contain; }
+.hg-iconpick__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; word-break: keep-all; }
+.hg-iconpick__item.is-on .hg-iconpick__label { font-weight: 700; }
+.hg-iconpick__check { position: absolute; top: var(--space-1); right: var(--space-1); display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: var(--radius-full); background: var(--accent-app); color: var(--on-accent-app); }
+.hg-iconpick__check .hg-ico { width: 12px; height: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .hg-iconpick__item { transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
 }

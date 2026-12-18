@@ -1,4 +1,4 @@
-import { INCOME_ART, SPEND_ART } from '@sweetwo/core';
+import { INCOME_ART, PICK_ART_KEYS, pickArtSet, SPEND_ART } from '@sweetwo/core';
 import { describe, expect, it } from 'vitest';
 import { copy } from './copy';
 
@@ -43,5 +43,13 @@ describe('칩 이름 한 가지만', () => {
   it('이름을 입력하는 끝 칩은 ‘직접 정하기’', () => {
     expect(copy.savingEmptyCustom).toBe('직접 정하기');
     expect(copy.moneyInKinds.etc).toBe('직접 정하기');
+  });
+  it('직접 정하기 아이콘 16개 모두 이름표가 있고, 세트마다 이름표가 겹치지 않음(2026-12-18)', () => {
+    expect(Object.keys(copy.pickArtLabels).sort()).toEqual([...PICK_ART_KEYS].sort());
+    for (const set of ['saving', 'spend'] as const) {
+      const labels = pickArtSet(set).map((k) => copy.pickArtLabels[k]);
+      expect(new Set(labels).size).toBe(12);
+    }
+    expect(copy.pickArtLabels['pick-default']).toBe('그 밖');
   });
 });

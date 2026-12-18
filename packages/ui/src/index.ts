@@ -84,6 +84,7 @@ export * from './components/Select';
 export * from './components/DatePicker';
 export * from './components/CommandPalette';
 export { ArtPick } from './components/ArtPick';
+export { IconPick } from './components/IconPick';
 export { goalPhotoArt } from './components/preset-art';
 export { Band } from './components/Band';
 export { StatBlock } from './components/StatBlock';

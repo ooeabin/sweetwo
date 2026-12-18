@@ -1,4 +1,9 @@
-import { SavingNoteRowSchema, savingItemId, type SavingNoteRow } from '@sweetwo/core';
+import {
+  SavingNoteRowSchema,
+  savingItemId,
+  type PickArtKey,
+  type SavingNoteRow,
+} from '@sweetwo/core';
 import { AuthCallError } from './auth';
 import { supabase } from './client';
 
@@ -33,6 +38,8 @@ export async function addSavingItem(o: {
    * 없으면 예전처럼 이번 달 쓰는 템플릿
    */
   split?: string;
+  /** 직접 정하기 아이콘(2026-12-18, core `savingPickArt` 키). 없으면 null = 이름으로 그림을 찾음 */
+  art?: PickArtKey;
 }): Promise<string> {
   const { data, error } = await supabase().rpc('add_saving_item', {
     p_name: o.name,
@@ -40,6 +47,7 @@ export async function addSavingItem(o: {
     p_owner: o.owner ?? undefined,
     p_memo: o.memo,
     p_split: o.split,
+    p_art: o.art,
   });
   if (error?.message?.includes('unlink_pending')) throw new SavingItemBlocked('unlink_pending');
   if (error?.message?.includes('no_split')) throw new SavingItemBlocked('no_split');
