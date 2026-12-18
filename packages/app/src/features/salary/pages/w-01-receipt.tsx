@@ -138,7 +138,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   // 저장하지 않은 초안을 들고 떠날 때(확인창 기준 ②, 공통 훅 shared/confirm)
   const leave = useLeaveConfirm();
   // 줄 지우기(확인창 기준 ①, 2026-12-17 사용자 결정): 초안에서 빼는 것도 묻는다
-  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeForeverBody });
+  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeLineBody });
   // 저축·투자 묶음(2026-11-18 W-13을 합침): 줄마다 모은 금액·진행, 방금 만든 줄 강조
   const saving = useSavingItems();
   const [fresh, setFresh] = useState<string | null>(null);

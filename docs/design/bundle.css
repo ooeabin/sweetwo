@@ -3003,8 +3003,8 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 /* 다 확인한 달 한 줄(2026-12-18 사용자 결정 “전체 완료됐다는 한 문장 정도만, 금액 바로 밑에”):
    큰 금액 아래 보조 줄 자리에 “12월 정산 체크 완료!” + 앱 그림체 축하 그림 */
 .hg-w02done { display: inline-flex; align-items: center; gap: var(--space-1); }
-/* 2026-12-18 제보 “폭죽 그림이 거의 안 보여”: 완료 한 줄 축하 그림만 28px */
-.hg-w02done__art { display: block; width: 28px; height: 28px; }
+/* 완료 한 줄 축하 그림은 글자보다 조금 큰 22px(2026-12-18 제보 “거의 안 보여” → 28px → “너무 크다”) */
+.hg-w02done__art { display: block; width: 22px; height: 22px; }
 /* 2026-12-18 사용자 결정 “템플릿 수정하기 버튼은 위 포스트잇이랑 거리를 좀 더”: 포스트잇 아래로 한 칸 더 */
 .hg-w02page > .hg-row:has(> .hg-btn--sm) { margin-top: var(--space-4); }
 .hg-w02summary .hg-w02hero { align-items: flex-start; padding: 0; text-align: left; }

@@ -58,7 +58,7 @@ export function W01dSpendLine() {
   // ‘같이’ 줄 두 칸(2026-12-07 ADR 0013): 두 onChange(좁은 창 시트는 둘을 잇달아 커밋)를 한 번에 모음
   const pending = useRef<{ mine: number; partner: number } | null>(null);
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기는 늘 확인창(줄은 되살릴 수 없음)
-  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeForeverBody });
+  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeLineBody });
   const leaveAsk = useLeaveConfirm();
   // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 고친 것은 그 템플릿의 초안에 담고 저장은 W-01 머리 ‘저장하기’ 한 번
   const plan = usePlanDraft();
