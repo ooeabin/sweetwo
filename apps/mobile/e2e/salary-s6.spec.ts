@@ -99,7 +99,11 @@ test('다른 금액은 시트 안에서(2026-12-18): 계획 금액 그대로면 
   await page.locator('.hg-transfer__open', { hasText: '식비' }).click();
   await page.getByRole('button', { name: '다른 금액으로 했어요' }).click();
   const sheet = page.getByRole('dialog');
-  // 계획 금액 그대로면 ‘확인’을 막는다(2026-12-18 사용자 결정)
+  // 2026-12-18 사용자 결정: 기본값은 0원이고 0원도 확인할 수 있다
+  await expect(sheet.getByLabel('얼마로 했어요?')).toHaveValue('0');
+  await expect(sheet.getByRole('button', { name: '확인' })).toBeEnabled();
+  // 계획 금액 그대로면 막는다
+  await sheet.getByLabel('얼마로 했어요?').fill('880000');
   await expect(sheet.getByRole('button', { name: '확인' })).toBeDisabled();
   await expect(sheet.getByText('계획과 다른 금액을 넣어 주세요')).toBeVisible();
   // ‘이전’으로 돌아가면 다시 고르기

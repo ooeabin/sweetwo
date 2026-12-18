@@ -279,9 +279,9 @@ export function CheckLine({
                   block
                   variant="primary"
                   // 2026-12-18 사용자 결정 “다른 금액이라 해 놓고 계획 금액 그대로면 제재가 필요할 듯”
-                  disabled={!otherAmount || otherAmount === line.planned}
+                  disabled={otherAmount === null || otherAmount === line.planned}
                   onClick={() => {
-                    if (!otherAmount || !onOtherAmount) return;
+                    if (otherAmount === null || !onOtherAmount) return;
                     setSheet(false);
                     setOtherOpen(false);
                     void onOtherAmount(otherAmount, otherNote.trim() || undefined);
@@ -311,7 +311,8 @@ export function CheckLine({
                   block
                   variant="secondary"
                   onClick={() => {
-                    setOtherAmount(line.planned);
+                    // 2026-12-18 사용자 결정 “기본값은 0원으로 하고 0원도 확인 가능하게”
+                    setOtherAmount(0);
                     setOtherNote('');
                     setOtherOpen(true);
                   }}

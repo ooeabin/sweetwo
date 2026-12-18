@@ -238,7 +238,7 @@ test('다른 금액으로 했어요: 시트 안에서 금액·사유를 받아 �
   await expect(page).toHaveURL(/\/salary$/);
   const sheet = page.getByRole('dialog');
   const money = sheet.getByLabel('얼마로 했어요?');
-  await expect(money).toHaveValue('880,000');
+  await expect(money).toHaveValue('0'); // 2026-12-18 사용자 결정: 기본값 0원
   await money.fill('800000');
   await sheet.getByLabel('왜 달라졌어요? (선택)').fill('공과금이 덜 나왔어요');
   await sheet.getByRole('button', { name: '확인' }).click();
