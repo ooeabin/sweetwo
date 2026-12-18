@@ -4,7 +4,11 @@ import {
   formatMonth,
   formatMonthDay,
   object,
+  pickArtOf,
+  SAVING_ART,
+  savingKindByName,
   spendArtKey,
+  type PickArtKey,
   toward,
   type SpendCategory,
 } from '@sweetwo/core';
@@ -401,6 +405,27 @@ export const copy = {
   addLine: '+ 항목 추가',
   addLineTitle: '항목 추가',
   newLineName: '항목 이름', // [확인 필요]
+  // 2026-12-18 사용자 결정 ‘직접 정하기 아이콘’: 이름 시트 이름 칸 아래 3×4 아이콘 고르기(20 W-11·W-01e·W-01d)
+  pickArtQ: '아이콘',
+  /** 아이콘 칸 이름표(13). 화면 읽기 이름도 같은 글자 */
+  pickArtLabels: {
+    'pick-travel': '여행',
+    'pick-anniversary': '기념일',
+    'pick-celebrate': '축하·선물',
+    'pick-hobby': '취미·기록',
+    'pick-camping': '캠핑·여가',
+    'pick-gathering': '모임·가족',
+    'pick-culture': '공연·문화',
+    'pick-default': '그 밖',
+    'pick-wedding': '결혼',
+    'pick-emergency': '비상금',
+    'pick-home': '내 집',
+    'pick-goal': '목표',
+    'pick-shopping': '쇼핑',
+    'pick-game': '게임·취미',
+    'pick-donation': '기부',
+    'pick-etc': '그 밖 생활',
+  } satisfies Record<PickArtKey, string>,
   newLinePlaceholder: '예: 부모님 용돈',
   removeLine: '항목 지우기', // [확인 필요]
   lineAmount: (name: string) => `${name} 금액`,
@@ -750,6 +775,21 @@ export const copy = {
 export function spendChipCategory(code: string): SpendCategory | null {
   for (const g of copy.spendChipGroups) if (g.chips.some((c) => c.code === code)) return g.category;
   return null;
+}
+
+/**
+ * 줄 그림 한 곳(2026-12-18 ‘직접 정하기 아이콘’): 저장된 아이콘(`goal.art`·`split_line.art`)이 먼저,
+ * 없으면 지금처럼 이름으로(칩 이름과 같으면 칩 그림), 그것도 없으면 undefined(자리째 없음).
+ * W-01 줄·줄 시트, W-01d·W-10 머리, W-02 확인 줄, W-01e·W-11 질문 줄이 같이 쓴다
+ */
+export function savingLineArt(name: string, art?: string | null): string | undefined {
+  const picked = pickArtOf('saving', art);
+  if (picked) return picked;
+  const chip = savingKindByName(name, copy.chipNames);
+  return chip ? SAVING_ART[chip] : undefined;
+}
+export function spendLineArtOf(name: string, art?: string | null): string | undefined {
+  return pickArtOf('spend', art) ?? spendLineArt(name);
 }
 
 /** W-01 지출 줄에는 추가 화면의 같은 이름 칩 그림을 쓴다. */

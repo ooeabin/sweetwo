@@ -304,6 +304,8 @@ export interface HeroGoal {
   owner_user_id: string | null;
   /** 매달 모을 금액(2026-12-17 ‘모은 금액’ 개념을 없애 저축·투자에 남은 숫자) */
   monthly: number;
+  /** 직접 정하기 아이콘(goal.art, 2026-12-18). 있으면 H-10 칸 그림으로 먼저 씀 */
+  art?: string | null;
 }
 
 export type HeroItem = { kind: 'goal'; goal: HeroGoal };

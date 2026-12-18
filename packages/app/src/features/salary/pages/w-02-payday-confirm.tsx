@@ -9,8 +9,6 @@ import {
 import {
   activePlanTemplate,
   chipCounts,
-  SAVING_ART,
-  savingKindByName,
   lineIsMine,
   lineOwnerSide,
   doneState,
@@ -49,7 +47,7 @@ import { toast } from '../../../shared/toast';
 import { MainFrame } from '../../frame';
 import { CheckLine, checkToast, goalLineName, isPast, lineName } from '../check-line';
 import { PersonDot } from '../../../shared/person';
-import { copy, spendLineArt } from '../copy';
+import { copy, savingLineArt, spendLineArtOf } from '../copy';
 import {
   autoDayText,
   baseDayOf,
@@ -525,15 +523,17 @@ export function W02PaydayConfirm() {
   // 줄 하나 건너뛰기(“이번 달은 건너뛸게요”). 2026-12-04: Toast ‘되돌리기’ 없앰(줄을 다시 누르면 바꿀 수 있음)
   // 2026-12-18 사용자 결정 “각 항목들 앞에 항목에 해당하는 이모지 넣어 줘(템플릿에서 쓴)”:
   // W-01 템플릿 줄과 같은 그림(저축·투자는 종류 칩 그림, 지출은 이름 칩 그림). 파일이 없으면 Illustration이 null
+  // 2026-12-18 ‘직접 정하기 아이콘’: 고른 아이콘(저축·투자는 항목 goal.art, 지출은 템플릿 줄 split_line.art)이 먼저
   const lineArt = (l: PayCheckLine) => {
     const name = nameOf(l);
     const key =
       l.kind === 'saving'
-        ? (() => {
-            const chip = savingKindByName(name, copy.chipNames);
-            return chip ? SAVING_ART[chip] : undefined;
-          })()
-        : spendLineArt(name);
+        ? savingLineArt(name, goals.data?.find((g) => g.id === l.goal_id)?.art)
+        : spendLineArtOf(
+            name,
+            (splits.data ?? []).flatMap((x) => x.split_line).find((x) => x.id === l.split_line_id)
+              ?.art,
+          );
     return key ? <Illustration name={key} className="hg-checkline__art" /> : undefined;
   };
   const row = (l: PayCheckLine, o?: { name?: string; noArt?: boolean; noOwner?: boolean }) => {

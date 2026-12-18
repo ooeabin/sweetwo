@@ -157,6 +157,7 @@ export function H01Home() {
         deleted_at: i.goal.deleted_at,
         owner_user_id: i.goal.owner_user_id,
         monthly: i.monthly,
+        art: i.goal.art,
       }))
     : [];
   const heroes = meId && sp ? pickHeroes({ goals: heroGoals }) : [];

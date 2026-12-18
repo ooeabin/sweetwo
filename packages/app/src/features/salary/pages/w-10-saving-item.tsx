@@ -9,8 +9,6 @@ import {
   ownerChoiceShown,
   planInputCheck,
   quickChips,
-  SAVING_ART,
-  savingKindByName,
   sharesToSave,
   type LineOwnerSide,
 } from '@sweetwo/core';
@@ -31,7 +29,7 @@ import { useLeaveConfirm, useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
-import { copy } from '../copy';
+import { copy, savingLineArt } from '../copy';
 import { NameWithArt } from '../name-art';
 import { salaryPaths } from '../paths';
 import { useTogetherRealtime } from '../together';
@@ -205,15 +203,7 @@ export function W10SavingItem() {
       <PageHeader
         // 2026-12-16 사용자 결정 “추가 상세 화면에서도 항목 이름 앞에 이모지”: W-01 줄과 같은 칩 그림
         // (종류 칩으로 고른 이름만. 직접 정한 이름은 그림이 없어 자리도 없다)
-        title={
-          <NameWithArt
-            name={g.name}
-            art={(() => {
-              const chip = savingKindByName(g.name, copy.chipNames);
-              return chip ? SAVING_ART[chip] : undefined;
-            })()}
-          />
-        }
+        title={<NameWithArt name={g.name} art={savingLineArt(g.name, g.art)} />}
         backLabel={copy.back}
         backTo={copy.tabTitle}
         onBack={() => leaveAsk.tryLeave(dirty, back)}

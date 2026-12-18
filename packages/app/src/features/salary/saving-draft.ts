@@ -15,6 +15,8 @@ export type SavingDraft = {
   memo: string;
   /** ‘직접 정하기’ 칩을 눌러 이름 칸을 연 상태(2026-11-23) */
   custom: boolean;
+  /** ‘직접 정하기’ 이름 시트에서 고른 아이콘 키(2026-12-18). 읽을 때 core `pickArtOf`로 검사 */
+  art?: string;
 };
 export const EMPTY_DRAFT: SavingDraft = {
   name: '',

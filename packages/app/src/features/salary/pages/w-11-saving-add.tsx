@@ -16,6 +16,7 @@ import {
   savingKindByName,
   savingItemInput,
   ownerChoiceShown,
+  pickArtOf,
   type LineOwnerSide,
   type SavingChip,
 } from '@sweetwo/core';
@@ -43,7 +44,7 @@ import { toDraft, toSave, usePlanDraft } from '../plan-draft';
 import { track } from '../../../shared/analytics';
 import { toast } from '../../../shared/toast';
 import { money, useMask } from '../../../shared/mask';
-import { copy } from '../copy';
+import { copy, savingLineArt } from '../copy';
 import { useMe, usePartner, useSpace, useSplits } from '../data';
 import { salaryPaths } from '../paths';
 import { NameSheet } from '../name-sheet';
@@ -142,7 +143,8 @@ export function W11SavingAdd() {
     return quitNow();
   };
   // 고른 종류 칩(질문 문장 앞 그림. 직접 정한 이름은 그림이 없어 자리도 없다)
-  const savingChip = savingKindByName(draft.name, copy.chipNames);
+  // 직접 정하기 아이콘(2026-12-18 사용자 결정): 이름 시트에서 고른 것(직접 정한 이름만, 기기에 둔 값은 키 검사)
+  const pickedArt = draft.custom ? pickArtOf('saving', draft.art) : undefined;
   if (!me.data || !space.data || !splits.data) return <QuestionSkeleton title={copy.formTitle} />;
   // 공동 월급 계획 하나(2026-11-30 ADR 0011). 템플릿이 없으면(첫 사용) 빈 계획으로 폼을 열고
   // 저장할 때 빈 템플릿을 먼저 만든다(2026-12-07 ADR 0013 결정 3, 예전 ‘그 자리에서 자동 생성’ useEnsureSplit은 없앰)
@@ -197,6 +199,7 @@ export function W11SavingAdd() {
                 newGoal: {
                   name: v.name,
                   owner: ownerId,
+                  ...(pickedArt ? { art: pickedArt } : {}),
                   ...(d.memo.trim() ? { memo: d.memo.trim() } : {}),
                 },
               }),
@@ -235,6 +238,7 @@ export function W11SavingAdd() {
         monthly: v.monthly,
         owner: ownerId,
         memo: d.memo.trim() || undefined,
+        art: pickedArt,
         // 저축·투자 줄은 템플릿마다 따로(2026-12-16): 고치던 템플릿에만 줄이 생긴다
         split: splitId,
       });
@@ -349,7 +353,7 @@ export function W11SavingAdd() {
                   small
                   selected={picked === c}
                   onClick={() => {
-                    setDraft({ ...draft, custom: false, name: copy.chipNames[c] });
+                    setDraft({ ...draft, custom: false, name: copy.chipNames[c], art: undefined });
                     setAtPick(false);
                   }}
                 >
@@ -370,11 +374,10 @@ export function W11SavingAdd() {
               // 같은 글을 질문 줄로 내렸다. 이름 앞에는 W-01 줄과 같은 칩 그림
               title={
                 <FormQuestion
-                  art={
-                    savingChip ? (
-                      <Illustration name={SAVING_ART[savingChip]} className="hg-form__qart" />
-                    ) : undefined
-                  }
+                  art={(() => {
+                    const key = savingLineArt(name, pickedArt);
+                    return key ? <Illustration name={key} className="hg-form__qart" /> : undefined;
+                  })()}
                   lines={formHero({
                     name,
                     // 2026-12-16 사용자 결정 “금액 달라지게 보이게 하지 말고 그냥 고정문구로”: 금액을 넣지 않는다
@@ -455,6 +458,9 @@ export function W11SavingAdd() {
           placeholder={copy.nameExampleSaving}
           // 칩에 없는 이름(직접 정한 이름·이어하기)이면 그 이름을 채워서 엶
           initial={picked === null ? draft.name : ''}
+          // 2026-12-18 ‘직접 정하기 아이콘’: 저축·투자 세트 12개(종류 칩 이름은 위 blocked가 막아 칩 그림 갈래 없음)
+          artSet="saving"
+          initialArt={picked === null ? pickedArt : undefined}
           onClose={() => setNameSheet(false)}
           // 2026-12-09 사용자 결정: 종류 칩 이름과 완전히 같은 이름은 “이미 있는 항목이에요”로 막음(칩에서 고르게).
           // 2026-12-17: 이 템플릿에 이미 있는 이름도 여기서 바로 막는다(칩은 숨어 있어 ‘직접 정하기’가 유일한 길이라,
@@ -466,8 +472,8 @@ export function W11SavingAdd() {
                 ? copy.nameIsKindChip
                 : undefined
           }
-          onConfirm={(v) => {
-            setDraft({ ...draft, custom: true, name: v });
+          onConfirm={(v, a) => {
+            setDraft({ ...draft, custom: true, name: v, art: a });
             setNameSheet(false);
             setAtPick(false);
           }}

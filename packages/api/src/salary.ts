@@ -4,6 +4,7 @@ import {
   splitId,
   splitLineId,
   type Json,
+  type PickArtKey,
   type SalaryChangeRowResponse,
   type SplitLineDraft,
   type SpendCategory,
@@ -261,6 +262,8 @@ export async function setSplitLine(
     category?: SpendCategory;
     memo?: string | null;
     starter?: number;
+    /** 직접 정하기 아이콘(지출 세트, 2026-12-18). 주지 않으면 그대로 */
+    art?: PickArtKey;
   },
 ) {
   const { error } = await supabase().rpc('split_line_set', {
@@ -271,6 +274,7 @@ export async function setSplitLine(
     p_memo: o.memo ?? undefined,
     p_clear_memo: o.memo === null || o.memo === '' ? true : undefined,
     p_starter: o.starter,
+    p_art: o.art,
   });
   failSplit(error);
 }
@@ -288,6 +292,8 @@ export async function addSplitLine(
     category?: SpendCategory;
     /** 줄 메모 한 줄(40자, 2026-12-03) */
     memo?: string;
+    /** 직접 정하기 아이콘(지출 세트, 2026-12-18) */
+    art?: PickArtKey;
   },
 ): Promise<string> {
   const { data, error } = await supabase().rpc('split_line_add', {
@@ -299,6 +305,7 @@ export async function addSplitLine(
     p_sort: o.sort,
     p_category: o.category,
     p_memo: o.memo,
+    p_art: o.art,
   });
   failSplit(error);
   const id = splitLineId.safeParse(data);
@@ -386,10 +393,14 @@ export type TemplateLineSave = {
   memo?: string | null;
   user_id?: string | null;
   goal_id?: string;
+  /** 직접 정하기 아이콘(지출 줄, 2026-12-18). 없으면 서버가 그대로 둠 */
+  art?: PickArtKey;
   new_goal?: {
     name: string;
     owner?: string | null;
     memo?: string;
+    /** 직접 정하기 아이콘(저축·투자 세트, 2026-12-18) */
+    art?: PickArtKey;
   };
 };
 
