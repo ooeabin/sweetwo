@@ -22,6 +22,7 @@ import {
   lineOwnerSide,
   leftoverMine,
   lineShares,
+  sharesToSave,
   ownerChoiceShown,
   planSummary,
   planTemplateLabel,
@@ -515,6 +516,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     first = false,
     owner: string | null = null,
     memo?: string,
+    // ‘같이’ 줄의 시작한 사람 몫(2026-12-07 ADR 0013). 없으면 서버가 절반으로 둠
+    starter?: number | null,
     art?: PickArtKey,
   ) =>
     run(async () => {
@@ -529,6 +532,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         category,
         userId: owner,
         memo: memo || null,
+        ...(starter != null ? { starter } : {}),
         art: art ?? null,
       });
       setSpendForm(null);
@@ -1231,7 +1235,19 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         owner={showOwner ? { partnerName, myName } : undefined}
         onConfirm={(o) => {
           if (spendLines.some((l) => nameOf(l) === o.name)) return toast(copy.duplicateName);
-          void add(o.name, o.chip, o.amount, spendForm.first, ownerIdOf(o.owner), o.memo, o.art);
+          // ‘같이’ 두 칸이면 사람별 금액을 총액 + 시작한 사람 몫(starter)으로 바꿔 담는다(2026-12-07 ADR 0013)
+          const sv =
+            o.shares && me.data ? sharesToSave(o.shares, { me: me.data.id, starterId }) : null;
+          void add(
+            o.name,
+            o.chip,
+            sv ? sv.amount : o.amount,
+            spendForm.first,
+            ownerIdOf(o.owner),
+            o.memo,
+            sv ? sv.starter : undefined,
+            o.art,
+          );
         }}
       />
     );

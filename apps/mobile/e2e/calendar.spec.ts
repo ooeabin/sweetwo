@@ -21,6 +21,18 @@ const axe = async (page: Page) => {
   ).toEqual([]);
 };
 const NOW = new Date('2026-10-07T10:00:00+09:00');
+const shots = !!process.env.SHOTS;
+/** 좁은 창(375)에서 라이트·다크 두 장(SHOTS=1일 때만): /tmp/shots/{이름}-{light,dark}.png */
+const shotBoth = async (page: Page, name: string) => {
+  if (!shots || test.info().project.name !== 'narrow') return;
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: `/tmp/shots/${name}-${scheme}.png`, fullPage: true });
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+};
 /** Y-04 머리 “10월 ⌄”를 눌러 연·월 칸 시트에서 그 달로 이동(2026-11-27: 머리 ‹ ›는 없음) */
 async function goCalMonth(page: Page, y: number, m: number) {
   await page.getByRole('button', { name: /, 달 고르기$/ }).click();
@@ -267,10 +279,13 @@ test('달력(Y-04): 금융 일정 점, 확인 목록 안내 띠(→ W-02, W-05 �
   await expect(page.getByRole('button', { name: '10월 7일' })).toHaveClass(/is-selected/);
   await expect(page.getByText('10월 7일 수요일')).toBeVisible();
   await expect(page.getByText('이 날은 일정이 없어요')).toBeVisible();
-  // 칸 안 짧은 이름 글자는 없음(2026-11-24 K안): 일정 있는 날은 굵은 숫자만(그림 파일이 없으면 그림 칸도 없음)
-  await expect(page.getByRole('button', { name: '10월 23일, 일정 1개' })).toHaveClass(/is-event/);
-  await expect(page.getByRole('button', { name: '10월 23일, 일정 1개' })).toHaveText('23');
-  await expect(page.locator('.hg-cal__short, .hg-cal__art')).toHaveCount(0);
+  // 칸 안 짧은 이름 글자는 없음(2026-11-24 K안): 일정 있는 날은 굵은 숫자 + 숫자 아래 20px 그림 칸(2026-12-18 그림 들어옴)
+  const payday = page.getByRole('button', { name: '10월 23일, 일정 1개' });
+  await expect(payday).toHaveClass(/is-event/);
+  await expect(payday).toHaveText('23');
+  await expect(page.locator('.hg-cal__short')).toHaveCount(0);
+  // 월급날은 고정 그림 wallet(₩ 지폐)
+  await expect(payday.locator('.hg-cal__art img')).toHaveAttribute('src', /wallet/);
   await expect(page.getByRole('button', { name: '오늘' })).toHaveCount(0);
   await axe(page);
 
@@ -915,7 +930,7 @@ test('상세(Y-05): 기록을 마친 회차는 요약 + 기록 고치기, 지남
 
 // ── 2026-11-24 K안(한국 금융 앱 달력형) ──────────────────────────────────────────────
 
-test('달력 K안: 머리 ‹ 10월 ›, 요약 줄, 모든 칸 높이 같음, 칸 숫자 상태, 고른 날 머리 + 음력, 그림 파일이 없으면 그림 칸 없음', async ({
+test('달력 K안: 머리 ‹ 10월 ›, 요약 줄, 모든 칸 높이 같음, 칸 숫자 상태, 고른 날 머리 + 음력, 칸·줄 앞 그림', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -947,8 +962,15 @@ test('달력 K안: 머리 ‹ 10월 ›, 요약 줄, 모든 칸 높이 같음, �
       ...new Set(els.map((e) => Math.round(e.getBoundingClientRect().height))),
     ]);
   expect(heights).toHaveLength(1);
-  // 그림 파일이 아직 없어서 그림 칸과 ‘+n’은 그리지 않음
-  await expect(page.locator('.hg-cal__art')).toHaveCount(0);
+  // 2026-12-18 캘린더 그림 18장이 들어와 칸마다 첫 일정 그림(경조사 먼저): 직접 정하기(그림 키 없음)·가족 행사 모두 기본 gift.
+  // 그림 칸은 20px, 그림이 들어와도 칸 높이는 위에서 본 대로 모두 같음
+  const cellArt = (label: RegExp) =>
+    page.getByRole('button', { name: label }).locator('.hg-cal__art img');
+  await expect(cellArt(/^10월 20일/)).toHaveAttribute('src', /gift/);
+  await expect(cellArt(/^10월 12일/)).toHaveAttribute('src', /gift/);
+  const artBox = await cellArt(/^10월 12일/).boundingBox();
+  expect(Math.round(artBox?.width ?? 0)).toBe(20);
+  expect(await cellArt(/^10월 12일/).getAttribute('alt')).toBe('');
   // 칸 숫자 상태: 일정 있는 날 굵게, 일정 없는 지난 날 stone, 오늘 오렌지, 고른 날 회색 판(오늘을 처음 고름)
   const num = (label: RegExp) => page.getByRole('button', { name: label }).locator('.hg-cal__num');
   await expect(page.getByRole('button', { name: /^10월 12일/ })).toHaveClass(/is-event/);
@@ -973,7 +995,11 @@ test('달력 K안: 머리 ‹ 10월 ›, 요약 줄, 모든 칸 높이 같음, �
   await expect(nextCare.locator('.hg-statblock__title')).toHaveCSS('font-size', '15px');
   await expect(nextCare.locator('.hg-statblock__title')).toHaveCSS('font-weight', '400');
   await expect(page.locator('.hg-cal__giftlink .hg-listrow__label')).toHaveCSS('font-size', '15px');
-  await expect(page.locator('.hg-cal__agenda .hg-list:not(.hg-cal__add) .hg-lead')).toHaveCount(0); // 줄 앞 그림 칸도 그림이 있을 때만
+  // 줄 앞 그림 칸(Lead 32px, 판 없음)도 같은 그림(2026-12-18): 친구 집들이 → gift
+  const agendaLead = page.locator('.hg-cal__agenda .hg-list:not(.hg-cal__add) .hg-lead');
+  await expect(agendaLead).toHaveCount(1);
+  await expect(agendaLead).toHaveClass(/hg-lead--art/);
+  await expect(agendaLead.locator('img')).toHaveAttribute('src', /gift/);
   await axe(page);
 
   // 요약 줄: ‘금융 일정’ 필터는 금융 일정 수, 경조사가 0개면 줄 없음
@@ -1137,4 +1163,113 @@ test('달력 머리 “10월 ⌄” (2026-11-27): ‹ › 없음, ⌄ 누르는 
   await expect(page.getByRole('region', { name: '2026년 10월' })).toBeVisible();
   await expect(page.locator('.hg-cal__date b')).toHaveText('10월 7일 수요일');
   await expect(today).toHaveCount(0);
+});
+
+test('캘린더 그림 18장(2026-12-18): 칸 20px·줄 앞 32px, Y-07 그림 고르기 12개 격자(화면 읽기 이름 = 보이는 물건), 연휴 그림', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  const arts: [number, string, string][] = [
+    [8, 'flower-tulip', '어버이날'],
+    [9, 'diamond', '결혼기념일'],
+    [10, 'baby', '지후 돌잔치'],
+    [12, 'house', '친구 집들이'],
+    [13, 'heart', '연애를 시작한 날'],
+    [16, 'confetti', '생일 파티'],
+    [17, 'users-three', '가족 모임'],
+    [20, 'cake', '어머니 생신'],
+    [22, 'graduation-cap', '동생 졸업식'],
+    [28, 'airplane-tilt', '제주 여행'],
+    [29, 'moon-stars', '명절 인사'],
+    [30, 'gift', '할머니 칠순'],
+  ];
+  db.cares.push(
+    ...arts.map(([day, art_key, name]) =>
+      care({ id: `c-${art_key}`, name, day, art_key, budget: 0 }),
+    ),
+  );
+  // 추석 연휴(설·추석 날짜를 포함해 이어진 공휴일)는 모든 날 같은 그림
+  db.holidays.push(
+    { date: '2026-09-24', name: '추석 연휴', kind: 'holiday' },
+    { date: '2026-09-25', name: '추석', kind: 'holiday' },
+    { date: '2026-09-26', name: '추석 연휴', kind: 'holiday' },
+  );
+  await page.goto('/calendar');
+  for (const [day, key] of arts) {
+    const img = page
+      .getByRole('button', { name: new RegExp(`^10월 ${day}일,`) })
+      .locator('.hg-cal__art img');
+    await expect(img).toHaveAttribute('src', new RegExp(`${key}[.@-]`));
+    expect(await img.getAttribute('alt')).toBe('');
+    expect(Math.round((await img.boundingBox())?.width ?? 0)).toBe(20);
+  }
+  // 금융 일정 월급날(23일, 주말 앞당김)은 고정 그림 wallet
+  await expect(
+    page.getByRole('button', { name: /^10월 23일,/ }).locator('.hg-cal__art img'),
+  ).toHaveAttribute('src', /wallet/);
+  // 칸 높이는 그림이 들어와도 모두 같음
+  const heights = await page
+    .locator('button.hg-cal__day')
+    .evaluateAll((els) => [
+      ...new Set(els.map((e) => Math.round(e.getBoundingClientRect().height))),
+    ]);
+  expect(heights).toHaveLength(1);
+  // 고른 날 줄 앞 칸: 판 없는 32px 그림
+  await page.getByRole('button', { name: /^10월 20일,/ }).click();
+  const lead = page.locator('.hg-cal__agenda .hg-list:not(.hg-cal__add) .hg-lead').first();
+  await expect(lead).toHaveClass(/hg-lead--art/);
+  await expect(lead.locator('img')).toHaveAttribute('src', /cake/);
+  expect(Math.round((await lead.boundingBox())?.width ?? 0)).toBe(32);
+  await axe(page);
+  await shotBoth(page, 'cal-art-y04');
+
+  // 선물 기록(Y-09): 줄 앞 그림 자리는 없음(사진 미리보기만), 그대로
+  await page.goto('/calendar/gifts');
+  await expect(page.getByRole('heading', { name: '선물 기록' })).toBeVisible();
+  await shotBoth(page, 'cal-art-gift');
+
+  // Y-07 그림 고르기: 12개 모두 보이고 화면 읽기 이름은 그림에 보이는 물건
+  await page.goto('/calendar');
+  await addEntry(page, '+ 일정 추가').click();
+  await expect(page.getByRole('heading', { name: '경조사 추가' })).toBeVisible();
+  const grid = page.getByRole('list', { name: '그림 고르기' });
+  await expect(grid.getByRole('button')).toHaveCount(12);
+  const names = await grid
+    .getByRole('button')
+    .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+  expect(names).toEqual([
+    '케이크',
+    '하트',
+    '반지',
+    '보자기 선물',
+    '카네이션',
+    '파티 고깔',
+    '밥상',
+    '리스',
+    '아기 신발',
+    '꽃다발',
+    '비행기',
+    '청사초롱',
+  ]);
+  await page.getByRole('button', { name: '생일', exact: true }).click();
+  await expect(grid.getByRole('button', { name: '케이크' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await grid.getByRole('button', { name: '청사초롱' }).scrollIntoViewIfNeeded();
+  await axe(page);
+  if (shots && test.info().project.name === 'narrow') {
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: '/tmp/shots/cal-art-picker-light.png', fullPage: true });
+  }
+
+  // 9월: 추석 연휴 3일 모두 송편 그림
+  await page.goto('/calendar');
+  await goCalMonth(page, 2026, 9);
+  for (const day of [24, 25, 26])
+    await expect(
+      page.getByRole('button', { name: new RegExp(`^9월 ${day}일`) }).locator('.hg-cal__art img'),
+    ).toHaveAttribute('src', /holiday-chuseok/);
 });

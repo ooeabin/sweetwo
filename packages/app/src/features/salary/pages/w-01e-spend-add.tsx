@@ -54,6 +54,8 @@ export function W01eSpendAdd({
     amount: number;
     /** 메모 한 줄(2026-12-03) */
     memo?: string;
+    /** ‘같이’ 줄의 사람별 금액(2026-12-07 ADR 0013). 있으면 amount는 둘의 합, 상위에서 starter로 변환해 저장 */
+    shares?: { mine: number; partner: number };
     /** 누구 몫(owner를 줄 때만, 없으면 같이) */
     owner: LineOwnerSide;
     /** 직접 정하기 아이콘(2026-12-18, ‘직접 정하기’ 이름 시트에서 고른 것만) */
@@ -72,6 +74,10 @@ export function W01eSpendAdd({
   // 늘 1단계부터 연다(추가를 눌렀는데 2/2가 뜨지 않게)
   const [atPick, setAtPick] = useState(true);
   const [amount, setAmount] = useState<number | null>(null);
+  // ‘같이’(연결)면 내 몫·상대 몫 두 칸(2026-12-07 ADR 0013): 추가 화면에도 편집(W-01d)과 같은 두 칸.
+  // owner가 있고 who가 ‘같이’일 때만 쓰고, 그 밖(나·상대)에는 위 단일 amount를 쓴다
+  const [mine, setMine] = useState<number | null>(null);
+  const [partner, setPartner] = useState<number | null>(null);
   // ‘직접 정하기’ 이름 시트(2026-12-02)
   const [nameSheet, setNameSheet] = useState(false);
   // 메모(2026-12-03 사용자 결정): 접힌 줄 → 시트
@@ -104,14 +110,21 @@ export function W01eSpendAdd({
         .map((c) => ({ key: c.code, name: c.name, art: spendArtKey(c.code) })),
     }))
     .filter((g) => g.chips.length > 0);
-  const unit = amount !== null && amount % 10_000 !== 0;
+  // ‘같이’면 두 칸(합이 총액), 그 밖은 단일 amount. 판정은 모두 총액 기준(각 칸은 1만 원 단위가 아니어도 됨)
+  const twoFields = !!owner && who === 'together';
+  const myLabel = owner?.myName ?? '';
+  const partnerLabel = owner?.partnerName ?? '';
+  const total = twoFields ? (mine ?? 0) + (partner ?? 0) : (amount ?? 0);
+  const entered = twoFields ? mine !== null || partner !== null : amount !== null;
+  const unit = total > 0 && total % 10_000 !== 0;
   // 2026-12-07 사용자 결정: 0원 불가(터치 화면은 시트가 닫힌 뒤 칸 아래로 같은 말)
-  const zeroAmount = amount === 0;
+  const zeroAmount = entered && total === 0;
   // 새 줄이라 바꾸기 전 0원: 0원보다 커서 월급을 넘으면 ‘추가하기’를 막음(06 3-3, 2026-11-26)
-  const check = planInputCheck({ left0, before: 0, after: amount });
-  const ready = name.trim() !== '' && amount !== null && amount > 0 && !unit && !check.blocked;
+  const check = planInputCheck({ left0, before: 0, after: total > 0 ? total : null });
+  const ready = name.trim() !== '' && total > 0 && !unit && !check.blocked;
   // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준)
-  const dirty = name.trim() !== '' || amount !== null || memo.trim() !== '';
+  const dirty =
+    name.trim() !== '' || amount !== null || mine !== null || partner !== null || memo.trim() !== '';
   // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기.
   // 2026-12-16 사용자 결정 “추가하기 화면에서 뭔가 입력하고 뒤로가기 누르면 컨펌창 뜨기, 컨펌하고
   // 뒤로가면 데이터 초기화”(같은 날 ‘안 묻기’ 결정을 되돌림): 화면을 닫는 겹에서 입력한 게 있으면 묻고,
@@ -121,6 +134,8 @@ export function W01eSpendAdd({
     setName('');
     setChip(null);
     setAmount(null);
+    setMine(null);
+    setPartner(null);
     setMemo('');
     setAtPick(true);
   };
@@ -137,6 +152,16 @@ export function W01eSpendAdd({
     setName(c.name);
     setChip(c.code);
     setArt(undefined);
+  };
+  // 누구 몫을 ‘같이’로 바꾸면 단일 금액을 내 몫으로 옮겨 두 칸을 잇고, 다시 ‘나/상대’로 바꾸면 두 칸 합을 단일로(입력값 보존)
+  const changeWho = (v: LineOwnerSide) => {
+    if (v === 'together' && who !== 'together') {
+      setMine(amount);
+      setPartner(0);
+    } else if (v !== 'together' && who === 'together') {
+      setAmount(total > 0 ? total : null);
+    }
+    setWho(v);
   };
   return (
     <FormScreen
@@ -157,17 +182,18 @@ export function W01eSpendAdd({
       // 큰 히어로 문장도 없애고 같은 글을 질문 줄로 내렸다(아래 FormSection title)
       step={{ index: atPick ? 1 : 2, total: 2 }}
       primary={atPick ? undefined : { label: copy.addDone, disabled: !ready, loading: busy }}
-      onSubmit={() =>
-        amount !== null &&
+      onSubmit={() => {
+        if (!ready) return;
         onConfirm({
           name: name.trim(),
           chip,
-          amount,
+          amount: total,
+          ...(twoFields ? { shares: { mine: mine ?? 0, partner: partner ?? 0 } } : {}),
           memo: memo.trim() || undefined,
           owner: owner ? who : 'together',
           art: custom ? art : undefined,
-        })
-      }
+        });
+      }}
     >
       {atPick ? (
         // 1단계: 주제 밑줄 탭 + 그 주제 칩(2026-12-02 사용자 결정 ‘주제 탭 + 그림 칩’).
@@ -223,22 +249,34 @@ export function W01eSpendAdd({
             }
           >
             <FormAmount
-              label={copy.formMonthlyQ}
+              // ‘같이’면 내 몫·상대 몫 두 칸(W-01d와 같은 모양, 2026-12-07 ADR 0013)
+              label={twoFields ? myLabel : copy.formMonthlyQ}
+              showLabel={twoFields}
               sheetTitle={copy.formMonthlyKeypad}
               closeLabel={copy.close}
               confirmLabel={copy.ok}
-              value={amount}
-              onChange={setAmount}
-              // 2026-12-07 사용자 결정: 줄 금액 0원 불가
-              allowZero={false}
-              // 2026-12-02 사용자 결정: 지출에도 빠른 금액 칩(저축·투자보다 한 단계 아래 5·10·30만, 누를 때마다 더함)
-              quick={quickChips.spend}
+              value={twoFields ? mine : amount}
+              onChange={twoFields ? setMine : setAmount}
+              second={
+                twoFields
+                  ? {
+                      label: partnerLabel,
+                      value: partner,
+                      onChange: setPartner,
+                      allowZero: true,
+                    }
+                  : undefined
+              }
+              // 2026-12-07 사용자 결정: 줄 금액 0원 불가(단 ‘같이’ 두 칸은 한쪽 0원 가능, 합만 0원 불가)
+              allowZero={twoFields}
+              // 2026-12-02 사용자 결정: 지출에도 빠른 금액 칩(두 칸일 때는 숨김, W-01d와 같음)
+              quick={twoFields ? undefined : quickChips.spend}
               invalid={unit || zeroAmount}
-              // 2026-12-03 ‘공통 인풋 규칙’: 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내
+              // 2026-12-03 ‘공통 인풋 규칙’: 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내(두 칸은 합 기준)
               error={unit ? copy.tenThousandUnit : zeroAmount ? copy.zeroAmount : undefined}
               below={
                 <>
-                  {amount !== null && (
+                  {entered && total > 0 && (
                     <PlanLeftHint left={check.left} text={shown} onFixIncome={onFixIncome} />
                   )}
                 </>
@@ -249,7 +287,7 @@ export function W01eSpendAdd({
             <FormSection title={copy.ownerQ}>
               <OwnerChoice
                 value={who}
-                onChange={setWho}
+                onChange={changeWho}
                 partnerName={owner.partnerName}
                 myName={owner.myName}
                 title={false}

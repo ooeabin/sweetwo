@@ -18,6 +18,7 @@ import { money, useMask } from '../../../shared/mask';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { ownerOf, useAssetsData } from '../data';
+import { assetGroupTitleArt } from '../group-art';
 import { assetGroupOf, assetGroupSummaries } from '../groups';
 
 const STALE_DAYS = 92; // 3개월 넘게 안 고친 줄 → “금액이 맞나요?”
@@ -154,8 +155,12 @@ export function F02Items() {
       )}
       {g && (
         <section className="hg-stack" aria-label={grp.name}>
-          {/* 종류 합계(F-01 줄 금액과 같음, 내 ‘숨기기’ 포함 H3) */}
-          <SectionHeader title={grp.name} count={m(g.total)} />
+          {/* 종류 합계(F-01 줄 금액과 같음, 내 ‘숨기기’ 포함 H3). 제목 앞 20px 대분류 그림(2026-12-18, 항목 줄은 같은 종류라 그림 없이) */}
+          <SectionHeader
+            lead={assetGroupTitleArt(side, grp.key)}
+            title={grp.name}
+            count={m(g.total)}
+          />
           <div className="hg-list">
             {grp.key === 'invest' && inv.gain !== null && inv.gain !== 0 && (
               // 9번 투자 묶음 줄(누를 수 없음): “안 판 수익 +200만 원(+25%)”. 보조 정보 줄(2026-11-27 강약 기준 2차)

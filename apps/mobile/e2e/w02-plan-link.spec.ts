@@ -114,7 +114,7 @@ test('다 확인: 같은 종이에 완료 상태와 목록을 함께 보여 주�
   // 2026-12-14 ADR 0014 결정 4: 마지막 줄 시트는 결산이 끝난다고 먼저 알려 주고,
   // 확인하면 “이번 달 결산을 마쳤어요” 안내가 뜬다(‘결산표 보기’는 광고 뒤 W-21, 아래 따로 본다)
   await goRow(page, '용돈').click();
-  await expect(page.getByRole('dialog')).toContainText('이 줄을 확인하면 이번 달 결산이 끝나요');
+  await expect(page.getByRole('dialog')).toContainText('이 항목을 확인하면 이번 달 결산이 끝나요');
   await page.getByRole('dialog').getByRole('button', { name: '계획대로 했어요' }).click();
   const close = page.getByRole('alertdialog', { name: '이번 달 결산을 마쳤어요' });
   await expect(close).toBeVisible();
