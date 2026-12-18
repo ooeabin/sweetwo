@@ -73,8 +73,6 @@ export function CheckLine({
   readOnly,
   viewOnly = false,
   onOther,
-  onSkip,
-  onItem,
   lead,
   keepCheck,
   entry = 'w02',
@@ -97,10 +95,6 @@ export function CheckLine({
   viewOnly?: boolean;
   /** 시트 ‘다른 금액으로 했어요’(W-02a) */
   onOther?: () => void;
-  /** W-05 ‘이번 달은 못 했어요’ */
-  onSkip?: () => void;
-  /** 저금 줄 시트 ‘저금 보기’(W-10) */
-  onItem?: () => void;
   /** 줄 앞 아이콘(홈) */
   lead?: ReactNode;
   /** 체크할 수 없는 줄에도 빈 체크 칸을 남김(‘전체’ 칩 정렬, 2026-12-18) */
@@ -204,7 +198,7 @@ export function CheckLine({
   const open = (!done || !!line.auto) && !readOnly && !viewOnly;
   // 상태 줄은 체크한 줄도 시트로 ‘체크 풀기’(2026-11-19)
   const unlockable = button && done && !readOnly && !viewOnly;
-  const canSheet = !!((open && (onOther || onSkip || button)) || onItem || unlockable);
+  const canSheet = !!((open && (onOther || button)) || unlockable);
   const stateLabel = viewOnly
     ? copy.viewLabel(said, amount, line.state)
     : tone === 'done'
@@ -281,17 +275,10 @@ export function CheckLine({
                   {copy.otherAmount}
                 </Button>
               )}
-              {open && !skipped && onSkip && (
-                <Button block variant="link" className="hg-btn--quiet" onClick={pick(onSkip)}>
-                  {copy.skipThis}
-                </Button>
-              )}
-              {/* 저금 보기는 글자 버튼(2026-11-12 S6-15, 20 W-02 6번) */}
-              {onItem && (
-                <Button block variant="link" onClick={pick(onItem)}>
-                  {copy.seeItem}
-                </Button>
-              )}
+              {/* 2026-12-18 사용자 결정 “‘이번 달은 건너뛸게요’ 기능 자체를 없애자”: 줄 시트에서 건너뛰기를 뺐다
+                  (이미 건너뛴 줄은 그대로 보이고, 서버 상태값은 스키마 추가만 원칙대로 남겨 둔다) */}
+              {/* 2026-12-18 사용자 결정 “상세 보기 제거 — 항목 수정·추가·삭제는 체크리스트에서 할 수 없고
+                  템플릿에서만”: 줄 시트에서 저축·투자 상세(W-10)로 가던 글자 버튼을 없앴다 */}
             </>
           }
         >

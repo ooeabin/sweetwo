@@ -2950,7 +2950,7 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 /* W-02: 흰 바탕에 오른쪽 아래 모서리를 접은 포스트잇 한 장을 둔다. */
 :is(html, body, .hg-frame--alt):has(.hg-w02page, .hg-skelpaper) { background: var(--surface); }
 .hg-w02page { gap: var(--gap-box); padding-top: var(--gap-box); }  /* `.hg-page > *`가 자식 margin-block을 0으로 만들어 머리 아래 간격을 안쪽 여백으로 둔다 */
-.hg-w02paper, .hg-skelpaper { position: relative; display: flex; flex-direction: column; min-width: 0; padding: var(--gap-box-in) var(--space-5) var(--space-4); border-radius: var(--radius-xs) var(--radius-xs) 0 var(--radius-xs); background: var(--income-surface); box-shadow: var(--shadow-1); }
+.hg-w02paper, .hg-skelpaper { position: relative; display: flex; flex-direction: column; min-width: 0; padding: var(--gap-box-in) var(--space-5) var(--space-4); border-radius: var(--radius-xs) var(--radius-xs) 0 var(--radius-xs); background: var(--income-surface); box-shadow: var(--shadow-2); }  /* 2026-12-18 사용자 결정 “포스트잇다웠으면, 그림자를 살짝”: 종이가 살짝 떠 보이게 shadow-1 → shadow-2 */
 .hg-w02paper::after, .hg-skelpaper::after {
   content: "";
   position: absolute;

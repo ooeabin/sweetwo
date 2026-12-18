@@ -47,9 +47,8 @@ import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
 import { spoken } from '../../../shared/masked-text';
 import { watchAd } from '../../../shared/ads';
-import { toast } from '../../../shared/toast';
 import { MainFrame } from '../../frame';
-import { CheckLine, checkToast, goalLineName, isPast, lineName } from '../check-line';
+import { CheckLine, goalLineName, isPast, lineName } from '../check-line';
 import { PersonDot } from '../../../shared/person';
 import { copy, spendLineArt } from '../copy';
 import {
@@ -62,7 +61,6 @@ import {
 } from '../cycle';
 import {
   useChangedLines,
-  useCheck,
   useChecklists,
   useGoals,
   useMe,
@@ -117,7 +115,6 @@ export function W02PaydayConfirm() {
   const shownPayday = useShownPayday();
   const saving = useSavingItems();
   const { masked } = useMask();
-  const check = useCheck('w02');
   const today = todayKst();
   const paydayNone = !!me.data?.payday_none;
   const period = useQuery({
@@ -521,23 +518,9 @@ export function W02PaydayConfirm() {
   const ownerPeople = [me.data, partner.data]
     .filter((x): x is NonNullable<typeof x> => !!x)
     .map((x) => ({ id: x.id, name: x.nickname ?? '', starter: x.id === sp.created_by }));
-  const itemOf = (id: string | null) => (saving.ready && id ? saving.byId(id) : undefined);
   const nameOf = (l: PayCheckLine) => lineName(l, goalName);
 
   // 줄 하나 건너뛰기(“이번 달은 건너뛸게요”). 2026-12-04: Toast ‘되돌리기’ 없앰(줄을 다시 누르면 바꿀 수 있음)
-  const skip = (l: PayCheckLine) => {
-    void check(l, 'skipped')
-      .then((res) =>
-        checkToast(res, {
-          line: l,
-          name: nameOf(l),
-          amount: '',
-          to: 'skipped',
-          personName,
-        }),
-      )
-      .catch(() => toast(copy.failed));
-  };
   // 2026-12-18 사용자 결정 “각 항목들 앞에 항목에 해당하는 이모지 넣어 줘(템플릿에서 쓴)”:
   // W-01 템플릿 줄과 같은 그림(저축·투자는 종류 칩 그림, 지출은 이름 칩 그림). 파일이 없으면 Illustration이 null
   const lineArt = (l: PayCheckLine) => {
@@ -577,15 +560,9 @@ export function W02PaydayConfirm() {
             ? undefined
             : () => nav(`${loc.pathname}${loc.search}`, { state: { other: l.id } })
         }
-        onSkip={!lineOpen || l.state === 'skipped' ? undefined : () => skip(l)}
         last={l.id === lastLineId}
         onFinish={() => setClosed(true)}
         changed={changed.has(l.id)}
-        onItem={
-          ago === 0 && l.kind === 'saving' && l.goal_id && itemOf(l.goal_id)
-            ? () => nav(savingPaths.item(l.goal_id ?? ''))
-            : undefined
-        }
       />
     );
   };

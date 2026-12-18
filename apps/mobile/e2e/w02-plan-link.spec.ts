@@ -92,23 +92,14 @@ test('줄 나머지를 누르면 줄 시트, 완료 버튼은 시트에서 체�
   const sheet = page.getByRole('dialog', { name: '식비 880,000원' });
   await expect(sheet.getByRole('button', { name: '계획대로 했어요' })).toBeVisible();
   await expect(sheet.getByRole('button', { name: '다른 금액으로 했어요' })).toBeVisible();
-  // 건너뛰기는 회색 채움이 아닌 글자 버튼(hg-btn--link hg-btn--quiet, 2026-11-23)
-  const skipBtn = sheet.getByRole('button', { name: '이번 달은 건너뛸게요' });
-  await expect(skipBtn).toBeVisible();
-  await expect(skipBtn).toHaveClass(/hg-btn--link/);
-  await expect(skipBtn).toHaveClass(/hg-btn--quiet/);
-  await expect(skipBtn).not.toHaveClass(/hg-btn--secondary/);
-  expect((await skipBtn.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  // 2026-12-18 사용자 결정 “‘이번 달은 건너뛸게요’ 기능 자체를 없애자” + “상세 보기 제거”
+  await expect(sheet.getByRole('button', { name: '이번 달은 건너뛸게요' })).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: '상세 보기' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   // 완료 버튼 → 시트 → 체크 풀기
   await uncheckRow(page, '청약');
   await expect.poll(() => linesOf(db)[0]?.state).toBe('wait');
   await expect(goRow(page, '청약')).toBeVisible();
-  // 건너뛰기 → 건너뜀 버튼(회색) + 아래로
-  await page.locator('.hg-transfer__open', { hasText: '용돈' }).click();
-  await page.getByRole('button', { name: '이번 달은 건너뛸게요' }).click();
-  await expect(skippedRow(page, '용돈')).toContainText('건너뜀');
-  await expect(names(page).last()).toHaveText('용돈');
 });
 
 test('다 확인: 같은 종이에 완료 상태와 목록을 함께 보여 주고, 체크를 풀면 남은 항목을 보여 줌', async ({
