@@ -62,9 +62,11 @@ select is((pg_temp.cl()).split_id, current_setting('test.upcoming_template')::uu
 select is((select array_agg(name order by name) from public.pay_check_line
   where checklist_id = (pg_temp.cl()).id and state = 'wait'), array['교통비'],
   '미리 만든 확인 목록의 대기 줄을 새 템플릿으로 교체');
-select is((select state::text from public.pay_check_line
-  where checklist_id = (pg_temp.cl()).id and name = '월세'), 'checked',
-  '미리 체크한 기록은 템플릿을 바꿔도 보존');
+-- 2026-12-18 사용자 결정 ‘같이 지운다(일관성)’(20270217090000): 새 템플릿에 없는 줄은
+-- 미리 체크해 둔 줄이어도 목록에서 빠진다(예전에는 보존했다)
+select is((select count(*)::int from public.pay_check_line
+  where checklist_id = (pg_temp.cl()).id and name = '월세'), 0,
+  '새 템플릿에 없는 줄은 미리 체크한 줄이어도 빠짐');
 
 -- 4) 월 수입날이 지난 뒤 첫 확인에서는 평소처럼 한 번 넣는다
 reset role;

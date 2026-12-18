@@ -100,7 +100,7 @@ test('월 수입 0원: W-01은 월 수입 0원 줄을 보여 주고 고칠 수 �
   await heading(page, '이번 달 수입 체크');
   await expect(page.getByText('월 수입을 넣으면 월 수입 계획을 만들어 드려요')).toHaveCount(0);
   await expect(page.getByText('월 수입 알려 주기')).toHaveCount(0);
-  await expect(page.getByText('확인할 항목이 없어요', { exact: true })).toBeVisible();
+  await expect(page.getByText('체크할 항목이 없어요', { exact: true })).toBeVisible();
   await axe(page);
   await openFirstTemplate(page);
 

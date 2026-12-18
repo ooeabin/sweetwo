@@ -61,6 +61,7 @@ import { MainFrame } from '../../frame';
 import { goalLineName } from '../check-line';
 import { copy, spendChipCategory, spendLineArt } from '../copy';
 import {
+  useChecklists,
   useGoals,
   useMe,
   usePartner,
@@ -95,6 +96,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   const space = useSpace();
   const goals = useGoals();
   const splits = useSplits();
+  // 이번 달 확인 목록(이미 체크한 줄을 지울 때 더 세게 알리려고, 2026-12-18 사용자 결정)
+  const checklists = useChecklists();
   const partner = usePartner();
   const today = todayKst();
   const monthStart = `${today.slice(0, 8)}01`;
@@ -138,7 +141,7 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   // 저장하지 않은 초안을 들고 떠날 때(확인창 기준 ②, 공통 훅 shared/confirm)
   const leave = useLeaveConfirm();
   // 줄 지우기(확인창 기준 ①, 2026-12-17 사용자 결정): 초안에서 빼는 것도 묻는다
-  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeForeverBody });
+  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeLineBody });
   // 저축·투자 묶음(2026-11-18 W-13을 합침): 줄마다 모은 금액·진행, 방금 만든 줄 강조
   const saving = useSavingItems();
   const [fresh, setFresh] = useState<string | null>(null);
@@ -164,6 +167,19 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     : (activePlanTemplate(joints) ?? undefined);
   // 이번 달 쓰는 템플릿이 아니면 월급날 확인 목록·홈과 이어지지 않는다(그 템플릿만 고친다)
   const isCurrent = !!split?.is_active;
+  /**
+   * 이번 달에 이미 체크(또는 건너뜀)한 줄(2026-12-18 사용자 결정 “이미 체크된 항목을 템플릿에서 지울 때는
+   * 에러 색상으로 더 강하게 경고”). 체크한 줄은 템플릿을 고쳐도 그대로 남지만(sync_checklist는 대기 줄만
+   * 다시 만든다), 지우는 사람에게는 알려 준다. 이번 달 쓰는 템플릿일 때만 뜻이 있다
+   */
+  const checkedLines = new Set(
+    isCurrent
+      ? (checklists.data ?? [])
+          .flatMap((c) => c.pay_check_line ?? [])
+          .filter((l) => l.state !== 'wait' && l.split_line_id)
+          .map((l) => l.split_line_id as string)
+      : [],
+  );
   const canEdit = !!split && !pending;
   const serverLines = [...(split?.split_line ?? [])].sort((a, b) => a.sort - b.sort);
   // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 줄을 고쳐도 바로 저장하지 않고 초안(features/salary/plan-draft)에
@@ -854,7 +870,11 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         const id = sheetLine.id;
         const name = nameOf(sheetLine);
         setSheet(null);
-        removeAsk.ask(name, () => draft.remove(id));
+        removeAsk.ask(
+          name,
+          () => draft.remove(id),
+          checkedLines.has(id) ? sharedCopy.removeCheckedBody : undefined,
+        );
       }}
     />
   ) : sheetIncome ? (
@@ -883,22 +903,23 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     spend: spendSum,
     lines: savingLines.length + spendLines.length,
   });
-  // 2026-12-17 사용자 결정 “저축·투자/지출 돈 분배한 남은 금액 각각 알려줘야 할 것 같은데”:
-  // 사람마다 ‘제 월 수입 − 제가 낼 줄 금액 합’(core `leftoverMine`). 기준은 미계획과 같은 정기 월 수입(20 W-01 4e)
-  // 2026-12-17 사용자 결정 “둘 다 아무것도 계획 안 된 상태에서도 남은 금액 영역 보여 주지 말자”:
-  // 도넛·범례가 나오는 때(계획한 줄이 있을 때)만 함께 그린다
-  const remains =
+  // 2026-12-18 사용자 결정 “미계획이랑 남은 금액을 통합해서, 미계획 자리에 냥·댕처럼 각각 나눠진 걸로”:
+  // 사람마다 ‘제 월 수입 − 제가 낼 줄 금액 합’(core `leftoverMine`)을 **미계획 범례 줄 오른쪽**에 둔다.
+  // 따로 두던 ‘남은 금액’ 묶음은 없앴다(2026-12-17에 만든 자리)
+  const remainValues =
     twoPeople && p && summary.chart
-      ? [m, p].map((x) => {
-          const value = leftoverMine(x.monthly_income ?? 0, lines, { me: x.id, starterId });
-          return {
-            id: `remain-${x.id}`,
-            name: x.nickname || (x.id === m.id ? copy.ownerMeFallback : copy.partnerFallback),
-            amount: shown(won(value)),
-            short: value < 0,
-          };
-        })
+      ? [m, p].map((x) => ({
+          id: `remain-${x.id}`,
+          name: x.nickname || (x.id === m.id ? copy.ownerMeFallback : copy.partnerFallback),
+          value: leftoverMine(x.monthly_income ?? 0, lines, { me: x.id, starterId }),
+        }))
       : undefined;
+  const remains = remainValues?.map((x) => ({
+    id: x.id,
+    name: x.name,
+    amount: shown(won(x.value)),
+    short: x.value < 0,
+  }));
   const showChart = summary.chart;
   const remaining = { key: 'free', name: copy.legendFreeName, value: left, short: summary.over };
   // 빈 지출 카드: 고정지출·생활비·직접 추가 줄이 하나도 없을 때(용돈·보내기 줄은 셈하지 않음). ‘+ 지출 추가’가 W-01e를 첫 달 칩(월세 …)으로 엶(spendAsk)
@@ -994,8 +1015,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
             // 2026-12-17 사용자 결정 “8,700,000원에 밑줄로 경로 만들자 클릭하면 수입 기록 화면으로 이동”
             onAmount={canEditIncome ? { label: copy.moneyInList, onClick: openMoneyIn } : undefined}
             people={incomePeople}
-            remains={remains}
-            remainsLabel={copy.remainsLabel}
             empty={
               summary.empty
                 ? {
@@ -1045,13 +1064,16 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
                       { kind: 'saving', name: copy.savingGroup, percent: ratio.saving },
                       { kind: 'spend', name: copy.spendGroup, percent: ratio.spend },
                       // 2026-11-26 사용자 결정: 미계획이 0원이면 범례 줄 없음(넘치거나 남을 때만)
-                      ...(left !== 0
+                      // 2026-12-18 사용자 결정: 미계획 줄은 사람별 남은 금액을 오른쪽에 나눠 보여 준다.
+                      // 사람별 값이 하나라도 0이 아니면 합이 0원이어도 줄을 둔다(한쪽이 넘고 한쪽이 남는 경우)
+                      ...(left !== 0 || remainValues?.some((x) => x.value !== 0)
                         ? [
                             {
                               kind: 'free' as const,
                               name: copy.legendFreeName,
                               amount: shown(won(left)),
                               short: summary.over,
+                              people: remains,
                             },
                           ]
                         : []),

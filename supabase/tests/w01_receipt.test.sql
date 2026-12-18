@@ -127,11 +127,13 @@ select throws_ok(format('select public.split_reorder(%L, %L::uuid[])', pg_temp.s
   pg_temp.sl(auth.uid(), 'fixed'), pg_temp.sl(auth.uid(), 'living'), pg_temp.sl(auth.uid(), 'custom', '아파트 관리비')]),
   '22023', 'bad_order', '묶음 사이로는 못 옮김');
 
--- 기본 줄 지우기: 체크한 고정지출은 이번 달 기록으로 남고, 체크 안 한 생활비는 이번 달에서도 빠짐
+-- 기본 줄 지우기: 체크한 고정지출도, 체크 안 한 생활비도 이번 달 목록에서 빠짐(2026-12-18)
 select lives_ok(format('select public.split_line_delete(%L)', pg_temp.sl(auth.uid(), 'fixed')), '고정지출 지우기');
 select is(pg_temp.sl(auth.uid(), 'fixed'), null, '월급 계획에서 빠짐');
-select results_eq($$ select * from pg_temp.cl(auth.uid(), 'fixed') $$, $$ values ('checked', 880000::bigint) $$,
-  '이미 체크한 줄은 이번 달에 남음');
+-- 2026-12-18 사용자 결정 “체크한 기록이 삭제돼야지”(20270216090000·20270217090000):
+-- 템플릿에서 지운 줄은 이미 체크한 줄이어도 이번 달 목록에서 함께 빠진다
+select is((select count(*)::int from pg_temp.cl(auth.uid(), 'fixed')), 0,
+  '이미 체크한 줄도 지우면 이번 달에서 빠짐');
 select public.split_line_delete(pg_temp.sl(auth.uid(), 'living'));
 select is((select count(*)::int from pg_temp.cl(auth.uid(), 'living')), 0, '체크 안 한 줄은 이번 달에서도 빠짐');
 -- 되돌리기: 같은 자리(2)에 같은 금액
@@ -139,7 +141,7 @@ select lives_ok(format('select public.split_line_add(%L, %L, 800000, %L, null, 3
   '지운 생활비 되돌리기');
 select is(pg_temp.order_of(auth.uid()), '내 집 마련,청약,용돈,식비,아파트 관리비', '같은 자리로');
 
--- 저금 줄 지우기 = 그만 모음(기록은 남음)
+-- 저금 줄 지우기 = 그만 모음(이번 사이클 확인 기록도 함께 빠짐, 2026-12-18)
 select lives_ok(format('select public.split_line_delete(%L)', pg_temp.sl(auth.uid(), 'saving', '청약')), '저금 줄 지우기');
 select ok((select closed_at is not null and deleted_at is null from public.goal where name = '청약'), '그만 모음(휴지통 아님)');
 select is(pg_temp.sl(auth.uid(), 'saving', '청약'), null, '월급 계획에서 빠짐');

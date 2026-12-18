@@ -12,6 +12,7 @@ export function Modal({
   onCancel,
   busy = false,
   tone = 'danger',
+  bodyTone,
 }: {
   title: string;
   body?: string;
@@ -22,14 +23,20 @@ export function Modal({
   busy?: boolean;
   /** 실행 버튼 색. 되돌릴 수 있는 바꾸기 확인(P-04 관리 방식, 2026-11-09 round 3)은 primary, 그 밖에는 danger */
   tone?: 'danger' | 'primary';
+  /** 본문 글자색. 더 세게 알려야 하는 지우기(이미 체크한 줄)는 'danger'(2026-12-18 사용자 결정) */
+  bodyTone?: 'danger';
 }) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
+  // 2026-12-18 제보 “한 글자 쓰고 아웃 포커스”: 닫기 함수가 바뀔 때마다 이 효과가 다시 돌면
+  // 그때마다 포커스를 되돌려 입력이 끊긴다. 함수는 ref로 들고 효과는 열 때 한 번만 돈다
+  const cancel = useRef(onCancel);
+  cancel.current = onCancel;
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     box.current?.querySelector<HTMLButtonElement>('button')?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel();
+      if (e.key === 'Escape') cancel.current();
       if (e.key !== 'Tab' || !box.current) return;
       const els = [...box.current.querySelectorAll<HTMLElement>('button:not([disabled])')];
       const first = els[0];
@@ -48,7 +55,7 @@ export function Modal({
       window.removeEventListener('keydown', onKey);
       prev?.focus();
     };
-  }, [onCancel]);
+  }, []);
   return (
     <div
       className="hg-scrim"
@@ -69,7 +76,10 @@ export function Modal({
           {title}
         </h2>
         {body && (
-          <p id={`${id}-b`} className="hg-modal__body">
+          <p
+            id={`${id}-b`}
+            className={bodyTone ? `hg-modal__body hg-modal__body--${bodyTone}` : 'hg-modal__body'}
+          >
             {body}
           </p>
         )}

@@ -19,18 +19,23 @@ test('고정 버튼이 없는 W-02에서 토스트가 화면 아래에 뜸(확�
   await open(page, '/salary');
   await expect(page.locator('.hg-stickybar')).toHaveCount(0);
 
+  // 2026-12-18: ‘다른 금액으로 했어요’는 같은 시트 안에서 금액(기본 0원)·사유를 받고 ‘확인’
   await page.locator('.hg-transfer__open', { hasText: '식비' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button', { name: '다른 금액으로 했어요' }).click();
-  await page.getByRole('textbox', { name: '얼마를 보냈어요?' }).fill('700000');
-  await page.getByRole('button', { name: '다음' }).click();
+  await page.getByRole('dialog').getByLabel('얼마로 했어요?').fill('700000');
+  await page.getByRole('dialog').getByRole('button', { name: '확인' }).click();
   await expect(page.locator('.hg-toast')).toContainText('확인했어요');
   await expect(page.locator('.hg-toast')).toBeInViewport();
 
+  // 2026-12-18 사용자 결정: 0원도 ‘확인’ 상태다(건너뛰기는 없앰)
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.locator('.hg-transfer__open', { hasText: '청약' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button', { name: '다른 금액으로 했어요' }).click();
-  await page.getByRole('textbox', { name: '얼마를 보냈어요?' }).fill('0');
-  await page.getByRole('button', { name: '다음' }).click();
-  await expect(page.locator('.hg-toast')).toContainText('건너뛰었어요');
+  await page.getByRole('dialog').getByRole('button', { name: '확인' }).click();
+  // 저축·투자 줄 Toast는 지출 줄(‘확인했어요’)과 문구가 다르다
+  await expect(page.locator('.hg-toast')).toContainText('청약에 0원 더했어요');
   await expect(page.locator('.hg-toast')).toBeInViewport();
 
   // 키보드가 열려 화면이 줄어든 만큼 작은 높이에서도 겹치지 않음
@@ -76,7 +81,7 @@ test('토스트 바깥을 누르면 닫힘: 0.4초 유예가 지난 뒤부터', 
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/salary');
-  const title = page.getByRole('heading', { name: '이번 달 수입 체크' });
+  const title = page.getByRole('heading', { name: /수입 체크$/ }).first(); // 2026-12-18: 제목은 “9월 수입 체크”
   await expect(title).toBeVisible();
   await page.locator('.hg-transfer__open', { hasText: '식비' }).click();
   await page.getByRole('button', { name: '계획대로 했어요' }).click();
@@ -100,7 +105,7 @@ test('행동 버튼이 있는 토스트(다시 시도)는 바깥을 눌러도 �
   seed(db);
   await page.route('**/rest/v1/rpc/check_pay_line', (r) => r.fulfill({ status: 500, body: '{}' }));
   await page.goto('/salary');
-  const title = page.getByRole('heading', { name: '이번 달 수입 체크' });
+  const title = page.getByRole('heading', { name: /수입 체크$/ }).first(); // 2026-12-18: 제목은 “9월 수입 체크”
   await page.locator('.hg-transfer__open', { hasText: '식비' }).click();
   await page.getByRole('button', { name: '계획대로 했어요' }).click();
   const toast = page.locator('.hg-toast', { hasText: '다시 시도' });

@@ -53,8 +53,8 @@ test('뼈대는 한 번 보이면 0.4초는 유지된다(떴다 사라지지 않
   await page.route(`${SB}/**`, slowPlan(80));
   await page.goto('/salary');
   await watchSkeleton(page);
-  await expect(page.locator('.hg-skelpaper')).toBeVisible();
-  await expect(page.locator('.hg-w02paper')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('.hg-skelpaper').first()).toBeVisible();
+  await expect(page.locator('.hg-w02paper').first()).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('.hg-skel')).toHaveCount(0);
   expect(await skelSpan(page)).toBeGreaterThan(350);
 });

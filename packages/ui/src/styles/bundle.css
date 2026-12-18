@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (429f48ba). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (07a0697b). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -23,6 +23,8 @@
 .hg-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .hg-row--fill > * { flex: 1; }  /* 버튼 두 개를 반씩 */
 .hg-stack { display: flex; flex-direction: column; gap: var(--space-3); }
+/* 입력 칸이 이어지는 자리(시트 안 폼): 칸 사이는 공통 입력 간격 16(2026-12-18) */
+.hg-stack--form { gap: var(--space-4); }
 /* 버튼·링크로 쓰는 요소의 기본 모양 지우기(특이도 0이라 각 컴포넌트 값이 이김) */
 :where(button, a):where(.hg-tab, .hg-seg__item, .hg-menu__item, .hg-cmd__item, .hg-cal__day, .hg-nav, .hg-sechead__more, .hg-acc__q, .hg-drawer__item, .hg-drawer__profile, .hg-addrow, .hg-hubband__main, .hg-hubband__btn, .hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-hubrank, .hg-together__slide, .hg-together__more, .hg-toggle, .hg-option, .hg-select, .hg-listrow, .hg-task, .hg-task__text, .hg-check, .hg-result, .hg-cal__event) { box-sizing: border-box; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 /* 키보드 포커스: 2px focus 링, 바깥 2px */
@@ -273,6 +275,8 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 @keyframes hg-modal-in { from { transform: translateY(12px) scale(0.98); } }
 .hg-modal__title { font: var(--text-title-2); font-weight: var(--weight-semibold); letter-spacing: -0.2px; }
 .hg-modal__body { font: var(--text-body); color: var(--slate); }
+/* 더 세게 알려야 하는 지우기(이미 체크한 줄)만 오류 색 본문(2026-12-18 사용자 결정 “에러 색상으로 더 강하게 경고”) */
+.hg-modal__body--danger { color: var(--danger); }
 .hg-modal__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 /* 2026-11-10 QA 2구간: 좁은 창에서 버튼 글자가 길면(O-31 ‘월급 없이 시작할게요’) 상자가 화면 밖으로 넘치지 않게. 한 줄에 반씩, 안 들어가면 두 줄(주 버튼 아래) */
 .hg-scrim > .hg-modal { min-width: 0; }
@@ -2910,13 +2914,20 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 /* 2026-11-16 메뉴·화면 점검 PR-1 ─────────────────────────────────────────────
    작은 누르는 칸(구간 알약, 작은 글자 알약 버튼 ‘모두 읽음’ ‘사진 바꾸기’ ‘켜기’, ‘달력 ›’, 36px 이하 아이콘 버튼(달력 이전·다음 달, 지우기),
    눌러서 고치는 큰 금액 ‘내 월급 고치기’)은 보이는 크기는 그대로 두고 보이지 않는 44px 칸을 덧댐. 어드민은 제 규칙 그대로 */
-:where(.hg-btn--sm, .hg-seg__item, .hg-sechead__more, .hg-iconbtn:not(.hg-iconbtn--dot), .hg-datepill, .hg-linetab):not(.hg-admin *) { position: relative; }  /* 2026-11-27 ‘버튼·색 정리’ 결정 9: W-02 날짜 알약(28), 두 글자 밑줄 탭(폭 26)도 44 */
-:where(.hg-btn--sm, .hg-seg__item, .hg-sechead__more, .hg-iconbtn:not(.hg-iconbtn--dot), .hg-datepill, .hg-linetab):not(.hg-admin *)::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+:where(.hg-btn--sm, .hg-seg__item, .hg-sechead__more, .hg-iconbtn:not(.hg-iconbtn--dot), .hg-datepill, .hg-w02hero__month--pick, .hg-linetab):not(.hg-admin *) { position: relative; }  /* 2026-11-27 ‘버튼·색 정리’ 결정 9: W-02 날짜 알약(28), 두 글자 밑줄 탭(폭 26)도 44 */
+:where(.hg-btn--sm, .hg-seg__item, .hg-sechead__more, .hg-iconbtn:not(.hg-iconbtn--dot), .hg-datepill, .hg-w02hero__month--pick, .hg-linetab):not(.hg-admin *)::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 /* W-02 이번 달 월급 체크 새 구조(2026-11-19 사용자 확정 시안): 가운데 날짜 알약 + 큰 금액 + 보조 한 줄, 필터 칩, 줄(이름 + 종류 한 줄 / 금액 + 상태 버튼), 수입 상자, 아래 고정 주 버튼, 다 확인 상태 */
 .hg-w02hero { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-3) 0 var(--space-4); text-align: center; }
 .hg-datepill { display: inline-flex; align-items: center; gap: var(--space-1); height: 32px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: var(--surface-alt); color: var(--ink-2); font: var(--weight-semibold) 13px/18px var(--font-sans); }
 button.hg-datepill { cursor: pointer; }
-.hg-w02hero__amt { margin: var(--space-3) 0 0; font: var(--text-display); letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+.hg-w02hero__amtrow { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.hg-w02hero__amtrow > .hg-iconbtn { margin-left: auto; }  /* 지난 사이클 고르기 ⌄(2026-12-18): 금액 줄 오른쪽 끝 */
+.hg-w02hero__amt { margin: 0; font: var(--text-display); letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+/* 큰 금액 앞 작은 달 이름(2026-12-18 사용자 결정 “날짜 알약 제거하고 금액 앞에 작은 글씨로 12월만 적자”):
+   예전 날짜 알약(hg-datepill “12월 31일 수입”) 자리를 대신한다. 13/400 slate, 글자 사이·숫자 모양은 큰 금액과 떼어 둔다.
+   지난 사이클이 더 있으면 같은 글씨에 ⌄가 붙은 버튼(--pick, 누르는 칸 44는 아래 공통 규칙) */
+.hg-w02hero__month { flex: none; font: var(--text-note); letter-spacing: normal; font-variant-numeric: normal; color: var(--slate); }
+button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: var(--slate); cursor: pointer; }
 .hg-w02hero__bar { display: block; width: 100%; max-width: 240px; height: 8px; margin-top: var(--space-3); border-radius: var(--radius-full); background: var(--bar-track); overflow: hidden; }  /* 2026-11-19 날짜 없는 사람 W-02 “수입 / 월급 계획” 막대(중립 ink-2, 오렌지 아님) */
 .hg-w02hero__bar > i { display: block; height: 100%; border-radius: inherit; background: var(--ink-2); }
 .hg-w02hero__meta { margin: 0; font: var(--text-body-sm); color: var(--slate); }
@@ -2942,22 +2953,93 @@ button.hg-datepill { cursor: pointer; }
 .hg-checklist__none { margin: 0; padding: var(--space-8) 0; text-align: center; font: var(--text-body); color: var(--slate); }
 
 /* W-02: 흰 바탕에 오른쪽 아래 모서리를 접은 포스트잇 한 장을 둔다. */
-:is(html, body, .hg-frame--alt):has(.hg-w02paper, .hg-skelpaper) { background: var(--surface); }
+:is(html, body, .hg-frame--alt):has(.hg-w02page, .hg-skelpaper) { background: var(--surface); }
 .hg-w02page { gap: var(--gap-box); padding-top: var(--gap-box); }  /* `.hg-page > *`가 자식 margin-block을 0으로 만들어 머리 아래 간격을 안쪽 여백으로 둔다 */
-.hg-w02paper, .hg-skelpaper { position: relative; display: flex; flex-direction: column; min-width: 0; padding: var(--gap-box-in) var(--space-5) var(--space-4); border-radius: var(--radius-xs) var(--radius-xs) 0 var(--radius-xs); background: var(--income-surface); box-shadow: var(--shadow-1); }
+/* 포스트잇(2026-12-18 사용자 결정 “포스트잇다웠으면 좋겠는데 그림자를 살짝” + “접힌 모서리 쪽 그림자가 접힌 곳을
+   안 따라옴” + “그림자는 조금만 줄이자”): 종이 모양(오른쪽 아래 모서리를 잘라 냄)과 그림자는 **뒤에 깔린 한 장**이 맡는다.
+   그림자를 종이 상자(또는 감싼 자리)에 filter로 주면 그 안의 바텀시트(position: fixed)가 그 상자를 기준으로 잡혀
+   화면 아래가 아니라 종이 안에 뜬다(같은 날 제보 “체크 박스 누르면 바텀 모달로 안 뜨고 이상하게 떠”) */
+.hg-w02paper, .hg-skelpaper {
+  position: relative;
+  z-index: 0;  /* 뒤에 깔린 종이 한 장(::before, z -1)이 보이게. 시트는 body로 옮겨 그려 갇히지 않는다(2026-12-18) */
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--gap-box-in) var(--space-5) var(--space-4);
+  background: none;
+}
+.hg-w02paper::before, .hg-skelpaper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-xs);
+  background: var(--income-surface);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--space-5)),
+    calc(100% - var(--space-5)) 100%,
+    0 100%
+  );
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--ink) 8%, transparent))
+    drop-shadow(0 4px 6px color-mix(in srgb, var(--ink) 6%, transparent));
+}
 .hg-w02paper::after, .hg-skelpaper::after {
   content: "";
   position: absolute;
   inset-inline-end: 0;
   inset-block-end: 0;
-  width: var(--space-4);
-  height: var(--space-4);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--income-surface), var(--ink) 15%) 50%, var(--surface) 50%);
+  z-index: -1;
+  width: var(--space-5);
+  height: var(--space-5);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--income-surface), var(--ink) 14%) 50%,
+    transparent 50%
+  );
   pointer-events: none;
 }
-.hg-w02paper .hg-datepill { background: var(--surface); }
-.hg-w02paper .hg-w02hero { align-items: flex-start; padding: 0 0 var(--space-4); text-align: left; }
-.hg-frame--alt .hg-w02paper > .hg-linetabs { margin-inline: 0; padding-inline: 0; }
+.hg-w02summary { display: grid; gap: var(--space-4); }
+/* 체크할 항목이 없을 때 한 줄(2026-12-18 사용자 결정 “가운데 정렬”) */
+.hg-w02empty { align-items: center; text-align: center; padding-block: var(--space-6); }
+/* 다 확인한 달 한 줄(2026-12-18 사용자 결정 “전체 완료됐다는 한 문장 정도만, 금액 바로 밑에”):
+   큰 금액 아래 보조 줄 자리에 “12월 정산 체크 완료!” + 앱 그림체 축하 그림 */
+.hg-w02done { display: inline-flex; align-items: center; gap: var(--space-1); }
+/* 완료 한 줄 축하 그림은 글자 높이에 맞춘 18px(2026-12-18 제보 “거의 안 보여” → 28px → “너무 크다” → 더 줄임) */
+.hg-w02done__art { display: block; width: 18px; height: 18px; }
+/* 2026-12-18 사용자 결정 “템플릿 수정하기 버튼은 위 포스트잇이랑 거리를 좀 더”: 포스트잇 아래로 한 칸 더 */
+.hg-w02page > .hg-row:has(> .hg-btn--sm) { margin-top: var(--space-4); }
+.hg-w02summary .hg-w02hero { align-items: flex-start; padding: 0; text-align: left; }
+.hg-frame--alt .hg-w02summary > .hg-linetabs { margin-inline: 0; padding-inline: 0; }
+.hg-w02paper > .hg-sechead { margin-bottom: var(--space-4); }
+/* 확인 줄 앞 칩 그림(2026-12-18 사용자 결정 “각 항목들 앞에 항목에 해당하는 이모지, 템플릿에서 쓴 것”):
+   W-01 영수증 줄과 같은 20px 그림을 이름 앞에 둔다(장식이라 뜻은 줄 이름이 말한다) */
+.hg-checkitem { display: flex; flex-direction: column; }
+/* ‘전체’ 칩에서 같이 내는 항목은 이름을 머리로 묶고 그 아래 사람별 줄(2026-12-18 사용자 결정) */
+.hg-checkitem__head { display: flex; align-items: center; margin: var(--space-3) 0 0; font: var(--text-name); color: var(--ink); }
+.hg-checkitem .hg-transfer__label { color: var(--ink-2); }
+.hg-checkline__art { display: inline-block; flex: none; width: 20px; height: 20px; }
+/* 줄 안에서만 글자와 사이를 띄우고 눈높이를 맞춘다(시트 제목에서는 hg-sheet__titleart가 자리를 잡는다, 2026-12-18) */
+.hg-transfer .hg-checkline__art { margin-right: var(--space-2); vertical-align: -4px; }
+.hg-checkline__art img { width: 100%; height: 100%; object-fit: contain; }
+/* W-02 누구 몫 칩(2026-12-18 사용자 결정 “칩 앞에 프사 넣어 주고, 칩 스타일을 아웃라인 없이 배경색 있는 걸로”):
+   테두리 없는 회색 판(surface-alt) + 고르면 옅은 오렌지 판(accent-app-soft) + 오렌지 글자. 프로필 사진은 글자 앞 20px */
+.hg-w02summary > .hg-form__chips .hg-chip { border-color: transparent; background: var(--surface-alt); color: var(--ink-2); }
+.hg-w02summary > .hg-form__chips .hg-chip.is-selected { border-color: transparent; box-shadow: none; background: var(--accent-app-soft); color: var(--accent-app-text); font-weight: 700; }
+.hg-avatar--plain {
+  /* 2026-12-18 사용자 결정 “배경색 빼고 캐릭터만, 캐릭터만 기준으로 정렬”: 바탕 원·자르기 없이 그림만 */
+  background: none;
+  border-radius: 0;
+  overflow: visible;
+}
+.hg-avatar--plain > img { width: 100%; height: 100%; object-fit: contain; }
+/* 칩 안에서는 글자와 눈높이를 맞춘다(2026-12-18 사용자 결정 “캐릭터와 옆에 글씨 정렬 맞춰 줘” →
+   같은 날 “사진이 조금 위로 올라와야지”): 그림 아래쪽 턱 때문에 가운데가 낮아 보여 2px 올린다(장식이라 레이아웃은 그대로) */
+.hg-chip .hg-avatar--plain { transform: translateY(-2px); }
+/* 포스트잇 묶음 제목(2026-12-18 사용자 결정 “저축·투자/지출 타이틀 크기 한 단계 키우고”, 같은 날
+   “하이라이트 빼 보자”로 형광펜 띠는 없앰): 15 → 17, 글자는 ink 그대로 */
+.hg-w02paper > .hg-sechead .hg-sechead__title { font: var(--text-title-3); letter-spacing: -0.2px; color: var(--ink); }
 .hg-w02paper .hg-list--preview { padding: 0; border: 0; }
 .hg-w02paper .hg-checklist__list > :not(:last-child) { border-bottom: 1px solid var(--hairline-soft); }
 .hg-w02paper__finish, .hg-w02paper__foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
@@ -2977,9 +3059,49 @@ button.hg-datepill { cursor: pointer; }
 .hg-transfer--paper > .hg-check::before { inset: var(--space-3); border: 1.5px solid var(--stone); border-radius: var(--radius-sm); }
 .hg-transfer--paper > .hg-check.is-on::before { border-color: var(--accent-app); background: var(--accent-app); }
 .hg-transfer--paper > .hg-check:not(.is-on)::after { display: none; }
+/* 체크할 수 없는 줄의 칸(2026-12-18 사용자 결정, ‘전체’ 칩 정렬 + “빗금 같은 걸 넣는 게 나을 듯”):
+   옅은 네모 안에 빗금 하나. 빗금은 네모의 배경으로 그려 네모 밖으로 나가지 않는다(같은 날 “빗금이 튀어나와 보임”) */
+.hg-transfer--paper > .hg-check--off { position: relative; }
+.hg-transfer--paper > .hg-check--off::before {
+  border-color: var(--muted);
+  background-image: linear-gradient(
+    to top right,
+    transparent calc(50% - 0.75px),
+    var(--muted) calc(50% - 0.75px),
+    var(--muted) calc(50% + 0.75px),
+    transparent calc(50% + 0.75px)
+  );
+}
 .hg-transfer--paper > .hg-check.is-on::after { position: relative; border-color: var(--on-accent-app-text); }
 .hg-transfer--paper.is-skipped > .hg-check:not(.is-on)::after { display: block; position: relative; height: 0; border: 0; border-top: 2px solid var(--stone); transform: none; }
 .hg-transfer--paper > .hg-transfer__state { color: var(--stone); }
+/* 확인한 줄의 금액에 줄 긋기(2026-12-18 사용자 결정 “목록이 체크될 때 중간선 쫙, 애니메이션과 함께” →
+   같은 날 “줄 좍 긋지 말고 금액만 긋는 게 낫겠다”, “줄 색상은 회색빛”, “애니메이션은 완료 시점 한 번만”):
+   금액 글자를 가로지르는 옅은 회색 줄. 방금 확인한 줄에서만 왼쪽에서 오른쪽으로 그어진다 */
+@keyframes hg-strike { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.hg-transfer--paper.is-done .hg-transfer__amount { position: relative; }
+.hg-transfer--paper.is-done .hg-transfer__amount::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 0;
+  border-top: 1.5px solid var(--muted);
+  transform-origin: left center;
+  pointer-events: none;
+}
+.hg-transfer--paper.is-done.is-just .hg-transfer__amount::after {
+  animation: hg-strike 0.35s var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hg-transfer--paper.is-done.is-just .hg-transfer__amount::after { animation: none; }
+}
+/* 체크할 수 없고 표시할 것도 없는 줄(2026-12-18 사용자 결정 “체크박스 자리 비어 있는 것 안 비워지게”):
+   앞 칸을 아예 두지 않고 이름이 종이 왼쪽에서 시작한다 */
+.hg-transfer--paper.hg-transfer--nocheck { grid-template-columns: minmax(0, 1fr); }
+.hg-transfer--paper.hg-transfer--nocheck > .hg-transfer__open,
+.hg-transfer--paper.hg-transfer--nocheck > .hg-transfer__body { grid-column: 1; }
 /* W-02 월급 계획이 없을 때 3단계 안내(2026-11-25 사용자 확정 첫 사용 화면, 예전 한 문장 `hg-empty--plan` 대체): 왼쪽 정렬 날짜 태그 + 큰 제목 + 보조 + 번호 3단계 + 회색 ‘이렇게 보여요(예시)’ 판. 글자는 34/22/17/15/13 다섯 크기, 굵기 400·700, 오렌지 없음(주 버튼만). 그림 자리 없음 */
 .hg-guide { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--gap-area); padding-top: var(--space-4); }  /* 문장 자리가 앱 틀 본문 영역의 남는 높이를 채워 주 버튼(`hg-stickybar`)이 화면 아래에 오게 함 */
 .hg-guide__head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
@@ -3106,7 +3228,8 @@ button.hg-datepill { cursor: pointer; }
 .hg-w02hero { gap: 0; padding: var(--space-4) 0 var(--space-6); }
 .hg-datepill { height: 28px; padding: 0 10px; font: var(--text-note); color: var(--ink-2); }
 .hg-datepill > svg { width: 14px; height: 14px; }
-.hg-w02hero__amt { margin: var(--space-2) 0 0; font: var(--text-amount-xl); letter-spacing: -0.5px; }
+.hg-w02hero__amtrow { margin-top: var(--space-2); }
+.hg-w02hero__amt { margin: 0; font: var(--text-amount-xl); letter-spacing: -0.5px; }
 .hg-w02hero__meta { margin-top: var(--space-1); font: var(--text-value); color: var(--slate); }
 .hg-w02hero__bar { height: 6px; margin-top: var(--space-4); }
 .hg-w02hero__title { margin: var(--space-3) 0 0; font: var(--text-amount-lg); letter-spacing: -0.3px; }
@@ -3483,7 +3606,8 @@ button.hg-datepill { cursor: pointer; }
 /* 시트 제목 앞 작은 그림(2026-12-16: 항목 바텀 모달은 항목 그림, 월 수입 금액 시트는 사람 사진).
    그래픽이라 화면 읽기 이름은 제목 글자 그대로(aria-hidden) */
 .hg-sheet__title:has(.hg-sheet__titleart) { display: flex; align-items: center; gap: var(--space-2); }
-.hg-sheet__titleart { flex: none; display: inline-flex; }
+.hg-sheet__titleart { flex: none; display: inline-flex; align-items: center; }
+.hg-sheet__titleart > .hg-checkline__art { width: 24px; height: 24px; }  /* 2026-12-18: 시트 제목(22px) 옆이라 줄보다 한 단계 크게 */
 .hg-sheet__art { display: block; width: 24px; height: 24px; }
 .hg-sheet__art img { width: 100%; height: 100%; object-fit: contain; }
 .hg-form__qbig { display: block; min-width: 0; font: var(--text-title-1); letter-spacing: -0.3px; color: var(--ink); word-break: keep-all; }
@@ -3635,12 +3759,13 @@ button.hg-datepill { cursor: pointer; }
 /* 사람별 남은 금액(2026-12-17 사용자 결정 “저축·투자/지출 돈 분배한 남은 금액 각각 알려줘야 할 것 같은데”, W-01 요약 아래).
    2026-12-17 사용자 결정 “프사 없이 한 줄로 표현해 줘”: 프로필 사진과 줄마다 한 칸을 없애고
    이름표(왼쪽) + 사람별 “{이름} {금액}”(오른쪽) 한 줄로 — 사람 줄(hg-plansum__people)과 같은 리듬 */
-.hg-plansum__remains { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--hairline-soft); }
-.hg-plansum__rlist { display: flex; align-items: center; gap: var(--space-3); min-width: 0; margin: 0; padding: 0; list-style: none; }
-.hg-plansum__rlist li { min-width: 0; font: var(--text-note); white-space: nowrap; }
-.hg-plansum__rname { color: var(--ink-2); }
-.hg-plansum__rval { font-weight: 700; color: var(--ink); }
-.hg-plansum__rlist li.is-short .hg-plansum__rval { color: var(--danger); }  /* 2026-12-03: 미계획 점도 색이 보이는 채움이라 slate 1px 테두리가 필요 없음(막대 版 점은 그대로) */
+/* 미계획 줄 오른쪽 사람별 남은 금액(2026-12-18 사용자 결정 “미계획 자리에 냥·댕처럼 각각 나눠진 걸로”,
+   예전 따로 있던 ‘남은 금액’ 묶음 .hg-plansum__remains를 대신한다) */
+.hg-plansum__lpeople { display: flex; flex: none; align-items: center; gap: var(--space-2); margin-left: var(--space-2); }
+.hg-plansum__lpeople > span { white-space: nowrap; }
+.hg-plansum__pername { font: var(--text-note); color: var(--slate); }
+.hg-plansum__perval { font: var(--text-note); font-weight: 700; color: var(--ink); }
+.hg-plansum__lpeople > span.is-short .hg-plansum__perval { color: var(--danger); }  /* 2026-12-03: 미계획 점도 색이 보이는 채움이라 slate 1px 테두리가 필요 없음(막대 版 점은 그대로) */
 /* 머리 오른쪽 글자 동작(2026-11-26 사용자 결정, hg-headaction): 좁은 창 앱 머리(W-01 ‘편집’)와 N-02 머리(‘모두 읽음’)가 한 규칙.
    글자 13/400 ink-2(꺼짐 muted), 누르는 칸 높이 44, 글자 끝 = 화면 오른쪽 24(본문 끝: 머리 옆 16 + 안쪽 16 − 8). 넓은 창은 제목 줄 글자 버튼 그대로 */
 @media (max-width: 767px) {

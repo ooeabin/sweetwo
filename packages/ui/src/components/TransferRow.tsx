@@ -28,6 +28,8 @@ export function TransferRow({
   actions,
   onOpen,
   lead,
+  keepCheck,
+  justDone,
   viewOnly = false,
   busy = false,
   changed = false,
@@ -51,6 +53,10 @@ export function TransferRow({
   onOpen?: () => void;
   /** 줄 앞 아이콘 칸(홈 이번 달 체크리스트, 2026-11-03) */
   lead?: ReactNode;
+  /** 체크할 수 없는 줄에도 빈 체크 칸을 남겨 줄을 맞춤(‘전체’ 칩, 2026-12-18) */
+  keepCheck?: boolean;
+  /** 방금 이 화면에서 확인한 줄(가로줄을 한 번 그어 보임, 2026-12-18) */
+  justDone?: boolean;
   /** 남의 줄 보기만(2026-11-03 대신 체크 없앰): 체크 칸 대신 상태 표시(한 줄은 작은 체크, 안 한 줄은 비움) */
   viewOnly?: boolean;
   /** 체크를 서버에 저장하는 중(2026-11-06): 두 번 누르기 막음, aria-busy. 체크 모양은 부르는 쪽이 바로 바꿔 보여 줌 */
@@ -113,7 +119,11 @@ export function TransferRow({
       <>
         {!paper && <span className={cx('hg-transfer__dot', dot && 'is-on')} aria-hidden="true" />}
         <span className="hg-stack" style={{ gap: 0 }}>
-          <span className="hg-transfer__label">{label}</span>
+          {/* 2026-12-18 사용자 결정 “각 항목들 앞에 템플릿에서 쓰는 이모지”: 이름 앞 칩 그림(글자 흐름 안) */}
+          <span className="hg-transfer__label">
+            {shown}
+            {label}
+          </span>
           {meta && <span className="hg-transfer__meta">{meta}</span>}
         </span>
         <span className="hg-transfer__amount">{amount}</span>
@@ -127,12 +137,21 @@ export function TransferRow({
         className={cx(
           'hg-transfer hg-transfer--act',
           paper && 'hg-transfer--paper',
+          paper &&
+            !(onToggle && !viewOnly && !disabled) &&
+            !keepCheck &&
+            !done &&
+            tone !== 'skipped' &&
+            'hg-transfer--nocheck',
           `is-${tone}`,
           viewOnly && 'is-view',
           changed && 'is-changed',
+          justDone && 'is-just',
         )}
       >
         {paper &&
+          // 2026-12-18 사용자 결정 “파트너 체크리스트에서 체크박스 자리 비어 있는 것 같은데 안 비워지게”:
+          // 내가 체크할 수 없는 줄은 표시할 게 있을 때만 칸을 둔다(빈 네모가 줄 앞에 남지 않게)
           (onToggle && !viewOnly && !disabled ? (
             <button
               type="button"
@@ -143,12 +162,15 @@ export function TransferRow({
               className={cx('hg-check', done && 'is-on')}
               onClick={busy ? undefined : onToggle}
             />
-          ) : (
+          ) : keepCheck ? (
+            // 2026-12-18 사용자 결정 “전체 탭에서는 파트너도 체크박스 비활성화된 채로(정렬 때문에)”
+            <span className="hg-check hg-check--off" aria-hidden="true" />
+          ) : done || tone === 'skipped' ? (
             <span className="hg-transfer__state" aria-hidden="true">
               {done && <Icon name="check" size={20} />}
               {tone === 'skipped' && <Icon name="minus" size={20} />}
             </span>
-          ))}
+          ) : null)}
         {onOpen ? (
           <button
             type="button"

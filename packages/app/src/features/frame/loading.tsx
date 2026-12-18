@@ -120,22 +120,31 @@ function shapeBody(s: SkelShape) {
       );
     case 'paper':
       // W-02 이번 달 월급 체크(2026-12-04 종이 체크리스트, 2026-12-08 뼈대 모양 점검):
-      // 흰 바탕 위 버터 옐로 포스트잇에 날짜 알약, 큰 금액, 밑줄 탭, 확인 줄을 둔다.
-      // 종이와 줄은 **실제 화면과 같은 클래스**라 내용이 들어올 때 자리가 튀지 않는다
+      // 날짜·금액·탭은 한 번, 확인 줄은 두 포스트잇에 종류별로 둔다.
       return (
-        <div className="hg-skelpaper" aria-hidden="true">
-          <Skel w={96} h={32} round />
-          <Skel w={200} h={28} style={{ marginTop: 'var(--space-3)' }} />
-          <Skel w={160} h={18} style={{ marginTop: 'var(--space-5)' }} />
-          <div className="hg-checklist__list" style={{ marginTop: 'var(--space-2)' }}>
-            {['a', 'b', 'c', 'd', 'e'].map((k) => (
-              <div key={k} className="hg-skelpaper__row">
-                <Skel w={24} h={24} />
-                <Skel w="40%" />
-                <Skel w={88} />
-              </div>
-            ))}
+        <div className="hg-page hg-w02page" aria-hidden="true">
+          <div className="hg-w02summary">
+            <Skel w={96} h={28} round />
+            <Skel w={200} h={28} />
+            <Skel w={160} h={18} />
           </div>
+          {[
+            [1, 2],
+            [1, 2, 3],
+          ].map((rows) => (
+            <div key={rows.length} className="hg-skelpaper">
+              <Skel w={80} h={18} />
+              <div className="hg-checklist__list" style={{ marginTop: 'var(--space-4)' }}>
+                {rows.map((key) => (
+                  <div key={key} className="hg-skelpaper__row">
+                    <Skel w={24} h={24} />
+                    <Skel w="40%" />
+                    <Skel w={88} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       );
     case 'networth':

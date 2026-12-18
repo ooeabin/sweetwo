@@ -66,7 +66,7 @@ const joint = (db: MemDb) => {
 
 test('W-02 빈 확인 목록은 짧은 상태만 보여 준다', async ({ page }) => {
   await open(page, clearPlan, '/salary');
-  await expect(page.getByText('확인할 항목이 없어요', { exact: true })).toBeVisible();
+  await expect(page.getByText('체크할 항목이 없어요', { exact: true })).toBeVisible();
   await expect(page.locator('.hg-guide')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '월 수입 계획 세우기' })).toHaveCount(0);
   await expect(page.getByRole('group', { name: '이번 달 수입' })).toHaveCount(0);
@@ -182,7 +182,8 @@ test('손 줄을 확인해서 끝나면 다 확인 상태는 그대로(축하는
     },
     '/salary',
   );
-  await expect(page.getByText('이번 달도 계획대로!')).toBeVisible();
+  // 2026-12-18 사용자 결정 “전체 완료됐다는 한 문장 정도만”: 큰 금액 아래 한 줄
+  await expect(page.getByText(/계획 체크 완료!$/)).toBeVisible();
   await expect(page.getByText('이번 달은 자동으로 나가는 것뿐이에요')).toHaveCount(0);
 });
 
@@ -224,8 +225,10 @@ test('저축·투자 추가 2단계: 변동 ‘미계획 금액’ 보조 없이
     },
     '/salary/plan/current',
   );
-  // 수입 350 + 270 = 620만, 용돈 35 + 30 = 65만 → 555만 원(W-01 plansum은 그대로 미계획 금액을 보여 줌)
-  await expect(page.locator('.hg-plansum')).toContainText('5,550,000원');
+  // 수입 350 + 270 = 620만, 용돈 35 + 30 = 65만 → 555만 원.
+  // 2026-12-18 사용자 결정: 미계획 줄은 합계 대신 사람별 남은 금액으로 나눠 보인다(합이 555만)
+  await expect(page.locator('.hg-plansum__lpeople')).toContainText('3,150,000원');
+  await expect(page.locator('.hg-plansum__lpeople')).toContainText('2,400,000원');
   await page.goto('/salary/items/new');
   await page.getByRole('button', { name: '적금', exact: true }).click();
   // 2026-12-16 사용자 결정 ‘금액 달라지게 보이게 하지 말고 그냥 고정문구로’: 저축·투자 추가 2단계는 변동 ‘미계획 금액’

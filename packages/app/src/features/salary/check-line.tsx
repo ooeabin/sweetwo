@@ -1,6 +1,7 @@
 import type { PayCheckLine } from '@sweetwo/api';
 import { formatDot2, kstDateOf, todayKst } from '@sweetwo/core';
-import { BottomSheet, Button, TransferRow } from '@sweetwo/ui';
+import { BottomSheet, Button, Field, TransferRow } from '@sweetwo/ui';
+import { MoneyField } from './money-field';
 import { useState, type ReactNode } from 'react';
 import { money, useMask } from '../../shared/mask';
 import { toast } from '../../shared/toast';
@@ -31,6 +32,8 @@ export function lineName(
 }
 
 const amountOf = (l: PayCheckLine) => l.actual ?? l.planned;
+/** 다른 금액으로 확인한 사유(2026-12-18, `pay_check_line.note`, 20270214090000) */
+const lineNote = (l: PayCheckLine): string | undefined => l.note ?? undefined;
 
 /**
  * 체크가 끝난 뒤 Toast(20 W-02 4·5번, 2026-11-12): 체크리스트가 이번에 끝났으면 그 하나만 “{월}월 {일}일 월급, 계획대로 됐어요”
@@ -72,10 +75,9 @@ export function CheckLine({
   meId,
   readOnly,
   viewOnly = false,
-  onOther,
-  onSkip,
-  onItem,
+  onOtherAmount,
   lead,
+  keepCheck,
   entry = 'w02',
   changed = false,
   auto,
@@ -95,13 +97,15 @@ export function CheckLine({
   /** 파트너 줄 보기만(2026-11-03 대신 체크 없앰): 체크 칸 없이 상태만 */
   viewOnly?: boolean;
   /** 시트 ‘다른 금액으로 했어요’(W-02a) */
-  onOther?: () => void;
-  /** W-05 ‘이번 달은 못 했어요’ */
-  onSkip?: () => void;
-  /** 저금 줄 시트 ‘저금 보기’(W-10) */
-  onItem?: () => void;
+  /**
+   * 다른 금액으로 확인(2026-12-18 사용자 결정 “화면 넘어가게 하지 말고 그 바텀시트 내에서
+   * 어떤 금액으로 했는지(필수), 사유(선택) 받자”): 같은 시트 안에서 금액·사유를 받아 넘긴다
+   */
+  onOtherAmount?: (amount: number, note?: string) => void | Promise<void>;
   /** 줄 앞 아이콘(홈) */
   lead?: ReactNode;
+  /** 체크할 수 없는 줄에도 빈 체크 칸을 남김(‘전체’ 칩 정렬, 2026-12-18) */
+  keepCheck?: boolean;
   /** 분석 checklist_line_checked entry */
   entry?: CheckEntry;
   /** 상대가 방금 바꿈(2초 강조) */
@@ -130,6 +134,12 @@ export function CheckLine({
   const said = owner ? copy.ownerSpoken(owner.spoken, name) : name;
   const check = useCheck(entry);
   const [sheet, setSheet] = useState(false);
+  // 2026-12-18: 같은 시트에서 금액·사유를 받는 상태
+  const [otherOpen, setOtherOpen] = useState(false);
+  const [otherAmount, setOtherAmount] = useState<number | null>(null);
+  const [otherNote, setOtherNote] = useState('');
+  // 2026-12-18 사용자 결정 “줄 긋기 애니메이션은 완료 시점 한 번만”: 이 화면에서 방금 끝낸 줄만 그어 보인다
+  const [justDone, setJustDone] = useState(false);
   // 저장하는 동안(2026-11-06): 누른 쪽 모양을 바로 보여 주고 두 번 누르기를 막음. 실패하면 원래대로
   const [pending, setPending] = useState<'checked' | 'wait' | null>(null);
   const done = line.state === 'checked';
@@ -143,6 +153,7 @@ export function CheckLine({
     setPending(to);
     try {
       const res = await check(line, to);
+      setJustDone(to === 'checked' && res.r === 'ok');
       if (res.finish && onFinish) onFinish(res.finish);
       if (to === 'wait' && res.r === 'ok') return;
       checkToast(res, {
@@ -183,24 +194,31 @@ export function CheckLine({
   const autoNote = early
     ? copy.waitAuto(copy.payday(Number((line.auto_due ?? '').slice(8, 10))))
     : undefined;
-  // 보기만 줄(남의 몫 손 줄, 줄 주인 4번): 상태 글자 “대기” / “완료”
+  // 보기만 줄(남의 몫 손 줄, 줄 주인 4번): 끝난 줄만 “완료”
+  // (2026-12-18 사용자 결정 “‘대기’ 문구는 빼자”: 아직 안 한 줄은 글자를 두지 않는다)
   const statusMeta = viewOnly
     ? skipped
       ? copy.skippedMeta
       : shownDone
         ? copy.viewDoneText
-        : copy.waitText
+        : undefined
     : skipped
       ? copy.skippedMeta
       : shownDone && line.auto && !line.checked_by
         ? copy.autoSent
         : (autoNote ?? sub);
-  const meta = button ? statusMeta : checkMeta;
+  // 2026-12-18 사용자 결정 “금액이 바뀐 경우는 리스트에서 어떻게 표현해 주지”:
+  // 금액 자리는 실제 금액 하나만 두고, 이름 아래 보조 줄에 계획 금액(사유를 적었으면 뒤에 이어서)
+  const changedAmount =
+    shownDone && line.actual != null && line.actual !== line.planned
+      ? copy.plannedWas(money(line.planned, masked), lineNote(line))
+      : undefined;
+  const meta = changedAmount ?? (button ? statusMeta : checkMeta);
   // 자동 줄은 자동 확인된 뒤에도 시트에서 건너뜀·다른 금액으로 바꿈(20 W-02 5번, 2026-11-13)
   const open = (!done || !!line.auto) && !readOnly && !viewOnly;
   // 상태 줄은 체크한 줄도 시트로 ‘체크 풀기’(2026-11-19)
   const unlockable = button && done && !readOnly && !viewOnly;
-  const canSheet = !!((open && (onOther || onSkip || button)) || onItem || unlockable);
+  const canSheet = !!((open && (onOtherAmount || button)) || unlockable);
   const stateLabel = viewOnly
     ? copy.viewLabel(said, amount, line.state)
     : tone === 'done'
@@ -251,6 +269,8 @@ export function CheckLine({
         viewOnly={viewOnly}
         meta={meta}
         lead={lead}
+        keepCheck={keepCheck}
+        justDone={justDone}
         changed={changed}
         auto={auto}
         onOpen={canSheet ? () => setSheet(true) : undefined}
@@ -258,8 +278,36 @@ export function CheckLine({
       {sheet && (
         <BottomSheet
           title={copy.lineSheet(name, amount)}
-          onClose={() => setSheet(false)}
+          // 2026-12-18 사용자 결정 “바텀시트 항목 이름 옆에 이모지 넣어 줘”: 줄 앞과 같은 칩 그림
+          titleArt={lead}
+          onClose={() => {
+            setSheet(false);
+            setOtherOpen(false);
+          }}
           actions={
+            otherOpen ? (
+              <>
+                <Button
+                  block
+                  variant="primary"
+                  // 2026-12-18 사용자 결정 “다른 금액이라 해 놓고 계획 금액 그대로면 제재가 필요할 듯”
+                  disabled={otherAmount === null || otherAmount === line.planned}
+                  onClick={() => {
+                    if (otherAmount === null || !onOtherAmount) return;
+                    setSheet(false);
+                    setOtherOpen(false);
+                    setJustDone(true);
+                    void onOtherAmount(otherAmount, otherNote.trim() || undefined);
+                  }}
+                >
+                  {copy.ok}
+                </Button>
+                {/* 2026-12-18 사용자 결정 “이전으로 갈 수 있는 버튼도 있어야 할 듯” */}
+                <Button block variant="secondary" onClick={() => setOtherOpen(false)}>
+                  {copy.otherBack}
+                </Button>
+              </>
+            ) : (
             <>
               {open && !done && (
                 <Button block variant="primary" onClick={pick(() => void toggle())}>
@@ -271,27 +319,67 @@ export function CheckLine({
                   {copy.uncheck}
                 </Button>
               )}
-              {open && onOther && (
-                <Button block variant="secondary" onClick={pick(onOther)}>
+              {open && onOtherAmount && (
+                <Button
+                  block
+                  variant="secondary"
+                  onClick={() => {
+                    // 2026-12-18 사용자 결정 “기본값은 0원으로 하고 0원도 확인 가능하게”
+                    setOtherAmount(0);
+                    setOtherNote('');
+                    setOtherOpen(true);
+                  }}
+                >
                   {copy.otherAmount}
                 </Button>
               )}
-              {open && !skipped && onSkip && (
-                <Button block variant="link" className="hg-btn--quiet" onClick={pick(onSkip)}>
-                  {copy.skipThis}
-                </Button>
-              )}
-              {/* 저금 보기는 글자 버튼(2026-11-12 S6-15, 20 W-02 6번) */}
-              {onItem && (
-                <Button block variant="link" onClick={pick(onItem)}>
-                  {copy.seeItem}
-                </Button>
-              )}
+              {/* 2026-12-18 사용자 결정 “‘이번 달은 건너뛸게요’ 기능 자체를 없애자”: 줄 시트에서 건너뛰기를 뺐다
+                  (이미 건너뛴 줄은 그대로 보이고, 서버 상태값은 스키마 추가만 원칙대로 남겨 둔다) */}
+              {/* 2026-12-18 사용자 결정 “상세 보기 제거 — 항목 수정·추가·삭제는 체크리스트에서 할 수 없고
+                  템플릿에서만”: 줄 시트에서 저축·투자 상세(W-10)로 가던 글자 버튼을 없앴다 */}
             </>
+            )
           }
         >
-          {/* 마지막 남은 줄이면 이 체크로 그 달 결산이 끝난다는 것을 먼저 알려 준다(2026-12-14 ADR 0014 결정 4) */}
-          {last && !done ? <p className="hg-help">{copy.lastCheckNote}</p> : null}
+          {otherOpen ? (
+            // 2026-12-18 사용자 결정: 화면을 넘기지 않고 이 시트에서 금액(필수)과 사유(선택)를 받는다
+            <div className="hg-stack hg-stack--form">
+              {/* 2026-12-18 사용자 결정 “계획한 금액 ~원은 그냥 제거해도 되겠다”: 계획 금액은 시트 제목이 말한다 */}
+              <MoneyField
+                label={copy.otherAmountLabel}
+                value={otherAmount}
+                onChange={setOtherAmount}
+                // 2026-12-18 사용자 결정 “인풋창이랑 너무 멀다, 눈에 안 띔”: 칸 바로 아래 오류 글로
+                error={otherAmount === line.planned ? copy.otherSame : undefined}
+              />
+              <Field
+                label={copy.otherNoteLabel}
+                value={otherNote}
+                maxLength={40}
+                autoComplete="off"
+                placeholder={copy.otherNotePlaceholder}
+                onChange={(e) => setOtherNote(e.target.value)}
+              />
+            </div>
+          ) : (
+            <>
+              {/* 2026-12-18 사용자 결정 “계획된 돈이랑 다른 경우에는 체크 해제하기 바텀시트에도 내용 요약이
+                  있으면 좋을 듯”: 계획과 얼마가 달랐는지와 적어 둔 사유를 먼저 보여 준다 */}
+              {changedAmount && (
+                <p className="hg-help">
+                  {copy.doneSummary(money(line.planned, masked), amount)}
+                  {lineNote(line) ? (
+                    <>
+                      <br />
+                      {lineNote(line)}
+                    </>
+                  ) : null}
+                </p>
+              )}
+              {/* 마지막 남은 줄이면 이 체크로 그 달 결산이 끝난다는 것을 먼저 알려 준다(2026-12-14 ADR 0014 결정 4) */}
+              {last && !done ? <p className="hg-help">{copy.lastCheckNote}</p> : null}
+            </>
+          )}
         </BottomSheet>
       )}
     </>

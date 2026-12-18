@@ -19,9 +19,10 @@ async function open(page: Page, tweak?: (db: Awaited<ReturnType<typeof mockOnboa
 
 const LIST = /\/salary\/money-in\/list$/;
 
-// W-02는 한 줄 “이번 달 수입 350만 원 ›”만(2026-11-23 바탕 기준), 기본 금액 버튼·‘+ 수입 입력하기’·기록은 W-20b 맨 위
+// 2026-12-18 사용자 결정 “이번 달 수입 영역도 제거”: W-02에는 수입 줄이 없어 W-20b로 바로 간다
+// (앱 입구는 W-01 요약의 큰 금액(밑줄) — money-records 스펙이 그 길을 덮는다)
 async function openList(page: Page) {
-  await page.getByRole('group', { name: '이번 달 수입' }).getByRole('button').click();
+  await page.goto('/salary/money-in/list');
   await expect(page).toHaveURL(LIST);
 }
 
@@ -29,8 +30,7 @@ test('기록 0건: 한 줄 3,500,000원 → W-20b 월 수입 3,500,000원 → 3,
   page,
 }) => {
   const { sv } = await open(page);
-  const line = page.getByRole('group', { name: '이번 달 수입' });
-  await expect(line).toContainText('3,500,000원');
+  // W-02 수입 줄은 없앴다(2026-12-18): 값은 아래 W-20b에서 본다
   await openList(page);
   const hero = page.locator('.hg-fdhero');
   await expect(hero.locator('.hg-fdhero__amt')).toContainText('3,500,000원');
@@ -53,7 +53,6 @@ test('기록 0건: 한 줄 3,500,000원 → W-20b 월 수입 3,500,000원 → 3,
   // 첫 확인을 해도 한 줄, 금액 그대로
   await page.goto('/salary');
   await checkRow(page, '청약');
-  await expect(page.getByRole('group', { name: '이번 달 수입' })).toContainText('3,000,000원');
   expect(sv.moneyIns.filter((m) => !m.deleted_at)).toHaveLength(1);
   expect(sv.moneyIns[0]?.amount).toBe(3_000_000);
 });
@@ -90,8 +89,7 @@ test('수입 기록의 기본값 줄은 각 사람의 프로필을 표시한다'
 test('손대지 않고 첫 확인 → 프로필 월 수입으로 자동 기록(그대로)', async ({ page }) => {
   const { sv } = await open(page);
   await checkRow(page, '청약');
-  const line = page.getByRole('group', { name: '이번 달 수입' });
-  await expect(line).toContainText('3,500,000원');
+  // W-02 수입 줄은 없앴다(2026-12-18): 값은 아래 W-20b에서 본다
   expect(sv.moneyIns[0]).toMatchObject({ amount: 3_500_000, source: 'payday_auto' });
 });
 
@@ -113,7 +111,6 @@ test('월 수입 0원 + 기록 없음: W-02 한 줄 값 0원, W-20b 큰 금액 0
   page,
 }) => {
   await open(page, (db) => Object.assign(db.me, { monthly_income: 0 }));
-  await expect(page.getByRole('group', { name: '이번 달 수입' })).toContainText('0원');
   await openList(page);
   await expect(page.locator('.hg-fdhero__amt')).toContainText('0원');
   await expect(
@@ -127,6 +124,5 @@ test('확인 목록에 줄이 0개면 입금 카드를 숨긴다', async ({ page
     const list = db.checklists[0];
     if (list) list.pay_check_line = [];
   });
-  await expect(page.getByText('확인할 항목이 없어요', { exact: true })).toBeVisible();
-  await expect(page.getByRole('group', { name: '이번 달 수입' })).toHaveCount(0);
+  await expect(page.getByText('체크할 항목이 없어요', { exact: true })).toBeVisible();
 });

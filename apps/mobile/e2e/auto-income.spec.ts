@@ -20,20 +20,20 @@ test('첫 확인 → 입금 카드에 “월 수입 +3,500,000원 자동”, 그
   page,
 }) => {
   const { sv } = await open(page);
-  const income = page.getByRole('group', { name: '이번 달 수입' });
-  await expect(income).toContainText('3,500,000원'); // 기본값(저장 전)
-  // 줄 하나를 확인하면 월급이 수입으로 들어옴
+  // 2026-12-18 사용자 결정 “이번 달 수입 영역도 제거”: W-02에는 수입 줄이 없다
+  await expect(page.getByRole('group', { name: '이번 달 수입' })).toHaveCount(0);
+  // 줄 하나를 확인하면 월급이 수입으로 들어온다(기록은 W-20b에서 본다)
   await checkRow(page, '청약');
-  await expect(income).toContainText('3,500,000원');
   expect(sv.moneyIns.filter((m) => m.source === 'payday_auto')).toHaveLength(1);
   // 다른 줄을 더 확인해도 한 줄 그대로
   await checkRow(page, '내 집 마련');
   await expect(page.getByRole('tab', { name: /^완료 2$/ })).toBeVisible();
   expect(sv.moneyIns.filter((m) => m.source === 'payday_auto')).toHaveLength(1);
   // W-20b: 서버가 만든 ‘월 수입’ 줄은 ⋯에 ‘고치기’만(2026-12-17 사용자 결정 “월 수입은 지우기가 되면 안 되는데”)
-  await income.getByRole('button').click();
+  await page.goto('/salary/money-in/list');
   await expect(page).toHaveURL(/\/salary\/money-in\/list/);
-  await expect(page.getByText(/, 자동/)).toBeVisible();
+  // 화면에 남은 Toast도 ‘, 자동…’을 가질 수 있어 첫 줄만 본다
+  await expect(page.getByText(/, 자동/).first()).toBeVisible();
   await page.getByRole('button', { name: '3,500,000원 기록 메뉴' }).click();
   await expect(page.getByRole('menuitem', { name: '고치기' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: '지우기' })).toHaveCount(0);

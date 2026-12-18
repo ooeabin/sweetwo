@@ -25,7 +25,7 @@ import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy, spendLineArt } from '../copy';
 import { NameWithArt } from '../name-art';
-import { useMe, usePartner, useSpace, useSplits } from '../data';
+import { useChecklists, useMe, usePartner, useSpace, useSplits } from '../data';
 import { NameSheet } from '../name-sheet';
 import { MemoSheet, OwnerChoice } from '../receipt-parts';
 import { salaryPaths } from '../paths';
@@ -46,6 +46,8 @@ export function W01dSpendLine() {
   const exit = useFlowExit(salaryPaths.plan);
   const qc = useQueryClient();
   const splits = useSplits();
+  // 이번 달 확인 목록(이미 체크한 줄을 지울 때 더 세게 알리려고, 2026-12-18 사용자 결정)
+  const checklists = useChecklists();
   const me = useMe();
   const partner = usePartner();
   const space = useSpace();
@@ -58,7 +60,7 @@ export function W01dSpendLine() {
   // ‘같이’ 줄 두 칸(2026-12-07 ADR 0013): 두 onChange(좁은 창 시트는 둘을 잇달아 커밋)를 한 번에 모음
   const pending = useRef<{ mine: number; partner: number } | null>(null);
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기는 늘 확인창(줄은 되살릴 수 없음)
-  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeForeverBody });
+  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeLineBody });
   const leaveAsk = useLeaveConfirm();
   // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 고친 것은 그 템플릿의 초안에 담고 저장은 W-01 머리 ‘저장하기’ 한 번
   const plan = usePlanDraft();
@@ -68,6 +70,12 @@ export function W01dSpendLine() {
   const split =
     splits.data?.find((s) => s.split_line.some((l) => l.id === id)) ??
     splits.data?.find((s) => s.id === plan.splitId);
+  // 이번 달에 이미 체크한 줄인지(이번 달 쓰는 템플릿일 때만, 2026-12-18 사용자 결정)
+  const checkedHere =
+    !!split?.is_active &&
+    (checklists.data ?? [])
+      .flatMap((c) => c.pay_check_line ?? [])
+      .some((l) => l.split_line_id === id && l.state !== 'wait');
   // 다른 길로 바로 들어왔으면 이 줄의 템플릿 초안을 연다(‘확인’는 늘 초안에 담는다)
   useEffect(() => {
     if (split && plan.splitId !== split.id) plan.open(split.id, split.version, split.split_line);
@@ -309,10 +317,14 @@ export function W01dSpendLine() {
             // 2026-12-17 사용자 결정 “항목 지우기 했을 때 컨펌창 떠야 함”: 초안에서 빼는 것도 묻는다
             // (확인창 기준 ① 지우기는 늘 묻는다). 서버에서 실제로 지워지는 것은 W-01 ‘저장하기’ 때다
             if (onDraft) {
-              return removeAsk.ask(base.name ?? '', () => {
-                plan.remove(id);
-                exit();
-              });
+              return removeAsk.ask(
+                base.name ?? '',
+                () => {
+                  plan.remove(id);
+                  exit();
+                },
+                checkedHere ? sharedCopy.removeCheckedBody : undefined,
+              );
             }
             removeAsk.ask(
               base.name ?? '',

@@ -71,11 +71,12 @@ select is((select count(*)::int from public.split_line where goal_id = pg_temp.i
 select is((select count(*)::int from public.notification where kind = 'goal_achieved'), 0, '달성 알림은 없음');
 select is((select status::text from public.goal where id = pg_temp.item('여행')), 'active', '달성 상태가 되지 않음');
 
--- ‘그만 모을게요’: 월급 계획에서 줄이 빠짐, 기록은 남김 → 되돌리면 그 금액으로
+-- ‘그만 모을게요’: 월급 계획에서 줄이 빠지고 이번 사이클 확인 기록도 빠짐(2026-12-18)
 select public.saving_item_stop(pg_temp.item('여행'));
 select is((select count(*)::int from public.split_line where goal_id = pg_temp.item('여행')), 0, '그만하면 월급 계획 줄 빠짐');
+-- 2026-12-18 사용자 결정 ‘같이 지운다(일관성)’: 템플릿에서 줄이 빠지면 이번 사이클 확인 기록도 빠진다
 select is((select count(*)::int from public.pay_check_line
-  where goal_id = pg_temp.item('여행') and state = 'checked'), 1, '확인 기록은 남음');
+  where goal_id = pg_temp.item('여행')), 0, '확인 기록도 함께 빠짐');
 select public.saving_item_reopen(pg_temp.item('여행'));
 select is((select amount from public.split_line where goal_id = pg_temp.item('여행')), 500000::bigint, '되돌리면 그만두기 전 금액');
 reset role;

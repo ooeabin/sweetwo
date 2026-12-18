@@ -923,16 +923,23 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
       }
       if (fn === 'check_pay_line') {
         // 서버 흉내: 줄 상태, 다른 금액(0이면 못 함), 체크리스트 상태
-        const b = body() as unknown as { p_line: string; p_state: string; p_actual?: number };
+        const b = body() as unknown as {
+          p_line: string;
+          p_state: string;
+          p_actual?: number;
+          p_note?: string;
+        };
         for (const c of db.checklists) {
           const lines = c.pay_check_line as Record<string, unknown>[];
           const l = lines.find((x) => x.id === b.p_line);
           if (!l) continue;
           if (b.p_state === 'checked' && l.state === 'checked' && l.checked_by !== db.me.id)
             return json(route, { message: 'already_checked', code: 'P0001' }, 409);
-          const zero = b.p_state === 'checked' && b.p_actual === 0;
-          l.state = zero ? 'skipped' : b.p_state;
-          l.actual = b.p_state === 'checked' && b.p_actual ? b.p_actual : null;
+          // 2026-12-18 사용자 결정 “0원도 ‘확인’ 상태로”: 0원이어도 건너뜀으로 바꾸지 않는다
+          l.state = b.p_state;
+          l.actual = b.p_state === 'checked' && b.p_actual != null ? b.p_actual : null;
+          // 다른 금액으로 확인했을 때만 사유를 남긴다(체크를 풀면 비움)
+          l.note = b.p_state === 'checked' && b.p_actual != null ? (b.p_note ?? null) : null;
           l.checked_by = b.p_state === 'wait' ? null : db.me.id;
           l.checked_at = b.p_state === 'wait' ? null : new Date().toISOString();
           c.state = lines.some((x) => x.state === 'wait') ? 'open' : 'done';

@@ -251,16 +251,16 @@ test('W-11 저축·투자 추가에서 누구 몫 = 예빈', async ({ page }) =>
   await expect.poll(() => db.goals.find((g) => g.name === '적금')?.owner_user_id).toBe('yebin');
 });
 
-test('W-02 남의 몫 손 줄은 보기만(대기), 칩 숫자는 내가 확인할 줄만', async ({ page }) => {
+test('W-02 파트너 칩의 손 줄은 보기만, 상태 탭은 고른 사람의 줄을 셈', async ({ page }) => {
   await open(page);
   await page.goto('/salary');
-  // 5줄 중 예빈 몫 2줄(공과금, 내 집 마련)은 셈에서 빠짐
-  await expect(page.getByRole('tab', { name: /전체/ })).toContainText('3');
+  const owners = page.getByRole('group', { name: '누구 몫이에요?' });
+  await expect(page.getByRole('tab', { name: '전체 1' })).toBeVisible();
+  await owners.getByRole('button', { name: '예빈' }).click();
+  await expect(page.getByRole('tab', { name: '전체 2' })).toBeVisible();
   const view = page.locator('.hg-transfer.is-view');
   await expect(view).toHaveCount(2);
-  await expect(view.first()).toContainText('대기');
-  await expect(
-    page.locator('.hg-transfer__owner, .hg-receipt__owner', { hasText: '찬우' }),
-  ).toHaveCount(1);
+  // 2026-12-18 사용자 결정 “‘대기’ 문구는 빼자”: 아직 안 한 보기만 줄에는 상태 글자가 없다
+  await expect(view.first()).not.toContainText('대기');
   await axe(page);
 });

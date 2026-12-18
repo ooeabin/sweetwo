@@ -1,6 +1,13 @@
 // 월급 탭 문구(docs/spec/20-salary-plan.md 체크리스트·저금 항목 W-10~W-12, 홈 19-this-month.md H-03). 기획서 “ ” 안 문장 그대로.
 // [확인 필요] 표시는 기획서에 문구가 없어 임시로 둔 것.
-import { formatMonthDay, object, spendArtKey, toward, type SpendCategory } from '@sweetwo/core';
+import {
+  formatMonth,
+  formatMonthDay,
+  object,
+  spendArtKey,
+  toward,
+  type SpendCategory,
+} from '@sweetwo/core';
 import type { MoneyInKind } from '@sweetwo/api';
 
 export const copy = {
@@ -15,6 +22,10 @@ export const copy = {
   // W-01 영수증(2026-11-09) [확인 필요]
   // 2026-11-18 화면 이름 = 서랍 줄 이름(구간 탭 ‘이번 달 / 계획’ 없앰) [확인 필요]
   monthTitle: '이번 달 수입 체크',
+  // 2026-12-18 사용자 결정 “타이틀에 이번 달 수입 체크 대신 12월 수입 체크 이런 식으로”: 보고 있는 사이클의 달
+  monthTitleOf: (start: string) => `${formatMonth(start)} 수입 체크`,
+  // 2026-12-18 사용자 결정 “템플릿 수정 버튼을 하단에 넣어 줘, 클릭하면 해당 템플릿으로 이동”
+  templateEdit: '템플릿 수정하기',
   planTitle: '월 수입 계획 템플릿', // 2026-12-03 ADR 0012: 뼈대·오류 화면 머리(영수증 제목은 그 템플릿 이름, 목록은 아래 templatesTitle과 같은 말)
   /**
    * 월급 템플릿(W-01t, 2026-12-03 ADR 0012 + 같은 날 사용자 결정 “템플릿 목록 화면은 템플릿 보관함으로 이름 짓자” → 같은 날 “월급 템플릿”으로 늘림).
@@ -57,14 +68,15 @@ export const copy = {
   // 2026-12-14 사용자 결정 “지우는 게 이번 달 쓰는 템플릿이면 컨펌창에서 좀 더 경고를 해 줘”:
   // 제목이 **이번 달 쓰는 것**임을 먼저 못 박는다(본문은 무엇이 달라지는지)
   templateDeleteActiveQ: (name: string) => `이번 달 쓰는 ${object(name)} 지울까요?`,
-  templateDeleteBody: '이 템플릿의 줄만 지워요. 모은 금액과 확인한 기록은 그대로예요',
+  templateDeleteBody: '이 템플릿의 줄만 지워요. 이번 달 체크는 그대로예요',
   // 2026-12-14 사용자 결정 ‘다 지울 수 있게’: 이번 달 쓰는 템플릿을 지우면 무엇이 달라지는지 본문에 적는다
   templateDeleteActiveBody:
-    '이번 달 쓰는 템플릿이라 다른 템플릿으로 바뀌어요. 이미 확인한 줄과 모은 금액은 그대로예요',
+    '이번 달 쓰는 템플릿이라 다른 템플릿으로 바뀌어요. 새 템플릿에 없는 줄은 체크한 기록도 빠져요',
   // 2026-12-14 사용자 결정 “템플릿 자체가 없어지는 건데 이번 달 수입 체크 자체가 초기화되는 거지”
   templateDeleteLastBody: '이번 달 수입 체크가 처음으로 돌아가요',
   templateDeleteOk: '지우기',
-  templateUseNote: '이미 확인한 줄은 그대로 두고, 아직 확인 안 한 줄만 바뀌어요',
+  // 2026-12-18 사용자 결정 ‘같이 지운다(일관성)’: 새 템플릿에 없는 줄은 체크한 줄이어도 목록에서 빠진다
+  templateUseNote: '새 템플릿에 없는 줄은 체크한 기록도 빠져요',
   everyMonth: (day: string) => `매달 ${day}`,
   jointPaydays: (parts: string[]) => parts.join(', '),
   personPayday: (name: string, day: string) => `${name} ${day}`,
@@ -75,8 +87,6 @@ export const copy = {
   legendSpend: (n: number) => `지출 ${n}%`,
   legendFree: (n: number) => `미계획 ${n}%`,
   legendShort: (amount: string) => `미계획 ${amount}`,
-  // 2026-12-17 사용자 결정 “저축·투자/지출 돈 분배한 남은 금액 각각 알려줘야 할 것 같은데”: 요약 아래 사람별 줄
-  remainsLabel: '남은 금액',
   legendFreeName: '미계획', // 2026-11-19 요약 카드 ● 범례 셋째 줄 이름(범례 줄 이름은 짧게, 금액은 오른쪽). 2026-11-26 도넛 오른쪽 범례, 이름 뒤 회색 퍼센트
   /** W-01 요약 카드(2026-11-19 사용자 결정) [모두 확인 필요]: 굵은 한 문장 “월급의 40%를 모으고 있어요”(숫자만 accent-app-text) */
   summarySaving: ['월 수입의 ', '를 모으고 있어요'] as const,
@@ -271,6 +281,9 @@ export const copy = {
   zeroAmount: '0원보다 큰 금액을 넣어 주세요',
   ownerQ: '누구 몫이에요?',
   ownerTogether: '같이',
+  // 2026-12-18 사용자 결정 “‘같이’라는 문구가 혼용되는 느낌”: W-02 보기 칩의 셋째 칸은 ‘우리 둘’로 부른다.
+  // (‘같이’는 줄의 ‘누구 몫’ 값 이름으로만 남긴다 — 칩은 둘이 나눠 내는 줄을 모아 보는 보기다)
+  ownerBothChip: '전체', // 2026-12-18 사용자 결정 “우리 둘 → 전체”(이 칩은 두 사람의 모든 줄을 모아 보는 자리라서)
   /** ‘같이’ 줄 오른쪽 금액 아래 사람별 금액 한 줄(2026-12-07 ADR 0013, 시작한 사람 먼저, 원 단위 전체) */
   lineShareSub: (a: string, aAmt: string, b: string, bAmt: string) => `${a} ${aAmt} / ${b} ${bAmt}`,
   /** 내 닉네임이 없을 때 내 몫 이름(예전 ‘나’) */
@@ -304,7 +317,17 @@ export const copy = {
     `${name} ${amount}, ${state === 'checked' ? '확인했어요' : state === 'skipped' ? '건너뜀' : '아직 확인 안 했어요'}`, // [확인 필요] 화면 읽기용(파트너 줄), 2026-11-13 ‘못 함’ → ‘건너뜀’
   // ‘못 함’ 줄 체크 칸 화면 읽기(2026-11-12 D2: 빈 원 + “이번 달은 못 했어요”) [확인 필요]
   skippedLabel: (name: string) => `${name} 건너뜀`, // 2026-11-13 ‘못 함’ → ‘건너뜀’
-  otherAmount: '다른 금액으로 했어요', // 2026-11-13 W-02 5번
+  otherAmount: '다른 금액으로 했어요',
+  // 2026-12-18 사용자 결정 “그 바텀시트 내에서 어떤 금액으로 했는지(필수), 사유(선택)”
+  otherAmountLabel: '얼마로 했어요?',
+  otherNoteLabel: '왜 달라졌어요? (선택)',
+  otherNotePlaceholder: '예: 보너스로 더 넣었어요',
+  otherSame: '계획과 다른 금액을 넣어 주세요', // 2026-12-18 사용자 결정(계획 금액 그대로면 ‘확인’을 막음)
+  otherBack: '이전',
+  // 2026-12-18 사용자 결정: 금액이 바뀐 줄은 이름 아래 보조 줄에 계획 금액(사유가 있으면 뒤에)
+  // 2026-12-18 사용자 결정 “체크 해제하기 바텀시트에도 내용 요약”: 계획과 실제를 한 줄로
+  doneSummary: (planned: string, actual: string) => `계획 ${planned} → ${actual}`,
+  plannedWas: (amount: string, note?: string) => (note ? `계획 ${amount}, ${note}` : `계획 ${amount}`), // 2026-12-18 사용자 결정 “이전으로 갈 수 있는 버튼도 있어야 할 듯”(시트 안 되돌아가기) // 2026-11-13 W-02 5번
   // 줄을 누르면 여는 시트(2026-11-03) [확인 필요]
   lineSheet: (name: string, amount: string) => `${name} ${amount}`,
   sent: '계획대로 했어요', // 2026-11-13 W-02 5번(줄 시트 주 버튼)
@@ -347,7 +370,11 @@ export const copy = {
   closed: '지난 달 수입날 확인 목록은 고칠 수 없어요', // [확인 필요]
   failed: '잠시 문제가 생겼어요. 다시 시도해 주세요',
   retry: '다시 시도',
-  emptyPlan: '확인할 항목이 없어요', // [확인 필요] 2026-11-19 W-02 줄이 하나도 없을 때(월급 0원 포함), 2026-11-26 제목 한 줄
+  // 2026-12-18 사용자 결정 “12월 정산 완료!(축하 이모지) 해서 금액 바로 밑에”
+  monthDone: (m: number) => `${m}월 계획 체크 완료!`, // 2026-12-18 사용자 결정(‘정산’ → ‘계획’) // 축하 그림은 글자 옆 Illustration(done-check)
+  emptyPlan: '체크할 항목이 없어요', // 2026-12-18 사용자 결정(예전 ‘확인할 항목이 없어요’) // [확인 필요] 2026-11-19 W-02 줄이 하나도 없을 때(월급 0원 포함), 2026-11-26 제목 한 줄
+  emptyDone: '완료된 항목이 없어요', // 2026-12-18 사용자 결정 “완료 탭에서는 비어 있는 문구 다르게”
+  emptyLeft: '남은 항목이 없어요', // 2026-12-18 사용자 결정 “완료 탭에서는 비어 있는 문구 다르게”(‘남음’ 탭도 같은 규칙)
   // W-02a 다른 금액
   howMuch: '얼마를 보냈어요?',
   howMuchFor: (line: string) => `${line}, 이번 달은 얼마였어요?`, // [확인 필요] 2026-11-13 W-02a
@@ -502,6 +529,8 @@ export const copy = {
 
   // ── v2.2 확인 루프(20 ‘월급 탭 v2.2’, 2026-11-13) [모두 확인 필요] ──
   cycleOf: (start: string) => `${formatMonthDay(start)} 월 수입`, // 07 1장 확인 목록 이름
+  // 2026-12-18 사용자 결정 “날짜 알약 제거하고 금액 앞에 작은 글씨로 12월만 적자”: W-02 큰 금액 앞 달 이름
+  cycleMonth: (start: string) => formatMonth(start),
   autoPayday: '월 수입날',
   autoNote: '월 수입날 자동', // [확인 필요] 2026-11-19 W-01 줄 보조 줄(2026-11-19 짧게: 예전 “자동으로 나가요”)
   autoNoteOn: (day: string) => `${day} 자동`, // [확인 필요] 2026-11-19 W-01 줄 보조 줄(“25일 자동”, 예전 “25일에 자동으로 나가요”)
@@ -543,7 +572,7 @@ export const copy = {
   waitManual: (day: string) => `${day}에 확인해요`, // 월급날 전 미리 보기 손 줄 보조 줄 [확인 필요]
   waitAuto: (day: string) => `${day} 자동으로 나가요`, // 나가는 날 전 자동 줄 보조 줄 [확인 필요]
   skippedMeta: '건너뜀', // 건너뜀 줄 보조 줄 [확인 필요]
-  uncheck: '체크 풀기',
+  uncheck: '체크 해제하기', // 2026-12-18 사용자 결정(예전 ‘체크 풀기’)
   dayTag: (day: number) => `${day}일`, // 월급날 전 비활성 버튼
   cyclePick: '월 수입날 고르기',
   heroTitleAll: '이번 달도 계획대로!',
@@ -552,7 +581,7 @@ export const copy = {
   heroTitleAllOf: (month: number) => `${month}월도 계획대로!`,
   heroTitleMixedOf: (month: number) => `${month}월 확인 끝`,
   // 보기만 줄의 상태 글자(파트너 탭, 관리하는 사람 줄, 2026-11-23) [확인 필요]
-  waitText: '대기', // 보기만 대기 줄 보조 줄
+  // 2026-12-18 사용자 결정 “‘대기’ 문구는 빼자”: 보기만 줄은 끝난 것만 ‘완료’로 알리고 대기는 글자를 두지 않는다
   viewDoneText: '완료', // 보기만 끝난 줄 보조 줄(남의 몫 손 줄, 20 ‘월급 탭 v3’ 줄 주인 4번)
   savedBefore: '저축·투자', // 흰 알약 “저축·투자 139만 원 모았어요”(금액만 brand-ink)
   savedAfter: '모았어요',

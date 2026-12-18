@@ -41,11 +41,13 @@ export const useSplits = () => useQuery({ queryKey: qk.splits, queryFn: fetchSpl
  * 화면을 지우지 않는 로딩(2026-12-08, shared/screen-load.ts)이 미리 받아 둘 것.
  * **화면이 처음 그릴 때 기다리는 것과 같아야** 뼈대 없이 바로 내용이 나온다 — 화면 쪽 기다림을 바꾸면 여기도 바꾼다.
  */
-// W-02 이번 달 월급 체크(w-02-payday-confirm: me·space·goals·이번 사이클 확인 목록)
+// W-02 이번 달 수입 체크: 파트너와 원본 계획 줄도 받아 누구 몫을 구분한다.
 export const paydayCheckData = (qc: QueryClient) => [
   qc.ensureQueryData({ queryKey: qk.me, queryFn: fetchMe }),
   qc.ensureQueryData({ queryKey: qk.space, queryFn: fetchSpace }),
   qc.ensureQueryData({ queryKey: qk.goals, queryFn: fetchGoals }),
+  qc.ensureQueryData({ queryKey: qk.partner, queryFn: fetchPartner }),
+  qc.ensureQueryData({ queryKey: qk.splits, queryFn: fetchSplits }),
   qc.ensureQueryData({
     queryKey: qk.checklists(todayKst()),
     queryFn: () => fetchChecklistsEnsured(todayKst()),
@@ -167,14 +169,17 @@ export function useCheck(entry: CheckEntry = 'w02') {
     state: 'checked' | 'wait' | 'skipped',
     actual?: number,
     via: 'checkbox' | 'toast' = 'checkbox',
+    /** 다른 금액으로 했을 때의 사유 한 줄(선택, 2026-12-18 사용자 결정) */
+    note?: string,
   ): Promise<CheckResult> => {
     const list = listOf(qc, line.id);
     const meId = qc.getQueryData<{ id: string }>(qk.me)?.id;
     markLocalWrite(line.id);
-    const r = await checkPayLine(line.id, state, actual);
+    const r = await checkPayLine(line.id, state, actual, note);
     let finish: CheckResult['finish'] = null;
     if (r === 'ok') {
-      const to = state === 'checked' && actual === 0 ? 'skipped' : state;
+      // 2026-12-18 사용자 결정 “0원도 ‘확인’ 상태로”: 0원이어도 건너뜀으로 바꾸지 않는다
+      const to = state;
       const today = todayKst();
       // 늦은 확인(07 4장, 32 0-4 pay_line_late_checked): 지난 사이클 줄을 체크
       if (list && list.cycle_end < today && to === 'checked')

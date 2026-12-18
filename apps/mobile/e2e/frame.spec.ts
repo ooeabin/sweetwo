@@ -63,7 +63,8 @@ test('Ctrl+2 월 수입 탭, Ctrl+N 홈은 추가 메뉴, 월 수입 탭은 저�
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.keyboard.press('ControlOrMeta+2');
   await expect(page).toHaveURL(/\/salary$/);
-  await expect(page.getByRole('heading', { name: '이번 달 수입 체크' }).first()).toBeVisible();
+  // 2026-12-18 사용자 결정: W-02 제목은 보고 있는 달(“9월 수입 체크”), 서랍 줄 이름은 그대로
+  await expect(page.getByRole('heading', { name: /수입 체크$/ }).first()).toBeVisible();
   await page.keyboard.press('ControlOrMeta+n');
   await expect(page).toHaveURL(/\/salary\/items\/new/);
 });
@@ -206,7 +207,7 @@ test('좁은 창 머리(2026-11-09 홈 허브): 홈은 워드마크 + 알림 + �
   // 자산 관리·캘린더는 흰 바탕. 뼈대도 같은 바탕이라(2026-12-08 뼈대 모양 점검) 뼈대가 지나간 뒤에 잰다
   await page.goto('/salary');
   await expect(page.locator('.hg-skel')).toHaveCount(0);
-  await expect(page.locator('.hg-w02paper')).toBeVisible();
+  await expect(page.locator('.hg-w02paper').first()).toBeVisible();
   await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
   await page.goto('/assets');
   await expect(page.locator('.hg-skel')).toHaveCount(0);
@@ -323,7 +324,6 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     await expect(drawer).toHaveCount(0);
     // 화면 이름 = 서랍 줄 이름(2026-11-18): 서랍 하위 줄로 간 화면의 머리 제목이 줄 이름과 같음(탭 머리 줄은 탭 첫 화면 이름)
     const same = [
-      '이번 달 수입 체크',
       '월 수입 계획 템플릿',
       '지난 달 모아보기',
       '자산 순위',
@@ -333,6 +333,9 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     ];
     if (same.includes(name))
       await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
+    // 2026-12-18 사용자 결정: W-02 머리 제목만 보고 있는 달(“12월 수입 체크”)
+    if (name === '이번 달 수입 체크')
+      await expect(page.getByRole('heading', { name: /월 수입 체크$/, level: 1 })).toBeVisible();
     if (name === '찬우, 내 정보')
       await expect(
         page.getByRole('heading', { name: '내 정보', exact: true, level: 1 }),

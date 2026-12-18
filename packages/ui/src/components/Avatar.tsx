@@ -1,7 +1,9 @@
 import { avatarInitialCount, avatarInitials, avatarPhotoSrc } from '@sweetwo/core';
 import { useState } from 'react';
 import blackCat from '../assets/illustrations/avatar-cat-black.webp';
+import blackCatPlain from '../assets/illustrations/avatar-cat-black-plain.webp';
 import yellowCat from '../assets/illustrations/avatar-cat-yellow.webp';
+import yellowCatPlain from '../assets/illustrations/avatar-cat-yellow-plain.webp';
 import { cx } from './cx';
 import { Icon } from './Icon';
 
@@ -19,6 +21,11 @@ export interface AvatarProps {
   src?: string;
   /** 파트너 빈 자리 */
   empty?: boolean;
+  /**
+   * 바탕 원 없이 캐릭터만(2026-12-18 사용자 결정 “칩에 들어가는 프로필 사진에는 배경색 빼고 캐릭터만”):
+   * 기본 고양이 그림을 배경 없는 그림으로 바꾸고 원형 자르기도 하지 않는다(올린 사진에는 쓰지 않음)
+   */
+  plain?: boolean;
   /** 사진 대체 글(화면 읽기). 없으면 꾸밈이라 숨김 */
   alt?: string;
   className?: string;
@@ -32,16 +39,20 @@ const SIZE: Record<AvatarSize, string | false> = {
 };
 
 const catFor = { 1: yellowCat, 2: blackCat };
+const plainCatFor = { 1: yellowCatPlain, 2: blackCatPlain };
 
-export function Avatar({ name, no, size = 'md', src, empty, alt, className }: AvatarProps) {
+export function Avatar({ name, no, size = 'md', src, empty, plain, alt, className }: AvatarProps) {
   const [failed, setFailed] = useState<string | null>(null);
   const base = cx('hg-avatar', SIZE[size], className);
   const photo = avatarPhotoSrc(src, { empty, failed });
-  const cat = !empty && no ? catFor[no] : undefined;
+  const cat = !empty && no ? (plain ? plainCatFor[no] : catFor[no]) : undefined;
   const image = photo ?? cat;
   if (image)
     return (
-      <span className={cx(base, 'hg-avatar--photo')} aria-hidden={alt ? undefined : true}>
+      <span
+        className={cx(base, 'hg-avatar--photo', plain && !photo && 'hg-avatar--plain')}
+        aria-hidden={alt ? undefined : true}
+      >
         <img src={image} alt={alt ?? ''} onError={photo ? () => setFailed(photo) : undefined} />
       </span>
     );
