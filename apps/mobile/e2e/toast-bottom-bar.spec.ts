@@ -34,7 +34,8 @@ test('고정 버튼이 없는 W-02에서 토스트가 화면 아래에 뜸(확�
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button', { name: '다른 금액으로 했어요' }).click();
   await page.getByRole('dialog').getByRole('button', { name: '확인' }).click();
-  await expect(page.locator('.hg-toast')).toContainText('확인했어요');
+  // 저축·투자 줄 Toast는 지출 줄(‘확인했어요’)과 문구가 다르다
+  await expect(page.locator('.hg-toast')).toContainText('청약에 0원 더했어요');
   await expect(page.locator('.hg-toast')).toBeInViewport();
 
   // 키보드가 열려 화면이 줄어든 만큼 작은 높이에서도 겹치지 않음
