@@ -76,6 +76,7 @@ export function CheckLine({
   onSkip,
   onItem,
   lead,
+  keepCheck,
   entry = 'w02',
   changed = false,
   auto,
@@ -102,6 +103,8 @@ export function CheckLine({
   onItem?: () => void;
   /** 줄 앞 아이콘(홈) */
   lead?: ReactNode;
+  /** 체크할 수 없는 줄에도 빈 체크 칸을 남김(‘전체’ 칩 정렬, 2026-12-18) */
+  keepCheck?: boolean;
   /** 분석 checklist_line_checked entry */
   entry?: CheckEntry;
   /** 상대가 방금 바꿈(2초 강조) */
@@ -252,6 +255,7 @@ export function CheckLine({
         viewOnly={viewOnly}
         meta={meta}
         lead={lead}
+        keepCheck={keepCheck}
         changed={changed}
         auto={auto}
         onOpen={canSheet ? () => setSheet(true) : undefined}

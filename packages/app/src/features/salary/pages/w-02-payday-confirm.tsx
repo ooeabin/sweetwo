@@ -568,6 +568,8 @@ export function W02PaydayConfirm() {
         personName={personName}
         meId={meId}
         viewOnly={view}
+        // 2026-12-18 사용자 결정 “전체 탭에서는 파트너도 체크박스 비활성화된 채로(정렬 때문에)”
+        keepCheck={hasPartner && selectedOwner === 'together'}
         readOnly={!lineOpen}
         sub={l.auto ? copy.previewAuto : ''}
         onOther={
