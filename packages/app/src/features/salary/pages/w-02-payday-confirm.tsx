@@ -782,12 +782,14 @@ function PaydayPapers<T extends { kind: PayCheckLine['kind'] }>({
   return groups.map(
     ({ title, rows }) =>
       rows.length > 0 && (
-        <section key={title} className="hg-w02paper" aria-label={title}>
-          <SectionHeader title={title} variant="group" />
-          <div className={preview ? 'hg-checklist__list hg-list--preview' : 'hg-checklist__list'}>
-            {renderRows ? renderRows(rows) : rows.map((r) => renderRow?.(r))}
-          </div>
-        </section>
+        <div key={title} className="hg-w02paperwrap">
+          <section className="hg-w02paper" aria-label={title}>
+            <SectionHeader title={title} variant="group" />
+            <div className={preview ? 'hg-checklist__list hg-list--preview' : 'hg-checklist__list'}>
+              {renderRows ? renderRows(rows) : rows.map((r) => renderRow?.(r))}
+            </div>
+          </section>
+        </div>
       ),
   );
 }

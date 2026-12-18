@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (f54b9a06). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (04c9d390). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2951,18 +2951,47 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 /* W-02: 흰 바탕에 오른쪽 아래 모서리를 접은 포스트잇 한 장을 둔다. */
 :is(html, body, .hg-frame--alt):has(.hg-w02page, .hg-skelpaper) { background: var(--surface); }
 .hg-w02page { gap: var(--gap-box); padding-top: var(--gap-box); }  /* `.hg-page > *`가 자식 margin-block을 0으로 만들어 머리 아래 간격을 안쪽 여백으로 둔다 */
-.hg-w02paper, .hg-skelpaper { position: relative; display: flex; flex-direction: column; min-width: 0; padding: var(--gap-box-in) var(--space-5) var(--space-4); border-radius: var(--radius-xs) var(--radius-xs) 0 var(--radius-xs); background: var(--income-surface); box-shadow: var(--shadow-2); }  /* 2026-12-18 사용자 결정 “포스트잇다웠으면, 그림자를 살짝”: 종이가 살짝 떠 보이게 shadow-1 → shadow-2 */
+/* 포스트잇(2026-12-18 사용자 결정 “포스트잇다웠으면 좋겠는데 그림자를 살짝” + “접힌 모서리 쪽 그림자가 접힌 곳을 안 따라옴”):
+   종이는 오른쪽 아래 모서리를 실제로 잘라 내고(clip-path), 그림자는 그 모양을 따라가도록 감싼 자리에 drop-shadow로 준다.
+   접힌 자국은 잘린 자리에 같은 종이색을 조금 어둡게 한 삼각형으로 그린다 */
+.hg-w02paperwrap {
+  /* 2026-12-18 사용자 결정 “그림자는 조금만 줄이자” */
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--ink) 8%, transparent))
+    drop-shadow(0 4px 6px color-mix(in srgb, var(--ink) 6%, transparent));
+}
+.hg-w02paper, .hg-skelpaper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--gap-box-in) var(--space-5) var(--space-4);
+  border-radius: var(--radius-xs);
+  background: var(--income-surface);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--space-5)),
+    calc(100% - var(--space-5)) 100%,
+    0 100%
+  );
+}
 .hg-w02paper::after, .hg-skelpaper::after {
   content: "";
   position: absolute;
   inset-inline-end: 0;
   inset-block-end: 0;
-  width: var(--space-4);
-  height: var(--space-4);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--income-surface), var(--ink) 15%) 50%, var(--surface) 50%);
+  width: var(--space-5);
+  height: var(--space-5);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--income-surface), var(--ink) 14%) 50%,
+    transparent 50%
+  );
   pointer-events: none;
 }
 .hg-w02summary { display: grid; gap: var(--space-4); }
+/* 2026-12-18 사용자 결정 “템플릿 수정하기 버튼은 위 포스트잇이랑 거리를 좀 더”: 포스트잇 아래로 한 칸 더 */
+.hg-w02page > .hg-row:has(> .hg-btn--sm) { margin-top: var(--space-4); }
 .hg-w02summary .hg-w02hero { align-items: flex-start; padding: 0; text-align: left; }
 .hg-frame--alt .hg-w02summary > .hg-linetabs { margin-inline: 0; padding-inline: 0; }
 .hg-w02paper > .hg-sechead { margin-bottom: var(--space-4); }

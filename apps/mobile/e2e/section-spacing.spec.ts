@@ -107,8 +107,9 @@ test('W-02 포스트잇: 머리 아래 16, 요약과 포스트잇 사이 16', as
   await expect(page.locator('.hg-w02paper')).toHaveCount(2);
   expect(await belowHead(page, '.hg-w02summary')).toBe(16);
   expect(await gap(page, '.hg-w02hero > :last-child', '.hg-w02summary .hg-linetabs')).toBe(16);
-  expect(await gap(page, '.hg-w02summary', '.hg-w02paper:nth-child(2)')).toBe(16);
-  expect(await gap(page, '.hg-w02paper:nth-child(2)', '.hg-w02paper:nth-child(3)')).toBe(16);
+  // 2026-12-18: 종이는 그림자를 모양대로 주려고 감싼 자리(hg-w02paperwrap) 안에 들어갔다
+  expect(await gap(page, '.hg-w02summary', '.hg-w02paperwrap:nth-child(2)')).toBe(16);
+  expect(await gap(page, '.hg-w02paperwrap:nth-child(2)', '.hg-w02paperwrap:nth-child(3)')).toBe(16);
   // 2026-12-18 사용자 결정 “이번 달 수입 영역도 제거”: 포스트잇 아래 입금 줄은 없다
   await expect(page.locator('.hg-incomeline')).toHaveCount(0);
 });
