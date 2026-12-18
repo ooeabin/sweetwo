@@ -185,7 +185,12 @@ test('바탕: 홈 월 수입 영역, 템플릿 보관함, 이번 달 수입 체�
   await expect(page.locator('.hg-w02paper').first()).toBeVisible();
   expect(await color('.hg-frame')).toBe(themeColors.surface);
   expect(await color('body')).toBe(themeColors.surface);
-  expect(await color('.hg-w02paper')).toBe(themeColors.homeIncome);
+  // 2026-12-18: 종이 바탕은 모양(잘린 모서리)과 그림자를 맡은 뒤 레이어(::before)가 칠한다
+  const paperBg = await page
+    .locator('.hg-w02paper')
+    .first()
+    .evaluate((el) => getComputedStyle(el, '::before').backgroundColor);
+  expect(paperBg).toBe(themeColors.homeIncome);
 });
 
 test('시트: 제목 아래 24, 영역 사이 24', async ({ page }) => {

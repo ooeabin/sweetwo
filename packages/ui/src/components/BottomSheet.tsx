@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 
 // 아래에서 올라오는 시트(docs/design/components/BottomSheet.md). 좁은 창은 화면 아래에 붙고,
@@ -51,7 +52,10 @@ export function BottomSheet({
       prev?.focus();
     };
   }, [onClose]);
-  return (
+  // 2026-12-18 제보 “체크 박스 누르면 바텀 모달로 안 뜨고 이상하게 떠” + “템플릿 수정하기 버튼이 바텀모달 위에 보임”:
+  // 시트를 화면 맨 바깥(body)에 그린다. 화면 어딘가(여기서는 W-02 포스트잇)가 쌓임 맥락이 되면
+  // 그 안에 있는 fixed 시트가 그 상자에 갇혀 자리와 앞뒤가 어긋났다
+  const sheet = (
     <div
       className="hg-scrim hg-scrim--sheet"
       onMouseDown={(e) => {
@@ -92,4 +96,5 @@ export function BottomSheet({
       </div>
     </div>
   );
+  return typeof document === 'undefined' ? sheet : createPortal(sheet, document.body);
 }
