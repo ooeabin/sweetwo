@@ -67,7 +67,7 @@ export const sharedCopy = {
    */
   removeLineBody: '나중에 다시 추가할 수 있어요',
   /** 이미 이번 달에 체크한 줄을 템플릿에서 지울 때(2026-12-18 사용자 결정 “에러 색상으로 더 강하게 경고”) */
-  removeCheckedBody: '이번 달에 이미 체크한 항목이에요. 체크한 기록은 그대로 남아요',
+  removeCheckedBody: '이번 달에 이미 체크한 항목이에요. 체크한 기록도 함께 지워져요',
   /** 입력하다 화면을 떠날 때(머리 ‹·✕) */
   leaveTitle: '그만둘까요?',
   leaveBody: '입력한 내용은 저장되지 않아요',
