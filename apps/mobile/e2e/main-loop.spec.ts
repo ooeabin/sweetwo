@@ -2,7 +2,6 @@ import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { chanwoo, mockOnboarding, mockSaving, newSavingDb, seed, YEBIN } from './mocks';
 import { homeTask, homeTaskTexts } from './home-tasks';
-import { checkRow } from './w02-row';
 
 // 큰 흐름 한 번(ADR 0009·0011): 찬우·예빈 두 계정이 같은 흉내 표를 나눠 씀. 월급 계획은 늘 둘이 하나(2026-11-30).
 // 첫 저금이 있는 찬우(온보딩 끝) → 초대 코드 → 예빈 합류(합류 화면 자체는 join-replan.spec) →
