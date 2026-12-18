@@ -2317,6 +2317,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["split_line_kind"]
           late: boolean
           name: string | null
+          note: string | null
           on_behalf: boolean
           planned: number
           sort: number
@@ -2338,6 +2339,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["split_line_kind"]
           late?: boolean
           name?: string | null
+          note?: string | null
           on_behalf?: boolean
           planned: number
           sort: number
@@ -2358,6 +2360,7 @@ export type Database = {
           kind?: Database["public"]["Enums"]["split_line_kind"]
           late?: boolean
           name?: string | null
+          note?: string | null
           on_behalf?: boolean
           planned?: number
           sort?: number
@@ -3584,7 +3587,7 @@ export type Database = {
         Returns: string
       }
       check_pay_line: {
-        Args: { p_actual?: number; p_line: string; p_state: string }
+        Args: { p_actual?: number; p_line: string; p_note?: string; p_state: string }
         Returns: undefined
       }
       checklist_restate: { Args: { p_checklist: string }; Returns: string }
@@ -3797,6 +3800,7 @@ export type Database = {
       dismiss_month_us: { Args: { p_id: string }; Returns: undefined }
       done_storage_move: { Args: { p_ids: number[] }; Returns: undefined }
       done_storage_purge: { Args: { p_ids: number[] }; Returns: undefined }
+      drop_line_checks: { Args: { p_line: string }; Returns: undefined }
       drop_push_tokens: { Args: { p_tokens: string[] }; Returns: number }
       emergency_asset_add: { Args: { d: number; p_space: string }; Returns: undefined }
       end_access: { Args: { p_id: string }; Returns: undefined }

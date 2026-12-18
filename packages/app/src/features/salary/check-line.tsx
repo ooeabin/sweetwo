@@ -32,12 +32,8 @@ export function lineName(
 }
 
 const amountOf = (l: PayCheckLine) => l.actual ?? l.planned;
-/**
- * 다른 금액으로 확인한 사유(2026-12-18, `pay_check_line.note`). DB 타입은 `supabase gen types` 결과만 쓰는데
- * 이 열은 20270214090000로 막 더해져 아직 그 파일에 없다(다음 gen types 때 들어온다)
- */
-const lineNote = (l: PayCheckLine): string | undefined =>
-  (l as { note?: string | null }).note ?? undefined;
+/** 다른 금액으로 확인한 사유(2026-12-18, `pay_check_line.note`, 20270214090000) */
+const lineNote = (l: PayCheckLine): string | undefined => l.note ?? undefined;
 
 /**
  * 체크가 끝난 뒤 Toast(20 W-02 4·5번, 2026-11-12): 체크리스트가 이번에 끝났으면 그 하나만 “{월}월 {일}일 월급, 계획대로 됐어요”

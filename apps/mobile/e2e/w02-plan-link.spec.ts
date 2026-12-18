@@ -118,10 +118,11 @@ test('다 확인: 같은 종이에 완료 상태와 목록을 함께 보여 주�
   await page.getByRole('dialog').getByRole('button', { name: '계획대로 했어요' }).click();
   const close = page.getByRole('alertdialog', { name: '이번 달 결산을 마쳤어요' });
   await expect(close).toBeVisible();
-  await close.getByRole('button', { name: '나중에 볼게요' }).click();
-  await expect(page).toHaveURL(/\/salary$/);
+  // Toast는 체크한 순간 뜨므로 안내 창이 떠 있는 동안에 본다(닫고 나서 보면 이미 사라졌을 수 있음)
   const toast = page.locator('.hg-toast');
   await expect(toast).toContainText('9월 25일 월 수입, 계획대로 됐어요');
+  await close.getByRole('button', { name: '나중에 볼게요' }).click();
+  await expect(page).toHaveURL(/\/salary$/);
   // 2026-12-18 사용자 결정: 완료는 금액 바로 아래 한 줄(공유하기·모은 금액 줄 없앰), 탭은 그대로
   await expect(page.getByText(/계획 체크 완료!$/)).toBeVisible();
   await expect(page.locator('.hg-w02hero__saved')).toHaveCount(0);
