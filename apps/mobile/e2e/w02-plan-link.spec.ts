@@ -253,6 +253,14 @@ test('다른 금액으로 했어요: 시트 안에서 금액·사유를 받아 �
   expect((linesOf(db).find((l) => l.name === '식비') as Line | undefined)?.note).toBe(
     '공과금이 덜 나왔어요',
   );
+  // 줄에는 계획 금액과 사유가 보조 줄로(2026-12-18)
+  await expect(doneRow(page, '식비')).toContainText('계획 880,000원, 공과금이 덜 나왔어요');
+  // 체크 해제 시트에도 요약(같은 날 사용자 결정)
+  await doneRow(page, '식비').click();
+  const done = page.getByRole('dialog');
+  await expect(done).toContainText('계획 880,000원 → 800,000원');
+  await expect(done).toContainText('공과금이 덜 나왔어요');
+  await expect(done.getByRole('button', { name: '체크 해제하기' })).toBeVisible();
 });
 
 test('W-01에는 머리 링크 “이번 달 수입 체크 ›”가 없음(2026-11-19), W-02에도 머리 링크·‘+ 추가’ 없음', async ({

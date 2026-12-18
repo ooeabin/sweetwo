@@ -365,10 +365,25 @@ export function CheckLine({
                 onChange={(e) => setOtherNote(e.target.value)}
               />
             </div>
-          ) : last && !done ? (
-            /* 마지막 남은 줄이면 이 체크로 그 달 결산이 끝난다는 것을 먼저 알려 준다(2026-12-14 ADR 0014 결정 4) */
-            <p className="hg-help">{copy.lastCheckNote}</p>
-          ) : null}
+          ) : (
+            <>
+              {/* 2026-12-18 사용자 결정 “계획된 돈이랑 다른 경우에는 체크 해제하기 바텀시트에도 내용 요약이
+                  있으면 좋을 듯”: 계획과 얼마가 달랐는지와 적어 둔 사유를 먼저 보여 준다 */}
+              {changedAmount && (
+                <p className="hg-help">
+                  {copy.doneSummary(money(line.planned, masked), amount)}
+                  {lineNote(line) ? (
+                    <>
+                      <br />
+                      {lineNote(line)}
+                    </>
+                  ) : null}
+                </p>
+              )}
+              {/* 마지막 남은 줄이면 이 체크로 그 달 결산이 끝난다는 것을 먼저 알려 준다(2026-12-14 ADR 0014 결정 4) */}
+              {last && !done ? <p className="hg-help">{copy.lastCheckNote}</p> : null}
+            </>
+          )}
         </BottomSheet>
       )}
     </>
