@@ -220,8 +220,9 @@ export function W02PaydayConfirm() {
       />
     );
 
+  // 2026-12-18 사용자 결정 “가운데 정렬”: 비었을 때 한 줄은 종이 자리 가운데에
   const emptyPlan = (
-    <section className="hg-card hg-card--fill hg-stack">
+    <section className="hg-card hg-card--fill hg-stack hg-w02empty">
       <p className="hg-card__meta">{copy.emptyPlan}</p>
     </section>
   );

@@ -66,7 +66,7 @@ const joint = (db: MemDb) => {
 
 test('W-02 빈 확인 목록은 짧은 상태만 보여 준다', async ({ page }) => {
   await open(page, clearPlan, '/salary');
-  await expect(page.getByText('확인할 항목이 없어요', { exact: true })).toBeVisible();
+  await expect(page.getByText('체크할 항목이 없어요', { exact: true })).toBeVisible();
   await expect(page.locator('.hg-guide')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '월 수입 계획 세우기' })).toHaveCount(0);
   await expect(page.getByRole('group', { name: '이번 달 수입' })).toHaveCount(0);

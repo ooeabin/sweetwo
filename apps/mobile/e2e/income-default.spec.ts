@@ -124,5 +124,5 @@ test('확인 목록에 줄이 0개면 입금 카드를 숨긴다', async ({ page
     const list = db.checklists[0];
     if (list) list.pay_check_line = [];
   });
-  await expect(page.getByText('확인할 항목이 없어요', { exact: true })).toBeVisible();
+  await expect(page.getByText('체크할 항목이 없어요', { exact: true })).toBeVisible();
 });
