@@ -3924,6 +3924,7 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
    묶음 제목 13/400 slate, 제목 → 칩 8, 묶음 사이 16, ‘더 보기’는 회색 글자 버튼(hg-btn--link) 왼쪽 맞춤 */
 .hg-chipgroups { display: flex; flex-direction: column; align-items: stretch; }
 .hg-chipgroups__title { margin: 0 0 var(--space-2); font: var(--text-note); color: var(--slate); }
+.hg-chipgroups__title:has(> .hg-form__qart) { display: flex; align-items: center; gap: var(--space-2); }  /* 2026-12-18 자산·부채 F-03 ‘더 보기’ 묶음 제목 앞 대분류 그림 20px(칩은 글자만) */
 .hg-chipgroups > div + div { margin-top: var(--space-4); }
 /* 2026-12-02 맨 끝 ‘직접 정하기’: 칩 줄과 붙어 보이지 않게 한 칸 띄우고, 내용 폭만큼인 작은 테두리 버튼 */
 .hg-chipgroups__last { margin-top: var(--space-6); }

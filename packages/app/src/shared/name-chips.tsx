@@ -35,7 +35,8 @@ export function NameChipGroups({
   label: string;
   topTitle: string;
   top: NameChip[];
-  groups: { title: string; chips: NameChip[] }[];
+  /** 주제 묶음. `art`를 주면 펼친 묶음 제목 앞에 20px 대분류 그림(2026-12-18 자산·부채 F-03, 칩은 글자만) */
+  groups: { title: string; chips: NameChip[]; art?: string }[];
   /** 지금 고른 칩 key(없으면 null) */
   selected: string | null;
   onPick: (c: NameChip) => void;
@@ -100,6 +101,8 @@ export function NameChipGroups({
         shown.map((g) => (
           <div key={g.title} role="group" aria-label={g.title}>
             <p className="hg-chipgroups__title" aria-hidden="true">
+              {/* 대분류 그림(파일이 없으면 Illustration이 null이라 제목만) */}
+              {g.art && <Illustration name={g.art} className="hg-form__qart" />}
               {g.title}
             </p>
             <div className="hg-form__chips">{g.chips.map(chip)}</div>
