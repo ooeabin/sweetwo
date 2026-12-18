@@ -206,7 +206,7 @@ test('좁은 창 머리(2026-11-09 홈 허브): 홈은 워드마크 + 알림 + �
   // 자산 관리·캘린더는 흰 바탕. 뼈대도 같은 바탕이라(2026-12-08 뼈대 모양 점검) 뼈대가 지나간 뒤에 잰다
   await page.goto('/salary');
   await expect(page.locator('.hg-skel')).toHaveCount(0);
-  await expect(page.locator('.hg-w02paper')).toBeVisible();
+  await expect(page.locator('.hg-w02paper').first()).toBeVisible();
   await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
   await page.goto('/assets');
   await expect(page.locator('.hg-skel')).toHaveCount(0);

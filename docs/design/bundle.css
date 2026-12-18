@@ -2941,7 +2941,7 @@ button.hg-datepill { cursor: pointer; }
 .hg-checklist__none { margin: 0; padding: var(--space-8) 0; text-align: center; font: var(--text-body); color: var(--slate); }
 
 /* W-02: 흰 바탕에 오른쪽 아래 모서리를 접은 포스트잇 한 장을 둔다. */
-:is(html, body, .hg-frame--alt):has(.hg-w02paper, .hg-skelpaper) { background: var(--surface); }
+:is(html, body, .hg-frame--alt):has(.hg-w02page, .hg-skelpaper) { background: var(--surface); }
 .hg-w02page { gap: var(--gap-box); padding-top: var(--gap-box); }  /* `.hg-page > *`가 자식 margin-block을 0으로 만들어 머리 아래 간격을 안쪽 여백으로 둔다 */
 .hg-w02paper, .hg-skelpaper { position: relative; display: flex; flex-direction: column; min-width: 0; padding: var(--gap-box-in) var(--space-5) var(--space-4); border-radius: var(--radius-xs) var(--radius-xs) 0 var(--radius-xs); background: var(--income-surface); box-shadow: var(--shadow-1); }
 .hg-w02paper::after, .hg-skelpaper::after {
@@ -2954,9 +2954,10 @@ button.hg-datepill { cursor: pointer; }
   background: linear-gradient(135deg, color-mix(in srgb, var(--income-surface), var(--ink) 15%) 50%, var(--surface) 50%);
   pointer-events: none;
 }
-.hg-w02paper .hg-datepill { background: var(--surface); }
-.hg-w02paper .hg-w02hero { align-items: flex-start; padding: 0 0 var(--space-4); text-align: left; }
-.hg-frame--alt .hg-w02paper > .hg-linetabs { margin-inline: 0; padding-inline: 0; }
+.hg-w02summary { display: grid; gap: var(--space-4); }
+.hg-w02summary .hg-w02hero { align-items: flex-start; padding: 0; text-align: left; }
+.hg-frame--alt .hg-w02summary > .hg-linetabs { margin-inline: 0; padding-inline: 0; }
+.hg-w02paper > .hg-sechead { margin-bottom: var(--space-4); }
 .hg-w02paper .hg-list--preview { padding: 0; border: 0; }
 .hg-w02paper .hg-checklist__list > :not(:last-child) { border-bottom: 1px solid var(--hairline-soft); }
 .hg-w02paper__finish, .hg-w02paper__foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }

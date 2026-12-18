@@ -41,11 +41,13 @@ export const useSplits = () => useQuery({ queryKey: qk.splits, queryFn: fetchSpl
  * 화면을 지우지 않는 로딩(2026-12-08, shared/screen-load.ts)이 미리 받아 둘 것.
  * **화면이 처음 그릴 때 기다리는 것과 같아야** 뼈대 없이 바로 내용이 나온다 — 화면 쪽 기다림을 바꾸면 여기도 바꾼다.
  */
-// W-02 이번 달 월급 체크(w-02-payday-confirm: me·space·goals·이번 사이클 확인 목록)
+// W-02 이번 달 수입 체크: 파트너와 원본 계획 줄도 받아 누구 몫을 구분한다.
 export const paydayCheckData = (qc: QueryClient) => [
   qc.ensureQueryData({ queryKey: qk.me, queryFn: fetchMe }),
   qc.ensureQueryData({ queryKey: qk.space, queryFn: fetchSpace }),
   qc.ensureQueryData({ queryKey: qk.goals, queryFn: fetchGoals }),
+  qc.ensureQueryData({ queryKey: qk.partner, queryFn: fetchPartner }),
+  qc.ensureQueryData({ queryKey: qk.splits, queryFn: fetchSplits }),
   qc.ensureQueryData({
     queryKey: qk.checklists(todayKst()),
     queryFn: () => fetchChecklistsEnsured(todayKst()),

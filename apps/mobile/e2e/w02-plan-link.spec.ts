@@ -45,8 +45,9 @@ test('종이의 체크 칸을 눌러도 확인창으로 묻고(2026-12-14 ADR 00
   await expect(page.getByRole('tab', { name: /^완료 0$/ })).toBeVisible();
   const paper = page.locator('.hg-w02paper');
   await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
+  await expect(paper).toHaveCount(2);
   await expect(paper.locator('.hg-w02paper__pin')).toHaveCount(0);
-  expect(await paper.evaluate((el) => getComputedStyle(el, '::after').content)).toBe('""');
+  expect(await paper.first().evaluate((el) => getComputedStyle(el, '::after').content)).toBe('""');
   await expect(paper.getByRole('checkbox')).toHaveCount(5);
   await expect(page.locator('.hg-transfer--act.is-go')).toHaveCount(5);
   await expect(goRow(page, '청약')).toBeVisible();
@@ -184,6 +185,42 @@ test('줄은 월 수입 계획 순서(sort)대로(남은 줄 먼저)', async ({ 
   await expect(names(page)).toHaveText(['청약', '내 집 마련', '공과금', '식비', '용돈']);
 });
 
+test('누구 몫 칩과 종류별 포스트잇: 같이 내는 줄은 각자 자기 몫만 확인', async ({ page }) => {
+  const db = await open(page);
+  Object.assign(db.me, { nickname: '댕' });
+  Object.assign(db.space!, { created_by: 'starter' });
+  db.partner = { ...db.me, id: 'starter', nickname: '냥' };
+  for (const goal of db.goals) goal.owner_user_id = chanwoo.id;
+  const planLines = db.splits[0]!.split_line;
+  for (const i of [0, 1, 3]) Object.assign(planLines[i]!, { user_id: chanwoo.id });
+  Object.assign(planLines[4]!, { user_id: 'starter' });
+  const [saving, anotherSaving, joint, personal, partner] = linesOf(db);
+  Object.assign(saving!, { user_id: chanwoo.id });
+  Object.assign(anotherSaving!, { user_id: chanwoo.id });
+  Object.assign(personal!, { user_id: chanwoo.id });
+  Object.assign(partner!, { user_id: 'starter' });
+  Object.assign(joint!, { split_line_id: 'shared-spend', user_id: chanwoo.id });
+  linesOf(db).push({ ...joint, id: 'joint-partner-line', user_id: 'starter', planned: 220_000 });
+  await page.goto('/salary');
+
+  const owners = page.getByRole('group', { name: '누구 몫이에요?' });
+  await expect(owners.getByRole('button')).toHaveText(['냥', '댕', '같이']);
+  await expect(owners.getByRole('button', { name: '댕' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.hg-w02paper').getByRole('heading')).toHaveText(['저축·투자', '지출']);
+  await expect(page.getByRole('tab', { name: '전체 3' })).toBeVisible();
+
+  await owners.getByRole('button', { name: '냥' }).focus();
+  await owners.getByRole('button', { name: '냥' }).press('Enter');
+  await expect(page.locator('.hg-w02paper').getByRole('heading')).toHaveText(['지출']);
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+
+  await owners.getByRole('button', { name: '같이' }).click();
+  await expect(page.getByRole('tab', { name: '남음 2' })).toBeVisible();
+  await expect(names(page)).toHaveText(['댕공과금', '냥공과금']);
+  await expect(page.getByRole('checkbox')).toHaveCount(1);
+  await axe(page);
+});
+
 test('W-01에는 머리 링크 “이번 달 수입 체크 ›”가 없음(2026-11-19), W-02에도 머리 링크·‘+ 추가’ 없음', async ({
   page,
 }) => {
@@ -308,7 +345,9 @@ test('종이 줄 상태: 확인 칸과 상세 열기를 따로 쓰고, 대기 �
   await expect(row('공과금').getByRole('checkbox')).toHaveCount(0);
   await expect(row('공과금').locator('.hg-transfer__meta')).toHaveText('20일 자동으로 나가요');
   // 체크와 시트 버튼 모두 누르는 칸 44px 이상
-  expect((await row('식비').getByRole('checkbox').boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(44);
+  expect(
+    (await row('식비').getByRole('checkbox').boundingBox())?.width ?? 0,
+  ).toBeGreaterThanOrEqual(44);
   await expect(page.locator('.hg-transfer__action')).toHaveCount(0);
   const box = await goRow(page, '식비').boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);

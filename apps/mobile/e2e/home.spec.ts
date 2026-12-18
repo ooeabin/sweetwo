@@ -643,6 +643,7 @@ test('두 계정(찬우·예빈, 합쳐서): 예빈이 같이 쓰는 줄을 확�
   await expect(monthLine(c)).toContainText('5개 남음');
   await expect.poll(() => rt.subscribed('pay_check_line')).toBeGreaterThan(0);
   await y.goto('/salary');
+  await y.getByRole('group', { name: '누구 몫이에요?' }).getByRole('button', { name: '같이' }).click();
   for (const name of ['청약', '내 집 마련', '식비', '공과금']) await checkRow(y, name);
   // 찬우 몫 용돈 줄은 남음(주인 있는 줄은 주인만, B7)
   const left = (db.checklists[0]?.pay_check_line as Record<string, unknown>[]).filter(

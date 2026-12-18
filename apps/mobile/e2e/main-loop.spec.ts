@@ -109,7 +109,8 @@ test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월 수입
   // 3. 찬우 월급날 항목별 확인(W-02) → 저금 줄 95만이 모은 금액에
   await c.goto('/salary');
   await expect(c.locator('.hg-datepill')).toHaveText('9월 25일 월 수입');
-  for (const name of ['청약', '찬우 몫, 내 집 마련', '식비', '공과금', '용돈']) {
+  await c.getByRole('group', { name: '누구 몫이에요?' }).getByRole('button', { name: '같이' }).click();
+  for (const name of ['청약', '내 집 마련', '식비', '공과금', '용돈']) {
     await checkRow(c, name);
   }
   await expect(c.locator('.hg-toast')).toContainText('9월 25일 월 수입, 계획대로 됐어요');

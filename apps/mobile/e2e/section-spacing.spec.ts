@@ -100,28 +100,16 @@ test('FormScreen(W-11·W-01e): 섹션 사이 32, 제목과 내용 12, 띠 8 + �
   expect(band.toRow).toBe(8);
 });
 
-// W-02 종이 체크리스트(2026-12-04): 흰 바탕 위 포스트잇 한 장이라
-// 바깥은 상자 간격(머리 아래 16, 상자 사이 16), 안쪽은 상자 안 여백 24로 잰다.
-test('W-02 종이: 머리 아래 16, 안쪽 위 24, 금액 아래 16, 밑줄 탭이 곧 목록 구분선, 종이 → 입금 줄 16', async ({
+test('W-02 포스트잇: 머리 아래 16, 요약과 포스트잇 사이 16, 입금 줄까지 16', async ({
   page,
 }) => {
   await open(page, '/salary');
-  await expect(page.locator('.hg-w02paper')).toBeVisible();
-  expect(await belowHead(page, '.hg-w02paper')).toBe(16);
-  // 종이 안쪽 위 24(홈 상자 `--gap-box-in`과 같음)
-  expect(
-    await page
-      .locator('.hg-w02paper')
-      .evaluate(
-        (p) =>
-          (p.querySelector('.hg-w02hero') as HTMLElement).getBoundingClientRect().top -
-          p.getBoundingClientRect().top,
-      ),
-  ).toBe(24);
-  expect(await gap(page, '.hg-w02hero > :last-child', '.hg-linetabs')).toBe(16);
-  // 밑줄 탭의 밑줄이 목록과의 구분선이라 사이를 띄우지 않음
-  expect(await gap(page, '.hg-linetabs', '.hg-checklist__list')).toBe(0);
-  expect(await gap(page, '.hg-w02paper', '.hg-incomeline')).toBe(16);
+  await expect(page.locator('.hg-w02paper')).toHaveCount(2);
+  expect(await belowHead(page, '.hg-w02summary')).toBe(16);
+  expect(await gap(page, '.hg-w02hero > :last-child', '.hg-w02summary .hg-linetabs')).toBe(16);
+  expect(await gap(page, '.hg-w02summary', '.hg-w02paper:nth-child(2)')).toBe(16);
+  expect(await gap(page, '.hg-w02paper:nth-child(2)', '.hg-w02paper:nth-child(3)')).toBe(16);
+  expect(await gap(page, '.hg-w02paper:nth-child(3)', '.hg-incomeline')).toBe(16);
 });
 
 test('W-01(흰 바탕): 영역 사이 = 8px 회색 띠, 보이는 위 32(마지막 줄 글자) · 아래 24(묶음 머리 글자), 영역 안 위 여백 없음', async ({
@@ -192,11 +180,10 @@ test('바탕: 홈 월 수입 영역, 템플릿 보관함, 이번 달 수입 체�
   expect(await color('.hg-frame')).toBe(themeColors.alternate);
 
   await page.goto('/salary');
-  await expect(page.locator('.hg-w02paper')).toBeVisible();
+  await expect(page.locator('.hg-w02paper').first()).toBeVisible();
   expect(await color('.hg-frame')).toBe(themeColors.surface);
   expect(await color('body')).toBe(themeColors.surface);
   expect(await color('.hg-w02paper')).toBe(themeColors.homeIncome);
-  expect(await color('.hg-w02paper .hg-datepill')).toBe(themeColors.surface);
 });
 
 test('시트: 제목 아래 24, 영역 사이 24', async ({ page }) => {
@@ -287,7 +274,7 @@ for (const [path, first] of HEAD_CASES) {
 // 회색 바탕 화면(홈과 같은 `surface-alt` + 흰 상자)은 머리 아래 첫 상자가 16(상자 간격)
 for (const [path, first] of [
   ['/salary/plan', '.hg-tpllist'],
-  ['/salary', '.hg-w02paper'],
+  ['/salary', '.hg-w02summary'],
 ] as [string, string][]) {
   test(`머리 하나(회색 바탕 ${path}): 맨 위 0, 높이 56, 머리 아래 첫 상자 16`, async ({ page }) => {
     await open(page, path);

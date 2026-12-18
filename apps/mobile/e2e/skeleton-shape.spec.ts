@@ -87,18 +87,18 @@ async function open(page: Page, path: string, slow = slowPlan) {
   await page.goto(path);
 }
 
-test('W-02 뼈대: 흰 바탕 위 포스트잇 한 장 + 확인 줄', async ({
+test('W-02 뼈대: 흰 바탕 위 종류별 포스트잇과 확인 줄', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'narrow', '좁은 창 흐름');
   await open(page, '/salary');
   const paper = page.locator('.hg-skelpaper');
-  await expect(paper).toBeVisible();
-  // 종이 안에 확인 줄 5개 자리(실제 줄과 같은 칸·높이)
+  await expect(paper).toHaveCount(2);
+  await expect(paper.first()).toBeVisible();
   await expect(paper.locator('.hg-skelpaper__row')).toHaveCount(5);
   await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
   await expect(page.locator('.hg-frame')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  await expect(paper).toHaveCSS('background-color', 'rgb(255, 246, 221)');
+  await expect(paper.first()).toHaveCSS('background-color', 'rgb(255, 246, 221)');
   await expect(page.locator('.hg-mhead__title')).toHaveText('이번 달 수입 체크');
 });
 

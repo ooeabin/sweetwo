@@ -20,12 +20,14 @@ import {
   savedSum,
   checkLinesFor,
   type CheckChip,
+  type LineOwnerSide,
   kstDateOf,
   todayKst,
 } from '@sweetwo/core';
 import {
   BottomSheet,
   Button,
+  Chip,
   Icon,
   IconButton,
   Modal,
@@ -75,7 +77,7 @@ import { W02aOtherAmount } from './w-02a-other-amount';
 import { useBackOr } from '../../../shared/back-or';
 
 // W-02 월급날 확인(20 ‘월급 탭 v2.2’ W-02, ADR 0009 결정 2) = 월급 탭 첫 화면 ‘이번 달’.
-// 날짜 → 월급 금액 → 상태 탭 → 확인할 줄 → 수입 한 줄.
+// 누구 몫 칩 → 날짜와 월급 금액 → 상태 탭 → 종류별 포스트잇 → 수입 한 줄.
 // 줄 시트에서 ‘계획대로 했어요’ / ‘다른 금액으로 했어요’ / ‘이번 달은 건너뛸게요’를 고른다.
 // ‹ › 지난 달(늦은 확인은 다음 사이클 끝까지, w-02-last-month). `?cycle=id`·`?cycle=last`면 그 지난 달.
 // 각자 + 연결이면 사람 탭(파트너 탭은 보기만). 첫 확인 목록 전(소급 없음)은 “11월 25일 첫 월급날에 확인해요”,
@@ -93,6 +95,7 @@ export function W02PaydayConfirm() {
   const [hidden, setHidden] = useState<string | null>(null);
   const [madeHidden, setMadeHidden] = useState<string | null>(null);
   const [chip, setChip] = useState<CheckChip>('all');
+  const [selectedOwner, setSelectedOwner] = useState<LineOwnerSide>('me');
   // 이번 체크로 그 달 결산이 끝났음(ADR 0014 결정 4): 안내 → ‘결산표 보기’ → 광고 → W-21
   const [closed, setClosed] = useState(false);
   const [pickDate, setPickDate] = useState(false);
@@ -103,8 +106,10 @@ export function W02PaydayConfirm() {
   const splits = useSplits();
   // ‹·닫기는 온 곳으로. 바로 열렸으면(지난 사이클 주소·알림) 지난 달 모아보기로(shared/back-or.ts)
   const goBack = useBackOr(salaryPaths.archive);
+  const ownersLoading =
+    space.data?.couple_state === 'connected' && (partner.isLoading || splits.isLoading);
   const skel = useSkeletonHold(
-    !me.data || !space.data || !goals.data || lists.isLoading,
+    !me.data || !space.data || !goals.data || lists.isLoading || ownersLoading,
   );
   const shownPayday = useShownPayday();
   const saving = useSavingItems();
@@ -161,6 +166,31 @@ export function W02PaydayConfirm() {
   // 뼈대는 한 번 그리면 0.4초 유지(2026-12-08 사용자 결정, ui useSkeletonHold)
   if (skel || !me.data || !space.data || !goals.data) return <SalaryLoading value="month" />;
   const sp = space.data;
+  const partnerProfile = partner.data;
+  const myName = me.data.nickname || copy.ownerMeFallback;
+  const partnerName = partnerProfile?.nickname || copy.partnerFallback;
+  const hasPartner = !!partnerProfile;
+  const ownerItems: { value: LineOwnerSide; label: string }[] = [
+    { value: 'me', label: myName },
+    { value: 'partner', label: partnerName },
+  ];
+  if (sp.created_by === partnerProfile?.id) ownerItems.reverse();
+  ownerItems.push({ value: 'together', label: copy.ownerTogether });
+  const showOwner = (userId: string | null) =>
+    !hasPartner || lineOwnerSide(userId, me.data?.id ?? '') === selectedOwner;
+  const ownerChips = hasPartner && (
+    <div className="hg-form__chips" role="group" aria-label={copy.ownerQ}>
+      {ownerItems.map(({ value, label }) => (
+        <Chip
+          key={value}
+          selected={selectedOwner === value}
+          onClick={() => setSelectedOwner(value)}
+        >
+          {label}
+        </Chip>
+      ))}
+    </div>
+  );
   const personName = (id: string | null) =>
     id === meId ? (me.data?.nickname ?? '') : (partner.data?.nickname ?? null);
   const goalName = goalLineName(goals.data);
@@ -307,6 +337,7 @@ export function W02PaydayConfirm() {
     // 2026-11-19 확정 시안: 날짜 알약 → 큰 금액(계획 합) → “D-6, 5개” → 한 목록(상태 버튼 “25일” 비활성, 템플릿 순서) → 수입 상자
     const ordered = [...preview].sort((x, y) => x.sort - y.sort);
     if (ordered.length === 0) return frame(emptyPlan);
+    const visiblePreview = ordered.filter((line) => showOwner(line.user_id));
     // 보조 줄 날짜 = 그 줄이 실제로 나가는 날(자동 줄은 나가는 날, 손 줄은 월급날, 2026-11-23 C안)
     const noteOf = (l: (typeof preview)[number]) =>
       l.auto_pay
@@ -318,7 +349,8 @@ export function W02PaydayConfirm() {
           : undefined;
     return frame(
       <>
-        <PaydayPaper>
+        <div className="hg-w02summary">
+          {ownerChips}
           <MonthHero
             pill={
               <span className="hg-datepill">
@@ -336,30 +368,34 @@ export function W02PaydayConfirm() {
                 : undefined
             }
           />
-          {preview.length > 0 && (
-            <div className="hg-checklist__list hg-list--preview">
-              {ordered.map((l) => (
-                <TransferRow
-                  key={l.id}
-                  label={previewName(l)}
-                  meta={noteOf(l)}
-                  amount={money(l.amount, masked)}
-                  done={false}
-                  checkLabel={copy.previewCheck(previewName(l))}
-                  status={{
-                    tone: 'wait',
-                    paper: true,
-                    ariaLabel: copy.waitLabel(
-                      previewName(l),
-                      money(l.amount, masked),
-                      copy.previewWhen,
-                    ),
-                  }}
-                />
-              ))}
-            </div>
-          )}
-        </PaydayPaper>
+        </div>
+        {visiblePreview.length === 0 ? (
+          emptyPlan
+        ) : (
+          <PaydayPapers
+            lines={visiblePreview}
+            preview
+            renderRow={(l) => (
+              <TransferRow
+                key={l.id}
+                label={previewName(l)}
+                meta={noteOf(l)}
+                amount={money(l.amount, masked)}
+                done={false}
+                checkLabel={copy.previewCheck(previewName(l))}
+                status={{
+                  tone: 'wait',
+                  paper: true,
+                  ariaLabel: copy.waitLabel(
+                    previewName(l),
+                    money(l.amount, masked),
+                    copy.previewWhen,
+                  ),
+                }}
+              />
+            )}
+          />
+        )}
         {meId && (
           <IncomeLine
             ownerId={meId}
@@ -387,15 +423,12 @@ export function W02PaydayConfirm() {
   // 2026-12-02 자동 줄을 없애 모든 줄이 사람이 확인하는 줄
   const mineLines = shown.pay_check_line.filter((l) => l.auto || lineIsMine(l, mineOpt));
   // 줄 주인 꼬리표: 저축·투자는 저금 항목 주인, 그 밖은 줄 주인. 용돈 줄은 이름에 사람이 있어 없음
-  const partnerName = partner.data?.nickname || copy.partnerFallback;
-  // 내 몫 이름 = 내 닉네임(2026-12-01 사용자 결정, 예전 ‘나’), 없으면 ‘나’
-  const myName = me.data?.nickname || copy.ownerMeFallback;
   const ownerOf = (l: PayCheckLine) =>
     l.kind === 'saving'
       ? (goals.data?.find((g) => g.id === l.goal_id)?.owner_user_id ?? l.user_id ?? null)
       : (l.user_id ?? null);
-  const ownerTag = (l: PayCheckLine) => {
-    const side = lineOwnerSide(ownerOf(l), meId ?? '');
+  const ownerTag = (ownerId: string | null) => {
+    const side = lineOwnerSide(ownerId, meId ?? '');
     return side === 'me'
       ? { tag: myName, spoken: myName }
       : side === 'partner'
@@ -487,12 +520,13 @@ export function W02PaydayConfirm() {
     const lineOpen = !readOnly && (!lateIds || lateIds.has(l.id));
     // 남의 몫 손 줄: 점 없이 상태 글자만(“대기” / “완료”), 시트 없음
     const view = !l.auto && !lineIsMine(l, mineOpt);
+    const showOwnerTag = !hasPartner || selectedOwner === 'together';
     return (
       <CheckLine
         key={l.id}
         line={l}
         name={nameOf(l)}
-        owner={ownerTag(l)}
+        owner={showOwnerTag ? ownerTag(hasPartner ? l.user_id : ownerOf(l)) : undefined}
         personName={personName}
         meId={meId}
         viewOnly={view}
@@ -515,10 +549,24 @@ export function W02PaydayConfirm() {
       />
     );
   };
-  // 한 목록(2026-11-19 확정 시안): 칩 필터, 남은 줄 먼저 → 확인한 줄 아래. 줄이 자리를 옮기면 짧은 이동 애니메이션
-  const counts = chipCounts(mineLines);
-  // 종이라 확인해도 줄이 자리를 옮기지 않음(core checkLinesFor). 다 확인 상태에서는 거르지 않고 모두 보임
-  const visibleRows = checkLinesFor(shown.pay_check_line, finished ? 'all' : chip);
+  const planOwners = new Map(
+    (splits.data ?? []).flatMap((plan) =>
+      plan.split_line.map((line) => [line.id, line.user_id] as const),
+    ),
+  );
+  const payers = new Map<string, string | null>();
+  const sharedLines = new Set<string>();
+  for (const { split_line_id: id, user_id: user } of shown.pay_check_line) {
+    if (!id) continue;
+    if (payers.has(id) && payers.get(id) !== user) sharedLines.add(id);
+    payers.set(id, user);
+  }
+  // 같이 낸 항목의 확인 줄은 각자 user_id를 갖는다. 남아 있는 두 몫과 원본 줄의 주인을 함께 본다.
+  const ownerRows = shown.pay_check_line.filter(({ split_line_id: id, user_id: user }) =>
+    showOwner(id && (sharedLines.has(id) || planOwners.get(id) === null) ? null : user),
+  );
+  const counts = chipCounts(ownerRows);
+  const visibleRows = checkLinesFor(ownerRows, finished ? 'all' : chip);
 
   const cycles = [list, ...(past.data ?? [])];
   const pick = (i: number) => {
@@ -569,7 +617,6 @@ export function W02PaydayConfirm() {
       ]}
     />
   );
-  const rowsList = <div className="hg-checklist__list">{visibleRows.map(row)}</div>;
   const finishedAll = finished === 'all';
   // 지난 달 보기(‹ › 또는 W-21에서 연 화면)는 “이번 달” 대신 그 달 이름.
   const pastView = ago > 0;
@@ -583,26 +630,32 @@ export function W02PaydayConfirm() {
     <>
       {noLines && (!ownEmpty || cycles.length > 1) && <MonthHero pill={datePill} />}
       {!noLines && (
-        <PaydayPaper>
+        <div className="hg-w02summary">
+          {ownerChips}
           <MonthHero pill={datePill} amount={planned} />
           {finished ? (
             <div className="hg-w02paper__finish">
               <h2>{finishTitle}</h2>
               <p>{foldText(shown.pay_check_line)}</p>
             </div>
-          ) : filters}
-          {rowsList}
-          {finished && (
-            <div className="hg-w02paper__foot">
-              {saved > 0 && (
-                <p className="hg-w02hero__saved">
-                  <span>{copy.savedBefore} <b>{money(saved, masked)}</b> {copy.savedAfter}</span>
-                </p>
-              )}
-              <ShareLink list={shown} income={income} masked={masked} share={share} />
-            </div>
+          ) : (
+            ownerRows.length > 0 && filters
           )}
-        </PaydayPaper>
+        </div>
+      )}
+      {!noLines &&
+        (visibleRows.length > 0 ? <PaydayPapers lines={visibleRows} renderRow={row} /> : emptyPlan)}
+      {!noLines && finished && (
+        <div className="hg-w02paper__foot">
+          {saved > 0 && (
+            <p className="hg-w02hero__saved">
+              <span>
+                {copy.savedBefore} <b>{money(saved, masked)}</b> {copy.savedAfter}
+              </span>
+            </p>
+          )}
+          <ShareLink list={shown} income={income} masked={masked} share={share} />
+        </div>
       )}
       {late && <LastMonthNote />}
       {showMade && (
@@ -670,6 +723,28 @@ export function W02PaydayConfirm() {
   );
 }
 
-function PaydayPaper({ children }: { children: ReactNode }) {
-  return <div className="hg-w02paper">{children}</div>;
+function PaydayPapers<T extends { kind: PayCheckLine['kind'] }>({
+  lines,
+  preview,
+  renderRow,
+}: {
+  lines: readonly T[];
+  preview?: boolean;
+  renderRow: (line: T) => ReactNode;
+}) {
+  const groups = [
+    { title: copy.savingGroup, rows: lines.filter((line) => line.kind === 'saving') },
+    { title: copy.spendGroup, rows: lines.filter((line) => line.kind !== 'saving') },
+  ];
+  return groups.map(
+    ({ title, rows }) =>
+      rows.length > 0 && (
+        <section key={title} className="hg-w02paper" aria-label={title}>
+          <SectionHeader title={title} variant="group" />
+          <div className={preview ? 'hg-checklist__list hg-list--preview' : 'hg-checklist__list'}>
+            {rows.map(renderRow)}
+          </div>
+        </section>
+      ),
+  );
 }
