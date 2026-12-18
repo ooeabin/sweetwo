@@ -32,6 +32,12 @@ export function lineName(
 }
 
 const amountOf = (l: PayCheckLine) => l.actual ?? l.planned;
+/**
+ * 다른 금액으로 확인한 사유(2026-12-18, `pay_check_line.note`). DB 타입은 `supabase gen types` 결과만 쓰는데
+ * 이 열은 20270214090000로 막 더해져 아직 그 파일에 없다(다음 gen types 때 들어온다)
+ */
+const lineNote = (l: PayCheckLine): string | undefined =>
+  (l as { note?: string | null }).note ?? undefined;
 
 /**
  * 체크가 끝난 뒤 Toast(20 W-02 4·5번, 2026-11-12): 체크리스트가 이번에 끝났으면 그 하나만 “{월}월 {일}일 월급, 계획대로 됐어요”
@@ -136,6 +142,8 @@ export function CheckLine({
   const [otherOpen, setOtherOpen] = useState(false);
   const [otherAmount, setOtherAmount] = useState<number | null>(null);
   const [otherNote, setOtherNote] = useState('');
+  // 2026-12-18 사용자 결정 “줄 긋기 애니메이션은 완료 시점 한 번만”: 이 화면에서 방금 끝낸 줄만 그어 보인다
+  const [justDone, setJustDone] = useState(false);
   // 저장하는 동안(2026-11-06): 누른 쪽 모양을 바로 보여 주고 두 번 누르기를 막음. 실패하면 원래대로
   const [pending, setPending] = useState<'checked' | 'wait' | null>(null);
   const done = line.state === 'checked';
@@ -149,6 +157,7 @@ export function CheckLine({
     setPending(to);
     try {
       const res = await check(line, to);
+      setJustDone(to === 'checked' && res.r === 'ok');
       if (res.finish && onFinish) onFinish(res.finish);
       if (to === 'wait' && res.r === 'ok') return;
       checkToast(res, {
@@ -202,7 +211,13 @@ export function CheckLine({
       : shownDone && line.auto && !line.checked_by
         ? copy.autoSent
         : (autoNote ?? sub);
-  const meta = button ? statusMeta : checkMeta;
+  // 2026-12-18 사용자 결정 “금액이 바뀐 경우는 리스트에서 어떻게 표현해 주지”:
+  // 금액 자리는 실제 금액 하나만 두고, 이름 아래 보조 줄에 계획 금액(사유를 적었으면 뒤에 이어서)
+  const changedAmount =
+    shownDone && line.actual != null && line.actual !== line.planned
+      ? copy.plannedWas(money(line.planned, masked), lineNote(line))
+      : undefined;
+  const meta = changedAmount ?? (button ? statusMeta : checkMeta);
   // 자동 줄은 자동 확인된 뒤에도 시트에서 건너뜀·다른 금액으로 바꿈(20 W-02 5번, 2026-11-13)
   const open = (!done || !!line.auto) && !readOnly && !viewOnly;
   // 상태 줄은 체크한 줄도 시트로 ‘체크 풀기’(2026-11-19)
@@ -259,6 +274,7 @@ export function CheckLine({
         meta={meta}
         lead={lead}
         keepCheck={keepCheck}
+        justDone={justDone}
         changed={changed}
         auto={auto}
         onOpen={canSheet ? () => setSheet(true) : undefined}
@@ -284,6 +300,7 @@ export function CheckLine({
                     if (otherAmount === null || !onOtherAmount) return;
                     setSheet(false);
                     setOtherOpen(false);
+                    setJustDone(true);
                     void onOtherAmount(otherAmount, otherNote.trim() || undefined);
                   }}
                 >

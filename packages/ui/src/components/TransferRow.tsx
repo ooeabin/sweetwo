@@ -29,6 +29,7 @@ export function TransferRow({
   onOpen,
   lead,
   keepCheck,
+  justDone,
   viewOnly = false,
   busy = false,
   changed = false,
@@ -54,6 +55,8 @@ export function TransferRow({
   lead?: ReactNode;
   /** 체크할 수 없는 줄에도 빈 체크 칸을 남겨 줄을 맞춤(‘전체’ 칩, 2026-12-18) */
   keepCheck?: boolean;
+  /** 방금 이 화면에서 확인한 줄(가로줄을 한 번 그어 보임, 2026-12-18) */
+  justDone?: boolean;
   /** 남의 줄 보기만(2026-11-03 대신 체크 없앰): 체크 칸 대신 상태 표시(한 줄은 작은 체크, 안 한 줄은 비움) */
   viewOnly?: boolean;
   /** 체크를 서버에 저장하는 중(2026-11-06): 두 번 누르기 막음, aria-busy. 체크 모양은 부르는 쪽이 바로 바꿔 보여 줌 */
@@ -143,6 +146,7 @@ export function TransferRow({
           `is-${tone}`,
           viewOnly && 'is-view',
           changed && 'is-changed',
+          justDone && 'is-just',
         )}
       >
         {paper &&

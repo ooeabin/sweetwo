@@ -3065,33 +3065,27 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-transfer--paper > .hg-check.is-on::after { position: relative; border-color: var(--on-accent-app-text); }
 .hg-transfer--paper.is-skipped > .hg-check:not(.is-on)::after { display: block; position: relative; height: 0; border: 0; border-top: 2px solid var(--stone); transform: none; }
 .hg-transfer--paper > .hg-transfer__state { color: var(--stone); }
-/* 확인한 줄 가로줄(2026-12-18 사용자 결정 “목록이 체크될 때 중간선 쫙 그이면 좋을 듯, 애니메이션과 함께”):
-   종이에 줄을 긋듯 왼쪽에서 오른쪽으로 한 번 그어진다. 글자 취소선 대신 줄 전체를 가로지른다 */
+/* 확인한 줄의 금액에 줄 긋기(2026-12-18 사용자 결정 “목록이 체크될 때 중간선 쫙, 애니메이션과 함께” →
+   같은 날 “줄 좍 긋지 말고 금액만 긋는 게 낫겠다”, “줄 색상은 회색빛”, “애니메이션은 완료 시점 한 번만”):
+   금액 글자를 가로지르는 옅은 회색 줄. 방금 확인한 줄에서만 왼쪽에서 오른쪽으로 그어진다 */
 @keyframes hg-strike { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.hg-transfer--paper.is-done > .hg-transfer__open::after,
-.hg-transfer--paper.is-done > .hg-transfer__body::after {
-  /* 줄은 이름~금액만 가로지른다(2026-12-18 사용자 결정 “아이콘이랑 ›는 긋지 마”):
-     격자 칸 1~2만 덮고(꺾쇠 칸 제외), 칩 그림이 있으면 그림 너비만큼 비켜서 시작한다 */
+.hg-transfer--paper.is-done .hg-transfer__amount { position: relative; }
+.hg-transfer--paper.is-done .hg-transfer__amount::after {
   content: "";
   position: absolute;
-  top: 50%;
   left: 0;
-  /* 오른쪽 꺾쇠 칸(12) + 칸 사이(12)는 비운다 */
-  right: calc(12px + var(--space-3));
+  right: 0;
+  top: 50%;
   height: 0;
-  /* 2026-12-18 사용자 결정 “줄 색상은 회색빛”: 글자보다 옅은 회색(muted) */
   border-top: 1.5px solid var(--muted);
   transform-origin: left center;
-  animation: hg-strike 0.35s var(--ease-out) both;
   pointer-events: none;
 }
-.hg-transfer--paper.is-done:has(.hg-checkline__art) > .hg-transfer__open::after,
-.hg-transfer--paper.is-done:has(.hg-checkline__art) > .hg-transfer__body::after {
-  margin-left: calc(20px + var(--space-2));
+.hg-transfer--paper.is-done.is-just .hg-transfer__amount::after {
+  animation: hg-strike 0.35s var(--ease-out) both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .hg-transfer--paper.is-done > .hg-transfer__open::after,
-  .hg-transfer--paper.is-done > .hg-transfer__body::after { animation: none; transform: none; }
+  .hg-transfer--paper.is-done.is-just .hg-transfer__amount::after { animation: none; }
 }
 /* 체크할 수 없고 표시할 것도 없는 줄(2026-12-18 사용자 결정 “체크박스 자리 비어 있는 것 안 비워지게”):
    앞 칸을 아예 두지 않고 이름이 종이 왼쪽에서 시작한다 */

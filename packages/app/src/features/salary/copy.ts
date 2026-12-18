@@ -324,7 +324,9 @@ export const copy = {
   otherNoteLabel: '왜 달라졌어요? (선택)',
   otherNotePlaceholder: '예: 보너스로 더 넣었어요',
   otherSame: '계획과 다른 금액을 넣어 주세요', // 2026-12-18 사용자 결정(계획 금액 그대로면 ‘확인’을 막음)
-  otherBack: '이전', // 2026-12-18 사용자 결정 “이전으로 갈 수 있는 버튼도 있어야 할 듯”(시트 안 되돌아가기) // 2026-11-13 W-02 5번
+  otherBack: '이전',
+  // 2026-12-18 사용자 결정: 금액이 바뀐 줄은 이름 아래 보조 줄에 계획 금액(사유가 있으면 뒤에)
+  plannedWas: (amount: string, note?: string) => (note ? `계획 ${amount}, ${note}` : `계획 ${amount}`), // 2026-12-18 사용자 결정 “이전으로 갈 수 있는 버튼도 있어야 할 듯”(시트 안 되돌아가기) // 2026-11-13 W-02 5번
   // 줄을 누르면 여는 시트(2026-11-03) [확인 필요]
   lineSheet: (name: string, amount: string) => `${name} ${amount}`,
   sent: '계획대로 했어요', // 2026-11-13 W-02 5번(줄 시트 주 버튼)
