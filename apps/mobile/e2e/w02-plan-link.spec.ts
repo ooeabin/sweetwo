@@ -188,19 +188,19 @@ test('줄은 월 수입 계획 순서(sort)대로(남은 줄 먼저)', async ({ 
 test('누구 몫 칩과 종류별 포스트잇: 같이 내는 줄은 각자 자기 몫만 확인', async ({ page }) => {
   const db = await open(page);
   Object.assign(db.me, { nickname: '댕' });
-  Object.assign(db.space!, { created_by: 'starter' });
+  Object.assign(db.space ?? {}, { created_by: 'starter' });
   db.partner = { ...db.me, id: 'starter', nickname: '냥' };
   for (const goal of db.goals) goal.owner_user_id = chanwoo.id;
-  const planLines = db.splits[0]!.split_line;
-  for (const i of [0, 1, 3]) Object.assign(planLines[i]!, { user_id: chanwoo.id });
-  Object.assign(planLines[4]!, { user_id: 'starter' });
-  const [saving, anotherSaving, joint, personal, partner] = linesOf(db);
-  Object.assign(saving!, { user_id: chanwoo.id });
-  Object.assign(anotherSaving!, { user_id: chanwoo.id });
-  Object.assign(personal!, { user_id: chanwoo.id });
-  Object.assign(partner!, { user_id: 'starter' });
-  Object.assign(joint!, { split_line_id: 'shared-spend', user_id: chanwoo.id });
-  linesOf(db).push({ ...joint, id: 'joint-partner-line', user_id: 'starter', planned: 220_000 });
+  const ownerIds = [chanwoo.id, chanwoo.id, null, chanwoo.id, 'starter'];
+  for (const [index, line] of (db.splits[0]?.split_line ?? []).entries()) {
+    line.user_id = ownerIds[index] ?? null;
+  }
+  const checkLines = linesOf(db);
+  for (const [index, line] of checkLines.entries()) line.user_id = ownerIds[index] ?? null;
+  const joint = checkLines[2];
+  if (!joint) throw new Error('같이 내는 확인 줄이 없어요');
+  Object.assign(joint, { split_line_id: 'shared-spend', user_id: chanwoo.id });
+  checkLines.push({ ...joint, id: 'joint-partner-line', user_id: 'starter', planned: 220_000 });
   await page.goto('/salary');
 
   const owners = page.getByRole('group', { name: '누구 몫이에요?' });
