@@ -63,6 +63,7 @@ test('합쳐서: 상대가 줄을 끝내면 바로 바뀌고 2초 강조, 마지
     .slice(0, 4)
     .forEach((l) => Object.assign(l, { state: 'checked', checked_by: chanwoo.id }));
   await page.goto('/salary');
+  await page.getByRole('group', { name: '누구 몫이에요?' }).getByRole('button', { name: '같이' }).click();
   await expect(page.locator('.hg-transfer').first()).toBeVisible();
   await expect.poll(() => rt.subscribed('pay_check_line')).toBeGreaterThan(0);
   const last = linesOf(db)[4];
