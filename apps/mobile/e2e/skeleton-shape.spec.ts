@@ -2,7 +2,7 @@ import { test, expect, type Page, type Route } from '@playwright/test';
 import { mockOnboarding, seed as seedHome, type MemDb } from './mocks';
 
 // 뼈대 모양 점검(2026-12-08 1차, 2026-12-09 2차, design Skeleton.md): 불러오는 중 뼈대는 **실제 화면과 같은 모양·바탕**이어야
-// 내용이 들어올 때 자리와 바탕색이 튀지 않는다. 회색 바탕 화면(W-02·W-01t)은 뼈대도 회색 바탕.
+// 내용이 들어올 때 자리와 바탕색이 튀지 않는다.
 // 2차는 F-01 자산 관리(순자산 + 막대 + 종류별 합계 묶음)와 W-10 저축·투자 상세(‹ 머리 + 금액 칸 + 접힌 줄).
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 const SB = 'http://127.0.0.1:54399';
@@ -87,7 +87,7 @@ async function open(page: Page, path: string, slow = slowPlan) {
   await page.goto(path);
 }
 
-test('W-02 뼈대: 회색 바탕 위 종이 한 장 + 확인 줄(실제 화면과 같은 모양)', async ({
+test('W-02 뼈대: 흰 바탕 위 포스트잇 한 장 + 확인 줄', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'narrow', '좁은 창 흐름');
@@ -96,8 +96,9 @@ test('W-02 뼈대: 회색 바탕 위 종이 한 장 + 확인 줄(실제 화면�
   await expect(paper).toBeVisible();
   // 종이 안에 확인 줄 5개 자리(실제 줄과 같은 칸·높이)
   await expect(paper.locator('.hg-skelpaper__row')).toHaveCount(5);
-  // 바탕이 실제 화면과 같은 회색(흰 바탕이면 내용이 들어올 때 바탕색이 번쩍인다)
   await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
+  await expect(page.locator('.hg-frame')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(paper).toHaveCSS('background-color', 'rgb(255, 246, 221)');
   await expect(page.locator('.hg-mhead__title')).toHaveText('이번 달 수입 체크');
 });
 

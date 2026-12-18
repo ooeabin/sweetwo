@@ -97,7 +97,7 @@ export function useSalaryTitle(view: 'month' | 'plan') {
  */
 /**
  * 월급 탭 불러오는 중. 뼈대 모양·바탕은 **실제 화면과 같게**(2026-12-08 뼈대 모양 점검):
- * W-02는 회색 바탕 위 종이 한 장, W-01t 템플릿 목록도 회색 바탕, 영수증(W-01)만 흰 바탕 카드.
+ * W-02는 흰 바탕 위 버터 옐로 포스트잇 한 장, W-01t 템플릿 목록은 회색 바탕, 영수증(W-01)은 흰 바탕.
  */
 export function SalaryLoading({
   value,
@@ -105,7 +105,7 @@ export function SalaryLoading({
   shape = 'cards',
 }: {
   value: 'month' | 'plan';
-  /** 회색 바탕 화면(W-01t 템플릿 목록). W-02는 늘 회색이라 넘기지 않아도 된다 */
+  /** 회색 바탕 화면(W-01t 템플릿 목록). W-02 뼈대에는 상자 간격을 자동으로 적용한다 */
   tone?: 'alt';
   shape?: SkelShape;
 }) {

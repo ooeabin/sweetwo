@@ -671,10 +671,5 @@ export function W02PaydayConfirm() {
 }
 
 function PaydayPaper({ children }: { children: ReactNode }) {
-  return (
-    <div className="hg-w02paper">
-      <span className="hg-w02paper__pin" aria-hidden="true" />
-      {children}
-    </div>
-  );
+  return <div className="hg-w02paper">{children}</div>;
 }

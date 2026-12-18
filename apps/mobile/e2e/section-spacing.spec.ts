@@ -100,7 +100,7 @@ test('FormScreen(W-11·W-01e): 섹션 사이 32, 제목과 내용 12, 띠 8 + �
   expect(band.toRow).toBe(8);
 });
 
-// W-02 종이 체크리스트(2026-12-04): 홈·W-01t와 같은 회색 바탕 위 흰 상자 한 장이라
+// W-02 종이 체크리스트(2026-12-04): 흰 바탕 위 포스트잇 한 장이라
 // 바깥은 상자 간격(머리 아래 16, 상자 사이 16), 안쪽은 상자 안 여백 24로 잰다.
 test('W-02 종이: 머리 아래 16, 안쪽 위 24, 금액 아래 16, 밑줄 탭이 곧 목록 구분선, 종이 → 입금 줄 16', async ({
   page,
@@ -145,7 +145,7 @@ test('W-01(흰 바탕): 영역 사이 = 8px 회색 띠, 보이는 위 32(마지�
   expect(bands[1]?.above).toBe(28);
 });
 
-test('바탕: 홈 월 수입 영역은 전용 색, 템플릿·이번 달 수입 체크는 공통 회색', async ({
+test('바탕: 홈 월 수입 영역, 템플릿 보관함, 이번 달 수입 체크의 종이', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -166,12 +166,14 @@ test('바탕: 홈 월 수입 영역은 전용 색, 템플릿·이번 달 수입 
     const probe = document.createElement('span');
     probe.hidden = true;
     document.body.append(probe);
-    probe.style.backgroundColor = 'var(--home-income-surface)';
+    probe.style.backgroundColor = 'var(--income-surface)';
     const homeIncome = getComputedStyle(probe).backgroundColor;
     probe.style.backgroundColor = 'var(--surface-alt)';
     const alternate = getComputedStyle(probe).backgroundColor;
+    probe.style.backgroundColor = 'var(--surface)';
+    const surface = getComputedStyle(probe).backgroundColor;
     probe.remove();
-    return { homeIncome, alternate };
+    return { homeIncome, alternate, surface };
   });
   expect(await color('.hg-inchero')).toBe(themeColors.homeIncome);
   expect(themeColors.homeIncome).not.toBe(themeColors.alternate);
@@ -185,12 +187,16 @@ test('바탕: 홈 월 수입 영역은 전용 색, 템플릿·이번 달 수입 
     expect(await color('.hg-frame')).toBe(white);
   }
   expect(themeColors.homeIncome).not.toBe(white);
-  for (const path of ['/salary/plan', '/salary']) {
-    await page.goto(path);
-    await expect(page.locator('.hg-frame')).toBeVisible();
-    await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
-    expect(await color('.hg-frame')).toBe(themeColors.alternate);
-  }
+  await page.goto('/salary/plan');
+  await expect(page.locator('.hg-tpllist')).toBeVisible();
+  expect(await color('.hg-frame')).toBe(themeColors.alternate);
+
+  await page.goto('/salary');
+  await expect(page.locator('.hg-w02paper')).toBeVisible();
+  expect(await color('.hg-frame')).toBe(themeColors.surface);
+  expect(await color('body')).toBe(themeColors.surface);
+  expect(await color('.hg-w02paper')).toBe(themeColors.homeIncome);
+  expect(await color('.hg-w02paper .hg-datepill')).toBe(themeColors.surface);
 });
 
 test('시트: 제목 아래 24, 영역 사이 24', async ({ page }) => {

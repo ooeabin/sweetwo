@@ -120,7 +120,7 @@ function shapeBody(s: SkelShape) {
       );
     case 'paper':
       // W-02 이번 달 월급 체크(2026-12-04 종이 체크리스트, 2026-12-08 뼈대 모양 점검):
-      // 회색 바탕 위 흰 종이 한 장 — 날짜 알약 + 큰 금액 + 밑줄 탭 + 확인 줄.
+      // 흰 바탕 위 버터 옐로 포스트잇에 날짜 알약, 큰 금액, 밑줄 탭, 확인 줄을 둔다.
       // 종이와 줄은 **실제 화면과 같은 클래스**라 내용이 들어올 때 자리가 튀지 않는다
       return (
         <div className="hg-skelpaper" aria-hidden="true">
@@ -300,7 +300,7 @@ export function LoadingFrame({
   onRetry?: () => void;
 }) {
   const s = shape ?? (sub ? 'list' : current === 'month' ? 'home' : 'cards');
-  // 바탕은 실제 화면과 같아야 한다(2026-12-08): 홈·W-02·W-01t는 회색, 그 밖은 흰 바탕.
+  // 바탕은 실제 화면과 같아야 한다(2026-12-08): W-02는 흰 바탕에 버터 옐로 포스트잇, W-01t는 회색 바탕.
   // 달라지면 내용이 들어오는 순간 바탕색이 바뀌어 번쩍인다(2026-11-24 사용자 결정 ‘홈 빼고 흰 바탕’)
   const alt = tone ?? (!sub && current === 'month' ? 'alt' : undefined);
   return (
@@ -330,7 +330,7 @@ export function RouteLoadingFrame({ failed, onRetry }: { failed?: boolean; onRet
   const { pathname } = useLocation();
   const p = { failed, onRetry };
   if (pathname === '/') return <LoadingFrame current="month" {...p} />;
-  // 월급 탭(2026-12-08 뼈대 모양 점검): W-02는 회색 바탕 위 종이 한 장, W-01t는 회색 바탕 위 템플릿 상자들,
+  // 월급 탭(2026-12-08 뼈대 모양 점검): W-02는 흰 바탕 위 버터 옐로 포스트잇 한 장, W-01t는 회색 바탕 위 템플릿 상자들,
   // 영수증(W-01, /salary/plan/:id)만 흰 바탕
   if (pathname === '/salary')
     return <LoadingFrame current="salary" shape="paper" tone="alt" {...p} />;
