@@ -12,6 +12,7 @@ export function Modal({
   onCancel,
   busy = false,
   tone = 'danger',
+  bodyTone,
 }: {
   title: string;
   body?: string;
@@ -22,6 +23,8 @@ export function Modal({
   busy?: boolean;
   /** 실행 버튼 색. 되돌릴 수 있는 바꾸기 확인(P-04 관리 방식, 2026-11-09 round 3)은 primary, 그 밖에는 danger */
   tone?: 'danger' | 'primary';
+  /** 본문 글자색. 더 세게 알려야 하는 지우기(이미 체크한 줄)는 'danger'(2026-12-18 사용자 결정) */
+  bodyTone?: 'danger';
 }) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
@@ -73,7 +76,10 @@ export function Modal({
           {title}
         </h2>
         {body && (
-          <p id={`${id}-b`} className="hg-modal__body">
+          <p
+            id={`${id}-b`}
+            className={bodyTone ? `hg-modal__body hg-modal__body--${bodyTone}` : 'hg-modal__body'}
+          >
             {body}
           </p>
         )}

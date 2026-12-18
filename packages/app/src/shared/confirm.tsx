@@ -53,17 +53,23 @@ export function useRemoveConfirm(o?: {
   confirmLabel?: string;
   busy?: boolean;
 }): {
-  /** 이름이 빈 문자열이면 이름 없이 “지울까요?” */
-  ask: (name: string, remove: () => void) => void;
+  /** 이름이 빈 문자열이면 이름 없이 “지울까요?”. 줄마다 더 세게 알려야 하면 `warn`으로 본문을 덮어쓴다 */
+  ask: (name: string, remove: () => void, warn?: string) => void;
   modal: ReactNode;
 } {
-  const [target, setTarget] = useState<{ name: string; remove: () => void } | null>(null);
+  const [target, setTarget] = useState<{
+    name: string;
+    remove: () => void;
+    warn?: string;
+  } | null>(null);
   return {
-    ask: (name, remove) => setTarget({ name, remove }),
+    ask: (name, remove, warn) => setTarget({ name, remove, warn }),
     modal: target ? (
       <Modal
         title={target.name ? sharedCopy.removeQ(target.name) : sharedCopy.removeQPlain}
-        body={o?.body}
+        body={target.warn ?? o?.body}
+        // 이미 체크한 줄을 지울 때만 본문을 오류 색으로(2026-12-18 사용자 결정)
+        bodyTone={target.warn ? 'danger' : undefined}
         confirmLabel={o?.confirmLabel ?? sharedCopy.removeYes}
         cancelLabel={sharedCopy.removeNo}
         busy={o?.busy}

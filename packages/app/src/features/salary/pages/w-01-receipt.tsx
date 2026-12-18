@@ -61,6 +61,7 @@ import { MainFrame } from '../../frame';
 import { goalLineName } from '../check-line';
 import { copy, spendChipCategory, spendLineArt } from '../copy';
 import {
+  useChecklists,
   useGoals,
   useMe,
   usePartner,
@@ -95,6 +96,8 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   const space = useSpace();
   const goals = useGoals();
   const splits = useSplits();
+  // 이번 달 확인 목록(이미 체크한 줄을 지울 때 더 세게 알리려고, 2026-12-18 사용자 결정)
+  const checklists = useChecklists();
   const partner = usePartner();
   const today = todayKst();
   const monthStart = `${today.slice(0, 8)}01`;
@@ -164,6 +167,19 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     : (activePlanTemplate(joints) ?? undefined);
   // 이번 달 쓰는 템플릿이 아니면 월급날 확인 목록·홈과 이어지지 않는다(그 템플릿만 고친다)
   const isCurrent = !!split?.is_active;
+  /**
+   * 이번 달에 이미 체크(또는 건너뜀)한 줄(2026-12-18 사용자 결정 “이미 체크된 항목을 템플릿에서 지울 때는
+   * 에러 색상으로 더 강하게 경고”). 체크한 줄은 템플릿을 고쳐도 그대로 남지만(sync_checklist는 대기 줄만
+   * 다시 만든다), 지우는 사람에게는 알려 준다. 이번 달 쓰는 템플릿일 때만 뜻이 있다
+   */
+  const checkedLines = new Set(
+    isCurrent
+      ? (checklists.data ?? [])
+          .flatMap((c) => c.pay_check_line ?? [])
+          .filter((l) => l.state !== 'wait' && l.split_line_id)
+          .map((l) => l.split_line_id as string)
+      : [],
+  );
   const canEdit = !!split && !pending;
   const serverLines = [...(split?.split_line ?? [])].sort((a, b) => a.sort - b.sort);
   // 2026-12-16 사용자 결정 ‘템플릿 저장 로직’: 줄을 고쳐도 바로 저장하지 않고 초안(features/salary/plan-draft)에
@@ -854,7 +870,11 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
         const id = sheetLine.id;
         const name = nameOf(sheetLine);
         setSheet(null);
-        removeAsk.ask(name, () => draft.remove(id));
+        removeAsk.ask(
+          name,
+          () => draft.remove(id),
+          checkedLines.has(id) ? sharedCopy.removeCheckedBody : undefined,
+        );
       }}
     />
   ) : sheetIncome ? (
