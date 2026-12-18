@@ -257,6 +257,8 @@ export function CheckLine({
       {sheet && (
         <BottomSheet
           title={copy.lineSheet(name, amount)}
+          // 2026-12-18 사용자 결정 “바텀시트 항목 이름 옆에 이모지 넣어 줘”: 줄 앞과 같은 칩 그림
+          titleArt={lead}
           onClose={() => setSheet(false)}
           actions={
             <>
