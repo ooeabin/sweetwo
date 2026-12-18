@@ -71,7 +71,7 @@ test('종이의 체크 칸을 눌러도 확인창으로 묻고(2026-12-14 ADR 00
   await expect(page.locator('.hg-toast').getByRole('button', { name: '되돌리기' })).toHaveCount(0);
   await expect(check).not.toHaveAttribute('aria-busy', 'true');
   await check.press('Space');
-  await page.getByRole('dialog').getByRole('button', { name: '체크 풀기' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '체크 해제하기' }).click();
   await expect(check).not.toBeChecked();
   await expect(names(page)).toHaveText(['청약', '내 집 마련', '공과금', '식비', '용돈']);
   // 탭: 남음 / 완료
@@ -84,7 +84,7 @@ test('종이의 체크 칸을 눌러도 확인창으로 묻고(2026-12-14 ADR 00
   await axe(page);
 });
 
-test('줄 나머지를 누르면 줄 시트, 완료 버튼은 시트에서 체크 풀기', async ({ page }) => {
+test('줄 나머지를 누르면 줄 시트, 완료 버튼은 시트에서 체크 해제하기', async ({ page }) => {
   const db = await open(page);
   mark(linesOf(db)[0], 'checked');
   await page.goto('/salary');
@@ -96,7 +96,7 @@ test('줄 나머지를 누르면 줄 시트, 완료 버튼은 시트에서 체�
   await expect(sheet.getByRole('button', { name: '이번 달은 건너뛸게요' })).toHaveCount(0);
   await expect(sheet.getByRole('button', { name: '상세 보기' })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  // 완료 버튼 → 시트 → 체크 풀기
+  // 완료 버튼 → 시트 → 체크 해제하기
   await uncheckRow(page, '청약');
   await expect.poll(() => linesOf(db)[0]?.state).toBe('wait');
   await expect(goRow(page, '청약')).toBeVisible();
@@ -239,7 +239,11 @@ test('다른 금액으로 했어요: 시트 안에서 금액·사유를 받아 �
   const sheet = page.getByRole('dialog');
   const money = sheet.getByLabel('얼마로 했어요?');
   await expect(money).toHaveValue('0'); // 2026-12-18 사용자 결정: 기본값 0원
-  await money.fill('800000');
+  // 2026-12-18 제보 “한 글자 쓰고 아웃 포커스”: 글자를 쳐도 칸에 포커스가 남는다
+  await money.fill('80000');
+  await money.press('0');
+  await expect(money).toHaveValue('800,000');
+  expect(await page.evaluate(() => (document.activeElement as HTMLElement)?.tagName)).toBe('INPUT');
   await sheet.getByLabel('왜 달라졌어요? (선택)').fill('공과금이 덜 나왔어요');
   await sheet.getByRole('button', { name: '확인' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);

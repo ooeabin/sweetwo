@@ -567,7 +567,7 @@ export const copy = {
   waitManual: (day: string) => `${day}에 확인해요`, // 월급날 전 미리 보기 손 줄 보조 줄 [확인 필요]
   waitAuto: (day: string) => `${day} 자동으로 나가요`, // 나가는 날 전 자동 줄 보조 줄 [확인 필요]
   skippedMeta: '건너뜀', // 건너뜀 줄 보조 줄 [확인 필요]
-  uncheck: '체크 풀기',
+  uncheck: '체크 해제하기', // 2026-12-18 사용자 결정(예전 ‘체크 풀기’)
   dayTag: (day: number) => `${day}일`, // 월급날 전 비활성 버튼
   cyclePick: '월 수입날 고르기',
   heroTitleAll: '이번 달도 계획대로!',

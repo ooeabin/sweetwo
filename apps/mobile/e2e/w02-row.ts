@@ -16,9 +16,9 @@ export async function checkRow(page: Page, name: string) {
   await goRow(page, name).click();
   await page.getByRole('dialog').getByRole('button', { name: '계획대로 했어요' }).click();
 }
-/** 끝남 줄을 눌러 시트에서 ‘체크 풀기’ */
+/** 끝남 줄을 눌러 시트에서 ‘체크 해제하기’ */
 export async function uncheckRow(page: Page, name: string) {
   await doneRow(page, name).click();
-  await page.getByRole('dialog').getByRole('button', { name: '체크 풀기' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '체크 해제하기' }).click();
 }
 export { expect };

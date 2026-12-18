@@ -25,11 +25,15 @@ export function Modal({
 }) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
+  // 2026-12-18 제보 “한 글자 쓰고 아웃 포커스”: 닫기 함수가 바뀔 때마다 이 효과가 다시 돌면
+  // 그때마다 포커스를 되돌려 입력이 끊긴다. 함수는 ref로 들고 효과는 열 때 한 번만 돈다
+  const cancel = useRef(onCancel);
+  cancel.current = onCancel;
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     box.current?.querySelector<HTMLButtonElement>('button')?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel();
+      if (e.key === 'Escape') cancel.current();
       if (e.key !== 'Tab' || !box.current) return;
       const els = [...box.current.querySelectorAll<HTMLElement>('button:not([disabled])')];
       const first = els[0];
@@ -48,7 +52,7 @@ export function Modal({
       window.removeEventListener('keydown', onKey);
       prev?.focus();
     };
-  }, [onCancel]);
+  }, []);
   return (
     <div
       className="hg-scrim"

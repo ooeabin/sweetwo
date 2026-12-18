@@ -29,7 +29,8 @@ export function MoneyField({
       style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}
       value={value === null ? '' : value.toLocaleString('ko-KR')}
       onChange={(e) => {
-        const d = e.target.value.replace(/\D/g, '');
+        // 앞의 0은 떼고 읽는다(처음 값 0원에서 숫자를 치면 0이 앞에 남지 않게, 2026-12-18)
+        const d = e.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
         onChange(d === '' ? null : Math.min(Number(d), MAX_WON));
       }}
     />

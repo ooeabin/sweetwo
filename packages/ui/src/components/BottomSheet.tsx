@@ -25,12 +25,15 @@ export function BottomSheet({
   actions?: ReactNode;
 }) {
   const id = useId();
+  // 닫기 함수는 바뀌어도 포커스 효과를 다시 돌리지 않게 ref로 들고 있는다(2026-12-18)
+  const close = useRef(onClose);
+  close.current = onClose;
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     box.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') close.current();
       if (e.key !== 'Tab' || !box.current) return;
       const els = [
         ...box.current.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input'),
@@ -51,7 +54,9 @@ export function BottomSheet({
       window.removeEventListener('keydown', onKey);
       prev?.focus();
     };
-  }, [onClose]);
+    // 2026-12-18 제보 “한 글자 쓰고 아웃 포커스 됨”: 시트를 열 때 한 번만 포커스를 옮긴다.
+    // (예전에는 onClose가 바뀔 때마다 — 글자를 칠 때마다 — 이 효과가 다시 돌아 시트 상자로 포커스가 튀었다)
+  }, []);
   // 2026-12-18 제보 “체크 박스 누르면 바텀 모달로 안 뜨고 이상하게 떠” + “템플릿 수정하기 버튼이 바텀모달 위에 보임”:
   // 시트를 화면 맨 바깥(body)에 그린다. 화면 어딘가(여기서는 W-02 포스트잇)가 쌓임 맥락이 되면
   // 그 안에 있는 fixed 시트가 그 상자에 갇혀 자리와 앞뒤가 어긋났다
