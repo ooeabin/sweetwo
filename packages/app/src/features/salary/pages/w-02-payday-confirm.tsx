@@ -551,7 +551,7 @@ export function W02PaydayConfirm() {
         : spendLineArt(name);
     return key ? <Illustration name={key} className="hg-checkline__art" /> : undefined;
   };
-  const row = (l: PayCheckLine) => {
+  const row = (l: PayCheckLine, o?: { name?: string; noArt?: boolean; noOwner?: boolean }) => {
     const lineOpen = !readOnly && (!lateIds || lateIds.has(l.id));
     // 남의 몫 손 줄: 점 없이 상태 글자만(“대기” / “완료”), 시트 없음
     const view = !l.auto && !lineIsMine(l, mineOpt);
@@ -560,9 +560,11 @@ export function W02PaydayConfirm() {
       <CheckLine
         key={l.id}
         line={l}
-        name={nameOf(l)}
-        lead={lineArt(l)}
-        owner={showOwnerTag ? ownerTag(hasPartner ? l.user_id : ownerOf(l)) : undefined}
+        name={o?.name ?? nameOf(l)}
+        lead={o?.noArt ? undefined : lineArt(l)}
+        owner={
+          showOwnerTag && !o?.noOwner ? ownerTag(hasPartner ? l.user_id : ownerOf(l)) : undefined
+        }
         personName={personName}
         meId={meId}
         viewOnly={view}
@@ -597,6 +599,38 @@ export function W02PaydayConfirm() {
   );
   const counts = chipCounts(ownerRows);
   const visibleRows = checkLinesFor(ownerRows, finished ? 'all' : chip);
+  /**
+   * 2026-12-18 사용자 결정 “전체 탭 내에서는 ‘같이’에 해당하는 항목 리스트 구조를 항목을 대분류로 묶고
+   * 그 아래에 각각 닉네임과 금액을 보여 주자”: 한 줄에서 갈린 두 확인 줄은 항목 이름 아래 사람별로 모아 그린다
+   */
+  const renderRows = (rows: PayCheckLine[]) => {
+    if (selectedOwner !== 'together' || !hasPartner) return rows.map((l) => row(l));
+    const keyOf = (l: PayCheckLine) => l.split_line_id ?? l.id;
+    const done = new Set<string>();
+    const out: ReactNode[] = [];
+    for (const l of rows) {
+      const key = keyOf(l);
+      if (done.has(key)) continue;
+      done.add(key);
+      const group = rows.filter((x) => keyOf(x) === key);
+      if (group.length < 2) {
+        out.push(row(l));
+        continue;
+      }
+      out.push(
+        <section key={key} className="hg-checkitem" aria-label={nameOf(l)}>
+          <p className="hg-checkitem__head">
+            {lineArt(l)}
+            {nameOf(l)}
+          </p>
+          {group.map((g) =>
+            row(g, { name: personName(g.user_id) ?? '', noArt: true, noOwner: true }),
+          )}
+        </section>,
+      );
+    }
+    return out;
+  };
 
   const cycles = [list, ...(past.data ?? [])];
   const pick = (i: number) => {
@@ -667,7 +701,11 @@ export function W02PaydayConfirm() {
         </div>
       )}
       {!noLines &&
-        (visibleRows.length > 0 ? <PaydayPapers lines={visibleRows} renderRow={row} /> : emptyPlan)}
+        (visibleRows.length > 0 ? (
+          <PaydayPapers lines={visibleRows} renderRows={renderRows} />
+        ) : (
+          emptyPlan
+        ))}
       {!noLines && finished && (
         <div className="hg-w02paper__foot">
           {saved > 0 && (
@@ -752,10 +790,13 @@ function PaydayPapers<T extends { kind: PayCheckLine['kind'] }>({
   lines,
   preview,
   renderRow,
+  renderRows,
 }: {
   lines: readonly T[];
   preview?: boolean;
-  renderRow: (line: T) => ReactNode;
+  renderRow?: (line: T) => ReactNode;
+  /** 줄 묶음을 통째로 그리기(‘전체’ 칩에서 같이 내는 항목을 항목별로 묶을 때, 2026-12-18) */
+  renderRows?: (rows: T[]) => ReactNode;
 }) {
   const groups = [
     { title: copy.savingGroup, rows: lines.filter((line) => line.kind === 'saving') },
@@ -767,7 +808,7 @@ function PaydayPapers<T extends { kind: PayCheckLine['kind'] }>({
         <section key={title} className="hg-w02paper" aria-label={title}>
           <SectionHeader title={title} variant="group" />
           <div className={preview ? 'hg-checklist__list hg-list--preview' : 'hg-checklist__list'}>
-            {rows.map(renderRow)}
+            {renderRows ? renderRows(rows) : rows.map((r) => renderRow?.(r))}
           </div>
         </section>
       ),

@@ -2965,6 +2965,14 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-w02summary .hg-w02hero { align-items: flex-start; padding: 0; text-align: left; }
 .hg-frame--alt .hg-w02summary > .hg-linetabs { margin-inline: 0; padding-inline: 0; }
 .hg-w02paper > .hg-sechead { margin-bottom: var(--space-4); }
+/* 확인 줄 앞 칩 그림(2026-12-18 사용자 결정 “각 항목들 앞에 항목에 해당하는 이모지, 템플릿에서 쓴 것”):
+   W-01 영수증 줄과 같은 20px 그림을 이름 앞에 둔다(장식이라 뜻은 줄 이름이 말한다) */
+.hg-checkitem { display: flex; flex-direction: column; }
+/* ‘전체’ 칩에서 같이 내는 항목은 이름을 머리로 묶고 그 아래 사람별 줄(2026-12-18 사용자 결정) */
+.hg-checkitem__head { display: flex; align-items: center; margin: var(--space-3) 0 0; font: var(--text-name); color: var(--ink); }
+.hg-checkitem .hg-transfer__label { color: var(--ink-2); }
+.hg-checkline__art { display: inline-block; flex: none; width: 20px; height: 20px; margin-right: var(--space-2); vertical-align: -4px; }
+.hg-checkline__art img { width: 100%; height: 100%; object-fit: contain; }
 /* W-02 누구 몫 칩(2026-12-18 사용자 결정 “칩 앞에 프사 넣어 주고, 칩 스타일을 아웃라인 없이 배경색 있는 걸로”):
    테두리 없는 회색 판(surface-alt) + 고르면 옅은 오렌지 판(accent-app-soft) + 오렌지 글자. 프로필 사진은 글자 앞 20px */
 .hg-w02summary > .hg-form__chips .hg-chip { border-color: transparent; background: var(--surface-alt); color: var(--ink-2); }
@@ -3021,6 +3029,11 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-transfer--paper > .hg-check.is-on::after { position: relative; border-color: var(--on-accent-app-text); }
 .hg-transfer--paper.is-skipped > .hg-check:not(.is-on)::after { display: block; position: relative; height: 0; border: 0; border-top: 2px solid var(--stone); transform: none; }
 .hg-transfer--paper > .hg-transfer__state { color: var(--stone); }
+/* 체크할 수 없고 표시할 것도 없는 줄(2026-12-18 사용자 결정 “체크박스 자리 비어 있는 것 안 비워지게”):
+   앞 칸을 아예 두지 않고 이름이 종이 왼쪽에서 시작한다 */
+.hg-transfer--paper.hg-transfer--nocheck { grid-template-columns: minmax(0, 1fr); }
+.hg-transfer--paper.hg-transfer--nocheck > .hg-transfer__open,
+.hg-transfer--paper.hg-transfer--nocheck > .hg-transfer__body { grid-column: 1; }
 /* W-02 월급 계획이 없을 때 3단계 안내(2026-11-25 사용자 확정 첫 사용 화면, 예전 한 문장 `hg-empty--plan` 대체): 왼쪽 정렬 날짜 태그 + 큰 제목 + 보조 + 번호 3단계 + 회색 ‘이렇게 보여요(예시)’ 판. 글자는 34/22/17/15/13 다섯 크기, 굵기 400·700, 오렌지 없음(주 버튼만). 그림 자리 없음 */
 .hg-guide { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--gap-area); padding-top: var(--space-4); }  /* 문장 자리가 앱 틀 본문 영역의 남는 높이를 채워 주 버튼(`hg-stickybar`)이 화면 아래에 오게 함 */
 .hg-guide__head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }

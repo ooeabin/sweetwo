@@ -63,7 +63,8 @@ test('Ctrl+2 월 수입 탭, Ctrl+N 홈은 추가 메뉴, 월 수입 탭은 저�
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.keyboard.press('ControlOrMeta+2');
   await expect(page).toHaveURL(/\/salary$/);
-  await expect(page.getByRole('heading', { name: '이번 달 수입 체크' }).first()).toBeVisible();
+  // 2026-12-18 사용자 결정: W-02 제목은 보고 있는 달(“9월 수입 체크”), 서랍 줄 이름은 그대로
+  await expect(page.getByRole('heading', { name: /수입 체크$/ }).first()).toBeVisible();
   await page.keyboard.press('ControlOrMeta+n');
   await expect(page).toHaveURL(/\/salary\/items\/new/);
 });

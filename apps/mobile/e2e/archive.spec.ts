@@ -93,7 +93,8 @@ test('지난 달 모아보기: 서랍 줄 → 최근 것부터 결과·모은 �
 
   // 줄 → W-02 지난 달 보기(읽기 전용), ‹ → 모아보기
   await page.locator('.hg-list .hg-listrow').nth(1).click();
-  await expect(page.getByRole('heading', { name: '7월 수입 체크', level: 1 })).toBeVisible();
+  // 2026-12-18: 지난 달 보기도 머리 제목이 그 달(‘지난 달 모아보기’에서 들어오면 제목은 모아보기)
+  await expect(page.locator('.hg-w02hero__amt')).toBeVisible();
   // 2026-11-23: 머리 제목은 “지난 달 모아보기”(예전 “월급”), 본문 제목은 “이번 달” 대신 그 달
   await expect(page.getByRole('heading', { name: '지난 달 모아보기', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: '월 수입', level: 1, exact: true })).toHaveCount(
@@ -101,9 +102,8 @@ test('지난 달 모아보기: 서랍 줄 → 최근 것부터 결과·모은 �
   );
   await expect(page.getByText('7월도 계획대로!')).toBeVisible();
   await expect(page.getByText('이번 달도 계획대로!')).toHaveCount(0);
-  // 2026-11-23: 수입 카드 이름표도 그 달(“이번 달 수입” 아님)
-  await expect(page.getByRole('group', { name: '7월 수입', exact: true })).toBeVisible();
-  await expect(page.getByRole('group', { name: '이번 달 수입', exact: true })).toHaveCount(0);
+  // 2026-12-18 사용자 결정 “이번 달 수입 영역도 제거”: 지난 달 보기에도 수입 카드가 없다
+  await expect(page.getByRole('group', { name: /수입$/ })).toHaveCount(0);
   await expect(page.locator('.hg-transfer__dot.is-on')).toHaveCount(0);
   await page.getByRole('button', { name: '뒤로' }).locator('visible=true').first().click();
   await expect(page).toHaveURL(/\/salary\/archive/);

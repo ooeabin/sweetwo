@@ -113,7 +113,11 @@ export function TransferRow({
       <>
         {!paper && <span className={cx('hg-transfer__dot', dot && 'is-on')} aria-hidden="true" />}
         <span className="hg-stack" style={{ gap: 0 }}>
-          <span className="hg-transfer__label">{label}</span>
+          {/* 2026-12-18 사용자 결정 “각 항목들 앞에 템플릿에서 쓰는 이모지”: 이름 앞 칩 그림(글자 흐름 안) */}
+          <span className="hg-transfer__label">
+            {shown}
+            {label}
+          </span>
           {meta && <span className="hg-transfer__meta">{meta}</span>}
         </span>
         <span className="hg-transfer__amount">{amount}</span>
@@ -127,12 +131,16 @@ export function TransferRow({
         className={cx(
           'hg-transfer hg-transfer--act',
           paper && 'hg-transfer--paper',
+          paper && !(onToggle && !viewOnly && !disabled) && !done && tone !== 'skipped' &&
+            'hg-transfer--nocheck',
           `is-${tone}`,
           viewOnly && 'is-view',
           changed && 'is-changed',
         )}
       >
         {paper &&
+          // 2026-12-18 사용자 결정 “파트너 체크리스트에서 체크박스 자리 비어 있는 것 같은데 안 비워지게”:
+          // 내가 체크할 수 없는 줄은 표시할 게 있을 때만 칸을 둔다(빈 네모가 줄 앞에 남지 않게)
           (onToggle && !viewOnly && !disabled ? (
             <button
               type="button"
@@ -143,12 +151,12 @@ export function TransferRow({
               className={cx('hg-check', done && 'is-on')}
               onClick={busy ? undefined : onToggle}
             />
-          ) : (
+          ) : done || tone === 'skipped' ? (
             <span className="hg-transfer__state" aria-hidden="true">
               {done && <Icon name="check" size={20} />}
               {tone === 'skipped' && <Icon name="minus" size={20} />}
             </span>
-          ))}
+          ) : null)}
         {onOpen ? (
           <button
             type="button"

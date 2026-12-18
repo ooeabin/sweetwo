@@ -76,7 +76,7 @@ test('토스트 바깥을 누르면 닫힘: 0.4초 유예가 지난 뒤부터', 
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/salary');
-  const title = page.getByRole('heading', { name: '이번 달 수입 체크' });
+  const title = page.getByRole('heading', { name: /수입 체크$/ }).first(); // 2026-12-18: 제목은 “9월 수입 체크”
   await expect(title).toBeVisible();
   await page.locator('.hg-transfer__open', { hasText: '식비' }).click();
   await page.getByRole('button', { name: '계획대로 했어요' }).click();
@@ -100,7 +100,7 @@ test('행동 버튼이 있는 토스트(다시 시도)는 바깥을 눌러도 �
   seed(db);
   await page.route('**/rest/v1/rpc/check_pay_line', (r) => r.fulfill({ status: 500, body: '{}' }));
   await page.goto('/salary');
-  const title = page.getByRole('heading', { name: '이번 달 수입 체크' });
+  const title = page.getByRole('heading', { name: /수입 체크$/ }).first(); // 2026-12-18: 제목은 “9월 수입 체크”
   await page.locator('.hg-transfer__open', { hasText: '식비' }).click();
   await page.getByRole('button', { name: '계획대로 했어요' }).click();
   const toast = page.locator('.hg-toast', { hasText: '다시 시도' });
