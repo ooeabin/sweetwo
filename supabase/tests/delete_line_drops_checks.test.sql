@@ -2,7 +2,7 @@
 -- (2026-12-18 사용자 결정 “이미 체크한 항목을 템플릿에서 지우면 체크한 기록도 삭제돼야지”, 20270216090000)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(5);
+select plan(7);
 
 insert into auth.users (id, email) values ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com');
 insert into auth.identities (provider_id, user_id, identity_data, provider) values
@@ -55,6 +55,24 @@ set local role authenticated;
 select public.split_line_delete(pg_temp.split_line_of('교통'));
 reset role;
 select is(pg_temp.checks_of('교통'), 0, '대기 줄도 사라짐');
+
+
+-- 3) 이번 달 쓰는 템플릿을 바꾸면 새 템플릿에 없는 줄은 확인한 줄이어도 목록에서 빠진다
+--    (2026-12-18 사용자 결정 ‘같이 지운다(일관성)’, 20270217090000)
+select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
+set local role authenticated;
+select public.save_template_lines((select id from public.salary_split where is_active),
+  (select version from public.salary_split where is_active),
+  '[{"kind":"custom","name":"통신","amount":80000}]'::jsonb);
+reset role;
+select public.check_pay_line((select id from public.pay_check_line where name = '통신'), 'checked');
+select is(pg_temp.checks_of('통신'), 1, '새 줄을 확인해 둠');
+select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
+set local role authenticated;
+select set_config('test.other', public.split_template_add('빈 템플릿', null)::text, true);
+select public.split_template_use(current_setting('test.other')::uuid);
+reset role;
+select is(pg_temp.checks_of('통신'), 0, '새 템플릿에 없는 줄은 확인한 줄이어도 빠짐');
 
 select * from finish();
 rollback;

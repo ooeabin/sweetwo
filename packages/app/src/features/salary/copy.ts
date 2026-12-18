@@ -68,14 +68,15 @@ export const copy = {
   // 2026-12-14 사용자 결정 “지우는 게 이번 달 쓰는 템플릿이면 컨펌창에서 좀 더 경고를 해 줘”:
   // 제목이 **이번 달 쓰는 것**임을 먼저 못 박는다(본문은 무엇이 달라지는지)
   templateDeleteActiveQ: (name: string) => `이번 달 쓰는 ${object(name)} 지울까요?`,
-  templateDeleteBody: '이 템플릿의 줄만 지워요. 모은 금액과 확인한 기록은 그대로예요',
+  templateDeleteBody: '이 템플릿의 줄만 지워요. 이번 달 체크는 그대로예요',
   // 2026-12-14 사용자 결정 ‘다 지울 수 있게’: 이번 달 쓰는 템플릿을 지우면 무엇이 달라지는지 본문에 적는다
   templateDeleteActiveBody:
-    '이번 달 쓰는 템플릿이라 다른 템플릿으로 바뀌어요. 이미 확인한 줄과 모은 금액은 그대로예요',
+    '이번 달 쓰는 템플릿이라 다른 템플릿으로 바뀌어요. 새 템플릿에 없는 줄은 체크한 기록도 빠져요',
   // 2026-12-14 사용자 결정 “템플릿 자체가 없어지는 건데 이번 달 수입 체크 자체가 초기화되는 거지”
   templateDeleteLastBody: '이번 달 수입 체크가 처음으로 돌아가요',
   templateDeleteOk: '지우기',
-  templateUseNote: '이미 확인한 줄은 그대로 두고, 아직 확인 안 한 줄만 바뀌어요',
+  // 2026-12-18 사용자 결정 ‘같이 지운다(일관성)’: 새 템플릿에 없는 줄은 체크한 줄이어도 목록에서 빠진다
+  templateUseNote: '새 템플릿에 없는 줄은 체크한 기록도 빠져요',
   everyMonth: (day: string) => `매달 ${day}`,
   jointPaydays: (parts: string[]) => parts.join(', '),
   personPayday: (name: string, day: string) => `${name} ${day}`,
