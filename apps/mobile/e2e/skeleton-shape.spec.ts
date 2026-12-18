@@ -98,7 +98,10 @@ test('W-02 뼈대: 흰 바탕 위 종류별 포스트잇과 확인 줄', async (
   await expect(paper.locator('.hg-skelpaper__row')).toHaveCount(5);
   await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
   await expect(page.locator('.hg-frame')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  await expect(paper.first()).toHaveCSS('background-color', 'rgb(255, 246, 221)');
+  // 2026-12-18 포스트잇: 종이색은 잘린 모서리를 따라가는 배경 레이어(::before)가 칠한다
+  await expect(
+    paper.first().evaluate((el) => getComputedStyle(el, '::before').backgroundColor),
+  ).resolves.toBe('rgb(255, 246, 221)');
   await expect(page.locator('.hg-mhead__title')).toHaveText('이번 달 수입 체크');
 });
 

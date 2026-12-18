@@ -100,8 +100,8 @@ test('지난 달 모아보기: 서랍 줄 → 최근 것부터 결과·모은 �
   await expect(page.getByRole('heading', { name: '월 수입', level: 1, exact: true })).toHaveCount(
     0,
   );
-  await expect(page.getByText('7월도 계획대로!')).toBeVisible();
-  await expect(page.getByText('이번 달도 계획대로!')).toHaveCount(0);
+  // 2026-12-18: 다 확인한 달은 금액 바로 아래 한 줄(“7월 계획 체크 완료!”)
+  await expect(page.getByText('7월 계획 체크 완료!')).toBeVisible();
   // 2026-12-18 사용자 결정 “이번 달 수입 영역도 제거”: 지난 달 보기에도 수입 카드가 없다
   await expect(page.getByRole('group', { name: /수입$/ })).toHaveCount(0);
   await expect(page.locator('.hg-transfer__dot.is-on')).toHaveCount(0);

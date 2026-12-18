@@ -19,18 +19,19 @@ test('고정 버튼이 없는 W-02에서 토스트가 화면 아래에 뜸(확�
   await open(page, '/salary');
   await expect(page.locator('.hg-stickybar')).toHaveCount(0);
 
+  // 2026-12-18: ‘다른 금액으로 했어요’는 같은 시트 안에서 금액(기본 0원)·사유를 받고 ‘확인’
   await page.locator('.hg-transfer__open', { hasText: '식비' }).click();
   await page.getByRole('button', { name: '다른 금액으로 했어요' }).click();
-  await page.getByRole('textbox', { name: '얼마를 보냈어요?' }).fill('700000');
-  await page.getByRole('button', { name: '다음' }).click();
+  await page.getByRole('dialog').getByLabel('얼마로 했어요?').fill('700000');
+  await page.getByRole('dialog').getByRole('button', { name: '확인' }).click();
   await expect(page.locator('.hg-toast')).toContainText('확인했어요');
   await expect(page.locator('.hg-toast')).toBeInViewport();
 
+  // 2026-12-18 사용자 결정: 0원도 ‘확인’ 상태다(건너뛰기는 없앰)
   await page.locator('.hg-transfer__open', { hasText: '청약' }).click();
   await page.getByRole('button', { name: '다른 금액으로 했어요' }).click();
-  await page.getByRole('textbox', { name: '얼마를 보냈어요?' }).fill('0');
-  await page.getByRole('button', { name: '다음' }).click();
-  await expect(page.locator('.hg-toast')).toContainText('건너뛰었어요');
+  await page.getByRole('dialog').getByRole('button', { name: '확인' }).click();
+  await expect(page.locator('.hg-toast')).toContainText('확인했어요');
   await expect(page.locator('.hg-toast')).toBeInViewport();
 
   // 키보드가 열려 화면이 줄어든 만큼 작은 높이에서도 겹치지 않음
