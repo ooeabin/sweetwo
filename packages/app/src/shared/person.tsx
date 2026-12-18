@@ -15,6 +15,7 @@ export function PersonDot({
   userId,
   className,
   size,
+  plain,
 }: {
   name: string;
   starter: boolean;
@@ -22,7 +23,18 @@ export function PersonDot({
   className?: string;
   /** Avatar 크기 단계(홈 H-10 머리는 sm 24, 2026-11-26) */
   size?: 'sm' | 'md' | 'lg';
+  /** 바탕 원 없이 캐릭터만(2026-12-18, W-02 누구 몫 칩) */
+  plain?: boolean;
 }) {
   const src = usePeopleArt()(userId);
-  return <Avatar name={name} no={starter ? 1 : 2} src={src} size={size} className={className} />;
+  return (
+    <Avatar
+      name={name}
+      no={starter ? 1 : 2}
+      src={src}
+      size={size}
+      plain={plain}
+      className={className}
+    />
+  );
 }

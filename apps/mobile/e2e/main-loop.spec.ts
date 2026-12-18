@@ -108,8 +108,8 @@ test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월 수입
 
   // 3. 찬우 월급날 항목별 확인(W-02) → 저금 줄 95만이 모은 금액에
   await c.goto('/salary');
-  await expect(c.locator('.hg-datepill')).toHaveText('9월 25일 월 수입');
-  await c.getByRole('group', { name: '누구 몫이에요?' }).getByRole('button', { name: '같이' }).click();
+  await expect(c.getByRole('heading', { name: '9월 수입 체크', level: 1 })).toBeVisible();
+  await c.getByRole('group', { name: '누구 몫이에요?' }).getByRole('button', { name: '전체' }).click();
   for (const name of ['청약', '내 집 마련', '식비', '공과금', '용돈']) {
     await checkRow(c, name);
   }
@@ -124,7 +124,8 @@ test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월 수입
 
   // 5. 예빈이 수입을 추가하고 수입 기록으로 돌아옴
   await y.goto('/salary');
-  await y.getByRole('group', { name: '이번 달 수입' }).getByRole('button').click();
+  // 2026-12-18: W-02 수입 줄을 없애 W-20b로 바로 간다
+  await y.goto('/salary/money-in/list');
   await y.getByRole('button', { name: /수입 추가하기/ }).click();
   await y.getByLabel('얼마를 받았어요?').fill('1000000');
   await y.getByRole('button', { name: '가족이 보태 줬어요' }).click();

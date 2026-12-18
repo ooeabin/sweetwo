@@ -33,7 +33,7 @@ test('종이의 체크 칸을 눌러도 확인창으로 묻고(2026-12-14 ADR 00
 }) => {
   await open(page);
   await page.goto('/salary');
-  await expect(page.getByText('9월 25일 월 수입')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '9월 수입 체크', level: 1 })).toBeVisible();
   await expect(page.locator('.hg-w02hero__amt')).toHaveText('3,500,000원');
   await expect(page.getByText('5개 중 0개 확인')).toHaveCount(0); // 2026-11-23 없앰
   // 밑줄 탭 숫자
@@ -185,7 +185,9 @@ test('줄은 월 수입 계획 순서(sort)대로(남은 줄 먼저)', async ({ 
   await expect(names(page)).toHaveText(['청약', '내 집 마련', '공과금', '식비', '용돈']);
 });
 
-test('누구 몫 칩과 종류별 포스트잇: 같이 내는 줄은 각자 자기 몫만 확인', async ({ page }) => {
+test('누구 몫 칩과 종류별 포스트잇: 사람 칩에는 제 몫 + 같이 줄의 제 몫(2026-12-18)', async ({
+  page,
+}) => {
   const db = await open(page);
   Object.assign(db.me, { nickname: '댕' });
   Object.assign(db.space ?? {}, { created_by: 'starter' });
@@ -204,20 +206,31 @@ test('누구 몫 칩과 종류별 포스트잇: 같이 내는 줄은 각자 자�
   await page.goto('/salary');
 
   const owners = page.getByRole('group', { name: '누구 몫이에요?' });
-  await expect(owners.getByRole('button')).toHaveText(['냥', '댕', '같이']);
+  await expect(owners.getByRole('button')).toHaveText(['냥', '댕', '전체']);
   await expect(owners.getByRole('button', { name: '댕' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.hg-w02paper').getByRole('heading')).toHaveText(['저축·투자', '지출']);
-  await expect(page.getByRole('tab', { name: '전체 3' })).toBeVisible();
+  // 2026-12-18 사용자 결정 “각각 프로필에서도 같이 항목 중 해당하는 금액이 있어야 함”:
+  // 내 칩에는 내 몫 줄 셋 + ‘같이’ 공과금의 내 몫 하나
+  await expect(page.getByRole('tab', { name: '전체 4' })).toBeVisible();
+  await expect(names(page)).toContainText(['공과금']);
+  // 2026-12-18 사용자 결정 “월 수입도 개개인 각각의 걸로 보여 줘”: 사람 칩은 그 사람 월 수입
+  await expect(page.locator('.hg-w02hero__amt')).toHaveText('3,500,000원');
 
   await owners.getByRole('button', { name: '냥' }).focus();
   await owners.getByRole('button', { name: '냥' }).press('Enter');
   await expect(page.locator('.hg-w02paper').getByRole('heading')).toHaveText(['지출']);
+  // 상대 칩: 상대 몫 줄 + ‘같이’ 줄의 상대 몫(내가 체크할 수 없어 체크 칸 없음)
+  await expect(page.getByRole('tab', { name: '전체 2' })).toBeVisible();
   await expect(page.getByRole('checkbox')).toHaveCount(0);
 
-  await owners.getByRole('button', { name: '같이' }).click();
-  await expect(page.getByRole('tab', { name: '남음 2' })).toBeVisible();
-  await expect(names(page)).toHaveText(['댕공과금', '냥공과금']);
-  await expect(page.getByRole('checkbox')).toHaveCount(1);
+  await owners.getByRole('button', { name: '전체' }).click();
+  // ‘우리 둘’ 칩: 두 사람 월 수입 합 + 두 사람의 모든 확인 줄(2026-12-18 사용자 결정
+  // “우리 둘 칩 내용에는 ‘같이’에 해당하는 내용 외에도 모든 항목들 다 보여야 함”)
+  await expect(page.locator('.hg-w02hero__amt')).toHaveText('7,000,000원');
+  await expect(page.getByRole('tab', { name: '전체 6' })).toBeVisible();
+  await expect(names(page)).toContainText(['댕공과금', '냥공과금']);
+  // 내 몫 줄만 체크할 수 있다(내 줄 넷)
+  await expect(page.getByRole('checkbox')).toHaveCount(4);
   await axe(page);
 });
 
@@ -239,8 +252,9 @@ test('날짜 알약(2026-11-19): 지난 사이클이 있으면 ⌄ + 시트로 �
 }) => {
   const db = await open(page);
   await page.goto('/salary');
-  const pill = page.locator('.hg-datepill');
-  await expect(pill).toHaveText('9월 25일 월 수입');
+  // 2026-12-18 사용자 결정: 달 이름은 머리 제목이 말한다(“9월 수입 체크”)
+  const month = page.getByRole('heading', { level: 1 });
+  await expect(month).toHaveText('9월 수입 체크');
   // 지난 달이 하나도 없으면 ⌄·시트 없음
   await expect(page.getByRole('button', { name: '월 수입날 고르기' })).toHaveCount(0);
   // 첫 체크리스트(지난 달 없음)에는 새 사이클 한 줄 없음
@@ -265,7 +279,7 @@ test('날짜 알약(2026-11-19): 지난 사이클이 있으면 ⌄ + 시트로 �
   const note = page.getByText('9월 계획대로 월 수입날 확인 목록을 만들었어요');
   await expect(note).toBeVisible();
   await axe(page);
-  // 알약 → 시트(이번 달 + 지난 사이클 최근순) → 지난 달 보기(읽기 전용, 한 줄 없음)
+  // 달 글씨(⌄) → 시트(이번 달 + 지난 사이클 최근순) → 지난 달 보기(읽기 전용, 한 줄 없음)
   await page.getByRole('button', { name: '월 수입날 고르기' }).click();
   const sheet = page.getByRole('dialog', { name: '월 수입날 고르기' });
   await expect(sheet.getByRole('button', { name: /월 수입$/ })).toHaveText([
@@ -273,7 +287,7 @@ test('날짜 알약(2026-11-19): 지난 사이클이 있으면 ⌄ + 시트로 �
     '8월 25일 월 수입',
   ]);
   await sheet.getByRole('button', { name: '8월 25일 월 수입' }).click();
-  await expect(pill).toHaveText('8월 25일 월 수입');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('8월 수입 체크');
   await expect(note).toHaveCount(0);
   // 지난 달은 늦게 확인하는 보기(축하 상태 아님): 칩·목록이 그대로, 버튼은 모두 비활성
   await expect(page.getByRole('heading', { name: '이번 달도 계획대로!' })).toHaveCount(0);
@@ -285,7 +299,7 @@ test('날짜 알약(2026-11-19): 지난 사이클이 있으면 ⌄ + 시트로 �
   await page.locator('.hg-row', { has: note }).getByRole('button', { name: '닫기' }).click();
   await expect(note).toHaveCount(0);
   await page.reload();
-  await expect(pill).toHaveText('9월 25일 월 수입');
+  await expect(month).toHaveText('9월 수입 체크');
   await expect(note).toHaveCount(0);
 });
 

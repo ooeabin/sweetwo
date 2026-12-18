@@ -96,7 +96,7 @@ test('H-15 월 수입 상자에서 이번 달 수입을 확인하고 H-10은 숨
   // 이번 달 월급 체크 → W-02에서 줄마다 확인
   await cardCta('체크하러 가기').click();
   await expect(page).toHaveURL(/\/salary$/);
-  await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월 수입');
+  await expect(page.getByRole('heading', { name: '9월 수입 체크', level: 1 })).toBeVisible();
   await expect(page.getByRole('tab', { name: /^남음 5$/ })).toBeVisible();
   await axe(page);
   for (const name of ['청약', '내 집 마련', '식비', '공과금', '용돈']) await checkRow(page, name);
@@ -308,7 +308,7 @@ test('지난 달 늦은 확인: 월 수입 상자 첫 줄 “지난달 2개 남�
   await expect(monthLine(page)).toContainText('지난달 2개 남음');
   expect(await homeTaskTexts(page)).toContain('10월 23일 월 수입, 확인할 항목 5건');
   await page.goto('/salary?cycle=last');
-  await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월 수입');
+  await expect(page.getByRole('heading', { name: '9월 수입 체크', level: 1 })).toBeVisible();
   await expect(page.getByText('다음 월 수입날 전까지 언제든 확인할 수 있어요')).toBeVisible();
   await axe(page);
   // 남은(미확인) 손 줄이 없고 서버가 닫은 건너뜀 줄만 남았으면 주 버튼 없음(2026-11-19)
@@ -643,7 +643,7 @@ test('두 계정(찬우·예빈, 합쳐서): 예빈이 같이 쓰는 줄을 확�
   await expect(monthLine(c)).toContainText('5개 남음');
   await expect.poll(() => rt.subscribed('pay_check_line')).toBeGreaterThan(0);
   await y.goto('/salary');
-  await y.getByRole('group', { name: '누구 몫이에요?' }).getByRole('button', { name: '같이' }).click();
+  await y.getByRole('group', { name: '누구 몫이에요?' }).getByRole('button', { name: '전체' }).click();
   for (const name of ['청약', '내 집 마련', '식비', '공과금']) await checkRow(y, name);
   // 찬우 몫 용돈 줄은 남음(주인 있는 줄은 주인만, B7)
   const left = (db.checklists[0]?.pay_check_line as Record<string, unknown>[]).filter(

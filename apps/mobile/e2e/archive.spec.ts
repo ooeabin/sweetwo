@@ -93,7 +93,7 @@ test('지난 달 모아보기: 서랍 줄 → 최근 것부터 결과·모은 �
 
   // 줄 → W-02 지난 달 보기(읽기 전용), ‹ → 모아보기
   await page.locator('.hg-list .hg-listrow').nth(1).click();
-  await expect(page.locator('.hg-datepill')).toHaveText('7월 24일 월 수입');
+  await expect(page.getByRole('heading', { name: '7월 수입 체크', level: 1 })).toBeVisible();
   // 2026-11-23: 머리 제목은 “지난 달 모아보기”(예전 “월급”), 본문 제목은 “이번 달” 대신 그 달
   await expect(page.getByRole('heading', { name: '지난 달 모아보기', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: '월 수입', level: 1, exact: true })).toHaveCount(

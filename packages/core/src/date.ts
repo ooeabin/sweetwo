@@ -32,6 +32,11 @@ export function formatDayWeekday(s: string): string {
 }
 
 /** '2026-10-25' → "10월 25일" */
+/** '2026-12-31' → "12월"(W-02 큰 금액 앞 작은 글씨, 2026-12-18 사용자 결정) */
+export function formatMonth(s: string): string {
+  return `${ymd(s).m}월`;
+}
+
 export function formatMonthDay(s: string): string {
   const { m, d } = ymd(s);
   return `${m}월 ${d}일`;

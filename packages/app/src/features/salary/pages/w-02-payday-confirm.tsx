@@ -9,6 +9,8 @@ import {
 import {
   activePlanTemplate,
   chipCounts,
+  SAVING_ART,
+  savingKindByName,
   lineIsMine,
   lineOwnerSide,
   doneState,
@@ -28,8 +30,8 @@ import {
   BottomSheet,
   Button,
   Chip,
-  Icon,
   IconButton,
+  Illustration,
   Modal,
   PageHeader,
   ReceiptRows,
@@ -48,7 +50,8 @@ import { watchAd } from '../../../shared/ads';
 import { toast } from '../../../shared/toast';
 import { MainFrame } from '../../frame';
 import { CheckLine, checkToast, goalLineName, isPast, lineName } from '../check-line';
-import { copy } from '../copy';
+import { PersonDot } from '../../../shared/person';
+import { copy, spendLineArt } from '../copy';
 import {
   autoDayText,
   baseDayOf,
@@ -170,22 +173,26 @@ export function W02PaydayConfirm() {
   const myName = me.data.nickname || copy.ownerMeFallback;
   const partnerName = partnerProfile?.nickname || copy.partnerFallback;
   const hasPartner = !!partnerProfile;
-  const ownerItems: { value: LineOwnerSide; label: string }[] = [
-    { value: 'me', label: myName },
-    { value: 'partner', label: partnerName },
+  // 2026-12-18 사용자 결정 “칩 앞에 프사 넣어 주고(우리 둘은 안 넣어도 됨)”
+  const ownerItems: { value: LineOwnerSide; label: string; id?: string }[] = [
+    { value: 'me', label: myName, id: me.data.id },
+    { value: 'partner', label: partnerName, id: partnerProfile?.id },
   ];
   if (sp.created_by === partnerProfile?.id) ownerItems.reverse();
-  ownerItems.push({ value: 'together', label: copy.ownerTogether });
+  ownerItems.push({ value: 'together', label: copy.ownerBothChip });
   const showOwner = (userId: string | null) =>
     !hasPartner || lineOwnerSide(userId, me.data?.id ?? '') === selectedOwner;
   const ownerChips = hasPartner && (
     <div className="hg-form__chips" role="group" aria-label={copy.ownerQ}>
-      {ownerItems.map(({ value, label }) => (
+      {ownerItems.map(({ value, label, id }) => (
         <Chip
           key={value}
           selected={selectedOwner === value}
           onClick={() => setSelectedOwner(value)}
         >
+          {id && (
+            <PersonDot name={label} starter={id === sp.created_by} userId={id} size="sm" plain />
+          )}
           {label}
         </Chip>
       ))}
@@ -213,14 +220,13 @@ export function W02PaydayConfirm() {
       />
     );
 
-  // 수입 기본값(프로필 월급)은 W-20b 맨 위로 옮김(2026-11-23 바탕 기준). W-02는 한 줄 IncomeLine만
-  const meIncome = me.data.monthly_income ?? 0;
   const emptyPlan = (
     <section className="hg-card hg-card--fill hg-stack">
       <p className="hg-card__meta">{copy.emptyPlan}</p>
     </section>
   );
-  const page = { title };
+  // 2026-12-18 사용자 결정: 머리 제목은 보고 있는 달(“12월 수입 체크”), 사이클이 없으면 기본 제목
+  const page = { title: shownList ? copy.monthTitleOf(shownList.cycle_start) : title };
   const frame = (body: ReactNode, paper = false) => (
     <MainFrame
       current="salary"
@@ -337,7 +343,14 @@ export function W02PaydayConfirm() {
     // 2026-11-19 확정 시안: 날짜 알약 → 큰 금액(계획 합) → “D-6, 5개” → 한 목록(상태 버튼 “25일” 비활성, 템플릿 순서) → 수입 상자
     const ordered = [...preview].sort((x, y) => x.sort - y.sort);
     if (ordered.length === 0) return frame(emptyPlan);
-    const visiblePreview = ordered.filter((line) => showOwner(line.user_id));
+    // 2026-12-18 사용자 결정: 사람 칩에는 그 사람 몫 줄 + ‘같이’ 줄이 함께, ‘같이’ 칩에는 ‘같이’ 줄만
+    const visiblePreview = ordered.filter((line) =>
+      !hasPartner
+        ? true
+        : selectedOwner === 'together'
+          ? line.user_id === null
+          : line.user_id === null || showOwner(line.user_id),
+    );
     // 보조 줄 날짜 = 그 줄이 실제로 나가는 날(자동 줄은 나가는 날, 손 줄은 월급날, 2026-11-23 C안)
     const noteOf = (l: (typeof preview)[number]) =>
       l.auto_pay
@@ -352,15 +365,30 @@ export function W02PaydayConfirm() {
         <div className="hg-w02summary">
           {ownerChips}
           <MonthHero
+            // 2026-12-18 사용자 결정: 달 이름은 머리 제목이 말한다(알약·앞 글씨 모두 없앰).
+            // 월 수입날이 아직 없으면 그 안내만 큰 금액 위에 둔다
             pill={
-              <span className="hg-datepill">
-                {firstDay ? cycleName(firstDay) : copy.firstWaitNoDate}
-              </span>
+              firstDay ? undefined : <span className="hg-datepill">{copy.firstWaitNoDate}</span>
             }
             // 큰 금액 = 그 사이클 월급(월급 계획 템플릿과 같은 숫자, 합쳐서면 두 사람 합, 0원이면 “0원”).
             // 줄이 하나도 없으면(월급 0원 포함) 큰 금액·보조 줄 없이 아래 한 줄(2026-11-19 사용자 결정)
             amount={
-              ordered.length > 0 ? money(incomeOf(owner, me.data, partner.data), masked) : undefined
+              ordered.length > 0
+                ? money(
+                    incomeOf(
+                      hasPartner
+                        ? selectedOwner === 'together'
+                          ? null
+                          : selectedOwner === 'me'
+                            ? (me.data?.id ?? null)
+                            : (partner.data?.id ?? null)
+                        : (me.data?.id ?? null),
+                      me.data,
+                      partner.data,
+                    ),
+                    masked,
+                  )
+                : undefined
             }
             meta={
               firstDay && ordered.length > 0
@@ -394,17 +422,6 @@ export function W02PaydayConfirm() {
                 }}
               />
             )}
-          />
-        )}
-        {meId && (
-          <IncomeLine
-            ownerId={meId}
-            from={`${today.slice(0, 8)}01`}
-            to={today}
-            masked={masked}
-            // 첫 월급날 전: 기록이 없으면 프로필 월급을 값으로(저장은 첫 확인 때 자동 기록)
-            fallback={meIncome}
-            onOpen={() => nav(togetherPaths.moneyInList)}
           />
         )}
       </>,
@@ -495,7 +512,12 @@ export function W02PaydayConfirm() {
       /* 저장 못 해도 이번 화면에서는 숨김 */
     }
   };
-  const income = incomeOf(owner, me.data, partner.data);
+  // 2026-12-18 사용자 결정 “월 수입도 개개인 각각의 걸로 보여 줘”: 큰 금액은 고른 칩의 사람 월 수입,
+  // ‘같이’ 칩에서만 두 사람 합(혼자 쓰면 늘 내 월 수입)
+  const chipOwnerId = (side: LineOwnerSide): string | null =>
+    side === 'together' ? null : side === 'me' ? (me.data?.id ?? null) : (partner.data?.id ?? null);
+  const shownOwner = hasPartner ? chipOwnerId(selectedOwner) : (me.data?.id ?? null);
+  const income = incomeOf(shownOwner, me.data, partner.data);
   const ownerPeople = [me.data, partner.data]
     .filter((x): x is NonNullable<typeof x> => !!x)
     .map((x) => ({ id: x.id, name: x.nickname ?? '', starter: x.id === sp.created_by }));
@@ -516,6 +538,19 @@ export function W02PaydayConfirm() {
       )
       .catch(() => toast(copy.failed));
   };
+  // 2026-12-18 사용자 결정 “각 항목들 앞에 항목에 해당하는 이모지 넣어 줘(템플릿에서 쓴)”:
+  // W-01 템플릿 줄과 같은 그림(저축·투자는 종류 칩 그림, 지출은 이름 칩 그림). 파일이 없으면 Illustration이 null
+  const lineArt = (l: PayCheckLine) => {
+    const name = nameOf(l);
+    const key =
+      l.kind === 'saving'
+        ? (() => {
+            const chip = savingKindByName(name, copy.chipNames);
+            return chip ? SAVING_ART[chip] : undefined;
+          })()
+        : spendLineArt(name);
+    return key ? <Illustration name={key} className="hg-checkline__art" /> : undefined;
+  };
   const row = (l: PayCheckLine) => {
     const lineOpen = !readOnly && (!lateIds || lateIds.has(l.id));
     // 남의 몫 손 줄: 점 없이 상태 글자만(“대기” / “완료”), 시트 없음
@@ -526,6 +561,7 @@ export function W02PaydayConfirm() {
         key={l.id}
         line={l}
         name={nameOf(l)}
+        lead={lineArt(l)}
         owner={showOwnerTag ? ownerTag(hasPartner ? l.user_id : ownerOf(l)) : undefined}
         personName={personName}
         meId={meId}
@@ -549,21 +585,15 @@ export function W02PaydayConfirm() {
       />
     );
   };
-  const planOwners = new Map(
-    (splits.data ?? []).flatMap((plan) =>
-      plan.split_line.map((line) => [line.id, line.user_id] as const),
-    ),
-  );
-  const payers = new Map<string, string | null>();
-  const sharedLines = new Set<string>();
-  for (const { split_line_id: id, user_id: user } of shown.pay_check_line) {
-    if (!id) continue;
-    if (payers.has(id) && payers.get(id) !== user) sharedLines.add(id);
-    payers.set(id, user);
-  }
-  // 같이 낸 항목의 확인 줄은 각자 user_id를 갖는다. 남아 있는 두 몫과 원본 줄의 주인을 함께 본다.
-  const ownerRows = shown.pay_check_line.filter(({ split_line_id: id, user_id: user }) =>
-    showOwner(id && (sharedLines.has(id) || planOwners.get(id) === null) ? null : user),
+  // 같이 낸 항목의 확인 줄은 각자 user_id를 갖는다(ADR 0013).
+  // 2026-12-18 사용자 결정 “각각 프로필에서도 같이 항목 중 해당하는 금액이 있어야 함”:
+  // 사람 칩은 **그 사람이 확인할 줄 모두**(제 몫 줄 + ‘같이’ 줄에서 그 사람 몫)를 보여 주고,
+  // 같은 날 “우리 둘 칩 내용에는 ‘같이’에 해당하는 내용 외에도 모든 항목들 다 보여야 함”:
+  // ‘우리 둘’ 칩은 두 사람 줄을 모두 모아 본다(사람 꼬리표로 갈려 보인다)
+  const ownerRows = shown.pay_check_line.filter(({ user_id: user }) =>
+    !hasPartner || selectedOwner === 'together'
+      ? true
+      : lineOwnerSide(user, me.data?.id ?? '') === selectedOwner,
   );
   const counts = chipCounts(ownerRows);
   const visibleRows = checkLinesFor(ownerRows, finished ? 'all' : chip);
@@ -574,28 +604,21 @@ export function W02PaydayConfirm() {
     setChip('all');
     setPickDate(false);
   };
-  const dateName = cycleName(start);
-  const datePill =
-    cycles.length > 1 ? (
-      <button
-        type="button"
-        className="hg-datepill"
-        aria-haspopup="dialog"
-        aria-label={copy.cyclePick}
-        onClick={() => setPickDate(true)}
-      >
-        {dateName}
-        <Icon name="chevron-down" size={16} />
-      </button>
-    ) : (
-      <span className="hg-datepill">{dateName}</span>
-    );
+  // 2026-12-18 사용자 결정 “금액 앞에 ~월 작은 글씨도 제거하고 타이틀에 12월 수입 체크”:
+  // 달 이름은 머리 제목이 말하고, 지난 사이클을 고르는 ⌄만 큰 금액 줄 끝에 남긴다
+  // (그 전 같은 날 결정으로 날짜 알약 “12월 31일 수입”을 없앴다)
+  const cyclePick = cycles.length > 1 && (
+    <IconButton
+      icon="chevron-down"
+      label={copy.cyclePick}
+      ghost
+      onClick={() => setPickDate(true)}
+    />
+  );
   const planned = money(income, masked);
   const noLines = shown.pay_check_line.length === 0;
   // 내 이번 달 확인 목록이 비어 있으면 입금 요약도 숨긴다.
   const ownEmpty = noLines && ago === 0 && !finished;
-  // 수입 카드 기본값: 내 이번 달, 아직 자동 기록 전(지금 확인하면 이 월급이 자동 기록됨)
-  const incomeDefault = ago === 0 && !readOnly && !list.auto_income_at;
   // (2026-12-03: 자동 줄을 없앤 2026-12-02부터 ‘자동 줄뿐인 달’이 없어 autoOnly 안내 줄도 없앰)
   const share = {
     received: start,
@@ -628,11 +651,11 @@ export function W02PaydayConfirm() {
 
   return frame(
     <>
-      {noLines && (!ownEmpty || cycles.length > 1) && <MonthHero pill={datePill} />}
+      {noLines && (!ownEmpty || cycles.length > 1) && <MonthHero action={cyclePick} />}
       {!noLines && (
         <div className="hg-w02summary">
           {ownerChips}
-          <MonthHero pill={datePill} amount={planned} />
+          <MonthHero amount={planned} action={cyclePick} />
           {finished ? (
             <div className="hg-w02paper__finish">
               <h2>{finishTitle}</h2>
@@ -677,17 +700,19 @@ export function W02PaydayConfirm() {
         </div>
       )}
       {noLines && emptyPlan}
-      {meId && !ownEmpty && (
-        <IncomeLine
-          ownerId={meId}
-          alsoOwnerIds={partner.data ? [partner.data.id] : undefined}
-          from={shown.cycle_start}
-          to={shown.cycle_end}
-          masked={masked}
-          label={pastView ? copy.incomeCardLabelOf(Number(start.slice(5, 7))) : undefined}
-          fallback={incomeDefault ? meIncome : undefined}
-          onOpen={() => nav(togetherPaths.moneyInList)}
-        />
+      {/* 2026-12-18 사용자 결정 “이번 달 수입 영역도 제거”: 수입 기록은 W-01 요약의 큰 금액(밑줄)으로 간다 */}
+      {/* 2026-12-18 사용자 결정 “템플릿 수정 버튼을 하단에 넣어 줘”: 이번 달 쓰는 템플릿(W-01)으로 간다 */}
+      {mySplit && !pastView && (
+        <div className="hg-row" style={{ justifyContent: 'center' }}>
+          {/* 2026-12-18 사용자 결정 “템플릿 수정하기는 작은 버튼으로”: 보이는 높이 32 작은 보조 버튼 */}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => nav(salaryPaths.planOf(mySplit.id))}
+          >
+            {copy.templateEdit}
+          </Button>
+        </div>
       )}
       {pickDate && (
         <BottomSheet title={copy.cyclePick} onClose={() => setPickDate(false)}>

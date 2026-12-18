@@ -260,6 +260,7 @@ test('W-02 파트너 칩의 손 줄은 보기만, 상태 탭은 고른 사람의
   await expect(page.getByRole('tab', { name: '전체 2' })).toBeVisible();
   const view = page.locator('.hg-transfer.is-view');
   await expect(view).toHaveCount(2);
-  await expect(view.first()).toContainText('대기');
+  // 2026-12-18 사용자 결정 “‘대기’ 문구는 빼자”: 아직 안 한 보기만 줄에는 상태 글자가 없다
+  await expect(view.first()).not.toContainText('대기');
   await axe(page);
 });

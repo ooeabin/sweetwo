@@ -1,6 +1,13 @@
 // 월급 탭 문구(docs/spec/20-salary-plan.md 체크리스트·저금 항목 W-10~W-12, 홈 19-this-month.md H-03). 기획서 “ ” 안 문장 그대로.
 // [확인 필요] 표시는 기획서에 문구가 없어 임시로 둔 것.
-import { formatMonthDay, object, spendArtKey, toward, type SpendCategory } from '@sweetwo/core';
+import {
+  formatMonth,
+  formatMonthDay,
+  object,
+  spendArtKey,
+  toward,
+  type SpendCategory,
+} from '@sweetwo/core';
 import type { MoneyInKind } from '@sweetwo/api';
 
 export const copy = {
@@ -15,6 +22,10 @@ export const copy = {
   // W-01 영수증(2026-11-09) [확인 필요]
   // 2026-11-18 화면 이름 = 서랍 줄 이름(구간 탭 ‘이번 달 / 계획’ 없앰) [확인 필요]
   monthTitle: '이번 달 수입 체크',
+  // 2026-12-18 사용자 결정 “타이틀에 이번 달 수입 체크 대신 12월 수입 체크 이런 식으로”: 보고 있는 사이클의 달
+  monthTitleOf: (start: string) => `${formatMonth(start)} 수입 체크`,
+  // 2026-12-18 사용자 결정 “템플릿 수정 버튼을 하단에 넣어 줘, 클릭하면 해당 템플릿으로 이동”
+  templateEdit: '템플릿 수정하기',
   planTitle: '월 수입 계획 템플릿', // 2026-12-03 ADR 0012: 뼈대·오류 화면 머리(영수증 제목은 그 템플릿 이름, 목록은 아래 templatesTitle과 같은 말)
   /**
    * 월급 템플릿(W-01t, 2026-12-03 ADR 0012 + 같은 날 사용자 결정 “템플릿 목록 화면은 템플릿 보관함으로 이름 짓자” → 같은 날 “월급 템플릿”으로 늘림).
@@ -271,6 +282,9 @@ export const copy = {
   zeroAmount: '0원보다 큰 금액을 넣어 주세요',
   ownerQ: '누구 몫이에요?',
   ownerTogether: '같이',
+  // 2026-12-18 사용자 결정 “‘같이’라는 문구가 혼용되는 느낌”: W-02 보기 칩의 셋째 칸은 ‘우리 둘’로 부른다.
+  // (‘같이’는 줄의 ‘누구 몫’ 값 이름으로만 남긴다 — 칩은 둘이 나눠 내는 줄을 모아 보는 보기다)
+  ownerBothChip: '전체', // 2026-12-18 사용자 결정 “우리 둘 → 전체”(이 칩은 두 사람의 모든 줄을 모아 보는 자리라서)
   /** ‘같이’ 줄 오른쪽 금액 아래 사람별 금액 한 줄(2026-12-07 ADR 0013, 시작한 사람 먼저, 원 단위 전체) */
   lineShareSub: (a: string, aAmt: string, b: string, bAmt: string) => `${a} ${aAmt} / ${b} ${bAmt}`,
   /** 내 닉네임이 없을 때 내 몫 이름(예전 ‘나’) */
@@ -502,6 +516,8 @@ export const copy = {
 
   // ── v2.2 확인 루프(20 ‘월급 탭 v2.2’, 2026-11-13) [모두 확인 필요] ──
   cycleOf: (start: string) => `${formatMonthDay(start)} 월 수입`, // 07 1장 확인 목록 이름
+  // 2026-12-18 사용자 결정 “날짜 알약 제거하고 금액 앞에 작은 글씨로 12월만 적자”: W-02 큰 금액 앞 달 이름
+  cycleMonth: (start: string) => formatMonth(start),
   autoPayday: '월 수입날',
   autoNote: '월 수입날 자동', // [확인 필요] 2026-11-19 W-01 줄 보조 줄(2026-11-19 짧게: 예전 “자동으로 나가요”)
   autoNoteOn: (day: string) => `${day} 자동`, // [확인 필요] 2026-11-19 W-01 줄 보조 줄(“25일 자동”, 예전 “25일에 자동으로 나가요”)
@@ -552,7 +568,7 @@ export const copy = {
   heroTitleAllOf: (month: number) => `${month}월도 계획대로!`,
   heroTitleMixedOf: (month: number) => `${month}월 확인 끝`,
   // 보기만 줄의 상태 글자(파트너 탭, 관리하는 사람 줄, 2026-11-23) [확인 필요]
-  waitText: '대기', // 보기만 대기 줄 보조 줄
+  // 2026-12-18 사용자 결정 “‘대기’ 문구는 빼자”: 보기만 줄은 끝난 것만 ‘완료’로 알리고 대기는 글자를 두지 않는다
   viewDoneText: '완료', // 보기만 끝난 줄 보조 줄(남의 몫 손 줄, 20 ‘월급 탭 v3’ 줄 주인 4번)
   savedBefore: '저축·투자', // 흰 알약 “저축·투자 139만 원 모았어요”(금액만 brand-ink)
   savedAfter: '모았어요',

@@ -183,13 +183,14 @@ export function CheckLine({
   const autoNote = early
     ? copy.waitAuto(copy.payday(Number((line.auto_due ?? '').slice(8, 10))))
     : undefined;
-  // 보기만 줄(남의 몫 손 줄, 줄 주인 4번): 상태 글자 “대기” / “완료”
+  // 보기만 줄(남의 몫 손 줄, 줄 주인 4번): 끝난 줄만 “완료”
+  // (2026-12-18 사용자 결정 “‘대기’ 문구는 빼자”: 아직 안 한 줄은 글자를 두지 않는다)
   const statusMeta = viewOnly
     ? skipped
       ? copy.skippedMeta
       : shownDone
         ? copy.viewDoneText
-        : copy.waitText
+        : undefined
     : skipped
       ? copy.skippedMeta
       : shownDone && line.auto && !line.checked_by

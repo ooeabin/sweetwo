@@ -100,7 +100,7 @@ test('FormScreen(W-11·W-01e): 섹션 사이 32, 제목과 내용 12, 띠 8 + �
   expect(band.toRow).toBe(8);
 });
 
-test('W-02 포스트잇: 머리 아래 16, 요약과 포스트잇 사이 16, 입금 줄까지 16', async ({
+test('W-02 포스트잇: 머리 아래 16, 요약과 포스트잇 사이 16', async ({
   page,
 }) => {
   await open(page, '/salary');
@@ -109,7 +109,8 @@ test('W-02 포스트잇: 머리 아래 16, 요약과 포스트잇 사이 16, 입
   expect(await gap(page, '.hg-w02hero > :last-child', '.hg-w02summary .hg-linetabs')).toBe(16);
   expect(await gap(page, '.hg-w02summary', '.hg-w02paper:nth-child(2)')).toBe(16);
   expect(await gap(page, '.hg-w02paper:nth-child(2)', '.hg-w02paper:nth-child(3)')).toBe(16);
-  expect(await gap(page, '.hg-w02paper:nth-child(3)', '.hg-incomeline')).toBe(16);
+  // 2026-12-18 사용자 결정 “이번 달 수입 영역도 제거”: 포스트잇 아래 입금 줄은 없다
+  await expect(page.locator('.hg-incomeline')).toHaveCount(0);
 });
 
 test('W-01(흰 바탕): 영역 사이 = 8px 회색 띠, 보이는 위 32(마지막 줄 글자) · 아래 24(묶음 머리 글자), 영역 안 위 여백 없음', async ({

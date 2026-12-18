@@ -63,7 +63,7 @@ test('합쳐서: 상대가 줄을 끝내면 바로 바뀌고 2초 강조, 마지
     .slice(0, 4)
     .forEach((l) => Object.assign(l, { state: 'checked', checked_by: chanwoo.id }));
   await page.goto('/salary');
-  await page.getByRole('group', { name: '누구 몫이에요?' }).getByRole('button', { name: '같이' }).click();
+  await page.getByRole('group', { name: '누구 몫이에요?' }).getByRole('button', { name: '전체' }).click();
   await expect(page.locator('.hg-transfer').first()).toBeVisible();
   await expect.poll(() => rt.subscribed('pay_check_line')).toBeGreaterThan(0);
   const last = linesOf(db)[4];
@@ -101,7 +101,7 @@ test('W-02a 다른 금액: 저장하면 Toast(되돌리기 없음), 0원은 못 
   await expect(page.getByRole('heading', { name: '식비, 이번 달은 얼마였어요?' })).toBeVisible();
   // 하드웨어(브라우저) 뒤로 = W-02
   await page.goBack();
-  await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월 수입');
+  await expect(page.getByRole('heading', { name: '9월 수입 체크', level: 1 })).toBeVisible();
   await expect(page).toHaveURL(/\/salary$/);
   await page.locator('.hg-transfer__open', { hasText: '식비' }).click();
   await page.getByRole('button', { name: '다른 금액으로 했어요' }).click();
@@ -118,7 +118,7 @@ test('W-02a 다른 금액: 저장하면 Toast(되돌리기 없음), 0원은 못 
   await expect(input).toHaveValue('700,000');
   await axe(page);
   await page.getByRole('button', { name: '다음' }).click();
-  await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월 수입');
+  await expect(page.getByRole('heading', { name: '9월 수입 체크', level: 1 })).toBeVisible();
   const toast = page.locator('.hg-toast');
   await expect(toast).toContainText('확인했어요');
   await expect.poll(() => living()?.actual).toBe(700_000);

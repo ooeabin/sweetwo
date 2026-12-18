@@ -313,7 +313,7 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
   // 2026-11-19: W-01에는 ‘이번 달 월급 체크 ›’ 링크가 없음. W-02는 주소로
   await expect(page.getByRole('link', { name: '이번 달 수입 체크' })).toHaveCount(0);
   await page.goto('/salary');
-  await expect(page.locator('.hg-datepill')).toHaveText('9월 25일 월 수입');
+  await expect(page.getByRole('heading', { name: '9월 수입 체크', level: 1 })).toBeVisible();
   // W-02에는 머리 링크도 저축·투자 묶음 머리도 없음
   await expect(page.getByRole('link', { name: '월 수입 계획 템플릿' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '저축·투자 목록 보기' })).toHaveCount(0);

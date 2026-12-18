@@ -19,6 +19,6 @@ test('자동 줄만 있는 달: 아직 나가는 날 전인 줄이 있으면 다
   );
   await page.goto('/salary');
   await expect(page.getByRole('heading', { name: '이번 달도 계획대로!' })).toHaveCount(0);
-  await expect(page.locator('.hg-datepill')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
   await expect(page.getByRole('tablist', { name: '보기 고르기' })).toBeVisible();
 });
