@@ -109,9 +109,11 @@ test('찬우·예빈 큰 흐름: 첫 저금 → 초대 → 합류 → 월 수입
   // 3. 찬우 월급날 항목별 확인(W-02) → 저금 줄 95만이 모은 금액에
   await c.goto('/salary');
   await expect(c.getByRole('heading', { name: '9월 수입 체크', level: 1 })).toBeVisible();
+  // 2026-12-18: ‘전체’ 칩은 항목 이름으로 묶고 그 아래 사람별 줄이라 묶음 안에서 내 줄을 누른다
   await c.getByRole('group', { name: '누구 몫이에요?' }).getByRole('button', { name: '전체' }).click();
   for (const name of ['청약', '내 집 마련', '식비', '공과금', '용돈']) {
-    await checkRow(c, name);
+    await c.locator('.hg-checkitem', { hasText: name }).getByRole('button').first().click();
+    await c.getByRole('dialog').getByRole('button', { name: '계획대로 했어요' }).click();
   }
   await expect(c.locator('.hg-toast')).toContainText('9월 25일 월 수입, 계획대로 됐어요');
   const lines = (db.checklists[0]?.pay_check_line ?? []) as Record<string, unknown>[];

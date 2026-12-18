@@ -166,53 +166,5 @@ test('W-02 h: 월 수입날 없는 사람은 같은 모양(제목, 기간 알약
   await axe(page);
 });
 
-test.describe('W-02a 키패드(터치)', () => {
-  // 2026-12-01: 앱 키패드는 터치 기기에서만(pointer coarse). 마우스 프로젝트에서도 돌도록 터치를 켠다
-  test.use({ hasTouch: true });
-
-  test.use({ viewport: { width: 375, height: 800 } });
-
-  async function openOther(page: Page) {
-    await open(page);
-    await page.goto('/salary');
-    await page.locator('.hg-transfer__open', { hasText: '식비' }).click();
-    await page.getByRole('button', { name: '다른 금액으로 했어요' }).click();
-    await expect(page.getByRole('heading', { name: /이번 달은 얼마였어요/ })).toBeVisible();
-  }
-  const input = (page: Page) => page.locator('.hg-amount__value');
-  const key = (page: Page, k: string) => page.getByRole('button', { name: k, exact: true }).click();
-
-  test('미리 채워진 계획 금액: 첫 숫자는 바꿔 쓰고, 그 뒤는 끝에 붙음', async ({ page }) => {
-    await openOther(page);
-    await expect(input(page)).toHaveValue('880,000');
-    await key(page, '5');
-    await expect(input(page)).toHaveValue('5');
-    await key(page, '00');
-    await key(page, '0');
-    await expect(input(page)).toHaveValue('5,000');
-    await axe(page);
-  });
-
-  test('지우기를 먼저 누르면 끝자리를 지움', async ({ page }) => {
-    await openOther(page);
-    await page.getByRole('button', { name: '한 글자 지우기' }).click();
-    await expect(input(page)).toHaveValue('88,000');
-    await key(page, '1');
-    await expect(input(page)).toHaveValue('880,001');
-  });
-
-  test('999억 원을 넘는 숫자는 받지 않고 흔들림, 오류 화면으로 떨어지지 않음', async ({ page }) => {
-    await openOther(page);
-    for (let i = 0; i < 11; i++) await key(page, '9');
-    await expect(input(page)).toHaveValue('99,999,999,999');
-    await key(page, '9');
-    await expect(input(page)).toHaveValue('99,999,999,999');
-    await expect(page.locator('.hg-amount.is-shake')).toBeVisible();
-    // 2026-11-24 막히면 칸 아래 안내도 보임(공통 AmountInput)
-    await expect(page.getByText('999억 원까지 넣을 수 있어요')).toBeVisible();
-    await key(page, '00');
-    await expect(input(page)).toHaveValue('99,999,999,999');
-    await expect(page.getByRole('heading', { name: /이번 달은 얼마였어요/ })).toBeVisible();
-    await expect(page.getByText('잠시 문제가 생겼어요')).toHaveCount(0);
-  });
-});
+// 2026-12-18 사용자 결정 “다른 금액은 화면 넘기지 말고 바텀시트 안에서”: W-02a 전체 화면 키패드 검사는 없앴다
+// (시트 안 금액 칸은 w02-plan-link ‘다른 금액으로 했어요’가 덮고, 키패드 규칙은 AmountInput 쪽 스펙이 덮는다)

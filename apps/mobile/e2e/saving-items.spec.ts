@@ -15,7 +15,7 @@ const axe = async (page: Page) => {
 };
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 
-test('W-02 저금 줄, 시트 ‘상세 보기’ → W-10 상세(매달 금액)', async ({ page }) => {
+test('W-02 저금 줄과 W-10 상세(매달 금액)', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
@@ -24,9 +24,10 @@ test('W-02 저금 줄, 시트 ‘상세 보기’ → W-10 상세(매달 금액)
     '저축·투자',
   ); // 2026-11-23 종류 글자 없앰
   await axe(page);
+  // 2026-12-18 사용자 결정 “상세 보기 제거”: 체크리스트 시트에서 항목 상세로 가지 않는다(템플릿에서만)
   await page.locator('.hg-transfer__open', { hasText: '내 집 마련' }).click();
-  await page.getByRole('button', { name: '상세 보기' }).click();
-  await expect(page).toHaveURL(/\/salary\/items\/goal-h$/);
+  await expect(page.getByRole('button', { name: '상세 보기' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
 
   await page.goto('/salary/items/goal-h');
   await expect(page.getByRole('heading', { name: '내 집 마련' })).toBeVisible();

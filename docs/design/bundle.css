@@ -22,6 +22,8 @@
 .hg-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .hg-row--fill > * { flex: 1; }  /* 버튼 두 개를 반씩 */
 .hg-stack { display: flex; flex-direction: column; gap: var(--space-3); }
+/* 입력 칸이 이어지는 자리(시트 안 폼): 칸 사이는 공통 입력 간격 16(2026-12-18) */
+.hg-stack--form { gap: var(--space-4); }
 /* 버튼·링크로 쓰는 요소의 기본 모양 지우기(특이도 0이라 각 컴포넌트 값이 이김) */
 :where(button, a):where(.hg-tab, .hg-seg__item, .hg-menu__item, .hg-cmd__item, .hg-cal__day, .hg-nav, .hg-sechead__more, .hg-acc__q, .hg-drawer__item, .hg-drawer__profile, .hg-addrow, .hg-hubband__main, .hg-hubband__btn, .hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-hubrank, .hg-together__slide, .hg-together__more, .hg-toggle, .hg-option, .hg-select, .hg-listrow, .hg-task, .hg-task__text, .hg-check, .hg-result, .hg-cal__event) { box-sizing: border-box; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 /* 키보드 포커스: 2px focus 링, 바깥 2px */
@@ -3007,7 +3009,9 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 /* ‘전체’ 칩에서 같이 내는 항목은 이름을 머리로 묶고 그 아래 사람별 줄(2026-12-18 사용자 결정) */
 .hg-checkitem__head { display: flex; align-items: center; margin: var(--space-3) 0 0; font: var(--text-name); color: var(--ink); }
 .hg-checkitem .hg-transfer__label { color: var(--ink-2); }
-.hg-checkline__art { display: inline-block; flex: none; width: 20px; height: 20px; margin-right: var(--space-2); vertical-align: -4px; }
+.hg-checkline__art { display: inline-block; flex: none; width: 20px; height: 20px; }
+/* 줄 안에서만 글자와 사이를 띄우고 눈높이를 맞춘다(시트 제목에서는 hg-sheet__titleart가 자리를 잡는다, 2026-12-18) */
+.hg-transfer .hg-checkline__art { margin-right: var(--space-2); vertical-align: -4px; }
 .hg-checkline__art img { width: 100%; height: 100%; object-fit: contain; }
 /* W-02 누구 몫 칩(2026-12-18 사용자 결정 “칩 앞에 프사 넣어 주고, 칩 스타일을 아웃라인 없이 배경색 있는 걸로”):
    테두리 없는 회색 판(surface-alt) + 고르면 옅은 오렌지 판(accent-app-soft) + 오렌지 글자. 프로필 사진은 글자 앞 20px */
@@ -3570,7 +3574,8 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 /* 시트 제목 앞 작은 그림(2026-12-16: 항목 바텀 모달은 항목 그림, 월 수입 금액 시트는 사람 사진).
    그래픽이라 화면 읽기 이름은 제목 글자 그대로(aria-hidden) */
 .hg-sheet__title:has(.hg-sheet__titleart) { display: flex; align-items: center; gap: var(--space-2); }
-.hg-sheet__titleart { flex: none; display: inline-flex; }
+.hg-sheet__titleart { flex: none; display: inline-flex; align-items: center; }
+.hg-sheet__titleart > .hg-checkline__art { width: 24px; height: 24px; }  /* 2026-12-18: 시트 제목(22px) 옆이라 줄보다 한 단계 크게 */
 .hg-sheet__art { display: block; width: 24px; height: 24px; }
 .hg-sheet__art img { width: 100%; height: 100%; object-fit: contain; }
 .hg-form__qbig { display: block; min-width: 0; font: var(--text-title-1); letter-spacing: -0.3px; color: var(--ink); word-break: keep-all; }

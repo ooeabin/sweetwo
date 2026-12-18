@@ -169,11 +169,13 @@ export function useCheck(entry: CheckEntry = 'w02') {
     state: 'checked' | 'wait' | 'skipped',
     actual?: number,
     via: 'checkbox' | 'toast' = 'checkbox',
+    /** 다른 금액으로 했을 때의 사유 한 줄(선택, 2026-12-18 사용자 결정) */
+    note?: string,
   ): Promise<CheckResult> => {
     const list = listOf(qc, line.id);
     const meId = qc.getQueryData<{ id: string }>(qk.me)?.id;
     markLocalWrite(line.id);
-    const r = await checkPayLine(line.id, state, actual);
+    const r = await checkPayLine(line.id, state, actual, note);
     let finish: CheckResult['finish'] = null;
     if (r === 'ok') {
       const to = state === 'checked' && actual === 0 ? 'skipped' : state;

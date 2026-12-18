@@ -227,6 +227,30 @@ test('누구 몫 칩과 종류별 포스트잇: 사람 칩에는 제 몫 + 같�
   await axe(page);
 });
 
+test('다른 금액으로 했어요: 시트 안에서 금액·사유를 받아 바로 확인(2026-12-18 사용자 결정)', async ({
+  page,
+}) => {
+  const db = await open(page);
+  await page.goto('/salary');
+  await page.locator('.hg-transfer__open', { hasText: '식비' }).click();
+  await page.getByRole('button', { name: '다른 금액으로 했어요' }).click();
+  // 화면을 넘기지 않고 같은 시트에서 받는다
+  await expect(page).toHaveURL(/\/salary$/);
+  const sheet = page.getByRole('dialog');
+  const money = sheet.getByLabel('얼마로 했어요?');
+  await expect(money).toHaveValue('880,000');
+  await money.fill('800000');
+  await sheet.getByLabel('왜 달라졌어요? (선택)').fill('공과금이 덜 나왔어요');
+  await sheet.getByRole('button', { name: '확인' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect
+    .poll(() => (linesOf(db).find((l) => l.name === '식비') as Line | undefined)?.actual)
+    .toBe(800_000);
+  expect((linesOf(db).find((l) => l.name === '식비') as Line | undefined)?.note).toBe(
+    '공과금이 덜 나왔어요',
+  );
+});
+
 test('W-01에는 머리 링크 “이번 달 수입 체크 ›”가 없음(2026-11-19), W-02에도 머리 링크·‘+ 추가’ 없음', async ({
   page,
 }) => {

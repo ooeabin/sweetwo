@@ -90,7 +90,7 @@ test('옛 달성 주소는 저축·투자 상세로 넘어감(2026-12-17)', asyn
   await expect(page).toHaveURL(/\/salary\/items\/goal-h$/);
 });
 
-test('W-02a 다른 금액: 저장하면 Toast(되돌리기 없음), 0원은 못 함 Toast, 빈 칸이면 다음을 못 누름, 뒤로는 W-02', async ({
+test('다른 금액은 시트 안에서(2026-12-18): 계획 금액 그대로면 막고, 넣으면 Toast(되돌리기 없음)', async ({
   page,
 }) => {
   const { db } = await open(page);
@@ -98,27 +98,18 @@ test('W-02a 다른 금액: 저장하면 Toast(되돌리기 없음), 0원은 못 
   const living = () => linesOf(db).find((l) => l.kind === 'custom' && l.name === '식비');
   await page.locator('.hg-transfer__open', { hasText: '식비' }).click();
   await page.getByRole('button', { name: '다른 금액으로 했어요' }).click();
-  await expect(page.getByRole('heading', { name: '식비, 이번 달은 얼마였어요?' })).toBeVisible();
-  // 하드웨어(브라우저) 뒤로 = W-02
-  await page.goBack();
-  await expect(page.getByRole('heading', { name: '9월 수입 체크', level: 1 })).toBeVisible();
-  await expect(page).toHaveURL(/\/salary$/);
-  await page.locator('.hg-transfer__open', { hasText: '식비' }).click();
-  await page.getByRole('button', { name: '다른 금액으로 했어요' }).click();
-  const input = page.getByRole('textbox', { name: '얼마를 보냈어요?' });
-  await input.fill('');
-  await expect(page.getByRole('button', { name: '다음' })).toBeDisabled();
-  await input.fill('700000');
-  await expect(page.getByText('계획보다 180,000원 적어요')).toBeVisible();
-  // 넓은 창(가리키는 화면)은 아래 바 ‘이전’, 좁은 창은 머리 ‹ ‘뒤로’
-  await page.getByRole('button', { name: /^(뒤로|이전)$/ }).click();
-  const leave = page.getByRole('alertdialog', { name: '그만둘까요?' });
-  await expect(leave).toContainText('입력한 내용은 저장되지 않아요');
-  await leave.getByRole('button', { name: '이어서 쓸게요' }).click();
-  await expect(input).toHaveValue('700,000');
+  const sheet = page.getByRole('dialog');
+  // 계획 금액 그대로면 ‘확인’을 막는다(2026-12-18 사용자 결정)
+  await expect(sheet.getByRole('button', { name: '확인' })).toBeDisabled();
+  await expect(sheet.getByText('계획과 다른 금액을 넣어 주세요')).toBeVisible();
+  // ‘이전’으로 돌아가면 다시 고르기
+  await sheet.getByRole('button', { name: '이전' }).click();
+  await expect(sheet.getByRole('button', { name: '계획대로 했어요' })).toBeVisible();
+  await sheet.getByRole('button', { name: '다른 금액으로 했어요' }).click();
+  await sheet.getByLabel('얼마로 했어요?').fill('700000');
   await axe(page);
-  await page.getByRole('button', { name: '다음' }).click();
-  await expect(page.getByRole('heading', { name: '9월 수입 체크', level: 1 })).toBeVisible();
+  await sheet.getByRole('button', { name: '확인' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   const toast = page.locator('.hg-toast');
   await expect(toast).toContainText('확인했어요');
   await expect.poll(() => living()?.actual).toBe(700_000);
@@ -126,14 +117,6 @@ test('W-02a 다른 금액: 저장하면 Toast(되돌리기 없음), 0원은 못 
   await expect(toast.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
   await uncheckRow(page, '식비');
   await expect.poll(() => living()?.state).toBe('wait');
-  // 0원 = 못 함 + Toast
-  await page.locator('.hg-transfer__open', { hasText: '청약' }).click();
-  await page.getByRole('button', { name: '다른 금액으로 했어요' }).click();
-  await page.getByRole('textbox', { name: '얼마를 보냈어요?' }).fill('0');
-  await page.getByRole('button', { name: '다음' }).click();
-  await expect(page.locator('.hg-toast')).toContainText('청약, 이번 달은 건너뛰었어요');
-  await expect.poll(() => linesOf(db)[0]?.state).toBe('skipped');
-  await expect(skippedRow(page, '청약')).toContainText('건너뜀');
 });
 
 test('W-05는 없앰(2026-11-15): 옛 알림 링크(/salary/review)는 기간 안이든 밖이든 월 수입 탭 W-02로', async ({

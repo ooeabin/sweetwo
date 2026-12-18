@@ -405,7 +405,7 @@ test('날짜 없는 사람: 첫 입금 전 “수입 추가하기”, 빈 날 �
   await expect(monthLine(page)).toContainText('마지막 수입 41일 전');
 });
 
-test('월 수입날 확인 목록 기간(v2.2, W-05 화면은 2026-11-15 없앰): 월 수입 상자 첫 줄 “5개 남음” + 할 일 띠 5b, 누르면 월 수입 탭 W-02, ‘이번 달은 건너뛸게요’', async ({
+test('월 수입날 확인 목록 기간(v2.2, W-05 화면은 2026-11-15 없앰): 월 수입 상자 첫 줄 “5개 남음” + 할 일 띠 5b, 누르면 월 수입 탭 W-02', async ({
   page,
 }) => {
   const REVIEW = new Date('2026-10-22T10:00:00+09:00');
@@ -416,10 +416,11 @@ test('월 수입날 확인 목록 기간(v2.2, W-05 화면은 2026-11-15 없앰)
   await page.getByRole('button', { name: '체크하러 가기' }).click();
   await expect(page).toHaveURL(/\/salary$/);
   await axe(page);
+  // 2026-12-18 사용자 결정 “‘이번 달은 건너뛸게요’ 기능 자체를 없애자”: 줄 시트에 건너뛰기가 없다
   await page.locator('.hg-transfer__open', { hasText: '청약' }).click();
-  await page.getByRole('button', { name: '이번 달은 건너뛸게요' }).click();
-  await expect(page.locator('.hg-toast')).toContainText('청약, 이번 달은 건너뛰었어요');
-  await expect.poll(() => lines(db).find((l) => l.goal_id === 'goal-e')?.state).toBe('skipped');
+  await expect(page.getByRole('button', { name: '이번 달은 건너뛸게요' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '계획대로 했어요' })).toBeVisible();
+  expect(lines(db).find((l) => l.goal_id === 'goal-e')?.state).toBe('wait');
 });
 
 // 2026-12-02 자동 줄을 없애며 지움: 7a ‘은행에서 자동으로 보내요 + 나가는 날’ 테스트는 전제가 사라짐
@@ -643,8 +644,12 @@ test('두 계정(찬우·예빈, 합쳐서): 예빈이 같이 쓰는 줄을 확�
   await expect(monthLine(c)).toContainText('5개 남음');
   await expect.poll(() => rt.subscribed('pay_check_line')).toBeGreaterThan(0);
   await y.goto('/salary');
+  // 2026-12-18: ‘전체’ 칩은 항목 이름으로 묶고 그 아래 사람별 줄이라, 묶음 안에서 내 줄을 누른다
   await y.getByRole('group', { name: '누구 몫이에요?' }).getByRole('button', { name: '전체' }).click();
-  for (const name of ['청약', '내 집 마련', '식비', '공과금']) await checkRow(y, name);
+  for (const name of ['청약', '내 집 마련', '식비', '공과금']) {
+    await y.locator('.hg-checkitem', { hasText: name }).getByRole('button').first().click();
+    await y.getByRole('dialog').getByRole('button', { name: '계획대로 했어요' }).click();
+  }
   // 찬우 몫 용돈 줄은 남음(주인 있는 줄은 주인만, B7)
   const left = (db.checklists[0]?.pay_check_line as Record<string, unknown>[]).filter(
     (l) => l.state === 'wait',

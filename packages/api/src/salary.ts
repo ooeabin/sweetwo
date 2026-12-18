@@ -130,16 +130,21 @@ export async function fetchPastChecklists(
   return (data ?? []) as PayChecklist[];
 }
 
-/** 줄 체크(checked), 풀기(wait), 이번 달은 못 했어요(skipped). 다른 금액은 actual(0이면 못 함) */
+/**
+ * 줄 체크(checked), 풀기(wait), 이번 달은 못 했어요(skipped). 다른 금액은 actual(0이면 못 함).
+ * note = 다른 금액으로 했을 때의 사유 한 줄(선택, 40자, 2026-12-18 사용자 결정)
+ */
 export async function checkPayLine(
   line: string,
   state: 'checked' | 'wait' | 'skipped',
   actual?: number,
+  note?: string,
 ): Promise<'ok' | 'already_checked' | 'closed'> {
   const { error } = await supabase().rpc('check_pay_line', {
     p_line: line,
     p_state: state,
     p_actual: actual,
+    p_note: note,
   });
   if (error?.message?.includes('already_checked')) return 'already_checked';
   if (error?.message?.includes('closed')) return 'closed';

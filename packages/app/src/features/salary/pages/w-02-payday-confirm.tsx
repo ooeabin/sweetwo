@@ -47,8 +47,9 @@ import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
 import { spoken } from '../../../shared/masked-text';
 import { watchAd } from '../../../shared/ads';
+import { toast } from '../../../shared/toast';
 import { MainFrame } from '../../frame';
-import { CheckLine, goalLineName, isPast, lineName } from '../check-line';
+import { CheckLine, checkToast, goalLineName, isPast, lineName } from '../check-line';
 import { PersonDot } from '../../../shared/person';
 import { copy, spendLineArt } from '../copy';
 import {
@@ -61,6 +62,7 @@ import {
 } from '../cycle';
 import {
   useChangedLines,
+  useCheck,
   useChecklists,
   useGoals,
   useMe,
@@ -115,6 +117,7 @@ export function W02PaydayConfirm() {
   const shownPayday = useShownPayday();
   const saving = useSavingItems();
   const { masked } = useMask();
+  const check = useCheck('w02');
   const today = todayKst();
   const paydayNone = !!me.data?.payday_none;
   const period = useQuery({
@@ -555,10 +558,23 @@ export function W02PaydayConfirm() {
         keepCheck={hasPartner && selectedOwner === 'together'}
         readOnly={!lineOpen}
         sub={l.auto ? copy.previewAuto : ''}
-        onOther={
+        // 2026-12-18 사용자 결정: 화면을 넘기지 않고 시트 안에서 금액·사유를 받아 바로 확인한다
+        onOtherAmount={
           !lineOpen
             ? undefined
-            : () => nav(`${loc.pathname}${loc.search}`, { state: { other: l.id } })
+            : (amount, note) => {
+                void check(l, 'checked', amount, 'checkbox', note)
+                  .then((res) =>
+                    checkToast(res, {
+                      line: l,
+                      name: nameOf(l),
+                      amount: money(amount, masked),
+                      to: 'checked',
+                      personName,
+                    }),
+                  )
+                  .catch(() => toast(copy.failed));
+              }
         }
         last={l.id === lastLineId}
         onFinish={() => setClosed(true)}
