@@ -87,8 +87,6 @@ export const copy = {
   legendSpend: (n: number) => `지출 ${n}%`,
   legendFree: (n: number) => `미계획 ${n}%`,
   legendShort: (amount: string) => `미계획 ${amount}`,
-  // 2026-12-17 사용자 결정 “저축·투자/지출 돈 분배한 남은 금액 각각 알려줘야 할 것 같은데”: 요약 아래 사람별 줄
-  remainsLabel: '남은 금액',
   legendFreeName: '미계획', // 2026-11-19 요약 카드 ● 범례 셋째 줄 이름(범례 줄 이름은 짧게, 금액은 오른쪽). 2026-11-26 도넛 오른쪽 범례, 이름 뒤 회색 퍼센트
   /** W-01 요약 카드(2026-11-19 사용자 결정) [모두 확인 필요]: 굵은 한 문장 “월급의 40%를 모으고 있어요”(숫자만 accent-app-text) */
   summarySaving: ['월 수입의 ', '를 모으고 있어요'] as const,

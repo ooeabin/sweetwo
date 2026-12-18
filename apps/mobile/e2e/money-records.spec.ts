@@ -112,15 +112,21 @@ test('템플릿에서 수입 추가 후 저장하면 입력한 사람의 수입�
   await expect(page.locator('.hg-plansum__people')).toContainText('찬우 4,500,000원');
   await expect(page.locator('.hg-plansum__people')).toContainText('예빈 3,100,000원');
   await expect(page.locator('.hg-plansum__amt')).toHaveText('7,600,000원');
-  // 2026-12-17: 요약 아래 사람별 ‘남은 금액’ 두 줄, 합은 범례 ‘미계획’과 같음
-  const remains = page.locator('.hg-plansum__remains li');
+  // 2026-12-18: 사람별 남은 금액은 범례 ‘미계획’ 줄 오른쪽에 나눠 보인다(따로 두던 묶음은 없앰)
+  const remains = page.locator('.hg-plansum__lpeople > span');
   await expect(remains).toHaveCount(2);
   await expect(remains.nth(0)).toContainText('찬우');
   await expect(remains.nth(1)).toContainText('예빈');
   const won = (t: string) => Number(t.replace(/[^0-9-]/g, '')) * (t.includes('-') ? -1 : 1);
-  const each = await remains.locator('.hg-plansum__rval').allInnerTexts();
-  const free = await page.locator('.hg-plansum__legend li.is-free, .hg-plansum__legend li').last().innerText();
-  expect(each.reduce((t, v) => t + won(v), 0)).toBe(won(free));
+  const each = await remains.locator('.hg-plansum__perval').allInnerTexts();
+  // 둘의 남은 금액 합 = 두 사람 ‘정기 월 수입’ 합 − 계획한 줄 합(미계획과 같은 기준).
+  // 줄 금액은 아직 저장하지 않은 초안이라 db가 아니라 화면의 묶음 합계로 센다
+  const incomeSum =
+    Number(db.me.monthly_income ?? 0) +
+    Number((db.partner as { monthly_income?: number }).monthly_income ?? 0);
+  const sums = await page.locator('.hg-plancard__sum').allInnerTexts();
+  const plannedSum = sums.reduce((t, v) => t + won(v), 0);
+  expect(each.reduce((t, v) => t + won(v), 0)).toBe(incomeSum - plannedSum);
   expect(db.splits[0]?.split_line.find((line) => line.name === '식비')?.amount).toBe(880_000);
   expect(s.moneyIns.at(-1)).toMatchObject({ amount: 1_000_000, kind: 'bonus', owner_user_id: chanwoo.id });
   expect(s.moves).toEqual([]);

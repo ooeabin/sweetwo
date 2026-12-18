@@ -3758,12 +3758,13 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 /* 사람별 남은 금액(2026-12-17 사용자 결정 “저축·투자/지출 돈 분배한 남은 금액 각각 알려줘야 할 것 같은데”, W-01 요약 아래).
    2026-12-17 사용자 결정 “프사 없이 한 줄로 표현해 줘”: 프로필 사진과 줄마다 한 칸을 없애고
    이름표(왼쪽) + 사람별 “{이름} {금액}”(오른쪽) 한 줄로 — 사람 줄(hg-plansum__people)과 같은 리듬 */
-.hg-plansum__remains { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--hairline-soft); }
-.hg-plansum__rlist { display: flex; align-items: center; gap: var(--space-3); min-width: 0; margin: 0; padding: 0; list-style: none; }
-.hg-plansum__rlist li { min-width: 0; font: var(--text-note); white-space: nowrap; }
-.hg-plansum__rname { color: var(--ink-2); }
-.hg-plansum__rval { font-weight: 700; color: var(--ink); }
-.hg-plansum__rlist li.is-short .hg-plansum__rval { color: var(--danger); }  /* 2026-12-03: 미계획 점도 색이 보이는 채움이라 slate 1px 테두리가 필요 없음(막대 版 점은 그대로) */
+/* 미계획 줄 오른쪽 사람별 남은 금액(2026-12-18 사용자 결정 “미계획 자리에 냥·댕처럼 각각 나눠진 걸로”,
+   예전 따로 있던 ‘남은 금액’ 묶음 .hg-plansum__remains를 대신한다) */
+.hg-plansum__lpeople { display: flex; flex: none; align-items: center; gap: var(--space-2); margin-left: var(--space-2); }
+.hg-plansum__lpeople > span { white-space: nowrap; }
+.hg-plansum__pername { font: var(--text-note); color: var(--slate); }
+.hg-plansum__perval { font: var(--text-note); font-weight: 700; color: var(--ink); }
+.hg-plansum__lpeople > span.is-short .hg-plansum__perval { color: var(--danger); }  /* 2026-12-03: 미계획 점도 색이 보이는 채움이라 slate 1px 테두리가 필요 없음(막대 版 점은 그대로) */
 /* 머리 오른쪽 글자 동작(2026-11-26 사용자 결정, hg-headaction): 좁은 창 앱 머리(W-01 ‘편집’)와 N-02 머리(‘모두 읽음’)가 한 규칙.
    글자 13/400 ink-2(꺼짐 muted), 누르는 칸 높이 44, 글자 끝 = 화면 오른쪽 24(본문 끝: 머리 옆 16 + 안쪽 16 − 8). 넓은 창은 제목 줄 글자 버튼 그대로 */
 @media (max-width: 767px) {

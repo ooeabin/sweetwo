@@ -95,8 +95,6 @@ export function PlanSummary({
   bar,
   barLabel,
   legend,
-  remains,
-  remainsLabel,
   table,
   empty,
 }: {
@@ -128,21 +126,14 @@ export function PlanSummary({
     percent?: number;
     amount?: ReactNode;
     short?: boolean;
+    /**
+     * 사람마다 나눠 보여 줄 금액(2026-12-18 사용자 결정 “미계획 자리에 냥·댕처럼 각각 나눠진 걸로”):
+     * 미계획 줄에만 준다. 주면 amount 대신 “{이름} {금액}”을 사람 수만큼 오른쪽에 둔다(금액만 700,
+     * 그 사람 몫이 제 월 수입을 넘으면 short로 금액만 danger). 예전 따로 두던 ‘남은 금액’ 묶음을 대신한다
+     */
+    people?: { id: string; name: string; amount: ReactNode; short?: boolean }[];
   }[];
-  /**
-   * 사람별 남은 금액(2026-12-17 사용자 결정 “저축·투자/지출 돈 분배한 남은 금액 각각 알려줘야 할 것 같은데”):
-   * 범례 아래 구분선 + **프로필 사진 없이 한 줄**(2026-12-17 사용자 결정 “프사 없이 한 줄로 표현해 줘”) —
-   * 왼쪽 이름표 “남은 금액” + 오른쪽에 사람마다 “{이름} {금액}”(13px, 금액만 700).
-   * 그 사람 몫이 제 월 수입을 넘으면 `short`로 금액만 danger. 연결된 두 사람일 때만 준다
-   */
-  remains?: {
-    id: string;
-    name: string;
-    amount: ReactNode;
-    short?: boolean;
-  }[];
-  /** 사람별 남은 금액 묶음의 이름표(“남은 금액”) */
-  remainsLabel?: string;
+
   /**
    * 저축·투자 0원 행동 줄(2026-11-27 사용자 결정 ‘저축·투자 0원 요약 ①’):
    * 왼쪽 40 둥근 사각 칸(surface-alt + ink-2 Phosphor plus) + 두 줄(위 13/400 slate, 아래 15/700 ink) + 오른쪽 ›, 줄 전체가 버튼.
@@ -251,26 +242,24 @@ export function PlanSummary({
                 <li key={l.kind} className={cx(l.short && 'is-short')}>
                   <i className={`hg-plansum__dot hg-plansum__seg--${l.kind}`} aria-hidden="true" />
                   <span className="hg-plansum__lname">{l.name}</span>
-                  <span className="hg-plansum__lpct">
-                    {l.percent !== undefined ? `${l.percent}%` : l.amount}
-                  </span>
+                  {l.people && l.people.length > 0 ? (
+                    <span className="hg-plansum__lpeople">
+                      {l.people.map((x) => (
+                        <span key={x.id} className={cx(x.short && 'is-short')}>
+                          <span className="hg-plansum__pername">{x.name}</span>{' '}
+                          <span className="hg-plansum__perval">{x.amount}</span>
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    <span className="hg-plansum__lpct">
+                      {l.percent !== undefined ? `${l.percent}%` : l.amount}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
           )}
-        </div>
-      )}
-      {remains && remains.length > 0 && (
-        <div className="hg-plansum__remains">
-          <p className="hg-plansum__label">{remainsLabel}</p>
-          <ul className="hg-plansum__rlist" role="list" aria-label={remainsLabel}>
-            {remains.map((r) => (
-              <li key={r.id} className={cx(r.short && 'is-short')}>
-                <span className="hg-plansum__rname">{r.name}</span>{' '}
-                <span className="hg-plansum__rval">{r.amount}</span>
-              </li>
-            ))}
-          </ul>
         </div>
       )}
     </>
