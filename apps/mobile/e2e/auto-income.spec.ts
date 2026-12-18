@@ -32,7 +32,8 @@ test('첫 확인 → 입금 카드에 “월 수입 +3,500,000원 자동”, 그
   // W-20b: 서버가 만든 ‘월 수입’ 줄은 ⋯에 ‘고치기’만(2026-12-17 사용자 결정 “월 수입은 지우기가 되면 안 되는데”)
   await page.goto('/salary/money-in/list');
   await expect(page).toHaveURL(/\/salary\/money-in\/list/);
-  await expect(page.getByText(/, 자동/)).toBeVisible();
+  // 화면에 남은 Toast도 ‘, 자동…’을 가질 수 있어 첫 줄만 본다
+  await expect(page.getByText(/, 자동/).first()).toBeVisible();
   await page.getByRole('button', { name: '3,500,000원 기록 메뉴' }).click();
   await expect(page.getByRole('menuitem', { name: '고치기' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: '지우기' })).toHaveCount(0);
