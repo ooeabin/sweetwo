@@ -11,7 +11,7 @@
 - 보조 줄 둘(2026-11-17 W-21 지난 달 모아보기): 결과와 “계획한 월급 …”을 `hg-listrow__sub` 안에 줄바꿈 두 줄(각 `display: block`)로, 오른쪽 값은 그 달 모은 금액 하나. 줄 높이는 두 줄 규칙(64~68px) 그대로.
 - 누르면 이동하는 줄만 화살표(`hg-chevron`)이고 줄 전체가 `button`(또는 `a`). 토글 줄은 화살표 없음.
 - 여러 줄은 `hg-list`로 묶음: 흰 바탕, 1px `hairline-soft` 테두리, `radius-xl`, 행 사이 구분선 없음, 행 높이 56px 이상(2026-11-09 60px에서). 앱 틀의 맨 바깥 묶음은 옅은 그림자(`shadow-1`)를 더함(AppFrame).
-- 행 앞 아이콘 칸 `Lead`(`hg-lead`, 32px 원, 2026-11-09 밀도로 40px에서): 2D 그림이 들어올 때까지 회색 빈 원(`hg-lead--slot`, `surface-alt` + 안쪽 1px `hairline-soft`, 2026-11-10. 그 전 2026-11-09는 영역 색 원 + Phosphor 아이콘). 종류는 아래 ‘Lead 종류 표’(캘린더 일정은 2026-11-24부터 core 그림 키 표, Calendar.md), 나중 그림 이름은 `data-art`(표의 아이콘 이름). UI 아이콘(캘린더 ‘+’ 추가 칸)은 `uiIcon`으로 아이콘 그대로. 목표 금액이 있는 저금 줄은 아이콘 대신 진행 원(`progress`, 아래 ‘진행 원’). 장식이라 `aria-hidden`(줄 이름과 금액이 뜻을 말함). 사진(`photo`, `hg-lead--photo`)은 지금 쓰는 곳 없음. 그림(`art`)은 **판 없이 그림만**(`hg-lead--art`, 32px, 2026-12-03 사용자 결정 “동그라미 배경은 없애”). S-11 ‘결혼한 날·결혼식’과 ‘연애를 시작한 날’은 앞 그림 없이 기본 목록 줄로 보여 줌. (2026-11-15 3차 검토 사용자 결정: 그림이 들어올 때까지 숨김, 자리도 비우지 않음)
+- 행 앞 아이콘 칸 `Lead`(`hg-lead`, 32px 원, 2026-11-09 밀도로 40px에서): 2D 그림이 들어올 때까지 회색 빈 원(`hg-lead--slot`, `surface-alt` + 안쪽 1px `hairline-soft`, 2026-11-10. 그 전 2026-11-09는 영역 색 원 + Phosphor 아이콘). 종류는 아래 ‘Lead 종류 표’(캘린더 일정은 2026-11-24부터 core 그림 키 표, Calendar.md. 자산·부채 대분류는 2026-12-18부터 core `rules/asset-art.ts` 그림 키 표), 나중 그림 이름은 `data-art`(표의 아이콘 이름). UI 아이콘(캘린더 ‘+’ 추가 칸)은 `uiIcon`으로 아이콘 그대로. 목표 금액이 있는 저금 줄은 아이콘 대신 진행 원(`progress`, 아래 ‘진행 원’). 장식이라 `aria-hidden`(줄 이름과 금액이 뜻을 말함). 사진(`photo`, `hg-lead--photo`)은 지금 쓰는 곳 없음. 그림(`art`)은 **판 없이 그림만**(`hg-lead--art`, 32px, 2026-12-03 사용자 결정 “동그라미 배경은 없애”). S-11 ‘결혼한 날·결혼식’과 ‘연애를 시작한 날’은 앞 그림 없이 기본 목록 줄로 보여 줌. (2026-11-15 3차 검토 사용자 결정: 그림이 들어올 때까지 숨김, 자리도 비우지 않음)
 - 사진 미리보기 `hg-thumb`(40px, `radius-md`, 잘라 채움): 경조사 선물 기록(Y-09)에서 첫 사진. 장식이라 `aria-hidden`, 사진 수는 보조 줄 “사진 3장”.
 
 ## 설정 줄
@@ -34,20 +34,7 @@
 | | 생활비(`living`) | `shopping-cart` | `together` | 〃 |
 | | 용돈(`allowance`) | `coins` | 회색 | 〃 |
 | | 직접 추가(`custom`, 모를 때) | `wallet` | 회색 | 〃 |
-| 자산 `asset` | 현금성(`cash`) | `wallet` | `safety` | F-02 묶음 줄(F-01 빈 상태 타일은 2026-11-29 칩 표로 바꿔 없앰) |
-| | 예금·적금(`deposit`) | `vault` | `safety` | 〃 |
-| | 청약(`subscription`) | `house` | `invest` | 〃 |
-| | 투자(`invest`) | `chart-line-up` | `invest` | 〃 |
-| | 연금(`pension`) | `umbrella` | `safety` | 〃 |
-| | 저축성 보험(`insurance`) | `shield-check` | `safety` | 〃 |
-| | 부동산(`real_estate`) | `buildings` | `invest` | 〃 |
-| | 기타(`etc`, 모를 때) | `car` | 회색 | 〃 |
-| 부채 `asset`(부채는 모두 회색) | 주택(`housing_loan`) | `house` | 회색 | 〃 |
-| | 신용(`credit`) | `credit-card` | 회색 | 〃 |
-| | 할부(`installment`) | `shopping-bag` | 회색 | 〃 |
-| | 학자금(`student`) | `graduation-cap` | 회색 | 〃 |
-| | 기타 대출(`other_loan`) | `hand-coins` | 회색 | 〃 |
-| | 개인 간(`personal`) | `handshake` | 회색 | 〃 |
+| 자산·부채 대분류(2026-12-18 크레용 그림) | — | 이 표에 없음 | — | 줄 앞 그림은 대분류 그림 키 14개(자산 9 + 부채 5)로 그림 파일을 보여 줌. 키 표는 core `rules/asset-art.ts` 한 곳(`ASSET_ART`, 저장 묶음·종류 → 키 `assetArtKey`), 목록은 Illustrations.md 14번. 쓰는 곳: F-01 종류별 합계 줄 앞 칸(`Lead art`, 32px 판 없음). F-02 항목 줄은 모두 같은 종류라 앞 칸 없이 묶음 머리 제목 앞 20px만(`SectionHeader lead`, `hg-form__qart`). 예전 Phosphor 표(`lead-kinds.ts` `asset`: 지갑·금고·집 …)는 지움. Phosphor 아이콘·영역 색 원은 쓰지 않음(그림이 없으면 앞 칸 없음) |
 | 자산 요약 `summary` | 자산(`assets`) | `wallet` | `invest` | (2026-11-30 F-01 한 장 목록으로 쓰지 않음) |
 | | 부채(`debts`) | `bank` | 회색 | 〃 |
 | | 예상 순자산(`expected`) | `chart-line-up` | `invest` | 〃 |

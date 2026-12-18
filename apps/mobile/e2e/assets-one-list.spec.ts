@@ -364,3 +364,73 @@ test('한쪽만 입력하면 그 쪽은 합계 줄, 빈 쪽(부채)은 머리 + 
   await debts.getByRole('button', { name: '부채 추가' }).click();
   await expect(page).toHaveURL(/\/assets\/new\?side=debt$/);
 });
+
+/** 좁은 창(375)에서 라이트·다크 두 장(SHOTS=1일 때만): /tmp/shots/{이름}-{light,dark}.png */
+const shotBoth = async (page: Page, name: string) => {
+  if (!shots || test.info().project.name !== 'narrow') return;
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: `/tmp/shots/${name}-${scheme}.png`, fullPage: true });
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+};
+
+test('대분류 그림(2026-12-18): F-01 종류 줄 앞 32px, F-02 묶음 머리 제목 앞 20px, F-03 ‘더 보기’ 묶음 제목 앞 20px(칩은 글자만)', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  await page.goto('/assets');
+  // F-01: 종류 줄마다 대분류 그림(core asset-art 표), 판 없는 Lead 32px, 장식이라 alt 빈 값
+  const rows = page.locator('.hg-listrow').filter({ has: page.locator('.hg-lead') });
+  const want: [RegExp, string][] = [
+    [/^현금성/, 'asset-cash'],
+    [/^예금·적금/, 'asset-deposit'],
+    [/^투자/, 'asset-invest'],
+    [/^연금/, 'asset-pension'],
+    [/^전·월세 보증금|^부동산/, 'asset-realestate'],
+    [/^주택/, 'debt-house'],
+    [/^신용/, 'debt-credit'],
+  ];
+  await expect(rows).toHaveCount(want.length);
+  for (const [name, key] of want) {
+    const row = page.getByRole('button', { name }).filter({ has: page.locator('.hg-lead') });
+    const lead = row.locator('.hg-lead');
+    await expect(lead).toHaveClass(/hg-lead--art/);
+    const img = lead.locator('img');
+    await expect(img).toHaveAttribute('src', new RegExp(key));
+    expect(await img.getAttribute('alt')).toBe('');
+    const box = await lead.boundingBox();
+    expect(Math.round(box?.width ?? 0)).toBe(32);
+  }
+  await axe(page);
+  await shotBoth(page, 'asset-art-f01');
+
+  // F-02: 항목 줄은 앞 칸 없이, 묶음 머리 제목 앞 20px 하나
+  await page.goto('/assets/items?grp=cash');
+  const head = page.locator('.hg-detail .hg-sechead');
+  const art = head.locator('.hg-form__qart');
+  await expect(art).toHaveAttribute('src', /asset-cash/);
+  expect(Math.round((await art.boundingBox())?.width ?? 0)).toBe(20);
+  await expect(page.locator('.hg-detail .hg-listrow .hg-lead')).toHaveCount(0);
+  await axe(page);
+  await shotBoth(page, 'asset-art-f02');
+
+  // F-03: 칩은 글자만, ‘더 보기’로 펼친 묶음 제목 앞에 20px 대분류 그림(‘자주 쓰는 것’ 제목은 그림 없음)
+  await page.goto('/assets/new');
+  await expect(page.locator('.hg-chip__art')).toHaveCount(0);
+  await page.getByRole('button', { name: '더 보기' }).click();
+  const titles = page.locator('.hg-chipgroups__title');
+  await expect(titles.first().locator('.hg-form__qart')).toHaveCount(0);
+  const cash = page.locator('.hg-chipgroups__title', { hasText: '현금성' });
+  await expect(cash.locator('.hg-form__qart')).toHaveAttribute('src', /asset-cash/);
+  // 칩이 모두 ‘자주 쓰는 것’에 올라간 묶음(차: 자동차)은 묶음째 안 보임
+  const estate = page.locator('.hg-chipgroups__title', { hasText: '부동산' });
+  await expect(estate.locator('.hg-form__qart')).toHaveAttribute('src', /asset-realestate/);
+  await expect(page.locator('.hg-chip__art')).toHaveCount(0);
+  await axe(page);
+  await shotBoth(page, 'asset-art-f03');
+});

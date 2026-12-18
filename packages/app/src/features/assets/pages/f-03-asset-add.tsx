@@ -1,6 +1,7 @@
 import { insertAsset, qk, setAssetShareDefault } from '@sweetwo/api';
 import {
   assetChip,
+  assetChipGroupArt,
   assetChipsOf,
   assetGroup,
   bands,
@@ -287,7 +288,7 @@ export function F03AssetAdd() {
             label={copy.chipGroupLabel[side]}
             topTitle={copy.chipTopTitle}
             top={chipTable.top}
-            groups={chipTable.groups}
+            groups={chipTable.groups.map((g) => ({ ...g, art: assetChipGroupArt(g.key) }))}
             selected={chipKey}
             onPick={(c) => {
               const picked = assetChip(c.key);

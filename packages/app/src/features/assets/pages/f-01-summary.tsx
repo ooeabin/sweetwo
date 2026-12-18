@@ -16,6 +16,7 @@ import { netWorthTrend, RankBanner, SkelBody } from '../../frame';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
 import { useAssetsData } from '../data';
+import { assetGroupLead } from '../group-art';
 import { assetGroupPath, assetGroupSummaries, type AssetGroupSummary } from '../groups';
 
 // F-01 자산 관리 한 장 목록(23 F-01, 2026-11-30 사용자 결정 ‘A안 한 장 목록’ + 같은 날 ‘그래프 먼저’): 하위 탭 없이 한 화면에
@@ -84,7 +85,9 @@ export function F01Summary() {
               {groups.map((g) => (
                 <ListRow
                   key={g.key}
-                  // 이름이 주인공인 목록 줄 = ListRow 기본: 이름 17/400 + 보조 13 stone(개수) + 금액 17/700 ›
+                  // 이름이 주인공인 목록 줄 = ListRow 기본: 이름 17/400 + 보조 13 stone(개수) + 금액 17/700 ›.
+                  // 줄 앞 칸은 대분류 그림(2026-12-18, core asset-art 표, 파일이 없으면 칸 없음)
+                  lead={assetGroupLead(s, g.key)}
                   label={g.name}
                   sub={copy.groupCount(g.count)}
                   value={m(g.total)}
