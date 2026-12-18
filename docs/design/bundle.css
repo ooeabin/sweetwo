@@ -2987,26 +2987,9 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 /* 칩 안에서는 글자와 눈높이를 맞춘다(2026-12-18 사용자 결정 “캐릭터와 옆에 글씨 정렬 맞춰 줘” →
    같은 날 “사진이 조금 위로 올라와야지”): 그림 아래쪽 턱 때문에 가운데가 낮아 보여 2px 올린다(장식이라 레이아웃은 그대로) */
 .hg-chip .hg-avatar--plain { transform: translateY(-2px); }
-/* 포스트잇 묶음 제목(2026-12-18 사용자 결정 “저축·투자/지출 타이틀 크기 한 단계 키우고 프라이머리색으로 형광펜 쳐진 느낌”):
-   15 → 17(줄 이름과 같은 단계 위), 글자 뒤에 옅은 오렌지(brand-soft) 띠를 글자 아래쪽 절반에만 깔아
-   형광펜으로 그은 것처럼 보이게 한다(채움이 아니라 글자 뒤 띠라 넓은 면을 오렌지로 칠하는 규칙과 어긋나지 않는다) */
-.hg-w02paper > .hg-sechead .hg-sechead__title { font: var(--text-title-3); letter-spacing: -0.2px; color: var(--ink); }  /* 2026-12-18 사용자 결정 “글씨는 그냥 검정으로”: ink 글자 + 아래 형광펜 띠 */
-.hg-w02paper > .hg-sechead .hg-sechead__title {
-  /* 형광펜 띠(2026-12-18 사용자 결정 “배경에 어울리는 다른 색으로” → 살구색): 도넛 지출 색(chart-spend)을
-     묽게 쓴다. 버터 옐로 종이와 같은 난색 계열이라 튀지 않으면서 제목만 떠오른다 */
-  background-image: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--chart-spend) 55%, transparent) 0,
-    color-mix(in srgb, var(--chart-spend) 55%, transparent) 62%,
-    transparent 62%
-  );
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-  /* 글자 양 끝으로 조금 번지게(형광펜이 글자보다 넓게 그어진 느낌) */
-  padding-inline: var(--space-1);
-  margin-inline: calc(var(--space-1) * -1);
-  box-decoration-break: clone;
-}
+/* 포스트잇 묶음 제목(2026-12-18 사용자 결정 “저축·투자/지출 타이틀 크기 한 단계 키우고”, 같은 날
+   “하이라이트 빼 보자”로 형광펜 띠는 없앰): 15 → 17, 글자는 ink 그대로 */
+.hg-w02paper > .hg-sechead .hg-sechead__title { font: var(--text-title-3); letter-spacing: -0.2px; color: var(--ink); }
 .hg-w02paper .hg-list--preview { padding: 0; border: 0; }
 .hg-w02paper .hg-checklist__list > :not(:last-child) { border-bottom: 1px solid var(--hairline-soft); }
 .hg-w02paper__finish, .hg-w02paper__foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
