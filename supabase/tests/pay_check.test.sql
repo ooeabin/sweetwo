@@ -1,7 +1,7 @@
 -- pgTAP: 월급 체크(W-02, W-02a, W-05), 모은 금액 합, 월급 계획을 고치면 체크 안 한 줄만 새 금액. 찬우(시작한 사람), 예빈(합류한 사람)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(13);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -54,8 +54,10 @@ select is((select planned from public.pay_check_line where id = pg_temp.line('li
 select public.check_pay_line(pg_temp.line('living'), 'checked', 650000);
 select is((select actual from public.pay_check_line where id = pg_temp.line('living')), 650000::bigint, '다른 금액 기록');
 select is((select state from public.pay_checklist), 'done', '다 하면 다 했어요');
+-- 2026-12-18 사용자 결정 “0원도 ‘확인’ 상태로 남기는 걸로”(건너뛰기 기능을 없앰)
 select public.check_pay_line(pg_temp.line('living'), 'checked', 0);
-select is((select state from public.pay_check_line where id = pg_temp.line('living')), 'skipped', '0원이면 못 함');
+select is((select state from public.pay_check_line where id = pg_temp.line('living')), 'checked', '0원도 확인');
+select is((select actual from public.pay_check_line where id = pg_temp.line('living')), 0::bigint, '0원이 그대로 남음');
 
 -- 2026-12-18 사용자 결정 “다른 금액으로 했는지(필수), 사유(선택)”: 사유는 다른 금액으로 확인했을 때만 남는다
 select public.check_pay_line(pg_temp.line('living'), 'checked', 700000, '공과금이 덜 나왔어요');

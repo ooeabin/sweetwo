@@ -178,7 +178,8 @@ export function useCheck(entry: CheckEntry = 'w02') {
     const r = await checkPayLine(line.id, state, actual, note);
     let finish: CheckResult['finish'] = null;
     if (r === 'ok') {
-      const to = state === 'checked' && actual === 0 ? 'skipped' : state;
+      // 2026-12-18 사용자 결정 “0원도 ‘확인’ 상태로”: 0원이어도 건너뜀으로 바꾸지 않는다
+      const to = state;
       const today = todayKst();
       // 늦은 확인(07 4장, 32 0-4 pay_line_late_checked): 지난 사이클 줄을 체크
       if (list && list.cycle_end < today && to === 'checked')
