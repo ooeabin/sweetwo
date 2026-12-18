@@ -96,6 +96,8 @@ export function W02PaydayConfirm() {
   const [hidden, setHidden] = useState<string | null>(null);
   const [madeHidden, setMadeHidden] = useState<string | null>(null);
   const [chip, setChip] = useState<CheckChip>('all');
+  // ‘남음’을 보다가 마지막 줄을 확인한 순간을 알아보려고 지난 ‘남음’ 개수를 들고 있는다(아래 chipCounts 뒤에서 씀)
+  const wasLeft = useRef(-1);
   const [selectedOwner, setSelectedOwner] = useState<LineOwnerSide>('me');
   // 이번 체크로 그 달 결산이 끝났음(ADR 0014 결정 4): 안내 → ‘결산표 보기’ → 광고 → W-21
   const [closed, setClosed] = useState(false);
@@ -594,9 +596,14 @@ export function W02PaydayConfirm() {
   // 완료 한 줄은 **지금 보고 있는 칩** 기준이다(사람 칩이면 그 사람 몫, ‘전체’면 두 사람 줄 모두)
   const viewDone = !late && ownerRows.length > 0 && counts.left === 0;
   // 2026-12-18 제보 “정산 체크가 완료됐을 때 남은(완료) 리스트가 제대로 안 보임”:
-  // ‘남음’을 보고 있다가 마지막 줄을 확인하면 그 탭이 비어 목록이 사라진다. 그때는 전체로 보여 준다
-  const shownChip: CheckChip = chip === 'left' && counts.left === 0 ? 'all' : chip;
-  const visibleRows = checkLinesFor(ownerRows, shownChip);
+  // ‘남음’을 보고 있다가 마지막 줄을 확인하면 그 탭이 비어 목록이 사라진다. 그 순간 한 번만 전체로 옮긴다.
+  // (2026-12-18 제보 “남음이 0일 때 클릭이 안 돼”: 늘 전체로 바꿔 그리면 ‘남음’ 탭을 고를 수 없어서다)
+  if (wasLeft.current !== counts.left) {
+    const before = wasLeft.current;
+    wasLeft.current = counts.left;
+    if (before > 0 && counts.left === 0 && chip === 'left') setChip('all');
+  }
+  const visibleRows = checkLinesFor(ownerRows, chip);
   /**
    * 2026-12-18 사용자 결정 “전체 탭 내에서는 ‘같이’에 해당하는 항목 리스트 구조를 항목을 대분류로 묶고
    * 그 아래에 각각 닉네임과 금액을 보여 주자”: 한 줄에서 갈린 두 확인 줄은 항목 이름 아래 사람별로 모아 그린다
@@ -653,7 +660,7 @@ export function W02PaydayConfirm() {
   const filters = (
     <LineTabs
       label={copy.manualGroupLabel}
-      value={shownChip}
+      value={chip}
       onChange={setChip}
       items={[
         { value: 'all', label: copy.chipAll, count: counts.all },
@@ -694,7 +701,9 @@ export function W02PaydayConfirm() {
           <PaydayPapers lines={visibleRows} renderRows={renderRows} />
         ) : (
           // 2026-12-18 사용자 결정 “완료 탭에서는 비어 있는 문구 다르게”
-          emptyNote(shownChip === 'done' ? copy.emptyDone : copy.emptyPlan)
+          emptyNote(
+            chip === 'done' ? copy.emptyDone : chip === 'left' ? copy.emptyLeft : copy.emptyPlan,
+          )
         ))}
       {late && <LastMonthNote />}
       {showMade && (
