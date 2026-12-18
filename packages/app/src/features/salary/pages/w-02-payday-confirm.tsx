@@ -615,10 +615,8 @@ export function W02PaydayConfirm() {
       if (done.has(key)) continue;
       done.add(key);
       const group = rows.filter((x) => keyOf(x) === key);
-      if (group.length < 2) {
-        out.push(row(l));
-        continue;
-      }
+      // 2026-12-18 사용자 결정 “‘같이’에 해당하는 항목이 아니어도 전체 칩에서는 똑같이 보이게”:
+      // 혼자 내는 줄도 같은 묶음 모양(항목 이름 머리 + 그 아래 닉네임·금액)으로 그린다
       out.push(
         <section key={key} className="hg-checkitem" aria-label={nameOf(l)}>
           <p className="hg-checkitem__head">

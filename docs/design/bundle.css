@@ -3036,8 +3036,8 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
   position: absolute;
   top: 50%;
   left: 50%;
-  /* 네모(44 − 안쪽 여백 12×2 = 20) 모서리에서 모서리까지: 20 × √2 ≈ 28 */
-  width: 28px;
+  /* 네모(44 − 안쪽 여백 12×2 = 20) 안에 들어가게: 모서리 대각선 28에서 테두리·둥근 모서리만큼 뺀 24 */
+  width: 24px;
   height: 0;
   border: 0;
   border-top: 1.5px solid var(--muted);

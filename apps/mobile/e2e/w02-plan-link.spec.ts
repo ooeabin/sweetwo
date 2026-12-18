@@ -228,9 +228,9 @@ test('누구 몫 칩과 종류별 포스트잇: 사람 칩에는 제 몫 + 같�
   // “우리 둘 칩 내용에는 ‘같이’에 해당하는 내용 외에도 모든 항목들 다 보여야 함”)
   await expect(page.locator('.hg-w02hero__amt')).toHaveText('7,000,000원');
   await expect(page.getByRole('tab', { name: '전체 6' })).toBeVisible();
-  // 같이 내는 항목은 이름으로 묶이고 그 아래 사람별 줄(2026-12-18 사용자 결정)
-  await expect(page.locator('.hg-checkitem__head')).toHaveText(['공과금']);
-  await expect(page.locator('.hg-checkitem .hg-transfer__label')).toHaveText(['댕', '냥']);
+  // 2026-12-18 사용자 결정: ‘전체’ 칩에서는 모든 항목이 이름 머리 + 사람별 줄 모양
+  await expect(page.locator('.hg-checkitem__head')).toContainText(['공과금']);
+  await expect(page.locator('.hg-checkitem')).toHaveCount(5);
   // 내 몫 줄만 체크할 수 있다(내 줄 넷)
   await expect(page.getByRole('checkbox')).toHaveCount(4);
   await axe(page);
