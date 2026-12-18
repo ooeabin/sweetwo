@@ -3016,7 +3016,7 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
    W-01 영수증 줄과 같은 20px 그림을 이름 앞에 둔다(장식이라 뜻은 줄 이름이 말한다) */
 .hg-checkitem { display: flex; flex-direction: column; }
 /* ‘전체’ 칩에서 같이 내는 항목은 이름을 머리로 묶고 그 아래 사람별 줄(2026-12-18 사용자 결정) */
-.hg-checkitem__head { display: flex; align-items: center; margin: var(--space-3) 0 0; font: var(--text-name); color: var(--ink); }
+.hg-checkitem__head { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-3) 0 0; font: var(--text-name); color: var(--ink); }  /* 2026-12-18: 그림과 항목 이름 사이 8px(전체 탭 묶음 머리, 예전엔 gap 없어 붙어 보였음) */
 .hg-checkitem .hg-transfer__label { color: var(--ink-2); }
 .hg-checkline__art { display: inline-block; flex: none; width: 20px; height: 20px; }
 /* 줄 안에서만 글자와 사이를 띄우고 눈높이를 맞춘다(시트 제목에서는 hg-sheet__titleart가 자리를 잡는다, 2026-12-18) */
