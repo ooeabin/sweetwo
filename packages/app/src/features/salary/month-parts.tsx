@@ -100,7 +100,7 @@ export function MonthHero({
   /** 금액 줄 오른쪽 끝 버튼(지난 사이클 고르기 ⌄, 2026-12-18) */
   action?: ReactNode;
   amount?: string;
-  meta?: string;
+  meta?: ReactNode;
   /** 날짜 없는 사람의 기간 수입 막대(0~100) */
   bar?: number;
 }) {

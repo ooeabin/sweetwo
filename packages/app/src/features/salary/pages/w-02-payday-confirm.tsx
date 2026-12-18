@@ -14,12 +14,10 @@ import {
   lineIsMine,
   lineOwnerSide,
   doneState,
-  foldText,
   heroMeta,
   joinLineNote,
   periodFillPct,
   periodNeeded,
-  savedSum,
   checkLinesFor,
   type CheckChip,
   type LineOwnerSide,
@@ -70,7 +68,7 @@ import {
   useSpace,
   useSplits,
 } from '../data';
-import { incomeOf, MonthHero, ShareLink } from '../month-parts';
+import { incomeOf, MonthHero } from '../month-parts';
 import { salaryPaths, savingListPath, savingPaths, togetherPaths } from '../paths';
 import { IncomeLine } from '../money-in-rows';
 import { SalaryLoadError, SalaryLoading, useSalaryTitle } from '../salary-tab';
@@ -221,11 +219,12 @@ export function W02PaydayConfirm() {
     );
 
   // 2026-12-18 사용자 결정 “가운데 정렬”: 비었을 때 한 줄은 종이 자리 가운데에
-  const emptyPlan = (
+  const emptyNote = (text: string) => (
     <section className="hg-card hg-card--fill hg-stack hg-w02empty">
-      <p className="hg-card__meta">{copy.emptyPlan}</p>
+      <p className="hg-card__meta">{text}</p>
     </section>
   );
+  const emptyPlan = emptyNote(copy.emptyPlan);
   // 2026-12-18 사용자 결정: 머리 제목은 보고 있는 달(“12월 수입 체크”), 사이클이 없으면 기본 제목
   const page = { title: shownList ? copy.monthTitleOf(shownList.cycle_start) : title };
   const frame = (body: ReactNode, paper = false) => (
@@ -519,9 +518,6 @@ export function W02PaydayConfirm() {
     side === 'together' ? null : side === 'me' ? (me.data?.id ?? null) : (partner.data?.id ?? null);
   const shownOwner = hasPartner ? chipOwnerId(selectedOwner) : (me.data?.id ?? null);
   const income = incomeOf(shownOwner, me.data, partner.data);
-  const ownerPeople = [me.data, partner.data]
-    .filter((x): x is NonNullable<typeof x> => !!x)
-    .map((x) => ({ id: x.id, name: x.nickname ?? '', starter: x.id === sp.created_by }));
   const nameOf = (l: PayCheckLine) => lineName(l, goalName);
 
   // 줄 하나 건너뛰기(“이번 달은 건너뛸게요”). 2026-12-04: Toast ‘되돌리기’ 없앰(줄을 다시 누르면 바꿀 수 있음)
@@ -594,7 +590,13 @@ export function W02PaydayConfirm() {
       : lineOwnerSide(user, me.data?.id ?? '') === selectedOwner,
   );
   const counts = chipCounts(ownerRows);
-  const visibleRows = checkLinesFor(ownerRows, finished ? 'all' : chip);
+  // 2026-12-18 제보 “내 것만 정산돼도 다 정산 완료로 보이는데 파트너는 따로 체크해야지”:
+  // 완료 한 줄은 **지금 보고 있는 칩** 기준이다(사람 칩이면 그 사람 몫, ‘전체’면 두 사람 줄 모두)
+  const viewDone = !late && ownerRows.length > 0 && counts.left === 0;
+  // 2026-12-18 제보 “정산 체크가 완료됐을 때 남은(완료) 리스트가 제대로 안 보임”:
+  // ‘남음’을 보고 있다가 마지막 줄을 확인하면 그 탭이 비어 목록이 사라진다. 그때는 전체로 보여 준다
+  const shownChip: CheckChip = chip === 'left' && counts.left === 0 ? 'all' : chip;
+  const visibleRows = checkLinesFor(ownerRows, shownChip);
   /**
    * 2026-12-18 사용자 결정 “전체 탭 내에서는 ‘같이’에 해당하는 항목 리스트 구조를 항목을 대분류로 묶고
    * 그 아래에 각각 닉네임과 금액을 보여 주자”: 한 줄에서 갈린 두 확인 줄은 항목 이름 아래 사람별로 모아 그린다
@@ -648,18 +650,10 @@ export function W02PaydayConfirm() {
   // 내 이번 달 확인 목록이 비어 있으면 입금 요약도 숨긴다.
   const ownEmpty = noLines && ago === 0 && !finished;
   // (2026-12-03: 자동 줄을 없앤 2026-12-02부터 ‘자동 줄뿐인 달’이 없어 autoOnly 안내 줄도 없앰)
-  const share = {
-    received: start,
-    people: ownerPeople,
-    nameOf,
-    whose: 'joint' as const,
-    screen: (readOnly || ago > 0 ? 'past' : 'checklist') as 'past' | 'checklist',
-  };
-  const saved = savedSum(shown.pay_check_line);
   const filters = (
     <LineTabs
       label={copy.manualGroupLabel}
-      value={chip}
+      value={shownChip}
       onChange={setChip}
       items={[
         { value: 'all', label: copy.chipAll, count: counts.all },
@@ -668,14 +662,8 @@ export function W02PaydayConfirm() {
       ]}
     />
   );
-  const finishedAll = finished === 'all';
   // 지난 달 보기(‹ › 또는 W-21에서 연 화면)는 “이번 달” 대신 그 달 이름.
   const pastView = ago > 0;
-  const finishTitle = pastView
-    ? (finishedAll ? copy.heroTitleAllOf : copy.heroTitleMixedOf)(Number(start.slice(5, 7)))
-    : finishedAll
-      ? copy.heroTitleAll
-      : copy.heroTitleMixed;
 
   return frame(
     <>
@@ -683,35 +671,31 @@ export function W02PaydayConfirm() {
       {!noLines && (
         <div className="hg-w02summary">
           {ownerChips}
-          <MonthHero amount={planned} action={cyclePick} />
-          {finished ? (
-            <div className="hg-w02paper__finish">
-              <h2>{finishTitle}</h2>
-              <p>{foldText(shown.pay_check_line)}</p>
-            </div>
-          ) : (
-            ownerRows.length > 0 && filters
-          )}
+          {/* 2026-12-18 사용자 결정 “모두 체크된 경우 텍스트가 너무 많음 → 한 문장만, 공유하기 제거” +
+              “‘12월 정산 완료!’ 해서 금액 바로 밑에 붙이자” */}
+          <MonthHero
+            amount={planned}
+            action={cyclePick}
+            meta={
+              viewDone ? (
+                <span className="hg-w02done">
+                  {copy.monthDone(Number(start.slice(5, 7)))}
+                  {/* 축하 표시는 앱 그림체 컨페티(2026-12-18 사용자 결정 “축하 이모지는 컨페티로, 우리 그림체 스타일”) */}
+                  <Illustration name="done-confetti" className="hg-w02done__art" />
+                </span>
+              ) : undefined
+            }
+          />
+          {ownerRows.length > 0 && filters}
         </div>
       )}
       {!noLines &&
         (visibleRows.length > 0 ? (
           <PaydayPapers lines={visibleRows} renderRows={renderRows} />
         ) : (
-          emptyPlan
+          // 2026-12-18 사용자 결정 “완료 탭에서는 비어 있는 문구 다르게”
+          emptyNote(shownChip === 'done' ? copy.emptyDone : copy.emptyPlan)
         ))}
-      {!noLines && finished && (
-        <div className="hg-w02paper__foot">
-          {saved > 0 && (
-            <p className="hg-w02hero__saved">
-              <span>
-                {copy.savedBefore} <b>{money(saved, masked)}</b> {copy.savedAfter}
-              </span>
-            </p>
-          )}
-          <ShareLink list={shown} income={income} masked={masked} share={share} />
-        </div>
-      )}
       {late && <LastMonthNote />}
       {showMade && (
         <div className="hg-row" style={{ gap: 'var(--space-2)', alignItems: 'center' }}>

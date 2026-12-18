@@ -182,7 +182,8 @@ test('손 줄을 확인해서 끝나면 다 확인 상태는 그대로(축하는
     },
     '/salary',
   );
-  await expect(page.getByText('이번 달도 계획대로!')).toBeVisible();
+  // 2026-12-18 사용자 결정 “전체 완료됐다는 한 문장 정도만”: 큰 금액 아래 한 줄
+  await expect(page.getByText(/계획 체크 완료!$/)).toBeVisible();
   await expect(page.getByText('이번 달은 자동으로 나가는 것뿐이에요')).toHaveCount(0);
 });
 

@@ -122,26 +122,27 @@ test('다 확인: 같은 종이에 완료 상태와 목록을 함께 보여 주�
   await expect(page).toHaveURL(/\/salary$/);
   const toast = page.locator('.hg-toast');
   await expect(toast).toContainText('9월 25일 월 수입, 계획대로 됐어요');
-  await expect(page.getByRole('heading', { name: '이번 달도 계획대로!' })).toBeVisible();
-  await expect(page.locator('.hg-w02hero__saved')).toHaveText('저축·투자 1,390,000원 모았어요');
+  // 2026-12-18 사용자 결정: 완료는 금액 바로 아래 한 줄(공유하기·모은 금액 줄 없앰), 탭은 그대로
+  await expect(page.getByText(/계획 체크 완료!$/)).toBeVisible();
+  await expect(page.locator('.hg-w02hero__saved')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '모두 계획대로 됐어요' })).toHaveCount(0);
   await expect(page.locator('.hg-w02hero__amt')).toHaveText('3,500,000원');
-  await expect(page.getByRole('tab', { name: /^전체/ })).toHaveCount(0);
-  await expect(page.getByText('5개 모두 확인했어요')).toBeVisible();
+  // ‘남음’이 비면 ‘전체’로 돌아가 목록이 사라지지 않는다(2026-12-18 사용자 결정)
+  await expect(page.getByRole('tab', { name: /^전체/ })).toBeVisible();
   await expect(page.locator('.hg-w02paper .hg-transfer')).toHaveCount(5);
-  await expect(page.getByRole('button', { name: '공유하기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '공유하기' })).toHaveCount(0);
   await axe(page);
   // 2026-12-04: Toast ‘되돌리기’ 없음 — 같은 종이에서 체크를 풀면 일반 상태
   await expect(toast.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
   await uncheckRow(page, '용돈');
-  await expect(page.getByRole('heading', { name: '이번 달도 계획대로!' })).toHaveCount(0);
+  await expect(page.getByText(/계획 체크 완료!$/)).toHaveCount(0);
   await expect(page.getByRole('tab', { name: /^남음 1$/ })).toBeVisible();
   // 옛 W-02 끝 주소는 W-02로
   await page.goto('/salary/done');
   await expect(page).toHaveURL(/\/salary$/);
 });
 
-test('다 확인 + 건너뜀이 섞이면 “이번 달 확인 끝”, 공유하기 = 내려받기, 저축·투자 0원이면 알약 숨김', async ({
+test('다 확인 + 건너뜀이 섞여도 완료 한 줄만(2026-12-18: 공유하기·모은 금액 줄 없앰)', async ({
   page,
 }) => {
   const db = await open(page);
@@ -149,20 +150,11 @@ test('다 확인 + 건너뜀이 섞이면 “이번 달 확인 끝”, 공유하
   mark(linesOf(db)[0], 'skipped');
   mark(linesOf(db)[3], 'checked', 700_000);
   await page.goto('/salary');
-  await expect(page.getByRole('heading', { name: '이번 달 확인 끝' })).toBeVisible();
-  // 확인한 저축·투자 = 내 집 마련 95만(청약은 건너뜀)
-  await expect(page.locator('.hg-w02hero__saved')).toHaveText('저축·투자 950,000원 모았어요');
-  const dl = page.waitForEvent('download');
-  await page.getByRole('button', { name: '공유하기' }).click();
-  expect((await dl).suggestedFilename()).toBe('sweetwo-2026-09.png');
-  await expect(page.getByText('이미지를 저장했어요')).toBeVisible();
-  mark(linesOf(db)[1], 'skipped');
-  await page.reload();
-  await expect(page.getByRole('heading', { name: '이번 달 확인 끝' })).toBeVisible();
+  await expect(page.getByText(/계획 체크 완료!$/)).toBeVisible();
   await expect(page.locator('.hg-w02hero__saved')).toHaveCount(0);
-  await expect(page.getByText('3개 확인, 2개 건너뜀')).toBeVisible();
+  await expect(page.getByRole('button', { name: '공유하기' })).toHaveCount(0);
   await expect(skippedRow(page, '청약')).toContainText('건너뜀');
-  // 건너뜀 버튼 → 시트 → ‘계획대로 했어요’로 체크
+  // 건너뜀 줄 → 시트 → ‘계획대로 했어요’로 체크
   await skippedRow(page, '청약').click();
   await page.getByRole('dialog').getByRole('button', { name: '계획대로 했어요' }).click();
   await expect.poll(() => linesOf(db)[0]?.state).toBe('checked');

@@ -2,6 +2,10 @@
 -- 없애면서 0원 = 건너뜀 규칙도 뜻이 없어졌다. 이제 0원으로 확인하면 상태는 ‘확인’이고 actual에 0이 남는다.
 -- (20270214090000 다음, 함수만 다시 정의)
 
+-- 옛 3인자 시그니처는 떨어뜨린다(20270214090000가 사유 인자를 더한 4인자를 만들며 둘이 함께 남아
+-- check_pay_line(uuid, text) 호출이 모호해졌다: pgTAP ‘function ... is not unique’)
+drop function if exists public.check_pay_line(uuid, text, bigint);
+
 create or replace function public.check_pay_line(
   p_line uuid,
   p_state text,

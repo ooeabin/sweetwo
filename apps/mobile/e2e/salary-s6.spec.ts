@@ -69,11 +69,11 @@ test('합쳐서: 상대가 줄을 끝내면 바로 바뀌고 2초 강조, 마지
   const last = linesOf(db)[4];
   byYebin(last);
   rt.emit('pay_check_line', 'UPDATE', { id: last?.id, space_id: 'space-1', state: 'checked' });
-  await expect(page.getByRole('heading', { name: '이번 달도 계획대로!' })).toBeVisible();
+  await expect(page.getByText(/계획 체크 완료!$/)).toBeVisible();
   await expect(page).toHaveURL(/\/salary$/);
   await expect(page.locator('.hg-toast')).toHaveCount(0);
   // 다 확인해도 같은 종이에 줄과 상대가 바꾼 표시가 바로 보임
-  await expect(page.getByText('5개 모두 확인했어요')).toBeVisible();
+  await expect(page.locator('.hg-transfer')).toHaveCount(5);
   await expect(page.locator('.hg-transfer.is-changed')).toHaveCount(1);
   await expect(page.locator('.hg-transfer.is-changed')).toHaveCount(0, { timeout: 4000 });
 });

@@ -114,7 +114,7 @@ test('W-02 지난 달 보기(날짜 알약 시트)와 상대가 월 수입 계�
   await page.getByRole('dialog').getByRole('button', { name: '8월 25일 월 수입' }).click();
   await expect(page.getByRole('heading', { name: '8월 수입 체크', level: 1 })).toBeVisible();
   await page.getByRole('group', { name: '누구 몫이에요?' }).getByRole('button', { name: '전체' }).click();
-  await expect(page.getByRole('heading', { name: '이번 달도 계획대로!' })).toHaveCount(0);
+  await expect(page.getByText(/계획 체크 완료!$/)).toHaveCount(0);
   await expect(page.locator('.hg-transfer').first()).toBeVisible();
   await expect(page.locator('.hg-transfer__dot.is-on')).toHaveCount(0);
   await expect(page.locator('.hg-transfer__open .hg-transfer__trail .hg-ico')).toHaveCount(0);

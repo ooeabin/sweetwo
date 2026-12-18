@@ -98,16 +98,16 @@ test('W-02 a: 확인 목록이 비면 날짜·금액·칩·예시 판 대신 빈
   await axe(page);
 });
 
-test('W-02 f: 건너뜀이 섞여 다 확인하면 종이에 “4개 확인, 1개 건너뜀”, 건너뜀이 없으면 “5개 모두 확인했어요”', async ({
+test('W-02 f: 다 확인하면 큰 금액 아래 완료 한 줄(2026-12-18, 예전 요약 문장은 없앰)', async ({
   page,
 }) => {
   const db = await open(page);
   linesOf(db).forEach((l, i) => mark(l, i === 2 ? 'skipped' : 'checked'));
   await page.goto('/salary');
-  await expect(page.getByText('4개 확인, 1개 건너뜀')).toBeVisible();
-  linesOf(db).forEach((l) => mark(l, 'checked'));
-  await page.reload();
-  await expect(page.getByText('5개 모두 확인했어요')).toBeVisible();
+  await expect(page.getByText(/계획 체크 완료!$/)).toBeVisible();
+  // 예전 요약 문장은 없앴다(“텍스트가 너무 많음”)
+  await expect(page.getByText('4개 확인, 1개 건너뜀')).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: /^완료 5$/ })).toBeVisible();
 });
 
 test('W-02 탭 숫자(2026-11-23): 건너뜀도 완료 쪽(남음 3, 완료 2), “n개 중 m개 확인” 보조 줄은 없음', async ({
