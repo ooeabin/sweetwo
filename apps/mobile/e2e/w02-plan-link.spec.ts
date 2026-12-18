@@ -45,7 +45,8 @@ test('종이의 체크 칸을 눌러도 확인창으로 묻고(2026-12-14 ADR 00
   await expect(page.getByRole('tab', { name: /^완료 0$/ })).toBeVisible();
   const paper = page.locator('.hg-w02paper');
   await expect(page.locator('.hg-frame')).toHaveClass(/hg-frame--alt/);
-  await expect(paper.locator('.hg-w02paper__pin')).toBeVisible();
+  await expect(paper.locator('.hg-w02paper__pin')).toHaveCount(0);
+  expect(await paper.evaluate((el) => getComputedStyle(el, '::after').content)).toBe('""');
   await expect(paper.getByRole('checkbox')).toHaveCount(5);
   await expect(page.locator('.hg-transfer--act.is-go')).toHaveCount(5);
   await expect(goRow(page, '청약')).toBeVisible();
