@@ -3026,8 +3026,23 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-transfer--paper > .hg-check::before { inset: var(--space-3); border: 1.5px solid var(--stone); border-radius: var(--radius-sm); }
 .hg-transfer--paper > .hg-check.is-on::before { border-color: var(--accent-app); background: var(--accent-app); }
 .hg-transfer--paper > .hg-check:not(.is-on)::after { display: none; }
-/* 체크할 수 없는 줄의 빈 칸(2026-12-18 사용자 결정, ‘전체’ 칩 정렬): 같은 네모를 옅게 */
+/* 체크할 수 없는 줄의 칸(2026-12-18 사용자 결정, ‘전체’ 칩 정렬 + “빗금 같은 걸 넣는 게 나을 듯, 비활성 티가 안 남”):
+   같은 네모를 옅게 긋고 안에 빗금 하나를 넣어 ‘내가 체크할 수 없는 칸’임을 모양으로 알린다 */
+.hg-transfer--paper > .hg-check--off { position: relative; }
 .hg-transfer--paper > .hg-check--off::before { border-color: var(--muted); }
+.hg-transfer--paper > .hg-check--off:not(.is-on)::after {
+  display: block;
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 0;
+  border: 0;
+  border-top: 1.5px solid var(--muted);
+  background: none;
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
 .hg-transfer--paper > .hg-check.is-on::after { position: relative; border-color: var(--on-accent-app-text); }
 .hg-transfer--paper.is-skipped > .hg-check:not(.is-on)::after { display: block; position: relative; height: 0; border: 0; border-top: 2px solid var(--stone); transform: none; }
 .hg-transfer--paper > .hg-transfer__state { color: var(--stone); }

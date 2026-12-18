@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (557000e2). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (ec676f8f). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3027,8 +3027,23 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-transfer--paper > .hg-check::before { inset: var(--space-3); border: 1.5px solid var(--stone); border-radius: var(--radius-sm); }
 .hg-transfer--paper > .hg-check.is-on::before { border-color: var(--accent-app); background: var(--accent-app); }
 .hg-transfer--paper > .hg-check:not(.is-on)::after { display: none; }
-/* 체크할 수 없는 줄의 빈 칸(2026-12-18 사용자 결정, ‘전체’ 칩 정렬): 같은 네모를 옅게 */
+/* 체크할 수 없는 줄의 칸(2026-12-18 사용자 결정, ‘전체’ 칩 정렬 + “빗금 같은 걸 넣는 게 나을 듯, 비활성 티가 안 남”):
+   같은 네모를 옅게 긋고 안에 빗금 하나를 넣어 ‘내가 체크할 수 없는 칸’임을 모양으로 알린다 */
+.hg-transfer--paper > .hg-check--off { position: relative; }
 .hg-transfer--paper > .hg-check--off::before { border-color: var(--muted); }
+.hg-transfer--paper > .hg-check--off:not(.is-on)::after {
+  display: block;
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 0;
+  border: 0;
+  border-top: 1.5px solid var(--muted);
+  background: none;
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
 .hg-transfer--paper > .hg-check.is-on::after { position: relative; border-color: var(--on-accent-app-text); }
 .hg-transfer--paper.is-skipped > .hg-check:not(.is-on)::after { display: block; position: relative; height: 0; border: 0; border-top: 2px solid var(--stone); transform: none; }
 .hg-transfer--paper > .hg-transfer__state { color: var(--stone); }
