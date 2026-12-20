@@ -159,19 +159,14 @@ test('F-01·F-02·홈 H-04: 내 ‘숨기기’ 항목은 파트너에게만 안
   // 300 + 1,000 + 숨김 500 − 100 = 1,700만
   const nw = page.getByRole('region', { name: '순자산', exact: true });
   await expect(nw).toContainText('17,000,000원');
-  await expect(
-    page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__count'),
-  ).toHaveText('18,000,000원');
-  // 한 장 목록 종류 줄(현금성)에도 숨김 500만을 더함
-  await expect(
-    page
-      .getByRole('region', { name: '자산', exact: true })
-      .getByRole('button', { name: /^현금성/ }),
-  ).toContainText('8,000,000원');
-  await page.goto('/assets/items?grp=cash');
+  // 2026-12-20 ‘폴더 재구성’: 자산 폴더 카드 합계에 숨김 500만도 더함(H3)
+  await expect(page.getByRole('button', { name: '자산 폴더 열기' })).toContainText('18,000,000원');
+  await page.goto('/assets/items?side=asset');
   // 숨김 알약은 그대로, 묶음 머리 합계(현금성)에 숨김 500만도 더함
   await expect(page.getByText('숨김', { exact: true })).toBeVisible();
-  await expect(page.getByText('8,000,000원').first()).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: '현금성' }).locator('.hg-sechead'),
+  ).toContainText('8,000,000원');
   await page.goto('/');
   // 2026-12-01: 홈 반 칸 타일 값만 짧은 표기(11 공통 6장 예외 표). F-01 본값은 원 단위 전체 그대로
   await expect(page.getByText('1,700만 원').first()).toBeVisible();
@@ -527,18 +522,11 @@ test('H-04 빈 타일(둘): “자산을 입력해 볼까요?” → F-01 빈 �
   await expect(page.getByRole('button', { name: '추가하기', exact: true })).toBeDisabled();
   await fillAmount(page, '지금 금액', 23_000_000);
   await page.getByRole('button', { name: '추가하기', exact: true }).click();
-  // 저장하면 한 장 목록: 순자산 + 종류 줄 + 자산 순위 이동 줄이 한 화면(예전 F-02 첫 자산 직후 한 번 그리던 것을 대신함)
+  // 저장하면 폴더 홈: 순자산 + 폴더 카드 둘 + 자산 순위 이동 줄이 한 화면(2026-12-20 ‘폴더 재구성’)
   await expect(page).toHaveURL(/\/assets$/);
   const nw = page.getByRole('region', { name: '순자산', exact: true });
   await expect(nw).toContainText('23,000,000원');
-  await expect(
-    page
-      .getByRole('region', { name: '자산', exact: true })
-      .getByRole('button', { name: /^현금성/ }),
-  ).toContainText('23,000,000원');
-  await expect(
-    page.getByRole('region', { name: '자산', exact: true }).getByText('입력하기', { exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '자산 폴더 열기' })).toContainText('23,000,000원');
   await shot(page, '3-f01-after-first');
   await axe(page);
   const saved = db.assets.filter((a) => !a.deleted_at);

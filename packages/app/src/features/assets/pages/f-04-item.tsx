@@ -46,7 +46,7 @@ import { LoadingFrame, MainFrame } from '../../frame';
 import { shareOptions } from './f-03e-share';
 import { copy } from '../copy';
 import { canEdit, ownerOf, useAssetsData, useRefreshAssets } from '../data';
-import { assetGroupPath } from '../groups';
+import { assetSidePath } from '../groups';
 import { useBackOr } from '../../../shared/back-or';
 
 type Vis = 'all' | 'sum' | 'private';
@@ -89,8 +89,8 @@ export function F04Item() {
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기는 늘 확인창
   const removeAsk = useRemoveConfirm({ body: sharedCopy.removeTrashBody, busy });
   const a = d.items.find((x) => x.id === id);
-  // ‹ = 온 곳(앱 안에서 왔으면 back), 바로 열렸으면 그 종류 목록(F-02). 지워서 빈 종류가 되면 F-02가 F-01로 넘김
-  const back = useBackOr(a ? assetGroupPath(a.grp) : '/assets');
+  // ‹ = 온 곳(앱 안에서 왔으면 back), 바로 열렸으면 그 side 폴더 열기(F-02, 2026-12-20 ‘폴더 재구성’)
+  const back = useBackOr(a ? assetSidePath(a.side) : '/assets');
 
   if (d.loading) return <LoadingFrame sub="detail" current="assets" />;
   if (!a) return <Navigate to="/assets" replace />;

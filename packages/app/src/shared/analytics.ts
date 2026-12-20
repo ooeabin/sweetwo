@@ -163,9 +163,9 @@ export type AnalyticsEvent =
       props: { state: 'empty' | 'unseen' | 'seen' | 'stale'; entry: 'assets' | 'home' };
     }
   | {
-      // F-01 한 장 목록 종류 줄 → F-02 종류 목록(2026-11-30). grp = 묶음 코드(현금성 cash …), 금액·이름 없음
-      name: 'asset_group_opened';
-      props: { side: 'asset' | 'debt'; grp: string };
+      // F-01 폴더 카드 → F-02 폴더 열기(2026-12-20 ‘폴더 재구성’). side = 자산/부채, 금액·이름 없음
+      name: 'asset_folder_opened';
+      props: { side: 'asset' | 'debt' };
     }
   | {
       name: 'rank_ad_result';

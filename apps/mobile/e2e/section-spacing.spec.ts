@@ -170,7 +170,7 @@ test('바탕: 홈 월 수입 영역, 템플릿 보관함, 이번 달 수입 체�
   await page.goto('/salary/plan/current'); // 흰 바탕 기준(W-01, 다크는 canvas)
   await expect(page.locator('.hg-frame')).toBeVisible();
   const white = await color('.hg-frame');
-  for (const path of ['/assets', '/assets/items?grp=cash', '/settings', '/settings/me']) {
+  for (const path of ['/assets', '/assets/items?side=asset', '/settings', '/settings/me']) {
     await page.goto(path);
     await expect(page.locator('.hg-frame')).toBeVisible();
     await expect(page.locator('.hg-frame')).not.toHaveClass(/hg-frame--alt/);
