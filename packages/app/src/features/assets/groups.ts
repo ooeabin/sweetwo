@@ -38,10 +38,18 @@ export function assetGroupSummaries(
     .filter((x) => x.rows.length > 0 || x.partner !== undefined);
 }
 
-/** 종류 목록 주소(F-02, 2026-11-30 한 장 목록에서 종류 줄을 누르면) */
+/** 폴더(side) 열기 주소(F-02 폴더 열기, 2026-12-20 ‘폴더’ 재구성): F-01 폴더 카드를 누르면 그 side 전체 */
+export const assetSidePath = (side: AssetSide) => `/assets/items?side=${side}`;
+
+/** 주소의 side가 자산인지 부채인지(없거나 모르는 값이면 null → F-01로) */
+export function assetSideOf(side: string | null): AssetSide | null {
+  return side === 'asset' || side === 'debt' ? side : null;
+}
+
+/** 옛 종류 목록 주소(F-02, 2026-11-30 한 장 목록에서 종류 줄을 누르던 옛 주소). F-04 ‹ 되돌아갈 side 주소로 넘김용 */
 export const assetGroupPath = (grp: string) => `/assets/items?grp=${encodeURIComponent(grp)}`;
 
-/** 주소의 grp가 어느 쪽 어느 묶음인지(없거나 모르는 값이면 null → F-01로) */
+/** 주소의 grp가 어느 쪽 어느 묶음인지(없거나 모르는 값이면 null → F-01로). 옛 `?grp=`를 side로 되돌릴 때 side를 얻는 데 씀 */
 export function assetGroupOf(
   grp: string | null,
 ): { side: AssetSide; key: string; name: string } | null {

@@ -1,14 +1,5 @@
 import { assetOwnership, formatWon, formatYm, partnerLabel, type AssetSide } from '@sweetwo/core';
-import {
-  AddRow,
-  Band,
-  Button,
-  GuideEmpty,
-  List,
-  ListRow,
-  SectionHeader,
-  MonthBars,
-} from '@sweetwo/ui';
+import { Band, Button, FolderCard, GuideEmpty, List, MonthBars } from '@sweetwo/ui';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { money, moneyShort, useMask } from '../../../shared/mask';
@@ -16,15 +7,13 @@ import { netWorthTrend, RankBanner, SkelBody } from '../../frame';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
 import { useAssetsData } from '../data';
-import { assetGroupLead } from '../group-art';
-import { assetGroupPath, assetGroupSummaries, type AssetGroupSummary } from '../groups';
+import { assetGroupSummaries, assetSidePath } from '../groups';
 
-// F-01 자산 관리 한 장 목록(23 F-01, 2026-11-30 사용자 결정 ‘A안 한 장 목록’ + 같은 날 ‘그래프 먼저’): 하위 탭 없이 한 화면에
+// F-01 폴더 홈(23 F-01, 2026-12-20 사용자 결정 ‘폴더 재구성’, 예전 2026-11-30 ‘A안 한 장 목록’): 하위 탭 없이 한 화면에
 // 순자산(이름표 13 → 큰 값 28/700, 늘 평가금액 기준 → 지난달 대비 문장) → 달마다 순자산 막대(MonthBars, 보기만)
-// → 띠 → ‘자산’ 묶음(SectionHeader 15/700 + 합계 13 slate, 종류 줄 ListRow 이름 + 보조 개수 + 금액 → F-02 종류 목록) → 띠 → ‘부채’ 묶음 → 띠 → “또래 가구 중간값 보기 ›”.
-// 빈 상태도 같은 뼈대(2026-11-30 사용자 결정, W-01 빈 묶음 A안과 같은 방식): 순자산 0원(변화 문장·그래프·전환 버튼 없음),
-// 입력이 없는 쪽 묶음은 머리(합계 숨김) + ‘+ 자산 추가’ / ‘+ 부채 추가’ 한 줄 → F-03(칩 표 자주 쓰는 것 + 더 보기는 그 화면 안).
-// 합계·줄 금액은 서버가 공개 단계대로 거른 값(내 ‘숨기기’ 포함, 파트너 ‘총액만’ 합계 포함, 파트너 ‘숨기기’ 없음) 그대로
+// → 띠 → 큰 폴더 카드 둘(📁 자산 / 📁 부채, 합계 + 항목 수 + ›, 누르면 그 side의 F-02 폴더 열기) → 띠 → “또래 가구 중간값 보기 ›”.
+// 빈 상태는 안내 판(제목 + 번호 3줄 + 예시 판 + 아래 고정 주 버튼 ‘자산 입력하기’, 2026-12-03 사용자 결정).
+// 합계·항목 수는 서버가 공개 단계대로 거른 값(내 ‘숨기기’ 포함, 파트너 ‘총액만’ 합계 포함, 파트너 ‘숨기기’ 없음) 그대로
 export function F01Summary() {
   const nav = useNavigate();
   const d = useAssetsData();
@@ -68,41 +57,26 @@ export function F01Summary() {
     const now = series[series.length - 1];
     // 끝 값은 폭이 좁아 짧은 표기(11 공통 6장 예외 표, 막대 위 값과 같은 자리): “8,780만”
     const short = (v: number) => moneyShort(v, masked).replace(/\u00a0원$/, '');
-    const side = (s: AssetSide) => {
+    // 폴더 카드 하나(2026-12-20 ‘폴더 재구성’): 그 side 전체 합계 + 항목 수 + ›. 누르면 F-02 폴더 열기(?side=)
+    const folder = (s: AssetSide) => {
       const groups = assetGroupSummaries(d.items, d.sums, s);
       const total = s === 'asset' ? nw.assets : nw.debts;
       const title = s === 'asset' ? copy.assetsLabel : copy.debtsLabel;
-      const open = (g: AssetGroupSummary) => {
-        track('asset_group_opened', { side: s, grp: g.key });
-        nav(assetGroupPath(g.key));
+      const count = groups.reduce((t, g) => t + g.count, 0);
+      const open = () => {
+        track('asset_folder_opened', { side: s });
+        nav(assetSidePath(s));
       };
       return (
-        <section className="hg-stack" aria-label={title}>
-          {/* 묶음 머리(SectionHeader) 제목 15/700 + 합계 13/400 slate(강약 기준 6번 1차 ‘공통’). 그 쪽 입력이 없으면 합계 숨김 */}
-          <SectionHeader title={title} count={groups.length ? m(total) : undefined} />
-          {groups.length > 0 && (
-            <List>
-              {groups.map((g) => (
-                <ListRow
-                  key={g.key}
-                  // 이름이 주인공인 목록 줄 = ListRow 기본: 이름 17/400 + 보조 13 stone(개수) + 금액 17/700 ›.
-                  // 줄 앞 칸은 대분류 그림(2026-12-18, core asset-art 표, 파일이 없으면 칸 없음)
-                  lead={assetGroupLead(s, g.key)}
-                  label={g.name}
-                  sub={copy.groupCount(g.count)}
-                  value={m(g.total)}
-                  onClick={() => open(g)}
-                />
-              ))}
-            </List>
-          )}
-          {/* 빈 쪽은 머리 + 이 줄 하나(W-01 빈 묶음 A안과 같은 방식). 칩 표(자주 쓰는 것 + 더 보기)는 F-03 안 */}
-          <AddRow
-            block
-            label={s === 'debt' ? copy.addDebtRow : copy.addAssetRow}
-            onClick={() => nav(`/assets/new?side=${s}`)}
-          />
-        </section>
+        <FolderCard
+          art="hub-assets-folder"
+          tone={s}
+          title={title}
+          value={m(total)}
+          count={copy.folderCount(count)}
+          ariaLabel={copy.folderOpen(title)}
+          onClick={open}
+        />
       );
     };
     // 2026-11-18 파트너 소식 줄: 내 것이 하나도 없고 파트너가 ‘모두’·‘총액만’으로 입력했으면 맨 위 회색 한 줄(금액은 말하지 않음)
@@ -141,8 +115,12 @@ export function F01Summary() {
           )}
         </section>
         <Band />
-        {side('asset')}
-        {side('debt')}
+        {/* 큰 폴더 카드 둘(2026-12-20 ‘폴더 재구성’): 자산 / 부채. 누르면 그 side F-02 폴더 열기 */}
+        <section className="hg-folders" aria-label={copy.title}>
+          {folder('asset')}
+          {folder('debt')}
+        </section>
+        <Band />
         <List>
           {/* 자산 순위 줄(23 F-01 0번): (나)·자산 없음 “또래 가구 중간값 보기 ›”, (가) 순위 문장 + ‘확인하기’·광고 규칙 그대로 */}
           <RankBanner />

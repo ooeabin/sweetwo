@@ -14,6 +14,7 @@ export * from './components/Badge';
 export * from './components/Chip';
 export * from './components/Field';
 export * from './components/CodeCells';
+export * from './components/FolderCard';
 export * from './components/GuideEmpty';
 export * from './components/ListRow';
 export * from './components/PlanTemplateRow';

@@ -19,7 +19,13 @@ import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { ownerOf, useAssetsData } from '../data';
 import { assetGroupTitleArt } from '../group-art';
-import { assetGroupOf, assetGroupSummaries } from '../groups';
+import {
+  assetGroupOf,
+  assetGroupSummaries,
+  assetSideOf,
+  assetSidePath,
+  type AssetGroupSummary,
+} from '../groups';
 
 const STALE_DAYS = 92; // 3개월 넘게 안 고친 줄 → “금액이 맞나요?”
 
@@ -55,22 +61,28 @@ const saveSort = (s: Sort) => {
   }
 };
 
-// F-02 종류 목록(23 F-02, 2026-11-30 ‘A안 한 장 목록’): F-01 종류 줄을 누르면 그 종류(grp) 항목만. 머리 ‹ + 종류 이름.
+// F-02 폴더 열기(23 F-02, 2026-12-20 ‘폴더 재구성’, 예전 2026-11-30 ‘종류 목록’): F-01 폴더 카드를 누르면 그 side(자산/부채) 전체.
+// 머리 ‹ + side 이름(“자산”/“부채”). side 안 모든 묶음(grp)을 섹션으로(묶음 머리 + 항목 줄 + ‘+ 파일 추가’).
 // 줄 = 이름(+ 공개 범위, 대신 입력, 추정) / 명의, 수정일 / 금액 → F-04. 파트너 ‘총액만’은 한 줄(누를 수 없음).
-// 정렬(이름, 명의, 금액, 수정일)은 기기에 기억. 투자 종류 맨 위 “안 판 수익”. 끝 ‘+ 자산 추가’ / ‘+ 부채 추가’(그 종류를 고른 채 F-03).
-// 옛 주소(/assets/items, ?side=)와 모르는 종류·빈 종류는 F-01로
+// 정렬(이름, 명의, 금액, 수정일)은 기기에 기억(섹션 안에서만). 투자 묶음 맨 위 “안 판 수익”.
+// 옛 주소 `?grp=`(캘린더 만기일 등)는 그 grp의 side로 되돌림(assetSidePath). side·grp 둘 다 없거나 모르면 F-01로
 export function F02Items() {
   const nav = useNavigate();
   const goBack = useBackOr('/assets');
   const [params] = useSearchParams();
-  const grp = assetGroupOf(params.get('grp'));
+  // 옛 `?grp=` 링크는 그 묶음이 속한 side의 폴더 열기(?side=)로 되돌린다
+  const legacyGrp = assetGroupOf(params.get('grp'));
+  const side = assetSideOf(params.get('side'));
   const d = useAssetsData();
   const { masked } = useMask();
   const m = (v: number) => money(v, masked);
   const today = todayKst();
   const [sort, setSort] = useState<Sort>(readSort);
   const [sortOpen, setSortOpen] = useState(false);
-  if (!grp) return <Navigate to="/assets" replace />;
+  if (!side) {
+    if (legacyGrp) return <Navigate to={assetSidePath(legacyGrp.side)} replace />;
+    return <Navigate to="/assets" replace />;
+  }
   if (d.loading) return <LoadingFrame sub="detail" current="assets" />;
   const pickSort = (key: SortKey) => {
     const next = { key, asc: sort.key === key ? !sort.asc : FIRST_ASC[key] };
@@ -89,12 +101,9 @@ export function F02Items() {
             : a.updated_at.localeCompare(b.updated_at);
     return (sort.asc ? v : -v) || b.amount - a.amount;
   };
-  const side = grp.side;
   const sideName = side === 'asset' ? copy.assetsLabel : copy.debtsLabel;
-  const g = assetGroupSummaries(d.items, d.sums, side).find((x) => x.key === grp.key);
-  // 마지막 항목을 지웠거나 옮겨 빈 종류가 되면 한 장 목록으로(F-01이 빈 종류 줄을 그리지 않음)
-  if (!d.failed && !g) return <Navigate to="/assets" replace />;
-  const rows = g ? [...g.rows].sort(cmp) : [];
+  const groups = assetGroupSummaries(d.items, d.sums, side);
+  const rowCount = groups.reduce((t, x) => t + x.rows.length, 0);
   const inv = investSummary(d.items, d.sums);
 
   const row = (a: Asset) => {
@@ -127,9 +136,49 @@ export function F02Items() {
     );
   };
 
+  // 묶음(grp) 하나 섹션: 묶음 머리(제목 + 대분류 그림 + 합계) → (투자면) 안 판 수익 줄 → 항목 줄 → 파트너 합계 → ‘+ 파일 추가’
+  const section = (g: AssetGroupSummary) => {
+    const sorted = [...g.rows].sort(cmp);
+    return (
+      <section key={g.key} className="hg-stack" aria-label={g.name}>
+        {/* 묶음 합계(F-01 폴더 합계의 한 부분, 내 ‘숨기기’ 포함 H3). 제목 앞 20px 대분류 그림(2026-12-18) */}
+        <SectionHeader lead={assetGroupTitleArt(side, g.key)} title={g.name} count={m(g.total)} />
+        <div className="hg-list">
+          {g.key === 'invest' && inv.gain !== null && inv.gain !== 0 && (
+            // 9번 투자 묶음 줄(누를 수 없음): “안 판 수익 +200만 원(+25%)”. 보조 정보 줄(2026-11-27 강약 기준 2차)
+            <div className="hg-gainrow">
+              <span>{copy.investGainLabel}</span>
+              <span>
+                {copy.investGain(`${inv.gain > 0 ? '+' : '−'}${m(Math.abs(inv.gain))}`, inv.gainPct)}
+              </span>
+            </div>
+          )}
+          {sorted.map(row)}
+          {g.partner && (
+            <ListRow
+              label={
+                <span className="hg-row" style={{ gap: 'var(--space-2)' }}>
+                  {copy.partnerSum(partnerLabel(d.couple?.partnerName), sideName, g.partner.n)}
+                  <Badge kind="temp">{copy.partnerPill}</Badge>
+                </span>
+              }
+              value={m(g.partner.total)}
+            />
+          )}
+        </div>
+        {/* 폴더 안 ‘+ 파일 추가’: 그 묶음(grp)을 고른 채 F-03(?grp=) */}
+        <AddRow
+          block
+          label={copy.addFileRow}
+          onClick={() => nav(`/assets/new?side=${side}&grp=${g.key}`)}
+        />
+      </section>
+    );
+  };
+
   const body = (
     <div key="g" className="hg-stack hg-detail">
-      <PageHeader title={grp.name} backLabel={copy.back} onBack={goBack} />
+      <PageHeader title={sideName} backLabel={copy.back} onBack={goBack} />
       {/* 못 불러오면 F-01과 같은 오류 카드 + ‘다시 시도’(2026-11-12 QA 8구간 S8-04) */}
       {d.failed && (
         <div className="hg-card hg-stack">
@@ -140,7 +189,7 @@ export function F02Items() {
         </div>
       )}
       {/* 2026-11-24 정렬 글자 버튼 “금액순 ⌄” 하나 → 시트(고른 것을 다시 고르면 반대로). 항목이 둘 이상일 때만 */}
-      {g && rows.length > 1 && (
+      {rowCount > 1 && (
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <Button
             variant="link"
@@ -153,47 +202,15 @@ export function F02Items() {
           </Button>
         </div>
       )}
-      {g && (
-        <section className="hg-stack" aria-label={grp.name}>
-          {/* 종류 합계(F-01 줄 금액과 같음, 내 ‘숨기기’ 포함 H3). 제목 앞 20px 대분류 그림(2026-12-18, 항목 줄은 같은 종류라 그림 없이) */}
-          <SectionHeader
-            lead={assetGroupTitleArt(side, grp.key)}
-            title={grp.name}
-            count={m(g.total)}
-          />
-          <div className="hg-list">
-            {grp.key === 'invest' && inv.gain !== null && inv.gain !== 0 && (
-              // 9번 투자 묶음 줄(누를 수 없음): “안 판 수익 +200만 원(+25%)”. 보조 정보 줄(2026-11-27 강약 기준 2차)
-              <div className="hg-gainrow">
-                <span>{copy.investGainLabel}</span>
-                <span>
-                  {copy.investGain(
-                    `${inv.gain > 0 ? '+' : '−'}${m(Math.abs(inv.gain))}`,
-                    inv.gainPct,
-                  )}
-                </span>
-              </div>
-            )}
-            {rows.map(row)}
-            {g.partner && (
-              <ListRow
-                label={
-                  <span className="hg-row" style={{ gap: 'var(--space-2)' }}>
-                    {copy.partnerSum(partnerLabel(d.couple?.partnerName), sideName, g.partner.n)}
-                    <Badge kind="temp">{copy.partnerPill}</Badge>
-                  </span>
-                }
-                value={m(g.partner.total)}
-              />
-            )}
-          </div>
-          {/* 끝 ‘+ 자산 추가’ / ‘+ 부채 추가’: 그 종류를 고른 채 F-03(?grp=) */}
-          <AddRow
-            block
-            label={side === 'debt' ? copy.addDebtRow : copy.addAssetRow}
-            onClick={() => nav(`/assets/new?side=${side}&grp=${grp.key}`)}
-          />
-        </section>
+      {/* side 안 모든 묶음 섹션. 비어 있으면 ‘+ 파일 추가’ 한 줄(F-03 그 side 고른 채) */}
+      {groups.length > 0 ? (
+        groups.map(section)
+      ) : (
+        <AddRow
+          block
+          label={copy.addFileRow}
+          onClick={() => nav(`/assets/new?side=${side}`)}
+        />
       )}
       {sortOpen && (
         <BottomSheet title={copy.sortLabel} onClose={() => setSortOpen(false)}>

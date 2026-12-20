@@ -25,6 +25,11 @@ export const copy = {
   debtsLabel: '부채',
   expectedName: '예상 순자산',
 
+  // 2026-12-20 ‘폴더’ 재구성(23 F-01 폴더 홈·F-02 폴더 열기): F-01에 큰 폴더 카드 둘(자산/부채) → F-02 그 side
+  folderCount: (n: number) => `항목 ${n}개`, // 폴더 카드 보조 줄
+  folderOpen: (side: string) => `${side} 폴더 열기`, // 폴더 카드 화면 읽기 이름
+  addFileRow: '파일 추가', // 폴더 안 ‘+ 파일 추가’(F-02). 추가하는 자리는 폴더(묶음)라 ‘파일’
+
   // F-03 칩 표(23 ‘자산·부채 칩 표’, 2026-11-30 빈 상태 칩은 F-03 안으로): 이름은 core 표, 여기는 묶음 제목과 끝 칩만
   chipTopTitle: '자주 쓰는 것', // [확인 필요] 지출 W-01e와 같은 말
   firstChipPick: '직접 고르기',
