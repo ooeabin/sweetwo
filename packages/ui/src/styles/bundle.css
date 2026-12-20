@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (d1b220ad). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (4bc0ce66). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3077,7 +3077,7 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-transfer--paper > .hg-transfer__state { color: var(--stone); }
 /* 확인한 줄의 금액에 줄 긋기(2026-12-18 사용자 결정 “목록이 체크될 때 중간선 쫙, 애니메이션과 함께” →
    같은 날 “줄 좍 긋지 말고 금액만 긋는 게 낫겠다”, “줄 색상은 회색빛”, “애니메이션은 완료 시점 한 번만”):
-   금액 글자를 가로지르는 옅은 회색 줄. 방금 확인한 줄에서만 왼쪽에서 오른쪽으로 그어진다 */
+   금액 글자를 가로지르는 줄(숫자와 같은 색, 2026-12-20 사용자 결정). 방금 확인한 줄에서만 왼쪽에서 오른쪽으로 그어진다 */
 @keyframes hg-strike { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .hg-transfer--paper.is-done .hg-transfer__amount { position: relative; }
 .hg-transfer--paper.is-done .hg-transfer__amount::after {
@@ -3087,7 +3087,7 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
   right: 0;
   top: 50%;
   height: 0;
-  border-top: 1.5px solid var(--muted);
+  border-top: 1.5px solid currentColor;
   transform-origin: left center;
   pointer-events: none;
 }
