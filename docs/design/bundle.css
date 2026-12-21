@@ -219,6 +219,9 @@ a.hg-btn { box-sizing: border-box; max-width: 100%; text-decoration: none; }
 /* FolderCard 폴더 카드(2026-12-20 ‘폴더 재구성’, docs/design/components/FolderCard.md): 자산 관리 F-01에서 한 side(자산/부채) 폴더.
    카드 전체가 버튼. 플랫 톤(흰 카드 + 옅은 테두리 + 옅은 그림자). 위쪽 은은한 폴더 탭 띠 하나로 ‘폴더’ 느낌만(새 hex·임의 px 없이 토큰·기존 radius). */
 .hg-folders { display: flex; flex-direction: column; gap: var(--space-3); }
+/* 자산 ↔ 부채 쪽 묶음 사이는 얇은 선 하나(2026-12-21 사용자 결정, 8px 회색 띠 아님) */
+.hg-sides { display: flex; flex-direction: column; gap: var(--space-6); }
+.hg-sides > .hg-side + .hg-side { padding-top: var(--space-6); border-top: 1px solid var(--hairline-soft); }
 .hg-folder { position: relative; display: flex; align-items: center; gap: var(--space-4); width: 100%; box-sizing: border-box; padding: var(--space-5) var(--space-6); background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-xl); color: var(--ink); font: inherit; text-align: left; cursor: pointer; box-shadow: var(--shadow-1); }
 /* 위 가장자리 폴더 탭 띠(그래픽, 뜻은 그림·글자로 전함): 옅은 선 한 줄 */
 /* 2026-12-21 사용자 제보 “위쪽 보더에 살짝 초록빛깔 선이 보임”: 폴더 탭 띠(::before, 자산 invest 초록·부채 goal 모래색)는

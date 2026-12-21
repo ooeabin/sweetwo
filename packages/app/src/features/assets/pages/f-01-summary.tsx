@@ -78,7 +78,7 @@ export function F01Summary() {
       const total = s === 'asset' ? nw.assets : nw.debts;
       const title = s === 'asset' ? copy.assetsLabel : copy.debtsLabel;
       return (
-        <section className="hg-stack" aria-label={title}>
+        <section className="hg-stack hg-side" aria-label={title}>
           {/* 2026-12-21 사용자 결정 “한 줄로”: 쪽 이름 왼쪽 + 합계 오른쪽 한 줄 */}
           <SectionHeader title={title} count={m(total)} />
           {groups.length > 0 && (
@@ -131,8 +131,11 @@ export function F01Summary() {
             />
           )}
         </section>
-        {sideBlock('asset')}
-        {sideBlock('debt')}
+        {/* 2026-12-21 사용자 결정 “자산과 부채 사이는 굵은 디바이더가 아니라 얇은 디바이더로” */}
+        <div className="hg-sides">
+          {sideBlock('asset')}
+          {sideBlock('debt')}
+        </div>
         {/* 2026-12-21 사용자 결정 “또래 가구 영역 위에는 굵은 디바이더 두자”(순자산 ↔ 폴더 카드 사이 띠는 없앰) */}
         <Band />
         <List>

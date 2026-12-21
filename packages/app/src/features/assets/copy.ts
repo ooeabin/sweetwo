@@ -98,9 +98,10 @@ export const copy = {
   fileMade: (name: string) => `${name} 파일을 만들었어요. 눌러서 자세히 입력해 주세요`,
   formVerb: '입력할까요?',
   formKindQ: '종류',
-  // 2026-12-21 사용자 결정 ‘대분류 = 폴더, 소분류 = 파일’
-  folderQ: '어떤 폴더에 넣을까요?',
-  fileQ: '어떤 파일인가요?',
+  // 2026-12-21 사용자 결정 ‘대분류 = 폴더, 소분류 = 파일’ + 같은 날 “폴더 추가를 누르면 어떤 폴더에 추가할지가
+  // 아니라 어떤 폴더를 추가할지 골라야지”: 1단계는 **만들 폴더**를 고르는 것이다
+  folderQ: '어떤 폴더를 추가할까요?',
+  fileQ: '어떤 파일을 추가할까요?',
   formNameQ: '이름',
   formAmountQ: { asset: '지금 금액', debt: '남은 금액' },
   formAmountKeypad: { asset: '지금 금액', debt: '남은 금액' },
