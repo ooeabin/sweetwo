@@ -270,6 +270,8 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
     '4,000,000원',
   );
   await expect(invest.locator('.hg-gainrow')).toContainText('안 판 수익');
+  // 2026-12-21 사용자 결정 “파일 내에서 구분”: 파일 그림 위에 누구 것인지 작은 프로필 사진
+  await expect(invest.locator('.hg-file__who img').first()).toBeVisible();
   // 다른 묶음은 이 폴더에 없음
   await expect(page.getByRole('region', { name: '현금성' })).toHaveCount(0);
   await expect(page.locator('.hg-addrow')).toHaveCount(1);
@@ -428,10 +430,6 @@ test('누구 것 칩(2026-12-21 사용자 결정): 사람 칩은 그 사람 + �
   await page.goto('/assets');
   const chips = page.getByRole('group', { name: '누구 것을 볼까요?' });
   await expect(chips.getByRole('button')).toHaveText(['찬우', '예빈', '전체']);
-  // 전체 칩에서는 폴더 그림 위에 누구 것인지 작은 프로필 사진(2026-12-21 사용자 결정)
-  await expect(
-    page.getByRole('button', { name: '부동산 폴더 열기' }).locator('.hg-folder__who img'),
-  ).toHaveCount(2);
   // 전체(기본): 자산 합계 208,800,000원
   const assetSum = () =>
     page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__count');

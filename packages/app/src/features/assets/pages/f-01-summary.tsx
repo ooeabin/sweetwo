@@ -103,44 +103,8 @@ export function F01Summary() {
         ))}
       </div>
     );
-    /**
-     * 폴더에 누구 것이 들었는지(2026-12-21 사용자 결정 “전체 탭에서는 내가 추가한 건지 파트너가 한 건지
-     * 같이 한 건지 구분이 있어야 할 듯”): 작은 프로필 사진으로 보여 준다. 공동 명의는 둘 다 든 것으로 본다
-     */
-    const whoDots = (g: ReturnType<typeof assetGroupSummaries>[number]) => {
-      if (who !== 'all' || !partnerId) return undefined;
-      const mine = g.rows.some(mineOf);
-      const theirs = g.rows.some((a) => a.owner_user_id !== null && a.owner_user_id !== meId);
-      const joint = g.rows.some((a) => a.owner === 'joint');
-      const showMine = mine || joint;
-      const showTheirs = theirs || joint || !!g.partner;
-      if (!showMine && !showTheirs) return undefined;
-      return (
-        <span className="hg-folder__who" aria-hidden="true">
-          {showMine && (
-            <PersonDot
-              name={d.couple?.myName ?? ''}
-              starter={meId === d.space?.created_by}
-              userId={meId}
-              size="sm"
-              plain
-            />
-          )}
-          {showTheirs && (
-            <PersonDot
-              name={partnerLabel(d.couple?.partnerName)}
-              starter={partnerId === d.space?.created_by}
-              userId={partnerId}
-              size="sm"
-              plain
-            />
-          )}
-        </span>
-      );
-    };
     const folder = (s: AssetSide, g: ReturnType<typeof assetGroupSummaries>[number]) => (
       <FolderCard
-        who={whoDots(g)}
         key={`${s}-${g.key}`}
         art={s === 'debt' ? 'hub-debts-folder' : 'hub-assets-folder'}
         tone={s}
@@ -149,7 +113,8 @@ export function F01Summary() {
         ariaLabel={copy.folderOpen(g.name)}
         onClick={() => {
           track('asset_folder_opened', { side: s });
-          nav(assetGroupPath(g.key));
+          // 2026-12-21 사용자 결정: 사람 칩으로 들어간 폴더는 그 사람 파일만 보이고 프로필 사진은 숨긴다
+          nav(who === 'all' ? assetGroupPath(g.key) : `${assetGroupPath(g.key)}&who=${who}`);
         }}
       />
     );

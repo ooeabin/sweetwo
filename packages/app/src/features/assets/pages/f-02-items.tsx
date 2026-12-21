@@ -16,6 +16,7 @@ import {
 import { useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { trashAsset } from '@sweetwo/api';
+import { PersonDot } from '../../../shared/person';
 import { useBackOr } from '../../../shared/back-or';
 import { useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
@@ -78,6 +79,10 @@ export function F02Items() {
   // `?side=`는 그 쪽 전체(파일을 막 만들었을 때처럼 묶음을 가리지 않고 볼 때)
   const openGrp = assetGroupOf(params.get('grp'));
   const side = assetSideOf(params.get('side')) ?? openGrp?.side ?? null;
+  // 2026-12-21 사용자 결정 “개인 프로필 탭을 통해 들어간 경우에는 프로필 안 보여도 됨”:
+  // F-01의 사람 칩으로 들어오면 그 사람 파일만 보이고(아래 filter) 파일 그림 위 프로필 사진은 두지 않는다
+  const whoParam = params.get('who');
+  const who = whoParam === 'me' || whoParam === 'partner' ? whoParam : null;
   const d = useAssetsData();
   const { masked } = useMask();
   // 2026-12-21 사용자 결정: 자산 관리에서 아직 안 넣은 금액(0원)은 ‘-원’
@@ -112,7 +117,16 @@ export function F02Items() {
   // 파트너 합계 줄의 말은 늘 쪽 이름(“예빈님 자산 2개”)이라 따로 둔다
   const sideWord = side === 'asset' ? copy.assetsLabel : copy.debtsLabel;
   const sideName = openGrp ? openGrp.name : sideWord;
-  const all = assetGroupSummaries(d.items, d.sums, side);
+  const meId = d.me?.id ?? '';
+  const seen =
+    who === null
+      ? d.items
+      : d.items.filter((a) =>
+          who === 'me'
+            ? a.owner === 'joint' || a.owner_user_id === meId
+            : a.owner === 'joint' || (a.owner_user_id !== null && a.owner_user_id !== meId),
+        );
+  const all = assetGroupSummaries(seen, who === 'me' ? [] : d.sums, side);
   const groups = openGrp ? all.filter((g) => g.key === openGrp.key) : all;
   const rowCount = groups.reduce((t, x) => t + x.rows.length, 0);
   const inv = investSummary(d.items, d.sums);
@@ -131,8 +145,6 @@ export function F02Items() {
     const updated = todayKst(new Date(a.updated_at)); // KST 날짜
     const stale = daysBetween(updated, today) > STALE_DAYS;
     const tags = [
-      // 공동 명의는 파일에서도 보이게(내 것은 굳이 적지 않음)
-      a.owner === 'joint' ? copy.joint : null,
       mine && a.visibility !== 'all' ? copy.visShort[a.visibility] : null,
       a.estimated ? copy.estimatedTag : null,
       stale ? copy.checkAmount : null,
@@ -145,7 +157,32 @@ export function F02Items() {
         aria-label={`${a.name} ${m(a.amount)}, ${o.name}`}
         onClick={() => nav(`/assets/${a.id}`)}
       >
-        <Illustration name="hub-file" className="hg-file__art" />
+        <span className="hg-file__art">
+          <Illustration name="hub-file" />
+          {/* 2026-12-21 사용자 결정 “파일 내에서 구분해 줘도 될 듯”: 누구 것인지 파일 그림 위에 작은 프로필 사진
+              (공동 명의는 둘 다). 글 줄은 늘리지 않는다 */}
+          {who === null && (
+          <span className="hg-file__who hg-avatars" aria-hidden="true">
+            {(a.owner === 'joint' || a.owner_user_id === d.me?.id) && (
+              <PersonDot
+                name={d.couple?.myName ?? ''}
+                starter={d.me?.id === d.space?.created_by}
+                userId={d.me?.id ?? ''}
+                size="sm"
+              />
+            )}
+            {(a.owner === 'joint' ||
+              (a.owner_user_id !== null && a.owner_user_id !== d.me?.id)) && (
+              <PersonDot
+                name={partnerLabel(d.couple?.partnerName)}
+                starter={d.partnerProfile?.id === d.space?.created_by}
+                userId={d.partnerProfile?.id ?? ''}
+                size="sm"
+              />
+            )}
+          </span>
+          )}
+        </span>
         <span className="hg-file__name">{a.name}</span>
         <span className="hg-file__value">{m(a.amount)}</span>
         {tags.length > 0 && <span className="hg-file__tag">{tags.join(', ')}</span>}
