@@ -130,6 +130,14 @@ export function F01Summary() {
           {/* 2026-12-21 사용자 결정 “진짜 폴더들이 있는 것처럼”: 폴더 타일 그리드.
               마지막 칸은 ‘+ 폴더 추가’(종류를 고르면 그 폴더가 생기고 그 안에 파일이 들어간다).
               같은 날 “파트너 자산은 수정·추가·삭제 안 되게 보는 것만”: 파트너 칩에서는 추가 칸을 두지 않는다 */}
+          {/* 2026-12-21 사용자 결정 “비어 있는 부분 문구 추가해” */}
+          {groups.length === 0 && (
+            <p className="hg-help" style={{ margin: 0 }}>
+              {who === 'partner'
+                ? copy.sideEmptyPartner(partnerLabel(d.couple?.partnerName), s)
+                : copy.sideEmpty[s]}
+            </p>
+          )}
           <div className="hg-folders">
             {groups.map((g) => folder(s, g))}
             {who !== 'partner' && (

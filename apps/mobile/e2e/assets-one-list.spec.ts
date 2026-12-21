@@ -466,6 +466,8 @@ test('파트너 자산은 보기만(2026-12-21 사용자 결정): 파트너 칩�
   await chips.getByRole('button', { name: '예빈' }).click();
   // 파트너 것을 볼 때는 ‘+ 폴더 추가’가 없다
   await expect(page.getByRole('button', { name: '폴더 추가' })).toHaveCount(0);
+  // 비어 있는 쪽은 문구 한 줄(2026-12-21)
+  await expect(page.getByText('예빈님이 입력한 부채가 없어요')).toBeVisible();
   // 파트너 명의 자산 상세는 ‘보기만’(금액 고치기·⋯ 없음)
   await page.goto('/assets/yb1');
   await expect(page.getByText(/볼 수만 있어요|보기만/)).toBeVisible();
