@@ -3,7 +3,7 @@ import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding } from './mocks';
 
 // 자산 관리 ‘A안 한 장 목록’ + ‘그래프 먼저’(2026-11-30, docs/spec/23-assets.md F-01·F-02): 하위 탭 없이 순자산(평가금액)
-// → 달마다 순자산 막대(보기만) → ‘자산’ 묶음(SectionHeader + 종류별 합계 줄) → ‘부채’ 묶음 → “또래 가구와 비교해 보기 ›”. 종류 줄 → F-02 종류 목록.
+// → 달마다 순자산 막대(보기만) → ‘자산’ 묶음(SectionHeader + 종류별 합계 줄) → ‘부채’ 묶음 → “또래 가구와 자산 비교해 보기 ›”. 종류 줄 → F-02 종류 목록.
 // SHOTS=1이면 /tmp/shots/ab3-after-*.png 캡처(좁은 창·라이트·다크)
 
 const NOW = new Date('2026-10-07T10:00:00+09:00');
@@ -213,7 +213,7 @@ test('F-01 폴더 홈: 순자산 → 막대 → 큰 폴더 카드 둘(자산/부
   await expect(page.locator('.hg-addrow')).toHaveCount(0);
 
   // 맨 위 순위 줄은 없애고 아래 이동 줄로
-  await expect(page.getByRole('button', { name: '또래 가구와 비교해 보기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '또래 가구와 자산 비교해 보기' })).toBeVisible();
   // 막대는 첫 화면 순자산 바로 아래(예전 F-01 막대 그대로, 최근 6달 + 이번 달 값), 보기만(F-01b 없음, 2026-11-30)
   const bars = nw.getByRole('img', { name: '달마다 순자산, 2026년 10월 87,800,000원' });
   await expect(bars).toHaveClass(/hg-mbars/);

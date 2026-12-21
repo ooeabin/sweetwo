@@ -265,12 +265,12 @@ test('F-08 (나) 순위 없음: 또래 가구 중간값 한 줄(광고 없음) �
 }) => {
   const db = await start(page);
   await page.goto('/assets');
-  // 2026-12-21 사용자 결정 ‘하나로 통일’: 홈 티저와 같은 “또래 가구와 비교해 보기”
-  const banner = page.getByRole('button', { name: /또래 가구와 비교해 보기/ });
+  // 2026-12-21 사용자 결정 ‘하나로 통일’: 홈 티저와 같은 “또래 가구와 자산 비교해 보기”
+  const banner = page.getByRole('button', { name: /또래 가구와 자산 비교해 보기/ });
   await expect(banner).toBeVisible();
   await expect(banner).not.toContainText('광고');
   // 2026-11-24 원 그래픽(“중간”)을 없앰, › 는 같은 줄 오른쪽 끝
-  await expect(banner).toHaveText('또래 가구와 비교해 보기');
+  await expect(banner).toHaveText('또래 가구와 자산 비교해 보기');
   await expect(banner.locator('.hg-rankrow__badge')).toHaveCount(0);
   await expect(banner.locator('.hg-chevron')).toBeVisible();
   // 2026-11-27 강약 기준 2차: 제목만인 순위 줄은 이동만 하는 줄 15/400(순자산 큰 값보다 먼저 눈이 가지 않게), 순자산 이름표 13

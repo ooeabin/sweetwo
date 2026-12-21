@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (856b6202). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (8134a120). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3872,7 +3872,7 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 
 /* ── 강약 기준 적용 2차 ‘화면별’(2026-11-27 사용자 결정, DESIGN.md ‘강약 기준 2026-11-26’ 적용 범위) ──
    F-01·F-02·F-08·N-02·Y-04·W-10·W-21 화면 전용. 공통 묶음 머리(hg-sechead)·설정 값·서랍은 따로(공통 PR). */
-/* RankRow 제목만 있는 줄(“또래 가구와 비교해 보기”, 빈 상태 “자산 입력하고 순위 보기”) = 이동만 하는 줄 15/400 ink-2 + ›, 높이 56.
+/* RankRow 제목만 있는 줄(“또래 가구와 자산 비교해 보기”, 빈 상태 “자산 입력하고 순위 보기”) = 이동만 하는 줄 15/400 ink-2 + ›, 높이 56.
    보조 줄이 있는 줄(“상위 38%예요” + “10월 기준, 자세히 보기”)은 값이 주인공이라 17/700 그대로 */
 .hg-rankrow--link { min-height: 56px; }
 .hg-rankrow--link .hg-rankrow__title { font: var(--text-value); color: var(--ink-2); }

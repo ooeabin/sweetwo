@@ -3871,7 +3871,7 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 
 /* ── 강약 기준 적용 2차 ‘화면별’(2026-11-27 사용자 결정, DESIGN.md ‘강약 기준 2026-11-26’ 적용 범위) ──
    F-01·F-02·F-08·N-02·Y-04·W-10·W-21 화면 전용. 공통 묶음 머리(hg-sechead)·설정 값·서랍은 따로(공통 PR). */
-/* RankRow 제목만 있는 줄(“또래 가구와 비교해 보기”, 빈 상태 “자산 입력하고 순위 보기”) = 이동만 하는 줄 15/400 ink-2 + ›, 높이 56.
+/* RankRow 제목만 있는 줄(“또래 가구와 자산 비교해 보기”, 빈 상태 “자산 입력하고 순위 보기”) = 이동만 하는 줄 15/400 ink-2 + ›, 높이 56.
    보조 줄이 있는 줄(“상위 38%예요” + “10월 기준, 자세히 보기”)은 값이 주인공이라 17/700 그대로 */
 .hg-rankrow--link { min-height: 56px; }
 .hg-rankrow--link .hg-rankrow__title { font: var(--text-value); color: var(--ink-2); }
