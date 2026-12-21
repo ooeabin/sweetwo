@@ -1,9 +1,9 @@
 import { assetOwnership, formatWon, formatYm, partnerLabel, type AssetSide } from '@sweetwo/core';
-import { Band, Button, FolderCard, MonthBars } from '@sweetwo/ui';
+import { Band, Button, FolderCard, List, MonthBars } from '@sweetwo/ui';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { money, moneyShort, useMask } from '../../../shared/mask';
-import { HomeRankTeaser, netWorthTrend, SkelBody } from '../../frame';
+import { netWorthTrend, RankBanner, SkelBody } from '../../frame';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
 import { useAssetsData } from '../data';
@@ -11,7 +11,7 @@ import { assetGroupSummaries, assetSidePath } from '../groups';
 
 // F-01 폴더 홈(23 F-01, 2026-12-20 사용자 결정 ‘폴더 재구성’, 예전 2026-11-30 ‘A안 한 장 목록’): 하위 탭 없이 한 화면에
 // 순자산(이름표 13 → 큰 값 28/700, 늘 평가금액 기준 → 지난달 대비 문장) → 달마다 순자산 막대(MonthBars, 보기만)
-// → 큰 폴더 카드 둘(📁 자산 / 📁 부채, 합계 + 항목 수 + ›, 누르면 그 side의 F-02 폴더 열기) → 홈과 같은 순위 티저(HomeRankTeaser).
+// → 큰 폴더 카드 둘(📁 자산 / 📁 부채, 합계 + 항목 수 + ›, 누르면 그 side의 F-02 폴더 열기) → 띠 → 순위 줄(RankBanner, 홈과 같은 문구).
 // 빈 상태는 안내 판(제목 + 번호 3줄 + 예시 판 + 아래 고정 주 버튼 ‘자산 입력하기’, 2026-12-03 사용자 결정).
 // 합계·항목 수는 서버가 공개 단계대로 거른 값(내 ‘숨기기’ 포함, 파트너 ‘총액만’ 합계 포함, 파트너 ‘숨기기’ 없음) 그대로
 export function F01Summary() {
@@ -108,10 +108,12 @@ export function F01Summary() {
         </section>
         {/* 2026-12-21 사용자 결정 “또래 가구 영역 위에는 굵은 디바이더 두자”(순자산 ↔ 폴더 카드 사이 띠는 없앰) */}
         <Band />
-        {/* 2026-12-21 사용자 결정 “또래 가구 비교해 보기 영역은 홈 화면과 동일하게”:
-            F-01도 홈 티저(H-17)와 같은 흰 상자(제목 + 흐린 맛보기 + 흐릿한 막대 그림)를 그대로 쓴다.
-            예전 RankRow 한 줄(23 F-01 0번)은 없앴다 */}
-        <HomeRankTeaser entry="assets" />
+        <List>
+          {/* 자산 순위 줄(23 F-01 0번). 2026-12-21 사용자 결정 ‘문구는 통일, 생김새는 나눔’:
+              홈 티저(H-17)와 **같은 문구**(“또래 가구와 자산 비교해 보기”)를 쓰되 생김새는 조용한 이동 줄이다
+              — 홈은 발견(흐린 맛보기 + 막대), 여기는 기능 입구. 같은 유도 카드를 한 탭 만에 두 번 보지 않게 */}
+          <RankBanner />
+        </List>
       </>
     );
   }

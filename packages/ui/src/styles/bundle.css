@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (b8c9a0cd). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (2516452a). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -222,16 +222,17 @@ a.hg-btn { box-sizing: border-box; max-width: 100%; text-decoration: none; }
 .hg-folders { display: flex; flex-direction: column; gap: var(--space-3); }
 .hg-folder { position: relative; display: flex; align-items: center; gap: var(--space-4); width: 100%; box-sizing: border-box; padding: var(--space-5) var(--space-6); background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-xl); color: var(--ink); font: inherit; text-align: left; cursor: pointer; box-shadow: var(--shadow-1); }
 /* 위 가장자리 폴더 탭 띠(그래픽, 뜻은 그림·글자로 전함): 옅은 선 한 줄 */
-.hg-folder::before { content: ""; position: absolute; top: -1px; left: var(--space-6); width: 56px; height: 4px; border-radius: 0 0 var(--radius-sm) var(--radius-sm); background: var(--hairline); }
-.hg-folder--asset::before { background: var(--invest); }
-.hg-folder--debt::before { background: var(--goal); }
+/* 2026-12-21 사용자 제보 “위쪽 보더에 살짝 초록빛깔 선이 보임”: 폴더 탭 띠(::before, 자산 invest 초록·부채 goal 모래색)는
+   테두리에 색이 번진 것처럼 보여 없앴다. ‘폴더’ 느낌은 왼쪽 폴더 그림이 전한다 */
 .hg-folder__art { flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
 .hg-folder__art img { width: 100%; height: 100%; object-fit: contain; }
 .hg-folder__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .hg-folder__title { font: var(--text-body-strong); color: var(--ink); }  /* 15/700 */
 .hg-folder__value { font: var(--text-amount); color: var(--ink); }  /* 17/700 */
-.hg-folder__count { flex: none; font: var(--text-caption); color: var(--stone); }  /* 13 stone. 2026-12-21 사용자 결정: 합계 아래가 아니라 › 바로 왼쪽 */
-.hg-folder__chev { flex: none; margin-left: var(--space-2); color: var(--stone); }
+/* 항목 수 + ›는 한 묶음으로 붙여 둔다(2026-12-21 사용자 결정 “화살표랑 항목 개수 사이가 너무 멀다”: 카드 gap 16이 끼지 않게) */
+.hg-folder__right { flex: none; display: flex; align-items: center; gap: var(--space-1); }
+.hg-folder__count { font: var(--text-caption); color: var(--stone); }  /* 13 stone, › 바로 왼쪽 */
+.hg-folder__chev { flex: none; color: var(--stone); }
 .hg-folder:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-folder { transition: box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
 @media (hover: hover) { .hg-folder:hover { box-shadow: var(--shadow-2); } }

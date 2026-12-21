@@ -43,8 +43,10 @@ export function FolderCard({
         <span className="hg-folder__title">{title}</span>
         <span className="hg-folder__value">{value}</span>
       </span>
-      {count !== undefined && <span className="hg-folder__count">{count}</span>}
-      <Icon name="chevron-right" size={20} className="hg-folder__chev" />
+      <span className="hg-folder__right">
+        {count !== undefined && <span className="hg-folder__count">{count}</span>}
+        <Icon name="chevron-right" size={20} className="hg-folder__chev" />
+      </span>
     </button>
   );
 }
