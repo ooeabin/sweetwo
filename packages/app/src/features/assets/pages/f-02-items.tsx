@@ -169,6 +169,7 @@ export function F02Items() {
         {/* 폴더 안 ‘+ 파일 추가’: 그 묶음(grp)을 고른 채 F-03(?grp=) */}
         <AddRow
           block
+          className="hg-addrow--file"
           label={copy.addFileRow}
           onClick={() => nav(`/assets/new?side=${side}&grp=${g.key}`)}
         />
@@ -208,6 +209,7 @@ export function F02Items() {
       ) : (
         <AddRow
           block
+          className="hg-addrow--file"
           label={copy.addFileRow}
           onClick={() => nav(`/assets/new?side=${side}`)}
         />

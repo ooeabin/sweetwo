@@ -6,13 +6,6 @@ import { fillAmount, fillAssetName, foldAmount, openFold, pickAssetKind } from '
 
 /** 추가 입구: 넓은 창은 제목 줄 버튼, 좁은 창은 화면 안 회색 ‘+ … 추가’ 줄(AddRow, 2026-11-09 + 버튼 대신) */
 // ‘+ … 추가’ 줄. 뼈대(hg-skelpart)의 자리표시 줄은 빼고 본다(2026-12-09 뼈대 모양 2차)
-const addEntry = (page: Page, name: string) =>
-  page
-    .getByRole('button', { name, exact: true })
-    .or(page.locator('.hg-addrow:not(.hg-skelpart *)'))
-    .locator('visible=true')
-    .first();
-
 // 자산 관리 F-01 요약, F-02 자산·부채, F-03 추가, F-04 상세(docs/spec/23-assets.md). 찬우, 예빈 합류.
 
 const axe = async (page: Page) => {
@@ -436,8 +429,8 @@ test('추가: 유형 → 이름 → 금액 → 명의 → 공개 범위 → 적�
     deleted_at: null,
   });
 
-  await page.goto('/assets');
-  await addEntry(page, '+ 추가').click();
+  // 2026-12-20 ‘폴더 재구성’: F-01에는 ‘+ 추가’가 없다(폴더 안 ‘+ 파일 추가’). 추가 화면으로 바로 간다
+  await page.goto('/assets/new');
   await heading(page, '자산 추가');
   await pickAssetKind(page, '예금·적금', '적금');
   await expect(page.getByLabel('이름', { exact: true })).toHaveValue('적금');
@@ -502,8 +495,8 @@ test('추가: 어드민 항목 이름 목록(AD-19)을 칩에 입힘(숨긴 기�
       hidden: false,
     },
   ];
-  await page.goto('/assets');
-  await addEntry(page, '+ 추가').click();
+  // 2026-12-20 ‘폴더 재구성’: F-01에는 ‘+ 추가’가 없다(폴더 안 ‘+ 파일 추가’). 추가 화면으로 바로 간다
+  await page.goto('/assets/new');
   await page.getByRole('button', { name: '직접 고르기' }).click();
   await page
     .getByRole('group', { name: '묶음', exact: true })
@@ -525,8 +518,8 @@ test('추가: 잘 모르겠어요 → 구간 칩 → ‘추정’으로 저장, 
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  await page.goto('/assets');
-  await addEntry(page, '+ 추가').click();
+  // 2026-12-20 ‘폴더 재구성’: F-01에는 ‘+ 추가’가 없다(폴더 안 ‘+ 파일 추가’). 추가 화면으로 바로 간다
+  await page.goto('/assets/new');
   await pickAssetKind(page, '예금·적금', '적금');
   await page.getByRole('button', { name: '잘 모르겠어요' }).click();
   await page.getByRole('button', { name: '1~3천' }).click();

@@ -31,6 +31,8 @@ export const RANK_PATH = '/assets/rank';
  * 가는 같은 기능이라 말도 하나다. 결과가 이미 있는 상태(“우리 자산 상위 38%예요” 등)는 값을 말하는 줄이라 그대로 둔다
  */
 const rankTitle = copy.rankCompare;
+/** 순위 줄 제목 앞 그림(2026-12-21 사용자 결정) */
+const RANK_ART = 'hub-rank-chart';
 
 /** 순위 화면으로 넘기는 결과(광고를 본 뒤 기록한 값, 광고를 못 불러와 기록 없이 계산만 한 값) */
 export interface RankNavState {
@@ -238,6 +240,7 @@ export function RankBanner() {
     return (
       <RankRow
         title={rankTitle}
+        art={RANK_ART}
         onClick={() => {
           tap('empty');
           nav(RANK_PATH);
@@ -248,6 +251,7 @@ export function RankBanner() {
     return (
       <RankRow
         title={rankTitle}
+        art={RANK_ART}
         onClick={() => {
           tap('unseen');
           nav(RANK_PATH);
