@@ -428,6 +428,10 @@ test('누구 것 칩(2026-12-21 사용자 결정): 사람 칩은 그 사람 + �
   await page.goto('/assets');
   const chips = page.getByRole('group', { name: '누구 것을 볼까요?' });
   await expect(chips.getByRole('button')).toHaveText(['찬우', '예빈', '전체']);
+  // 전체 칩에서는 폴더 그림 위에 누구 것인지 작은 프로필 사진(2026-12-21 사용자 결정)
+  await expect(
+    page.getByRole('button', { name: '부동산 폴더 열기' }).locator('.hg-folder__who img'),
+  ).toHaveCount(2);
   // 전체(기본): 자산 합계 208,800,000원
   const assetSum = () =>
     page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__count');
@@ -448,6 +452,9 @@ test('파트너 자산은 보기만(2026-12-21 사용자 결정): 파트너 칩�
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   // 파트너가 ‘모두 보여 주기’로 입력한 항목(내가 고칠 수 없다)
+  db.partnerSums.length = 0;
+  // 부채는 비워 두고(공동 부채도 빼서) 파트너 쪽 빈 문구를 본다
+  db.assets = db.assets.filter((a) => a.side !== 'debt');
   db.assets.push(
     asset({
       id: 'yb1',

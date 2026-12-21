@@ -103,8 +103,44 @@ export function F01Summary() {
         ))}
       </div>
     );
+    /**
+     * 폴더에 누구 것이 들었는지(2026-12-21 사용자 결정 “전체 탭에서는 내가 추가한 건지 파트너가 한 건지
+     * 같이 한 건지 구분이 있어야 할 듯”): 작은 프로필 사진으로 보여 준다. 공동 명의는 둘 다 든 것으로 본다
+     */
+    const whoDots = (g: ReturnType<typeof assetGroupSummaries>[number]) => {
+      if (who !== 'all' || !partnerId) return undefined;
+      const mine = g.rows.some(mineOf);
+      const theirs = g.rows.some((a) => a.owner_user_id !== null && a.owner_user_id !== meId);
+      const joint = g.rows.some((a) => a.owner === 'joint');
+      const showMine = mine || joint;
+      const showTheirs = theirs || joint || !!g.partner;
+      if (!showMine && !showTheirs) return undefined;
+      return (
+        <span className="hg-folder__who" aria-hidden="true">
+          {showMine && (
+            <PersonDot
+              name={d.couple?.myName ?? ''}
+              starter={meId === d.space?.created_by}
+              userId={meId}
+              size="sm"
+              plain
+            />
+          )}
+          {showTheirs && (
+            <PersonDot
+              name={partnerLabel(d.couple?.partnerName)}
+              starter={partnerId === d.space?.created_by}
+              userId={partnerId}
+              size="sm"
+              plain
+            />
+          )}
+        </span>
+      );
+    };
     const folder = (s: AssetSide, g: ReturnType<typeof assetGroupSummaries>[number]) => (
       <FolderCard
+        who={whoDots(g)}
         key={`${s}-${g.key}`}
         art={s === 'debt' ? 'hub-debts-folder' : 'hub-assets-folder'}
         tone={s}
@@ -130,12 +166,11 @@ export function F01Summary() {
           {/* 2026-12-21 사용자 결정 “진짜 폴더들이 있는 것처럼”: 폴더 타일 그리드.
               마지막 칸은 ‘+ 폴더 추가’(종류를 고르면 그 폴더가 생기고 그 안에 파일이 들어간다).
               같은 날 “파트너 자산은 수정·추가·삭제 안 되게 보는 것만”: 파트너 칩에서는 추가 칸을 두지 않는다 */}
-          {/* 2026-12-21 사용자 결정 “비어 있는 부분 문구 추가해” */}
-          {groups.length === 0 && (
-            <p className="hg-help" style={{ margin: 0 }}>
-              {who === 'partner'
-                ? copy.sideEmptyPartner(partnerLabel(d.couple?.partnerName), s)
-                : copy.sideEmpty[s]}
+          {/* 2026-12-21 사용자 결정 “파트너만 비어 있는 부분 문구 넣어 주고 가운데 정렬”:
+              내 것·전체에는 ‘+ 폴더 추가’ 칸이 있어 빈 자리가 아니다 */}
+          {who === 'partner' && groups.length === 0 && (
+            <p className="hg-help hg-sideempty">
+              {copy.sideEmptyPartner(partnerLabel(d.couple?.partnerName), s)}
             </p>
           )}
           <div className="hg-folders">

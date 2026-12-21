@@ -10,6 +10,7 @@ export function FolderCard({
   art,
   title,
   value,
+  who,
   tone,
   onClick,
   ariaLabel,
@@ -19,6 +20,8 @@ export function FolderCard({
   title: ReactNode;
   /** 합계(money 포맷) */
   value: ReactNode;
+  /** 누구 것이 들었는지(작은 프로필 사진들, 2026-12-21 ‘전체’ 칩에서만) */
+  who?: ReactNode;
   /** 자산/부채 구분(테두리·탭 색 살짝 달라짐은 토큰으로) */
   tone?: 'asset' | 'debt';
   onClick?: () => void;
@@ -34,6 +37,8 @@ export function FolderCard({
       {art && hasIllustration(art) ? (
         <span className="hg-folder__art">
           <Illustration name={art} />
+          {/* 누구 것이 들었는지는 글이 세 줄이 되지 않게 폴더 그림 위에 작게 얹는다(2026-12-21) */}
+          {who}
         </span>
       ) : null}
       <span className="hg-folder__text">
