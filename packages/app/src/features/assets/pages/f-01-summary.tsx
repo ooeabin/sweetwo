@@ -5,8 +5,10 @@ import {
   partnerLabel,
   type AssetSide,
 } from '@sweetwo/core';
-import { AddRow, Band, Button, FolderCard, MonthBars, SectionHeader } from '@sweetwo/ui';
+import { AddRow, Band, Button, Chip, FolderCard, MonthBars, SectionHeader } from '@sweetwo/ui';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { PersonDot } from '../../../shared/person';
 import { track } from '../../../shared/analytics';
 import { moneyOrDash, moneyShort, useMask } from '../../../shared/mask';
 import { netWorthTrend, SkelBody } from '../../frame';
@@ -20,9 +22,13 @@ import { assetGroupPath, assetGroupSummaries } from '../groups';
 // → 큰 폴더 카드 둘(📁 자산 / 📁 부채, 합계 + 항목 수 + ›, 누르면 그 side의 F-02 폴더 열기) (순위 줄은 2026-12-21 사용자 결정으로 없앰 — 홈 티저로만 간다).
 // 빈 상태는 안내 판(제목 + 번호 3줄 + 예시 판 + 아래 고정 주 버튼 ‘자산 입력하기’, 2026-12-03 사용자 결정).
 // 합계·항목 수는 서버가 공개 단계대로 거른 값(내 ‘숨기기’ 포함, 파트너 ‘총액만’ 합계 포함, 파트너 ‘숨기기’ 없음) 그대로
+/** 누구 것만 볼지(2026-12-21 사용자 결정 “이번 달 체크와 동일하게 자산 관리도 이렇게 나눠 주자”) */
+type AssetWho = 'me' | 'partner' | 'all';
+
 export function F01Summary() {
   const nav = useNavigate();
   const d = useAssetsData();
+  const [who, setWho] = useState<AssetWho>('all');
   const { masked } = useMask();
   // 2026-12-21 사용자 결정: 자산 관리에서 아직 안 넣은 금액(0원)은 ‘-원’
   const m = (v: number) => moneyOrDash(v, masked);
@@ -41,6 +47,19 @@ export function F01Summary() {
     body = <SkelBody shape="networth" />;
   } else {
     const nw = d.nw;
+    /**
+     * 누구 몫 칩(2026-12-21 사용자 결정, W-02와 같은 모양): 사람 칩은 그 사람 명의 + 공동 명의,
+     * ‘전체’는 모두. 파트너 칩에는 파트너가 ‘총액만’으로 보여 준 묶음 합계도 함께 든다
+     */
+    const meId = d.me?.id ?? '';
+    const partnerId = d.partnerProfile?.id ?? '';
+    const mineOf = (a: (typeof d.items)[number]) =>
+      a.owner === 'joint' || a.owner_user_id === meId;
+    const partnersOf = (a: (typeof d.items)[number]) =>
+      a.owner === 'joint' || (a.owner_user_id !== null && a.owner_user_id !== meId);
+    const items =
+      who === 'all' ? d.items : d.items.filter(who === 'me' ? mineOf : partnersOf);
+    const sums = who === 'me' ? [] : d.sums;
     const any = d.items.length > 0 || d.sums.length > 0;
     // 2026-12-21 사용자 결정 “자산 관리에서 항목이 하나도 없을 때도 폴더 화면이 제일 먼저 보이게 해”:
     // 예전 빈 상태(안내 판 GuideEmpty + 주 버튼 ‘자산 입력하기’, 2026-12-03)는 없앴다. 비어 있어도 폴더 홈을
@@ -56,6 +75,34 @@ export function F01Summary() {
      * 누르면 그 묶음만 연다(F-02 `?grp=`). 예전 ‘자산/부채 폴더 카드 둘’은 폴더가 둘뿐이라 폴더답지 않고
      * 파일까지 두 번 들어가야 했다 — 이제 묶음이 폴더고, 자산·부채는 머리글로 가른다
      */
+    const chips = d.couple?.joined && partnerId && (
+      <div className="hg-form__chips hg-whochips" role="group" aria-label={copy.whoQ}>
+        {(
+          [
+            { value: 'me' as const, label: d.couple?.myName ?? '', id: meId },
+            {
+              value: 'partner' as const,
+              label: partnerLabel(d.couple?.partnerName),
+              id: partnerId,
+            },
+            { value: 'all' as const, label: copy.whoAll },
+          ] satisfies { value: AssetWho; label: string; id?: string }[]
+        ).map(({ value, label, id }) => (
+          <Chip key={value} selected={who === value} onClick={() => setWho(value)}>
+            {id && (
+              <PersonDot
+                name={label}
+                starter={id === d.space?.created_by}
+                userId={id}
+                size="sm"
+                plain
+              />
+            )}
+            {label}
+          </Chip>
+        ))}
+      </div>
+    );
     const folder = (s: AssetSide, g: ReturnType<typeof assetGroupSummaries>[number]) => (
       <FolderCard
         key={`${s}-${g.key}`}
@@ -72,8 +119,8 @@ export function F01Summary() {
     );
     /** 한 쪽(자산/부채) 묶음: 머리글 + 폴더들 + ‘+ 파일 추가’ */
     const sideBlock = (s: AssetSide) => {
-      const groups = assetGroupSummaries(d.items, d.sums, s);
-      const total = s === 'asset' ? nw.assets : nw.debts;
+      const groups = assetGroupSummaries(items, sums, s);
+      const total = groups.reduce((t, g) => t + g.total, 0);
       const title = s === 'asset' ? copy.assetsLabel : copy.debtsLabel;
       return (
         <section className="hg-stack hg-side" aria-label={title}>
@@ -131,6 +178,7 @@ export function F01Summary() {
         </section>
         {/* 2026-12-21 사용자 결정 “순자산 영역 아래에 굵은 디바이더, 자산/부채는 얇은 디바이더로” */}
         <Band />
+        {chips}
         <div className="hg-sides">
           {sideBlock('asset')}
           {sideBlock('debt')}

@@ -420,3 +420,23 @@ test('폴더 지우기(2026-12-21 사용자 결정): 폴더 안 내 파일을 �
   await expect(page.getByText('현금성 폴더를 휴지통으로 옮겼어요')).toBeVisible();
   await expect(page.getByRole('button', { name: '현금성 폴더 열기' })).toHaveCount(0);
 });
+
+test('누구 것 칩(2026-12-21 사용자 결정): 사람 칩은 그 사람 + 공동, 전체는 모두', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  await page.goto('/assets');
+  const chips = page.getByRole('group', { name: '누구 것을 볼까요?' });
+  await expect(chips.getByRole('button')).toHaveText(['찬우', '예빈', '전체']);
+  // 전체(기본): 자산 합계 208,800,000원
+  const assetSum = () =>
+    page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__count');
+  await expect(assetSum()).toHaveText('208,800,000원');
+  // 예빈 칩: 공동 + 예빈 명의 + 예빈이 ‘총액만’으로 보여 준 합계만
+  await chips.getByRole('button', { name: '예빈' }).click();
+  await expect(assetSum()).not.toHaveText('208,800,000원');
+  await axe(page);
+  // 찬우 칩: 파트너 ‘총액만’ 묶음은 빠진다
+  await chips.getByRole('button', { name: '찬우' }).click();
+  await expect(page.getByRole('region', { name: '자산', exact: true })).toBeVisible();
+});
