@@ -2,15 +2,14 @@ import type { ReactNode } from 'react';
 import { Illustration, hasIllustration } from './Illustration';
 
 // 폴더 카드(docs/design/components/FolderCard.md). 자산 관리 F-01에서 한 side(자산/부채) 폴더 하나.
-// 카드 전체가 버튼: 왼쪽 폴더 그림 + 제목(15/700) + 합계(17/700), 오른쪽에 항목 수(13 stone).
-// 2026-12-21 사용자 결정 “항목 개수는 화살표 왼쪽 옆으로 배치” → 같은 날 “그냥 여기선 화살표 제거”:
-// 오른쪽 끝은 항목 수 하나뿐이다(카드 전체가 버튼이라 ›가 없어도 누를 수 있는 것이 모양으로 보인다).
+// 2026-12-21 사용자 결정 “진짜 폴더들이 있는 것처럼 구성하자, 한 줄에 두 개씩”: 파일 탐색기처럼
+// **세로 타일**이다 — 큰 폴더 그림 위, 이름 아래(15/700), 그 아래 합계(13 slate). 카드 테두리·그림자는 없다.
+// 전체가 버튼이고 누르면 그 묶음 폴더(F-02 `?grp=`)로 간다.
 // 디자인 시스템 플랫 톤(흰 카드 + 옅은 테두리 + 은은한 위 탭 모양). 새 hex·임의 px 없이 토큰·기존 radius만.
 export function FolderCard({
   art,
   title,
   value,
-  count,
   tone,
   onClick,
   ariaLabel,
@@ -20,8 +19,6 @@ export function FolderCard({
   title: ReactNode;
   /** 합계(money 포맷) */
   value: ReactNode;
-  /** 항목 수 보조 줄(“3개”) */
-  count?: ReactNode;
   /** 자산/부채 구분(테두리·탭 색 살짝 달라짐은 토큰으로) */
   tone?: 'asset' | 'debt';
   onClick?: () => void;
@@ -43,7 +40,6 @@ export function FolderCard({
         <span className="hg-folder__title">{title}</span>
         <span className="hg-folder__value">{value}</span>
       </span>
-      {count !== undefined && <span className="hg-folder__count">{count}</span>}
     </button>
   );
 }

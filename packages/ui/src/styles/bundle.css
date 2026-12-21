@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (7ad63ea9). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (240600a0). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -219,24 +219,22 @@ a.hg-btn { box-sizing: border-box; max-width: 100%; text-decoration: none; }
 
 /* FolderCard 폴더 카드(2026-12-20 ‘폴더 재구성’, docs/design/components/FolderCard.md): 자산 관리 F-01에서 한 side(자산/부채) 폴더.
    카드 전체가 버튼. 플랫 톤(흰 카드 + 옅은 테두리 + 옅은 그림자). 위쪽 은은한 폴더 탭 띠 하나로 ‘폴더’ 느낌만(새 hex·임의 px 없이 토큰·기존 radius). */
-.hg-folders { display: flex; flex-direction: column; gap: var(--space-3); }
-/* 자산 ↔ 부채 쪽 묶음 사이는 얇은 선 하나(2026-12-21 사용자 결정, 8px 회색 띠 아님) */
+.hg-folders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4) var(--space-2); }
+/* 폴더 타일 그리드(2026-12-21 사용자 결정 “진짜 폴더들이 있는 것처럼” → 같은 날 한 줄에 **세 개씩**) */
 .hg-sides { display: flex; flex-direction: column; gap: var(--space-6); }
 .hg-sides > .hg-side + .hg-side { padding-top: var(--space-6); border-top: 1px solid var(--hairline-soft); }
-.hg-folder { position: relative; display: flex; align-items: center; gap: var(--space-4); width: 100%; box-sizing: border-box; padding: var(--space-5) var(--space-6); background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-xl); color: var(--ink); font: inherit; text-align: left; cursor: pointer; box-shadow: var(--shadow-1); }
+.hg-folder { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: 100%; box-sizing: border-box; padding: var(--space-3) var(--space-2); background: none; border: 0; border-radius: var(--radius-lg); color: var(--ink); font: inherit; text-align: center; cursor: pointer; }
 /* 위 가장자리 폴더 탭 띠(그래픽, 뜻은 그림·글자로 전함): 옅은 선 한 줄 */
 /* 2026-12-21 사용자 제보 “위쪽 보더에 살짝 초록빛깔 선이 보임”: 폴더 탭 띠(::before, 자산 invest 초록·부채 goal 모래색)는
    테두리에 색이 번진 것처럼 보여 없앴다. ‘폴더’ 느낌은 왼쪽 폴더 그림이 전한다 */
-.hg-folder__art { flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
+.hg-folder__art { flex: none; width: 60px; height: 60px; display: grid; place-items: center; }
 .hg-folder__art img { width: 100%; height: 100%; object-fit: contain; }
-.hg-folder__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hg-folder__text { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .hg-folder__title { font: var(--text-body-strong); color: var(--ink); }  /* 15/700 */
-.hg-folder__value { font: var(--text-amount); color: var(--ink); }  /* 17/700 */
-/* 오른쪽 끝 항목 수(2026-12-21 사용자 결정 “항목 개수는 화살표 왼쪽 옆으로” → “여기선 화살표 제거”) */
-.hg-folder__count { flex: none; font: var(--text-caption); line-height: 20px; color: var(--stone); }  /* 13 stone */
+.hg-folder__value { font: var(--text-caption); color: var(--slate); }  /* 13 slate(2026-12-21 타일) */
 .hg-folder:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.hg-folder { transition: box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
-@media (hover: hover) { .hg-folder:hover { box-shadow: var(--shadow-2); } }
+.hg-folder { transition: transform var(--dur-fast) var(--ease-out); }
+@media (hover: hover) { .hg-folder:hover .hg-folder__title { color: var(--ink-2); } }
 .hg-folder:active { transform: scale(0.98); }
 @media (prefers-reduced-motion: reduce) { .hg-folder { transition: none; } .hg-folder:active { transform: none; } }
 
@@ -1212,7 +1210,8 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 /* 사람 탭(W-01·W-02 찬우·예빈): 이름 앞 작은 Avatar */
 .hg-tab .hg-avatar { --avatar: 22px; margin-right: 6px; }
 .hg-sechead__title { margin: 0; font: var(--text-title-3); letter-spacing: -0.2px; }
-.hg-sechead__count { margin-left: auto; font: var(--text-title-3); color: var(--stone); font-variant-numeric: tabular-nums; }  /* 오른쪽 끝(2026-12-21: 자산 관리 쪽 머리글 합계를 한 줄 오른쪽에) */
+.hg-sechead:not(.hg-sechead--group) > .hg-sechead__count { margin-left: auto; }  /* 제목 줄 오른쪽 끝 */
+.hg-sechead__count { font: var(--text-title-3); color: var(--stone); font-variant-numeric: tabular-nums; }
 .hg-sechead__more { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 var(--space-1) 0 var(--space-2); border-radius: var(--radius-full); font: var(--text-label); font-weight: var(--weight-medium); color: var(--slate); text-decoration: none; }  /* 2026-11-09 머리 이동 링크(‘전체 보기 ›’ ‘캘린더 ›’ ‘5개 중 0개 완료 ›’)는 회색. 오렌지는 동작 글자 버튼만 */
 .hg-sechead__more:hover { background: var(--surface-alt); }
 .hg-sechead__action { margin-left: auto; display: inline-flex; align-items: center; flex: none; }  /* 2026-11-09 round 3 묶음 머리 오른쪽 글자 버튼(W-02 ‘모두 계획대로 했어요’) */
@@ -2867,6 +2866,11 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-addrow { display: inline-flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: 0; box-sizing: border-box; border: 0; border-radius: 0; background: none; color: var(--ink-2); font: var(--text-value); text-align: left; cursor: pointer; }
 .hg-addrow__icon { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-full); background: var(--surface-alt); color: var(--slate); }
 .hg-addrow--block { display: flex; width: 100%; }
+/* ‘+ 폴더 추가’ 타일(2026-12-21): 폴더 칸과 같은 자리에 점선 사각 + 글자 */
+.hg-folderadd { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); min-height: 0; padding: var(--space-3) var(--space-2); border: 0; background: none; color: var(--ink-2); }
+.hg-folderadd .hg-addrow__art { width: 60px; height: 60px; padding: var(--space-3); box-sizing: border-box; border: 1px dashed var(--hairline); border-radius: var(--radius-lg); opacity: 0.6; }
+.hg-folderadd > span:last-child { font: var(--text-caption); color: var(--slate); }
+
 /* 폴더 안 ‘+ 파일 추가’(F-02, 2026-12-21 사용자 결정 “실제 파일 추가하는 것 같은 디자인이면 좋을 듯”):
    비어 있는 파일 한 장처럼 — 점선 테두리 카드(높이 56, radius-lg) 가운데에 + 와 글자. 폴더 안에서만 쓴다 */
 .hg-addrow--file { justify-content: center; gap: var(--space-2); min-height: 56px; padding: 0 var(--space-4); border: 1px dashed var(--hairline); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink-2); }

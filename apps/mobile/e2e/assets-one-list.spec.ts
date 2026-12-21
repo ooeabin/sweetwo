@@ -3,7 +3,7 @@ import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding } from './mocks';
 
 // 자산 관리 ‘A안 한 장 목록’ + ‘그래프 먼저’(2026-11-30, docs/spec/23-assets.md F-01·F-02): 하위 탭 없이 순자산(평가금액)
-// → 달마다 순자산 막대(보기만) → ‘자산’ 묶음(SectionHeader + 종류별 합계 줄) → ‘부채’ 묶음 → “또래 가구와 자산 비교해 보기 ›”. 종류 줄 → F-02 종류 목록.
+// → 달마다 순자산 막대(보기만) → 자산·부채 머리글과 묶음 폴더 타일(한 줄에 셋). 폴더 → F-02 그 묶음.
 // SHOTS=1이면 /tmp/shots/ab3-after-*.png 캡처(좁은 창·라이트·다크)
 
 const NOW = new Date('2026-10-07T10:00:00+09:00');
@@ -186,7 +186,7 @@ const shot = async (page: Page, name: string, projects: string[]) => {
   await page.screenshot({ path: `/tmp/shots/${name}.png`, fullPage: true });
 };
 
-test('F-01 폴더 홈: 순자산 → 막대 → 자산·부채 머리글과 묶음 폴더 → 이동 줄, 하위 탭 없음', async ({
+test('F-01 폴더 홈: 순자산 → 막대 → 자산·부채 머리글과 묶음 폴더 타일, 하위 탭 없음', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -208,13 +208,12 @@ test('F-01 폴더 홈: 순자산 → 막대 → 자산·부채 머리글과 묶�
   await expect(debtBlock.locator('.hg-sechead__count')).toHaveText('121,000,000원');
   const realEstate = page.getByRole('button', { name: '부동산 폴더 열기' });
   await expect(realEstate.locator('.hg-folder__value')).toHaveText('180,000,000원');
-  await expect(realEstate.locator('.hg-folder__count')).toHaveText('항목 1개');
   // 쪽마다 ‘+ 파일 추가’ 한 줄
   await expect(assetBlock.getByRole('button', { name: '폴더 추가' })).toBeVisible();
   await expect(debtBlock.getByRole('button', { name: '폴더 추가' })).toBeVisible();
 
-  // 맨 위 순위 줄은 없애고 아래 이동 줄로
-  await expect(page.getByRole('button', { name: '또래 가구와 자산 비교해 보기' })).toBeVisible();
+  // 2026-12-21 사용자 결정: 순위 줄은 이 화면에서 없앴다(홈 티저 H-17로만 간다)
+  await expect(page.getByRole('button', { name: '또래 가구와 자산 비교해 보기' })).toHaveCount(0);
   // 막대는 첫 화면 순자산 바로 아래(예전 F-01 막대 그대로, 최근 6달 + 이번 달 값), 보기만(F-01b 없음, 2026-11-30)
   const bars = nw.getByRole('img', { name: '달마다 순자산, 2026년 10월 87,800,000원' });
   await expect(bars).toHaveClass(/hg-mbars/);
@@ -229,10 +228,10 @@ test('F-01 폴더 홈: 순자산 → 막대 → 자산·부채 머리글과 묶�
   ]);
   await expect(bars.locator('.hg-mbars__col.is-now')).toContainText('8,780만');
   await expect(page.locator('.hg-listrow--nav', { hasText: '달마다 순자산' })).toHaveCount(0);
-  // 강약 기준: 폴더 카드 제목 15/700, 합계 17/700
+  // 2026-12-21 폴더 타일: 이름 15/700 + 그 아래 합계 13 slate
   await expect(realEstate.locator('.hg-folder__title')).toHaveText('부동산');
   await expect(realEstate.locator('.hg-folder__title')).toHaveCSS('font-size', '15px');
-  await expect(realEstate.locator('.hg-folder__value')).toHaveCSS('font-weight', '700');
+  await expect(realEstate.locator('.hg-folder__value')).toHaveCSS('font-size', '13px');
   await expect(page.locator('.hg-nwsplit')).toHaveCount(0);
   // 맨 아래는 띠 + 또래 가구 중간값 한 줄, 스위치 없음
   await expect(page.getByRole('switch')).toHaveCount(0);
@@ -381,11 +380,14 @@ test('대분류 그림: F-01 폴더 카드 그림, F-02 묶음 머리 제목 앞
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/assets');
-  // 2026-12-21 ‘묶음 폴더’: 폴더 카드마다 그 묶음 대분류 그림(현금성은 asset-cash)
+  // 2026-12-21 사용자 결정 “묶음 그림 두지 말고 진짜 폴더들이 있는 것처럼”: 자산은 노란 폴더, 부채는 하늘색 폴더
   await expect(page.locator('.hg-listrow .hg-lead')).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: '현금성 폴더 열기' }).locator('.hg-folder__art img'),
-  ).toHaveAttribute('src', /asset-cash/);
+  ).toHaveAttribute('src', /hub-assets-folder/);
+  await expect(
+    page.getByRole('button', { name: '주택 폴더 열기' }).locator('.hg-folder__art img'),
+  ).toHaveAttribute('src', /hub-debts-folder/);
   await axe(page);
   await shotBoth(page, 'asset-art-f01');
 

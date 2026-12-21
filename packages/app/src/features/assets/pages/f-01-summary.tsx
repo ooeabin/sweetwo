@@ -1,16 +1,15 @@
 import {
-  assetChipGroupArt,
   assetOwnership,
   formatWon,
   formatYm,
   partnerLabel,
   type AssetSide,
 } from '@sweetwo/core';
-import { AddRow, Band, Button, FolderCard, List, MonthBars, SectionHeader } from '@sweetwo/ui';
+import { AddRow, Band, Button, FolderCard, MonthBars, SectionHeader } from '@sweetwo/ui';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { moneyOrDash, moneyShort, useMask } from '../../../shared/mask';
-import { netWorthTrend, RankBanner, SkelBody } from '../../frame';
+import { netWorthTrend, SkelBody } from '../../frame';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
 import { useAssetsData } from '../data';
@@ -18,7 +17,7 @@ import { assetGroupPath, assetGroupSummaries } from '../groups';
 
 // F-01 폴더 홈(23 F-01, 2026-12-20 사용자 결정 ‘폴더 재구성’, 예전 2026-11-30 ‘A안 한 장 목록’): 하위 탭 없이 한 화면에
 // 순자산(이름표 13 → 큰 값 28/700, 늘 평가금액 기준 → 지난달 대비 문장) → 달마다 순자산 막대(MonthBars, 보기만)
-// → 큰 폴더 카드 둘(📁 자산 / 📁 부채, 합계 + 항목 수 + ›, 누르면 그 side의 F-02 폴더 열기) → 띠 → 순위 줄(RankBanner, 홈과 같은 문구).
+// → 큰 폴더 카드 둘(📁 자산 / 📁 부채, 합계 + 항목 수 + ›, 누르면 그 side의 F-02 폴더 열기) (순위 줄은 2026-12-21 사용자 결정으로 없앰 — 홈 티저로만 간다).
 // 빈 상태는 안내 판(제목 + 번호 3줄 + 예시 판 + 아래 고정 주 버튼 ‘자산 입력하기’, 2026-12-03 사용자 결정).
 // 합계·항목 수는 서버가 공개 단계대로 거른 값(내 ‘숨기기’ 포함, 파트너 ‘총액만’ 합계 포함, 파트너 ‘숨기기’ 없음) 그대로
 export function F01Summary() {
@@ -60,11 +59,10 @@ export function F01Summary() {
     const folder = (s: AssetSide, g: ReturnType<typeof assetGroupSummaries>[number]) => (
       <FolderCard
         key={`${s}-${g.key}`}
-        art={assetChipGroupArt(g.key) ?? 'hub-assets-folder'}
+        art={s === 'debt' ? 'hub-debts-folder' : 'hub-assets-folder'}
         tone={s}
         title={g.name}
         value={m(g.total)}
-        count={copy.folderCount(g.count)}
         ariaLabel={copy.folderOpen(g.name)}
         onClick={() => {
           track('asset_folder_opened', { side: s });
@@ -78,21 +76,21 @@ export function F01Summary() {
       const total = s === 'asset' ? nw.assets : nw.debts;
       const title = s === 'asset' ? copy.assetsLabel : copy.debtsLabel;
       return (
-        <section className="hg-stack hg-side" aria-label={title}>
+        <section className="hg-stack" aria-label={title}>
           {/* 2026-12-21 사용자 결정 “한 줄로”: 쪽 이름 왼쪽 + 합계 오른쪽 한 줄 */}
+          {/* 쪽 이름 왼쪽 + 합계 오른쪽 끝 한 줄(2026-12-21) */}
           <SectionHeader title={title} count={m(total)} />
-          {groups.length > 0 && (
-            <div className="hg-folders">{groups.map((g) => folder(s, g))}</div>
-          )}
-          {/* 2026-12-21 사용자 결정 “여기서는 파일 추가가 아니라 폴더 추가”: 폴더 홈에서 더하는 것은 폴더다
-              (종류를 고르면 그 폴더가 생기고 그 안에 파일이 들어간다). 폴더 그림을 글자 앞에 둔다 */}
-          <AddRow
-            block
-            className="hg-addrow--file"
-            art={s === 'debt' ? 'hub-debts-folder' : 'hub-assets-folder'}
-            label={copy.addFolderRow}
-            onClick={() => nav(`/assets/new?side=${s}`)}
-          />
+          {/* 2026-12-21 사용자 결정 “진짜 폴더들이 있는 것처럼, 한 줄에 두 개씩”: 폴더 타일 그리드.
+              마지막 칸은 ‘+ 폴더 추가’(종류를 고르면 그 폴더가 생기고 그 안에 파일이 들어간다) */}
+          <div className="hg-folders">
+            {groups.map((g) => folder(s, g))}
+            <AddRow
+              className="hg-folderadd"
+              art={s === 'debt' ? 'hub-debts-folder' : 'hub-assets-folder'}
+              label={copy.addFolderRow}
+              onClick={() => nav(`/assets/new?side=${s}`)}
+            />
+          </div>
         </section>
       );
     };
@@ -131,19 +129,10 @@ export function F01Summary() {
             />
           )}
         </section>
-        {/* 2026-12-21 사용자 결정 “자산과 부채 사이는 굵은 디바이더가 아니라 얇은 디바이더로” */}
-        <div className="hg-sides">
-          {sideBlock('asset')}
-          {sideBlock('debt')}
-        </div>
-        {/* 2026-12-21 사용자 결정 “또래 가구 영역 위에는 굵은 디바이더 두자”(순자산 ↔ 폴더 카드 사이 띠는 없앰) */}
+        {/* 자산 ↔ 부채 사이는 8px 회색 띠(2026-12-21: 얇은 선으로 했다가 되돌림) */}
+        {sideBlock('asset')}
         <Band />
-        <List>
-          {/* 자산 순위 줄(23 F-01 0번). 2026-12-21 사용자 결정 ‘문구는 통일, 생김새는 나눔’:
-              홈 티저(H-17)와 **같은 문구**(“또래 가구와 자산 비교해 보기”)를 쓰되 생김새는 조용한 이동 줄이다
-              — 홈은 발견(흐린 맛보기 + 막대), 여기는 기능 입구. 같은 유도 카드를 한 탭 만에 두 번 보지 않게 */}
-          <RankBanner />
-        </List>
+        {sideBlock('debt')}
       </>
     );
   }

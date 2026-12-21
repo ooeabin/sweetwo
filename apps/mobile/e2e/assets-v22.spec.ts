@@ -268,19 +268,10 @@ test('F-08 (나) 순위 없음: 또래 가구 중간값 한 줄(광고 없음) �
 }) => {
   const db = await start(page);
   await page.goto('/assets');
-  // 2026-12-21 사용자 결정 ‘문구는 통일, 생김새는 나눔’: 홈 티저와 같은 문구 + F-01은 조용한 이동 줄
-  const banner = page.getByRole('button', { name: /또래 가구와 자산 비교해 보기/ });
-  await expect(banner).toBeVisible();
-  await expect(banner).not.toContainText('광고');
-  await expect(banner).toHaveText('또래 가구와 자산 비교해 보기');
-  await expect(banner.locator('.hg-rankrow__badge')).toHaveCount(0);
-  await expect(banner.locator('.hg-chevron')).toBeVisible();
-  // 2026-11-27 강약 기준 2차: 제목만인 순위 줄은 이동만 하는 줄 15/400(순자산 큰 값보다 먼저 눈이 가지 않게)
-  await expect(banner.locator('.hg-rankrow__title')).toHaveCSS('font-size', '15px');
-  await expect(banner.locator('.hg-rankrow__title')).toHaveCSS('font-weight', '400');
+  // 2026-12-21 사용자 결정 “또래 가구와 자산 비교해 보기는 이 페이지에서 제거”: F-01에는 순위 줄이 없다(홈 티저로만)
+  await expect(page.getByRole('button', { name: /또래 가구와 자산 비교해 보기/ })).toHaveCount(0);
   await expect(page.locator('.hg-networth__label')).toHaveCSS('font-size', '13px');
-  await banner.click();
-  await expect(page).toHaveURL(/\/assets\/rank$/);
+  await page.goto('/assets/rank');
   // 1993년생 → 30대 중간값
   await expect(page.getByText('또래 가구 중간값은 155,850,000원이에요')).toBeVisible();
   await expect(page.getByText(/상위 \d+%/)).toHaveCount(0);
@@ -397,11 +388,12 @@ const pairSeen = (db: MemDb, pct = 41) => {
 test('새로 확인하기: 광고를 끝까지 보면 기록(paid_by_ad) 후 새 결과', async ({ page }) => {
   const db = await start(page, { ad: 'rewarded' });
   pairSeen(db);
-  await page.goto('/assets');
-  const stale = page.getByRole('button', { name: /지난번엔 상위 41%였어요/ });
-  await expect(stale).toContainText('광고');
-  await expect(stale).toContainText('새로 확인하기');
+  // 2026-12-21: F-01에는 순위 줄이 없어 홈 티저로 들어간다(광고 표시 + 확인창)
+  await page.goto('/');
+  const stale = page.locator('.hg-hubrank');
+  await expect(stale.locator('.hg-hubrank__ad')).toBeVisible();
   await stale.click();
+  await page.getByRole('button', { name: '광고 보고 확인할게요' }).click();
   await expect(page).toHaveURL(/\/assets\/rank$/);
   await expect(page.getByText('상위 38%예요')).toBeVisible();
   expect((await fb(page)).ads).toBe(1);
@@ -411,10 +403,11 @@ test('새로 확인하기: 광고를 끝까지 보면 기록(paid_by_ad) 후 새
 test('새로 확인하기: 광고를 닫으면 Toast, 순위를 열지 않음', async ({ page }) => {
   const db = await start(page, { ad: 'closed' });
   pairSeen(db);
-  await page.goto('/assets');
-  await page.getByRole('button', { name: /지난번엔 상위 41%였어요/ }).click();
+  await page.goto('/');
+  await page.locator('.hg-hubrank').click();
+  await page.getByRole('button', { name: '광고 보고 확인할게요' }).click();
   await expect(page.getByText('광고를 끝까지 보면 새 순위를 보여 드려요')).toBeVisible();
-  await expect(page).toHaveURL(/\/assets$/);
+  await expect(page).toHaveURL(/\/$/);
   expect(db.rank?.views).toHaveLength(1);
 });
 
@@ -424,8 +417,9 @@ for (const ad of ['failed', 'throw'] as const)
   }) => {
     const db = await start(page, { ad });
     pairSeen(db);
-    await page.goto('/assets');
-    await page.getByRole('button', { name: /지난번엔 상위 41%였어요/ }).click();
+    await page.goto('/');
+    await page.locator('.hg-hubrank').click();
+    await page.getByRole('button', { name: '광고 보고 확인할게요' }).click();
     await expect(page).toHaveURL(/\/assets\/rank$/);
     await expect(page.getByText('상위 38%예요')).toBeVisible();
     expect(db.rank?.views).toHaveLength(1);
