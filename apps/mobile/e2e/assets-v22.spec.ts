@@ -216,21 +216,22 @@ test('F-03q 빠르게 입력하기 + F-03e 처음 공개 선택: 미리 고른 �
   expect(db.rpc).toContain('set_asset_share_default');
 });
 
-test('F-03e: 기본값을 이미 골랐으면 그 값이 골라진 채로, 이름은 ‘총액만 보여 주기’', async ({
+test('F-03e: 기본값을 이미 골랐으면 파일을 만들 때 묻지 않고, 상세에서 바꾼다', async ({
   page,
 }) => {
   const db = await start(page);
   db.me.asset_share_default = 'private';
   await page.goto('/assets/new?side=asset');
   await pickAssetKind(page, '현금성', '입출금 통장');
-  await fillAmount(page, '지금 금액', 1_000_000);
-  await page.getByRole('radio', { name: /^찬우/ }).click();
-  // 이미 고른 기본값은 접힌 줄에 그 이름으로(2026-11-24 한 화면)
-  await expect(page.getByRole('button', { name: /파트너에게 보이기.*숨기기/ })).toBeVisible();
-  await page.getByRole('button', { name: /파트너에게 보이기/ }).click();
-  const dlg = page.getByRole('dialog');
-  await expect(dlg.getByRole('radio', { name: /숨기기/ })).toHaveAttribute('aria-checked', 'true');
-  await expect(dlg.getByRole('radio', { name: /총액만 보여 주기/ })).toBeVisible();
+  // 2026-12-21 ‘파일 먼저 만들기’: 기본값이 있으면 공개 범위를 다시 묻지 않는다(상세 F-04에서 바꾼다)
+  await expect(page.getByText('파트너에게 어떻게 보여 줄까요?')).toHaveCount(0);
+  await page.getByRole('button', { name: '추가하기' }).click();
+  await expect(page).toHaveURL(/\/assets\/items\?side=asset$/);
+  expect(db.assets.at(-1)).toMatchObject({ visibility: 'private' });
+  // 상세에서 공개 범위를 바꾼다
+  await page.getByRole('button', { name: /입출금 통장/ }).first().click();
+  await page.getByRole('button', { name: /공개 범위/ }).click();
+  await expect(page.getByRole('radio', { name: /총액만 보여 주기/ })).toBeVisible();
 });
 
 test('F-03e 연결할 때(2026-11-16 B5): 숨겨 둔 내 자산이 있으면 홈 띠 → 한 번 고르기 → 고른 값으로', async ({
@@ -520,11 +521,16 @@ test('H-04 빈 타일(둘): “자산을 입력해 볼까요?” → F-01 빈 �
   await chips.getByRole('button', { name: '통장', exact: true }).click();
   await heading(page, '자산 추가');
   await expect(page.getByLabel('이름', { exact: true })).toHaveValue('통장');
-  await expect(page.getByRole('button', { name: '추가하기', exact: true })).toBeDisabled();
-  await fillAmount(page, '지금 금액', 23_000_000);
+  // 2026-12-21 ‘파일 먼저 만들기’: 이름만 있으면 만들 수 있고, 금액은 그 파일을 눌러 상세에서 넣는다
   await page.getByRole('button', { name: '추가하기', exact: true }).click();
-  // 저장하면 폴더 홈: 순자산 + 폴더 카드 둘 + 자산 순위 이동 줄이 한 화면(2026-12-20 ‘폴더 재구성’)
-  await expect(page).toHaveURL(/\/assets$/);
+  await expect(page).toHaveURL(/\/assets\/items\?side=asset$/);
+  await page.getByRole('button', { name: /^통장/ }).first().click();
+  await page.getByRole('button', { name: '금액 고치기' }).click();
+  await page.getByRole('textbox', { name: '금액' }).fill('23000000');
+  await page.getByRole('button', { name: '저장하기' }).click();
+  await expect.poll(() => db.assets.at(-1)?.amount).toBe(23_000_000);
+  // 폴더 홈: 순자산 + 폴더 카드 둘 + 자산 순위 줄이 한 화면(2026-12-20 ‘폴더 재구성’)
+  await page.goto('/assets');
   const nw = page.getByRole('region', { name: '순자산', exact: true });
   await expect(nw).toContainText('23,000,000원');
   await expect(page.getByRole('button', { name: '자산 폴더 열기' })).toContainText('23,000,000원');
@@ -537,19 +543,17 @@ test('H-04 빈 타일(둘): “자산을 입력해 볼까요?” → F-01 빈 �
   expect(saved[0]?.owner_user_id).toBe(db.me.id);
 });
 
-test('쉬운 첫 입력: 처음 입력하는 사람은 금액 뒤 F-03e를 한 번(미리 고른 값 없음), 대출 칩은 부채로 저장', async ({
+test('쉬운 첫 입력: 처음 입력하는 사람은 공개 범위를 한 번 고르고, 대출 칩은 부채로 저장', async ({
   page,
 }) => {
   const db = await start(page, { withAssets: false });
-  // 2026-12-03: 빈 상태는 안내 판이라 묶음 ‘+ 부채 추가’ 줄이 없음 → 부채 쪽 F-03은 주소로 연다
   await page.goto('/assets/new?side=debt');
   await page
     .getByRole('group', { name: '부채 종류' })
     .getByRole('button', { name: '신용대출', exact: true })
     .click();
   await heading(page, '부채 추가');
-  await fillAmount(page, '남은 금액', 5_000_000);
-  // 처음 입력하는 사람은 공개 범위를 한 번 직접 고름(미리 고른 값 없음)
+  // 2026-12-21 ‘파일 먼저 만들기’: 금액은 묻지 않고, 처음 입력하는 사람만 공개 범위를 한 번 고른다
   await expect(
     page.getByRole('radiogroup', { name: '파트너에게 어떻게 보여 줄까요?' }),
   ).toBeVisible();
@@ -557,10 +561,10 @@ test('쉬운 첫 입력: 처음 입력하는 사람은 금액 뒤 F-03e를 한 �
   await expect(save).toBeDisabled();
   await page.getByRole('radio', { name: /총액만 보여 주기/ }).click();
   await save.click();
-  await expect(page).toHaveURL(/\/assets$/);
+  await expect(page).toHaveURL(/\/assets\/items\?side=debt$/);
   expect(db.me.asset_share_default).toBe('sum');
   expect(db.assets.map((a) => [a.name, a.side, a.grp, a.amount, a.visibility])).toEqual([
-    ['신용대출', 'debt', 'credit', 5_000_000, 'sum'],
+    ['신용대출', 'debt', 'credit', 0, 'sum'],
   ]);
 });
 

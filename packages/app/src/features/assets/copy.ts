@@ -91,6 +91,9 @@ export const copy = {
   formTitle: { asset: '자산 추가', debt: '부채 추가' },
   formWhat: '무엇을',
   formAsk: '얼마 입력할까요?',
+  // 2026-12-21 사용자 결정 ‘파일 먼저 만들기’: F-03은 금액을 묻지 않아 머리 문장도 바뀐다
+  formAddAsk: '추가할까요?',
+  fileMade: (name: string) => `${name} 파일을 만들었어요. 눌러서 자세히 입력해 주세요`,
   formVerb: '입력할까요?',
   formKindQ: '종류',
   formNameQ: '이름',

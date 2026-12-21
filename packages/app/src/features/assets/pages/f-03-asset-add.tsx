@@ -3,24 +3,11 @@ import {
   assetChip,
   assetChipGroupArt,
   assetChipsOf,
-  assetGroup,
-  bands,
-  parsePaidCount,
-  parseRate,
-  quickChips,
-  todayKst,
   type AssetSide,
 } from '@sweetwo/core';
 import {
-  AmountInput,
   BottomSheet,
-  Button,
   Chip,
-  DateSheet,
-  Field,
-  FormAmount,
-  FormFold,
-  FormFolds,
   FormHero,
   FormScreen,
   FormSection,
@@ -31,7 +18,7 @@ import {
   ShortText,
 } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { useLeaveConfirm } from '../../../shared/confirm';
@@ -40,12 +27,13 @@ import { NameChipGroups } from '../../../shared/name-chips';
 import { toast } from '../../../shared/toast';
 import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
+import { assetSidePath } from '../groups';
 import { useAssetGroups, useAssetsData, useRefreshAssets } from '../data';
-import { assetFolds, assetFormReady, assetHero, type AssetFold } from '../form-logic';
+import { assetFormReady, assetHero } from '../form-logic';
 import { shareOptions, type ShareVis } from './f-03e-share';
 
 type Owner = 'me' | 'partner' | 'joint';
-type Sheet = AssetFold | 'visibility' | 'unsure';
+type Sheet = 'visibility';
 
 // F-03 자산·부채 추가 한 화면 입력(23, 2026-11-24 FormScreen). 예전 단계형(F-03a 유형 → b 이름 → c 금액 → d 명의 → e 공개 범위 → f~h 유형별)을 한 화면으로:
 // 맨 위 요약 문장(“여행 적금 / 1,200만 원 입력할까요?”) + 자산·부채 밑줄 탭 + 종류 칩(묶음 → 세부 종류) + 이름 + 지금 금액(‘잘 모르겠어요’) + 명의
@@ -72,14 +60,8 @@ export function F03AssetAdd() {
   // 묶음을 고른 채로 열면(?grp=, F-02 종류 목록 끝 ‘+ … 추가’) 처음부터 펼침
   const [chipKey, setChipKey] = useState<string | null>(chip?.key ?? null);
   const [manual, setManual] = useState(!chip && !!params.get('grp'));
-  const [amount, setAmount] = useState<number | null>(null);
-  const [estimated, setEstimated] = useState(false);
-  const [owner, setOwner] = useState<Owner>('me');
+  const [owner] = useState<Owner>('me');
   const [picked, setPicked] = useState<ShareVis | null>(null);
-  const [maturity, setMaturity] = useState<string | null>(null);
-  const [payment, setPayment] = useState<number | null>(null);
-  const [rateText, setRateText] = useState('');
-  const [countText, setCountText] = useState('');
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [dupOk, setDupOk] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -102,28 +84,22 @@ export function F03AssetAdd() {
   const showVis = !solo && owner === 'me';
   const firstVis = showVis && defaultVis === null;
   const g = grp ? groups.find((x) => x.key === grp) : undefined;
-  const folds = assetFolds({ side, grp, kind });
   const m = (v: number) => money(v, masked);
   const sameName = d.items.some((a) => a.name === name.trim());
+  // 2026-12-21 사용자 결정 ‘파일 먼저 만들기’: 종류와 이름만 받는다(금액·명의·보조 값은 F-04 상세에서)
   const ready = assetFormReady({
     grp,
     kind,
     name,
-    amount,
-    askVisibility: showVis,
+    askVisibility: firstVis,
     visibility: vis,
-    rateText,
-    countText,
+    rateText: '',
+    countText: '',
   });
   const close = () => setSheet(null);
   // 입력한 게 있는지(‹로 나갈 때 묻는 기준, 2026-12-04): 칩으로 열어 미리 채워진 값은 센 것에서 뺌
   const dirty =
     name.trim() !== (chip?.name ?? '') ||
-    amount !== null ||
-    maturity !== null ||
-    payment !== null ||
-    rateText !== '' ||
-    countText !== '' ||
     (grp ?? null) !== (chip?.grp ?? params.get('grp')) ||
     (kind ?? null) !== (chip?.kind ?? null);
 
@@ -135,10 +111,6 @@ export function F03AssetAdd() {
     setGrp(null);
     setKind(null);
     setName('');
-    setMaturity(null);
-    setPayment(null);
-    setRateText('');
-    setCountText('');
   };
   const pickGroup = (key: string) => {
     setChipKey(null);
@@ -155,34 +127,29 @@ export function F03AssetAdd() {
   };
 
   const save = async () => {
-    if (saving || !ready || !grp || !kind || amount === null) return;
+    if (saving || !ready || !grp || !kind) return;
     if (sameName && !dupOk) return setDupOk(true); // 같은 이름이면 한 번 확인
     setSaving(true);
     try {
-      const own: Owner = solo ? 'me' : owner;
       const isFirst = d.items.length === 0 && d.sums.length === 0;
-      const v = own === 'me' && !solo ? (vis ?? 'sum') : 'all';
+      // 명의는 ‘나’로 시작하고(상세에서 공동으로 바꿀 수 있다) 공개 범위는 전에 고른 기본값
+      const v = solo ? 'all' : (vis ?? 'all');
       // 처음 고른 공개 범위 = 내 새 항목 기본값(서버도 첫 저장 행으로 정하지만 명시)
-      if (own === 'me' && !solo && defaultVis === null && vis) {
+      if (!solo && defaultVis === null && vis) {
         await setAssetShareDefault(vis);
         void qc.invalidateQueries({ queryKey: qk.me });
       }
-      const rate = parseRate(rateText);
-      const count = parsePaidCount(countText);
       await insertAsset({
         side,
         grp,
         kind,
         name: name.trim(),
-        amount,
-        estimated,
-        owner: own === 'joint' ? 'joint' : 'person',
-        owner_user_id: own === 'me' ? (d.me?.id ?? null) : null,
+        // 2026-12-21 사용자 결정 ‘파일 먼저 만들기’: 금액·만기 같은 상세는 F-04에서 넣는다(0원으로 시작)
+        amount: 0,
+        estimated: false,
+        owner: 'person',
+        owner_user_id: d.me?.id ?? null,
         visibility: v,
-        maturity_date: folds.includes('maturity') ? maturity : null,
-        monthly_payment: folds.includes('payment') ? payment : null,
-        paid_count: folds.includes('count') && typeof count === 'number' ? count : null,
-        interest_rate: folds.includes('rate') && typeof rate === 'number' ? rate : null,
       });
       // 32 4-5 asset_added(2026-11-12 S8-07)
       track('asset_added', {
@@ -201,10 +168,9 @@ export function F03AssetAdd() {
         is_first: isFirst,
       });
       await refresh();
-      // 숨기기도 내 합계에는 더함(2026-11-13 H3)
-      toast(side === 'asset' ? copy.addedUp(m(amount)) : copy.addedDown(m(amount)));
-      // 2026-11-30 한 장 목록(F-01)으로: 순자산 + 새 종류 줄 + 순위 이동 줄이 한 화면에 있어 첫 자산 직후 따로 그리지 않음
-      nav('/assets', { replace: true });
+      toast(copy.fileMade(name.trim()));
+      // 2026-12-21: 만든 파일이 있는 폴더(F-02)로 — 그 파일을 누르면 F-04에서 상세를 넣는다
+      nav(assetSidePath(side), { replace: true });
     } catch {
       // 13 공통 상태 10번 저장 실패(2026-11-12 S8-16). 입력값은 그대로라 다시 누르면 됨
       toast(copy.saveFailed);
@@ -212,41 +178,6 @@ export function F03AssetAdd() {
       setSaving(false);
     }
   };
-
-  const foldLabel = (f: AssetFold) =>
-    f === 'maturity'
-      ? kind === 'deposit_money'
-        ? copy.foldContract
-        : copy.foldMaturity
-      : f === 'count'
-        ? copy.foldCount
-        : f === 'payment'
-          ? side === 'debt'
-            ? copy.foldRepay
-            : copy.foldPayment
-          : copy.foldRate;
-  const foldValue = (f: AssetFold): string | undefined =>
-    f === 'maturity'
-      ? (maturity ?? undefined)
-      : f === 'count'
-        ? countText.trim()
-          ? `${countText}${copy.paidCountUnit}`
-          : undefined
-        : f === 'payment'
-          ? payment !== null
-            ? m(payment)
-            : undefined
-          : rateText.trim()
-            ? `${rateText}%`
-            : undefined;
-
-  const ownerItems: { value: Owner; label: string }[] = [
-    // 내 명의 = 내 닉네임(2026-12-01 사용자 결정, 예전 ‘나’), 공동 = ‘공동’
-    { value: 'me', label: d.couple.myName || copy.ownerMe },
-    // 2026-12-07 사용자 결정(ADR 0013): 합류 전 ‘파트너 명의 대신 입력’은 없앴다 —
-    // 앱은 둘이어야 시작해 합류 전에는 자산 화면에 들어갈 수 없고, 연결을 끊은 뒤에는 상대가 없다
-    { value: 'joint', label: copy.joint },
-  ];
 
   return (
     <>
@@ -257,10 +188,9 @@ export function F03AssetAdd() {
           <FormHero
             lines={assetHero({
               name,
-              amount,
               money: m,
               what: copy.formWhat,
-              ask: copy.formAsk,
+              ask: copy.formAddAsk,
               verb: copy.formVerb,
             })}
           />
@@ -361,41 +291,6 @@ export function F03AssetAdd() {
             </p>
           )}
         </FormSection>
-        <FormSection
-          title={copy.formAmountQ[side]}
-          aside={
-            <button
-              type="button"
-              className="hg-btn hg-btn--link"
-              onClick={() => setSheet('unsure')}
-            >
-              {copy.unsure}
-            </button>
-          }
-        >
-          <FormAmount
-            label={copy.formAmountQ[side]}
-            sheetTitle={copy.formAmountKeypad[side]}
-            closeLabel={copy.close}
-            confirmLabel={copy.ok}
-            value={amount}
-            onChange={(v) => {
-              setAmount(v);
-              setEstimated(false);
-            }}
-            quick={grp && assetGroup(grp)?.big ? quickChips.big : quickChips.small}
-          />
-        </FormSection>
-        {!solo && (
-          <FormSection title={copy.formOwnerQ}>
-            <SegChoice<Owner>
-              label={copy.formOwnerQ}
-              items={ownerItems}
-              value={owner}
-              onChange={setOwner}
-            />
-          </FormSection>
-        )}
         {firstVis && (
           <FormSection title={copy.formVisQ}>
             <SegChoice<ShareVis>
@@ -406,47 +301,8 @@ export function F03AssetAdd() {
             />
           </FormSection>
         )}
-        {((showVis && !firstVis) || folds.length > 0) && (
-          <FormFolds>
-            {showVis && !firstVis && (
-              <FormFold
-                label={copy.formVisFold}
-                value={vis ? copy.vis[vis] : undefined}
-                onClick={() => setSheet('visibility')}
-              />
-            )}
-            {folds.map((f) => (
-              <FormFold
-                key={f}
-                label={foldLabel(f)}
-                value={foldValue(f)}
-                placeholder={copy.foldPick}
-                onClick={() => setSheet(f)}
-              />
-            ))}
-          </FormFolds>
-        )}
       </FormScreen>
       {leaveAsk.modal}
-      {sheet === 'unsure' && (
-        <BottomSheet title={copy.unsure} closeLabel={copy.close} onClose={close}>
-          <div className="hg-form__chips" role="group" aria-label={copy.unsure}>
-            {bands.goalAmount.map((b) => (
-              <Chip
-                key={b.label}
-                small
-                onClick={() => {
-                  setAmount(b.value);
-                  setEstimated(true);
-                  close();
-                }}
-              >
-                {b.label}
-              </Chip>
-            ))}
-          </div>
-        </BottomSheet>
-      )}
       {sheet === 'visibility' && (
         <BottomSheet title={copy.formVisQ} closeLabel={copy.close} onClose={close}>
           <SegChoice<ShareVis>
@@ -460,214 +316,7 @@ export function F03AssetAdd() {
           />
         </BottomSheet>
       )}
-      {sheet === 'maturity' && (
-        <MaturitySheet
-          title={foldLabel('maturity')}
-          value={maturity}
-          onClose={close}
-          onDone={setMaturity}
-        />
-      )}
-      {sheet === 'payment' && (
-        <PaymentSheet
-          title={foldLabel('payment')}
-          value={payment}
-          onClose={close}
-          onDone={setPayment}
-        />
-      )}
-      {sheet === 'count' && (
-        <TextSheet
-          title={foldLabel('count')}
-          value={countText}
-          mode="numeric"
-          help={copy.paidCountUnit}
-          clean={(t) => t.replace(/\D/g, '').slice(0, 3)}
-          error={(t) => (parsePaidCount(t) === 'bad' ? copy.countInvalid : undefined)}
-          clearLabel={countText ? copy.foldClear(foldLabel('count')) : undefined}
-          onClose={close}
-          onDone={setCountText}
-        />
-      )}
-      {sheet === 'rate' && (
-        <TextSheet
-          title={foldLabel('rate')}
-          value={rateText}
-          mode="decimal"
-          help="%"
-          clean={(t) => t.replace(/[^\d.]/g, '').slice(0, 4)}
-          error={(t) => (parseRate(t) === 'bad' ? copy.rateInvalid : undefined)}
-          clearLabel={rateText ? copy.foldClear(foldLabel('rate')) : undefined}
-          onClose={close}
-          onDone={setRateText}
-        />
-      )}
     </>
   );
 }
 
-/** 접힌 줄 시트 틀: 제목 + 본문 + ‘확인’ + 값이 있으면 ‘… 지우기’ */
-function FoldSheet({
-  title,
-  onClose,
-  clearLabel,
-  onClear,
-  disabled,
-  onConfirm,
-  children,
-}: {
-  title: string;
-  onClose: () => void;
-  clearLabel?: string;
-  onClear?: () => void;
-  disabled?: boolean;
-  onConfirm?: () => void;
-  children?: ReactNode;
-}) {
-  return (
-    <BottomSheet
-      title={title}
-      closeLabel={copy.close}
-      onClose={onClose}
-      actions={
-        <>
-          <Button
-            variant="primary"
-            block
-            disabled={disabled}
-            onClick={() => {
-              onConfirm?.();
-              onClose();
-            }}
-          >
-            {copy.ok}
-          </Button>
-          {clearLabel && (
-            <button
-              type="button"
-              className="hg-btn hg-btn--link"
-              style={{ alignSelf: 'center' }}
-              onClick={() => {
-                onClear?.();
-                onClose();
-              }}
-            >
-              {clearLabel}
-            </button>
-          )}
-        </>
-      }
-    >
-      {children}
-    </BottomSheet>
-  );
-}
-
-/** 월 납입·상환액 시트: 기존 키패드 */
-function PaymentSheet({
-  title,
-  value,
-  onClose,
-  onDone,
-}: {
-  title: string;
-  value: number | null;
-  onClose: () => void;
-  onDone: (v: number | null) => void;
-}) {
-  const [v, setV] = useState<number | null>(value);
-  return (
-    <FoldSheet
-      title={title}
-      onClose={onClose}
-      disabled={v === null}
-      onConfirm={() => onDone(v)}
-      clearLabel={value !== null ? copy.foldClear(title) : undefined}
-      onClear={() => onDone(null)}
-    >
-      <AmountInput label={title} value={v} onChange={setV} quick={quickChips.small} />
-    </FoldSheet>
-  );
-}
-
-/** 만기일 시트: 달력 시트(처음 보이는 달은 1년 뒤 오늘, F-03f와 같음, 2026-11-24 휠 대신) */
-function MaturitySheet({
-  title,
-  value,
-  onClose,
-  onDone,
-}: {
-  title: string;
-  value: string | null;
-  onClose: () => void;
-  onDone: (v: string | null) => void;
-}) {
-  const t = todayKst();
-  const next = `${Number(t.slice(0, 4)) + 1}${t.slice(4)}`;
-  return (
-    <DateSheet
-      title={title}
-      closeLabel={copy.close}
-      today={t}
-      value={value}
-      initial={next}
-      minYear={Number(t.slice(0, 4)) - 10}
-      maxYear={Number(t.slice(0, 4)) + 40}
-      onClose={onClose}
-      clearLabel={value ? copy.foldClear(title) : undefined}
-      onClear={() => {
-        onDone(null);
-        onClose();
-      }}
-      onDone={(v) => {
-        onDone(v);
-        onClose();
-      }}
-    />
-  );
-}
-
-/** 글자 칸 시트(납입 회차, 금리): 규칙 밖이면 오류 + 확인 비활성 */
-function TextSheet({
-  title,
-  value,
-  mode,
-  help,
-  clean,
-  error,
-  clearLabel,
-  onClose,
-  onDone,
-}: {
-  title: string;
-  value: string;
-  mode: 'numeric' | 'decimal';
-  help: string;
-  clean: (t: string) => string;
-  error: (t: string) => string | undefined;
-  clearLabel?: string;
-  onClose: () => void;
-  onDone: (v: string) => void;
-}) {
-  const [t, setT] = useState(value);
-  const err = t.trim() ? error(t) : undefined;
-  return (
-    <FoldSheet
-      title={title}
-      onClose={onClose}
-      disabled={!t.trim() || !!err}
-      onConfirm={() => onDone(t.trim())}
-      clearLabel={clearLabel}
-      onClear={() => onDone('')}
-    >
-      <Field
-        label={title}
-        inputMode={mode}
-        value={t}
-        onChange={(e) => setT(clean(e.target.value))}
-        error={err}
-        help={help}
-      />
-    </FoldSheet>
-  );
-}
