@@ -37,12 +37,14 @@ export function AddRow({
       aria-expanded={expanded}
       onClick={onClick}
     >
+      {/* 그림이 있으면 + 원은 두지 않는다(2026-12-21 사용자 결정 “폴더 추가에 + 없애자”) */}
       {art && hasIllustration(art) ? (
         <Illustration name={art} className="hg-addrow__art" />
-      ) : null}
-      <span className="hg-addrow__icon" aria-hidden="true">
-        <PlusIcon />
-      </span>
+      ) : (
+        <span className="hg-addrow__icon" aria-hidden="true">
+          <PlusIcon />
+        </span>
+      )}
       <span>{label.replace(/^\+\s*/, '')}</span>
     </button>
   );
