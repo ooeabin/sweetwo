@@ -200,8 +200,8 @@ test('요약: 순자산(평가금액 기준), 지난달 대비, 합계(재기획
   // 2026-12-21 ‘묶음 폴더 + 자산/부채 머리글’: 쪽 합계는 머리글, 폴더는 묶음마다
   const assetBlock = page.getByRole('region', { name: '자산', exact: true });
   const debtBlock = page.getByRole('region', { name: '부채', exact: true });
-  await expect(assetBlock.locator('.hg-sechead__meta')).toHaveText('19,400,000원');
-  await expect(debtBlock.locator('.hg-sechead__meta')).toHaveText('1,000,000원');
+  await expect(assetBlock.locator('.hg-sechead__count')).toHaveText('19,400,000원');
+  await expect(debtBlock.locator('.hg-sechead__count')).toHaveText('1,000,000원');
   await expect(page.getByRole('button', { name: /이번 달 계획/ })).toHaveCount(0);
   await expect(page.getByRole('tab')).toHaveCount(0);
   await axe(page);
@@ -474,7 +474,6 @@ test('추가: 어드민 항목 이름 목록(AD-19)을 칩에 입힘(숨긴 기�
   ];
   // 2026-12-20 ‘폴더 재구성’: F-01에는 ‘+ 추가’가 없다(폴더 안 ‘+ 파일 추가’). 추가 화면으로 바로 간다
   await page.goto('/assets/new');
-  await page.getByRole('button', { name: '직접 고르기' }).click();
   await page
     .getByRole('group', { name: '묶음', exact: true })
     .getByRole('button', { name: '예금·적금' })
@@ -580,19 +579,10 @@ test('자산 관리 빈 상태(F-01, 2026-12-03 안내 판): 주 버튼 → F-03
   await expect(page.locator('.hg-folder')).toHaveCount(0);
   await expect(page.getByRole('region', { name: '자산', exact: true })).toBeVisible();
   await axe(page);
+  // 2026-12-21 ‘대분류 = 폴더’: 폴더 칩 → 파일 칩 두 단계
   await page.goto('/assets/new');
   await heading(page, '자산 추가');
-  await page
-    .getByRole('group', { name: '자산 종류' })
-    .getByRole('button', { name: '적금', exact: true })
-    .click();
-  // 칩 표 칩을 고르면 그 칩이 골라진 채, 묶음·세부 종류 칩은 접힘(‘직접 고르기’로 펼침)
-  await expect(
-    page
-      .getByRole('group', { name: '자산 종류' })
-      .getByRole('button', { name: '적금', exact: true, pressed: true }),
-  ).toBeVisible();
-  await expect(page.getByRole('group', { name: '묶음', exact: true })).toHaveCount(0);
+  await pickAssetKind(page, '예금·적금', '적금');
   await expect(page.getByLabel('이름', { exact: true })).toHaveValue('적금');
 });
 
@@ -712,7 +702,7 @@ test('합계가 999억을 넘으면 “999억+”(S8-02): 요약, 목록, 홈 �
   await expect(page.getByRole('region', { name: '순자산', exact: true })).toContainText('999억+');
   // 2026-12-21 쪽 머리글 합계와 묶음 폴더 합계
   await expect(
-    page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__meta'),
+    page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__count'),
   ).toHaveText('999억+');
   await expect(page.getByRole('button', { name: '부동산 폴더 열기' })).toContainText('999억+');
   await page.goto('/assets/items?side=asset');

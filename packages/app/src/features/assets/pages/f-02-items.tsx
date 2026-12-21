@@ -14,7 +14,7 @@ import {
 import { useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
-import { money, useMask } from '../../../shared/mask';
+import { moneyOrDash, useMask } from '../../../shared/mask';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { ownerOf, useAssetsData } from '../data';
@@ -75,7 +75,8 @@ export function F02Items() {
   const side = assetSideOf(params.get('side')) ?? openGrp?.side ?? null;
   const d = useAssetsData();
   const { masked } = useMask();
-  const m = (v: number) => money(v, masked);
+  // 2026-12-21 사용자 결정: 자산 관리에서 아직 안 넣은 금액(0원)은 ‘-원’
+  const m = (v: number) => moneyOrDash(v, masked);
   const today = todayKst();
   const [sort, setSort] = useState<Sort>(readSort);
   const [sortOpen, setSortOpen] = useState(false);

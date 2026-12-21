@@ -204,8 +204,8 @@ test('F-01 폴더 홈: 순자산 → 막대 → 자산·부채 머리글과 묶�
   // 2026-12-21 사용자 결정 ‘묶음 폴더 + 자산/부채 머리글’: 폴더 = 묶음(예금·적금, 부동산…), 자산/부채는 머리글
   const assetBlock = page.getByRole('region', { name: '자산', exact: true });
   const debtBlock = page.getByRole('region', { name: '부채', exact: true });
-  await expect(assetBlock.locator('.hg-sechead__meta')).toHaveText('208,800,000원');
-  await expect(debtBlock.locator('.hg-sechead__meta')).toHaveText('121,000,000원');
+  await expect(assetBlock.locator('.hg-sechead__count')).toHaveText('208,800,000원');
+  await expect(debtBlock.locator('.hg-sechead__count')).toHaveText('121,000,000원');
   const realEstate = page.getByRole('button', { name: '부동산 폴더 열기' });
   await expect(realEstate.locator('.hg-folder__value')).toHaveText('180,000,000원');
   await expect(realEstate.locator('.hg-folder__count')).toHaveText('항목 1개');
@@ -357,7 +357,7 @@ test('한쪽만 입력하면 빈 쪽(부채)은 폴더 없이 ‘+ 파일 추가
   // 2026-12-21 ‘묶음 폴더’: 빈 쪽은 머리글 + ‘+ 파일 추가’만(폴더 없음)
   const debt = page.getByRole('region', { name: '부채', exact: true });
   await expect(debt.locator('.hg-folder')).toHaveCount(0);
-  await expect(debt.locator('.hg-sechead__meta')).toHaveText('0원');
+  await expect(debt.locator('.hg-sechead__count')).toHaveText('-원');
   await debt.getByRole('button', { name: '폴더 추가' }).click();
   await expect(page).toHaveURL(/\/assets\/new\?side=debt$/);
 });
@@ -374,7 +374,7 @@ const shotBoth = async (page: Page, name: string) => {
   await page.emulateMedia({ colorScheme: 'light' });
 };
 
-test('대분류 그림(2026-12-18, 2026-12-20 폴더 재구성): F-01 폴더 카드 그림, F-02 묶음 머리 제목 앞 20px, F-03 ‘더 보기’ 묶음 제목 앞 20px(칩은 글자만)', async ({
+test('대분류 그림: F-01 폴더 카드 그림, F-02 묶음 머리 제목 앞 20px', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -399,18 +399,5 @@ test('대분류 그림(2026-12-18, 2026-12-20 폴더 재구성): F-01 폴더 카
   await axe(page);
   await shotBoth(page, 'asset-art-f02');
 
-  // F-03: 칩은 글자만, ‘더 보기’로 펼친 묶음 제목 앞에 20px 대분류 그림(‘자주 쓰는 것’ 제목은 그림 없음)
-  await page.goto('/assets/new');
-  await expect(page.locator('.hg-chip__art')).toHaveCount(0);
-  await page.getByRole('button', { name: '더 보기' }).click();
-  const titles = page.locator('.hg-chipgroups__title');
-  await expect(titles.first().locator('.hg-form__qart')).toHaveCount(0);
-  const cash = page.locator('.hg-chipgroups__title', { hasText: '현금성' });
-  await expect(cash.locator('.hg-form__qart')).toHaveAttribute('src', /asset-cash/);
-  // 칩이 모두 ‘자주 쓰는 것’에 올라간 묶음(차: 자동차)은 묶음째 안 보임
-  const estate = page.locator('.hg-chipgroups__title', { hasText: '부동산' });
-  await expect(estate.locator('.hg-form__qart')).toHaveAttribute('src', /asset-realestate/);
-  await expect(page.locator('.hg-chip__art')).toHaveCount(0);
-  await axe(page);
-  await shotBoth(page, 'asset-art-f03');
+  // 2026-12-21 ‘대분류 = 폴더’: F-03의 칩 표(‘자주 쓰는 것’·‘더 보기’)는 없애고 폴더 칩 → 파일 칩 두 단계가 됐다
 });

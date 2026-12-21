@@ -1208,7 +1208,7 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 /* 사람 탭(W-01·W-02 찬우·예빈): 이름 앞 작은 Avatar */
 .hg-tab .hg-avatar { --avatar: 22px; margin-right: 6px; }
 .hg-sechead__title { margin: 0; font: var(--text-title-3); letter-spacing: -0.2px; }
-.hg-sechead__count { font: var(--text-title-3); color: var(--stone); font-variant-numeric: tabular-nums; }
+.hg-sechead__count { margin-left: auto; font: var(--text-title-3); color: var(--stone); font-variant-numeric: tabular-nums; }  /* 오른쪽 끝(2026-12-21: 자산 관리 쪽 머리글 합계를 한 줄 오른쪽에) */
 .hg-sechead__more { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 var(--space-1) 0 var(--space-2); border-radius: var(--radius-full); font: var(--text-label); font-weight: var(--weight-medium); color: var(--slate); text-decoration: none; }  /* 2026-11-09 머리 이동 링크(‘전체 보기 ›’ ‘캘린더 ›’ ‘5개 중 0개 완료 ›’)는 회색. 오렌지는 동작 글자 버튼만 */
 .hg-sechead__more:hover { background: var(--surface-alt); }
 .hg-sechead__action { margin-left: auto; display: inline-flex; align-items: center; flex: none; }  /* 2026-11-09 round 3 묶음 머리 오른쪽 글자 버튼(W-02 ‘모두 계획대로 했어요’) */

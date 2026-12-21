@@ -1,8 +1,6 @@
 import { insertAsset, qk, setAssetShareDefault } from '@sweetwo/api';
 import {
   assetChip,
-  assetChipGroupArt,
-  assetChipsOf,
   type AssetSide,
 } from '@sweetwo/core';
 import {
@@ -23,7 +21,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { useLeaveConfirm } from '../../../shared/confirm';
 import { money, useMask } from '../../../shared/mask';
-import { NameChipGroups } from '../../../shared/name-chips';
 import { toast } from '../../../shared/toast';
 import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
@@ -58,8 +55,6 @@ export function F03AssetAdd() {
   const [name, setName] = useState(chip?.name ?? '');
   // 칩 표(23 ‘자산·부채 칩 표’, 2026-11-30 F-01 빈 묶음 ‘+ … 추가’가 여는 자리): 고른 칩 key, ‘직접 고르기’로 묶음·세부 종류 칩을 펼쳤는지.
   // 묶음을 고른 채로 열면(?grp=, F-02 종류 목록 끝 ‘+ … 추가’) 처음부터 펼침
-  const [chipKey, setChipKey] = useState<string | null>(chip?.key ?? null);
-  const [manual, setManual] = useState(!chip && !!params.get('grp'));
   const [owner] = useState<Owner>('me');
   const [picked, setPicked] = useState<ShareVis | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
@@ -68,9 +63,8 @@ export function F03AssetAdd() {
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 입력하다 ‹로 나가면 확인
   const leaveAsk = useLeaveConfirm();
   const groups = useAssetGroups(side);
-  const chipTable = assetChipsOf(side);
   // 분석 asset_added entry(홈 ‘추가’ 메뉴 ?from=home, 검색 ‘바로 하기’ ?from=palette, 종류 칩 ?chip=, 그 밖 자산 관리)
-  const [entry, setEntry] = useState<'home' | 'assets' | 'palette' | 'chip'>(() => {
+  const [entry] = useState<'home' | 'assets' | 'palette' | 'chip'>(() => {
     if (params.get('chip')) return 'chip';
     const f = params.get('from');
     return f === 'home' || f === 'palette' ? f : 'assets';
@@ -106,21 +100,17 @@ export function F03AssetAdd() {
   const pickSide = (s: AssetSide) => {
     if (s === side) return;
     setSide(s);
-    setChipKey(null);
-    setManual(false);
     setGrp(null);
     setKind(null);
     setName('');
   };
   const pickGroup = (key: string) => {
-    setChipKey(null);
     setGrp(key);
     setKind(null);
     setName('');
     setDupOk(false);
   };
   const pickKind = (k: { key: string; name: string }) => {
-    setChipKey(null);
     setKind(k.key);
     setName(k.key === 'other' ? '' : k.name);
     setDupOk(false);
@@ -211,55 +201,20 @@ export function F03AssetAdd() {
         <div className="hg-list hg-list--plain">
           <ListRow label={copy.quickEntry} nav onClick={() => nav('/assets/quick')} />
         </div>
-        <FormSection title={copy.formKindQ}>
-          {/* 칩 표: 맨 위 ‘자주 쓰는 것’ 6개 + 끝 ‘직접 고르기’(묶음·세부 종류 칩을 펼침) + ‘더 보기’ 주제 묶음.
-              칩을 고르면 그 묶음·종류·이름을 채움(F-04에서 고침, 분석 entry chip) */}
-          <NameChipGroups
-            label={copy.chipGroupLabel[side]}
-            topTitle={copy.chipTopTitle}
-            top={chipTable.top}
-            groups={chipTable.groups.map((g) => ({ ...g, art: assetChipGroupArt(g.key) }))}
-            selected={chipKey}
-            onPick={(c) => {
-              const picked = assetChip(c.key);
-              if (!picked) return;
-              setChipKey(picked.key);
-              setManual(false);
-              setGrp(picked.grp);
-              setKind(picked.kind);
-              setName(picked.name);
-              setDupOk(false);
-              setEntry('chip');
-            }}
-            tail={
-              <Chip
-                small
-                selected={manual}
-                aria-expanded={manual}
-                onClick={() => {
-                  setManual(true);
-                  if (chipKey) {
-                    setChipKey(null);
-                    setGrp(null);
-                    setKind(null);
-                    setName('');
-                  }
-                }}
-              >
-                {copy.firstChipPick}
+        {/* 2026-12-21 사용자 결정 “대분류들을 폴더로 선택하고 소분류들을 그 안에서 파일로 선택하는 구조”:
+            1) 폴더(대분류) 고르기 → 2) 파일(소분류) 고르기 → 이름. 폴더 안 ‘+ 파일 추가’로 들어오면 1은 이미 골라져 있다.
+            예전 ‘자주 쓰는 것’ 칩 표(대·소분류를 섞어 한 번에 고르던 것)는 이 결정으로 없앴다 */}
+        <FormSection title={copy.folderQ}>
+          <div className="hg-form__chips" role="group" aria-label={copy.groupLabel}>
+            {groups.map((x) => (
+              <Chip key={x.key} small selected={grp === x.key} onClick={() => pickGroup(x.key)}>
+                {x.name}
               </Chip>
-            }
-          />
-          {manual && (
-            <div className="hg-form__chips" role="group" aria-label={copy.groupLabel}>
-              {groups.map((x) => (
-                <Chip key={x.key} small selected={grp === x.key} onClick={() => pickGroup(x.key)}>
-                  {x.name}
-                </Chip>
-              ))}
-            </div>
-          )}
-          {manual && g && (
+            ))}
+          </div>
+        </FormSection>
+        {g && (
+          <FormSection title={copy.fileQ}>
             <div className="hg-form__chips" role="group" aria-label={g.name}>
               {g.kinds.map((k) => (
                 <Chip
@@ -272,8 +227,9 @@ export function F03AssetAdd() {
                 </Chip>
               ))}
             </div>
-          )}
-        </FormSection>
+          </FormSection>
+        )}
+        {kind && (
         <FormSection title={copy.formNameQ}>
           <ShortText
             label={copy.formNameQ}
@@ -291,6 +247,7 @@ export function F03AssetAdd() {
             </p>
           )}
         </FormSection>
+        )}
         {firstVis && (
           <FormSection title={copy.formVisQ}>
             <SegChoice<ShareVis>

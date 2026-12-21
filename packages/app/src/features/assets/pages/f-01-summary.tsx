@@ -9,7 +9,7 @@ import {
 import { AddRow, Band, Button, FolderCard, List, MonthBars, SectionHeader } from '@sweetwo/ui';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
-import { money, moneyShort, useMask } from '../../../shared/mask';
+import { moneyOrDash, moneyShort, useMask } from '../../../shared/mask';
 import { netWorthTrend, RankBanner, SkelBody } from '../../frame';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
@@ -25,7 +25,8 @@ export function F01Summary() {
   const nav = useNavigate();
   const d = useAssetsData();
   const { masked } = useMask();
-  const m = (v: number) => money(v, masked);
+  // 2026-12-21 사용자 결정: 자산 관리에서 아직 안 넣은 금액(0원)은 ‘-원’
+  const m = (v: number) => moneyOrDash(v, masked);
 
   let body;
   if (d.failed) {
@@ -78,7 +79,8 @@ export function F01Summary() {
       const title = s === 'asset' ? copy.assetsLabel : copy.debtsLabel;
       return (
         <section className="hg-stack" aria-label={title}>
-          <SectionHeader title={title} meta={m(total)} />
+          {/* 2026-12-21 사용자 결정 “한 줄로”: 쪽 이름 왼쪽 + 합계 오른쪽 한 줄 */}
+          <SectionHeader title={title} count={m(total)} />
           {groups.length > 0 && (
             <div className="hg-folders">{groups.map((g) => folder(s, g))}</div>
           )}
