@@ -440,3 +440,35 @@ test('누구 것 칩(2026-12-21 사용자 결정): 사람 칩은 그 사람 + �
   await chips.getByRole('button', { name: '찬우' }).click();
   await expect(page.getByRole('region', { name: '자산', exact: true })).toBeVisible();
 });
+
+test('파트너 자산은 보기만(2026-12-21 사용자 결정): 파트너 칩에는 추가 칸이 없고, 상세도 고칠 수 없음', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  // 파트너가 ‘모두 보여 주기’로 입력한 항목(내가 고칠 수 없다)
+  db.assets.push(
+    asset({
+      id: 'yb1',
+      side: 'asset',
+      grp: 'cash',
+      kind: 'bank',
+      name: '예빈 통장',
+      amount: 3_000_000,
+      owner: 'person',
+      owner_user_id: 'yebin',
+      created_by: 'yebin',
+    }),
+  );
+  await page.goto('/assets');
+  const chips = page.getByRole('group', { name: '누구 것을 볼까요?' });
+  await chips.getByRole('button', { name: '예빈' }).click();
+  // 파트너 것을 볼 때는 ‘+ 폴더 추가’가 없다
+  await expect(page.getByRole('button', { name: '폴더 추가' })).toHaveCount(0);
+  // 파트너 명의 자산 상세는 ‘보기만’(금액 고치기·⋯ 없음)
+  await page.goto('/assets/yb1');
+  await expect(page.getByText(/볼 수만 있어요|보기만/)).toBeVisible();
+  await expect(page.getByRole('button', { name: '금액 고치기' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '항목 메뉴' })).toHaveCount(0);
+});

@@ -127,16 +127,19 @@ export function F01Summary() {
           {/* 2026-12-21 사용자 결정 “한 줄로”: 쪽 이름 왼쪽 + 합계 오른쪽 한 줄 */}
           {/* 쪽 이름 왼쪽 + 합계 오른쪽 끝 한 줄(2026-12-21) */}
           <SectionHeader title={title} count={m(total)} />
-          {/* 2026-12-21 사용자 결정 “진짜 폴더들이 있는 것처럼, 한 줄에 두 개씩”: 폴더 타일 그리드.
-              마지막 칸은 ‘+ 폴더 추가’(종류를 고르면 그 폴더가 생기고 그 안에 파일이 들어간다) */}
+          {/* 2026-12-21 사용자 결정 “진짜 폴더들이 있는 것처럼”: 폴더 타일 그리드.
+              마지막 칸은 ‘+ 폴더 추가’(종류를 고르면 그 폴더가 생기고 그 안에 파일이 들어간다).
+              같은 날 “파트너 자산은 수정·추가·삭제 안 되게 보는 것만”: 파트너 칩에서는 추가 칸을 두지 않는다 */}
           <div className="hg-folders">
             {groups.map((g) => folder(s, g))}
+            {who !== 'partner' && (
             <AddRow
               className="hg-folderadd"
               art={s === 'debt' ? 'hub-debts-folder' : 'hub-assets-folder'}
               label={copy.addFolderRow}
               onClick={() => nav(`/assets/new?side=${s}`)}
             />
+            )}
           </div>
         </section>
       );
@@ -151,6 +154,8 @@ export function F01Summary() {
             {copy.partnerWrote(partnerLabel(d.couple?.partnerName))}
           </p>
         )}
+        {/* 2026-12-21 사용자 결정 “누구 몫 칩은 순자산 위에 있어야지”(W-02와 같은 자리) */}
+        {chips}
         <section className="hg-stack hg-networth" aria-label={copy.ourNetWorth}>
           <span className="hg-networth__label">{copy.ourNetWorth}</span>
           <span className="hg-networth__value">{any ? m(nw.net) : formatWon(0)}</span>
@@ -178,7 +183,6 @@ export function F01Summary() {
         </section>
         {/* 2026-12-21 사용자 결정 “순자산 영역 아래에 굵은 디바이더, 자산/부채는 얇은 디바이더로” */}
         <Band />
-        {chips}
         <div className="hg-sides">
           {sideBlock('asset')}
           {sideBlock('debt')}
