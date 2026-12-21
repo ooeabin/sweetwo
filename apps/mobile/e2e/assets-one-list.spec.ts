@@ -3,7 +3,7 @@ import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding } from './mocks';
 
 // 자산 관리 ‘A안 한 장 목록’ + ‘그래프 먼저’(2026-11-30, docs/spec/23-assets.md F-01·F-02): 하위 탭 없이 순자산(평가금액)
-// → 달마다 순자산 막대(보기만) → ‘자산’ 묶음(SectionHeader + 종류별 합계 줄) → ‘부채’ 묶음 → “또래 가구 중간값 보기 ›”. 종류 줄 → F-02 종류 목록.
+// → 달마다 순자산 막대(보기만) → ‘자산’ 묶음(SectionHeader + 종류별 합계 줄) → ‘부채’ 묶음 → “또래 가구와 비교해 보기 ›”. 종류 줄 → F-02 종류 목록.
 // SHOTS=1이면 /tmp/shots/ab3-after-*.png 캡처(좁은 창·라이트·다크)
 
 const NOW = new Date('2026-10-07T10:00:00+09:00');
@@ -213,7 +213,7 @@ test('F-01 폴더 홈: 순자산 → 막대 → 큰 폴더 카드 둘(자산/부
   await expect(page.locator('.hg-addrow')).toHaveCount(0);
 
   // 맨 위 순위 줄은 없애고 아래 이동 줄로
-  await expect(page.getByRole('button', { name: '또래 가구 중간값 보기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '또래 가구와 비교해 보기' })).toBeVisible();
   // 막대는 첫 화면 순자산 바로 아래(예전 F-01 막대 그대로, 최근 6달 + 이번 달 값), 보기만(F-01b 없음, 2026-11-30)
   const bars = nw.getByRole('img', { name: '달마다 순자산, 2026년 10월 87,800,000원' });
   await expect(bars).toHaveClass(/hg-mbars/);
@@ -323,7 +323,7 @@ test('주소: ?side=로 폴더 열기, 옛 ?grp=는 그 묶음 side로 넘김, �
   }
 });
 
-test('빈 상태는 안내 판(2026-12-03 사용자 결정): 제목 + 번호 3줄 + 예시 판 + 아래 주 버튼 ‘자산 입력하기’', async ({
+test('빈 상태도 폴더 홈(2026-12-21 사용자 결정 “폴더 화면이 제일 먼저 보이게”)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -332,24 +332,22 @@ test('빈 상태는 안내 판(2026-12-03 사용자 결정): 제목 + 번호 3�
   db.assets.length = 0;
   db.partnerSums.length = 0;
   await page.goto('/assets');
-  // 한 장 목록 뼈대(순자산·묶음·순위 줄)는 없고 W-02 빈 상태와 같은 안내 판
-  await expect(page.getByRole('heading', { name: '우리 자산, 한 곳에서 보기' })).toBeVisible();
-  await expect(page.locator('.hg-networth')).toHaveCount(0);
-  await expect(page.getByRole('region', { name: '자산', exact: true })).toHaveCount(0);
-  await expect(page.locator('.hg-guide__step-title')).toHaveText([
-    '통장·투자·집을 입력해요',
-    '대출도 같이 넣으면 순자산이 나와요',
-    '달마다 얼마나 늘었는지 보여요',
-  ]);
-  const sample = page.locator('.hg-guide__sample');
-  await expect(sample.locator('.hg-guide__sample-head')).toContainText('순자산');
-  await expect(sample.locator('.hg-guide__sample-row')).toHaveCount(3);
+  // 안내 판(GuideEmpty)은 없애고 폴더 홈을 그대로 — 순자산 0원 + 폴더 카드 둘(‘항목 0개’)
+  await expect(page.getByRole('heading', { name: '우리 자산, 한 곳에서 보기' })).toHaveCount(0);
+  await expect(page.locator('.hg-guide__step-title')).toHaveCount(0);
+  await expect(page.locator('.hg-networth__value')).toHaveText('0원');
+  await expect(page.locator('.hg-folders .hg-folder')).toHaveCount(2);
+  await expect(page.locator('.hg-folders')).toContainText('항목 0개');
+  // 달마다 막대는 기록이 없어 그리지 않는다
+  await expect(page.locator('.hg-monthbars')).toHaveCount(0);
   await axe(page);
   await shot(page, 'ab3-after-f01-empty', ['narrow']);
-  // 아래 고정 주 버튼 → F-03(종류를 미리 고르지 않음)
-  await page.getByRole('button', { name: '자산 입력하기' }).click();
-  await expect(page).toHaveURL(/\/assets\/new$/);
+  // 추가는 폴더를 열어 ‘+ 파일 추가’로
+  await page.getByRole('button', { name: '자산 폴더 열기' }).click();
+  await page.getByRole('button', { name: '파일 추가' }).click();
+  await expect(page).toHaveURL(/\/assets\/new\?side=asset$/);
 });
+
 
 test('한쪽만 입력하면 빈 쪽(부채) 폴더 카드는 항목 0개, 열면 ‘+ 파일 추가’ 한 줄', async ({
   page,

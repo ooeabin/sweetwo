@@ -10,7 +10,6 @@ import {
   lineIsMine,
   homeOrder,
   monthCheck,
-  normalizeMarriage,
   pickHeroes,
   pickMonthLine,
   assetTileHint,
@@ -562,7 +561,7 @@ export function H01Home() {
       />
     ),
     // H-17 자산 순위 티저(2026-12-15 사용자 결정): 자산 관리·캘린더 아래, 흐릿한 분포 그림으로 누르게 함
-    rank: <HomeRankTeaser key="rank" relation={normalizeMarriage(sp.marriage_status)} />,
+    rank: <HomeRankTeaser key="rank" />,
     tiles: (
       <Fragment key="tiles">
         <HubTile

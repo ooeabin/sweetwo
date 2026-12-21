@@ -599,10 +599,10 @@ test('자산 관리 빈 상태(F-01, 2026-12-03 안내 판): 주 버튼 → F-03
   // 예전 회색 보조 버튼 ‘자산 입력하고 순위 보기’와 ‘무엇부터 입력해 볼까요?’ 칩 묶음은 없앰
   await expect(page.getByRole('button', { name: '자산 입력하고 순위 보기' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '무엇부터 입력해 볼까요?' })).toHaveCount(0);
-  // 2026-12-03: 빈 상태는 안내 판 하나(순위 이동 줄도 없음), 아래 고정 주 버튼으로 F-03
-  await expect(page.getByRole('button', { name: '또래 가구 중간값 보기' })).toHaveCount(0);
+  // 2026-12-21: 빈 상태도 폴더 홈(순위 줄은 그대로). 추가는 폴더를 열어 ‘+ 파일 추가’로
+  await expect(page.locator('.hg-folders .hg-folder')).toHaveCount(2);
   await axe(page);
-  await page.getByRole('button', { name: '자산 입력하기' }).click();
+  await page.goto('/assets/new');
   await heading(page, '자산 추가');
   await page
     .getByRole('group', { name: '자산 종류' })

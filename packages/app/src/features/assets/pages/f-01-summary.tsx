@@ -1,5 +1,5 @@
 import { assetOwnership, formatWon, formatYm, partnerLabel, type AssetSide } from '@sweetwo/core';
-import { Band, Button, FolderCard, GuideEmpty, List, MonthBars } from '@sweetwo/ui';
+import { Band, Button, FolderCard, List, MonthBars } from '@sweetwo/ui';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { money, moneyShort, useMask } from '../../../shared/mask';
@@ -11,7 +11,7 @@ import { assetGroupSummaries, assetSidePath } from '../groups';
 
 // F-01 폴더 홈(23 F-01, 2026-12-20 사용자 결정 ‘폴더 재구성’, 예전 2026-11-30 ‘A안 한 장 목록’): 하위 탭 없이 한 화면에
 // 순자산(이름표 13 → 큰 값 28/700, 늘 평가금액 기준 → 지난달 대비 문장) → 달마다 순자산 막대(MonthBars, 보기만)
-// → 띠 → 큰 폴더 카드 둘(📁 자산 / 📁 부채, 합계 + 항목 수 + ›, 누르면 그 side의 F-02 폴더 열기) → 띠 → “또래 가구 중간값 보기 ›”.
+// → 띠 → 큰 폴더 카드 둘(📁 자산 / 📁 부채, 합계 + 항목 수 + ›, 누르면 그 side의 F-02 폴더 열기) → 띠 → “또래 가구와 비교해 보기 ›”.
 // 빈 상태는 안내 판(제목 + 번호 3줄 + 예시 판 + 아래 고정 주 버튼 ‘자산 입력하기’, 2026-12-03 사용자 결정).
 // 합계·항목 수는 서버가 공개 단계대로 거른 값(내 ‘숨기기’ 포함, 파트너 ‘총액만’ 합계 포함, 파트너 ‘숨기기’ 없음) 그대로
 export function F01Summary() {
@@ -35,22 +35,9 @@ export function F01Summary() {
   } else {
     const nw = d.nw;
     const any = d.items.length > 0 || d.sums.length > 0;
-    // 2026-12-03 사용자 결정 “자산 관리 빈 상태일 때도 W-02 빈 상태처럼”: 자산·부채가 하나도 없으면
-    // 한 장 목록 뼈대 대신 안내 판(제목 + 번호 3줄 + 예시 판 + 아래 고정 주 버튼 ‘자산 입력하기’)
-    if (!any)
-      return (
-        <AssetsFrame>
-          <GuideEmpty
-            title={copy.guideTitle}
-            steps={copy.guideSteps}
-            sampleHead={copy.guideSampleHead}
-            sampleTag={copy.guideSampleTag}
-            sampleSr={copy.guideSampleSr}
-            rows={copy.guideSample}
-            action={{ label: copy.guideAction, onClick: () => nav('/assets/new') }}
-          />
-        </AssetsFrame>
-      );
+    // 2026-12-21 사용자 결정 “자산 관리에서 항목이 하나도 없을 때도 폴더 화면이 제일 먼저 보이게 해”:
+    // 예전 빈 상태(안내 판 GuideEmpty + 주 버튼 ‘자산 입력하기’, 2026-12-03)는 없앴다. 비어 있어도 폴더 홈을
+    // 그대로 보여 주고(순자산 0원, 막대는 기록이 없어 숨김, 폴더 카드 둘은 ‘항목 0개’), 추가는 폴더를 열어 ‘+ 파일 추가’로 한다
     const trend = any ? netWorthTrend(d.history, nw) : null;
     const change = trend?.change ?? null;
     const series = trend ? trend.series.slice(-6) : [];
@@ -122,7 +109,7 @@ export function F01Summary() {
         </section>
         <Band />
         <List>
-          {/* 자산 순위 줄(23 F-01 0번): (나)·자산 없음 “또래 가구 중간값 보기 ›”, (가) 순위 문장 + ‘확인하기’·광고 규칙 그대로 */}
+          {/* 자산 순위 줄(23 F-01 0번): (나)·자산 없음 “또래 가구와 비교해 보기 ›”, (가) 순위 문장 + ‘확인하기’·광고 규칙 그대로 */}
           <RankBanner />
         </List>
       </>

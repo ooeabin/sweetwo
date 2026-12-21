@@ -40,7 +40,8 @@ export const copy = {
   // ADR 0014로 다가오는 사이클 목록을 **미리** 만들어 월 수입날 전에도 이 띠가 뜬다. 그때는 월 수입날이라고
   // 하지 않고 날짜를 말한다. 개수는 ‘확인할 항목 n건’으로(2026-12-16 사용자 결정, 같은 날 ‘확인할 건 n개’에서 다시 다듬음)
   monthPayday: (n: number) => `월 수입날이에요. 확인할 항목 ${n}건`,
-  monthBefore: (start: string, n: number) => `${formatMonthDay(start)} 월 수입, 미리 확인할 항목 ${n}건`,
+  // 2026-12-21 사용자 결정 “미리 확인할 항목 ~건 → 확인 필요 항목 ~건”
+  monthBefore: (start: string, n: number) => `${formatMonthDay(start)} 월 수입, 확인 필요 항목 ${n}건`,
   monthAutoOnly: '이번 달은 자동으로 나가는 것뿐이에요',
   autoNext: (day: number, n: number) => `${day}일에 ${n}개 나가요`,
   monthReview: (start: string, n: number) => `${formatMonthDay(start)} 월 수입, 확인할 항목 ${n}건`,

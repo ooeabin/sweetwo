@@ -265,11 +265,12 @@ test('F-08 (나) 순위 없음: 또래 가구 중간값 한 줄(광고 없음) �
 }) => {
   const db = await start(page);
   await page.goto('/assets');
-  const banner = page.getByRole('button', { name: /또래 가구 중간값 보기/ });
+  // 2026-12-21 사용자 결정 ‘하나로 통일’: 홈 티저와 같은 “또래 가구와 비교해 보기”
+  const banner = page.getByRole('button', { name: /또래 가구와 비교해 보기/ });
   await expect(banner).toBeVisible();
   await expect(banner).not.toContainText('광고');
   // 2026-11-24 원 그래픽(“중간”)을 없앰, › 는 같은 줄 오른쪽 끝
-  await expect(banner).toHaveText('또래 가구 중간값 보기');
+  await expect(banner).toHaveText('또래 가구와 비교해 보기');
   await expect(banner.locator('.hg-rankrow__badge')).toHaveCount(0);
   await expect(banner.locator('.hg-chevron')).toBeVisible();
   // 2026-11-27 강약 기준 2차: 제목만인 순위 줄은 이동만 하는 줄 15/400(순자산 큰 값보다 먼저 눈이 가지 않게), 순자산 이름표 13
@@ -478,19 +479,20 @@ test('H-04 빈 타일(둘): “자산을 입력해 볼까요?” → F-01 빈 �
   await expect(tile(page)).not.toHaveClass(/hg-hubtile--point/);
   await shot(page, '1-home-empty-tile');
   await axe(page);
-  // 2026-12-03 사용자 결정 “자산 관리 빈 상태일 때도 W-02 빈 상태처럼”: 한 장 목록 뼈대 대신
-  // 안내 판(제목 + 번호 3줄 + 예시 판) + 아래 고정 주 버튼 ‘자산 입력하기’. 칩 표는 F-03 안
+  // 2026-12-21 사용자 결정 “항목이 하나도 없을 때도 폴더 화면이 제일 먼저”: 안내 판 대신 폴더 홈
+  // (순자산 0원 + 폴더 카드 둘, ‘항목 0개’). 추가는 폴더를 열어 ‘+ 파일 추가’로
   await tile(page).click();
   await expect(page).toHaveURL(/\/assets$/);
   await expect(page.getByText('예빈님이 자산을 입력했어요')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: '우리 자산, 한 곳에서 보기' })).toBeVisible();
-  await expect(page.locator('.hg-guide__step')).toHaveCount(3);
-  await expect(page.locator('.hg-guide__sample-badge')).toHaveText('예시');
-  await expect(page.locator('.hg-guide__sample-row > i')).toHaveCount(0); // 확인 점은 W-02만
+  await expect(page.getByRole('heading', { name: '우리 자산, 한 곳에서 보기' })).toHaveCount(0);
+  await expect(page.locator('.hg-guide__step')).toHaveCount(0);
+  await expect(page.locator('.hg-folders .hg-folder')).toHaveCount(2);
+  await expect(page.locator('.hg-folders')).toContainText('항목 0개');
   await shot(page, '2-f01-empty');
   await axe(page);
-  await page.getByRole('button', { name: '자산 입력하기' }).click();
-  await expect(page).toHaveURL(/\/assets\/new$/);
+  await page.getByRole('button', { name: '자산 폴더 열기' }).click();
+  await page.getByRole('button', { name: '파일 추가' }).click();
+  await expect(page).toHaveURL(/\/assets\/new\?side=asset$/);
   const chips = page.getByRole('group', { name: '자산 종류' });
   await expect(chips.getByRole('button')).toHaveText([
     '통장',
@@ -577,9 +579,7 @@ test('?grp= 는 그 묶음을 고른 채로 추가 화면을 엶', async ({ page
 
 test('F-03 칩 표 끝 ‘직접 고르기’는 묶음·세부 종류 칩을 펼침', async ({ page }) => {
   await start(page, { withAssets: false });
-  await page.goto('/assets');
-  await page.getByRole('button', { name: '자산 입력하기' }).click();
-  await expect(page).toHaveURL(/\/assets\/new$/);
+  await page.goto('/assets/new');
   await expect(page.getByRole('group', { name: '묶음', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '직접 고르기' }).click();
   await expect(page.getByRole('button', { name: '직접 고르기' })).toHaveAttribute(
