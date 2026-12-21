@@ -6,11 +6,8 @@ import {
 import {
   BottomSheet,
   Chip,
-  FormHero,
   FormScreen,
   FormSection,
-  LineTabs,
-  ListRow,
   QuestionSkeleton,
   SegChoice,
   ShortText,
@@ -20,13 +17,12 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { useLeaveConfirm } from '../../../shared/confirm';
-import { money, useMask } from '../../../shared/mask';
 import { toast } from '../../../shared/toast';
 import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
 import { assetSidePath } from '../groups';
 import { useAssetGroups, useAssetsData, useRefreshAssets } from '../data';
-import { assetFormReady, assetHero } from '../form-logic';
+import { assetFormReady } from '../form-logic';
 import { shareOptions, type ShareVis } from './f-03e-share';
 
 type Owner = 'me' | 'partner' | 'joint';
@@ -45,9 +41,8 @@ export function F03AssetAdd() {
   const d = useAssetsData();
   const refresh = useRefreshAssets();
   const qc = useQueryClient();
-  const { masked } = useMask();
   const chip = assetChip(params.get('chip'));
-  const [side, setSide] = useState<AssetSide>(
+  const [side] = useState<AssetSide>(
     chip ? chip.side : params.get('side') === 'debt' ? 'debt' : 'asset',
   );
   const [grp, setGrp] = useState<string | null>(chip?.grp ?? params.get('grp'));
@@ -78,7 +73,6 @@ export function F03AssetAdd() {
   const showVis = !solo && owner === 'me';
   const firstVis = showVis && defaultVis === null;
   const g = grp ? groups.find((x) => x.key === grp) : undefined;
-  const m = (v: number) => money(v, masked);
   const sameName = d.items.some((a) => a.name === name.trim());
   // 2026-12-21 사용자 결정 ‘파일 먼저 만들기’: 종류와 이름만 받는다(금액·명의·보조 값은 F-04 상세에서)
   const ready = assetFormReady({
@@ -97,13 +91,6 @@ export function F03AssetAdd() {
     (grp ?? null) !== (chip?.grp ?? params.get('grp')) ||
     (kind ?? null) !== (chip?.kind ?? null);
 
-  const pickSide = (s: AssetSide) => {
-    if (s === side) return;
-    setSide(s);
-    setGrp(null);
-    setKind(null);
-    setName('');
-  };
   const pickGroup = (key: string) => {
     setGrp(key);
     setKind(null);
@@ -174,33 +161,15 @@ export function F03AssetAdd() {
       <FormScreen
         title={copy.formTitle[side]}
         onBack={() => leaveAsk.tryLeave(dirty, goBack)}
-        hero={
-          <FormHero
-            lines={assetHero({
-              name,
-              money: m,
-              what: copy.formWhat,
-              ask: copy.formAddAsk,
-              verb: copy.formVerb,
-            })}
-          />
-        }
-        primary={{ label: copy.save, disabled: !ready, loading: saving }}
+        // 2026-12-21 사용자 결정 “이 형식으로 보이는 게 깔끔할 듯”(W-01e 1단계와 같은 모양):
+        // 큰 히어로 문장 없이 ‘1/2’ + 질문 줄 + 칩만 둔다
+        // 2026-12-21 사용자 결정: 폴더 고르기(1/2) → 파일 고르기·이름(2/2). 1단계는 고르면 바로 넘어가 주 버튼이 없다
+        step={{ index: grp ? 2 : 1, total: 2 }}
+        primary={grp ? { label: copy.save, disabled: !ready, loading: saving } : undefined}
         onSubmit={() => void save()}
       >
-        <LineTabs<AssetSide>
-          label={copy.sideLabel}
-          value={side}
-          onChange={pickSide}
-          items={[
-            { value: 'asset', label: copy.assetsLabel },
-            { value: 'debt', label: copy.debtsLabel },
-          ]}
-        />
-        {/* 2026-11-13 F-03q 입구: “큰 항목만 빠르게 입력하기 ›”. 2026-11-27 ‘버튼·색 정리’ 결정 6: 이동만 하는 한 줄은 목록 줄(ListRow nav, 15/400 ink-2 + ›) */}
-        <div className="hg-list hg-list--plain">
-          <ListRow label={copy.quickEntry} nav onClick={() => nav('/assets/quick')} />
-        </div>
+        {/* 2026-12-21 사용자 결정 “폴더 추가를 클릭하면 어떤 폴더를 추가할지 선택만 보이도록, 다른 기능들은 다 쓸데없음”:
+            자산·부채 밑줄 탭(쪽은 폴더 홈에서 이미 정해져 들어온다)과 ‘큰 항목만 빠르게 입력하기’ 줄은 없앴다 */}
         {/* 2026-12-21 사용자 결정 “대분류들을 폴더로 선택하고 소분류들을 그 안에서 파일로 선택하는 구조”:
             1) 폴더(대분류) 고르기 → 2) 파일(소분류) 고르기 → 이름. 폴더 안 ‘+ 파일 추가’로 들어오면 1은 이미 골라져 있다.
             예전 ‘자주 쓰는 것’ 칩 표(대·소분류를 섞어 한 번에 고르던 것)는 이 결정으로 없앴다 */}
@@ -248,7 +217,7 @@ export function F03AssetAdd() {
           )}
         </FormSection>
         )}
-        {firstVis && (
+        {firstVis && kind && (
           <FormSection title={copy.formVisQ}>
             <SegChoice<ShareVis>
               label={copy.formVisQ}

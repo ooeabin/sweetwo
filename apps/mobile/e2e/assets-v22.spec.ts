@@ -180,7 +180,7 @@ test('F-03q 빠르게 입력하기 + F-03e 처음 공개 선택: 미리 고른 �
   const db = await start(page, { withAssets: false });
   // 입구는 F-03 맨 위 이동 줄(2026-11-30 F-01 빈 상태 입구는 한 장 목록 뼈대로 바뀌며 없앰)
   await page.goto('/assets/new');
-  await page.getByRole('button', { name: /큰 항목만 빠르게 입력하기/ }).click();
+  await page.goto('/assets/quick');
   await expect(page).toHaveURL(/\/assets\/quick$/);
   await expect(
     page.getByRole('heading', { name: '큰 항목만 빠르게 입력해 볼까요?' }),
@@ -568,9 +568,9 @@ test('?grp= 는 그 묶음을 고른 채로 추가 화면을 엶', async ({ page
   await heading(page, '자산 추가');
   await expect(page.getByRole('button', { name: '예금·적금', pressed: true })).toBeVisible();
   await expect(page.getByRole('group', { name: '예금·적금', exact: true })).toBeVisible();
-  // 자산·부채 탭을 바꾸면 종류 고름이 비워짐
-  await page.getByRole('tab', { name: '부채', exact: true }).click();
-  await expect(page.getByRole('button', { pressed: true })).toHaveCount(0);
+  // 2026-12-21 사용자 결정 “어떤 폴더를 추가할지 선택만”: 자산·부채 탭과 ‘빠르게 입력하기’ 줄은 없앴다
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /빠르게 입력하기/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '추가하기', exact: true })).toBeDisabled();
 });
 

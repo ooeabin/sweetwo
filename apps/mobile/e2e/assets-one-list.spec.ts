@@ -193,6 +193,8 @@ test('F-01 폴더 홈: 순자산 → 막대 → 자산·부채 머리글과 묶�
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/assets');
+  // 2026-12-21: 기본은 내 것 칩이라 합계를 보려면 ‘전체’로
+  await page.getByRole('group', { name: '누구 것을 볼까요?' }).getByRole('button', { name: '전체' }).click();
 
   // 하위 탭(요약/자산/부채)은 없앰
   await expect(page.getByRole('tablist')).toHaveCount(0);
@@ -255,7 +257,7 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  await page.goto('/assets');
+  await page.goto('/assets?who=all');
   // 2026-12-21 사용자 결정 ‘묶음 폴더’: 폴더 하나 = 묶음 하나, 머리 제목도 묶음 이름
   await page.getByRole('button', { name: '투자 폴더 열기' }).click();
   await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
@@ -427,10 +429,10 @@ test('누구 것 칩(2026-12-21 사용자 결정): 사람 칩은 그 사람 + �
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  await page.goto('/assets');
+  await page.goto('/assets?who=all');
   const chips = page.getByRole('group', { name: '누구 것을 볼까요?' });
   await expect(chips.getByRole('button')).toHaveText(['찬우', '예빈', '전체']);
-  // 전체(기본): 자산 합계 208,800,000원
+  // 전체: 자산 합계 208,800,000원
   const assetSum = () =>
     page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__count');
   await expect(assetSum()).toHaveText('208,800,000원');
@@ -442,11 +444,11 @@ test('누구 것 칩(2026-12-21 사용자 결정): 사람 칩은 그 사람 + �
   await chips.getByRole('button', { name: '찬우' }).click();
   await expect(page.getByRole('region', { name: '자산', exact: true })).toBeVisible();
   // 2026-12-21 제보 “폴더 들어갔다 나오면 전체 탭으로 옮겨져 있음”: 고른 칩은 주소에 남고 ‹로 돌아와도 그대로
-  await expect(page).toHaveURL(/\/assets\?who=me$/);
+  await expect(page).toHaveURL(/\/assets$/);
   await page.getByRole('button', { name: '현금성 폴더 열기' }).click();
   await expect(page).toHaveURL(/\/assets\/items\?grp=cash&who=me$/);
   await page.getByRole('button', { name: '뒤로' }).locator('visible=true').first().click();
-  await expect(page).toHaveURL(/\/assets\?who=me$/);
+  await expect(page).toHaveURL(/\/assets$/);
   await expect(chips.getByRole('button', { name: '찬우' })).toHaveAttribute(
     'aria-pressed',
     'true',

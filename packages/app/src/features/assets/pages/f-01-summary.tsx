@@ -33,9 +33,11 @@ export function F01Summary() {
    */
   const [params, setParams] = useSearchParams();
   const param = params.get('who');
-  const who: AssetWho = param === 'me' || param === 'partner' ? param : 'all';
+  // 2026-12-21 제보 “자산 관리에 들어가면 전체 탭이 보임, 내 탭부터 보이는 게 자연스러움”:
+  // 주소에 아무 것도 없으면 내 것부터(‘전체’는 눌러서 본다)
+  const who: AssetWho = param === 'partner' || param === 'all' ? param : 'me';
   const setWho = (next: AssetWho) =>
-    setParams(next === 'all' ? {} : { who: next }, { replace: true });
+    setParams(next === 'me' ? {} : { who: next }, { replace: true });
   const { masked } = useMask();
   // 2026-12-21 사용자 결정: 자산 관리에서 아직 안 넣은 금액(0원)은 ‘-원’
   const m = (v: number) => moneyOrDash(v, masked);
