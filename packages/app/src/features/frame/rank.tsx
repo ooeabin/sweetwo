@@ -135,7 +135,7 @@ export { RankAdRequired };
  * 진짜 순위 숫자는 홈에 쓰지 않는다(설정 ‘홈에 보여 주기’를 켠 사람만 H-04 배지로 봄, 기본 끔).
  * 맛보기 “상위 10%”의 숫자는 흐리게 가린 **장식**이라 화면 읽기에서 숨기고, 버튼 이름은 제목으로 읽힌다
  */
-export function HomeRankTeaser() {
+export function HomeRankTeaser({ entry = 'home' }: { entry?: 'home' | 'assets' } = {}) {
   const r = useRank();
   const nav = useNavigate();
   const qc = useQueryClient();
@@ -152,7 +152,7 @@ export function HomeRankTeaser() {
     </>
   );
   const tap = (kind: 'empty' | 'unseen' | 'seen' | 'stale') =>
-    track('rank_banner_tapped', { state: kind, entry: 'home' });
+    track('rank_banner_tapped', { state: kind, entry });
   const go = (kind: 'empty' | 'unseen' | 'seen', to: string) => () => {
     tap(kind);
     nav(to);

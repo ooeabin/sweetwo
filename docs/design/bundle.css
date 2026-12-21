@@ -229,8 +229,8 @@ a.hg-btn { box-sizing: border-box; max-width: 100%; text-decoration: none; }
 .hg-folder__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .hg-folder__title { font: var(--text-body-strong); color: var(--ink); }  /* 15/700 */
 .hg-folder__value { font: var(--text-amount); color: var(--ink); }  /* 17/700 */
-.hg-folder__count { font: var(--text-caption); color: var(--stone); }  /* 13 stone */
-.hg-folder__chev { flex: none; color: var(--stone); }
+.hg-folder__count { flex: none; font: var(--text-caption); color: var(--stone); }  /* 13 stone. 2026-12-21 사용자 결정: 합계 아래가 아니라 › 바로 왼쪽 */
+.hg-folder__chev { flex: none; margin-left: var(--space-2); color: var(--stone); }
 .hg-folder:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-folder { transition: box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
 @media (hover: hover) { .hg-folder:hover { box-shadow: var(--shadow-2); } }
