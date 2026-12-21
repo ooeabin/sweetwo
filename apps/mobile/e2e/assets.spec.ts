@@ -189,6 +189,8 @@ test('요약: 순자산(평가금액 기준), 지난달 대비, 합계(재기획
     .first()
     .click();
   await expect(page).toHaveURL(/\/assets$/);
+  // 2026-12-21: 기본은 내 것 칩이라 둘의 합계를 보려면 ‘전체’로
+  await page.getByRole('group', { name: '누구 것을 볼까요?' }).getByRole('button', { name: '전체' }).click();
   // 2026-11-13 평가금액 기준: 3 + 10 + 2 + 파트너 총액만 440 = 1,940만, 부채 100만 → 1,840만(지난달 평가 1,600만)
   const nw = page.getByRole('region', { name: '순자산', exact: true });
   await expect(nw).toContainText('18,400,000원');
@@ -353,7 +355,7 @@ test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 공개 범�
   seed(db);
 
   // 2026-12-20 하위 탭 없음, 폴더 카드 → 폴더 열기(F-02 ?side=), 그 side 안 묶음 섹션
-  await page.goto('/assets');
+  await page.goto('/assets?who=all');
   await expect(page.getByRole('tablist')).toHaveCount(0);
   await page.getByRole('button', { name: '투자 폴더 열기' }).click();
   await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
