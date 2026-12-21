@@ -403,3 +403,21 @@ test('대분류 그림: F-01 폴더 카드 그림, F-02 묶음 머리 제목 앞
 
   // 2026-12-21 ‘대분류 = 폴더’: F-03의 칩 표(‘자주 쓰는 것’·‘더 보기’)는 없애고 폴더 칩 → 파일 칩 두 단계가 됐다
 });
+
+test('폴더 지우기(2026-12-21 사용자 결정): 폴더 안 내 파일을 모두 휴지통으로', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  await page.goto('/assets/items?grp=cash');
+  // 파일들이 타일로 보이고, 머리 ⋯에 ‘폴더 지우기’
+  await expect(page.locator('.hg-file').first()).toBeVisible();
+  await page.getByRole('button', { name: '항목 메뉴' }).click();
+  await page.getByRole('menuitem', { name: '폴더 지우기' }).click();
+  const ask = page.getByRole('alertdialog');
+  await expect(ask).toContainText('현금성 폴더를 지울까요?');
+  await expect(ask).toContainText('휴지통에서 30일 안에 되살릴 수 있어요');
+  await ask.getByRole('button', { name: '지울게요' }).click();
+  await expect(page).toHaveURL(/\/assets$/);
+  await expect(page.getByText('현금성 폴더를 휴지통으로 옮겼어요')).toBeVisible();
+  await expect(page.getByRole('button', { name: '현금성 폴더 열기' })).toHaveCount(0);
+});

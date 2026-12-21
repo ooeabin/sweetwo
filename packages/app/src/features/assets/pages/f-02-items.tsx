@@ -1,5 +1,5 @@
 import type { Asset } from '@sweetwo/api';
-import { daysBetween, formatDot, investSummary, partnerLabel, todayKst } from '@sweetwo/core';
+import { daysBetween, investSummary, partnerLabel, todayKst } from '@sweetwo/core';
 import {
   AddRow,
   Badge,
@@ -7,17 +7,23 @@ import {
   Button,
   ChoiceCards,
   Icon,
+  Illustration,
   ListRow,
+  Menu,
   PageHeader,
   SectionHeader,
 } from '@sweetwo/ui';
 import { useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { trashAsset } from '@sweetwo/api';
 import { useBackOr } from '../../../shared/back-or';
+import { useRemoveConfirm } from '../../../shared/confirm';
+import { sharedCopy } from '../../../shared/copy';
+import { toast } from '../../../shared/toast';
 import { moneyOrDash, useMask } from '../../../shared/mask';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
-import { ownerOf, useAssetsData } from '../data';
+import { canEdit, ownerOf, useAssetsData, useRefreshAssets } from '../data';
 import { assetGroupTitleArt } from '../group-art';
 import {
   assetGroupOf,
@@ -80,6 +86,10 @@ export function F02Items() {
   const today = todayKst();
   const [sort, setSort] = useState<Sort>(readSort);
   const [sortOpen, setSortOpen] = useState(false);
+  // 2026-12-21 사용자 결정 “폴더 삭제 가능해야 함”: 폴더 안 내 파일을 모두 휴지통으로 보낸다
+  const [busy, setBusy] = useState(false);
+  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeTrashBody, busy });
+  const refresh = useRefreshAssets();
   if (!side) return <Navigate to="/assets" replace />;
   if (d.loading) return <LoadingFrame sub="detail" current="assets" />;
   const pickSort = (key: SortKey) => {
@@ -107,34 +117,40 @@ export function F02Items() {
   const groups = openGrp ? all.filter((g) => g.key === openGrp.key) : all;
   const rowCount = groups.reduce((t, x) => t + x.rows.length, 0);
   const inv = investSummary(d.items, d.sums);
+  // 이 폴더에서 내가 지울 수 있는 파일(파트너 ‘총액만’ 줄은 지울 수 없다)
+  const mineInFolder = openGrp
+    ? groups.flatMap((g) => g.rows).filter((a) => canEdit(a, d.me?.id))
+    : [];
 
-  const row = (a: Asset) => {
+  /**
+   * 파일 한 장(2026-12-21 사용자 결정 “폴더로 클릭해서 들어가면 항목들이 파일 형태로 보여야 함”):
+   * 폴더 타일(F-01)과 같은 리듬의 세로 타일 — 파일 그림 60px + 이름(15/700) + 금액(13 slate) + 꼬리표 한 줄
+   */
+  const file = (a: Asset) => {
     const o = ownerOf(a, d);
     const mine = a.owner_user_id === d.me?.id;
     const updated = todayKst(new Date(a.updated_at)); // KST 날짜
     const stale = daysBetween(updated, today) > STALE_DAYS;
+    const tags = [
+      // 공동 명의는 파일에서도 보이게(내 것은 굳이 적지 않음)
+      a.owner === 'joint' ? copy.joint : null,
+      mine && a.visibility !== 'all' ? copy.visShort[a.visibility] : null,
+      a.estimated ? copy.estimatedTag : null,
+      stale ? copy.checkAmount : null,
+    ].filter(Boolean);
     return (
-      <ListRow
+      <button
         key={a.id}
-        label={
-          <span className="hg-row" style={{ gap: 'var(--space-2)' }}>
-            {a.name}
-            {mine && a.visibility !== 'all' && (
-              <Badge kind="temp">{copy.visShort[a.visibility]}</Badge>
-            )}
-            {a.estimated && <Badge kind="temp">{copy.estimatedTag}</Badge>}
-          </span>
-        }
-        sub={
-          stale
-            ? copy.checkAmount
-            : a.side === 'debt' && a.monthly_payment
-              ? `${copy.monthlyRepay(m(a.monthly_payment))}, ${o.name}`
-              : `${o.name}, ${copy.updated(formatDot(updated))}`
-        }
-        value={m(a.amount)}
+        type="button"
+        className="hg-file"
+        aria-label={`${a.name} ${m(a.amount)}, ${o.name}`}
         onClick={() => nav(`/assets/${a.id}`)}
-      />
+      >
+        <Illustration name="hub-file" className="hg-file__art" />
+        <span className="hg-file__name">{a.name}</span>
+        <span className="hg-file__value">{m(a.amount)}</span>
+        {tags.length > 0 && <span className="hg-file__tag">{tags.join(', ')}</span>}
+      </button>
     );
   };
 
@@ -145,6 +161,16 @@ export function F02Items() {
       <section key={g.key} className="hg-stack" aria-label={g.name}>
         {/* 묶음 합계(F-01 폴더 합계의 한 부분, 내 ‘숨기기’ 포함 H3). 제목 앞 20px 대분류 그림(2026-12-18) */}
         <SectionHeader lead={assetGroupTitleArt(side, g.key)} title={g.name} count={m(g.total)} />
+        <div className="hg-files">
+          {sorted.map(file)}
+          {/* 폴더 안 ‘+ 파일 추가’: 그 묶음(grp)을 고른 채 F-03(?grp=) */}
+          <AddRow
+            className="hg-folderadd"
+            art="hub-file"
+            label={copy.addFileRow}
+            onClick={() => nav(`/assets/new?side=${side}&grp=${g.key}`)}
+          />
+        </div>
         <div className="hg-list">
           {g.key === 'invest' && inv.gain !== null && inv.gain !== 0 && (
             // 9번 투자 묶음 줄(누를 수 없음): “안 판 수익 +200만 원(+25%)”. 보조 정보 줄(2026-11-27 강약 기준 2차)
@@ -155,7 +181,6 @@ export function F02Items() {
               </span>
             </div>
           )}
-          {sorted.map(row)}
           {g.partner && (
             <ListRow
               label={
@@ -168,20 +193,49 @@ export function F02Items() {
             />
           )}
         </div>
-        {/* 폴더 안 ‘+ 파일 추가’: 그 묶음(grp)을 고른 채 F-03(?grp=) */}
-        <AddRow
-          block
-          className="hg-addrow--file"
-          label={copy.addFileRow}
-          onClick={() => nav(`/assets/new?side=${side}&grp=${g.key}`)}
-        />
       </section>
     );
   };
 
   const body = (
     <div key="g" className="hg-stack hg-detail">
-      <PageHeader title={sideName} backLabel={copy.back} onBack={goBack} />
+      <PageHeader
+        title={sideName}
+        backLabel={copy.back}
+        onBack={goBack}
+        action={
+          // 2026-12-21 사용자 결정 “폴더 삭제 가능해야 함”: 묶음 폴더를 열었고 내가 지울 수 있는 파일이 있을 때만
+          openGrp && mineInFolder.length > 0 ? (
+            <Menu
+              label={copy.menu}
+              actions={[
+                {
+                  label: copy.folderRemove,
+                  danger: true,
+                  onSelect: () =>
+                    removeAsk.ask(copy.folderName(openGrp.name), () => {
+                      void (async () => {
+                        if (busy) return;
+                        setBusy(true);
+                        try {
+                          for (const a of mineInFolder) await trashAsset(a.id);
+                          await refresh();
+                          toast(copy.folderRemoved(openGrp.name));
+                          nav('/assets', { replace: true });
+                        } catch {
+                          toast(copy.saveFailed);
+                        } finally {
+                          setBusy(false);
+                        }
+                      })();
+                    }),
+                },
+              ]}
+            />
+          ) : undefined
+        }
+      />
+      {removeAsk.modal}
       {/* 못 불러오면 F-01과 같은 오류 카드 + ‘다시 시도’(2026-11-12 QA 8구간 S8-04) */}
       {d.failed && (
         <div className="hg-card hg-stack">

@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (240600a0). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (b07eb01c). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2866,6 +2866,15 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-addrow { display: inline-flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: 0; box-sizing: border-box; border: 0; border-radius: 0; background: none; color: var(--ink-2); font: var(--text-value); text-align: left; cursor: pointer; }
 .hg-addrow__icon { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-full); background: var(--surface-alt); color: var(--slate); }
 .hg-addrow--block { display: flex; width: 100%; }
+/* 파일 타일(2026-12-21 사용자 결정 “폴더에 들어가면 항목들이 파일 형태로”): 폴더 타일과 같은 리듬 */
+.hg-files { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4) var(--space-2); }
+.hg-file { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-3) var(--space-2); border: 0; background: none; color: var(--ink); font: inherit; text-align: center; cursor: pointer; }
+.hg-file__art { width: 56px; height: 56px; }
+.hg-file__name { font: var(--text-body-strong); color: var(--ink); }
+.hg-file__value { font: var(--text-caption); color: var(--slate); }
+.hg-file__tag { font: var(--text-caption); color: var(--stone); }
+@media (hover: hover) { .hg-file:hover .hg-file__name { color: var(--ink-2); } }
+
 /* ‘+ 폴더 추가’ 타일(2026-12-21): 폴더 칸과 같은 자리에 점선 사각 + 글자 */
 .hg-folderadd { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); min-height: 0; padding: var(--space-3) var(--space-2); border: 0; background: none; color: var(--ink-2); }
 .hg-folderadd .hg-addrow__art { width: 60px; height: 60px; padding: var(--space-3); box-sizing: border-box; border: 1px dashed var(--hairline); border-radius: var(--radius-lg); opacity: 0.6; }

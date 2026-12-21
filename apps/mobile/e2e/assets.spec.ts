@@ -318,7 +318,7 @@ test('자산·부채 목록: 통장 역할 배지 없음, 투자 묶음 줄, 정
   const cash = page.getByRole('region', { name: '현금성' });
   // 통장 역할 배지는 재기획으로 없앰
   await expect(cash.getByRole('button', { name: /생활비 통장/ })).not.toContainText('공동 생활비');
-  const names = () => cash.locator('.hg-listrow').allTextContents();
+  const names = () => cash.locator('.hg-file').allTextContents();
   // 기본 = 금액 큰 순
   expect((await names())[0]).toContain('생활비 통장');
   // 2026-11-24 정렬 칩 넷 대신 글자 버튼 “금액순” 하나 + 시트(고른 것을 다시 고르면 반대로)
@@ -530,9 +530,9 @@ test('주택 대출: 파일을 만들고 상세에서 월 상환액을 넣으면
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.assets.at(-1)?.monthly_payment).toBe(1_200_000);
   await page.goto('/assets/items?grp=housing_loan');
-  await expect(page.getByRole('button', { name: /주택담보대출/ })).toContainText(
-    '매달 1,200,000원',
-  );
+  // 2026-12-21 파일 타일에는 이름·금액만(월 상환액은 상세에서 본다)
+  await page.getByRole('button', { name: /주택담보대출/ }).first().click();
+  await expect(page.getByRole('button', { name: /월 상환액/ })).toContainText('1,200,000원');
 });
 
 test('F-04 금액 충돌(30 동기화 2장): 예빈님이 1분 안에 같은 금액을 바꿨으면 고르기 → 예빈님 값이면 그대로', async ({
