@@ -3,7 +3,7 @@ import { axe as runAxe } from './axe';
 import { fakeBridge, fb } from './fake-bridge';
 import { homeTask } from './home-tasks';
 import { type MemDb, mockOnboarding, YEBIN } from './mocks';
-import { fillAmount, pickAssetKind } from './form';
+import { pickAssetKind } from './form';
 
 // 자산 관리 v2.2(23 ‘자산 관리 v2.2’, 06 7-8, ADR 0009 결정 11·13): F-01 평가금액(2026-11-30 원금 전환 없앰), F-03q 빠르게 입력하기,
 // F-03e 첫 공개 선택(미리 고른 값 없음, ‘총액만 보여 주기’), F-08 두 상태(pair / 또래 중간값), 첫 결과 광고 없음,
@@ -159,8 +159,10 @@ test('F-01·F-02·홈 H-04: 내 ‘숨기기’ 항목은 파트너에게만 안
   // 300 + 1,000 + 숨김 500 − 100 = 1,700만
   const nw = page.getByRole('region', { name: '순자산', exact: true });
   await expect(nw).toContainText('17,000,000원');
-  // 2026-12-20 ‘폴더 재구성’: 자산 폴더 카드 합계에 숨김 500만도 더함(H3)
-  await expect(page.getByRole('button', { name: '자산 폴더 열기' })).toContainText('18,000,000원');
+  // 2026-12-21 ‘묶음 폴더’: 자산 머리글 합계에 숨김 500만도 더함(H3)
+  await expect(
+    page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__meta'),
+  ).toHaveText('18,000,000원');
   await page.goto('/assets/items?side=asset');
   // 숨김 알약은 그대로, 묶음 머리 합계(현금성)에 숨김 500만도 더함
   await expect(page.getByText('숨김', { exact: true })).toBeVisible();
@@ -486,12 +488,14 @@ test('H-04 빈 타일(둘): “자산을 입력해 볼까요?” → F-01 빈 �
   await expect(page.getByText('예빈님이 자산을 입력했어요')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '우리 자산, 한 곳에서 보기' })).toHaveCount(0);
   await expect(page.locator('.hg-guide__step')).toHaveCount(0);
-  await expect(page.locator('.hg-folders .hg-folder')).toHaveCount(2);
-  await expect(page.locator('.hg-folders')).toContainText('항목 0개');
+  await expect(page.locator('.hg-folder')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: '자산', exact: true })).toBeVisible();
   await shot(page, '2-f01-empty');
   await axe(page);
-  await page.getByRole('button', { name: '자산 폴더 열기' }).click();
-  await page.getByRole('button', { name: '파일 추가' }).click();
+  await page
+    .getByRole('region', { name: '자산', exact: true })
+    .getByRole('button', { name: '폴더 추가' })
+    .click();
   await expect(page).toHaveURL(/\/assets\/new\?side=asset$/);
   const chips = page.getByRole('group', { name: '자산 종류' });
   await expect(chips.getByRole('button')).toHaveText([
@@ -533,7 +537,7 @@ test('H-04 빈 타일(둘): “자산을 입력해 볼까요?” → F-01 빈 �
   await page.goto('/assets');
   const nw = page.getByRole('region', { name: '순자산', exact: true });
   await expect(nw).toContainText('23,000,000원');
-  await expect(page.getByRole('button', { name: '자산 폴더 열기' })).toContainText('23,000,000원');
+  await expect(page.getByRole('button', { name: '현금성 폴더 열기' })).toContainText('23,000,000원');
   await shot(page, '3-f01-after-first');
   await axe(page);
   const saved = db.assets.filter((a) => !a.deleted_at);

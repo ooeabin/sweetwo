@@ -23,7 +23,6 @@ import {
   assetGroupOf,
   assetGroupSummaries,
   assetSideOf,
-  assetSidePath,
   type AssetGroupSummary,
 } from '../groups';
 
@@ -65,24 +64,22 @@ const saveSort = (s: Sort) => {
 // 머리 ‹ + side 이름(“자산”/“부채”). side 안 모든 묶음(grp)을 섹션으로(묶음 머리 + 항목 줄 + ‘+ 파일 추가’).
 // 줄 = 이름(+ 공개 범위, 대신 입력, 추정) / 명의, 수정일 / 금액 → F-04. 파트너 ‘총액만’은 한 줄(누를 수 없음).
 // 정렬(이름, 명의, 금액, 수정일)은 기기에 기억(섹션 안에서만). 투자 묶음 맨 위 “안 판 수익”.
-// 옛 주소 `?grp=`(캘린더 만기일 등)는 그 grp의 side로 되돌림(assetSidePath). side·grp 둘 다 없거나 모르면 F-01로
+// `?grp=`는 그 묶음 폴더 하나(머리 제목 = 묶음 이름), `?side=`는 그 쪽 전체. 둘 다 없거나 모르면 F-01로
 export function F02Items() {
   const nav = useNavigate();
   const goBack = useBackOr('/assets');
   const [params] = useSearchParams();
-  // 옛 `?grp=` 링크는 그 묶음이 속한 side의 폴더 열기(?side=)로 되돌린다
-  const legacyGrp = assetGroupOf(params.get('grp'));
-  const side = assetSideOf(params.get('side'));
+  // 2026-12-21 사용자 결정 ‘묶음 폴더’: `?grp=`는 그 묶음 폴더 하나만 연다(캘린더 만기일 등 옛 링크도 같은 화면).
+  // `?side=`는 그 쪽 전체(파일을 막 만들었을 때처럼 묶음을 가리지 않고 볼 때)
+  const openGrp = assetGroupOf(params.get('grp'));
+  const side = assetSideOf(params.get('side')) ?? openGrp?.side ?? null;
   const d = useAssetsData();
   const { masked } = useMask();
   const m = (v: number) => money(v, masked);
   const today = todayKst();
   const [sort, setSort] = useState<Sort>(readSort);
   const [sortOpen, setSortOpen] = useState(false);
-  if (!side) {
-    if (legacyGrp) return <Navigate to={assetSidePath(legacyGrp.side)} replace />;
-    return <Navigate to="/assets" replace />;
-  }
+  if (!side) return <Navigate to="/assets" replace />;
   if (d.loading) return <LoadingFrame sub="detail" current="assets" />;
   const pickSort = (key: SortKey) => {
     const next = { key, asc: sort.key === key ? !sort.asc : FIRST_ASC[key] };
@@ -101,8 +98,12 @@ export function F02Items() {
             : a.updated_at.localeCompare(b.updated_at);
     return (sort.asc ? v : -v) || b.amount - a.amount;
   };
-  const sideName = side === 'asset' ? copy.assetsLabel : copy.debtsLabel;
-  const groups = assetGroupSummaries(d.items, d.sums, side);
+  // 묶음 폴더를 열었으면 머리 제목은 그 묶음 이름(“예금·적금”), side 전체면 “자산”/“부채”.
+  // 파트너 합계 줄의 말은 늘 쪽 이름(“예빈님 자산 2개”)이라 따로 둔다
+  const sideWord = side === 'asset' ? copy.assetsLabel : copy.debtsLabel;
+  const sideName = openGrp ? openGrp.name : sideWord;
+  const all = assetGroupSummaries(d.items, d.sums, side);
+  const groups = openGrp ? all.filter((g) => g.key === openGrp.key) : all;
   const rowCount = groups.reduce((t, x) => t + x.rows.length, 0);
   const inv = investSummary(d.items, d.sums);
 
@@ -158,7 +159,7 @@ export function F02Items() {
             <ListRow
               label={
                 <span className="hg-row" style={{ gap: 'var(--space-2)' }}>
-                  {copy.partnerSum(partnerLabel(d.couple?.partnerName), sideName, g.partner.n)}
+                  {copy.partnerSum(partnerLabel(d.couple?.partnerName), sideWord, g.partner.n)}
                   <Badge kind="temp">{copy.partnerPill}</Badge>
                 </span>
               }

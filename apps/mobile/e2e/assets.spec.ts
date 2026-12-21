@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding, mockRealtime } from './mocks';
 import { pickYear } from './wheel';
-import { fillAmount, fillAssetName, openFold, pickAssetKind } from './form';
+import { fillAssetName, pickAssetKind } from './form';
 
 /** 추가 입구: 넓은 창은 제목 줄 버튼, 좁은 창은 화면 안 회색 ‘+ … 추가’ 줄(AddRow, 2026-11-09 + 버튼 대신) */
 // ‘+ … 추가’ 줄. 뼈대(hg-skelpart)의 자리표시 줄은 빼고 본다(2026-12-09 뼈대 모양 2차)
@@ -197,17 +197,17 @@ test('요약: 순자산(평가금액 기준), 지난달 대비, 합계(재기획
   await expect(page.locator('.hg-listrow', { hasText: '예상 순자산' })).toHaveCount(0);
   // 2026-11-30 ‘원금으로 보기’ 전환은 없앰
   await expect(page.getByRole('button', { name: /원금으로 보기/ })).toHaveCount(0);
-  // 2026-12-20 ‘폴더 재구성’: 큰 폴더 카드 둘(자산/부채, side 합계 + 항목 수), 누르면 F-02 폴더 열기(?side=)
-  const assetFolder = page.getByRole('button', { name: '자산 폴더 열기' });
-  const debtFolder = page.getByRole('button', { name: '부채 폴더 열기' });
-  await expect(assetFolder).toContainText('19,400,000원');
-  await expect(debtFolder).toContainText('1,000,000원');
+  // 2026-12-21 ‘묶음 폴더 + 자산/부채 머리글’: 쪽 합계는 머리글, 폴더는 묶음마다
+  const assetBlock = page.getByRole('region', { name: '자산', exact: true });
+  const debtBlock = page.getByRole('region', { name: '부채', exact: true });
+  await expect(assetBlock.locator('.hg-sechead__meta')).toHaveText('19,400,000원');
+  await expect(debtBlock.locator('.hg-sechead__meta')).toHaveText('1,000,000원');
   await expect(page.getByRole('button', { name: /이번 달 계획/ })).toHaveCount(0);
   await expect(page.getByRole('tab')).toHaveCount(0);
   await axe(page);
 
-  await debtFolder.click();
-  await expect(page).toHaveURL(/\/assets\/items\?side=debt/);
+  await debtBlock.getByRole('button', { name: /폴더 열기/ }).first().click();
+  await expect(page).toHaveURL(/\/assets\/items\?grp=/);
   await expect(page.getByRole('button', { name: /신용대출/ })).toContainText('금액이 맞나요?');
 });
 
@@ -355,8 +355,8 @@ test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 공개 범�
   // 2026-12-20 하위 탭 없음, 폴더 카드 → 폴더 열기(F-02 ?side=), 그 side 안 묶음 섹션
   await page.goto('/assets');
   await expect(page.getByRole('tablist')).toHaveCount(0);
-  await page.getByRole('button', { name: '자산 폴더 열기' }).click();
-  await expect(page).toHaveURL(/\/assets\/items\?side=asset$/);
+  await page.getByRole('button', { name: '투자 폴더 열기' }).click();
+  await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
   const invest = page.getByRole('region', { name: '투자' });
   await expect(invest.getByRole('button', { name: /내 주식/ })).toContainText('총액만');
   await expect(invest).toContainText('예빈님 자산 2개');
@@ -576,8 +576,9 @@ test('자산 관리 빈 상태(F-01, 2026-12-03 안내 판): 주 버튼 → F-03
   // 예전 회색 보조 버튼 ‘자산 입력하고 순위 보기’와 ‘무엇부터 입력해 볼까요?’ 칩 묶음은 없앰
   await expect(page.getByRole('button', { name: '자산 입력하고 순위 보기' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '무엇부터 입력해 볼까요?' })).toHaveCount(0);
-  // 2026-12-21: 빈 상태도 폴더 홈(순위 줄은 그대로). 추가는 폴더를 열어 ‘+ 파일 추가’로
-  await expect(page.locator('.hg-folders .hg-folder')).toHaveCount(2);
+  // 2026-12-21: 빈 상태도 폴더 홈(순위 줄은 그대로). 항목이 없으면 폴더 없이 ‘+ 파일 추가’
+  await expect(page.locator('.hg-folder')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: '자산', exact: true })).toBeVisible();
   await axe(page);
   await page.goto('/assets/new');
   await heading(page, '자산 추가');
@@ -709,8 +710,11 @@ test('합계가 999억을 넘으면 “999억+”(S8-02): 요약, 목록, 홈 �
     );
   await page.goto('/assets');
   await expect(page.getByRole('region', { name: '순자산', exact: true })).toContainText('999억+');
-  // 2026-12-20 폴더 카드 합계와 폴더 열기 묶음 섹션 머리 합계
-  await expect(page.getByRole('button', { name: '자산 폴더 열기' })).toContainText('999억+');
+  // 2026-12-21 쪽 머리글 합계와 묶음 폴더 합계
+  await expect(
+    page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__meta'),
+  ).toHaveText('999억+');
+  await expect(page.getByRole('button', { name: '부동산 폴더 열기' })).toContainText('999억+');
   await page.goto('/assets/items?side=asset');
   await expect(page.getByRole('region', { name: '부동산' })).toContainText('999억+');
   await page.goto('/');

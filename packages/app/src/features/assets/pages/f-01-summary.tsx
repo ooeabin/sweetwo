@@ -1,5 +1,12 @@
-import { assetOwnership, formatWon, formatYm, partnerLabel, type AssetSide } from '@sweetwo/core';
-import { Band, Button, FolderCard, List, MonthBars } from '@sweetwo/ui';
+import {
+  assetChipGroupArt,
+  assetOwnership,
+  formatWon,
+  formatYm,
+  partnerLabel,
+  type AssetSide,
+} from '@sweetwo/core';
+import { AddRow, Band, Button, FolderCard, List, MonthBars, SectionHeader } from '@sweetwo/ui';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { money, moneyShort, useMask } from '../../../shared/mask';
@@ -7,7 +14,7 @@ import { netWorthTrend, RankBanner, SkelBody } from '../../frame';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
 import { useAssetsData } from '../data';
-import { assetGroupSummaries, assetSidePath } from '../groups';
+import { assetGroupPath, assetGroupSummaries } from '../groups';
 
 // F-01 폴더 홈(23 F-01, 2026-12-20 사용자 결정 ‘폴더 재구성’, 예전 2026-11-30 ‘A안 한 장 목록’): 하위 탭 없이 한 화면에
 // 순자산(이름표 13 → 큰 값 28/700, 늘 평가금액 기준 → 지난달 대비 문장) → 달마다 순자산 막대(MonthBars, 보기만)
@@ -44,26 +51,47 @@ export function F01Summary() {
     const now = series[series.length - 1];
     // 끝 값은 폭이 좁아 짧은 표기(11 공통 6장 예외 표, 막대 위 값과 같은 자리): “8,780만”
     const short = (v: number) => moneyShort(v, masked).replace(/\u00a0원$/, '');
-    // 폴더 카드 하나(2026-12-20 ‘폴더 재구성’): 그 side 전체 합계 + 항목 수 + ›. 누르면 F-02 폴더 열기(?side=)
-    const folder = (s: AssetSide) => {
+    /**
+     * 묶음 폴더 하나(2026-12-21 사용자 결정 ‘묶음 폴더 + 자산/부채 머리글’): 그 묶음 합계 + 항목 수.
+     * 누르면 그 묶음만 연다(F-02 `?grp=`). 예전 ‘자산/부채 폴더 카드 둘’은 폴더가 둘뿐이라 폴더답지 않고
+     * 파일까지 두 번 들어가야 했다 — 이제 묶음이 폴더고, 자산·부채는 머리글로 가른다
+     */
+    const folder = (s: AssetSide, g: ReturnType<typeof assetGroupSummaries>[number]) => (
+      <FolderCard
+        key={`${s}-${g.key}`}
+        art={assetChipGroupArt(g.key) ?? 'hub-assets-folder'}
+        tone={s}
+        title={g.name}
+        value={m(g.total)}
+        count={copy.folderCount(g.count)}
+        ariaLabel={copy.folderOpen(g.name)}
+        onClick={() => {
+          track('asset_folder_opened', { side: s });
+          nav(assetGroupPath(g.key));
+        }}
+      />
+    );
+    /** 한 쪽(자산/부채) 묶음: 머리글 + 폴더들 + ‘+ 파일 추가’ */
+    const sideBlock = (s: AssetSide) => {
       const groups = assetGroupSummaries(d.items, d.sums, s);
       const total = s === 'asset' ? nw.assets : nw.debts;
       const title = s === 'asset' ? copy.assetsLabel : copy.debtsLabel;
-      const count = groups.reduce((t, g) => t + g.count, 0);
-      const open = () => {
-        track('asset_folder_opened', { side: s });
-        nav(assetSidePath(s));
-      };
       return (
-        <FolderCard
-          art="hub-assets-folder"
-          tone={s}
-          title={title}
-          value={m(total)}
-          count={copy.folderCount(count)}
-          ariaLabel={copy.folderOpen(title)}
-          onClick={open}
-        />
+        <section className="hg-stack" aria-label={title}>
+          <SectionHeader title={title} meta={m(total)} />
+          {groups.length > 0 && (
+            <div className="hg-folders">{groups.map((g) => folder(s, g))}</div>
+          )}
+          {/* 2026-12-21 사용자 결정 “여기서는 파일 추가가 아니라 폴더 추가”: 폴더 홈에서 더하는 것은 폴더다
+              (종류를 고르면 그 폴더가 생기고 그 안에 파일이 들어간다). 폴더 그림을 글자 앞에 둔다 */}
+          <AddRow
+            block
+            className="hg-addrow--file"
+            art="hub-assets-folder"
+            label={copy.addFolderRow}
+            onClick={() => nav(`/assets/new?side=${s}`)}
+          />
+        </section>
       );
     };
     // 2026-11-18 파트너 소식 줄: 내 것이 하나도 없고 파트너가 ‘모두’·‘총액만’으로 입력했으면 맨 위 회색 한 줄(금액은 말하지 않음)
@@ -101,11 +129,8 @@ export function F01Summary() {
             />
           )}
         </section>
-        {/* 큰 폴더 카드 둘(2026-12-20 ‘폴더 재구성’): 자산 / 부채. 누르면 그 side F-02 폴더 열기 */}
-        <section className="hg-folders" aria-label={copy.title}>
-          {folder('asset')}
-          {folder('debt')}
-        </section>
+        {sideBlock('asset')}
+        {sideBlock('debt')}
         {/* 2026-12-21 사용자 결정 “또래 가구 영역 위에는 굵은 디바이더 두자”(순자산 ↔ 폴더 카드 사이 띠는 없앰) */}
         <Band />
         <List>
