@@ -24,7 +24,6 @@ import { moneyOrDash, useMask } from '../../../shared/mask';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { canEdit, ownerOf, useAssetsData, useRefreshAssets } from '../data';
-import { assetGroupTitleArt } from '../group-art';
 import {
   assetGroupOf,
   assetGroupSummaries,
@@ -159,8 +158,10 @@ export function F02Items() {
     const sorted = [...g.rows].sort(cmp);
     return (
       <section key={g.key} className="hg-stack" aria-label={g.name}>
-        {/* 묶음 합계(F-01 폴더 합계의 한 부분, 내 ‘숨기기’ 포함 H3). 제목 앞 20px 대분류 그림(2026-12-18) */}
-        <SectionHeader lead={assetGroupTitleArt(side, g.key)} title={g.name} count={m(g.total)} />
+        {/* 2026-12-21 사용자 결정 “이모지는 없애자 / 제목이 헤더에 있는 제목이랑 반복됨”:
+            폴더 하나를 열었으면 묶음 머리를 두지 않는다(머리 제목이 곧 폴더 이름, 합계는 머리 보조 줄).
+            여러 묶음을 모아 보는 `?side=`에서만 묶음 머리를 두고, 대분류 그림은 두지 않는다 */}
+        {!openGrp && <SectionHeader title={g.name} count={m(g.total)} />}
         <div className="hg-files">
           {sorted.map(file)}
           {/* 폴더 안 ‘+ 파일 추가’: 그 묶음(grp)을 고른 채 F-03(?grp=) */}
@@ -200,7 +201,17 @@ export function F02Items() {
   const body = (
     <div key="g" className="hg-stack hg-detail">
       <PageHeader
-        title={sideName}
+        title={
+          // 2026-12-21 사용자 결정 “헤더 제목 옆에 폴더 이모지 넣어 줘”(자산 노랑 / 부채 하늘색)
+          openGrp ? (
+            <span className="hg-headfolder">
+              <Illustration name={side === 'debt' ? 'hub-debts-folder' : 'hub-assets-folder'} />
+              {sideName}
+            </span>
+          ) : (
+            sideName
+          )
+        }
         backLabel={copy.back}
         onBack={goBack}
         action={
@@ -245,9 +256,23 @@ export function F02Items() {
           </Button>
         </div>
       )}
-      {/* 2026-11-24 정렬 글자 버튼 “금액순 ⌄” 하나 → 시트(고른 것을 다시 고르면 반대로). 항목이 둘 이상일 때만 */}
-      {rowCount > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      {/* 폴더 합계(왼쪽 13 slate) + 정렬 글자 버튼(오른쪽, 항목이 둘 이상일 때만).
+          2026-12-21 사용자 결정 “헤더에 -원 넣는 건 이상하다”: 합계는 머리가 아니라 이 줄에 둔다 */}
+      {(openGrp || rowCount > 1) && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            minHeight: 32,
+          }}
+        >
+          {openGrp ? (
+            <span className="hg-sechead__count">{m(groups[0]?.total ?? 0)}</span>
+          ) : (
+            <span />
+          )}
+          {rowCount > 1 && (
           <Button
             variant="link"
             aria-haspopup="dialog"
@@ -257,6 +282,7 @@ export function F02Items() {
             {copy.sortName[sort.key]}
             <Icon name="chevron-down" size={16} />
           </Button>
+          )}
         </div>
       )}
       {/* side 안 모든 묶음 섹션. 비어 있으면 ‘+ 파일 추가’ 한 줄(F-03 그 side 고른 채) */}

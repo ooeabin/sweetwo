@@ -260,9 +260,11 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
   await page.getByRole('button', { name: '투자 폴더 열기' }).click();
   await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
   await expect(page.getByRole('heading', { name: '투자', exact: true }).first()).toBeVisible();
-  await expect(page.locator('.hg-detail .hg-sechead__title')).toHaveText(['투자']);
+  // 2026-12-21 사용자 결정 “제목이 헤더 제목과 반복됨”: 폴더 하나를 열면 묶음 머리를 두지 않는다
+  await expect(page.locator('.hg-detail .hg-sechead__title')).toHaveCount(0);
   const invest = page.getByRole('region', { name: '투자', exact: true });
-  await expect(invest.locator('.hg-sechead')).toContainText('10,000,000원');
+  // 폴더 합계는 타일 위 한 줄(2026-12-21)
+  await expect(page.locator('.hg-sechead__count')).toHaveText('10,000,000원');
   await expect(invest.getByRole('button', { name: /내 주식/ })).toContainText('6,000,000원');
   await expect(invest.locator('.hg-listrow', { hasText: '예빈님 자산 2개' })).toContainText(
     '4,000,000원',
@@ -391,13 +393,10 @@ test('대분류 그림: F-01 폴더 카드 그림, F-02 묶음 머리 제목 앞
   await axe(page);
   await shotBoth(page, 'asset-art-f01');
 
-  // F-02: 그 side 안 묶음 섹션마다 제목 앞 20px 대분류 그림(항목 줄은 앞 칸 없이). 현금성 묶음 확인
-  await page.goto('/assets/items?side=asset');
-  const cashHead = page.getByRole('region', { name: '현금성' }).locator('.hg-sechead');
-  const art = cashHead.locator('.hg-form__qart');
-  await expect(art).toHaveAttribute('src', /asset-cash/);
-  expect(Math.round((await art.boundingBox())?.width ?? 0)).toBe(20);
-  await expect(page.locator('.hg-detail .hg-listrow .hg-lead')).toHaveCount(0);
+  // F-02: 폴더를 열면 머리 제목 앞에 20px 폴더 그림(2026-12-21), 묶음 머리와 대분류 그림은 없앴다
+  await page.goto('/assets/items?grp=cash');
+  await expect(page.locator('.hg-headfolder img')).toHaveAttribute('src', /hub-assets-folder/);
+  await expect(page.locator('.hg-detail .hg-sechead__title')).toHaveCount(0);
   await axe(page);
   await shotBoth(page, 'asset-art-f02');
 
