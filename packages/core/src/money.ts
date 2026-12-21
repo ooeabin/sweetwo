@@ -30,6 +30,15 @@ export function formatWonCap(value: number): string {
   return formatWon(value);
 }
 
+/**
+ * ‘아직 안 넣은 금액’ 표기(2026-12-21 사용자 결정 “0원일 때는 -원이라고 표기하는 거 어때” → 자산 관리에만):
+ * 0이면 “-원”, 그 밖은 `formatWonCap` 그대로. **0이 진짜 0을 뜻하는 자리에는 쓰지 않는다**
+ * (W-01 미계획 0원, W-02 0원으로 확인, 금액 입력 칸, 순자산이 꼭 0원인 때). 지금 쓰는 곳은 23 자산 관리뿐
+ */
+export function formatWonOrDash(value: number): string {
+  return value === 0 ? '-원' : formatWonCap(value);
+}
+
 /** 만 원 단위 반올림 짧은 표기: 4,534,929 → "453만". 폭이 좁은 자리(그래프 막대 값)만, 11 공통 6장 예외 표 */
 export function formatManWon(value: Won): string {
   const man = Math.round(assertWon(value) / 10_000);

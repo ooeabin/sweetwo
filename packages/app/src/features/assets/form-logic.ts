@@ -9,7 +9,8 @@ import type { HeroPart } from '@sweetwo/ui';
  */
 export function assetHero(o: {
   name: string;
-  amount: number | null;
+  /** undefined면 금액을 묻지 않는 화면(2026-12-21 F-03 ‘파일 만들기’) */
+  amount?: number | null;
   /** 금액을 글자로(만 원 단위, 가리기면 •••) */
   money: (v: number) => string;
   /** 이름이 없을 때 자리표시(“무엇을”) */
@@ -20,6 +21,7 @@ export function assetHero(o: {
   verb: string;
 }): HeroPart[][] {
   const name = o.name.trim();
+  if (o.amount === undefined) return [[{ text: name || o.what }], [{ text: o.ask }]];
   return [
     [{ text: name || o.what }],
     o.amount === null
@@ -51,7 +53,8 @@ export interface AssetFormState {
   grp: string | null;
   kind: string | null;
   name: string;
-  amount: number | null;
+  /** undefined면 금액을 묻지 않는 화면(2026-12-21 F-03 ‘파일 만들기’) */
+  amount?: number | null;
   /** 연결된 두 사람이고 명의가 ‘나’라서 공개 범위를 물음 */
   askVisibility: boolean;
   visibility: 'all' | 'sum' | 'private' | null;
@@ -61,7 +64,11 @@ export interface AssetFormState {
 
 /** 필수 검사: 묶음·세부 종류·이름·금액, 공개 범위(물을 때, 미리 고른 값 없음). 금리·회차는 입력했으면 규칙 안이어야 함(나중에 해도 됨) */
 export function assetFormReady(s: AssetFormState): boolean {
-  if (!s.grp || !s.kind || !s.name.trim() || s.amount === null) return false;
+  if (!s.grp || !s.kind || !s.name.trim()) return false;
+  // 2026-12-21 사용자 결정 “파일 추가를 누르면 이름(종류)만 먼저 받아 파일을 만들고, 그 파일을 누르면 상세 입력”:
+  // F-03은 금액을 받지 않는다(amount를 주지 않으면 금액은 묻지 않은 것). 금액은 F-04 상세에서 넣는다
+  if (s.amount === undefined) return s.askVisibility ? s.visibility !== null : true;
+  if (s.amount === null) return false;
   if (s.askVisibility && s.visibility === null) return false;
   if (s.rateText.trim() !== '' && parseRate(s.rateText) === 'bad') return false;
   if (s.countText.trim() !== '' && parsePaidCount(s.countText) === 'bad') return false;

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Illustration, hasIllustration } from './Illustration';
 
 // 자산 순위 줄(docs/design/components/RankRow.md): 제목(17/700) + 보조 줄(13) + 오른쪽 ›(2026-11-24 원 그래픽 “?%”·“중간” 없앰).
 // 보조 줄 없이 제목만이면 이동만 하는 줄(2026-11-27 강약 기준): 15/400 ink-2 + ›, `hg-rankrow--link`
@@ -8,17 +9,23 @@ export function RankRow({
   action,
   ad,
   adLabel,
+  art,
   onClick,
 }: {
   title: ReactNode;
   action?: ReactNode;
   ad?: boolean;
   adLabel?: string;
+  /** 제목 앞 20px 그림(2026-12-21 사용자 결정 “앞에 이모지만 하나 추가해 주자”). 파일이 없으면 자리도 없음 */
+  art?: string;
   onClick?: () => void;
 }) {
   const cls = action ? 'hg-rankrow' : 'hg-rankrow hg-rankrow--link';
   const body = (
     <>
+      {art && hasIllustration(art) ? (
+        <Illustration name={art} className="hg-rankrow__art" />
+      ) : null}
       <span className="hg-rankrow__text">
         <span className="hg-rankrow__title">{title}</span>
         {action && (

@@ -13,18 +13,30 @@ import {
   todayKst,
   type RankPairResponse,
   type RankState,
-  type RelationStatus,
 } from '@sweetwo/core';
 import { HubRank, Modal, RankRow } from '@sweetwo/ui';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, type NavigateFunction } from 'react-router-dom';
 import { track } from '../../shared/analytics';
+import { money, useMask } from '../../shared/mask';
 import { toast } from '../../shared/toast';
 import { copy } from './copy';
 import { useNetWorth, type NetWorthView } from './data';
 
 export const RANK_PATH = '/assets/rank';
+
+/**
+ * 순위로 가는 줄의 제목 한 벌(2026-12-21 사용자 결정 “또래 가구와 자산 비교해 보기랑 또래 가구와 자산 비교해 보기 같은 거지?
+ * 하나로 통일” → “또래 가구와 자산 비교해 보기로 통일할까”): 홈 티저(H-17)와 자산 관리 순위 줄(F-01)이 같은 곳으로
+ * 가는 같은 기능이라 말도 하나다. 결과가 이미 있는 상태(“우리 자산 상위 38%예요” 등)는 값을 말하는 줄이라 그대로 둔다
+ */
+const rankTitle = copy.rankCompare;
+/**
+ * 순위 줄 제목 앞 그림(2026-12-21 사용자 결정 “앞에 이모지만 하나” → “또래 커플 모습으로, 온보딩 ‘결혼했어요’
+ * 신랑 신부처럼”): 막대그래프 그림(hub-rank-chart)은 색 조합이 겉돌아 없애고 또래 커플 그림을 쓴다
+ */
+const RANK_ART = 'hub-rank-couple';
 
 /** 순위 화면으로 넘기는 결과(광고를 본 뒤 기록한 값, 광고를 못 불러와 기록 없이 계산만 한 값) */
 export interface RankNavState {
@@ -119,7 +131,7 @@ export { RankAdRequired };
 /**
  * 홈 자산 순위 티저(H-17, 2026-12-15 사용자 결정 “자산 관리·캘린더 영역 아래에 광고 보고 순위 알려 주는 것,
  * 그래프가 블러 처리된 영역이 있어서 클릭을 유도하면 좋을듯 / 자산 입력이 안 된 경우에는 입력 화면으로 이동하고
- * 된 경우에는 한번 확인받고 광고로”): 제목 “우리 {부부·예비부부·커플} 순위 확인하기” + 흐린 맛보기 “상위 10%”.
+ * 된 경우에는 한번 확인받고 광고로”): 제목 “또래 가구와 자산 비교해 보기”(2026-12-21 F-01 순위 줄과 통일) + 흐린 맛보기 “상위 10%”.
  *
  * - 자산이 하나도 없으면 → 자산 입력 F-03(`/assets/new`), 광고 없음
  * - (나) 순위 없음(동의 전·혼자 쓰기) → F-08 또래 중간값, 광고 없음
@@ -129,17 +141,18 @@ export { RankAdRequired };
  * 진짜 순위 숫자는 홈에 쓰지 않는다(설정 ‘홈에 보여 주기’를 켠 사람만 H-04 배지로 봄, 기본 끔).
  * 맛보기 “상위 10%”의 숫자는 흐리게 가린 **장식**이라 화면 읽기에서 숨기고, 버튼 이름은 제목으로 읽힌다
  */
-export function HomeRankTeaser({ relation }: { relation: RelationStatus | null }) {
+export function HomeRankTeaser() {
   const r = useRank();
   const nav = useNavigate();
   const qc = useQueryClient();
-  const [ask, setAsk] = useState(false);
+  const { masked } = useMask();
+  // 2026-12-21 사용자 결정: 누르면 먼저 확인창 하나 — 입력한 게 없으면 ‘자산 관리로 가기’,
+  // 있으면 비교에 쓸 순자산을 보여 주고(광고가 나오는 길이면 같은 창에서 광고도 알림) 확인하면 이동
+  const [ask, setAsk] = useState<null | 'empty' | 'go' | 'ad'>(null);
   const [busy, setBusy] = useState(false);
   if (!r) return null;
   const s = r.state;
-  const who =
-    relation === 'married' || relation === 'engaged' ? copy.rankHomeWho[relation] : copy.rankHomeWho.dating;
-  const title = copy.rankHomeTitle(who);
+  const title = rankTitle;
   const peek = (
     <>
       {copy.rankHomePeek[0]}
@@ -149,26 +162,65 @@ export function HomeRankTeaser({ relation }: { relation: RelationStatus | null }
   );
   const tap = (kind: 'empty' | 'unseen' | 'seen' | 'stale') =>
     track('rank_banner_tapped', { state: kind, entry: 'home' });
-  const go = (kind: 'empty' | 'unseen' | 'seen', to: string) => () => {
-    tap(kind);
-    nav(to);
-  };
-  // 자산이 하나도 없으면 순위를 만들 수 없다(23 F-08): 제목은 그대로 두고 자산 입력 화면으로 보낸다
+  // 자산이 하나도 없으면 순위를 만들 수 없다(23 F-08): 알림창으로 알리고 자산 관리(F-01)로 보낸다
   if (s.kind === 'empty')
     return (
-      <HubRank title={title} peek={peek} label={title} onClick={go('empty', '/assets/new')} />
+      <>
+        <HubRank
+          title={title}
+          peek={peek}
+          label={title}
+          onClick={() => {
+            tap('empty');
+            setAsk('empty');
+          }}
+        />
+        {ask === 'empty' && (
+          <Modal
+            title={copy.rankEmptyTitle}
+            body={copy.rankEmptyBody}
+            confirmLabel={copy.rankEmptyYes}
+            cancelLabel={copy.rankAskNo}
+            tone="primary"
+            onConfirm={() => {
+              setAsk(null);
+              nav('/assets');
+            }}
+            onCancel={() => setAsk(null)}
+          />
+        )}
+      </>
     );
   // 광고 없이 바로 F-08으로 가는 길: (나) 순위 없음, 첫 결과 무료, 이번 달에 이미 본 순위
   const plain =
     r.pair.mode === 'peer' || s.kind === 'seen' || (s.kind === 'unseen' && !r.viewed);
   if (plain)
     return (
-      <HubRank
-        title={title}
-        peek={peek}
-        label={title}
-        onClick={go(s.kind === 'seen' ? 'seen' : 'unseen', RANK_PATH)}
-      />
+      <>
+        <HubRank
+          title={title}
+          peek={peek}
+          label={title}
+          onClick={() => {
+            tap(s.kind === 'seen' ? 'seen' : 'unseen');
+            setAsk('go');
+          }}
+        />
+        {ask === 'go' && (
+          <Modal
+            title={copy.rankSumTitle}
+            body={copy.rankSumBody(money(r.net, masked))}
+            confirmLabel={copy.rankSumYes}
+            cancelLabel={copy.rankAskNo}
+            tone="primary"
+            onConfirm={() => {
+              setAsk(null);
+              nav(RANK_PATH);
+            }}
+            onCancel={() => setAsk(null)}
+          />
+        )}
+      </>
     );
   // 광고가 나오는 길: 누르면 먼저 확인창(2026-12-15 사용자 결정), 확인하면 광고 → F-08
   const withAd = async () => {
@@ -191,23 +243,23 @@ export function HomeRankTeaser({ relation }: { relation: RelationStatus | null }
         label={`${copy.rankAd}, ${title}`}
         onClick={() => {
           tap(s.kind === 'stale' ? 'stale' : 'unseen');
-          setAsk(true);
+          setAsk('ad');
         }}
       />
-      {ask && (
+      {ask === 'ad' && (
         <Modal
           title={copy.rankAskTitle}
-          body={copy.rankAskBody}
+          body={copy.rankSumBodyAd(money(r.net, masked))}
           confirmLabel={copy.rankAskYes}
           cancelLabel={copy.rankAskNo}
           // 지우는 확인이 아니라 ‘광고를 볼까요?’라서 빨강이 아닌 주 버튼 색(design Modal.md)
           tone="primary"
           busy={busy}
           onConfirm={() => {
-            setAsk(false);
+            setAsk(null);
             void withAd();
           }}
-          onCancel={() => setAsk(false)}
+          onCancel={() => setAsk(null)}
         />
       )}
     </>
@@ -215,7 +267,7 @@ export function HomeRankTeaser({ relation }: { relation: RelationStatus | null }
 }
 
 /**
- * 자산 순위 줄(RankRow, 23 F-01 0번 v2.2): (나) “또래 가구 중간값 보기”(광고 없음) → F-08.
+ * 자산 순위 줄(RankRow, 23 F-01 0번 v2.2): (나) “또래 가구와 자산 비교해 보기”(광고 없음) → F-08.
  * (가) 본 적 없음 = “확인하기”(광고 없음, 첫 결과 무료) → F-08, 이번 달 봄 = 바로 F-08,
  * 지난번 값·다시 동의한 뒤 = ‘광고’ 표시 + “새로 확인하기”/“확인하기” → 광고 → F-08. 자산이 없으면 누를 수 없음
  */
@@ -228,12 +280,13 @@ export function RankBanner() {
   const s = r.state;
   const tap = (kind: 'empty' | 'unseen' | 'seen' | 'stale') =>
     track('rank_banner_tapped', { state: kind, entry: 'assets' });
-  // 자산이 없을 때(F-01 빈 상태, 2026-11-30 한 장 목록 뼈대): 채운 화면과 같은 이동 줄 “또래 가구 중간값 보기 ›” → F-08
+  // 자산이 없을 때(F-01 빈 상태, 2026-11-30 한 장 목록 뼈대): 채운 화면과 같은 이동 줄 “또래 가구와 자산 비교해 보기 ›” → F-08
   // (F-08은 자산이 없으면 순위 없이 “아직 입력한 자산이 없어요” + ‘자산 입력하고 순위 보기’, (나)는 중간값 한 줄. 예전 회색 보조 버튼)
   if (s.kind === 'empty')
     return (
       <RankRow
-        title={copy.rankPeer}
+        title={rankTitle}
+        art={RANK_ART}
         onClick={() => {
           tap('empty');
           nav(RANK_PATH);
@@ -243,7 +296,8 @@ export function RankBanner() {
   if (r.pair.mode === 'peer')
     return (
       <RankRow
-        title={copy.rankPeer}
+        title={rankTitle}
+        art={RANK_ART}
         onClick={() => {
           tap('unseen');
           nav(RANK_PATH);

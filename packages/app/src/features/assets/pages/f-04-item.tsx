@@ -7,6 +7,7 @@ import {
   updateIfUnchanged,
 } from '@sweetwo/api';
 import {
+  bands,
   conflictDecision,
   formatDateFull,
   formatDot,
@@ -23,6 +24,7 @@ import {
   Band,
   BottomSheet,
   Button,
+  Chip,
   ChoiceCards,
   ConflictChoice,
   DateSheet,
@@ -38,7 +40,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { changeBand, track } from '../../../shared/analytics';
-import { money, useMask } from '../../../shared/mask';
+import { moneyOrDash, useMask } from '../../../shared/mask';
 import { useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { toast } from '../../../shared/toast';
@@ -46,6 +48,7 @@ import { LoadingFrame, MainFrame } from '../../frame';
 import { shareOptions } from './f-03e-share';
 import { copy } from '../copy';
 import { canEdit, ownerOf, useAssetsData, useRefreshAssets } from '../data';
+import { assetFolds } from '../form-logic';
 import { assetSidePath } from '../groups';
 import { useBackOr } from '../../../shared/back-or';
 
@@ -65,7 +68,8 @@ export function F04Item() {
   const d = useAssetsData();
   const refresh = useRefreshAssets();
   const { masked } = useMask();
-  const m = (v: number) => money(v, masked);
+  // 2026-12-21 사용자 결정: 자산 관리에서 아직 안 넣은 금액(0원)은 ‘-원’
+  const m = (v: number) => moneyOrDash(v, masked);
   const history = useQuery({ queryKey: qk.assetHistory(id), queryFn: () => fetchAssetHistory(id) });
   const [editAmount, setEditAmountRaw] = useState<number | null | undefined>(undefined);
   // 금액 고치기를 열 때의 값(30 동기화 2장 충돌 판정 기준)과 충돌(파트너가 1분 안에 바꿈)
@@ -83,6 +87,7 @@ export function F04Item() {
   const [editVis, setEditVis] = useState(false);
   // 3번 값 수정: 고르고 있는 값과 입력 중인 글자(월 납입·상환액은 금액 칸)
   const [field, setField] = useState<ValueField | null>(null);
+  const [bandOpen, setBandOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [draftAmount, setDraftAmount] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -105,6 +110,8 @@ export function F04Item() {
     !!a.maturity_date &&
     a.maturity_date <= todayKst();
   const mine = a.owner_user_id === d.me?.id;
+  // 종류에 맞는 보조 값 줄(2026-12-21 ‘파일 먼저 만들기’로 F-03의 접힌 칸이 여기로 왔다)
+  const folds = assetFolds({ side: a.side, grp: a.grp, kind: a.kind });
 
   // 저장 실패(13 공통 상태 10번): “저장하지 못했어요” + 원래 값으로(입력칸을 닫아 서버 값을 보임).
   // 서버가 권한 밖이라 거절(0행, 명의 잠금)하면 8번 “{파트너}님 항목이라 볼 수만 있어요”(2026-11-12 S8-16)
@@ -133,6 +140,15 @@ export function F04Item() {
   };
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 값 수정은 되돌리기 없이 그냥 저장(저장 Toast ‘되돌리기’ 없앰)
   // 금액 저장: 열 때 값이 서버에 그대로일 때만. 파트너가 1분 안에 바꿨으면 충돌 선택, 그 밖은 마지막 저장 우선
+  /**
+   * 2026-12-21 사용자 결정 ‘파일 먼저 만들기’로 F-03에서 금액을 받지 않게 되면서,
+   * 예전 F-03 6번 ‘잘 모르겠어요’(구간 칩 → 추정으로 저장)도 상세로 옮겼다
+   */
+  const saveBand = (v: number) =>
+    void run(() => updateAsset(a.id, { amount: v, estimated: true }), copy.saved).then(() => {
+      setBandOpen(false);
+      setEditAmount(undefined);
+    });
   const saveAmount = (force = false) => {
     if (editAmount === undefined || editAmount === null) return;
     const patch = { amount: editAmount, estimated: false };
@@ -287,6 +303,17 @@ export function F04Item() {
         </BottomSheet>
       )
     );
+  const bandSheet = bandOpen && (
+    <BottomSheet title={copy.unsure} closeLabel={copy.close} onClose={() => setBandOpen(false)}>
+      <div className="hg-form__chips" role="group" aria-label={copy.unsure}>
+        {bands.goalAmount.map((b) => (
+          <Chip key={b.label} small onClick={() => saveBand(b.value)}>
+            {b.label}
+          </Chip>
+        ))}
+      </div>
+    </BottomSheet>
+  );
   const body = (
     <div className="hg-stack hg-detail" style={{ gap: 0 }}>
       {/* 2026-11-04 저금 항목 상세와 같은 머리: ‹ 이름 + ⋯(삭제). 묶음 이름 보조 줄과 아래 회색 삭제 버튼은 없앰 */}
@@ -344,9 +371,12 @@ export function F04Item() {
                 allowZero
                 embedded
               />
-              <div>
+              <div className="hg-row" style={{ gap: 'var(--space-2)' }}>
                 <Button variant="link" onClick={() => setEditAmount(undefined)}>
                   {copy.cancel}
+                </Button>
+                <Button variant="link" onClick={() => setBandOpen(true)}>
+                  {copy.unsure}
                 </Button>
               </div>
               {conflict && (
@@ -419,25 +449,33 @@ export function F04Item() {
             label={copy.createdLabel}
             value={formatDateFull(todayKst(new Date(a.created_at)))}
           />
-          {a.maturity_date !== null && (
+          {/* 2026-12-21 사용자 결정 ‘파일 먼저 만들기’: 종류에 맞는 보조 값(만기일·회차·월 납입액·금리)은
+              아직 비어 있어도 줄을 두고 ‘정하기’로 보여 준다(예전에는 F-03에서 받아 값이 있을 때만 보였다) */}
+          {(a.maturity_date !== null || folds.includes('maturity')) && (
             <ListRow
-              label={copy.maturityLabel}
-              value={formatDateFull(a.maturity_date)}
+              label={
+                a.kind === 'deposit_money' && a.maturity_date === null
+                  ? copy.foldContract
+                  : copy.maturityLabel
+              }
+              value={a.maturity_date !== null ? formatDateFull(a.maturity_date) : copy.foldPick}
               onClick={editable ? () => open('maturity_date', a.maturity_date ?? '') : undefined}
             />
           )}
-          {a.paid_count !== null && (
+          {(a.paid_count !== null || folds.includes('count')) && (
             <ListRow
               label={copy.countLabel}
-              value={`${a.paid_count}${copy.paidCountUnit}`}
-              onClick={editable ? () => open('paid_count', String(a.paid_count)) : undefined}
+              value={
+                a.paid_count !== null ? `${a.paid_count}${copy.paidCountUnit}` : copy.foldPick
+              }
+              onClick={editable ? () => open('paid_count', String(a.paid_count ?? '')) : undefined}
             />
           )}
           {/* 매달 내는 돈이 금리보다 먼저(23 F-03g) */}
-          {a.monthly_payment !== null && (
+          {(a.monthly_payment !== null || folds.includes('payment')) && (
             <ListRow
               label={a.side === 'debt' ? copy.repaymentLabel : copy.paymentLabel}
-              value={m(a.monthly_payment)}
+              value={a.monthly_payment !== null ? m(a.monthly_payment) : copy.foldPick}
               onClick={
                 editable
                   ? () => {
@@ -448,7 +486,7 @@ export function F04Item() {
               }
             />
           )}
-          {a.interest_rate !== null && (
+          {(a.interest_rate !== null || folds.includes('rate')) && (
             <ListRow
               label={
                 a.rate_estimated ? (
@@ -460,8 +498,10 @@ export function F04Item() {
                   copy.rateLabel
                 )
               }
-              value={`${a.interest_rate}%`}
-              onClick={editable ? () => open('interest_rate', String(a.interest_rate)) : undefined}
+              value={a.interest_rate !== null ? `${a.interest_rate}%` : copy.foldPick}
+              onClick={
+                editable ? () => open('interest_rate', String(a.interest_rate ?? '')) : undefined
+              }
             />
           )}
           {mine && (
@@ -526,6 +566,7 @@ export function F04Item() {
         )}
       </div>
       {editor}
+      {bandSheet}
     </div>
   );
   return (

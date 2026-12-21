@@ -3,7 +3,7 @@ import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding } from './mocks';
 
 // 자산 관리 ‘A안 한 장 목록’ + ‘그래프 먼저’(2026-11-30, docs/spec/23-assets.md F-01·F-02): 하위 탭 없이 순자산(평가금액)
-// → 달마다 순자산 막대(보기만) → ‘자산’ 묶음(SectionHeader + 종류별 합계 줄) → ‘부채’ 묶음 → “또래 가구 중간값 보기 ›”. 종류 줄 → F-02 종류 목록.
+// → 달마다 순자산 막대(보기만) → 자산·부채 머리글과 묶음 폴더 타일(한 줄에 셋). 폴더 → F-02 그 묶음.
 // SHOTS=1이면 /tmp/shots/ab3-after-*.png 캡처(좁은 창·라이트·다크)
 
 const NOW = new Date('2026-10-07T10:00:00+09:00');
@@ -186,7 +186,7 @@ const shot = async (page: Page, name: string, projects: string[]) => {
   await page.screenshot({ path: `/tmp/shots/${name}.png`, fullPage: true });
 };
 
-test('F-01 폴더 홈: 순자산 → 막대 → 큰 폴더 카드 둘(자산/부채) → 이동 줄, 하위 탭 없음', async ({
+test('F-01 폴더 홈: 순자산 → 막대 → 자산·부채 머리글과 묶음 폴더 타일, 하위 탭 없음', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -201,19 +201,19 @@ test('F-01 폴더 홈: 순자산 → 막대 → 큰 폴더 카드 둘(자산/부
   await expect(nw).toContainText('87,800,000원');
   await expect(nw).toContainText('지난달보다 6,800,000원 늘었어요');
 
-  // 2026-12-20 ‘폴더 재구성’: 큰 폴더 카드 둘(자산/부채), side 합계 + 항목 수. 묶음별 줄은 F-02 안
-  const assetFolder = page.getByRole('button', { name: '자산 폴더 열기' });
-  const debtFolder = page.getByRole('button', { name: '부채 폴더 열기' });
-  await expect(assetFolder.locator('.hg-folder__value')).toHaveText('208,800,000원');
-  await expect(assetFolder.locator('.hg-folder__count')).toHaveText('항목 8개'); // 2+1+3+1+1
-  await expect(debtFolder.locator('.hg-folder__value')).toHaveText('121,000,000원');
-  await expect(debtFolder.locator('.hg-folder__count')).toHaveText('항목 2개');
-  // F-01에는 묶음별 종류 줄도 ‘+ 추가’ 줄도 없음(폴더 안 ‘+ 파일 추가’로만)
-  await expect(page.getByRole('button', { name: /^현금성|^투자|^부동산/ })).toHaveCount(0);
-  await expect(page.locator('.hg-addrow')).toHaveCount(0);
+  // 2026-12-21 사용자 결정 ‘묶음 폴더 + 자산/부채 머리글’: 폴더 = 묶음(예금·적금, 부동산…), 자산/부채는 머리글
+  const assetBlock = page.getByRole('region', { name: '자산', exact: true });
+  const debtBlock = page.getByRole('region', { name: '부채', exact: true });
+  await expect(assetBlock.locator('.hg-sechead__count')).toHaveText('208,800,000원');
+  await expect(debtBlock.locator('.hg-sechead__count')).toHaveText('121,000,000원');
+  const realEstate = page.getByRole('button', { name: '부동산 폴더 열기' });
+  await expect(realEstate.locator('.hg-folder__value')).toHaveText('180,000,000원');
+  // 쪽마다 ‘+ 파일 추가’ 한 줄
+  await expect(assetBlock.getByRole('button', { name: '폴더 추가' })).toBeVisible();
+  await expect(debtBlock.getByRole('button', { name: '폴더 추가' })).toBeVisible();
 
-  // 맨 위 순위 줄은 없애고 아래 이동 줄로
-  await expect(page.getByRole('button', { name: '또래 가구 중간값 보기' })).toBeVisible();
+  // 2026-12-21 사용자 결정: 순위 줄은 이 화면에서 없앴다(홈 티저 H-17로만 간다)
+  await expect(page.getByRole('button', { name: '또래 가구와 자산 비교해 보기' })).toHaveCount(0);
   // 막대는 첫 화면 순자산 바로 아래(예전 F-01 막대 그대로, 최근 6달 + 이번 달 값), 보기만(F-01b 없음, 2026-11-30)
   const bars = nw.getByRole('img', { name: '달마다 순자산, 2026년 10월 87,800,000원' });
   await expect(bars).toHaveClass(/hg-mbars/);
@@ -228,10 +228,10 @@ test('F-01 폴더 홈: 순자산 → 막대 → 큰 폴더 카드 둘(자산/부
   ]);
   await expect(bars.locator('.hg-mbars__col.is-now')).toContainText('8,780만');
   await expect(page.locator('.hg-listrow--nav', { hasText: '달마다 순자산' })).toHaveCount(0);
-  // 강약 기준: 폴더 카드 제목 15/700, 합계 17/700
-  await expect(assetFolder.locator('.hg-folder__title')).toHaveText('자산');
-  await expect(assetFolder.locator('.hg-folder__title')).toHaveCSS('font-size', '15px');
-  await expect(assetFolder.locator('.hg-folder__value')).toHaveCSS('font-weight', '700');
+  // 2026-12-21 폴더 타일: 이름 15/700 + 그 아래 합계 13 slate
+  await expect(realEstate.locator('.hg-folder__title')).toHaveText('부동산');
+  await expect(realEstate.locator('.hg-folder__title')).toHaveCSS('font-size', '15px');
+  await expect(realEstate.locator('.hg-folder__value')).toHaveCSS('font-size', '13px');
   await expect(page.locator('.hg-nwsplit')).toHaveCount(0);
   // 맨 아래는 띠 + 또래 가구 중간값 한 줄, 스위치 없음
   await expect(page.getByRole('switch')).toHaveCount(0);
@@ -249,36 +249,32 @@ test('F-01 폴더 홈: 순자산 → 막대 → 큰 폴더 카드 둘(자산/부
   );
 });
 
-test('폴더 카드 → F-02 폴더 열기(머리 = side 이름, 묶음 섹션들, 파트너 총액만 줄, ‹ = F-01)', async ({
+test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 파일들, ‹ = F-01)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/assets');
-  await page.getByRole('button', { name: '자산 폴더 열기' }).click();
-  await expect(page).toHaveURL(/\/assets\/items\?side=asset$/);
-  // 머리 제목 = side 이름 “자산”(묶음 이름이 아님)
-  await expect(page.getByRole('heading', { name: '자산', exact: true }).first()).toBeVisible();
-  // 자산 side 안 모든 묶음을 섹션으로(현금성 → 예금·적금 → 투자 → 연금 → 부동산)
-  await expect(page.locator('.hg-detail .hg-sechead__title')).toHaveText([
-    '현금성',
-    '예금·적금',
-    '투자',
-    '연금',
-    '부동산',
-  ]);
+  // 2026-12-21 사용자 결정 ‘묶음 폴더’: 폴더 하나 = 묶음 하나, 머리 제목도 묶음 이름
+  await page.getByRole('button', { name: '투자 폴더 열기' }).click();
+  await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
+  await expect(page.getByRole('heading', { name: '투자', exact: true }).first()).toBeVisible();
+  // 2026-12-21 사용자 결정 “제목이 헤더 제목과 반복됨”: 폴더 하나를 열면 묶음 머리를 두지 않는다
+  await expect(page.locator('.hg-detail .hg-sechead__title')).toHaveCount(0);
   const invest = page.getByRole('region', { name: '투자', exact: true });
-  await expect(invest.locator('.hg-sechead')).toContainText('10,000,000원');
+  // 폴더 합계는 타일 위 한 줄(2026-12-21)
+  await expect(page.locator('.hg-sechead__count')).toHaveText('10,000,000원');
   await expect(invest.getByRole('button', { name: /내 주식/ })).toContainText('6,000,000원');
   await expect(invest.locator('.hg-listrow', { hasText: '예빈님 자산 2개' })).toContainText(
     '4,000,000원',
   );
   await expect(invest.locator('.hg-gainrow')).toContainText('안 판 수익');
-  // 부채 묶음(주택·신용)은 자산 폴더에 없음
-  await expect(page.getByRole('region', { name: '주택' })).toHaveCount(0);
-  // 묶음마다 폴더 안 ‘+ 파일 추가’
-  await expect(page.locator('.hg-addrow')).toHaveCount(5);
+  // 2026-12-21 사용자 결정 “파일 내에서 구분”: 파일 그림 위에 누구 것인지 작은 프로필 사진
+  await expect(invest.locator('.hg-file__who img').first()).toBeVisible();
+  // 다른 묶음은 이 폴더에 없음
+  await expect(page.getByRole('region', { name: '현금성' })).toHaveCount(0);
+  await expect(page.locator('.hg-addrow')).toHaveCount(1);
   await axe(page);
   await shot(page, 'ab3-after-group', ['narrow']);
 
@@ -286,8 +282,8 @@ test('폴더 카드 → F-02 폴더 열기(머리 = side 이름, 묶음 섹션�
   await invest.getByRole('button', { name: /내 주식/ }).click();
   await expect(page).toHaveURL(/\/assets\/i1$/);
   await page.getByRole('button', { name: '뒤로' }).locator('visible=true').first().click();
-  await expect(page).toHaveURL(/\/assets\/items\?side=asset$/);
-  // 투자 묶음의 ‘+ 파일 추가’는 그 묶음을 고른 채 F-03
+  await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
+  // 묶음 폴더의 ‘+ 파일 추가’는 그 묶음을 고른 채 F-03
   await invest.locator('.hg-addrow').click();
   await expect(page).toHaveURL(/\/assets\/new\?side=asset&grp=invest$/);
 });
@@ -301,7 +297,7 @@ test('옛 F-01b 주소(/assets/trend)는 F-01로', async ({ page }) => {
   await expect(page.getByText('원금은 처음 넣은 금액이에요')).toHaveCount(0);
 });
 
-test('주소: ?side=로 폴더 열기, 옛 ?grp=는 그 묶음 side로 넘김, 없거나 모르면 F-01로', async ({
+test('주소: ?grp=는 그 묶음 폴더, ?side=는 그 쪽 전체, 없거나 모르면 F-01로', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -311,11 +307,12 @@ test('주소: ?side=로 폴더 열기, 옛 ?grp=는 그 묶음 side로 넘김, �
   await page.goto('/assets/items?side=debt');
   await expect(page).toHaveURL(/\/assets\/items\?side=debt$/);
   await expect(page.getByRole('heading', { name: '부채', exact: true }).first()).toBeVisible();
-  // 2026-12-20 ‘폴더 재구성’: 옛 ?grp=(캘린더 만기일 등)는 그 묶음이 속한 side의 ?side=로 넘김(빈 묶음이어도)
+  // 2026-12-21 ‘묶음 폴더’: ?grp=는 그 묶음 폴더 하나(머리 제목도 묶음 이름)
   await page.goto('/assets/items?grp=invest');
-  await expect(page).toHaveURL(/\/assets\/items\?side=asset$/);
+  await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
+  await expect(page.getByRole('heading', { name: '투자', exact: true }).first()).toBeVisible();
   await page.goto('/assets/items?grp=student');
-  await expect(page).toHaveURL(/\/assets\/items\?side=debt$/);
+  await expect(page.getByRole('heading', { name: '학자금', exact: true }).first()).toBeVisible();
   // side·grp 둘 다 없거나 모르면 F-01로
   for (const url of ['/assets/items', '/assets/items?grp=nope', '/assets/items?side=nope']) {
     await page.goto(url);
@@ -323,7 +320,7 @@ test('주소: ?side=로 폴더 열기, 옛 ?grp=는 그 묶음 side로 넘김, �
   }
 });
 
-test('빈 상태는 안내 판(2026-12-03 사용자 결정): 제목 + 번호 3줄 + 예시 판 + 아래 주 버튼 ‘자산 입력하기’', async ({
+test('빈 상태도 폴더 홈(2026-12-21 사용자 결정 “폴더 화면이 제일 먼저 보이게”)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -332,40 +329,39 @@ test('빈 상태는 안내 판(2026-12-03 사용자 결정): 제목 + 번호 3�
   db.assets.length = 0;
   db.partnerSums.length = 0;
   await page.goto('/assets');
-  // 한 장 목록 뼈대(순자산·묶음·순위 줄)는 없고 W-02 빈 상태와 같은 안내 판
-  await expect(page.getByRole('heading', { name: '우리 자산, 한 곳에서 보기' })).toBeVisible();
-  await expect(page.locator('.hg-networth')).toHaveCount(0);
-  await expect(page.getByRole('region', { name: '자산', exact: true })).toHaveCount(0);
-  await expect(page.locator('.hg-guide__step-title')).toHaveText([
-    '통장·투자·집을 입력해요',
-    '대출도 같이 넣으면 순자산이 나와요',
-    '달마다 얼마나 늘었는지 보여요',
-  ]);
-  const sample = page.locator('.hg-guide__sample');
-  await expect(sample.locator('.hg-guide__sample-head')).toContainText('순자산');
-  await expect(sample.locator('.hg-guide__sample-row')).toHaveCount(3);
+  // 안내 판(GuideEmpty)은 없애고 폴더 홈을 그대로 — 순자산 0원 + 자산·부채 머리글 + ‘+ 파일 추가’
+  await expect(page.getByRole('heading', { name: '우리 자산, 한 곳에서 보기' })).toHaveCount(0);
+  await expect(page.locator('.hg-guide__step-title')).toHaveCount(0);
+  await expect(page.locator('.hg-networth__value')).toHaveText('0원');
+  // 2026-12-21 ‘묶음 폴더’: 항목이 없으면 폴더도 없고, 쪽마다 ‘+ 파일 추가’만 남는다
+  await expect(page.locator('.hg-folder')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: '자산', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: '부채', exact: true })).toBeVisible();
+  // 달마다 막대는 기록이 없어 그리지 않는다
+  await expect(page.locator('.hg-monthbars')).toHaveCount(0);
   await axe(page);
   await shot(page, 'ab3-after-f01-empty', ['narrow']);
-  // 아래 고정 주 버튼 → F-03(종류를 미리 고르지 않음)
-  await page.getByRole('button', { name: '자산 입력하기' }).click();
-  await expect(page).toHaveURL(/\/assets\/new$/);
+  // 추가는 ‘자산’ 머리글 아래 ‘+ 파일 추가’
+  await page
+    .getByRole('region', { name: '자산', exact: true })
+    .getByRole('button', { name: '폴더 추가' })
+    .click();
+  await expect(page).toHaveURL(/\/assets\/new\?side=asset$/);
 });
 
-test('한쪽만 입력하면 빈 쪽(부채) 폴더 카드는 항목 0개, 열면 ‘+ 파일 추가’ 한 줄', async ({
+
+test('한쪽만 입력하면 빈 쪽(부채)은 폴더 없이 ‘+ 파일 추가’ 한 줄', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db, false);
   await page.goto('/assets');
-  // 2026-12-20 ‘폴더 재구성’: 부채 폴더 카드는 늘 보이고 빈 쪽은 합계 0원·항목 0개
-  const debtFolder = page.getByRole('button', { name: '부채 폴더 열기' });
-  await expect(debtFolder.locator('.hg-folder__count')).toHaveText('항목 0개');
-  await debtFolder.click();
-  await expect(page).toHaveURL(/\/assets\/items\?side=debt$/);
-  // 빈 폴더: 묶음 섹션 없이 ‘+ 파일 추가’ 한 줄, 누르면 그 side 고른 F-03
-  await expect(page.locator('.hg-detail .hg-sechead')).toHaveCount(0);
-  await page.locator('.hg-addrow').click();
+  // 2026-12-21 ‘묶음 폴더’: 빈 쪽은 머리글 + ‘+ 파일 추가’만(폴더 없음)
+  const debt = page.getByRole('region', { name: '부채', exact: true });
+  await expect(debt.locator('.hg-folder')).toHaveCount(0);
+  await expect(debt.locator('.hg-sechead__count')).toHaveText('-원');
+  await debt.getByRole('button', { name: '폴더 추가' }).click();
   await expect(page).toHaveURL(/\/assets\/new\?side=debt$/);
 });
 
@@ -381,45 +377,115 @@ const shotBoth = async (page: Page, name: string) => {
   await page.emulateMedia({ colorScheme: 'light' });
 };
 
-test('대분류 그림(2026-12-18, 2026-12-20 폴더 재구성): F-01 폴더 카드 그림, F-02 묶음 머리 제목 앞 20px, F-03 ‘더 보기’ 묶음 제목 앞 20px(칩은 글자만)', async ({
+test('대분류 그림: F-01 폴더 카드 그림, F-02 묶음 머리 제목 앞 20px', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/assets');
-  // 2026-12-20 ‘폴더 재구성’: F-01은 묶음별 줄이 없어 종류 그림 자리도 없음. 폴더 카드 둘은 폴더 그림 하나(hub-assets-folder)
+  // 2026-12-21 사용자 결정 “묶음 그림 두지 말고 진짜 폴더들이 있는 것처럼”: 자산은 노란 폴더, 부채는 하늘색 폴더
   await expect(page.locator('.hg-listrow .hg-lead')).toHaveCount(0);
-  const folderArts = page.locator('.hg-folder__art img');
-  await expect(folderArts).toHaveCount(2);
-  for (const img of await folderArts.all()) {
-    await expect(img).toHaveAttribute('src', /hub-assets-folder/);
-  }
+  await expect(
+    page.getByRole('button', { name: '현금성 폴더 열기' }).locator('.hg-folder__art img'),
+  ).toHaveAttribute('src', /hub-assets-folder/);
+  await expect(
+    page.getByRole('button', { name: '주택 폴더 열기' }).locator('.hg-folder__art img'),
+  ).toHaveAttribute('src', /hub-debts-folder/);
   await axe(page);
   await shotBoth(page, 'asset-art-f01');
 
-  // F-02: 그 side 안 묶음 섹션마다 제목 앞 20px 대분류 그림(항목 줄은 앞 칸 없이). 현금성 묶음 확인
-  await page.goto('/assets/items?side=asset');
-  const cashHead = page.getByRole('region', { name: '현금성' }).locator('.hg-sechead');
-  const art = cashHead.locator('.hg-form__qart');
-  await expect(art).toHaveAttribute('src', /asset-cash/);
-  expect(Math.round((await art.boundingBox())?.width ?? 0)).toBe(20);
-  await expect(page.locator('.hg-detail .hg-listrow .hg-lead')).toHaveCount(0);
+  // F-02: 폴더를 열면 머리 제목 앞에 20px 폴더 그림(2026-12-21), 묶음 머리와 대분류 그림은 없앴다
+  await page.goto('/assets/items?grp=cash');
+  await expect(page.locator('.hg-headfolder img')).toHaveAttribute('src', /hub-assets-folder/);
+  await expect(page.locator('.hg-detail .hg-sechead__title')).toHaveCount(0);
   await axe(page);
   await shotBoth(page, 'asset-art-f02');
 
-  // F-03: 칩은 글자만, ‘더 보기’로 펼친 묶음 제목 앞에 20px 대분류 그림(‘자주 쓰는 것’ 제목은 그림 없음)
-  await page.goto('/assets/new');
-  await expect(page.locator('.hg-chip__art')).toHaveCount(0);
-  await page.getByRole('button', { name: '더 보기' }).click();
-  const titles = page.locator('.hg-chipgroups__title');
-  await expect(titles.first().locator('.hg-form__qart')).toHaveCount(0);
-  const cash = page.locator('.hg-chipgroups__title', { hasText: '현금성' });
-  await expect(cash.locator('.hg-form__qart')).toHaveAttribute('src', /asset-cash/);
-  // 칩이 모두 ‘자주 쓰는 것’에 올라간 묶음(차: 자동차)은 묶음째 안 보임
-  const estate = page.locator('.hg-chipgroups__title', { hasText: '부동산' });
-  await expect(estate.locator('.hg-form__qart')).toHaveAttribute('src', /asset-realestate/);
-  await expect(page.locator('.hg-chip__art')).toHaveCount(0);
+  // 2026-12-21 ‘대분류 = 폴더’: F-03의 칩 표(‘자주 쓰는 것’·‘더 보기’)는 없애고 폴더 칩 → 파일 칩 두 단계가 됐다
+});
+
+test('폴더 지우기(2026-12-21 사용자 결정): 폴더 안 내 파일을 모두 휴지통으로', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  await page.goto('/assets/items?grp=cash');
+  // 파일들이 타일로 보이고, 머리 ⋯에 ‘폴더 지우기’
+  await expect(page.locator('.hg-file').first()).toBeVisible();
+  await page.getByRole('button', { name: '항목 메뉴' }).click();
+  await page.getByRole('menuitem', { name: '폴더 지우기' }).click();
+  const ask = page.getByRole('alertdialog');
+  await expect(ask).toContainText('현금성 폴더를 지울까요?');
+  await expect(ask).toContainText('휴지통에서 30일 안에 되살릴 수 있어요');
+  await ask.getByRole('button', { name: '지울게요' }).click();
+  await expect(page).toHaveURL(/\/assets$/);
+  await expect(page.getByText('현금성 폴더를 휴지통으로 옮겼어요')).toBeVisible();
+  await expect(page.getByRole('button', { name: '현금성 폴더 열기' })).toHaveCount(0);
+});
+
+test('누구 것 칩(2026-12-21 사용자 결정): 사람 칩은 그 사람 + 공동, 전체는 모두', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  await page.goto('/assets');
+  const chips = page.getByRole('group', { name: '누구 것을 볼까요?' });
+  await expect(chips.getByRole('button')).toHaveText(['찬우', '예빈', '전체']);
+  // 전체(기본): 자산 합계 208,800,000원
+  const assetSum = () =>
+    page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__count');
+  await expect(assetSum()).toHaveText('208,800,000원');
+  // 예빈 칩: 공동 + 예빈 명의 + 예빈이 ‘총액만’으로 보여 준 합계만
+  await chips.getByRole('button', { name: '예빈' }).click();
+  await expect(assetSum()).not.toHaveText('208,800,000원');
   await axe(page);
-  await shotBoth(page, 'asset-art-f03');
+  // 찬우 칩: 파트너 ‘총액만’ 묶음은 빠진다
+  await chips.getByRole('button', { name: '찬우' }).click();
+  await expect(page.getByRole('region', { name: '자산', exact: true })).toBeVisible();
+  // 2026-12-21 제보 “폴더 들어갔다 나오면 전체 탭으로 옮겨져 있음”: 고른 칩은 주소에 남고 ‹로 돌아와도 그대로
+  await expect(page).toHaveURL(/\/assets\?who=me$/);
+  await page.getByRole('button', { name: '현금성 폴더 열기' }).click();
+  await expect(page).toHaveURL(/\/assets\/items\?grp=cash&who=me$/);
+  await page.getByRole('button', { name: '뒤로' }).locator('visible=true').first().click();
+  await expect(page).toHaveURL(/\/assets\?who=me$/);
+  await expect(chips.getByRole('button', { name: '찬우' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('파트너 자산은 보기만(2026-12-21 사용자 결정): 파트너 칩에는 추가 칸이 없고, 상세도 고칠 수 없음', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  // 파트너가 ‘모두 보여 주기’로 입력한 항목(내가 고칠 수 없다)
+  db.partnerSums.length = 0;
+  // 부채는 비워 두고(공동 부채도 빼서) 파트너 쪽 빈 문구를 본다
+  db.assets = db.assets.filter((a) => a.side !== 'debt');
+  db.assets.push(
+    asset({
+      id: 'yb1',
+      side: 'asset',
+      grp: 'cash',
+      kind: 'bank',
+      name: '예빈 통장',
+      amount: 3_000_000,
+      owner: 'person',
+      owner_user_id: 'yebin',
+      created_by: 'yebin',
+    }),
+  );
+  await page.goto('/assets');
+  const chips = page.getByRole('group', { name: '누구 것을 볼까요?' });
+  await chips.getByRole('button', { name: '예빈' }).click();
+  // 파트너 것을 볼 때는 ‘+ 폴더 추가’가 없다
+  await expect(page.getByRole('button', { name: '폴더 추가' })).toHaveCount(0);
+  // 비어 있는 쪽은 문구 한 줄(2026-12-21)
+  await expect(page.getByText('예빈님이 입력한 부채가 없어요')).toBeVisible();
+  // 파트너 명의 자산 상세는 ‘보기만’(금액 고치기·⋯ 없음)
+  await page.goto('/assets/yb1');
+  await expect(page.getByText(/볼 수만 있어요|보기만/)).toBeVisible();
+  await expect(page.getByRole('button', { name: '금액 고치기' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '항목 메뉴' })).toHaveCount(0);
 });

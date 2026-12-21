@@ -10,7 +10,6 @@ import {
   lineIsMine,
   homeOrder,
   monthCheck,
-  normalizeMarriage,
   pickHeroes,
   pickMonthLine,
   assetTileHint,
@@ -345,8 +344,10 @@ export function H01Home() {
         const start = shownPayday(x.check.cycleStart);
         if (x.check.kind === 'late') return copy.lateLeft(x.check.late);
         if (x.check.kind !== 'payday') return copy.monthReview(start, x.check.left);
+        // 2026-12-21 사용자 결정 “그냥 확인할 항목으로 하자”: 월 수입날 **전**도 날짜 + ‘확인할 항목 n건’
+        // 한 문구(monthReview)로 — 예전 ‘미리 확인할 항목 n건’은 없앴다
         return today < x.check.cycleStart
-          ? copy.monthBefore(start, x.check.left)
+          ? copy.monthReview(start, x.check.left)
           : copy.monthPayday(x.check.left);
       }
       case 'next_goal':
@@ -562,7 +563,7 @@ export function H01Home() {
       />
     ),
     // H-17 자산 순위 티저(2026-12-15 사용자 결정): 자산 관리·캘린더 아래, 흐릿한 분포 그림으로 누르게 함
-    rank: <HomeRankTeaser key="rank" relation={normalizeMarriage(sp.marriage_status)} />,
+    rank: <HomeRankTeaser key="rank" />,
     tiles: (
       <Fragment key="tiles">
         <HubTile

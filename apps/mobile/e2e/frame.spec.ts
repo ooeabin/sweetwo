@@ -536,9 +536,12 @@ test('+ 버튼(FAB) 없음, 화면 안 ‘+ … 추가’ 줄(2026-11-09): 월 �
   await page.goto('/salary/plan/current');
   await page.getByRole('button', { name: '+ 저축·투자 추가' }).click();
   await expect(page).toHaveURL(/\/salary\/items\/new/);
-  // 자산 관리 F-01 한 장 목록: ‘자산’ 묶음 끝(2026-11-30)
+  // 자산 관리(2026-12-21 ‘묶음 폴더’): F-01은 쪽마다 ‘+ 폴더 추가’, 폴더 안은 ‘+ 파일 추가’
   await page.goto('/assets');
-  await page.getByRole('button', { name: '자산 추가', exact: true }).click();
+  await page
+    .getByRole('region', { name: '자산', exact: true })
+    .getByRole('button', { name: '폴더 추가', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/assets\/new\?side=asset/);
   // 캘린더 Y-04: 좁은 창은 고른 날 줄 아래 ‘+ 일정 추가’ 하나(2026-12-01 사용자 결정으로
   // ‘다가오는 일정’ 머리에서 옮김), 넓은 창은 제목 줄 ‘+ 일정 추가’

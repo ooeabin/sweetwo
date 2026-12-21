@@ -1,5 +1,5 @@
 import type { Asset } from '@sweetwo/api';
-import { daysBetween, formatDot, investSummary, partnerLabel, todayKst } from '@sweetwo/core';
+import { daysBetween, investSummary, partnerLabel, todayKst } from '@sweetwo/core';
 import {
   AddRow,
   Badge,
@@ -7,23 +7,28 @@ import {
   Button,
   ChoiceCards,
   Icon,
+  Illustration,
   ListRow,
+  Menu,
   PageHeader,
   SectionHeader,
 } from '@sweetwo/ui';
 import { useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { trashAsset } from '@sweetwo/api';
+import { PersonDot } from '../../../shared/person';
 import { useBackOr } from '../../../shared/back-or';
-import { money, useMask } from '../../../shared/mask';
+import { useRemoveConfirm } from '../../../shared/confirm';
+import { sharedCopy } from '../../../shared/copy';
+import { toast } from '../../../shared/toast';
+import { moneyOrDash, useMask } from '../../../shared/mask';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
-import { ownerOf, useAssetsData } from '../data';
-import { assetGroupTitleArt } from '../group-art';
+import { canEdit, ownerOf, useAssetsData, useRefreshAssets } from '../data';
 import {
   assetGroupOf,
   assetGroupSummaries,
   assetSideOf,
-  assetSidePath,
   type AssetGroupSummary,
 } from '../groups';
 
@@ -65,24 +70,32 @@ const saveSort = (s: Sort) => {
 // 머리 ‹ + side 이름(“자산”/“부채”). side 안 모든 묶음(grp)을 섹션으로(묶음 머리 + 항목 줄 + ‘+ 파일 추가’).
 // 줄 = 이름(+ 공개 범위, 대신 입력, 추정) / 명의, 수정일 / 금액 → F-04. 파트너 ‘총액만’은 한 줄(누를 수 없음).
 // 정렬(이름, 명의, 금액, 수정일)은 기기에 기억(섹션 안에서만). 투자 묶음 맨 위 “안 판 수익”.
-// 옛 주소 `?grp=`(캘린더 만기일 등)는 그 grp의 side로 되돌림(assetSidePath). side·grp 둘 다 없거나 모르면 F-01로
+// `?grp=`는 그 묶음 폴더 하나(머리 제목 = 묶음 이름), `?side=`는 그 쪽 전체. 둘 다 없거나 모르면 F-01로
 export function F02Items() {
   const nav = useNavigate();
-  const goBack = useBackOr('/assets');
   const [params] = useSearchParams();
-  // 옛 `?grp=` 링크는 그 묶음이 속한 side의 폴더 열기(?side=)로 되돌린다
-  const legacyGrp = assetGroupOf(params.get('grp'));
-  const side = assetSideOf(params.get('side'));
+  // 사람 칩으로 들어왔으면 ‹도 그 칩이 골라진 F-01로(2026-12-21 제보 “폴더 들어갔다 나오면 전체 탭으로 옮겨져 있음”)
+  const goBack = useBackOr(params.get('who') ? `/assets?who=${params.get('who')}` : '/assets');
+  // 2026-12-21 사용자 결정 ‘묶음 폴더’: `?grp=`는 그 묶음 폴더 하나만 연다(캘린더 만기일 등 옛 링크도 같은 화면).
+  // `?side=`는 그 쪽 전체(파일을 막 만들었을 때처럼 묶음을 가리지 않고 볼 때)
+  const openGrp = assetGroupOf(params.get('grp'));
+  const side = assetSideOf(params.get('side')) ?? openGrp?.side ?? null;
+  // 2026-12-21 사용자 결정 “개인 프로필 탭을 통해 들어간 경우에는 프로필 안 보여도 됨”:
+  // F-01의 사람 칩으로 들어오면 그 사람 파일만 보이고(아래 filter) 파일 그림 위 프로필 사진은 두지 않는다
+  const whoParam = params.get('who');
+  const who = whoParam === 'me' || whoParam === 'partner' ? whoParam : null;
   const d = useAssetsData();
   const { masked } = useMask();
-  const m = (v: number) => money(v, masked);
+  // 2026-12-21 사용자 결정: 자산 관리에서 아직 안 넣은 금액(0원)은 ‘-원’
+  const m = (v: number) => moneyOrDash(v, masked);
   const today = todayKst();
   const [sort, setSort] = useState<Sort>(readSort);
   const [sortOpen, setSortOpen] = useState(false);
-  if (!side) {
-    if (legacyGrp) return <Navigate to={assetSidePath(legacyGrp.side)} replace />;
-    return <Navigate to="/assets" replace />;
-  }
+  // 2026-12-21 사용자 결정 “폴더 삭제 가능해야 함”: 폴더 안 내 파일을 모두 휴지통으로 보낸다
+  const [busy, setBusy] = useState(false);
+  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeTrashBody, busy });
+  const refresh = useRefreshAssets();
+  if (!side) return <Navigate to="/assets" replace />;
   if (d.loading) return <LoadingFrame sub="detail" current="assets" />;
   const pickSort = (key: SortKey) => {
     const next = { key, asc: sort.key === key ? !sort.asc : FIRST_ASC[key] };
@@ -101,38 +114,80 @@ export function F02Items() {
             : a.updated_at.localeCompare(b.updated_at);
     return (sort.asc ? v : -v) || b.amount - a.amount;
   };
-  const sideName = side === 'asset' ? copy.assetsLabel : copy.debtsLabel;
-  const groups = assetGroupSummaries(d.items, d.sums, side);
+  // 묶음 폴더를 열었으면 머리 제목은 그 묶음 이름(“예금·적금”), side 전체면 “자산”/“부채”.
+  // 파트너 합계 줄의 말은 늘 쪽 이름(“예빈님 자산 2개”)이라 따로 둔다
+  const sideWord = side === 'asset' ? copy.assetsLabel : copy.debtsLabel;
+  const sideName = openGrp ? openGrp.name : sideWord;
+  const meId = d.me?.id ?? '';
+  const seen =
+    who === null
+      ? d.items
+      : d.items.filter((a) =>
+          who === 'me'
+            ? a.owner === 'joint' || a.owner_user_id === meId
+            : a.owner === 'joint' || (a.owner_user_id !== null && a.owner_user_id !== meId),
+        );
+  const all = assetGroupSummaries(seen, who === 'me' ? [] : d.sums, side);
+  const groups = openGrp ? all.filter((g) => g.key === openGrp.key) : all;
   const rowCount = groups.reduce((t, x) => t + x.rows.length, 0);
   const inv = investSummary(d.items, d.sums);
+  // 이 폴더에서 내가 지울 수 있는 파일(파트너 ‘총액만’ 줄은 지울 수 없다)
+  const mineInFolder = openGrp
+    ? groups.flatMap((g) => g.rows).filter((a) => canEdit(a, d.me?.id))
+    : [];
 
-  const row = (a: Asset) => {
+  /**
+   * 파일 한 장(2026-12-21 사용자 결정 “폴더로 클릭해서 들어가면 항목들이 파일 형태로 보여야 함”):
+   * 폴더 타일(F-01)과 같은 리듬의 세로 타일 — 파일 그림 60px + 이름(15/700) + 금액(13 slate) + 꼬리표 한 줄
+   */
+  const file = (a: Asset) => {
     const o = ownerOf(a, d);
     const mine = a.owner_user_id === d.me?.id;
     const updated = todayKst(new Date(a.updated_at)); // KST 날짜
     const stale = daysBetween(updated, today) > STALE_DAYS;
+    const tags = [
+      mine && a.visibility !== 'all' ? copy.visShort[a.visibility] : null,
+      a.estimated ? copy.estimatedTag : null,
+      stale ? copy.checkAmount : null,
+    ].filter(Boolean);
     return (
-      <ListRow
+      <button
         key={a.id}
-        label={
-          <span className="hg-row" style={{ gap: 'var(--space-2)' }}>
-            {a.name}
-            {mine && a.visibility !== 'all' && (
-              <Badge kind="temp">{copy.visShort[a.visibility]}</Badge>
-            )}
-            {a.estimated && <Badge kind="temp">{copy.estimatedTag}</Badge>}
-          </span>
-        }
-        sub={
-          stale
-            ? copy.checkAmount
-            : a.side === 'debt' && a.monthly_payment
-              ? `${copy.monthlyRepay(m(a.monthly_payment))}, ${o.name}`
-              : `${o.name}, ${copy.updated(formatDot(updated))}`
-        }
-        value={m(a.amount)}
+        type="button"
+        className="hg-file"
+        aria-label={`${a.name} ${m(a.amount)}, ${o.name}`}
         onClick={() => nav(`/assets/${a.id}`)}
-      />
+      >
+        <span className="hg-file__art">
+          <Illustration name="hub-file" />
+          {/* 2026-12-21 사용자 결정 “파일 내에서 구분해 줘도 될 듯”: 누구 것인지 파일 그림 위에 작은 프로필 사진
+              (공동 명의는 둘 다). 글 줄은 늘리지 않는다 */}
+          {who === null && (
+          <span className="hg-file__who hg-avatars" aria-hidden="true">
+            {(a.owner === 'joint' || a.owner_user_id === d.me?.id) && (
+              <PersonDot
+                name={d.couple?.myName ?? ''}
+                starter={d.me?.id === d.space?.created_by}
+                userId={d.me?.id ?? ''}
+                size="sm"
+              />
+            )}
+            {(a.owner === 'joint' ||
+              (a.owner_user_id !== null && a.owner_user_id !== d.me?.id)) && (
+              <PersonDot
+                name={partnerLabel(d.couple?.partnerName)}
+                starter={d.partnerProfile?.id === d.space?.created_by}
+                userId={d.partnerProfile?.id ?? ''}
+                size="sm"
+              />
+            )}
+          </span>
+          )}
+        </span>
+        <span className="hg-file__name">{a.name}</span>
+        <span className="hg-file__value">{m(a.amount)}</span>
+        {tags.length > 0 && <span className="hg-file__tag">{tags.join(', ')}</span>}
+      </button>
     );
   };
 
@@ -141,8 +196,20 @@ export function F02Items() {
     const sorted = [...g.rows].sort(cmp);
     return (
       <section key={g.key} className="hg-stack" aria-label={g.name}>
-        {/* 묶음 합계(F-01 폴더 합계의 한 부분, 내 ‘숨기기’ 포함 H3). 제목 앞 20px 대분류 그림(2026-12-18) */}
-        <SectionHeader lead={assetGroupTitleArt(side, g.key)} title={g.name} count={m(g.total)} />
+        {/* 2026-12-21 사용자 결정 “이모지는 없애자 / 제목이 헤더에 있는 제목이랑 반복됨”:
+            폴더 하나를 열었으면 묶음 머리를 두지 않는다(머리 제목이 곧 폴더 이름, 합계는 머리 보조 줄).
+            여러 묶음을 모아 보는 `?side=`에서만 묶음 머리를 두고, 대분류 그림은 두지 않는다 */}
+        {!openGrp && <SectionHeader title={g.name} count={m(g.total)} />}
+        <div className="hg-files">
+          {sorted.map(file)}
+          {/* 폴더 안 ‘+ 파일 추가’: 그 묶음(grp)을 고른 채 F-03(?grp=) */}
+          <AddRow
+            className="hg-folderadd"
+            art="hub-file"
+            label={copy.addFileRow}
+            onClick={() => nav(`/assets/new?side=${side}&grp=${g.key}`)}
+          />
+        </div>
         <div className="hg-list">
           {g.key === 'invest' && inv.gain !== null && inv.gain !== 0 && (
             // 9번 투자 묶음 줄(누를 수 없음): “안 판 수익 +200만 원(+25%)”. 보조 정보 줄(2026-11-27 강약 기준 2차)
@@ -153,12 +220,11 @@ export function F02Items() {
               </span>
             </div>
           )}
-          {sorted.map(row)}
           {g.partner && (
             <ListRow
               label={
                 <span className="hg-row" style={{ gap: 'var(--space-2)' }}>
-                  {copy.partnerSum(partnerLabel(d.couple?.partnerName), sideName, g.partner.n)}
+                  {copy.partnerSum(partnerLabel(d.couple?.partnerName), sideWord, g.partner.n)}
                   <Badge kind="temp">{copy.partnerPill}</Badge>
                 </span>
               }
@@ -166,19 +232,59 @@ export function F02Items() {
             />
           )}
         </div>
-        {/* 폴더 안 ‘+ 파일 추가’: 그 묶음(grp)을 고른 채 F-03(?grp=) */}
-        <AddRow
-          block
-          label={copy.addFileRow}
-          onClick={() => nav(`/assets/new?side=${side}&grp=${g.key}`)}
-        />
       </section>
     );
   };
 
   const body = (
     <div key="g" className="hg-stack hg-detail">
-      <PageHeader title={sideName} backLabel={copy.back} onBack={goBack} />
+      <PageHeader
+        title={
+          // 2026-12-21 사용자 결정 “헤더 제목 옆에 폴더 이모지 넣어 줘”(자산 노랑 / 부채 하늘색)
+          openGrp ? (
+            <span className="hg-headfolder">
+              <Illustration name={side === 'debt' ? 'hub-debts-folder' : 'hub-assets-folder'} />
+              {sideName}
+            </span>
+          ) : (
+            sideName
+          )
+        }
+        backLabel={copy.back}
+        onBack={goBack}
+        action={
+          // 2026-12-21 사용자 결정 “폴더 삭제 가능해야 함”: 묶음 폴더를 열었고 내가 지울 수 있는 파일이 있을 때만
+          openGrp && mineInFolder.length > 0 ? (
+            <Menu
+              label={copy.menu}
+              actions={[
+                {
+                  label: copy.folderRemove,
+                  danger: true,
+                  onSelect: () =>
+                    removeAsk.ask(copy.folderName(openGrp.name), () => {
+                      void (async () => {
+                        if (busy) return;
+                        setBusy(true);
+                        try {
+                          for (const a of mineInFolder) await trashAsset(a.id);
+                          await refresh();
+                          toast(copy.folderRemoved(openGrp.name));
+                          nav('/assets', { replace: true });
+                        } catch {
+                          toast(copy.saveFailed);
+                        } finally {
+                          setBusy(false);
+                        }
+                      })();
+                    }),
+                },
+              ]}
+            />
+          ) : undefined
+        }
+      />
+      {removeAsk.modal}
       {/* 못 불러오면 F-01과 같은 오류 카드 + ‘다시 시도’(2026-11-12 QA 8구간 S8-04) */}
       {d.failed && (
         <div className="hg-card hg-stack">
@@ -188,9 +294,23 @@ export function F02Items() {
           </Button>
         </div>
       )}
-      {/* 2026-11-24 정렬 글자 버튼 “금액순 ⌄” 하나 → 시트(고른 것을 다시 고르면 반대로). 항목이 둘 이상일 때만 */}
-      {rowCount > 1 && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      {/* 폴더 합계(왼쪽 13 slate) + 정렬 글자 버튼(오른쪽, 항목이 둘 이상일 때만).
+          2026-12-21 사용자 결정 “헤더에 -원 넣는 건 이상하다”: 합계는 머리가 아니라 이 줄에 둔다 */}
+      {(openGrp || rowCount > 1) && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            minHeight: 32,
+          }}
+        >
+          {openGrp ? (
+            <span className="hg-sechead__count">{m(groups[0]?.total ?? 0)}</span>
+          ) : (
+            <span />
+          )}
+          {rowCount > 1 && (
           <Button
             variant="link"
             aria-haspopup="dialog"
@@ -200,6 +320,7 @@ export function F02Items() {
             {copy.sortName[sort.key]}
             <Icon name="chevron-down" size={16} />
           </Button>
+          )}
         </div>
       )}
       {/* side 안 모든 묶음 섹션. 비어 있으면 ‘+ 파일 추가’ 한 줄(F-03 그 side 고른 채) */}
@@ -208,6 +329,7 @@ export function F02Items() {
       ) : (
         <AddRow
           block
+          className="hg-addrow--file"
           label={copy.addFileRow}
           onClick={() => nav(`/assets/new?side=${side}`)}
         />
