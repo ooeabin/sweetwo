@@ -89,7 +89,7 @@ export function F01Summary() {
           <AddRow
             block
             className="hg-addrow--file"
-            art="hub-assets-folder"
+            art={s === 'debt' ? 'hub-debts-folder' : 'hub-assets-folder'}
             label={copy.addFolderRow}
             onClick={() => nav(`/assets/new?side=${s}`)}
           />
