@@ -73,8 +73,9 @@ const saveSort = (s: Sort) => {
 // `?grp=`는 그 묶음 폴더 하나(머리 제목 = 묶음 이름), `?side=`는 그 쪽 전체. 둘 다 없거나 모르면 F-01로
 export function F02Items() {
   const nav = useNavigate();
-  const goBack = useBackOr('/assets');
   const [params] = useSearchParams();
+  // 사람 칩으로 들어왔으면 ‹도 그 칩이 골라진 F-01로(2026-12-21 제보 “폴더 들어갔다 나오면 전체 탭으로 옮겨져 있음”)
+  const goBack = useBackOr(params.get('who') ? `/assets?who=${params.get('who')}` : '/assets');
   // 2026-12-21 사용자 결정 ‘묶음 폴더’: `?grp=`는 그 묶음 폴더 하나만 연다(캘린더 만기일 등 옛 링크도 같은 화면).
   // `?side=`는 그 쪽 전체(파일을 막 만들었을 때처럼 묶음을 가리지 않고 볼 때)
   const openGrp = assetGroupOf(params.get('grp'));

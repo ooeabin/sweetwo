@@ -441,6 +441,16 @@ test('누구 것 칩(2026-12-21 사용자 결정): 사람 칩은 그 사람 + �
   // 찬우 칩: 파트너 ‘총액만’ 묶음은 빠진다
   await chips.getByRole('button', { name: '찬우' }).click();
   await expect(page.getByRole('region', { name: '자산', exact: true })).toBeVisible();
+  // 2026-12-21 제보 “폴더 들어갔다 나오면 전체 탭으로 옮겨져 있음”: 고른 칩은 주소에 남고 ‹로 돌아와도 그대로
+  await expect(page).toHaveURL(/\/assets\?who=me$/);
+  await page.getByRole('button', { name: '현금성 폴더 열기' }).click();
+  await expect(page).toHaveURL(/\/assets\/items\?grp=cash&who=me$/);
+  await page.getByRole('button', { name: '뒤로' }).locator('visible=true').first().click();
+  await expect(page).toHaveURL(/\/assets\?who=me$/);
+  await expect(chips.getByRole('button', { name: '찬우' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
 
 test('파트너 자산은 보기만(2026-12-21 사용자 결정): 파트너 칩에는 추가 칸이 없고, 상세도 고칠 수 없음', async ({

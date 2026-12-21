@@ -6,8 +6,7 @@ import {
   type AssetSide,
 } from '@sweetwo/core';
 import { AddRow, Band, Button, Chip, FolderCard, MonthBars, SectionHeader } from '@sweetwo/ui';
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PersonDot } from '../../../shared/person';
 import { track } from '../../../shared/analytics';
 import { moneyOrDash, moneyShort, useMask } from '../../../shared/mask';
@@ -28,7 +27,15 @@ type AssetWho = 'me' | 'partner' | 'all';
 export function F01Summary() {
   const nav = useNavigate();
   const d = useAssetsData();
-  const [who, setWho] = useState<AssetWho>('all');
+  /**
+   * 고른 칩은 주소에 둔다(2026-12-21 제보 “내 프로필 탭에서 폴더 들어갔다 나오면 전체 탭으로 옮겨져 있음”):
+   * 폴더를 열었다 ‹로 돌아와도 보던 칩 그대로다
+   */
+  const [params, setParams] = useSearchParams();
+  const param = params.get('who');
+  const who: AssetWho = param === 'me' || param === 'partner' ? param : 'all';
+  const setWho = (next: AssetWho) =>
+    setParams(next === 'all' ? {} : { who: next }, { replace: true });
   const { masked } = useMask();
   // 2026-12-21 사용자 결정: 자산 관리에서 아직 안 넣은 금액(0원)은 ‘-원’
   const m = (v: number) => moneyOrDash(v, masked);
