@@ -47,7 +47,7 @@ async function open(page: Page, prep?: (db: MemDb) => void) {
 }
 const teaser = (page: Page) => page.locator('.hg-hubrank');
 
-test('자산이 없으면 자산 입력 화면으로(광고 없음), 제목은 F-01 순위 줄과 같은 한 문구', async ({ page }) => {
+test('자산이 없으면 알림창 → 자산 관리로(광고 없음), 제목은 F-01 순위 줄과 같은 한 문구', async ({ page }) => {
   await open(page, (db) => {
     db.assets.length = 0;
     Object.assign(db.space ?? {}, { marriage_status: 'engaged' });
@@ -62,18 +62,27 @@ test('자산이 없으면 자산 입력 화면으로(광고 없음), 제목은 F
   await expect(card.locator('.hg-hubrank__peek')).toContainText('상위 10%');
   await expect(card.locator('.hg-hubrank__bars')).toHaveAttribute('aria-hidden', 'true');
   await axe(page);
+  // 2026-12-21 사용자 결정: 입력한 게 없으면 ‘자산 관리로 이동한다’고 알리고 F-01로 보낸다
   await card.click();
-  await expect(page).toHaveURL(/\/assets\/new$/);
+  const empty = page.getByRole('alertdialog', { name: '아직 입력한 자산이 없어요' });
+  await expect(empty).toBeVisible();
+  await expect(empty).toContainText('자산 관리에서 자산과 부채를 먼저 입력해 주세요');
+  await empty.getByRole('button', { name: '자산 관리로 가기' }).click();
+  await expect(page).toHaveURL(/\/assets$/);
 });
 
-test('첫 결과는 광고 없이 바로 F-08(확인창 없음)', async ({ page }) => {
+test('첫 결과는 광고 없이, 순자산 확인창 하나를 거쳐 F-08', async ({ page }) => {
   await open(page);
   const card = teaser(page);
   // 공통 시드는 ‘결혼했어요’라 ‘부부’
   await expect(card).toContainText('또래 가구와 자산 비교해 보기');
   await expect(card.getByText('광고', { exact: true })).toHaveCount(0);
+  // 2026-12-21 사용자 결정: 입력한 게 있으면 비교에 쓸 순자산을 한 번 확인하고 이동
   await card.click();
-  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  const ask = page.getByRole('alertdialog', { name: '이 금액으로 비교할까요?' });
+  await expect(ask).toBeVisible();
+  await expect(ask).toContainText('지금 순자산은');
+  await ask.getByRole('button', { name: '비교해 볼게요' }).click();
   await expect(page).toHaveURL(/\/assets\/rank$/);
 });
 

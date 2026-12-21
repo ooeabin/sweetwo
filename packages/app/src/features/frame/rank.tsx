@@ -19,6 +19,7 @@ import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-quer
 import { useState } from 'react';
 import { useNavigate, type NavigateFunction } from 'react-router-dom';
 import { track } from '../../shared/analytics';
+import { money, useMask } from '../../shared/mask';
 import { toast } from '../../shared/toast';
 import { copy } from './copy';
 import { useNetWorth, type NetWorthView } from './data';
@@ -31,8 +32,11 @@ export const RANK_PATH = '/assets/rank';
  * 가는 같은 기능이라 말도 하나다. 결과가 이미 있는 상태(“우리 자산 상위 38%예요” 등)는 값을 말하는 줄이라 그대로 둔다
  */
 const rankTitle = copy.rankCompare;
-/** 순위 줄 제목 앞 그림(2026-12-21 사용자 결정) */
-const RANK_ART = 'hub-rank-chart';
+/**
+ * 순위 줄 제목 앞 그림(2026-12-21 사용자 결정 “앞에 이모지만 하나” → “또래 커플 모습으로, 온보딩 ‘결혼했어요’
+ * 신랑 신부처럼”): 막대그래프 그림(hub-rank-chart)은 색 조합이 겉돌아 없애고 또래 커플 그림을 쓴다
+ */
+const RANK_ART = 'hub-rank-couple';
 
 /** 순위 화면으로 넘기는 결과(광고를 본 뒤 기록한 값, 광고를 못 불러와 기록 없이 계산만 한 값) */
 export interface RankNavState {
@@ -141,7 +145,10 @@ export function HomeRankTeaser() {
   const r = useRank();
   const nav = useNavigate();
   const qc = useQueryClient();
-  const [ask, setAsk] = useState(false);
+  const { masked } = useMask();
+  // 2026-12-21 사용자 결정: 누르면 먼저 확인창 하나 — 입력한 게 없으면 ‘자산 관리로 가기’,
+  // 있으면 비교에 쓸 순자산을 보여 주고(광고가 나오는 길이면 같은 창에서 광고도 알림) 확인하면 이동
+  const [ask, setAsk] = useState<null | 'empty' | 'go' | 'ad'>(null);
   const [busy, setBusy] = useState(false);
   if (!r) return null;
   const s = r.state;
@@ -155,26 +162,65 @@ export function HomeRankTeaser() {
   );
   const tap = (kind: 'empty' | 'unseen' | 'seen' | 'stale') =>
     track('rank_banner_tapped', { state: kind, entry: 'home' });
-  const go = (kind: 'empty' | 'unseen' | 'seen', to: string) => () => {
-    tap(kind);
-    nav(to);
-  };
-  // 자산이 하나도 없으면 순위를 만들 수 없다(23 F-08): 제목은 그대로 두고 자산 입력 화면으로 보낸다
+  // 자산이 하나도 없으면 순위를 만들 수 없다(23 F-08): 알림창으로 알리고 자산 관리(F-01)로 보낸다
   if (s.kind === 'empty')
     return (
-      <HubRank title={title} peek={peek} label={title} onClick={go('empty', '/assets/new')} />
+      <>
+        <HubRank
+          title={title}
+          peek={peek}
+          label={title}
+          onClick={() => {
+            tap('empty');
+            setAsk('empty');
+          }}
+        />
+        {ask === 'empty' && (
+          <Modal
+            title={copy.rankEmptyTitle}
+            body={copy.rankEmptyBody}
+            confirmLabel={copy.rankEmptyYes}
+            cancelLabel={copy.rankAskNo}
+            tone="primary"
+            onConfirm={() => {
+              setAsk(null);
+              nav('/assets');
+            }}
+            onCancel={() => setAsk(null)}
+          />
+        )}
+      </>
     );
   // 광고 없이 바로 F-08으로 가는 길: (나) 순위 없음, 첫 결과 무료, 이번 달에 이미 본 순위
   const plain =
     r.pair.mode === 'peer' || s.kind === 'seen' || (s.kind === 'unseen' && !r.viewed);
   if (plain)
     return (
-      <HubRank
-        title={title}
-        peek={peek}
-        label={title}
-        onClick={go(s.kind === 'seen' ? 'seen' : 'unseen', RANK_PATH)}
-      />
+      <>
+        <HubRank
+          title={title}
+          peek={peek}
+          label={title}
+          onClick={() => {
+            tap(s.kind === 'seen' ? 'seen' : 'unseen');
+            setAsk('go');
+          }}
+        />
+        {ask === 'go' && (
+          <Modal
+            title={copy.rankSumTitle}
+            body={copy.rankSumBody(money(r.net, masked))}
+            confirmLabel={copy.rankSumYes}
+            cancelLabel={copy.rankAskNo}
+            tone="primary"
+            onConfirm={() => {
+              setAsk(null);
+              nav(RANK_PATH);
+            }}
+            onCancel={() => setAsk(null)}
+          />
+        )}
+      </>
     );
   // 광고가 나오는 길: 누르면 먼저 확인창(2026-12-15 사용자 결정), 확인하면 광고 → F-08
   const withAd = async () => {
@@ -197,23 +243,23 @@ export function HomeRankTeaser() {
         label={`${copy.rankAd}, ${title}`}
         onClick={() => {
           tap(s.kind === 'stale' ? 'stale' : 'unseen');
-          setAsk(true);
+          setAsk('ad');
         }}
       />
-      {ask && (
+      {ask === 'ad' && (
         <Modal
           title={copy.rankAskTitle}
-          body={copy.rankAskBody}
+          body={copy.rankSumBodyAd(money(r.net, masked))}
           confirmLabel={copy.rankAskYes}
           cancelLabel={copy.rankAskNo}
           // 지우는 확인이 아니라 ‘광고를 볼까요?’라서 빨강이 아닌 주 버튼 색(design Modal.md)
           tone="primary"
           busy={busy}
           onConfirm={() => {
-            setAsk(false);
+            setAsk(null);
             void withAd();
           }}
-          onCancel={() => setAsk(false)}
+          onCancel={() => setAsk(null)}
         />
       )}
     </>
