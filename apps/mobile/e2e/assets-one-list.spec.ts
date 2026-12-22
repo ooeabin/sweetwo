@@ -388,12 +388,13 @@ test('대분류 그림: F-01 폴더 카드 그림, F-02 묶음 머리 제목 앞
   await page.goto('/assets');
   // 2026-12-21 사용자 결정 “묶음 그림 두지 말고 진짜 폴더들이 있는 것처럼”: 자산은 노란 폴더, 부채는 하늘색 폴더
   await expect(page.locator('.hg-listrow .hg-lead')).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: '현금성 폴더 열기' }).locator('.hg-folder__art img'),
-  ).toHaveAttribute('src', /hub-assets-folder/);
-  await expect(
-    page.getByRole('button', { name: '주택 폴더 열기' }).locator('.hg-folder__art img'),
-  ).toHaveAttribute('src', /hub-debts-folder/);
+  const cash = page.getByRole('button', { name: '현금성 폴더 열기, 파일 2개' });
+  const debt = page.getByRole('button', { name: '주택 폴더 열기, 파일 1개' });
+  await expect(cash.locator('.hg-folder__art img')).toHaveAttribute('src', /hub-assets-folder-full/);
+  await expect(debt.locator('.hg-folder__art img')).toHaveAttribute('src', /hub-debts-folder-full/);
+  await expect(cash.locator('.hg-folder__n')).toHaveText('2');
+  await expect(debt.locator('.hg-folder__n')).toHaveText('1');
+  await expect(cash.locator('.hg-folder__n')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await axe(page);
   await shotBoth(page, 'asset-art-f01');
 

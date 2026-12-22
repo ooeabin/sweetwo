@@ -27,7 +27,8 @@ export const copy = {
 
   // 2026-12-20 ‘폴더’ 재구성(23 F-01 폴더 홈·F-02 폴더 열기): F-01에 큰 폴더 카드 둘(자산/부채) → F-02 그 side
   folderCount: (n: number) => `항목 ${n}개`, // 폴더 카드 보조 줄
-  folderOpen: (side: string) => `${side} 폴더 열기`, // 폴더 카드 화면 읽기 이름
+  folderOpen: (name: string, n?: number) =>
+    n === undefined ? `${name} 폴더 열기` : `${name} 폴더 열기, 파일 ${n}개`,
   addFileRow: '파일 추가',
   // 2026-12-21 사용자 결정: 폴더 홈(F-01)에서 더하는 것은 폴더다(폴더 안에서는 파일)
   addFolderRow: '폴더 추가',
