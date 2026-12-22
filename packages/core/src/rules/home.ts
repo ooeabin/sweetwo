@@ -483,7 +483,6 @@ export const FIRST_TASK_DAYS = 30;
 /** 요청 띠(5번)가 뜨는 날 수 */
 export const REQUEST_TASK_DAYS = 7;
 /** 연결할 때 자산 공개 고르기(띠 5a, 23 F-03e ‘연결할 때’) */
-export const ASSET_SHARE_PATH = '/assets/share';
 
 /** 홈 할 일 띠 키(home_task_state.task_key) */
 
@@ -530,14 +529,12 @@ export interface TopTaskInput {
     goal_id: string | null;
   }[];
   /** 연결할 때 숨겨 둔 내 명의 자산이 있음(asset.share_pending, 서버 20261218090000 계약 4) */
-  assetSharePending?: boolean;
 }
 
 export type TopTask =
   | { kind: 'unlink'; key: string; to: string }
   | { kind: 'reconnect'; key: string; to: string }
   | { kind: 'rank_request'; id: string; key: string; to: string }
-  | { kind: 'asset_share'; key: string; to: string }
   | { kind: 'month_check'; check: MonthCheck; key: string; to: string }
   | { kind: 'salary_changed'; key: string; to: string }
   | { kind: 'first_saving'; key: string; to: string }
@@ -612,7 +609,6 @@ function datedTask(i: TopTaskInput): TopTask | null {
 function openTopTasks(i: TopTaskInput): TopTask[] {
   const closed = new Set(i.closedKeys ?? []);
   const ok = (t: TopTask | null): t is TopTask => !!t && !closed.has(t.key);
-  const connected = i.coupleState === 'connected';
   const inFirst = (days: number) => {
     if (!i.onboardedOn) return false;
     const d = daysBetween(i.onboardedOn, i.today);
@@ -640,11 +636,7 @@ function openTopTasks(i: TopTaskInput): TopTask[] {
             to: `/assets/rank/consent/${i.rankRequest.id}`,
           }
         : null,
-    // 5a 연결할 때 자산 공개 한 번 고르기(2026-11-16 5차 검토 B5, 고를 때까지)
-    () =>
-      connected && i.assetSharePending
-        ? { kind: 'asset_share', key: 'asset_share', to: ASSET_SHARE_PATH }
-        : null,
+    // 5a 연결할 때 자산 공개 한 번 고르기(2026-11-16 5차 검토 B5)는 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’로 없앰
     // 5b 월급날 확인할 게 있음(2026-11-17, 예전 H-11이 맨 위로 올라가던 규칙. 끝낼 때까지, 닫기 없음)
     () =>
       i.monthCheck

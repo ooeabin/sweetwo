@@ -7,7 +7,6 @@ import {
   updateIfUnchanged,
 } from '@sweetwo/api';
 import {
-  bands,
   conflictDecision,
   formatDateFull,
   formatDot,
@@ -16,6 +15,7 @@ import {
   parsePaidCount,
   parseRate,
   partnerLabel,
+  quickChips,
   todayKst,
 } from '@sweetwo/core';
 import {
@@ -24,8 +24,6 @@ import {
   Band,
   BottomSheet,
   Button,
-  Chip,
-  ChoiceCards,
   ConflictChoice,
   DateSheet,
   Field,
@@ -46,14 +44,12 @@ import { useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
-import { shareOptions } from './f-03e-share';
 import { copy } from '../copy';
 import { canEdit, ownerOf, useAssetsData, useRefreshAssets } from '../data';
 import { assetFolds } from '../form-logic';
 import { assetSidePath } from '../groups';
 import { useBackOr } from '../../../shared/back-or';
 
-type Vis = 'all' | 'sum' | 'private';
 
 // F-04 항목 상세·수정(23 F-04 1·2·3·5·6·7번): 금액(누르면 그 자리에서 수정, Esc 취소), 공개 범위(내 명의만),
 // 안 판 수익(원금 있는 투자·부동산), 월별 기록, 삭제(휴지통 + 되돌리기).
@@ -89,10 +85,8 @@ export function F04Item() {
     setConflict(null);
     setEditAmountRaw(v);
   };
-  const [editVis, setEditVis] = useState(false);
   // 3번 값 수정: 고르고 있는 값과 입력 중인 글자(월 납입·상환액은 금액 칸)
   const [field, setField] = useState<ValueField | null>(null);
-  const [bandOpen, setBandOpen] = useState(false);
   // 2026-12-22 사용자 결정 ‘수정 흐름 정리’: 이름을 고칠 길이 없어서(추가할 때 정한 이름이 끝이었다) 머리 ⋯에 넣는다
   const [renameDraft, setRenameDraft] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -116,7 +110,6 @@ export function F04Item() {
     a.status === 'held' &&
     !!a.maturity_date &&
     a.maturity_date <= todayKst();
-  const mine = a.owner_user_id === d.me?.id;
   // 종류에 맞는 보조 값 줄(2026-12-21 ‘파일 먼저 만들기’로 F-03의 접힌 칸이 여기로 왔다)
   const folds = assetFolds({ side: a.side, grp: a.grp, kind: a.kind });
 
@@ -151,11 +144,8 @@ export function F04Item() {
    * 2026-12-21 사용자 결정 ‘파일 먼저 만들기’로 F-03에서 금액을 받지 않게 되면서,
    * 예전 F-03 6번 ‘잘 모르겠어요’(구간 칩 → 추정으로 저장)도 상세로 옮겼다
    */
-  const saveBand = (v: number) =>
-    void run(() => updateAsset(a.id, { amount: v, estimated: true }), copy.saved).then(() => {
-      setBandOpen(false);
-      setEditAmount(undefined);
-    });
+  // 빠른 금액 칩: 집·대출처럼 금액대가 큰 묶음은 ‘+1,000만·+5,000만·+1억’, 그 밖은 ‘+1만~+100만’
+  const bigAmount = a.grp === 'real_estate' || a.grp === 'housing_loan';
   const saveAmount = (force = false) => {
     if (editAmount === undefined || editAmount === null) return;
     const patch = { amount: editAmount, estimated: false };
@@ -218,6 +208,17 @@ export function F04Item() {
   ))
     byMonth.set(todayKst(new Date(h.recorded_at)).slice(0, 7), h.amount);
   const points = [...byMonth].map(([ym, v]) => ({ label: formatYm(`${ym}-01`), value: v }));
+  /**
+   * 기록(2026-12-22 사용자 결정 “상세 보기에서는 지금껏 추가·수정·빼기 로그들을 확인”):
+   * 서버는 바뀐 뒤 금액만 남기므로 바로 앞 기록과 견주어 **얼마가 늘고 줄었는지**를 함께 보여 준다
+   */
+  const sorted = [...(history.data ?? [])].sort((x, y) => (x.recorded_at < y.recorded_at ? -1 : 1));
+  const deltaOf = (id: number) => {
+    const i = sorted.findIndex((h) => h.id === id);
+    if (i <= 0) return null;
+    const diff = (sorted[i]?.amount ?? 0) - (sorted[i - 1]?.amount ?? 0);
+    return diff === 0 ? null : diff;
+  };
   const manual = (history.data ?? []).filter((h) => h.source === 'manual');
   const open = (f: ValueField, v: string) => {
     setField(f);
@@ -350,17 +351,6 @@ export function F04Item() {
       </div>
     </BottomSheet>
   );
-  const bandSheet = bandOpen && (
-    <BottomSheet title={copy.unsure} closeLabel={copy.close} onClose={() => setBandOpen(false)}>
-      <div className="hg-form__chips" role="group" aria-label={copy.unsure}>
-        {bands.goalAmount.map((b) => (
-          <Chip key={b.label} small onClick={() => saveBand(b.value)}>
-            {b.label}
-          </Chip>
-        ))}
-      </div>
-    </BottomSheet>
-  );
   const body = (
     <div className="hg-stack hg-detail" style={{ gap: 0 }}>
       {/* 2026-11-04 저금 항목 상세와 같은 머리: ‹ 이름 + ⋯(삭제). 묶음 이름 보조 줄과 아래 회색 삭제 버튼은 없앰 */}
@@ -400,10 +390,10 @@ export function F04Item() {
             </Button>
           </div>
         )}
+        {/* 2026-12-22 사용자 결정 “금액 인풋 정렬도 다른 화면들과 동일하게”: 다른 금액 화면처럼 큰 금액부터 — 
+            위 작은 ‘금액’ 이름표는 없앴다(화면 이름은 머리 제목, 화면 읽기 이름은 이 묶음에 그대로).
+            ‘추정’ 배지는 금액 아래 보조 줄로 */}
         <section className="hg-fdhero" aria-label={copy.amountLabel}>
-          <span className="hg-fdhero__label">
-            {copy.amountLabel} {a.estimated && <Badge kind="temp">{copy.estimatedTag}</Badge>}
-          </span>
           {editAmount !== undefined ? (
             <div
               className="hg-stack"
@@ -412,28 +402,27 @@ export function F04Item() {
                 if (e.key === 'Enter') saveAmount();
               }}
             >
+              {/* 2026-12-22 사용자 결정 “다른 화면에 있는 금액 인풋과 같도록, 퀵 버튼이랑 한글로 금액 적어 주는 거”:
+                  빠른 금액 칩 + 칸 아래 한글 읽기(“2,300만 원”)는 AmountInput이 그대로 그린다.
+                  같은 날 “잘 모르겠어요 제거하고”: 구간 칩(추정으로 저장)은 이 화면에서 없앴다 */}
               <AmountInput
                 label={copy.amountLabel}
                 value={editAmount}
                 onChange={setEditAmount}
+                quick={bigAmount ? quickChips.big : quickChips.small}
                 allowZero
                 embedded
               />
-              <div className="hg-row" style={{ gap: 'var(--space-2)' }}>
-                {/* 2026-12-22 ‘추가 흐름 정리’: 방금 만든 파일이면 금액을 건너뛸 수 있다고 말로 알려 준다 */}
-                <Button
-                  variant="link"
-                  onClick={() => {
-                    setEditAmount(undefined);
-                    if (justMade) setParams({}, { replace: true });
-                  }}
-                >
-                  {justMade ? copy.amountLater : copy.cancel}
-                </Button>
-                <Button variant="link" onClick={() => setBandOpen(true)}>
-                  {copy.unsure}
-                </Button>
-              </div>
+              {/* 2026-12-22 사용자 결정 “이 영역 없애기”: 방금 만든 파일을 열었을 때 금액 칸 아래 두던
+                  글자 버튼 줄(‘나중에 입력할게요’·‘잘 모르겠어요’)은 없앴다 — 건너뛰려면 머리 ‹로 나가면 된다.
+                  이미 있는 금액을 고칠 때는 ‘취소’·‘잘 모르겠어요’ 그대로 */}
+              {!justMade && (
+                <div className="hg-row" style={{ gap: 'var(--space-2)' }}>
+                  <Button variant="link" onClick={() => setEditAmount(undefined)}>
+                    {copy.cancel}
+                  </Button>
+                </div>
+              )}
               {conflict && (
                 <ConflictChoice
                   title={copy.conflictQ}
@@ -463,6 +452,11 @@ export function F04Item() {
             </button>
           ) : (
             <span className="hg-fdhero__amt">{m(a.amount)}</span>
+          )}
+          {a.estimated && (
+            <p className="hg-fdhero__line">
+              <Badge kind="temp">{copy.estimatedTag}</Badge>
+            </p>
           )}
           {/* 7번 안 판 수익 “+120만 원(+12%)” / “원금 980만 원”(F-02 투자 묶음 줄과 같은 표기, 2026-11-12 S8-13) */}
           {gain !== null && a.principal !== null && (
@@ -507,10 +501,6 @@ export function F04Item() {
                 {o.name}
               </span>
             }
-          />
-          <ListRow
-            label={copy.createdLabel}
-            value={formatDateFull(todayKst(new Date(a.created_at)))}
           />
           {/* 2026-12-21 사용자 결정 ‘파일 먼저 만들기’: 종류에 맞는 보조 값(만기일·회차·월 납입액·금리)은
               아직 비어 있어도 줄을 두고 ‘정하기’로 보여 준다(예전에는 F-03에서 받아 값이 있을 때만 보였다) */}
@@ -565,53 +555,54 @@ export function F04Item() {
               }
             />
           )}
-          {mine && (
-            <ListRow
-              label={copy.visLabel}
-              value={copy.vis[a.visibility]}
-              onClick={() => setEditVis((x) => !x)}
-            />
-          )}
+          {/* 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 자산은 늘 둘 다 보므로 공개 범위 줄·고르기는 없앴다 */}
         </div>
-        {mine && editVis && (
-          <ChoiceCards<Vis>
-            label={copy.visTitle}
-            value={a.visibility}
-            onChange={(v) => {
-              setEditVis(false);
-              void run(() => updateAsset(a.id, { visibility: v }), copy.saved);
-            }}
-            autoAdvance={false}
-            options={shareOptions()}
-          />
-        )}
-        <Band />
-        <section
-          className="hg-stack"
-          aria-label={copy.history}
-          style={{ paddingTop: 'var(--space-6)' }}
-        >
-          <SectionHeader title={copy.history} />
-          {manual.length === 0 && <p className="hg-help hg-empty__line">{copy.historyEmpty}</p>}
-          {manual.length > 0 && (
-            <div className="hg-list hg-list--plain">
-              {manual.map((h) => (
+        {/* 2026-12-22 사용자 결정 ‘쓸데없는 건 빼고 구조 맞추고’: 고친 적이 없으면 수정 내역 묶음을
+            통째로 두지 않는다. ‘처음 입력한 날’도 이 묶음 끝으로 옮겼다 */}
+        {manual.length > 0 && (
+          <>
+            <Band />
+            <section
+              className="hg-stack"
+              aria-label={copy.history}
+              style={{ paddingTop: 'var(--space-6)' }}
+            >
+              <SectionHeader title={copy.history} />
+              <div className="hg-list hg-list--plain">
+                {manual.map((h) => (
+                  <ListRow
+                    key={h.id}
+                    label={
+                      <span className="hg-help">
+                        {copy.editedBy(
+                          formatDot(todayKst(new Date(h.recorded_at))),
+                          h.recorded_by ? nameOf(h.recorded_by) : '',
+                        )}
+                      </span>
+                    }
+                    value={
+                      <span className="hg-row" style={{ gap: 'var(--space-2)' }}>
+                        {deltaOf(h.id) !== null && (
+                          <span className="hg-help">
+                            {copy.changeBy(
+                              (deltaOf(h.id) ?? 0) > 0 ? '+' : '−',
+                              m(Math.abs(deltaOf(h.id) ?? 0)),
+                            )}
+                          </span>
+                        )}
+                        <b>{m(h.amount)}</b>
+                      </span>
+                    }
+                  />
+                ))}
                 <ListRow
-                  key={h.id}
-                  label={
-                    <span className="hg-help">
-                      {copy.editedBy(
-                        formatDot(todayKst(new Date(h.recorded_at))),
-                        h.recorded_by ? nameOf(h.recorded_by) : '',
-                      )}
-                    </span>
-                  }
-                  value={<b>{m(h.amount)}</b>}
+                  label={<span className="hg-help">{copy.createdLabel}</span>}
+                  value={formatDateFull(todayKst(new Date(a.created_at)))}
                 />
-              ))}
-            </div>
-          )}
-        </section>
+              </div>
+            </section>
+          </>
+        )}
         {editAmount !== undefined && (
           <StickyBar>
             <Button
@@ -627,7 +618,6 @@ export function F04Item() {
         )}
       </div>
       {editor}
-      {bandSheet}
       {renameSheet}
     </div>
   );

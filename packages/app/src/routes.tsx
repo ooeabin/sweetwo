@@ -24,7 +24,6 @@ import {
   F01Summary,
   F02Items,
   F03qQuick,
-  F03eShareConnect,
   F04Item,
   F08Rank,
   F08cRankConsent,
@@ -674,16 +673,8 @@ export const routes: RouteObject[] = [
           </RequireAccount>
         ),
       }, // F-03q 빠르게 입력하기(2026-11-13)
-      {
-        path: '/assets/share',
-        element: (
-          <RequireAccount>
-            <OnboardingGate>
-              <F03eShareConnect />
-            </OnboardingGate>
-          </RequireAccount>
-        ),
-      }, // F-03e 연결할 때 자산 공개 한 번 고르기(홈 띠 5a, 2026-11-16 5차 검토 B5)
+      // 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: F-03e 자산 공개 고르기 화면(/assets/share)은 없앴다
+      { path: '/assets/share', element: <Navigate to="/assets" replace /> },
       {
         path: '/assets/:id',
         element: (

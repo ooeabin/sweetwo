@@ -320,7 +320,6 @@ export function H01Home() {
         assets: h.input.assets,
         cares: h.input.cares,
         notes: notes.data ?? [],
-        assetSharePending: h.assetSharePending,
       })
     : [];
   // 해제 대기 띠가 있으면 같은 할 일(1번)은 빼고 맨 위 띠만. 띠는 두 칸까지(core pickTopTasks)
@@ -336,8 +335,6 @@ export function H01Home() {
         return copy.taskReconnect(exName.data ?? '');
       case 'rank_request':
         return copy.taskRank(partnerName);
-      case 'asset_share':
-        return copy.taskAssetShare(partnerName);
       case 'month_check': {
         // 2026-12-15 사용자 제보 “오늘 월 수입날 아님”: ADR 0014로 목록을 미리 만들어 월 수입날 **전**에도
         // 띠가 뜬다. 그때는 ‘월 수입날이에요’ 대신 그 날짜를 말한다

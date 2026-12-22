@@ -3,7 +3,6 @@ import { whoDid } from '../frame';
 
 // 홈 문구(docs/spec/19-this-month.md ‘홈 v2.2’). 기획서 “ ” 안 문장 그대로. [확인 필요]는 기획서에 문구가 없거나 확인 중인 것.
 /** “{이름}님”, 이름(애칭)이 없으면 ‘파트너’ */
-const nim = (name: string) => (name ? `${name}님` : '파트너');
 
 export const copy = {
   // 시작한 사람을 기다림(상태 변형 4)
@@ -51,7 +50,6 @@ export const copy = {
   taskReconnect: (name: string) => `${whoDid(name)} 다시 연결하자고 했어요`,
   taskRank: (name: string) => `${whoDid(name)} 자산 순위를 같이 보자고 해요`,
   // [확인 필요] 19 띠 5a(2026-11-16 5차 검토 B5): 혼자 쓸 때 입력한 자산을 연결할 때 숨겨 두고 한 번 물음
-  taskAssetShare: (name: string) => `혼자 쓸 때 입력한 자산을 ${nim(name)}에게 어떻게 보여 줄까요?`,
   taskSalaryChanged: '월 수입이 바뀌었어요. 월 수입 계획을 다시 맞춰 볼까요?',
   // 2026-12-14 UX 라이팅 점검: ‘완성해 볼까요’는 무엇이 미완성인지 안 보여 아직 정하지 않은 금액을 넣는다.
   // 금액은 원 단위 전체 표기(짧은 표기는 허용된 자리만, 11 공통 6장)

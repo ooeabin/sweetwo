@@ -103,7 +103,7 @@ function seed(db: MemDb, joined = true) {
       amount: 10_000_000,
       principal: 8_000_000,
       owner_user_id: me,
-      visibility: 'sum',
+      visibility: 'all',
       created_by: me,
     }),
     asset({
@@ -189,8 +189,6 @@ test('요약: 자산·부채 쪽 합계(평가금액 기준, 재기획: 이번 �
     .first()
     .click();
   await expect(page).toHaveURL(/\/assets$/);
-  // 2026-12-21: 기본은 내 것 칩이라 둘의 합계를 보려면 ‘전체’로
-  await page.getByRole('group', { name: '누구 것을 볼까요?' }).getByRole('button', { name: '전체' }).click();
   // 2026-12-22 사용자 결정 ‘순자산 영역 없앰’: 쪽 합계(머리글)로만 본다. 평가금액 기준 3 + 10 + 2 + 파트너 총액만 440 = 1,940만
   await expect(page.getByRole('region', { name: '순자산', exact: true })).toHaveCount(0);
   // 예전 ‘예상 순자산’ 줄은 한 숫자 + 전환으로
@@ -200,7 +198,8 @@ test('요약: 자산·부채 쪽 합계(평가금액 기준, 재기획: 이번 �
   // 2026-12-21 ‘묶음 폴더 + 자산/부채 머리글’: 쪽 합계는 머리글, 폴더는 묶음마다
   const assetBlock = page.getByRole('region', { name: '자산', exact: true });
   const debtBlock = page.getByRole('region', { name: '부채', exact: true });
-  await expect(assetBlock.locator('.hg-sechead__count')).toHaveText('19,400,000원');
+  // 내 것 칩(기본): 내 명의 + 공동만. 파트너 ‘총액만’ 440만은 ‘전체’ 목록에서 본다
+  await expect(assetBlock.locator('.hg-sechead__count')).toHaveText('13,000,000원');
   await expect(debtBlock.locator('.hg-sechead__count')).toHaveText('1,000,000원');
   await expect(page.getByRole('button', { name: /이번 달 계획/ })).toHaveCount(0);
   await expect(page.getByRole('tab')).toHaveCount(0);
@@ -280,7 +279,7 @@ test('자산·부채 목록: 통장 역할 배지 없음, 투자 묶음 줄, 정
   await expect(sortBtn('이름순, 내림차순')).toBeVisible();
 });
 
-test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 공개 범위, 금액 수정, 삭제 확인창', async ({
+test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 금액 수정, 삭제 확인창', async ({
   page,
 }) => {
   test.setTimeout(60_000); // 2026-11-30 종류 목록 셋(투자·현금성·예금·적금)을 오가서 길어짐
@@ -289,12 +288,12 @@ test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 공개 범�
   seed(db);
 
   // 2026-12-20 하위 탭 없음, 폴더 카드 → 폴더 열기(F-02 ?side=), 그 side 안 묶음 섹션
-  await page.goto('/assets?who=all');
+  await page.goto('/assets');
   await expect(page.getByRole('tablist')).toHaveCount(0);
-  await page.getByRole('button', { name: '투자 폴더 열기' }).click();
-  await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
+  // 2026-12-22 ‘전체 탭은 목록’: 폴더는 사람 칩에서 열고, 파트너 합계까지 보려면 주소로 연다
+  await page.getByRole('button', { name: /투자 폴더 열기/ }).click();
+  await page.goto('/assets/items?grp=invest');
   const invest = page.getByRole('region', { name: '투자' });
-  await expect(invest.getByRole('button', { name: /내 주식/ })).toContainText('총액만');
   await expect(invest).toContainText('예빈님 자산 2개');
   await expect(invest).toContainText('4,400,000원');
   await axe(page);
@@ -316,19 +315,18 @@ test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 공개 범�
   // 7번 안 판 수익 “+200만 원(+25%)” / “원금 800만 원”(2026-11-12 S8-13)
   await expect(page.getByRole('region', { name: '금액' })).toContainText('+2,000,000원(+25%)');
   await expect(page.getByRole('region', { name: '금액' })).toContainText('원금 8,000,000원');
-  // 수정 내역은 직접 고친 것만(23 F-04 5번)
-  await expect(page.getByRole('region', { name: '수정 내역' })).not.toContainText('월말 정리');
+  // 기록은 직접 고친 것만(23 F-04 5번, 2026-12-22 ‘수정 내역’ → ‘기록’)
+  await expect(page.getByRole('region', { name: '기록' })).not.toContainText('월말 정리');
   await axe(page);
   await page.getByRole('button', { name: '시세 바꾸기' }).click();
   await page.getByRole('textbox', { name: '금액' }).fill('12000000');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('저장했어요')).toBeVisible();
   expect(db.assets.find((a) => a.id === 'a2')?.amount).toBe(12_000_000);
-  await expect(page.getByRole('region', { name: '수정 내역' })).toContainText('12,000,000원');
+  await expect(page.getByRole('region', { name: '기록' })).toContainText('12,000,000원');
 
-  await page.getByRole('button', { name: /공개 범위/ }).click();
-  await page.getByRole('radio', { name: /숨기기/ }).click();
-  await expect.poll(() => db.assets.find((a) => a.id === 'a2')?.visibility).toBe('private');
+  // 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 상세에 공개 범위 줄이 없다
+  await expect(page.getByRole('button', { name: /공개 범위/ })).toHaveCount(0);
 
   // 2026-12-04 ‘확인창 기준’: 지우기는 늘 확인창(휴지통으로 가니 되살릴 수 있다고 알려 줌), 되돌리기 Toast 없음
   await page.getByRole('button', { name: '항목 메뉴' }).click();
@@ -366,7 +364,8 @@ test('추가: 종류 → 이름으로 파일을 만들고, 파일을 눌러 상�
   // 2026-12-22 사용자 결정 ‘추가 흐름 정리’: 만들면 바로 그 파일 상세(F-04)가 금액 칸이 열린 채로 뜬다
   await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
   await expect(page.getByRole('textbox', { name: '금액' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '나중에 입력할게요' })).toBeVisible();
+  // 2026-12-22 사용자 결정 “이 영역 없애기”: 금액 칸 아래 글자 버튼 줄은 없다(건너뛰려면 ‹)
+  await expect(page.getByRole('button', { name: '잘 모르겠어요' })).toHaveCount(0);
   expect(db.assets.at(-1)).toMatchObject({
     side: 'asset',
     grp: 'deposit',
@@ -375,7 +374,7 @@ test('추가: 종류 → 이름으로 파일을 만들고, 파일을 눌러 상�
     amount: 0,
     owner: 'person',
     owner_user_id: db.me.id,
-    visibility: 'sum',
+    visibility: 'all',
   });
 
   // 그 자리에서 금액을 넣으면 끝난다(예전에는 폴더로 돌아가 파일을 다시 눌러야 했다)
@@ -419,31 +418,14 @@ test('추가: 어드민 항목 이름 목록(AD-19)을 칩에 입힘(숨긴 기�
     '적금',
     '정책형 적금',
     '청년도약계좌',
-    '기타(직접 입력)',
+    '직접 입력',
   ]);
   await chips.getByRole('button', { name: '청년도약계좌' }).click();
   await expect(page.getByLabel('이름', { exact: true })).toHaveValue('청년도약계좌');
 });
 
 
-test('상세: 잘 모르겠어요 → 구간 칩 → ‘추정’으로 저장, 목록에 추정 알약', async ({ page }) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  seed(db);
-  // 2026-12-21 사용자 결정 ‘파일 먼저 만들기’: ‘잘 모르겠어요’(구간 칩 → 추정)는 F-03에서 F-04 상세로 옮겼다
-  await page.goto('/assets/new');
-  await pickAssetKind(page, '예금·적금', '적금');
-  await page.getByRole('button', { name: '추가하기' }).click();
-  // 2026-12-22 ‘추가 흐름 정리’: 만들면 바로 그 파일 상세가 금액 칸이 열린 채로 뜬다
-  await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
-  await page.getByRole('button', { name: '잘 모르겠어요' }).click();
-  await page.getByRole('button', { name: '1~3천' }).click();
-  await expect.poll(() => db.assets.at(-1)?.amount).toBe(20_000_000);
-  expect(db.assets.at(-1)).toMatchObject({ estimated: true });
-  await page.goto('/assets/items?grp=deposit');
-  const row = page.getByRole('button', { name: /^적금/ });
-  await expect(row).toContainText('추정');
-});
+// 2026-12-22 사용자 결정 ‘잘 모르겠어요 제거’: F-04 금액 구간 칩(추정 저장) 길과 그 검사는 없앴다
 
 test('주택 대출: 파일을 만들고 상세에서 월 상환액을 넣으면 목록 줄에 “매달”', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
@@ -463,8 +445,9 @@ test('주택 대출: 파일을 만들고 상세에서 월 상환액을 넣으면
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.assets.at(-1)?.monthly_payment).toBe(1_200_000);
   await page.goto('/assets/items?grp=housing_loan');
-  // 2026-12-21 파일 타일에는 이름·금액만(월 상환액은 상세에서 본다)
-  await page.getByRole('button', { name: /주택담보대출/ }).first().click();
+  // 2026-12-21 파일 타일에는 이름·금액만(월 상환액은 상세에서 본다. 2026-12-22부터 타일은 금액 시트라 주소로 연다)
+  const id = db.assets.at(-1)?.id ?? '';
+  await page.goto(`/assets/${id}`);
   await expect(page.getByRole('button', { name: /월 상환액/ })).toContainText('1,200,000원');
 });
 
@@ -546,7 +529,7 @@ test('자산 순위(F-08 (나)): 출생연도가 없으면 ‘출생연도 알�
 
 // ── QA 8구간(2026-11-12) ────────────────────────────────────────────────
 
-test('F-04 저장: 되돌리기 없이 그냥 저장(2026-12-04), 처음 값은 수정 내역에 없음(D3)', async ({
+test('F-04 저장: 되돌리기 없이 그냥 저장(2026-12-04), 처음 값은 기록에 없음(D3)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -561,9 +544,8 @@ test('F-04 저장: 되돌리기 없이 그냥 저장(2026-12-04), 처음 값은 
   });
   await page.goto('/assets/a1');
   await heading(page, '생활비 통장');
-  await expect(page.getByRole('region', { name: '수정 내역' })).toContainText(
-    '아직 수정 내역이 없어요',
-  );
+  // 2026-12-22 사용자 결정 ‘쓸데없는 건 빼고’: 고친 적이 없으면 기록 묶음을 두지 않는다
+  await expect(page.getByRole('region', { name: '기록' })).toHaveCount(0);
   await page.getByRole('button', { name: '금액 고치기' }).click();
   await page.getByRole('textbox', { name: '금액' }).fill('3500000');
   await page.getByRole('button', { name: '저장하기' }).click();
@@ -631,8 +613,8 @@ test('합계가 999억을 넘으면 “999억+”(S8-02): 요약, 목록, 홈 �
         created_by: me,
       }),
     );
-  await page.goto('/assets?who=all');
-  // 2026-12-21 쪽 머리글 합계와 묶음 폴더 합계(2026-12-22 순자산 영역은 없앰)
+  await page.goto('/assets');
+  // 2026-12-21 쪽 머리글 합계와 묶음 폴더 합계(2026-12-22 순자산 영역은 없앰, 전체 탭은 목록이라 내 것 칩에서 본다)
   await expect(
     page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__count'),
   ).toHaveText('999억+');
@@ -643,7 +625,7 @@ test('합계가 999억을 넘으면 “999억+”(S8-02): 요약, 목록, 홈 �
   await expect(page.getByRole('button', { name: /^자산 관리/ })).toContainText('999억+');
 });
 
-test('F-02 못 불러옴: 오류 카드 + 다시 시도(S8-04), 내 숨김 항목도 묶음 합계에 더함(H3)', async ({
+test('F-02 못 불러옴: 오류 카드 + 다시 시도(S8-04), 내 항목은 묶음 합계에 그대로', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -679,8 +661,7 @@ test('F-02 못 불러옴: 오류 카드 + 다시 시도(S8-04), 내 숨김 항�
   fail = false;
   await page.getByRole('button', { name: '다시 시도' }).click();
   const cash = page.getByRole('region', { name: '현금성' });
-  await expect(cash.getByRole('button', { name: /비상금/ })).toContainText('숨김');
-  // 묶음 머리 합계 = 생활비 통장 300만 + 내 숨김 70만(숨기기는 파트너에게만 안 보임, 2026-11-13 H3)
+  // 2026-12-22 ‘공개 범위 기능 없애자’: ‘숨김’ 꼬리표는 없다. 묶음 머리 합계 = 생활비 통장 300만 + 비상금 70만
   await expect(cash.locator('.hg-sechead')).toContainText('3,700,000원');
   await axe(page);
 });
@@ -750,7 +731,6 @@ test('금리는 0~30% 소수 1자리(D5, F-03g와 F-04 같음), 보증금은 팔
   await page.getByRole('button', { name: '추가하기', exact: true }).click();
   // 2026-12-22 ‘추가 흐름 정리’: 만들면 바로 상세(금액 칸 열림) — 금액은 건너뛰고 금리를 본다
   await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
-  await page.getByRole('button', { name: '나중에 입력할게요' }).click();
   await page.getByRole('button', { name: /금리/ }).click();
   const dlg = page.getByRole('dialog');
   const rate = dlg.getByLabel('금리', { exact: true });
@@ -786,7 +766,8 @@ test('F-04 맨 위는 W-10 모양(오렌지 채움 버튼 없음), 값 고치기
   await page.goto('/assets/sv1');
   await heading(page, '여행 적금');
   const hero = page.locator('.hg-fdhero');
-  await expect(hero.locator('.hg-fdhero__label')).toHaveText('금액');
+  // 2026-12-22 사용자 결정 “금액 인풋 정렬도 다른 화면들과 동일하게”: 위 작은 ‘금액’ 이름표는 없앴다
+  await expect(hero.locator('.hg-fdhero__label')).toHaveCount(0);
   await expect(hero.locator('.hg-fdhero__amt')).toHaveText('12,000,000원');
   // 2026-12-22 사용자 결정 ‘수정 흐름 정리’: 큰 금액 자체가 고치는 버튼(예전 ‘금액 고치기’ 줄은 없앰).
   // 오렌지 채움 작은 버튼이나 옅은 오렌지 판은 그대로 없음

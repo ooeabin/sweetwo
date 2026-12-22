@@ -33,24 +33,6 @@ async function open(page: Page, path: string, prep?: (db: MemDb) => void) {
   // 자리를 재는 검사라 뼈대가 지나간 뒤에 잰다(2026-12-08 ‘0.2초 지연 + 0.4초 최소’)
   await expect(page.locator('.hg-skel')).toHaveCount(0);
 }
-/** 각자 엔진으로 연결된 예빈(사람 탭이 보임) */
-const withPartner = (db: MemDb) => {
-  Object.assign(db.space ?? {}, {
-    couple_state: 'connected',
-    partner_nickname: '예빈',
-    partner_income: 2_700_000,
-  });
-  db.partner = {
-    id: 'yebin',
-    nickname: '예빈',
-    side: 'bride',
-    employment: 'regular',
-    monthly_income: 2_700_000,
-    payday: 10,
-    payday_last: false,
-    allowance: 500_000,
-  };
-};
 /** 월급 계획 없음(W-02·W-21 빈 상태) */
 test('FormScreen(W-11·W-01e): 섹션 사이 32, 제목과 내용 12, 띠 8 + 보이는 위 32·아래 24(2026-11-27 간격 정리)', async ({
   page,
@@ -240,10 +222,10 @@ test('FormScreen 아래 고정 주 버튼: 윗변 위 32는 바탕으로 채우�
 
 // ── 간격 정리(2026-11-27 사용자 결정, DESIGN.md ‘간격 정리 2026-11-27’) ──
 
-// S-13은 2026-11-30부터 ③ 자산·부채와 ④ 순위(연결됐을 때)만이라 연결된 상태로 봄
-for (const path of ['/settings', '/salary/items/goal-h', '/settings/visibility']) {
+// 2026-12-22 ‘공개 범위 기능 없애자’: S-13에는 ④ 순위 한 묶음만 남아 띠·줄 자(尺)로 쓰지 않는다
+for (const path of ['/settings', '/salary/items/goal-h']) {
   test(`띠 하나(${path}): 두께 8, 화면 끝까지, 보이는 위 32 · 아래 24`, async ({ page }) => {
-    await open(page, path, path === '/settings/visibility' ? withPartner : undefined);
+    await open(page, path);
     await expect(page.locator('.hg-frame')).toBeVisible();
     // 띠가 생겼더라도 **위 내용이 다 그려진 뒤**에 잰다: 줄이 뒤늦게 붙으면 첫 띠 위에 글자가 없어
     // 간격이 Infinity로 잡힌다(2026-12-09, 받아 두는 화면이 늘며 드러난 깜빡임)
@@ -299,7 +281,8 @@ for (const [path, first] of [
 test('묶음 머리 → 첫 줄: 머리 상자 바로 아래 줄 상자(보이는 16), 마지막 줄 → ‘+ 추가’ 상자 0(F-02)', async ({
   page,
 }) => {
-  await open(page, '/settings/visibility');
+  // 2026-12-22: S-13 자산 묶음이 없어져 같은 모양(묶음 머리 + 줄 목록)인 보안(S-15)으로 잰다
+  await open(page, '/settings/security');
   const head = page.locator('section.hg-stack > .hg-sechead').first();
   await expect(head).toBeVisible();
   const r = await head.evaluate((h) => {
@@ -314,7 +297,10 @@ test('묶음 머리 → 첫 줄: 머리 상자 바로 아래 줄 상자(보이�
   });
   expect(r.box).toBe(0);
   expect(r.title).toBe(0);
-  expect(r.text).toBe(16);
+  // 보이는 글자 사이는 줄 모양에 따라 12(한 줄 ListRow)~16(보조 줄이 있는 줄).
+  // 예전에는 S-13 자산 줄(보조 줄 있음)로 16을 쟀는데, 2026-12-22 ‘공개 범위 기능 없애자’로 그 줄이 없어졌다
+  expect(r.text).toBeGreaterThanOrEqual(12);
+  expect(r.text).toBeLessThanOrEqual(16);
 });
 
 // 2026-12-02: W-11은 스테퍼라 1단계에 주 버튼이 없음(고르면 바로 2단계) → 칩을 하나 고르고 잼

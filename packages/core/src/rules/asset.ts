@@ -1,6 +1,6 @@
 import type { Won } from '../money';
 
-// 자산·부채 분류(docs/spec/09-data-items.md 6-5·6-6, 23 F-02 묶음 표). 그룹 칩 → 세부 항목, 모든 그룹에 기타(직접 입력).
+// 자산·부채 분류(docs/spec/09-data-items.md 6-5·6-6, 23 F-02 묶음 표). 그룹 칩 → 세부 항목, 모든 그룹 끝에 ‘직접 입력’.
 export type AssetSide = 'asset' | 'debt';
 
 export interface AssetKind {
@@ -18,7 +18,8 @@ export interface AssetGroup {
   big?: boolean;
 }
 
-const other: AssetKind = { key: 'other', name: '기타(직접 입력)' };
+// 2026-12-22 사용자 결정 ‘기타 말고 직접 입력으로 통일하자’: 끝 칩 이름은 ‘직접 입력’ 하나(예전 ‘기타(직접 입력)’)
+const other: AssetKind = { key: 'other', name: '직접 입력' };
 const k = (key: string, name: string): AssetKind => ({ key, name });
 
 export const assetGroups: AssetGroup[] = [
@@ -168,7 +169,7 @@ export interface KindNameRow {
 }
 /**
  * AD-19 항목 이름 목록을 기본 칩에 입힘(09 6-2): 기본 항목은 이름 바꾸기·숨기기, 새 칩은
- * 기본 항목들 다음에(들어온 순서), ‘기타(직접 입력)’는 늘 마지막. 그룹에 없는 항목을 따르는 줄은 버림.
+ * 기본 항목들 다음에(들어온 순서), ‘직접 입력’은 늘 마지막. 그룹에 없는 항목을 따르는 줄은 버림.
  */
 export function withKindNames(groups: AssetGroup[], rows: KindNameRow[]): AssetGroup[] {
   return groups.map((g) => {

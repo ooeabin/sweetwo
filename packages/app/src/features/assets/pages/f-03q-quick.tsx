@@ -1,7 +1,6 @@
-import { insertAsset, qk, setAssetShareDefault } from '@sweetwo/api';
+import { insertAsset } from '@sweetwo/api';
 import { amountBand, MAX_WON, readWon, type AssetSide } from '@sweetwo/core';
 import { Field, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
-import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
@@ -9,7 +8,6 @@ import { toast } from '../../../shared/toast';
 import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
 import { useAssetsData, useRefreshAssets } from '../data';
-import { F03eShare, type ShareVis } from './f-03e-share';
 
 type QuickKey = keyof typeof copy.quickFields;
 
@@ -33,27 +31,18 @@ export function F03qQuick() {
   // ‹는 온 곳으로. 바로 열렸으면(알림·딥링크) 아래 자리로(shared/back-or.ts)
   const goBack = useBackOr('/assets');
   const d = useAssetsData();
-  const qc = useQueryClient();
   const refresh = useRefreshAssets();
   const [vals, setVals] = useState<Partial<Record<QuickKey, number>>>({});
-  const [step, setStep] = useState<'fields' | 'share'>('fields');
-  const [vis, setVis] = useState<ShareVis | null>(null);
   const [saving, setSaving] = useState(false);
 
   if (d.loading || !d.space || !d.me) return <QuestionSkeleton />;
-  const solo = d.space.couple_state === 'solo';
-  const needShare = !solo && !d.me.asset_share_default;
   const filled = QUICK.filter((q) => (vals[q.key] ?? 0) > 0);
 
-  const save = async (chosen: ShareVis | null) => {
+  const save = async () => {
     if (saving || !filled.length || !d.me) return;
     setSaving(true);
     try {
-      const visibility: ShareVis = solo ? 'all' : (chosen ?? d.me.asset_share_default ?? 'sum');
-      if (needShare && chosen) {
-        await setAssetShareDefault(chosen);
-        void qc.invalidateQueries({ queryKey: qk.me });
-      }
+      // 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 자산은 늘 둘 다 본다
       for (const q of filled) {
         await insertAsset({
           side: q.side,
@@ -64,7 +53,7 @@ export function F03qQuick() {
           estimated: false,
           owner: 'person',
           owner_user_id: d.me.id,
-          visibility,
+          visibility: 'all',
           quick: true,
         });
       }
@@ -72,7 +61,7 @@ export function F03qQuick() {
         count: filled.length,
         has_debt: filled.some((q) => q.side === 'debt'),
         total_band: amountBand(filled.reduce((t, q) => t + (vals[q.key] ?? 0), 0)),
-        share: visibility,
+        share: 'all',
       });
       await refresh();
       toast(copy.quickSaved(filled.length));
@@ -84,31 +73,18 @@ export function F03qQuick() {
     }
   };
 
-  if (step === 'share')
-    return (
-      <F03eShare
-        value={vis}
-        onChange={setVis}
-        onBack={() => setStep('fields')}
-        primaryLabel={copy.quickSave}
-        loading={saving}
-        onSubmit={() => void save(vis)}
-      />
-    );
-
   return (
     <QuestionLayout
       title={copy.quickTitle}
       onBack={goBack}
       primary={{
-        label: needShare ? copy.next : copy.quickSave,
+        label: copy.quickSave,
         disabled: !filled.length,
         loading: saving,
       }}
       onSubmit={() => {
         if (!filled.length) return;
-        if (needShare) setStep('share');
-        else void save(null);
+        void save();
       }}
     >
       <div className="hg-stack" role="group" aria-label={copy.quickTitle}>
