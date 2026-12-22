@@ -119,7 +119,9 @@ export function F01Summary() {
         tone={s}
         title={g.name}
         value={m(g.total)}
-        ariaLabel={copy.folderOpen(g.name)}
+        filled={g.count > 0}
+        count={g.count}
+        ariaLabel={copy.folderOpen(g.name, g.count)}
         onClick={() => {
           track('asset_folder_opened', { side: s });
           // 2026-12-21 사용자 결정: 사람 칩으로 들어간 폴더는 그 사람 파일만 보이고 프로필 사진은 숨긴다
