@@ -24,6 +24,7 @@ import { toast } from '../../../shared/toast';
 import { money, useMask } from '../../../shared/mask';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
+import { dropEmptyFolder } from '../empty-folders';
 import { canEdit, ownerOf, useAssetsData, useRefreshAssets } from '../data';
 import { assetGroupOf, assetGroupSummaries, assetSideOf, type AssetGroupSummary } from '../groups';
 
@@ -130,6 +131,8 @@ export function F02Items() {
   const mineInFolder = openGrp
     ? groups.flatMap((g) => g.rows).filter((a) => canEdit(a, d.me?.id))
     : [];
+  // 아직 파일이 없는 폴더인가(2026-12-22 ‘폴더만 추가’, 이 기기에 적어 둔 빈 폴더)
+  const emptyHere = !!openGrp && groups.every((g) => g.rows.length === 0);
 
   /**
    * 파일 한 장(2026-12-21 사용자 결정 “폴더로 클릭해서 들어가면 항목들이 파일 형태로 보여야 함”):
@@ -252,7 +255,8 @@ export function F02Items() {
         onBack={goBack}
         action={
           // 2026-12-21 사용자 결정 “폴더 삭제 가능해야 함”: 묶음 폴더를 열었고 내가 지울 수 있는 파일이 있을 때만
-          openGrp && mineInFolder.length > 0 ? (
+          // 2026-12-22 ‘폴더만 추가’: 파일이 없는 폴더(이 기기에 적어 둔 빈 폴더)도 지울 수 있다
+          openGrp && (mineInFolder.length > 0 || emptyHere) ? (
             <Menu
               label={copy.menu}
               actions={[
@@ -261,22 +265,29 @@ export function F02Items() {
                   danger: true,
                   onSelect: () =>
                     // 2026-12-22 ‘추가·삭제 흐름 정리’: 폴더를 지우면 그 안 파일이 다 사라지니 제목에 개수를 적는다
-                    removeAsk.ask(copy.folderRemoveName(openGrp.name, mineInFolder.length), () => {
-                      void (async () => {
-                        if (busy) return;
-                        setBusy(true);
-                        try {
-                          for (const a of mineInFolder) await trashAsset(a.id);
-                          await refresh();
-                          toast(copy.folderRemoved(openGrp.name));
-                          nav('/assets', { replace: true });
-                        } catch {
-                          toast(copy.saveFailed);
-                        } finally {
-                          setBusy(false);
-                        }
-                      })();
-                    }),
+                    removeAsk.ask(
+                      emptyHere
+                        ? copy.folderName(openGrp.name)
+                        : copy.folderRemoveName(openGrp.name, mineInFolder.length),
+                      () => {
+                        void (async () => {
+                          if (busy) return;
+                          setBusy(true);
+                          try {
+                            for (const a of mineInFolder) await trashAsset(a.id);
+                            // 빈 폴더(이 기기 기록)도 함께 지운다
+                            dropEmptyFolder(d.space?.id, { side, grp: openGrp.key });
+                            await refresh();
+                            toast(copy.folderRemoved(openGrp.name));
+                            nav('/assets', { replace: true });
+                          } catch {
+                            toast(copy.saveFailed);
+                          } finally {
+                            setBusy(false);
+                          }
+                        })();
+                      },
+                    ),
                 },
               ]}
             />
@@ -326,12 +337,21 @@ export function F02Items() {
       {groups.length > 0 ? (
         groups.map(section)
       ) : (
-        <AddRow
-          block
-          className="hg-addrow--file"
-          label={copy.addFileRow}
-          onClick={() => nav(`/assets/new?side=${side}`)}
-        />
+        // 2026-12-22 ‘폴더만 추가’: 방금 만든 빈 폴더를 열면 여기서 첫 파일을 넣는다(그 묶음을 고른 채 F-03)
+        <div className="hg-files">
+          <AddRow
+            className="hg-folderadd"
+            art="hub-file"
+            label={copy.addFileRow}
+            onClick={() =>
+              nav(
+                openGrp
+                  ? `/assets/new?side=${side}&grp=${openGrp.key}`
+                  : `/assets/new?side=${side}`,
+              )
+            }
+          />
+        </div>
       )}
       {sortOpen && (
         <BottomSheet title={copy.sortLabel} onClose={() => setSortOpen(false)}>

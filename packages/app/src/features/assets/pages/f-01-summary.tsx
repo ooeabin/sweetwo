@@ -1,5 +1,6 @@
 import { assetOwnership, partnerLabel, type AssetSide } from '@sweetwo/core';
-import { AddRow, Button, Chip, FolderCard, SectionHeader } from '@sweetwo/ui';
+import { AddRow, BottomSheet, Button, Chip, FolderCard, SectionHeader } from '@sweetwo/ui';
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PersonDot } from '../../../shared/person';
 import { track } from '../../../shared/analytics';
@@ -7,7 +8,8 @@ import { money, useMask } from '../../../shared/mask';
 import { SkelBody } from '../../frame';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
-import { useAssetsData } from '../data';
+import { useAssetGroups, useAssetsData } from '../data';
+import { useEmptyFolders } from '../empty-folders';
 import { assetGroupPath, assetGroupSummaries } from '../groups';
 
 // F-01 폴더 홈(23 F-01, 2026-12-20 사용자 결정 ‘폴더 재구성’, 예전 2026-11-30 ‘A안 한 장 목록’): 하위 탭 없이 한 화면에
@@ -34,6 +36,18 @@ export function F01Summary() {
     setParams(next === 'me' ? {} : { who: next }, { replace: true });
   const { masked } = useMask();
   const m = (v: number) => money(v, masked);
+  /**
+   * 폴더 추가(2026-12-22 사용자 결정 “자산 추가·부채 추가를 누르면 바텀 시트로 어떤 폴더를 추가할지만 묻고
+   * 바로 폴더만 추가되게 하자”): 어떤 쪽 시트를 열었는지
+   */
+  const [addSide, setAddSide] = useState<AssetSide | null>(null);
+  const assetGroups = useAssetGroups('asset');
+  const debtGroups = useAssetGroups('debt');
+  // 이미 파일이 있는 폴더(쪽:묶음)는 다시 만들 수 없다
+  const filledKeys = d.items
+    .map((a) => `${a.side}:${a.grp}`)
+    .concat(d.sums.map((x) => `${x.side}:${x.grp}`));
+  const empty = useEmptyFolders(d.space?.id, filledKeys);
 
   let body;
   if (d.failed) {
@@ -54,12 +68,10 @@ export function F01Summary() {
      */
     const meId = d.me?.id ?? '';
     const partnerId = d.partnerProfile?.id ?? '';
-    const mineOf = (a: (typeof d.items)[number]) =>
-      a.owner === 'joint' || a.owner_user_id === meId;
+    const mineOf = (a: (typeof d.items)[number]) => a.owner === 'joint' || a.owner_user_id === meId;
     const partnersOf = (a: (typeof d.items)[number]) =>
       a.owner === 'joint' || (a.owner_user_id !== null && a.owner_user_id !== meId);
-    const items =
-      who === 'all' ? d.items : d.items.filter(who === 'me' ? mineOf : partnersOf);
+    const items = who === 'all' ? d.items : d.items.filter(who === 'me' ? mineOf : partnersOf);
     const sums = who === 'me' ? [] : d.sums;
     // 2026-12-21 사용자 결정 “자산 관리에서 항목이 하나도 없을 때도 폴더 화면이 제일 먼저 보이게 해”:
     // 예전 빈 상태(안내 판 GuideEmpty + 주 버튼 ‘자산 입력하기’, 2026-12-03)는 없앴다. 비어 있어도 폴더 홈을
@@ -97,7 +109,10 @@ export function F01Summary() {
         ))}
       </div>
     );
-    const folder = (s: AssetSide, g: ReturnType<typeof assetGroupSummaries>[number]) => (
+    const folder = (
+      s: AssetSide,
+      g: { key: string; name: string; total: number; count: number },
+    ) => (
       <FolderCard
         key={`${s}-${g.key}`}
         art={s === 'debt' ? 'hub-debts-folder' : 'hub-assets-folder'}
@@ -117,8 +132,22 @@ export function F01Summary() {
     );
     /** 한 쪽(자산/부채) 묶음: 머리글 + 폴더들 + ‘+ 파일 추가’ */
     const sideBlock = (s: AssetSide) => {
-      const groups = assetGroupSummaries(items, sums, s);
-      const total = groups.reduce((t, g) => t + g.total, 0);
+      const real = assetGroupSummaries(items, sums, s);
+      // 아직 파일이 없는 폴더(이 기기에 적어 둔 것)도 같이 보여 준다 — 0개, 0원
+      const names = s === 'asset' ? assetGroups : debtGroups;
+      const blanks =
+        who === 'partner'
+          ? []
+          : empty.list
+              .filter((f) => f.side === s && !real.some((g) => g.key === f.grp))
+              .map((f) => ({
+                key: f.grp,
+                name: names.find((g) => g.key === f.grp)?.name ?? f.grp,
+                total: 0,
+                count: 0,
+              }));
+      const groups = [...real, ...blanks];
+      const total = real.reduce((t, g) => t + g.total, 0);
       const title = s === 'asset' ? copy.assetsLabel : copy.debtsLabel;
       return (
         <section className="hg-stack hg-side" aria-label={title}>
@@ -138,12 +167,13 @@ export function F01Summary() {
           <div className="hg-folders">
             {groups.map((g) => folder(s, g))}
             {who !== 'partner' && (
-            <AddRow
-              className="hg-folderadd"
-              art={s === 'debt' ? 'hub-debts-folder' : 'hub-assets-folder'}
-              label={copy.addSideRow(s)}
-              onClick={() => nav(`/assets/new?side=${s}`)}
-            />
+              <AddRow
+                className="hg-folderadd"
+                art={s === 'debt' ? 'hub-debts-folder' : 'hub-assets-folder'}
+                label={copy.addSideRow(s)}
+                expanded={addSide === s}
+                onClick={() => setAddSide(s)}
+              />
             )}
           </div>
         </section>
@@ -170,5 +200,40 @@ export function F01Summary() {
       </>
     );
   }
-  return <AssetsFrame>{body}</AssetsFrame>;
+  /**
+   * 폴더 고르기 시트(2026-12-22 사용자 결정): 어떤 폴더를 추가할지만 묻고 고르면 바로 그 폴더가 생긴다.
+   * 파일은 폴더에 들어가 ‘+ 파일 추가’로 넣는다(F-03). 이미 있는 폴더는 칩에 두지 않는다
+   */
+  const sheet = addSide && (
+    <BottomSheet title={copy.folderQ} closeLabel={copy.close} onClose={() => setAddSide(null)}>
+      <div className="hg-form__chips" role="group" aria-label={copy.folderQ}>
+        {(addSide === 'asset' ? assetGroups : debtGroups)
+          .filter(
+            (g) =>
+              !filledKeys.includes(`${addSide}:${g.key}`) &&
+              !empty.list.some((f) => f.side === addSide && f.grp === g.key),
+          )
+          .map((g) => (
+            <Chip
+              key={g.key}
+              small
+              onClick={() => {
+                empty.add({ side: addSide, grp: g.key });
+                track('asset_folder_added', { side: addSide });
+                setAddSide(null);
+              }}
+            >
+              {g.name}
+            </Chip>
+          ))}
+      </div>
+    </BottomSheet>
+  );
+
+  return (
+    <>
+      <AssetsFrame>{body}</AssetsFrame>
+      {sheet}
+    </>
+  );
 }

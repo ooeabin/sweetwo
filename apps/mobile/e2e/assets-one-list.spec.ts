@@ -331,12 +331,24 @@ test('빈 상태도 폴더 홈(2026-12-21 사용자 결정 “폴더 화면이 �
   await expect(page.locator('.hg-mbars')).toHaveCount(0);
   await axe(page);
   await shot(page, 'ab3-after-f01-empty', ['narrow']);
-  // 2026-12-22 ‘추가 흐름 정리’: 입구 이름은 하는 일 그대로 ‘자산 추가’·‘부채 추가’ 하나
+  // 2026-12-22 사용자 결정 ‘폴더만 추가’: 누르면 바텀 시트로 어떤 폴더를 추가할지만 묻는다
   await page
     .getByRole('region', { name: '자산', exact: true })
     .getByRole('button', { name: '자산 추가' })
     .click();
-  await expect(page).toHaveURL(/\/assets\/new\?side=asset$/);
+  const sheet = page.getByRole('dialog', { name: '어떤 폴더를 추가할까요?' });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: '현금성', exact: true }).click();
+  // 폴더만 생긴다(파일 0개, 0원). 주소는 그대로 F-01
+  await expect(page).toHaveURL(/\/assets$/);
+  const made = page.getByRole('button', { name: '현금성 폴더 열기, 파일 0개' });
+  await expect(made.locator('.hg-folder__value')).toHaveText('0원');
+  await expect(made.locator('.hg-folder__n')).toHaveCount(0);
+  // 파일은 폴더에 들어가서 넣는다
+  await made.click();
+  await expect(page).toHaveURL(/\/assets\/items\?grp=cash(&who=me)?$/);
+  await page.getByRole('button', { name: '파일 추가' }).click();
+  await expect(page).toHaveURL(/\/assets\/new\?side=asset&grp=cash$/);
 });
 
 
@@ -352,7 +364,10 @@ test('한쪽만 입력하면 빈 쪽(부채)은 폴더 없이 ‘+ 파일 추가
   await expect(debt.locator('.hg-folder')).toHaveCount(0);
   await expect(debt.locator('.hg-sechead__count')).toHaveText('0원');
   await debt.getByRole('button', { name: '부채 추가' }).click();
-  await expect(page).toHaveURL(/\/assets\/new\?side=debt$/);
+  // 2026-12-22 ‘폴더만 추가’: 부채 쪽 시트에는 부채 묶음만 나온다
+  const sheet = page.getByRole('dialog', { name: '어떤 폴더를 추가할까요?' });
+  await expect(sheet.getByRole('button', { name: '주택', exact: true })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: '현금성', exact: true })).toHaveCount(0);
 });
 
 /** 좁은 창(375)에서 라이트·다크 두 장(SHOTS=1일 때만): /tmp/shots/{이름}-{light,dark}.png */

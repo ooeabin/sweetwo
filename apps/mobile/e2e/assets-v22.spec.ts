@@ -486,11 +486,18 @@ test('H-04 빈 타일(둘): “자산을 입력해 볼까요?” → F-01 빈 �
   await expect(page.getByRole('region', { name: '자산', exact: true })).toBeVisible();
   await shot(page, '2-f01-empty');
   await axe(page);
+  // 2026-12-22 ‘폴더만 추가’: 시트에서 폴더(현금성)를 만들고 → 폴더 안 ‘+ 파일 추가’로 F-03
   await page
     .getByRole('region', { name: '자산', exact: true })
     .getByRole('button', { name: /^(자산|부채) 추가$/ })
     .click();
-  await expect(page).toHaveURL(/\/assets\/new\?side=asset$/);
+  await page
+    .getByRole('dialog', { name: '어떤 폴더를 추가할까요?' })
+    .getByRole('button', { name: '현금성', exact: true })
+    .click();
+  await page.getByRole('button', { name: /현금성 폴더 열기/ }).click();
+  await page.getByRole('button', { name: '파일 추가' }).click();
+  await expect(page).toHaveURL(/\/assets\/new\?side=asset&grp=cash$/);
   // 2026-12-21 ‘대분류 = 폴더’: 폴더(묶음) 칩 → 파일(종류) 칩 두 단계
   const chips = page.getByRole('group', { name: '묶음', exact: true });
   await expect(chips.getByRole('button')).toHaveText([
