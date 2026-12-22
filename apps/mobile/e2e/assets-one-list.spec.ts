@@ -275,9 +275,9 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
   await invest.locator('.hg-addrow').click();
   const add = page.getByRole('dialog', { name: '어떤 파일을 추가할까요?' });
   await expect(add).toBeVisible();
-  // 이미 있는 종류(주식)는 칩에서 빠지고, ‘기타(직접 입력)’는 늘 남는다
+  // 이미 있는 종류(주식)는 칩에서 빠지고, ‘직접 입력’은 늘 남는다
   await expect(add.getByRole('button', { name: '주식', exact: true })).toHaveCount(0);
-  await expect(add.getByRole('button', { name: '기타(직접 입력)', exact: true })).toBeVisible();
+  await expect(add.getByRole('button', { name: '직접 입력', exact: true })).toBeVisible();
   await add.getByRole('button', { name: '펀드', exact: true }).click();
   // 고르면 그 자리에서 파일이 생기고 상세(금액 칸 열림)로 간다
   await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);

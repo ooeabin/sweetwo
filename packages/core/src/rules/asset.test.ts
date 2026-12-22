@@ -14,7 +14,7 @@ import {
   withKindNames,
 } from './asset';
 
-it('분류: 자산 8묶음, 부채 6묶음, 모두 기타(직접 입력)', () => {
+it('분류: 자산 8묶음, 부채 6묶음, 모두 끝 칩은 직접 입력', () => {
   expect(assetGroupsOf('asset')).toHaveLength(8);
   expect(assetGroupsOf('debt')).toHaveLength(6);
   for (const g of [...assetGroupsOf('asset'), ...assetGroupsOf('debt')])
@@ -121,7 +121,7 @@ it('AD-19 항목 이름 목록: 기본 항목 이름 바꾸기·숨기기, 새 �
     ['saving', '자유적금'],
     ['policy_saving', '정책형 적금'],
     ['policy_saving', '청년도약계좌'],
-    ['other', '기타(직접 입력)'],
+    ['other', '직접 입력'],
   ]);
   expect(dep?.kinds[2]?.id).toBe('c');
   expect(groups.find((g) => g.key === 'cash')).toBe(assetGroup('cash'));

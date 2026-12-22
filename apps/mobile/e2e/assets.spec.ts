@@ -419,7 +419,7 @@ test('추가: 어드민 항목 이름 목록(AD-19)을 칩에 입힘(숨긴 기�
     '적금',
     '정책형 적금',
     '청년도약계좌',
-    '기타(직접 입력)',
+    '직접 입력',
   ]);
   await chips.getByRole('button', { name: '청년도약계좌' }).click();
   await expect(page.getByLabel('이름', { exact: true })).toHaveValue('청년도약계좌');

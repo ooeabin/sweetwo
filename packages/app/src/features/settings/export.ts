@@ -11,7 +11,8 @@ export type Names = { myId: string; myName: string; partnerName: string };
 
 const kindName = (grp: string, kind: string) => {
   const g = assetGroup(grp);
-  return g?.kinds.find((x) => x.key === kind)?.name.replace('(직접 입력)', '') ?? g?.name ?? kind;
+  // 2026-12-22 ‘직접 입력으로 통일’: 끝 칩 이름이 ‘직접 입력’ 하나라 괄호를 떼던 처리는 필요 없다
+  return g?.kinds.find((x) => x.key === kind)?.name ?? g?.name ?? kind;
 };
 
 export function buildExport(

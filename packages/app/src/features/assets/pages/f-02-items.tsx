@@ -411,7 +411,7 @@ export function F02Items() {
       )}
       {fileSheet && openGrp && (
         <BottomSheet
-          // ‘기타(직접 입력)’를 고르면 같은 시트에서 이름을 받는다(제목도 그때 바뀐다)
+          // ‘직접 입력’을 고르면 같은 시트에서 이름을 받는다(제목도 그때 바뀐다)
           title={nameDraft === null ? copy.fileQ : copy.nameTitle}
           closeLabel={copy.close}
           onClose={() => setFileSheet(false)}
