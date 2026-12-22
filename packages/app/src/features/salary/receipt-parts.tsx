@@ -225,25 +225,20 @@ export function PlanSheet({
           >
             {confirmLabel}
           </Button>
-          {/* 2026-12-04 사용자 결정 “상세 보기 누르기 힘들 것 같은데 … 밑줄?”: 주 버튼 아래 가운데 글자 버튼에 밑줄을 둬
-              누를 수 있다는 걸 분명히(글 속 링크와 같은 모양, DESIGN ‘포커스·링크’). 누르는 칸은 hg-btn--link 규칙대로 44 */}
-          {/* 2026-12-17 사용자 결정 “상세보기 옆에 항목지우기 버튼도 같은 스타일인데 에러 컬러로”:
-              ‘상세 보기’와 나란히 빨간 밑줄 글자 ‘항목 지우기’. 템플릿 초안에서만 빼서 확인창은 없다(확인창 기준 ①) */}
+          {/* 2026-12-22 사용자 결정 “상세 보기랑 항목 지우기도 밑줄 없애자, 비슷하게 보이게 하자 버튼과 간격 등”:
+              자산 파일 시트(`hg-filesheet__links`)와 같은 모양 — 밑줄 없는 가운데 글자 버튼 둘, 사이 간격도 같게.
+              (2026-12-04 ‘밑줄’·2026-12-17 ‘빨간 밑줄’ 결정은 이 결정으로 대체, 지우기 글자만 오류 색 그대로) */}
           {(onItem || onRemove) && (
-            <div className="hg-row" style={{ justifyContent: 'center', gap: 'var(--space-4)' }}>
+            <div className="hg-filesheet__links">
               {onItem && (
-                <button
-                  type="button"
-                  className="hg-btn hg-btn--link hg-btn--underline"
-                  onClick={onItem}
-                >
+                <button type="button" className="hg-btn hg-btn--link" onClick={onItem}>
                   {copy.seeItem}
                 </button>
               )}
               {onRemove && (
                 <button
                   type="button"
-                  className="hg-btn hg-btn--link hg-btn--underline hg-btn--danger-text"
+                  className="hg-btn hg-btn--link hg-btn--danger-text"
                   onClick={onRemove}
                 >
                   {copy.removeLine}

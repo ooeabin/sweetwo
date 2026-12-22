@@ -274,9 +274,10 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
   await invest.getByRole('button', { name: /내 주식/ }).click();
   const pick = page.getByRole('dialog', { name: '내 주식' });
   await expect(pick).toContainText('6,000,000원');
-  await pick.getByRole('button', { name: '추가하기' }).click();
-  const addStep = page.getByRole('dialog', { name: '얼마를 추가할까요?' });
-  await addStep.getByRole('textbox', { name: '얼마를 추가할까요?' }).fill('500000');
+  // 2026-12-22 사용자 결정 ‘늘었어요 / 줄었어요’
+  await pick.getByRole('button', { name: '늘었어요' }).click();
+  const addStep = page.getByRole('dialog', { name: '얼마나 늘었어요?' });
+  await addStep.getByRole('textbox', { name: '얼마나 늘었어요?' }).fill('500000');
   await expect(addStep).toContainText('6,000,000원 → 6,500,000원');
   await addStep.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.assets.find((a) => a.id === 'i1')?.amount).toBe(6_500_000);

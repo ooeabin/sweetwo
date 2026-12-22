@@ -1,8 +1,10 @@
-import { updateAsset, type Asset } from '@sweetwo/api';
+import { trashAsset, updateAsset, type Asset } from '@sweetwo/api';
 import { quickChips } from '@sweetwo/core';
 import { AmountInput, BottomSheet, Button } from '@sweetwo/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useRemoveConfirm } from '../../shared/confirm';
+import { sharedCopy } from '../../shared/copy';
 import { money, useMask } from '../../shared/mask';
 import { toast } from '../../shared/toast';
 import { copy } from './copy';
@@ -31,6 +33,25 @@ export function AssetAmountSheet({
   const [step, setStep] = useState<Step>('pick');
   const [amount, setAmount] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  // 2026-12-22 사용자 결정 ‘상세 보기 옆에 삭제도’: 지우기는 공통 확인창(휴지통으로 간다고 알려 줌)
+  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeTrashBody, busy });
+  const remove = () =>
+    removeAsk.ask(asset.name, () => {
+      void (async () => {
+        if (busy) return;
+        setBusy(true);
+        try {
+          await trashAsset(asset.id);
+          await onSaved();
+          toast(copy.removed);
+          onClose();
+        } catch {
+          toast(copy.saveFailed);
+        } finally {
+          setBusy(false);
+        }
+      })();
+    });
   // 뺄 금액이 지금 금액보다 많으면 저장하지 않는다(0원 아래로 내려가지 않게)
   const tooMuch = step === 'sub' && (amount ?? 0) > asset.amount;
   const ready = (amount ?? 0) > 0 && !tooMuch;
@@ -84,9 +105,15 @@ export function AssetAmountSheet({
               {copy.subMoney}
             </Button>
           </div>
-          <Button variant="link" block onClick={() => nav(`/assets/${asset.id}`)}>
-            {copy.moreDetail}
-          </Button>
+          {/* 2026-12-22 사용자 결정 ‘상세 보기 옆에 삭제도 넣자’ */}
+          <div className="hg-filesheet__links">
+            <Button variant="link" onClick={() => nav(`/assets/${asset.id}`)}>
+              {copy.moreDetail}
+            </Button>
+            <Button variant="link" className="hg-btn--danger-text" onClick={remove}>
+              {copy.fileRemove}
+            </Button>
+          </div>
         </div>
       ) : (
         <div
@@ -113,6 +140,7 @@ export function AssetAmountSheet({
           )}
         </div>
       )}
+      {removeAsk.modal}
     </BottomSheet>
   );
 }

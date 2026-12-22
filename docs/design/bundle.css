@@ -359,7 +359,9 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-filesheet { display: flex; flex-direction: column; gap: var(--space-4); }
 .hg-filesheet__amt { margin: 0; font: var(--text-amount-xl); letter-spacing: -0.4px; color: var(--ink); }
 .hg-filesheet__acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-.hg-filesheet > .hg-btn.hg-btn--link { align-self: center; margin-block: 0; }  /* 누름칸 44는 안쪽 여백으로 지키고, 음수 margin은 시트에서 스크롤을 만들어 뺀다 */
+/* 시트 아래 글자 버튼 줄(자산 파일 시트·W-01 줄 시트 공용, 2026-12-22 사용자 결정 ‘밑줄 없애고 비슷하게’) */
+.hg-filesheet__links { display: flex; justify-content: center; gap: var(--space-5); }
+.hg-filesheet__links > .hg-btn.hg-btn--link { margin-block: 0; text-decoration: none; }  /* 누름칸 44는 안쪽 여백으로 지키고, 음수 margin은 시트에서 스크롤을 만들어 뺀다 */  /* 누름칸 44는 안쪽 여백으로 지키고, 음수 margin은 시트에서 스크롤을 만들어 뺀다 */
 .hg-sheet__actions { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
 @media (prefers-reduced-motion: no-preference) { .hg-scrim--sheet > .hg-sheet { animation: hg-sheet-in var(--dur-base) var(--ease-out); } }
 @keyframes hg-sheet-in { from { transform: translateY(24px); } }

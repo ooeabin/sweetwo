@@ -109,11 +109,13 @@ export const copy = {
   formWhat: '무엇을',
   formAsk: '얼마 입력할까요?',
   // 2026-12-22 사용자 결정 ‘추가·빼기 로직’: 파일을 누르면 더할지 뺄지 먼저 묻는다(수정은 상세에서만)
-  addMoney: '추가하기',
-  subMoney: '빼기',
+  // 2026-12-22 사용자 결정 ‘늘었어요 / 줄었어요’: 자산은 저절로 변하는 것이라 사용자의 대답처럼 적는다
+  addMoney: '늘었어요',
+  subMoney: '줄었어요',
   moreDetail: '상세 보기',
-  addAsk: '얼마를 추가할까요?',
-  subAsk: '얼마를 뺄까요?',
+  fileRemove: '파일 지우기', // 2026-12-22 사용자 결정 ‘상세 보기 / 파일 지우기’
+  addAsk: '얼마나 늘었어요?',
+  subAsk: '얼마나 줄었어요?',
   subTooMuch: '지금 금액보다 많아요',
   afterAmount: (before: string, after: string) => `${before} → ${after}`,
   // 2026-12-21 사용자 결정 ‘파일 먼저 만들기’: F-03은 금액을 묻지 않아 머리 문장도 바뀐다
