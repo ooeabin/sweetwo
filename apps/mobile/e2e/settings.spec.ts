@@ -705,7 +705,7 @@ const myStock = (db: MemDb, extra: Record<string, unknown> = {}) =>
     ...extra,
   });
 
-test('공개 범위(S-13, 2026-11-30 v3): 월 수입 계획 공개 없음, 새 항목 기본값, 이미 있는 항목도 바꾸기, 항목별, 순위 같이 보기', async ({
+test('공개 범위(S-13): 자산 공개는 없애고 순위 같이 보기만(2026-12-22 사용자 결정)', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
@@ -713,17 +713,17 @@ test('공개 범위(S-13, 2026-11-30 v3): 월 수입 계획 공개 없음, 새 �
   seed(db);
   myStock(db);
   const v = await mockV22Settings(page, db, NOW);
-  (db.me as Record<string, unknown>).asset_share_default = 'sum';
   await open(page, info.project.name === 'narrow');
   const row = page.getByRole('button', { name: /공개 범위/ });
-  // 설정 홈 줄 값 = 자산·부채 새 항목 기본값 이름(25 S-10 v3)
-  await expect(row).toContainText('총액만');
   await row.click();
   await expect(page).toHaveURL(/\/settings\/visibility$/);
   // 0번 보이는 모습 보기·① 내 월급 계획·② 같이 모으기 묶음 공개는 없음
   await expect(page.getByRole('button', { name: '예빈님에게 보이는 모습 보기' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^보이는 범위/ })).toHaveCount(0);
   await expect(page.getByText('개인 저축·투자')).toHaveCount(0);
+  // 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 자산·부채 묶음(새 항목 기본값·항목별)은 없앴다
+  await expect(page.getByRole('button', { name: /^새 항목 기본값/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /찬우 주식/ })).toHaveCount(0);
   await expect(
     page.getByText('월 수입, 월 수입 계획, 저축·투자, 경조사, 공동 명의는 늘 같이 봐요'),
   ).toBeVisible();
@@ -731,25 +731,6 @@ test('공개 범위(S-13, 2026-11-30 v3): 월 수입 계획 공개 없음, 새 �
   await expect(page).toHaveURL(/\/settings\/visibility$/);
   await axe(page);
 
-  // ③ 새 항목 기본값: 줄 + 시트(2026-11-03 기본 드롭다운 대신)
-  await page.getByRole('button', { name: /^새 항목 기본값/ }).click();
-  await page
-    .getByRole('dialog', { name: '새 항목 기본값' })
-    .getByRole('radio', { name: '숨기기' })
-    .click();
-  await expect(page.getByText('이미 있는 항목 1개도 바꿀까요?')).toBeVisible();
-  await page.getByRole('button', { name: '모두 바꾸기' }).click();
-  await expect.poll(() => (db.me as Record<string, unknown>).asset_share_default).toBe('private');
-  await expect.poll(() => db.assets.find((a) => a.id === 'a-stock')?.visibility).toBe('private');
-
-  await page.getByRole('button', { name: /찬우 주식/ }).click();
-  await page
-    .getByRole('dialog', { name: '찬우 주식 공개 범위' })
-    .getByRole('radio', { name: '모두 보여 주기' })
-    .click();
-  await expect.poll(() => db.assets.find((a) => a.id === 'a-stock')?.visibility).toBe('all');
-
-  await axe(page);
   // ④ 자산 순위 같이 보기: 켜져 있으면 끄기는 바로, 켜기는 F-08c(동의 보내기)로
   (db.me as Record<string, unknown>).rank_consent = true;
   await page.reload();

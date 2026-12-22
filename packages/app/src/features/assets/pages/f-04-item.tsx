@@ -24,7 +24,6 @@ import {
   Band,
   BottomSheet,
   Button,
-  ChoiceCards,
   ConflictChoice,
   DateSheet,
   Field,
@@ -45,14 +44,12 @@ import { useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
-import { shareOptions } from './f-03e-share';
 import { copy } from '../copy';
 import { canEdit, ownerOf, useAssetsData, useRefreshAssets } from '../data';
 import { assetFolds } from '../form-logic';
 import { assetSidePath } from '../groups';
 import { useBackOr } from '../../../shared/back-or';
 
-type Vis = 'all' | 'sum' | 'private';
 
 // F-04 항목 상세·수정(23 F-04 1·2·3·5·6·7번): 금액(누르면 그 자리에서 수정, Esc 취소), 공개 범위(내 명의만),
 // 안 판 수익(원금 있는 투자·부동산), 월별 기록, 삭제(휴지통 + 되돌리기).
@@ -88,7 +85,6 @@ export function F04Item() {
     setConflict(null);
     setEditAmountRaw(v);
   };
-  const [editVis, setEditVis] = useState(false);
   // 3번 값 수정: 고르고 있는 값과 입력 중인 글자(월 납입·상환액은 금액 칸)
   const [field, setField] = useState<ValueField | null>(null);
   // 2026-12-22 사용자 결정 ‘수정 흐름 정리’: 이름을 고칠 길이 없어서(추가할 때 정한 이름이 끝이었다) 머리 ⋯에 넣는다
@@ -114,7 +110,6 @@ export function F04Item() {
     a.status === 'held' &&
     !!a.maturity_date &&
     a.maturity_date <= todayKst();
-  const mine = a.owner_user_id === d.me?.id;
   // 종류에 맞는 보조 값 줄(2026-12-21 ‘파일 먼저 만들기’로 F-03의 접힌 칸이 여기로 왔다)
   const folds = assetFolds({ side: a.side, grp: a.grp, kind: a.kind });
 
@@ -549,29 +544,10 @@ export function F04Item() {
               }
             />
           )}
-          {mine && (
-            <ListRow
-              label={copy.visLabel}
-              value={copy.vis[a.visibility]}
-              onClick={() => setEditVis((x) => !x)}
-            />
-          )}
+          {/* 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 자산은 늘 둘 다 보므로 공개 범위 줄·고르기는 없앴다 */}
         </div>
-        {mine && editVis && (
-          <ChoiceCards<Vis>
-            label={copy.visTitle}
-            value={a.visibility}
-            onChange={(v) => {
-              setEditVis(false);
-              void run(() => updateAsset(a.id, { visibility: v }), copy.saved);
-            }}
-            autoAdvance={false}
-            options={shareOptions()}
-          />
-        )}
-        {/* 2026-12-22 사용자 결정 ‘이 화면 쓸데없는 건 빼고 구조 맞추고’: 고친 적이 없으면 수정 내역 묶음을
-            통째로 두지 않는다(예전에는 “아직 수정 내역이 없어요” 한 줄이 자리만 차지했다).
-            ‘처음 입력한 날’도 기록이라 이 묶음 끝으로 옮겼다(막 만든 파일에서 ‘오늘’이 찍히던 줄은 없어진다) */}
+        {/* 2026-12-22 사용자 결정 ‘쓸데없는 건 빼고 구조 맞추고’: 고친 적이 없으면 수정 내역 묶음을
+            통째로 두지 않는다. ‘처음 입력한 날’도 이 묶음 끝으로 옮겼다 */}
         {manual.length > 0 && (
           <>
             <Band />

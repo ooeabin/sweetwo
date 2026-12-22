@@ -103,7 +103,7 @@ function seed(db: MemDb, joined = true) {
       amount: 10_000_000,
       principal: 8_000_000,
       owner_user_id: me,
-      visibility: 'sum',
+      visibility: 'all',
       created_by: me,
     }),
     asset({
@@ -280,7 +280,7 @@ test('자산·부채 목록: 통장 역할 배지 없음, 투자 묶음 줄, 정
   await expect(sortBtn('이름순, 내림차순')).toBeVisible();
 });
 
-test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 공개 범위, 금액 수정, 삭제 확인창', async ({
+test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 금액 수정, 삭제 확인창', async ({
   page,
 }) => {
   test.setTimeout(60_000); // 2026-11-30 종류 목록 셋(투자·현금성·예금·적금)을 오가서 길어짐
@@ -294,7 +294,6 @@ test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 공개 범�
   await page.getByRole('button', { name: '투자 폴더 열기' }).click();
   await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
   const invest = page.getByRole('region', { name: '투자' });
-  await expect(invest.getByRole('button', { name: /내 주식/ })).toContainText('총액만');
   await expect(invest).toContainText('예빈님 자산 2개');
   await expect(invest).toContainText('4,400,000원');
   await axe(page);
@@ -326,9 +325,8 @@ test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 공개 범�
   expect(db.assets.find((a) => a.id === 'a2')?.amount).toBe(12_000_000);
   await expect(page.getByRole('region', { name: '수정 내역' })).toContainText('12,000,000원');
 
-  await page.getByRole('button', { name: /공개 범위/ }).click();
-  await page.getByRole('radio', { name: /숨기기/ }).click();
-  await expect.poll(() => db.assets.find((a) => a.id === 'a2')?.visibility).toBe('private');
+  // 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 상세에 공개 범위 줄이 없다
+  await expect(page.getByRole('button', { name: /공개 범위/ })).toHaveCount(0);
 
   // 2026-12-04 ‘확인창 기준’: 지우기는 늘 확인창(휴지통으로 가니 되살릴 수 있다고 알려 줌), 되돌리기 Toast 없음
   await page.getByRole('button', { name: '항목 메뉴' }).click();
@@ -376,7 +374,7 @@ test('추가: 종류 → 이름으로 파일을 만들고, 파일을 눌러 상�
     amount: 0,
     owner: 'person',
     owner_user_id: db.me.id,
-    visibility: 'sum',
+    visibility: 'all',
   });
 
   // 그 자리에서 금액을 넣으면 끝난다(예전에는 폴더로 돌아가 파일을 다시 눌러야 했다)
@@ -626,7 +624,7 @@ test('합계가 999억을 넘으면 “999억+”(S8-02): 요약, 목록, 홈 �
   await expect(page.getByRole('button', { name: /^자산 관리/ })).toContainText('999억+');
 });
 
-test('F-02 못 불러옴: 오류 카드 + 다시 시도(S8-04), 내 숨김 항목도 묶음 합계에 더함(H3)', async ({
+test('F-02 못 불러옴: 오류 카드 + 다시 시도(S8-04), 내 항목은 묶음 합계에 그대로', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -662,8 +660,7 @@ test('F-02 못 불러옴: 오류 카드 + 다시 시도(S8-04), 내 숨김 항�
   fail = false;
   await page.getByRole('button', { name: '다시 시도' }).click();
   const cash = page.getByRole('region', { name: '현금성' });
-  await expect(cash.getByRole('button', { name: /비상금/ })).toContainText('숨김');
-  // 묶음 머리 합계 = 생활비 통장 300만 + 내 숨김 70만(숨기기는 파트너에게만 안 보임, 2026-11-13 H3)
+  // 2026-12-22 ‘공개 범위 기능 없애자’: ‘숨김’ 꼬리표는 없다. 묶음 머리 합계 = 생활비 통장 300만 + 비상금 70만
   await expect(cash.locator('.hg-sechead')).toContainText('3,700,000원');
   await axe(page);
 });

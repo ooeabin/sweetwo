@@ -218,33 +218,7 @@ describe('pickTopTask(H-06 16순서)', () => {
       ),
     ).toEqual(['month_check', 'first_saving', 'invite']);
   });
-  it('연결할 때 자산 공개(5a, 2026-11-16 B5): 순위 요청 다음, 월급 바뀜 앞, 연결됐을 때만', () => {
-    expect(pickTopTask({ ...base, assetSharePending: true })).toEqual({
-      kind: 'asset_share',
-      key: 'asset_share',
-      to: '/assets/share',
-    });
-    // 혼자 쓰기(solo)는 자산 공개 띠가 없고, 2026-12-07 ADR 0013부터 그 자리에 초대 띠가 온다
-    // (초대하기는 ‘합류 전·혼자 쓰기만’ — 미합류는 앱 안에 없어 혼자 쓰는 사람이 새 파트너를 부른다)
-    expect(pickTopTask({ ...base, assetSharePending: true, coupleState: 'solo' })?.kind).toBe(
-      'invite',
-    );
-    expect(
-      pickTopTask({
-        ...base,
-        assetSharePending: true,
-        rankRequest: req,
-        salaryChanged: { appliedDay: '2026-11-10', done: false },
-      })?.kind,
-    ).toBe('rank_request');
-    expect(
-      pickTopTask({
-        ...base,
-        assetSharePending: true,
-        salaryChanged: { appliedDay: '2026-11-10', done: false },
-      })?.kind,
-    ).toBe('asset_share');
-  });
+  // 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 띠 5a(연결할 때 자산 공개 고르기)와 그 검사는 없앴다
   it('알림 다시 묻기 → 날짜 → 초대(2026-12-17 다음 저금 띠 없앰)', () => {
     const o: TopTaskInput = {
       ...base,

@@ -279,9 +279,19 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
   await expect(add.getByRole('button', { name: '주식', exact: true })).toHaveCount(0);
   await expect(add.getByRole('button', { name: '직접 입력', exact: true })).toBeVisible();
   await add.getByRole('button', { name: '펀드', exact: true }).click();
-  // 고르면 그 자리에서 파일이 생기고 상세(금액 칸 열림)로 간다
-  await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
-  expect(db.assets.at(-1)).toMatchObject({ grp: 'invest', kind: 'fund', name: '펀드', amount: 0 });
+  // 2026-12-22 사용자 결정 ‘화면 넘기지 말고’: 같은 시트에서 금액까지 받고 그 자리에서 파일이 생긴다
+  // 금액 단계에서는 시트 제목이 ‘얼마 입력할까요?’로 바뀐다
+  const amountStep = page.getByRole('dialog', { name: '얼마 입력할까요?' });
+  await amountStep.getByRole('textbox', { name: '금액' }).fill('2500000');
+  await amountStep.getByRole('button', { name: '저장하기' }).click();
+  await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
+  await expect.poll(() => db.assets.at(-1)?.name).toBe('펀드');
+  expect(db.assets.at(-1)).toMatchObject({
+    grp: 'invest',
+    kind: 'fund',
+    name: '펀드',
+    amount: 2_500_000,
+  });
 });
 
 test('옛 F-01b 주소(/assets/trend)는 F-01로', async ({ page }) => {
@@ -356,12 +366,19 @@ test('빈 상태도 폴더 홈(2026-12-21 사용자 결정 “폴더 화면이 �
   await made.click();
   await expect(page).toHaveURL(/\/assets\/items\?grp=cash(&who=me)?$/);
   await page.getByRole('button', { name: '파일 추가' }).click();
-  await page
-    .getByRole('dialog', { name: '어떤 파일을 추가할까요?' })
-    .getByRole('button', { name: '입출금 통장', exact: true })
-    .click();
-  await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
-  expect(db.assets.at(-1)).toMatchObject({ grp: 'cash', kind: 'bank', name: '입출금 통장' });
+  const fileAdd = page.getByRole('dialog', { name: '어떤 파일을 추가할까요?' });
+  await fileAdd.getByRole('button', { name: '입출금 통장', exact: true }).click();
+  const amountStep2 = page.getByRole('dialog', { name: '얼마 입력할까요?' });
+  await amountStep2.getByRole('textbox', { name: '금액' }).fill('1000000');
+  await amountStep2.getByRole('button', { name: '저장하기' }).click();
+  await expect.poll(() => db.assets.length).toBe(1);
+  expect(db.assets.at(-1)).toMatchObject({
+    grp: 'cash',
+    kind: 'bank',
+    name: '입출금 통장',
+    amount: 1_000_000,
+    visibility: 'all',
+  });
 });
 
 

@@ -62,9 +62,8 @@ export const copy = {
   addDebtRow: '부채 추가',
   joint: '공동', // 공동 명의 이름표(2026-12-01 사용자 결정: 자산 명의는 ‘공동’ 그대로, ‘반반’은 월급 줄 주인만)
   // 2026-11-13 ‘금액만 보여 주기’ → ‘총액만 보여 주기’(ADR 0009, 23 F-03e·F-04 2번·F-02 8번)
-  vis: { all: '모두 보여 주기', sum: '총액만 보여 주기', private: '숨기기' },
+  // 2026-12-22 ‘공개 범위 기능 없애자’ 뒤에도 남는 말: 예전에 ‘총액만’으로 들어온 파트너 합계 줄 알약
   partnerPill: '총액만', // [확인 필요]
-  visShort: { all: '', sum: '총액만', private: '숨김' }, // 목록 배지는 짧게(파트너 합계 줄 알약과 같게, 2026-11-13 ‘총액만’) [확인 필요]
   partnerSum: (name: string, side: string, n: number) => `${name}님 ${side} ${n}개`,
   checkAmount: '금액이 맞나요?',
   updated: (date: string) => `${date} 수정`, // [확인 필요]
@@ -94,7 +93,6 @@ export const copy = {
   /** 내 닉네임이 없을 때 내 명의 이름(2026-12-01부터 고르기는 내 닉네임) */
   ownerMe: '나',
   // F-03e v2.2(2026-11-13): 미리 고른 값 없음, 처음 고른 값이 내 새 항목 기본값
-  visTitle: '파트너에게 어떻게 보여 줄까요?', // [확인 필요]
   visOptions: { all: '모두 보여 주기', sum: '총액만 보여 주기', private: '숨기기' }, // [확인 필요]
   // 숨기기는 파트너에게만 안 보임, 내 순자산에는 더함(2026-11-13 H3) [확인 필요]
   visSubs: { sum: '항목은 안 보이고 총액에만 더해요', private: '파트너에게는 총액에도 안 더해요' },
@@ -127,7 +125,6 @@ export const copy = {
   formAmountKeypad: { asset: '지금 금액', debt: '남은 금액' },
   formOwnerQ: '누구 명의예요?',
   formVisFold: '파트너에게 보이기',
-  formVisQ: '파트너에게 어떻게 보여 줄까요?',
   foldPick: '정하기',
   foldMaturity: '만기일',
   foldContract: '계약 만기일',
@@ -200,7 +197,6 @@ export const copy = {
 
   // F-04
   amountLabel: '금액', // [확인 필요]
-  visLabel: '공개 범위', // [확인 필요]
   amountEdit: '금액 고치기', // [확인 필요] 2026-11-04 F-04 1번 버튼(2026-11-11 주 버튼)
   cancel: '취소',
   rateInvalid: '0~30% 사이로 입력해 주세요', // [확인 필요] F-03g와 F-04 같은 규칙(2026-11-12 D5 = A)

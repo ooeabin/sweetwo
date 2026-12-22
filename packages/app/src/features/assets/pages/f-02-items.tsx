@@ -1,7 +1,8 @@
 import type { Asset } from '@sweetwo/api';
-import { daysBetween, investSummary, partnerLabel, todayKst } from '@sweetwo/core';
+import { daysBetween, investSummary, partnerLabel, quickChips, todayKst } from '@sweetwo/core';
 import {
   AddRow,
+  AmountInput,
   Badge,
   BottomSheet,
   Button,
@@ -94,6 +95,12 @@ export function F02Items() {
    */
   const [fileSheet, setFileSheet] = useState(false);
   const [nameDraft, setNameDraft] = useState<string | null>(null);
+  /**
+   * 2026-12-22 사용자 결정 “공개 범위가 없으니까 사실상 금액밖에 받는 게 없는데 바텀 시트로 할까, 화면 넘기지 말고”:
+   * 종류를 고르면 같은 시트에서 금액까지 받고 그 자리에서 파일을 만든다(화면을 넘기지 않는다)
+   */
+  const [pick, setPick] = useState<{ kind: string; name: string } | null>(null);
+  const [amountDraft, setAmountDraft] = useState<number | null>(null);
   const kinds = useAssetGroups(side ?? 'asset');
   // 2026-12-21 사용자 결정 “폴더 삭제 가능해야 함”: 폴더 안 내 파일을 모두 휴지통으로 보낸다
   const [busy, setBusy] = useState(false);
@@ -152,39 +159,39 @@ export function F02Items() {
         (k) => k.key === 'other' || !usedKinds.includes(k.key),
       )
     : [];
-  // 처음 자산을 입력하는 사람은 공개 범위를 한 번 골라야 해서 추가 화면(F-03)으로 보낸다
-  const firstVis = d.space?.couple_state !== 'solo' && d.me?.asset_share_default == null;
   const openAdd = () => {
-    if (!openGrp || firstVis) {
-      nav(openGrp ? `/assets/new?side=${side}&grp=${openGrp.key}` : `/assets/new?side=${side}`);
+    // 묶음을 모아 보는 `?side=`에서는 폴더가 여럿이라 예전처럼 추가 화면(F-03)으로 간다
+    if (!openGrp) {
+      nav(`/assets/new?side=${side}`);
       return;
     }
     setNameDraft(null);
+    setPick(null);
+    setAmountDraft(null);
     setFileSheet(true);
   };
-  /** 고른 종류로 파일 하나를 만들고 바로 그 상세(금액 칸이 열린 채)로 간다 */
-  const makeFile = (kind: string, name: string) => {
-    if (!openGrp || busy) return;
-    const clean = name.trim();
+  /** 고른 종류·이름·금액으로 파일 하나를 만든다(시트 안에서 끝나고 화면은 그대로) */
+  const makeFile = () => {
+    if (!openGrp || busy || !pick) return;
+    const clean = pick.name.trim();
     if (!clean) return;
     void (async () => {
       setBusy(true);
       try {
-        const id = await insertAsset({
+        await insertAsset({
           side,
           grp: openGrp.key,
-          kind,
+          kind: pick.kind,
           name: clean,
-          amount: 0,
+          amount: amountDraft ?? 0,
           estimated: false,
           owner: 'person',
           owner_user_id: d.me?.id ?? null,
-          visibility:
-            d.space?.couple_state === 'solo' ? 'all' : (d.me?.asset_share_default ?? 'all'),
+          // 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 자산은 늘 둘 다 본다
+          visibility: 'all',
         });
         await refresh();
         setFileSheet(false);
-        nav(id ? `/assets/${id}?new=1` : `/assets/items?grp=${openGrp.key}`);
       } catch {
         toast(copy.saveFailed);
       } finally {
@@ -199,11 +206,9 @@ export function F02Items() {
    */
   const file = (a: Asset) => {
     const o = ownerOf(a, d);
-    const mine = a.owner_user_id === d.me?.id;
     const updated = todayKst(new Date(a.updated_at)); // KST 날짜
     const stale = daysBetween(updated, today) > STALE_DAYS;
     const tags = [
-      mine && a.visibility !== 'all' ? copy.visShort[a.visibility] : null,
       a.estimated ? copy.estimatedTag : null,
       stale ? copy.checkAmount : null,
     ].filter(Boolean);
@@ -411,31 +416,57 @@ export function F02Items() {
       )}
       {fileSheet && openGrp && (
         <BottomSheet
-          // ‘직접 입력’을 고르면 같은 시트에서 이름을 받는다(제목도 그때 바뀐다)
-          title={nameDraft === null ? copy.fileQ : copy.nameTitle}
+          // 한 시트 안에서 종류 → (직접 입력이면 이름) → 금액 순서로 받는다(2026-12-22 ‘화면 넘기지 말고’)
+          title={pick ? copy.formAsk : nameDraft === null ? copy.fileQ : copy.nameTitle}
           closeLabel={copy.close}
           onClose={() => setFileSheet(false)}
           actions={
-            nameDraft !== null ? (
+            pick ? (
+              <Button variant="primary" block loading={busy} onClick={makeFile}>
+                {copy.saveEdit}
+              </Button>
+            ) : nameDraft !== null ? (
               <Button
                 variant="primary"
                 block
                 disabled={!nameDraft.trim()}
-                loading={busy}
-                onClick={() => makeFile('other', nameDraft)}
+                onClick={() => setPick({ kind: 'other', name: nameDraft })}
               >
-                {copy.saveEdit}
+                {copy.next}
               </Button>
             ) : undefined
           }
         >
-          {nameDraft === null ? (
+          {pick ? (
+            // 금액만 받는 마지막 단계: 다른 금액 화면과 같은 한 벌(빠른 칩 + 칸 아래 한글 읽기)
+            <div
+              className="hg-amountin"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') makeFile();
+              }}
+            >
+              <AmountInput
+                label={copy.amountLabel}
+                value={amountDraft}
+                onChange={setAmountDraft}
+                quick={
+                  openGrp.key === 'real_estate' || openGrp.key === 'housing_loan'
+                    ? quickChips.big
+                    : quickChips.small
+                }
+                allowZero
+                autoFocus
+              />
+            </div>
+          ) : nameDraft === null ? (
             <div className="hg-form__chips" role="group" aria-label={copy.fileQ}>
               {folderKinds.map((k) => (
                 <Chip
                   key={k.id ?? k.key}
                   small
-                  onClick={() => (k.key === 'other' ? setNameDraft('') : makeFile(k.key, k.name))}
+                  onClick={() =>
+                    k.key === 'other' ? setNameDraft('') : setPick({ kind: k.key, name: k.name })
+                  }
                 >
                   {k.name}
                 </Chip>
@@ -445,7 +476,8 @@ export function F02Items() {
             <div
               className="hg-stack"
               onKeyDown={(e) => {
-                if (e.key === 'Enter') makeFile('other', nameDraft);
+                if (e.key === 'Enter' && nameDraft.trim())
+                  setPick({ kind: 'other', name: nameDraft });
               }}
             >
               <ShortText

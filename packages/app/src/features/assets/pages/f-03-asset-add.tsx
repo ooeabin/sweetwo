@@ -1,15 +1,12 @@
-import { insertAsset, qk, setAssetShareDefault } from '@sweetwo/api';
+import { insertAsset } from '@sweetwo/api';
 import { assetChip, type AssetSide } from '@sweetwo/core';
 import {
-  BottomSheet,
   Chip,
   FormScreen,
   FormSection,
   QuestionSkeleton,
-  SegChoice,
   ShortText,
 } from '@sweetwo/ui';
-import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
@@ -20,10 +17,7 @@ import { copy } from '../copy';
 import { assetSidePath } from '../groups';
 import { useAssetGroups, useAssetsData, useRefreshAssets } from '../data';
 import { assetFormReady } from '../form-logic';
-import { shareOptions, type ShareVis } from './f-03e-share';
 
-type Owner = 'me' | 'partner' | 'joint';
-type Sheet = 'visibility';
 
 // F-03 자산·부채 추가 한 화면 입력(23, 2026-11-24 FormScreen). 예전 단계형(F-03a 유형 → b 이름 → c 금액 → d 명의 → e 공개 범위 → f~h 유형별)을 한 화면으로:
 // 맨 위 요약 문장(“여행 적금 / 1,200만 원 입력할까요?”) + 자산·부채 밑줄 탭 + 종류 칩(묶음 → 세부 종류) + 이름 + 지금 금액(‘잘 모르겠어요’) + 명의
@@ -37,7 +31,6 @@ export function F03AssetAdd() {
   const goBack = useBackOr('/assets');
   const d = useAssetsData();
   const refresh = useRefreshAssets();
-  const qc = useQueryClient();
   const chip = assetChip(params.get('chip'));
   const [side] = useState<AssetSide>(
     chip ? chip.side : params.get('side') === 'debt' ? 'debt' : 'asset',
@@ -47,9 +40,6 @@ export function F03AssetAdd() {
   const [name, setName] = useState(chip?.name ?? '');
   // 칩 표(23 ‘자산·부채 칩 표’, 2026-11-30 F-01 빈 묶음 ‘+ … 추가’가 여는 자리): 고른 칩 key, ‘직접 고르기’로 묶음·세부 종류 칩을 펼쳤는지.
   // 묶음을 고른 채로 열면(?grp=, F-02 종류 목록 끝 ‘+ … 추가’) 처음부터 펼침
-  const [owner] = useState<Owner>('me');
-  const [picked, setPicked] = useState<ShareVis | null>(null);
-  const [sheet, setSheet] = useState<Sheet | null>(null);
   const [dupOk, setDupOk] = useState(false);
   const [saving, setSaving] = useState(false);
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 입력하다 ‹로 나가면 확인
@@ -63,12 +53,6 @@ export function F03AssetAdd() {
   });
 
   if (d.loading || !d.couple || !d.space) return <QuestionSkeleton />;
-  const solo = d.space.couple_state === 'solo';
-  const defaultVis = d.me?.asset_share_default ?? null;
-  const vis: ShareVis | null = picked ?? defaultVis;
-  // 공개 범위는 내 명의일 때만(혼자 쓰기는 늘 모두). 처음이면(기본값 없음) 필수 섹션으로 펼침
-  const showVis = !solo && owner === 'me';
-  const firstVis = showVis && defaultVis === null;
   const g = grp ? groups.find((x) => x.key === grp) : undefined;
   const sameName = d.items.some((a) => a.name === name.trim());
   // 2026-12-21 사용자 결정 ‘파일 먼저 만들기’: 종류와 이름만 받는다(금액·명의·보조 값은 F-04 상세에서)
@@ -76,12 +60,11 @@ export function F03AssetAdd() {
     grp,
     kind,
     name,
-    askVisibility: firstVis,
-    visibility: vis,
+    askVisibility: false,
+    visibility: 'all',
     rateText: '',
     countText: '',
   });
-  const close = () => setSheet(null);
   // 입력한 게 있는지(‹로 나갈 때 묻는 기준, 2026-12-04): 칩으로 열어 미리 채워진 값은 센 것에서 뺌
   const dirty =
     name.trim() !== (chip?.name ?? '') ||
@@ -106,13 +89,7 @@ export function F03AssetAdd() {
     setSaving(true);
     try {
       const isFirst = d.items.length === 0 && d.sums.length === 0;
-      // 명의는 ‘나’로 시작하고(상세에서 공동으로 바꿀 수 있다) 공개 범위는 전에 고른 기본값
-      const v = solo ? 'all' : (vis ?? 'all');
-      // 처음 고른 공개 범위 = 내 새 항목 기본값(서버도 첫 저장 행으로 정하지만 명시)
-      if (!solo && defaultVis === null && vis) {
-        await setAssetShareDefault(vis);
-        void qc.invalidateQueries({ queryKey: qk.me });
-      }
+      // 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 자산은 늘 둘 다 본다(저장 값은 ‘모두 보여 주기’ 하나)
       const newId = await insertAsset({
         side,
         grp,
@@ -123,7 +100,7 @@ export function F03AssetAdd() {
         estimated: false,
         owner: 'person',
         owner_user_id: d.me?.id ?? null,
-        visibility: v,
+        visibility: 'all',
       });
       // 32 4-5 asset_added(2026-11-12 S8-07)
       track('asset_added', {
@@ -217,31 +194,8 @@ export function F03AssetAdd() {
             )}
           </FormSection>
         )}
-        {firstVis && kind && (
-          <FormSection title={copy.formVisQ}>
-            <SegChoice<ShareVis>
-              label={copy.formVisQ}
-              items={shareOptions()}
-              value={vis}
-              onChange={setPicked}
-            />
-          </FormSection>
-        )}
       </FormScreen>
       {leaveAsk.modal}
-      {sheet === 'visibility' && (
-        <BottomSheet title={copy.formVisQ} closeLabel={copy.close} onClose={close}>
-          <SegChoice<ShareVis>
-            label={copy.formVisQ}
-            items={shareOptions()}
-            value={vis}
-            onChange={(v) => {
-              setPicked(v);
-              close();
-            }}
-          />
-        </BottomSheet>
-      )}
     </>
   );
 }
