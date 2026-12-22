@@ -5,6 +5,7 @@ import {
   Button,
   Chip,
   FolderCard,
+  IconButton,
   ListRow,
   SectionHeader,
 } from '@sweetwo/ui';
@@ -26,8 +27,12 @@ import { assetGroupPath, assetGroupSummaries } from '../groups';
 // → 큰 폴더 카드 둘(📁 자산 / 📁 부채, 합계 + 항목 수 + ›, 누르면 그 side의 F-02 폴더 열기) (순위 줄은 2026-12-21 사용자 결정으로 없앰 — 홈 티저로만 간다).
 // 빈 상태는 안내 판(제목 + 번호 3줄 + 예시 판 + 아래 고정 주 버튼 ‘자산 입력하기’, 2026-12-03 사용자 결정).
 // 합계·항목 수는 서버가 공개 단계대로 거른 값(내 ‘숨기기’ 포함, 파트너 ‘총액만’ 합계 포함, 파트너 ‘숨기기’ 없음) 그대로
-/** 누구 것만 볼지(2026-12-21 사용자 결정 “이번 달 체크와 동일하게 자산 관리도 이렇게 나눠 주자”) */
-type AssetWho = 'me' | 'partner' | 'all';
+/**
+ * 누구 것만 볼지(2026-12-21 사용자 결정 “이번 달 체크와 동일하게 자산 관리도 이렇게 나눠 주자”).
+ * 2026-12-22 사용자 결정 “자산 관리에서는 전체 탭 없애자”: 칩은 두 사람뿐이고,
+ * 한눈에 보는 목록은 칩 줄 오른쪽 끝 버튼(보기 바꾸기)으로 연다
+ */
+type AssetWho = 'me' | 'partner';
 
 export function F01Summary() {
   const nav = useNavigate();
@@ -39,11 +44,19 @@ export function F01Summary() {
    */
   const [params, setParams] = useSearchParams();
   const param = params.get('who');
-  // 2026-12-21 제보 “자산 관리에 들어가면 전체 탭이 보임, 내 탭부터 보이는 게 자연스러움”:
-  // 주소에 아무 것도 없으면 내 것부터(‘전체’는 눌러서 본다)
-  const who: AssetWho = param === 'partner' || param === 'all' ? param : 'me';
-  const setWho = (next: AssetWho) =>
-    setParams(next === 'me' ? {} : { who: next }, { replace: true });
+  // 2026-12-21 제보 “자산 관리에 들어가면 전체 탭이 보임, 내 탭부터 보이는 게 자연스러움”: 주소에 없으면 내 것부터
+  const who: AssetWho = param === 'partner' ? 'partner' : 'me';
+  // 보기(폴더 ↔ 목록, 2026-12-22 ‘전체 탭 대신 리스트로도 확인’). 주소에 남겨 폴더를 다녀와도 그대로
+  const list = params.get('view') === 'list';
+  const setParamsKeep = (next: { who?: AssetWho; list?: boolean }) => {
+    const w = next.who ?? who;
+    const l = next.list ?? list;
+    const q: Record<string, string> = {};
+    if (w !== 'me') q.who = w;
+    if (l) q.view = 'list';
+    setParams(q, { replace: true });
+  };
+  const setWho = (next: AssetWho) => setParamsKeep({ who: next });
   const { masked } = useMask();
   const m = (v: number) => money(v, masked);
   /**
@@ -51,6 +64,8 @@ export function F01Summary() {
    * 바로 폴더만 추가되게 하자”): 어떤 쪽 시트를 열었는지
    */
   const [addSide, setAddSide] = useState<AssetSide | null>(null);
+  // 고른 폴더(확인을 눌러야 만들어진다, 2026-12-22)
+  const [pickedGrp, setPickedGrp] = useState<string | null>(null);
   // 2026-12-22 ‘전체 탭은 목록’: 줄을 누르면 화면을 넘기지 않고 금액 시트
   const [editing, setEditing] = useState<(typeof d.items)[number] | null>(null);
   const assetGroups = useAssetGroups('asset');
@@ -83,8 +98,10 @@ export function F01Summary() {
     const mineOf = (a: (typeof d.items)[number]) => a.owner === 'joint' || a.owner_user_id === meId;
     const partnersOf = (a: (typeof d.items)[number]) =>
       a.owner === 'joint' || (a.owner_user_id !== null && a.owner_user_id !== meId);
-    const items = who === 'all' ? d.items : d.items.filter(who === 'me' ? mineOf : partnersOf);
-    const sums = who === 'me' ? [] : d.sums;
+    // 목록 보기는 둘의 것을 한눈에(‘전체 탭’을 대신한다), 폴더 보기는 고른 사람 것
+    const items = list ? d.items : d.items.filter(who === 'me' ? mineOf : partnersOf);
+    // 파트너가 ‘총액만’으로 준 합계는 파트너 칩·목록에서만(내 것 칩에는 내 명의·공동만)
+    const sums = who === 'me' && !list ? [] : d.sums;
     // 2026-12-21 사용자 결정 “자산 관리에서 항목이 하나도 없을 때도 폴더 화면이 제일 먼저 보이게 해”:
     // 예전 빈 상태(안내 판 GuideEmpty + 주 버튼 ‘자산 입력하기’, 2026-12-03)는 없앴다. 비어 있어도 폴더 홈을
     // 그대로 보여 주고(쪽 합계 0원, 폴더 없음), 추가는 ‘+ 자산 추가’·‘+ 부채 추가’로 한다
@@ -94,7 +111,8 @@ export function F01Summary() {
      * 파일까지 두 번 들어가야 했다 — 이제 묶음이 폴더고, 자산·부채는 머리글로 가른다
      */
     const chips = d.couple?.joined && partnerId && (
-      <div className="hg-form__chips hg-whochips" role="group" aria-label={copy.whoQ}>
+      <div className="hg-whorow">
+        <div className="hg-form__chips hg-whochips" role="group" aria-label={copy.whoQ}>
         {(
           [
             { value: 'me' as const, label: d.couple?.myName ?? '', id: meId },
@@ -103,7 +121,6 @@ export function F01Summary() {
               label: partnerLabel(d.couple?.partnerName),
               id: partnerId,
             },
-            { value: 'all' as const, label: copy.whoAll },
           ] satisfies { value: AssetWho; label: string; id?: string }[]
         ).map(({ value, label, id }) => (
           <Chip key={value} selected={who === value} onClick={() => setWho(value)}>
@@ -119,6 +136,14 @@ export function F01Summary() {
             {label}
           </Chip>
         ))}
+        </div>
+        {/* 2026-12-22 사용자 결정 “전체 탭 없애고 … 스페이스 비트윈된 위치에 버튼을 하나 두어서 리스트 형태로도” */}
+        <IconButton
+          icon={list ? 'folder' : 'list'}
+          label={list ? copy.viewFolder : copy.viewList}
+          ghost
+          onClick={() => setParamsKeep({ list: !list })}
+        />
       </div>
     );
     const folder = (
@@ -138,7 +163,7 @@ export function F01Summary() {
         onClick={() => {
           track('asset_folder_opened', { side: s });
           // 2026-12-21 사용자 결정: 사람 칩으로 들어간 폴더는 그 사람 파일만 보이고 프로필 사진은 숨긴다
-          nav(who === 'all' ? assetGroupPath(g.key) : `${assetGroupPath(g.key)}&who=${who}`);
+          nav(`${assetGroupPath(g.key)}&who=${who}`);
         }}
       />
     );
@@ -183,7 +208,7 @@ export function F01Summary() {
           )}
           {/* 2026-12-22 사용자 결정 “전체 탭에서는 폴더·파일 개념 말고 엑셀이나 리스트같이 한눈에 보기 쉽게”:
               ‘전체’에서는 폴더 타일 대신 **한 줄씩 목록**(이름 + 묶음 + 금액). 누르면 금액 시트가 바로 뜬다 */}
-          {who === 'all' ? (
+          {list ? (
             <>
               <div className="hg-list hg-list--plain">
                 {assetRows(s).map((a) => (
@@ -201,7 +226,10 @@ export function F01Summary() {
                 block
                 label={copy.addSideRow(s)}
                 expanded={addSide === s}
-                onClick={() => setAddSide(s)}
+                onClick={() => {
+                  setPickedGrp(null);
+                  setAddSide(s);
+                }}
               />
             </>
           ) : (
@@ -213,7 +241,10 @@ export function F01Summary() {
                 art={s === 'debt' ? 'hub-debts-folder' : 'hub-assets-folder'}
                 label={copy.addSideRow(s)}
                 expanded={addSide === s}
-                onClick={() => setAddSide(s)}
+                onClick={() => {
+                  setPickedGrp(null);
+                  setAddSide(s);
+                }}
               />
             )}
           </div>
@@ -246,28 +277,56 @@ export function F01Summary() {
    * 폴더 고르기 시트(2026-12-22 사용자 결정): 어떤 폴더를 추가할지만 묻고 고르면 바로 그 폴더가 생긴다.
    * 파일은 폴더에 들어가 ‘+ 파일 추가’로 넣는다(F-03). 이미 있는 폴더는 칩에 두지 않는다
    */
+  const sheetGroups = (addSide === 'debt' ? debtGroups : assetGroups).filter(
+    (g) =>
+      !filledKeys.includes(`${addSide ?? 'asset'}:${g.key}`) &&
+      !empty.list.some((f) => f.side === addSide && f.grp === g.key),
+  );
+  const pickedGroup = sheetGroups.find((g) => g.key === pickedGrp);
+  /**
+   * 폴더 고르기 시트(2026-12-22 사용자 결정 “확인 버튼을 두어서 칩 클릭하자마자 넘어가지 않게 하자,
+   * 그리고 각 칩 클릭할 때 아래에 어떤 파일들 있는지 목록 간단하게 보여 주자”)
+   */
   const sheet = addSide && (
-    <BottomSheet title={copy.folderQ} closeLabel={copy.close} onClose={() => setAddSide(null)}>
-      <div className="hg-form__chips" role="group" aria-label={copy.folderQ}>
-        {(addSide === 'asset' ? assetGroups : debtGroups)
-          .filter(
-            (g) =>
-              !filledKeys.includes(`${addSide}:${g.key}`) &&
-              !empty.list.some((f) => f.side === addSide && f.grp === g.key),
-          )
-          .map((g) => (
-            <Chip
-              key={g.key}
-              small
-              onClick={() => {
-                empty.add({ side: addSide, grp: g.key });
-                track('asset_folder_added', { side: addSide });
-                setAddSide(null);
-              }}
-            >
+    <BottomSheet
+      title={copy.folderQ}
+      closeLabel={copy.close}
+      onClose={() => setAddSide(null)}
+      actions={
+        <Button
+          variant="primary"
+          block
+          disabled={!pickedGroup}
+          onClick={() => {
+            if (!pickedGroup) return;
+            empty.add({ side: addSide, grp: pickedGroup.key });
+            track('asset_folder_added', { side: addSide });
+            setAddSide(null);
+          }}
+        >
+          {copy.ok}
+        </Button>
+      }
+    >
+      <div className="hg-stack">
+        <div className="hg-form__chips" role="group" aria-label={copy.folderQ}>
+          {sheetGroups.map((g) => (
+            <Chip key={g.key} small selected={g.key === pickedGrp} onClick={() => setPickedGrp(g.key)}>
               {g.name}
             </Chip>
           ))}
+        </div>
+        {/* 고른 폴더에 어떤 파일을 넣는지 한 줄로(그 묶음의 종류 이름들, ‘직접 입력’은 빼고) */}
+        {pickedGroup && (
+          <p className="hg-help" style={{ margin: 0 }}>
+            {copy.folderKinds(
+              pickedGroup.kinds
+                .filter((k) => k.key !== 'other')
+                .map((k) => k.name)
+                .join(', '),
+            )}
+          </p>
+        )}
       </div>
     </BottomSheet>
   );

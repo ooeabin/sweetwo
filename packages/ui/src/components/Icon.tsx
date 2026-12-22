@@ -43,6 +43,7 @@ export type IconName =
   | 'first-aid-kit'
   | 'flag-pennant'
   | 'flower-tulip'
+  | 'folder'
   | 'gift'
   | 'graduation-cap'
   | 'hand-coins'

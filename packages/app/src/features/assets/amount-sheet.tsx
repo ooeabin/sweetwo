@@ -6,7 +6,7 @@ import {
   type Asset,
 } from '@sweetwo/api';
 import { quickChips } from '@sweetwo/core';
-import { AmountInput, BottomSheet, Button } from '@sweetwo/ui';
+import { AmountInput, BottomSheet, Button, Toggle } from '@sweetwo/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { changeBand, track } from '../../shared/analytics';
@@ -31,6 +31,7 @@ export function AssetAmountSheet({
   start = 'pick',
   links = true,
   partnerName = '',
+  canHide = false,
 }: {
   asset: Asset;
   onClose: () => void;
@@ -42,6 +43,11 @@ export function AssetAmountSheet({
   links?: boolean;
   /** 권한 밖 저장일 때 “{이름}님 항목이라 볼 수만 있어요”에 쓸 이름 */
   partnerName?: string;
+  /**
+   * 제목 줄 오른쪽에 ‘파트너에게 숨기기’ 스위치(2026-12-22 사용자 결정 “타이틀의 스페이스 비트윈된 위치에 같은 토글”).
+   * 내 명의 파일 + 연결됐을 때만
+   */
+  canHide?: boolean;
 }) {
   const nav = useNavigate();
   const { masked } = useMask();
@@ -116,6 +122,24 @@ export function AssetAmountSheet({
       title={step === 'pick' ? asset.name : step === 'add' ? copy.addAsk : copy.subAsk}
       closeLabel={copy.close}
       onClose={onClose}
+      headAction={
+        canHide ? (
+          <Toggle
+            label={copy.hideLabel}
+            checked={asset.visibility === 'private'}
+            onChange={(on) => {
+              void (async () => {
+                try {
+                  await updateAsset(asset.id, { visibility: on ? 'private' : 'all' });
+                  await onSaved();
+                } catch {
+                  toast(copy.saveFailed);
+                }
+              })();
+            }}
+          />
+        ) : undefined
+      }
       actions={
         step === 'pick' ? undefined : (
           <Button variant="primary" block disabled={!ready} loading={busy} onClick={save}>
@@ -142,6 +166,7 @@ export function AssetAmountSheet({
             </Button>
           </div>
           {/* 2026-12-22 사용자 결정 ‘상세 보기 옆에 삭제도 넣자’ */}
+          {/* 2026-12-22 사용자 결정 ‘숨기기 토글 제어 여기서 하지 말자’: 숨기기는 상세(F-04)에만 둔다 */}
           {links && (
             <div className="hg-filesheet__links">
               <Button variant="link" onClick={() => nav(`/assets/${asset.id}`)}>

@@ -15,6 +15,7 @@ import {
   PageHeader,
   SectionHeader,
   ShortText,
+  Toggle,
 } from '@sweetwo/ui';
 import { useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
@@ -102,6 +103,8 @@ export function F02Items() {
    */
   const [pick, setPick] = useState<{ kind: string; name: string } | null>(null);
   const [amountDraft, setAmountDraft] = useState<number | null>(null);
+  // 새 파일을 만들 때 파트너에게 숨길지(2026-12-22, 기본 꺼짐)
+  const [hideNew, setHideNew] = useState(false);
   /**
    * 2026-12-22 사용자 결정 “이미 입력된 파일 클릭했을 때도 화면 넘어가지 않고 바텀 시트로 동일하게”:
    * 파일을 누르면 상세로 넘어가지 않고 같은 금액 시트가 뜬다(이름·종류별 값·지우기는 그 시트의 ‘자세히 보기’)
@@ -174,6 +177,7 @@ export function F02Items() {
     setNameDraft(null);
     setPick(null);
     setAmountDraft(null);
+    setHideNew(false);
     setFileSheet(true);
   };
   /** 이미 있는 파일을 누르면 금액 시트로(화면을 넘기지 않는다) */
@@ -184,7 +188,7 @@ export function F02Items() {
   };
   /** 고른 종류·이름·금액으로 파일 하나를 만든다(시트 안에서 끝나고 화면은 그대로) */
   const makeFile = () => {
-    if (!openGrp || busy || !pick) return;
+    if (!openGrp || busy || !pick || !amountDraft) return;
     const clean = pick.name.trim();
     if (!clean) return;
     void (async () => {
@@ -195,12 +199,12 @@ export function F02Items() {
           grp: openGrp.key,
           kind: pick.kind,
           name: clean,
-          amount: amountDraft ?? 0,
+          amount: amountDraft,
           estimated: false,
           owner: 'person',
           owner_user_id: d.me?.id ?? null,
-          // 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 자산은 늘 둘 다 본다
-          visibility: 'all',
+          // 2026-12-22 ‘만들 때 숨기기 토글’: 켜 두면 파트너 화면에서 안 보인다
+          visibility: hideNew ? 'private' : 'all',
         });
         await refresh();
         setFileSheet(false);
@@ -235,6 +239,13 @@ export function F02Items() {
       >
         <span className="hg-file__art">
           <Illustration name="hub-file" />
+          {/* 2026-12-22 사용자 결정 ‘숨김은 파일 안에 보여 주면 좋을 듯, 아이콘도 좋고 색상을 바꿔도 좋고’:
+              파일 그림 왼쪽 아래에 눈 가림 아이콘(이름은 버튼 이름이 함께 읽어 준다) */}
+          {hidden && (
+            <span className="hg-file__hide" aria-hidden="true">
+              <Icon name="eye-off" size={16} />
+            </span>
+          )}
           {/* 2026-12-21 사용자 결정 “파일 내에서 구분해 줘도 될 듯”: 누구 것인지 파일 그림 위에 작은 프로필 사진
               (공동 명의는 둘 다). 글 줄은 늘리지 않는다 */}
           {who === null && (
@@ -260,11 +271,7 @@ export function F02Items() {
           )}
         </span>
         <span className="hg-file__name">{a.name}</span>
-        {hidden && (
-          <span className="hg-file__badge">
-            <Badge kind="temp">{copy.hiddenTag}</Badge>
-          </span>
-        )}
+
         <span className="hg-file__value">{m(a.amount)}</span>
         {tags.length > 0 && <span className="hg-file__tag">{tags.join(', ')}</span>}
       </button>
@@ -433,7 +440,15 @@ export function F02Items() {
         </div>
       )}
       {editing && (
-        <AssetAmountSheet asset={editing} onClose={() => setEditing(null)} onSaved={refresh} />
+        <AssetAmountSheet
+          asset={editing}
+          onClose={() => setEditing(null)}
+          onSaved={refresh}
+          partnerName={d.couple?.partnerName ?? ''}
+          canHide={
+            !!d.couple?.joined && editing.owner !== 'joint' && editing.owner_user_id === d.me?.id
+          }
+        />
       )}
       {fileSheet && openGrp && (
         <BottomSheet
@@ -441,9 +456,23 @@ export function F02Items() {
           title={pick ? copy.formAsk : nameDraft === null ? copy.fileQ : copy.nameTitle}
           closeLabel={copy.close}
           onClose={() => setFileSheet(false)}
+          // 2026-12-22 사용자 결정 “얼마 입력할까요? 타이틀이 스페이스 비트윈된 위치에 숨기기 토글”:
+          // 만들 때 바로 파트너에게 숨길지 정한다(기본 꺼짐, 연결됐을 때만)
+          headAction={
+            pick && d.couple?.joined ? (
+              <Toggle label={copy.hideLabel} checked={hideNew} onChange={setHideNew} />
+            ) : undefined
+          }
           actions={
             pick ? (
-              <Button variant="primary" block loading={busy} onClick={makeFile}>
+              // 2026-12-22 사용자 결정 ‘파일 추가할 때 0원 추가는 막자’
+              <Button
+                variant="primary"
+                block
+                disabled={!amountDraft}
+                loading={busy}
+                onClick={makeFile}
+              >
                 {copy.saveEdit}
               </Button>
             ) : nameDraft !== null ? (

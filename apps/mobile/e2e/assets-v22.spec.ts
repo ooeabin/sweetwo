@@ -368,10 +368,10 @@ test('H-04 빈 타일(둘): “자산을 입력해 볼까요?” → F-01 빈 �
     .getByRole('region', { name: '자산', exact: true })
     .getByRole('button', { name: /^(자산|부채) 추가$/ })
     .click();
-  await page
-    .getByRole('dialog', { name: '어떤 폴더를 추가할까요?' })
-    .getByRole('button', { name: '현금성', exact: true })
-    .click();
+  const folderSheet = page.getByRole('dialog', { name: '어떤 폴더를 추가할까요?' });
+  await folderSheet.getByRole('button', { name: '현금성', exact: true }).click();
+  // 2026-12-22 ‘확인 버튼’: 칩을 고른 뒤 확인을 눌러야 폴더가 생긴다
+  await folderSheet.getByRole('button', { name: '확인' }).click();
   await page.getByRole('button', { name: /현금성 폴더 열기/ }).click();
   await page.getByRole('button', { name: '파일 추가' }).click();
   await page

@@ -11,6 +11,7 @@ export function BottomSheet({
   closeLabel = '닫기',
   children,
   actions,
+  headAction,
 }: {
   title: string;
   /**
@@ -23,6 +24,11 @@ export function BottomSheet({
   children?: ReactNode;
   /** 맨 아래 버튼(꽉 차게) */
   actions?: ReactNode;
+  /**
+   * 제목 줄 오른쪽 끝(닫기 왼쪽)에 둘 것(2026-12-22 사용자 결정 “타이틀이 스페이스 비트윈된 위치에 숨기기 토글”).
+   * 그 시트에서 같이 정하는 작은 설정 하나만(스위치 등)
+   */
+  headAction?: ReactNode;
 }) {
   const id = useId();
   // 닫기 함수는 바뀌어도 포커스 효과를 다시 돌리지 않게 ref로 들고 있는다(2026-12-18)
@@ -85,6 +91,7 @@ export function BottomSheet({
             )}
             {title}
           </h2>
+          {headAction && <span className="hg-sheet__headaction">{headAction}</span>}
           <button
             type="button"
             className="hg-sheet__close"
