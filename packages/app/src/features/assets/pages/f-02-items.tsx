@@ -5,6 +5,7 @@ import {
   Badge,
   BottomSheet,
   Button,
+  Chip,
   ChoiceCards,
   Icon,
   Illustration,
@@ -12,25 +13,22 @@ import {
   Menu,
   PageHeader,
   SectionHeader,
+  ShortText,
 } from '@sweetwo/ui';
 import { useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { trashAsset } from '@sweetwo/api';
+import { insertAsset, trashAsset } from '@sweetwo/api';
 import { PersonDot } from '../../../shared/person';
 import { useBackOr } from '../../../shared/back-or';
 import { useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { toast } from '../../../shared/toast';
-import { moneyOrDash, useMask } from '../../../shared/mask';
+import { money, useMask } from '../../../shared/mask';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
-import { canEdit, ownerOf, useAssetsData, useRefreshAssets } from '../data';
-import {
-  assetGroupOf,
-  assetGroupSummaries,
-  assetSideOf,
-  type AssetGroupSummary,
-} from '../groups';
+import { dropEmptyFolder } from '../empty-folders';
+import { canEdit, ownerOf, useAssetGroups, useAssetsData, useRefreshAssets } from '../data';
+import { assetGroupOf, assetGroupSummaries, assetSideOf, type AssetGroupSummary } from '../groups';
 
 const STALE_DAYS = 92; // 3개월 넘게 안 고친 줄 → “금액이 맞나요?”
 
@@ -86,17 +84,24 @@ export function F02Items() {
   const who = whoParam === 'me' || whoParam === 'partner' ? whoParam : null;
   const d = useAssetsData();
   const { masked } = useMask();
-  // 2026-12-21 사용자 결정: 자산 관리에서 아직 안 넣은 금액(0원)은 ‘-원’
-  const m = (v: number) => moneyOrDash(v, masked);
+  const m = (v: number) => money(v, masked);
   const today = todayKst();
   const [sort, setSort] = useState<Sort>(readSort);
   const [sortOpen, setSortOpen] = useState(false);
+  /**
+   * 파일 추가 시트(2026-12-22 사용자 결정 “파일 추가 누르면 각 폴더에 해당하는 파일들 카테고리 중에서 고르게 하자,
+   * 마찬가지로 바텀 시트, 직접 입력 빼고는 이미 고른 항목들은 없어지고”)
+   */
+  const [fileSheet, setFileSheet] = useState(false);
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const kinds = useAssetGroups(side ?? 'asset');
   // 2026-12-21 사용자 결정 “폴더 삭제 가능해야 함”: 폴더 안 내 파일을 모두 휴지통으로 보낸다
   const [busy, setBusy] = useState(false);
   const removeAsk = useRemoveConfirm({ body: sharedCopy.removeTrashBody, busy });
   const refresh = useRefreshAssets();
   if (!side) return <Navigate to="/assets" replace />;
-  if (d.loading) return <LoadingFrame sub="detail" current="assets" />;
+  // 2026-12-22: 뼈대도 실제 화면(파일 타일 그리드)과 같은 모양으로
+  if (d.loading) return <LoadingFrame sub="detail" current="assets" shape="files" />;
   const pickSort = (key: SortKey) => {
     const next = { key, asc: sort.key === key ? !sort.asc : FIRST_ASC[key] };
     setSort(next);
@@ -135,6 +140,58 @@ export function F02Items() {
   const mineInFolder = openGrp
     ? groups.flatMap((g) => g.rows).filter((a) => canEdit(a, d.me?.id))
     : [];
+  // 아직 파일이 없는 폴더인가(2026-12-22 ‘폴더만 추가’, 이 기기에 적어 둔 빈 폴더)
+  const emptyHere = !!openGrp && groups.every((g) => g.rows.length === 0);
+
+  /** 이 폴더에 이미 있는 종류(직접 입력은 여러 개 만들 수 있어 빼지 않는다) */
+  const usedKinds = openGrp
+    ? d.items.filter((a) => a.side === side && a.grp === openGrp.key).map((a) => a.kind)
+    : [];
+  const folderKinds = openGrp
+    ? (kinds.find((g) => g.key === openGrp.key)?.kinds ?? []).filter(
+        (k) => k.key === 'other' || !usedKinds.includes(k.key),
+      )
+    : [];
+  // 처음 자산을 입력하는 사람은 공개 범위를 한 번 골라야 해서 추가 화면(F-03)으로 보낸다
+  const firstVis = d.space?.couple_state !== 'solo' && d.me?.asset_share_default == null;
+  const openAdd = () => {
+    if (!openGrp || firstVis) {
+      nav(openGrp ? `/assets/new?side=${side}&grp=${openGrp.key}` : `/assets/new?side=${side}`);
+      return;
+    }
+    setNameDraft(null);
+    setFileSheet(true);
+  };
+  /** 고른 종류로 파일 하나를 만들고 바로 그 상세(금액 칸이 열린 채)로 간다 */
+  const makeFile = (kind: string, name: string) => {
+    if (!openGrp || busy) return;
+    const clean = name.trim();
+    if (!clean) return;
+    void (async () => {
+      setBusy(true);
+      try {
+        const id = await insertAsset({
+          side,
+          grp: openGrp.key,
+          kind,
+          name: clean,
+          amount: 0,
+          estimated: false,
+          owner: 'person',
+          owner_user_id: d.me?.id ?? null,
+          visibility:
+            d.space?.couple_state === 'solo' ? 'all' : (d.me?.asset_share_default ?? 'all'),
+        });
+        await refresh();
+        setFileSheet(false);
+        nav(id ? `/assets/${id}?new=1` : `/assets/items?grp=${openGrp.key}`);
+      } catch {
+        toast(copy.saveFailed);
+      } finally {
+        setBusy(false);
+      }
+    })();
+  };
 
   /**
    * 파일 한 장(2026-12-21 사용자 결정 “폴더로 클릭해서 들어가면 항목들이 파일 형태로 보여야 함”):
@@ -163,25 +220,25 @@ export function F02Items() {
           {/* 2026-12-21 사용자 결정 “파일 내에서 구분해 줘도 될 듯”: 누구 것인지 파일 그림 위에 작은 프로필 사진
               (공동 명의는 둘 다). 글 줄은 늘리지 않는다 */}
           {who === null && (
-          <span className="hg-file__who hg-avatars" aria-hidden="true">
-            {(a.owner === 'joint' || a.owner_user_id === d.me?.id) && (
-              <PersonDot
-                name={d.couple?.myName ?? ''}
-                starter={d.me?.id === d.space?.created_by}
-                userId={d.me?.id ?? ''}
-                size="sm"
-              />
-            )}
-            {(a.owner === 'joint' ||
-              (a.owner_user_id !== null && a.owner_user_id !== d.me?.id)) && (
-              <PersonDot
-                name={partnerLabel(d.couple?.partnerName)}
-                starter={d.partnerProfile?.id === d.space?.created_by}
-                userId={d.partnerProfile?.id ?? ''}
-                size="sm"
-              />
-            )}
-          </span>
+            <span className="hg-file__who hg-avatars" aria-hidden="true">
+              {(a.owner === 'joint' || a.owner_user_id === d.me?.id) && (
+                <PersonDot
+                  name={d.couple?.myName ?? ''}
+                  starter={d.me?.id === d.space?.created_by}
+                  userId={d.me?.id ?? ''}
+                  size="sm"
+                />
+              )}
+              {(a.owner === 'joint' ||
+                (a.owner_user_id !== null && a.owner_user_id !== d.me?.id)) && (
+                <PersonDot
+                  name={partnerLabel(d.couple?.partnerName)}
+                  starter={d.partnerProfile?.id === d.space?.created_by}
+                  userId={d.partnerProfile?.id ?? ''}
+                  size="sm"
+                />
+              )}
+            </span>
           )}
         </span>
         <span className="hg-file__name">{a.name}</span>
@@ -202,12 +259,14 @@ export function F02Items() {
         {!openGrp && <SectionHeader title={g.name} count={m(g.total)} />}
         <div className="hg-files">
           {sorted.map(file)}
-          {/* 폴더 안 ‘+ 파일 추가’: 그 묶음(grp)을 고른 채 F-03(?grp=) */}
+          {/* 폴더 안 ‘+ 파일 추가’(2026-12-22 사용자 결정): 그 폴더의 종류를 바텀 시트로 고른다.
+              묶음을 모아 보는 `?side=`에서는 폴더가 여럿이라 예전처럼 추가 화면(F-03)으로 간다 */}
           <AddRow
             className="hg-folderadd"
             art="hub-file"
             label={copy.addFileRow}
-            onClick={() => nav(`/assets/new?side=${side}&grp=${g.key}`)}
+            expanded={openGrp ? fileSheet : undefined}
+            onClick={openGrp ? openAdd : () => nav(`/assets/new?side=${side}&grp=${g.key}`)}
           />
         </div>
         <div className="hg-list">
@@ -216,7 +275,10 @@ export function F02Items() {
             <div className="hg-gainrow">
               <span>{copy.investGainLabel}</span>
               <span>
-                {copy.investGain(`${inv.gain > 0 ? '+' : '−'}${m(Math.abs(inv.gain))}`, inv.gainPct)}
+                {copy.investGain(
+                  `${inv.gain > 0 ? '+' : '−'}${m(Math.abs(inv.gain))}`,
+                  inv.gainPct,
+                )}
               </span>
             </div>
           )}
@@ -254,7 +316,8 @@ export function F02Items() {
         onBack={goBack}
         action={
           // 2026-12-21 사용자 결정 “폴더 삭제 가능해야 함”: 묶음 폴더를 열었고 내가 지울 수 있는 파일이 있을 때만
-          openGrp && mineInFolder.length > 0 ? (
+          // 2026-12-22 ‘폴더만 추가’: 파일이 없는 폴더(이 기기에 적어 둔 빈 폴더)도 지울 수 있다
+          openGrp && (mineInFolder.length > 0 || emptyHere) ? (
             <Menu
               label={copy.menu}
               actions={[
@@ -262,22 +325,30 @@ export function F02Items() {
                   label: copy.folderRemove,
                   danger: true,
                   onSelect: () =>
-                    removeAsk.ask(copy.folderName(openGrp.name), () => {
-                      void (async () => {
-                        if (busy) return;
-                        setBusy(true);
-                        try {
-                          for (const a of mineInFolder) await trashAsset(a.id);
-                          await refresh();
-                          toast(copy.folderRemoved(openGrp.name));
-                          nav('/assets', { replace: true });
-                        } catch {
-                          toast(copy.saveFailed);
-                        } finally {
-                          setBusy(false);
-                        }
-                      })();
-                    }),
+                    // 2026-12-22 ‘추가·삭제 흐름 정리’: 폴더를 지우면 그 안 파일이 다 사라지니 제목에 개수를 적는다
+                    removeAsk.ask(
+                      emptyHere
+                        ? copy.folderName(openGrp.name)
+                        : copy.folderRemoveName(openGrp.name, mineInFolder.length),
+                      () => {
+                        void (async () => {
+                          if (busy) return;
+                          setBusy(true);
+                          try {
+                            for (const a of mineInFolder) await trashAsset(a.id);
+                            // 빈 폴더(이 기기 기록)도 함께 지운다
+                            dropEmptyFolder(d.space?.id, { side, grp: openGrp.key });
+                            await refresh();
+                            toast(copy.folderRemoved(openGrp.name));
+                            nav('/assets', { replace: true });
+                          } catch {
+                            toast(copy.saveFailed);
+                          } finally {
+                            setBusy(false);
+                          }
+                        })();
+                      },
+                    ),
                 },
               ]}
             />
@@ -295,7 +366,7 @@ export function F02Items() {
         </div>
       )}
       {/* 폴더 합계(왼쪽 13 slate) + 정렬 글자 버튼(오른쪽, 항목이 둘 이상일 때만).
-          2026-12-21 사용자 결정 “헤더에 -원 넣는 건 이상하다”: 합계는 머리가 아니라 이 줄에 둔다 */}
+          2026-12-21 사용자 결정 “헤더에 금액 넣는 건 이상하다”: 합계는 머리가 아니라 이 줄에 둔다 */}
       {(openGrp || rowCount > 1) && (
         <div
           style={{
@@ -311,15 +382,15 @@ export function F02Items() {
             <span />
           )}
           {rowCount > 1 && (
-          <Button
-            variant="link"
-            aria-haspopup="dialog"
-            aria-label={copy.sortDir(copy.sortName[sort.key], sort.asc)}
-            onClick={() => setSortOpen(true)}
-          >
-            {copy.sortName[sort.key]}
-            <Icon name="chevron-down" size={16} />
-          </Button>
+            <Button
+              variant="link"
+              aria-haspopup="dialog"
+              aria-label={copy.sortDir(copy.sortName[sort.key], sort.asc)}
+              onClick={() => setSortOpen(true)}
+            >
+              {copy.sortName[sort.key]}
+              <Icon name="chevron-down" size={16} />
+            </Button>
           )}
         </div>
       )}
@@ -327,12 +398,66 @@ export function F02Items() {
       {groups.length > 0 ? (
         groups.map(section)
       ) : (
-        <AddRow
-          block
-          className="hg-addrow--file"
-          label={copy.addFileRow}
-          onClick={() => nav(`/assets/new?side=${side}`)}
-        />
+        // 2026-12-22 ‘폴더만 추가’: 방금 만든 빈 폴더를 열면 여기서 첫 파일을 넣는다(그 묶음을 고른 채 F-03)
+        <div className="hg-files">
+          <AddRow
+            className="hg-folderadd"
+            art="hub-file"
+            label={copy.addFileRow}
+            expanded={fileSheet}
+            onClick={openAdd}
+          />
+        </div>
+      )}
+      {fileSheet && openGrp && (
+        <BottomSheet
+          // ‘기타(직접 입력)’를 고르면 같은 시트에서 이름을 받는다(제목도 그때 바뀐다)
+          title={nameDraft === null ? copy.fileQ : copy.nameTitle}
+          closeLabel={copy.close}
+          onClose={() => setFileSheet(false)}
+          actions={
+            nameDraft !== null ? (
+              <Button
+                variant="primary"
+                block
+                disabled={!nameDraft.trim()}
+                loading={busy}
+                onClick={() => makeFile('other', nameDraft)}
+              >
+                {copy.saveEdit}
+              </Button>
+            ) : undefined
+          }
+        >
+          {nameDraft === null ? (
+            <div className="hg-form__chips" role="group" aria-label={copy.fileQ}>
+              {folderKinds.map((k) => (
+                <Chip
+                  key={k.id ?? k.key}
+                  small
+                  onClick={() => (k.key === 'other' ? setNameDraft('') : makeFile(k.key, k.name))}
+                >
+                  {k.name}
+                </Chip>
+              ))}
+            </div>
+          ) : (
+            <div
+              className="hg-stack"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') makeFile('other', nameDraft);
+              }}
+            >
+              <ShortText
+                label={copy.formNameQ}
+                value={nameDraft}
+                onChange={setNameDraft}
+                max={20}
+                autoFocus
+              />
+            </div>
+          )}
+        </BottomSheet>
       )}
       {sortOpen && (
         <BottomSheet title={copy.sortLabel} onClose={() => setSortOpen(false)}>

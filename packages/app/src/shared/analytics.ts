@@ -168,6 +168,11 @@ export type AnalyticsEvent =
       props: { side: 'asset' | 'debt' };
     }
   | {
+      // F-01 폴더 추가 시트에서 폴더 하나 만들기(2026-12-22 ‘폴더만 추가’). 묶음 이름·금액은 보내지 않음
+      name: 'asset_folder_added';
+      props: { side: 'asset' | 'debt' };
+    }
+  | {
       name: 'rank_ad_result';
       // platform: 브리지 플랫폼, 없으면 web(개발 브라우저, 2026-11-12 S8-07)
       props: {

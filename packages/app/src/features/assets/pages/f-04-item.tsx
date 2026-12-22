@@ -34,13 +34,14 @@ import {
   Menu,
   PageHeader,
   SectionHeader,
+  ShortText,
   StickyBar,
 } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { changeBand, track } from '../../../shared/analytics';
-import { moneyOrDash, useMask } from '../../../shared/mask';
+import { money, useMask } from '../../../shared/mask';
 import { useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { toast } from '../../../shared/toast';
@@ -68,10 +69,14 @@ export function F04Item() {
   const d = useAssetsData();
   const refresh = useRefreshAssets();
   const { masked } = useMask();
-  // 2026-12-21 사용자 결정: 자산 관리에서 아직 안 넣은 금액(0원)은 ‘-원’
-  const m = (v: number) => moneyOrDash(v, masked);
+  const m = (v: number) => money(v, masked);
   const history = useQuery({ queryKey: qk.assetHistory(id), queryFn: () => fetchAssetHistory(id) });
-  const [editAmount, setEditAmountRaw] = useState<number | null | undefined>(undefined);
+  // 2026-12-22 ‘추가 흐름 정리’: F-03에서 파일을 만들고 바로 오면(?new=1) 금액 칸이 열린 채로 시작한다
+  const [params, setParams] = useSearchParams();
+  const justMade = params.get('new') === '1';
+  const [editAmount, setEditAmountRaw] = useState<number | null | undefined>(
+    justMade ? 0 : undefined,
+  );
   // 금액 고치기를 열 때의 값(30 동기화 2장 충돌 판정 기준)과 충돌(파트너가 1분 안에 바꿈)
   const [openedAmount, setOpenedAmount] = useState<number | null>(null);
   const [conflict, setConflict] = useState<{ mine: number; theirs: number } | null>(null);
@@ -88,6 +93,8 @@ export function F04Item() {
   // 3번 값 수정: 고르고 있는 값과 입력 중인 글자(월 납입·상환액은 금액 칸)
   const [field, setField] = useState<ValueField | null>(null);
   const [bandOpen, setBandOpen] = useState(false);
+  // 2026-12-22 사용자 결정 ‘수정 흐름 정리’: 이름을 고칠 길이 없어서(추가할 때 정한 이름이 끝이었다) 머리 ⋯에 넣는다
+  const [renameDraft, setRenameDraft] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [draftAmount, setDraftAmount] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -180,6 +187,14 @@ export function F04Item() {
         source_screen: 'F-04',
       });
       setEditAmount(undefined);
+      if (justMade) setParams({}, { replace: true });
+    });
+  };
+  const saveName = () => {
+    const next = (renameDraft ?? '').trim();
+    if (!next || next === a.name) return setRenameDraft(null);
+    void run(() => updateAsset(a.id, { name: next }), copy.saved).then((ok) => {
+      if (ok) setRenameDraft(null);
     });
   };
   const remove = () =>
@@ -303,6 +318,38 @@ export function F04Item() {
         </BottomSheet>
       )
     );
+  const renameSheet = renameDraft !== null && (
+    <BottomSheet
+      title={copy.renameTitle}
+      onClose={() => setRenameDraft(null)}
+      actions={
+        <Button
+          variant="primary"
+          block
+          disabled={!renameDraft.trim()}
+          loading={busy}
+          onClick={saveName}
+        >
+          {copy.saveEdit}
+        </Button>
+      }
+    >
+      <div
+        className="hg-stack"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') saveName();
+        }}
+      >
+        <ShortText
+          label={copy.nameTitle}
+          value={renameDraft}
+          onChange={setRenameDraft}
+          max={20}
+          autoFocus
+        />
+      </div>
+    </BottomSheet>
+  );
   const bandSheet = bandOpen && (
     <BottomSheet title={copy.unsure} closeLabel={copy.close} onClose={() => setBandOpen(false)}>
       <div className="hg-form__chips" role="group" aria-label={copy.unsure}>
@@ -326,6 +373,7 @@ export function F04Item() {
             <Menu
               label={copy.menu}
               actions={[
+                { label: copy.rename, onSelect: () => setRenameDraft(a.name) },
                 {
                   label: copy.remove,
                   danger: true,
@@ -372,8 +420,15 @@ export function F04Item() {
                 embedded
               />
               <div className="hg-row" style={{ gap: 'var(--space-2)' }}>
-                <Button variant="link" onClick={() => setEditAmount(undefined)}>
-                  {copy.cancel}
+                {/* 2026-12-22 ‘추가 흐름 정리’: 방금 만든 파일이면 금액을 건너뛸 수 있다고 말로 알려 준다 */}
+                <Button
+                  variant="link"
+                  onClick={() => {
+                    setEditAmount(undefined);
+                    if (justMade) setParams({}, { replace: true });
+                  }}
+                >
+                  {justMade ? copy.amountLater : copy.cancel}
                 </Button>
                 <Button variant="link" onClick={() => setBandOpen(true)}>
                   {copy.unsure}
@@ -394,6 +449,18 @@ export function F04Item() {
                 />
               )}
             </div>
+          ) : // 2026-12-22 사용자 결정 ‘수정 흐름 정리’: 큰 금액을 **바로 눌러** 고친다
+          // (예전에는 아래 ‘금액 고치기’ 줄을 눌러야 해서 눈에 보이는 금액과 누르는 곳이 달랐다).
+          // 파트너 명의는 보기만이라 버튼이 아니라 글자 그대로
+          editable ? (
+            <button
+              type="button"
+              className="hg-fdhero__amt hg-fdhero__amtbtn"
+              aria-label={market ? copy.marketEdit : copy.amountEdit}
+              onClick={() => startEdit(a.amount)}
+            >
+              {m(a.amount)}
+            </button>
           ) : (
             <span className="hg-fdhero__amt">{m(a.amount)}</span>
           )}
@@ -413,13 +480,9 @@ export function F04Item() {
             </p>
           )}
         </section>
-        {editable && editAmount === undefined && (
+        {editable && editAmount === undefined && market && (
           <div className="hg-list hg-list--plain">
-            <ListRow
-              label={market ? copy.marketEdit : copy.amountEdit}
-              onClick={() => startEdit(a.amount)}
-            />
-            {market && <ListRow label={copy.sold} onClick={() => nav(`/assets/${a.id}/sold`)} />}
+            <ListRow label={copy.sold} onClick={() => nav(`/assets/${a.id}/sold`)} />
           </div>
         )}
         {points.length >= 2 && (
@@ -465,9 +528,7 @@ export function F04Item() {
           {(a.paid_count !== null || folds.includes('count')) && (
             <ListRow
               label={copy.countLabel}
-              value={
-                a.paid_count !== null ? `${a.paid_count}${copy.paidCountUnit}` : copy.foldPick
-              }
+              value={a.paid_count !== null ? `${a.paid_count}${copy.paidCountUnit}` : copy.foldPick}
               onClick={editable ? () => open('paid_count', String(a.paid_count ?? '')) : undefined}
             />
           )}
@@ -567,6 +628,7 @@ export function F04Item() {
       </div>
       {editor}
       {bandSheet}
+      {renameSheet}
     </div>
   );
   return (

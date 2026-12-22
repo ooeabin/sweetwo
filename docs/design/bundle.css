@@ -250,7 +250,7 @@ a.hg-btn { box-sizing: border-box; max-width: 100%; text-decoration: none; }
 .hg-folder__art img { width: 100%; height: 100%; object-fit: contain; }
 .hg-folder__text { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .hg-folder__title { font: var(--text-body-strong); color: var(--ink); }  /* 15/700 */
-.hg-folder__value { font: var(--text-caption); color: var(--slate); }  /* 13 slate(2026-12-21 타일) */
+.hg-folder__value { font: var(--text-caption); color: var(--slate); overflow-wrap: normal; word-break: keep-all; }  /* 13 slate(2026-12-21 타일). 2026-12-22 금액이 좁으면 ‘3,000,000’과 ‘원’이 갈라지지 않고 통째로 다음 줄로 */
 /* 파일에 누구 것인지(2026-12-21 사용자 결정 “파일 내에서 구분해 줘도 될 듯”): 파일 그림 오른쪽 아래 작은 프로필 사진
    (공동이면 둘. 글 줄을 늘리지 않으려고 그림 위에 얹는다) */
 .hg-file__art { position: relative; display: grid; place-items: center; }
@@ -3264,6 +3264,10 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-fdhero__jump { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-md); }
 .hg-fdhero__label { margin: 0; font: var(--text-note); color: var(--slate); }  /* 2026-11-27 ‘버튼·색 정리’ 결정 1: 이름표는 slate(W-10 ‘모은 금액’, W-20b ‘이번 달 수입’) */
 .hg-fdhero__amt { margin: 0; font: var(--text-amount-xl); letter-spacing: -0.5px; color: var(--ink); overflow-wrap: anywhere; }
+/* 2026-12-22 사용자 결정 ‘수정 흐름 정리’: 큰 금액 자체가 고치는 버튼(F-04). 생김새는 글자 그대로, 누르는 칸만 44px 이상 */
+.hg-fdhero__amtbtn { display: block; width: 100%; padding: var(--space-2) 0; margin: calc(-1 * var(--space-2)) 0; background: none; border: 0; text-align: left; cursor: pointer; }
+.hg-fdhero__amtbtn:disabled { cursor: default; }
+.hg-fdhero__amtbtn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
 .hg-fdhero__edit { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; margin: 0; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; text-align: left; cursor: pointer; }
 .hg-fdhero__edit > svg { flex: none; color: var(--slate); }
 .hg-fdhero__bar { height: 6px; margin-top: var(--space-4); border-radius: var(--radius-full); background: var(--bar-track); overflow: hidden; }

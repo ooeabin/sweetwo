@@ -1,19 +1,15 @@
-import {
-  assetOwnership,
-  formatWon,
-  formatYm,
-  partnerLabel,
-  type AssetSide,
-} from '@sweetwo/core';
-import { AddRow, Band, Button, Chip, FolderCard, MonthBars, SectionHeader } from '@sweetwo/ui';
+import { assetOwnership, partnerLabel, type AssetSide } from '@sweetwo/core';
+import { AddRow, BottomSheet, Button, Chip, FolderCard, SectionHeader } from '@sweetwo/ui';
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PersonDot } from '../../../shared/person';
 import { track } from '../../../shared/analytics';
-import { moneyOrDash, moneyShort, useMask } from '../../../shared/mask';
-import { netWorthTrend, SkelBody } from '../../frame';
+import { money, useMask } from '../../../shared/mask';
+import { SkelBody } from '../../frame';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
-import { useAssetsData } from '../data';
+import { useAssetGroups, useAssetsData } from '../data';
+import { useEmptyFolders } from '../empty-folders';
 import { assetGroupPath, assetGroupSummaries } from '../groups';
 
 // F-01 폴더 홈(23 F-01, 2026-12-20 사용자 결정 ‘폴더 재구성’, 예전 2026-11-30 ‘A안 한 장 목록’): 하위 탭 없이 한 화면에
@@ -39,8 +35,19 @@ export function F01Summary() {
   const setWho = (next: AssetWho) =>
     setParams(next === 'me' ? {} : { who: next }, { replace: true });
   const { masked } = useMask();
-  // 2026-12-21 사용자 결정: 자산 관리에서 아직 안 넣은 금액(0원)은 ‘-원’
-  const m = (v: number) => moneyOrDash(v, masked);
+  const m = (v: number) => money(v, masked);
+  /**
+   * 폴더 추가(2026-12-22 사용자 결정 “자산 추가·부채 추가를 누르면 바텀 시트로 어떤 폴더를 추가할지만 묻고
+   * 바로 폴더만 추가되게 하자”): 어떤 쪽 시트를 열었는지
+   */
+  const [addSide, setAddSide] = useState<AssetSide | null>(null);
+  const assetGroups = useAssetGroups('asset');
+  const debtGroups = useAssetGroups('debt');
+  // 이미 파일이 있는 폴더(쪽:묶음)는 다시 만들 수 없다
+  const filledKeys = d.items
+    .map((a) => `${a.side}:${a.grp}`)
+    .concat(d.sums.map((x) => `${x.side}:${x.grp}`));
+  const empty = useEmptyFolders(d.space?.id, filledKeys);
 
   let body;
   if (d.failed) {
@@ -55,30 +62,20 @@ export function F01Summary() {
   } else if (d.loading) {
     body = <SkelBody shape="networth" />;
   } else {
-    const nw = d.nw;
     /**
      * 누구 몫 칩(2026-12-21 사용자 결정, W-02와 같은 모양): 사람 칩은 그 사람 명의 + 공동 명의,
      * ‘전체’는 모두. 파트너 칩에는 파트너가 ‘총액만’으로 보여 준 묶음 합계도 함께 든다
      */
     const meId = d.me?.id ?? '';
     const partnerId = d.partnerProfile?.id ?? '';
-    const mineOf = (a: (typeof d.items)[number]) =>
-      a.owner === 'joint' || a.owner_user_id === meId;
+    const mineOf = (a: (typeof d.items)[number]) => a.owner === 'joint' || a.owner_user_id === meId;
     const partnersOf = (a: (typeof d.items)[number]) =>
       a.owner === 'joint' || (a.owner_user_id !== null && a.owner_user_id !== meId);
-    const items =
-      who === 'all' ? d.items : d.items.filter(who === 'me' ? mineOf : partnersOf);
+    const items = who === 'all' ? d.items : d.items.filter(who === 'me' ? mineOf : partnersOf);
     const sums = who === 'me' ? [] : d.sums;
-    const any = d.items.length > 0 || d.sums.length > 0;
     // 2026-12-21 사용자 결정 “자산 관리에서 항목이 하나도 없을 때도 폴더 화면이 제일 먼저 보이게 해”:
     // 예전 빈 상태(안내 판 GuideEmpty + 주 버튼 ‘자산 입력하기’, 2026-12-03)는 없앴다. 비어 있어도 폴더 홈을
-    // 그대로 보여 주고(순자산 0원, 막대는 기록이 없어 숨김, 폴더 카드 둘은 ‘항목 0개’), 추가는 폴더를 열어 ‘+ 파일 추가’로 한다
-    const trend = any ? netWorthTrend(d.history, nw) : null;
-    const change = trend?.change ?? null;
-    const series = trend ? trend.series.slice(-6) : [];
-    const now = series[series.length - 1];
-    // 끝 값은 폭이 좁아 짧은 표기(11 공통 6장 예외 표, 막대 위 값과 같은 자리): “8,780만”
-    const short = (v: number) => moneyShort(v, masked).replace(/\u00a0원$/, '');
+    // 그대로 보여 주고(쪽 합계 0원, 폴더 없음), 추가는 ‘+ 자산 추가’·‘+ 부채 추가’로 한다
     /**
      * 묶음 폴더 하나(2026-12-21 사용자 결정 ‘묶음 폴더 + 자산/부채 머리글’): 그 묶음 합계 + 항목 수.
      * 누르면 그 묶음만 연다(F-02 `?grp=`). 예전 ‘자산/부채 폴더 카드 둘’은 폴더가 둘뿐이라 폴더답지 않고
@@ -112,13 +109,17 @@ export function F01Summary() {
         ))}
       </div>
     );
-    const folder = (s: AssetSide, g: ReturnType<typeof assetGroupSummaries>[number]) => (
+    const folder = (
+      s: AssetSide,
+      g: { key: string; name: string; total: number; count: number },
+    ) => (
       <FolderCard
         key={`${s}-${g.key}`}
         art={s === 'debt' ? 'hub-debts-folder' : 'hub-assets-folder'}
         tone={s}
         title={g.name}
         value={m(g.total)}
+        // 2026-12-22 사용자 결정 “파일 몇 개 들어 있는지는 폴더 안에서, 폴더가 꾸며진 느낌으로”
         filled={g.count > 0}
         count={g.count}
         ariaLabel={copy.folderOpen(g.name, g.count)}
@@ -131,8 +132,22 @@ export function F01Summary() {
     );
     /** 한 쪽(자산/부채) 묶음: 머리글 + 폴더들 + ‘+ 파일 추가’ */
     const sideBlock = (s: AssetSide) => {
-      const groups = assetGroupSummaries(items, sums, s);
-      const total = groups.reduce((t, g) => t + g.total, 0);
+      const real = assetGroupSummaries(items, sums, s);
+      // 아직 파일이 없는 폴더(이 기기에 적어 둔 것)도 같이 보여 준다 — 0개, 0원
+      const names = s === 'asset' ? assetGroups : debtGroups;
+      const blanks =
+        who === 'partner'
+          ? []
+          : empty.list
+              .filter((f) => f.side === s && !real.some((g) => g.key === f.grp))
+              .map((f) => ({
+                key: f.grp,
+                name: names.find((g) => g.key === f.grp)?.name ?? f.grp,
+                total: 0,
+                count: 0,
+              }));
+      const groups = [...real, ...blanks];
+      const total = real.reduce((t, g) => t + g.total, 0);
       const title = s === 'asset' ? copy.assetsLabel : copy.debtsLabel;
       return (
         <section className="hg-stack hg-side" aria-label={title}>
@@ -152,12 +167,13 @@ export function F01Summary() {
           <div className="hg-folders">
             {groups.map((g) => folder(s, g))}
             {who !== 'partner' && (
-            <AddRow
-              className="hg-folderadd"
-              art={s === 'debt' ? 'hub-debts-folder' : 'hub-assets-folder'}
-              label={copy.addFolderRow}
-              onClick={() => nav(`/assets/new?side=${s}`)}
-            />
+              <AddRow
+                className="hg-folderadd"
+                art={s === 'debt' ? 'hub-debts-folder' : 'hub-assets-folder'}
+                label={copy.addSideRow(s)}
+                expanded={addSide === s}
+                onClick={() => setAddSide(s)}
+              />
             )}
           </div>
         </section>
@@ -175,33 +191,8 @@ export function F01Summary() {
         )}
         {/* 2026-12-21 사용자 결정 “누구 몫 칩은 순자산 위에 있어야지”(W-02와 같은 자리) */}
         {chips}
-        <section className="hg-stack hg-networth" aria-label={copy.ourNetWorth}>
-          <span className="hg-networth__label">{copy.ourNetWorth}</span>
-          <span className="hg-networth__value">{any ? m(nw.net) : formatWon(0)}</span>
-          {change !== null && change !== 0 && (
-            // 증감 금액만 invest-ink(늘면 초록, 줄면 살구, 2026-11-27 ‘버튼·색 정리’ 자산 그래프 증감 예외)
-            <span className={change > 0 ? 'hg-networth__delta' : 'hg-networth__delta is-down'}>
-              {copy.lastMonth} <b>{m(Math.abs(change))}</b> {change > 0 ? copy.grew : copy.shrank}
-            </span>
-          )}
-          {/* 달마다 순자산 막대(23 F-01 4번 MonthBars 그대로, 최근 6달, 이번 달만 진하게 + 값). 기록이 2달 미만이면 없음.
-              보기만(2026-11-30 사용자 결정: 첫 화면에 예전 막대, 따로 보는 F-01b는 없앰) */}
-          {now && series.length >= 2 && (
-            <MonthBars
-              label={`${copy.monthly}, ${formatYm(now.month)} ${m(now.net)}`}
-              nowText={short(now.net)}
-              bars={series.map((x, i) => ({
-                key: x.month,
-                label: `${Number(x.month.slice(5, 7))}월`,
-                value: x.net,
-                tip: `${formatYm(x.month)} ${m(x.net)}`,
-                now: i === series.length - 1,
-              }))}
-            />
-          )}
-        </section>
-        {/* 2026-12-21 사용자 결정 “순자산 영역 아래에 굵은 디바이더, 자산/부채는 얇은 디바이더로” */}
-        <Band />
+        {/* 2026-12-22 사용자 결정 “순자산 보여 주는 영역은 빼자, 자산과 부채 각각 액수만 보여 줘도 충분할 듯”:
+            순자산 큰 금액·지난달 문장·달마다 순자산 막대를 모두 없앴다(쪽 합계는 자산·부채 머리글에 있다) */}
         <div className="hg-sides">
           {sideBlock('asset')}
           {sideBlock('debt')}
@@ -209,5 +200,40 @@ export function F01Summary() {
       </>
     );
   }
-  return <AssetsFrame>{body}</AssetsFrame>;
+  /**
+   * 폴더 고르기 시트(2026-12-22 사용자 결정): 어떤 폴더를 추가할지만 묻고 고르면 바로 그 폴더가 생긴다.
+   * 파일은 폴더에 들어가 ‘+ 파일 추가’로 넣는다(F-03). 이미 있는 폴더는 칩에 두지 않는다
+   */
+  const sheet = addSide && (
+    <BottomSheet title={copy.folderQ} closeLabel={copy.close} onClose={() => setAddSide(null)}>
+      <div className="hg-form__chips" role="group" aria-label={copy.folderQ}>
+        {(addSide === 'asset' ? assetGroups : debtGroups)
+          .filter(
+            (g) =>
+              !filledKeys.includes(`${addSide}:${g.key}`) &&
+              !empty.list.some((f) => f.side === addSide && f.grp === g.key),
+          )
+          .map((g) => (
+            <Chip
+              key={g.key}
+              small
+              onClick={() => {
+                empty.add({ side: addSide, grp: g.key });
+                track('asset_folder_added', { side: addSide });
+                setAddSide(null);
+              }}
+            >
+              {g.name}
+            </Chip>
+          ))}
+      </div>
+    </BottomSheet>
+  );
+
+  return (
+    <>
+      <AssetsFrame>{body}</AssetsFrame>
+      {sheet}
+    </>
+  );
 }
