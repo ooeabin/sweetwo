@@ -119,6 +119,9 @@ export const copy = {
   ownerTogether: '같이',
   ownerMeFallback: '나',
   fileRemove: '파일 지우기', // 2026-12-22 사용자 결정 ‘상세 보기 / 파일 지우기’
+  // 2026-12-22 사용자 결정 ‘상세 제일 아래에 숨기기’: 파일 하나만 파트너에게 숨긴다(기본 꺼짐)
+  hideLabel: '파트너에게 숨기기',
+  hiddenTag: '숨김',
   addAsk: '얼마나 늘었어요?',
   subAsk: '얼마나 줄었어요?',
   subTooMuch: '지금 금액보다 많아요',

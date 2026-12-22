@@ -31,6 +31,7 @@ import {
   FormFolds,
   SectionHeader,
   ShortText,
+  Toggle,
 } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -463,6 +464,24 @@ export function F04Item() {
             {a.interest_rate !== null && (
               <ListRow label={copy.rateLabel} value={`${a.interest_rate}%`} />
             )}
+          </div>
+        )}
+        {/* 2026-12-22 사용자 결정 “상세 보기 제일 아래에 숨기기 기능을 두자, 파트너에게 해당 파일만
+            보이지 않도록, 안 숨기는 게 디폴트 토글로”: 내 명의 파일만, 켜면 파트너 화면에서 그 파일이 빠진다
+            (서버는 예전 공개 범위 열 `visibility`를 그대로 쓴다 — ‘모두 보여 주기’ ↔ ‘숨기기’ 둘뿐) */}
+        {editable && d.couple?.joined && a.owner !== 'joint' && (
+          <div className="hg-card">
+            {/* 2026-12-22 사용자 제보 ‘이런 쓸모없는 보조 문구는 필요없음’: 토글 이름만 둔다 */}
+            <Toggle
+              label={copy.hideLabel}
+              checked={a.visibility === 'private'}
+              onChange={(on) =>
+                void run(
+                  () => updateAsset(a.id, { visibility: on ? 'private' : 'all' }),
+                  copy.saved,
+                )
+              }
+            />
           </div>
         )}
         {/* 2026-12-22 사용자 결정 ‘쓸데없는 건 빼고 구조 맞추고’: 고친 적이 없으면 수정 내역 묶음을

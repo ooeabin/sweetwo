@@ -220,6 +220,8 @@ export function F02Items() {
     const o = ownerOf(a, d);
     const updated = todayKst(new Date(a.updated_at)); // KST 날짜
     const stale = daysBetween(updated, today) > STALE_DAYS;
+    // 2026-12-22 사용자 결정 ‘숨김 파일은 이 리스트에서 티 나게’: 그림을 흐리게 + ‘숨김’ 배지
+    const hidden = a.visibility === 'private' && a.owner_user_id === d.me?.id;
     const tags = [a.estimated ? copy.estimatedTag : null, stale ? copy.checkAmount : null].filter(
       Boolean,
     );
@@ -227,8 +229,8 @@ export function F02Items() {
       <button
         key={a.id}
         type="button"
-        className="hg-file"
-        aria-label={`${a.name} ${m(a.amount)}, ${o.name}`}
+        className={hidden ? 'hg-file is-hidden' : 'hg-file'}
+        aria-label={`${a.name} ${m(a.amount)}, ${o.name}${hidden ? `, ${copy.hiddenTag}` : ''}`}
         onClick={() => openEdit(a)}
       >
         <span className="hg-file__art">
@@ -258,6 +260,11 @@ export function F02Items() {
           )}
         </span>
         <span className="hg-file__name">{a.name}</span>
+        {hidden && (
+          <span className="hg-file__badge">
+            <Badge kind="temp">{copy.hiddenTag}</Badge>
+          </span>
+        )}
         <span className="hg-file__value">{m(a.amount)}</span>
         {tags.length > 0 && <span className="hg-file__tag">{tags.join(', ')}</span>}
       </button>
