@@ -108,6 +108,14 @@ export const copy = {
   formTitle: { asset: '자산 추가', debt: '부채 추가' },
   formWhat: '무엇을',
   formAsk: '얼마 입력할까요?',
+  // 2026-12-22 사용자 결정 ‘추가·빼기 로직’: 파일을 누르면 더할지 뺄지 먼저 묻는다(수정은 상세에서만)
+  addMoney: '추가하기',
+  subMoney: '빼기',
+  moreDetail: '상세 보기',
+  addAsk: '얼마를 추가할까요?',
+  subAsk: '얼마를 뺄까요?',
+  subTooMuch: '지금 금액보다 많아요',
+  afterAmount: (before: string, after: string) => `${before} → ${after}`,
   // 2026-12-21 사용자 결정 ‘파일 먼저 만들기’: F-03은 금액을 묻지 않아 머리 문장도 바뀐다
   formAddAsk: '추가할까요?',
   // 2026-12-22 ‘추가 흐름 정리’로 파일을 만들면 바로 금액 화면이 열려 이 Toast는 없앴다(쓰는 곳 없음)
@@ -207,7 +215,8 @@ export const copy = {
   saved: '저장했어요', // [확인 필요]
   saveFailed: '저장하지 못했어요', // 13 공통 상태 10번 저장 실패(2026-11-12 S8-16)
   readOnly: (name: string) => `${name}님 항목이라 볼 수만 있어요`,
-  history: '수정 내역', // 23 F-04 5번
+  history: '기록', // 23 F-04 5번(2026-12-22 사용자 결정 ‘추가·수정·빼기 로그’, 예전 ‘수정 내역’)
+  changeBy: (sign: string, amount: string) => `${sign}${amount}`,
   historyEmpty: '아직 수정 내역이 없어요', // [확인 필요]
   createdLabel: '처음 입력한 날', // [확인 필요]
   menu: '항목 메뉴',

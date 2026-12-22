@@ -270,12 +270,15 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
 
   // 2026-12-22 사용자 결정 “이미 입력된 파일 클릭했을 때도 화면 넘어가지 않고 바텀 시트로”:
   // 파일을 누르면 상세로 가지 않고 금액 시트가 뜬다
+  // 2026-12-22 사용자 결정 ‘추가·빼기 로직’: 먼저 더할지 뺄지 묻고, 고른 금액을 지금 금액에 더하거나 뺀다
   await invest.getByRole('button', { name: /내 주식/ }).click();
-  const edit = page.getByRole('dialog', { name: '얼마 입력할까요?' });
-  await expect(edit).toContainText('내 주식');
-  await expect(edit.getByRole('textbox', { name: '금액' })).toHaveValue('6,000,000');
-  await edit.getByRole('textbox', { name: '금액' }).fill('6500000');
-  await edit.getByRole('button', { name: '저장하기' }).click();
+  const pick = page.getByRole('dialog', { name: '내 주식' });
+  await expect(pick).toContainText('6,000,000원');
+  await pick.getByRole('button', { name: '추가하기' }).click();
+  const addStep = page.getByRole('dialog', { name: '얼마를 추가할까요?' });
+  await addStep.getByRole('textbox', { name: '얼마를 추가할까요?' }).fill('500000');
+  await expect(addStep).toContainText('6,000,000원 → 6,500,000원');
+  await addStep.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.assets.find((a) => a.id === 'i1')?.amount).toBe(6_500_000);
   await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
   // 2026-12-22 사용자 결정: 폴더 안 ‘+ 파일 추가’는 그 폴더의 종류를 바텀 시트로 고른다

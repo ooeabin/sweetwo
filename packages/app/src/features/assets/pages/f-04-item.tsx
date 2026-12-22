@@ -208,6 +208,17 @@ export function F04Item() {
   ))
     byMonth.set(todayKst(new Date(h.recorded_at)).slice(0, 7), h.amount);
   const points = [...byMonth].map(([ym, v]) => ({ label: formatYm(`${ym}-01`), value: v }));
+  /**
+   * 기록(2026-12-22 사용자 결정 “상세 보기에서는 지금껏 추가·수정·빼기 로그들을 확인”):
+   * 서버는 바뀐 뒤 금액만 남기므로 바로 앞 기록과 견주어 **얼마가 늘고 줄었는지**를 함께 보여 준다
+   */
+  const sorted = [...(history.data ?? [])].sort((x, y) => (x.recorded_at < y.recorded_at ? -1 : 1));
+  const deltaOf = (id: number) => {
+    const i = sorted.findIndex((h) => h.id === id);
+    if (i <= 0) return null;
+    const diff = (sorted[i]?.amount ?? 0) - (sorted[i - 1]?.amount ?? 0);
+    return diff === 0 ? null : diff;
+  };
   const manual = (history.data ?? []).filter((h) => h.source === 'manual');
   const open = (f: ValueField, v: string) => {
     setField(f);
@@ -569,7 +580,19 @@ export function F04Item() {
                         )}
                       </span>
                     }
-                    value={<b>{m(h.amount)}</b>}
+                    value={
+                      <span className="hg-row" style={{ gap: 'var(--space-2)' }}>
+                        {deltaOf(h.id) !== null && (
+                          <span className="hg-help">
+                            {copy.changeBy(
+                              (deltaOf(h.id) ?? 0) > 0 ? '+' : '−',
+                              m(Math.abs(deltaOf(h.id) ?? 0)),
+                            )}
+                          </span>
+                        )}
+                        <b>{m(h.amount)}</b>
+                      </span>
+                    }
                   />
                 ))}
                 <ListRow

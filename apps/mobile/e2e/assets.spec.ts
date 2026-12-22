@@ -315,15 +315,15 @@ test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 금액 수�
   // 7번 안 판 수익 “+200만 원(+25%)” / “원금 800만 원”(2026-11-12 S8-13)
   await expect(page.getByRole('region', { name: '금액' })).toContainText('+2,000,000원(+25%)');
   await expect(page.getByRole('region', { name: '금액' })).toContainText('원금 8,000,000원');
-  // 수정 내역은 직접 고친 것만(23 F-04 5번)
-  await expect(page.getByRole('region', { name: '수정 내역' })).not.toContainText('월말 정리');
+  // 기록은 직접 고친 것만(23 F-04 5번, 2026-12-22 ‘수정 내역’ → ‘기록’)
+  await expect(page.getByRole('region', { name: '기록' })).not.toContainText('월말 정리');
   await axe(page);
   await page.getByRole('button', { name: '시세 바꾸기' }).click();
   await page.getByRole('textbox', { name: '금액' }).fill('12000000');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('저장했어요')).toBeVisible();
   expect(db.assets.find((a) => a.id === 'a2')?.amount).toBe(12_000_000);
-  await expect(page.getByRole('region', { name: '수정 내역' })).toContainText('12,000,000원');
+  await expect(page.getByRole('region', { name: '기록' })).toContainText('12,000,000원');
 
   // 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 상세에 공개 범위 줄이 없다
   await expect(page.getByRole('button', { name: /공개 범위/ })).toHaveCount(0);
@@ -529,7 +529,7 @@ test('자산 순위(F-08 (나)): 출생연도가 없으면 ‘출생연도 알�
 
 // ── QA 8구간(2026-11-12) ────────────────────────────────────────────────
 
-test('F-04 저장: 되돌리기 없이 그냥 저장(2026-12-04), 처음 값은 수정 내역에 없음(D3)', async ({
+test('F-04 저장: 되돌리기 없이 그냥 저장(2026-12-04), 처음 값은 기록에 없음(D3)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -544,8 +544,8 @@ test('F-04 저장: 되돌리기 없이 그냥 저장(2026-12-04), 처음 값은 
   });
   await page.goto('/assets/a1');
   await heading(page, '생활비 통장');
-  // 2026-12-22 사용자 결정 ‘쓸데없는 건 빼고’: 고친 적이 없으면 수정 내역 묶음을 두지 않는다
-  await expect(page.getByRole('region', { name: '수정 내역' })).toHaveCount(0);
+  // 2026-12-22 사용자 결정 ‘쓸데없는 건 빼고’: 고친 적이 없으면 기록 묶음을 두지 않는다
+  await expect(page.getByRole('region', { name: '기록' })).toHaveCount(0);
   await page.getByRole('button', { name: '금액 고치기' }).click();
   await page.getByRole('textbox', { name: '금액' }).fill('3500000');
   await page.getByRole('button', { name: '저장하기' }).click();
