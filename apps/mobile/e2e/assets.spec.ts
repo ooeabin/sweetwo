@@ -427,27 +427,7 @@ test('추가: 어드민 항목 이름 목록(AD-19)을 칩에 입힘(숨긴 기�
 });
 
 
-test('상세: 잘 모르겠어요 → 구간 칩 → ‘추정’으로 저장, 목록에 추정 알약', async ({ page }) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  seed(db);
-  // 2026-12-21 사용자 결정 ‘파일 먼저 만들기’: ‘잘 모르겠어요’(구간 칩 → 추정)는 F-03에서 F-04 상세로 옮겼다
-  await page.goto('/assets/new');
-  await pickAssetKind(page, '예금·적금', '적금');
-  await page.getByRole('button', { name: '추가하기' }).click();
-  // 2026-12-22 ‘추가 흐름 정리’: 만들면 바로 그 파일 상세가 금액 칸이 열린 채로 뜬다
-  await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
-  // 2026-12-22 “이 영역 없애기”: 만든 직후 화면에는 글자 버튼 줄이 없다 — 상세를 다시 열어 금액을 눌러 고친다
-  await page.goto(page.url().replace('?new=1', ''));
-  await page.getByRole('button', { name: '금액 고치기' }).click();
-  await page.getByRole('button', { name: '잘 모르겠어요' }).click();
-  await page.getByRole('button', { name: '1~3천' }).click();
-  await expect.poll(() => db.assets.at(-1)?.amount).toBe(20_000_000);
-  expect(db.assets.at(-1)).toMatchObject({ estimated: true });
-  await page.goto('/assets/items?grp=deposit');
-  const row = page.getByRole('button', { name: /^적금/ });
-  await expect(row).toContainText('추정');
-});
+// 2026-12-22 사용자 결정 ‘잘 모르겠어요 제거’: F-04 금액 구간 칩(추정 저장) 길과 그 검사는 없앴다
 
 test('주택 대출: 파일을 만들고 상세에서 월 상환액을 넣으면 목록 줄에 “매달”', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
@@ -565,9 +545,8 @@ test('F-04 저장: 되돌리기 없이 그냥 저장(2026-12-04), 처음 값은 
   });
   await page.goto('/assets/a1');
   await heading(page, '생활비 통장');
-  await expect(page.getByRole('region', { name: '수정 내역' })).toContainText(
-    '아직 수정 내역이 없어요',
-  );
+  // 2026-12-22 사용자 결정 ‘쓸데없는 건 빼고’: 고친 적이 없으면 수정 내역 묶음을 두지 않는다
+  await expect(page.getByRole('region', { name: '수정 내역' })).toHaveCount(0);
   await page.getByRole('button', { name: '금액 고치기' }).click();
   await page.getByRole('textbox', { name: '금액' }).fill('3500000');
   await page.getByRole('button', { name: '저장하기' }).click();
@@ -789,7 +768,8 @@ test('F-04 맨 위는 W-10 모양(오렌지 채움 버튼 없음), 값 고치기
   await page.goto('/assets/sv1');
   await heading(page, '여행 적금');
   const hero = page.locator('.hg-fdhero');
-  await expect(hero.locator('.hg-fdhero__label')).toHaveText('금액');
+  // 2026-12-22 사용자 결정 “금액 인풋 정렬도 다른 화면들과 동일하게”: 위 작은 ‘금액’ 이름표는 없앴다
+  await expect(hero.locator('.hg-fdhero__label')).toHaveCount(0);
   await expect(hero.locator('.hg-fdhero__amt')).toHaveText('12,000,000원');
   // 2026-12-22 사용자 결정 ‘수정 흐름 정리’: 큰 금액 자체가 고치는 버튼(예전 ‘금액 고치기’ 줄은 없앰).
   // 오렌지 채움 작은 버튼이나 옅은 오렌지 판은 그대로 없음

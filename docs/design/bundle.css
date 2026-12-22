@@ -1254,15 +1254,16 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
    접고 칩을 8로 붙인다. 값이 생기면 읽기 줄이 칸에 붙어(4) 나타난다. 질문 화면(O-31·P-05)은 늘 18 자리를 잡는 규칙 그대로 */
 .hg-amountin > .hg-amount + .hg-quick { margin-top: calc(var(--space-2) - var(--space-4)); }
 /* 2026-12-02 사용자 제보(이어서): 값이 있으면 읽기 줄이 칸과 칩 사이에 끼어 또 30이 됐다 →
-   한 화면 입력에서는 읽기 줄을 칩 **아래**로 보내 칸과 칩은 늘 8(값이 생겨도 칩이 움직이지 않음) */
-:is(.hg-form, .hg-money-in__fields) .hg-amountin { display: flex; flex-direction: column; }
-:is(.hg-form, .hg-money-in__fields) .hg-amountin > .hg-help { order: 2; min-height: 0; margin-top: calc(var(--space-1) - var(--space-4)); }
-:is(.hg-form, .hg-money-in__fields) .hg-amountin > .hg-help:empty { display: none; }
-:is(.hg-form, .hg-money-in__fields) .hg-amountin > .hg-quick { order: 1; }
+   한 화면 입력에서는 읽기 줄을 칩 **아래**로 보내 칸과 칩은 늘 8(값이 생겨도 칩이 움직이지 않음).
+   2026-12-22 사용자 제보 ‘인풋과 퀵버튼 사이가 왜 멀어’: 자산 상세(F-04) 금액 칸(`hg-fdhero`)도 같은 규칙 */
+:is(.hg-form, .hg-money-in__fields, .hg-fdhero) .hg-amountin { display: flex; flex-direction: column; }
+:is(.hg-form, .hg-money-in__fields, .hg-fdhero) .hg-amountin > .hg-help { order: 2; min-height: 0; margin-top: calc(var(--space-1) - var(--space-4)); }
+:is(.hg-form, .hg-money-in__fields, .hg-fdhero) .hg-amountin > .hg-help:empty { display: none; }
+:is(.hg-form, .hg-money-in__fields, .hg-fdhero) .hg-amountin > .hg-quick { order: 1; }
 /* 2026-12-16 사용자 제보 ‘두 칸(같이 줄 사람별 금액) 읽기 줄 위치가 이상’: 위 order 2가 둘째 칸 읽기 줄까지 맨 아래로 모았음 →
    첫 읽기 줄 뒤의 둘째 칸(이름·칸·읽기)은 그 뒤 순서로 두어 읽기 줄이 제 칸 바로 아래에 붙게 */
-:is(.hg-form, .hg-money-in__fields) .hg-amountin > .hg-help ~ :is(label, .hg-amount, .hg-help) { order: 3; }
-:is(.hg-form, .hg-money-in__fields) .hg-amountin > .hg-amount + .hg-help, :is(.hg-form, .hg-money-in__fields) .hg-amountin > .hg-help + .hg-quick { margin-top: calc(var(--space-2) - var(--space-4)); }
+:is(.hg-form, .hg-money-in__fields, .hg-fdhero) .hg-amountin > .hg-help ~ :is(label, .hg-amount, .hg-help) { order: 3; }
+:is(.hg-form, .hg-money-in__fields, .hg-fdhero) .hg-amountin > .hg-amount + .hg-help, :is(.hg-form, .hg-money-in__fields, .hg-fdhero) .hg-amountin > .hg-help + .hg-quick { margin-top: calc(var(--space-2) - var(--space-4)); }
 .hg-amountin > .hg-quick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-2); }
 .hg-amountin > .hg-quick > .hg-chip { justify-content: center; height: 40px; border-color: transparent; background: var(--surface-alt); color: var(--ink); font: var(--text-label); border-radius: var(--radius-md); }
 .hg-amountin > .hg-quick > .hg-chip:hover { background: var(--hairline-soft); }
