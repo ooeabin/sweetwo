@@ -362,7 +362,7 @@ test('한쪽만 입력하면 빈 쪽(부채)은 폴더 없이 ‘+ 파일 추가
   // 2026-12-21 ‘묶음 폴더’: 빈 쪽은 머리글 + ‘+ 파일 추가’만(폴더 없음)
   const debt = page.getByRole('region', { name: '부채', exact: true });
   await expect(debt.locator('.hg-folder')).toHaveCount(0);
-  await expect(debt.locator('.hg-sechead__count')).toHaveText('-원');
+  await expect(debt.locator('.hg-sechead__count')).toHaveText('0원');
   await debt.getByRole('button', { name: '폴더 추가' }).click();
   await expect(page).toHaveURL(/\/assets\/new\?side=debt$/);
 });

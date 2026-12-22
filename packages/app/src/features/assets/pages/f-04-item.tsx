@@ -40,7 +40,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { changeBand, track } from '../../../shared/analytics';
-import { moneyOrDash, useMask } from '../../../shared/mask';
+import { money, useMask } from '../../../shared/mask';
 import { useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { toast } from '../../../shared/toast';
@@ -68,8 +68,7 @@ export function F04Item() {
   const d = useAssetsData();
   const refresh = useRefreshAssets();
   const { masked } = useMask();
-  // 2026-12-21 사용자 결정: 자산 관리에서 아직 안 넣은 금액(0원)은 ‘-원’
-  const m = (v: number) => moneyOrDash(v, masked);
+  const m = (v: number) => money(v, masked);
   const history = useQuery({ queryKey: qk.assetHistory(id), queryFn: () => fetchAssetHistory(id) });
   const [editAmount, setEditAmountRaw] = useState<number | null | undefined>(undefined);
   // 금액 고치기를 열 때의 값(30 동기화 2장 충돌 판정 기준)과 충돌(파트너가 1분 안에 바꿈)

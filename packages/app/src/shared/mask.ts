@@ -1,4 +1,4 @@
-import { formatWonCap, formatWonOrDash, readWonCap, type Won } from '@sweetwo/core';
+import { formatWonCap, readWonCap, type Won } from '@sweetwo/core';
 import { create } from 'zustand';
 
 // 금액 가리기(눈 버튼, 검색 ‘금액 가리기’). 기기마다 기억(서버 없음). 저장소가 막혀 있으면 이번 실행에서만.
@@ -30,12 +30,6 @@ export const MASKED = '•••';
  * (2026-11-12 QA 8구간 S8-02: 순자산·자산 합계가 999억을 넘으면 표기가 멈추던 것)
  */
 export const money = (v: Won, masked: boolean) => (masked ? MASKED : formatWonCap(v));
-/**
- * 아직 안 넣은 금액은 “-원”(2026-12-21 사용자 결정, 자산 관리 23 F-01·F-02·F-04에서만):
- * 파일을 먼저 만들고 금액은 나중에 넣는 흐름이라 0원과 ‘아직 없음’을 눈으로 가른다
- */
-export const moneyOrDash = (v: Won, masked: boolean) =>
-  masked ? MASKED : formatWonOrDash(v);
 /**
  * 짧은 표기 “1,600만 원”(11 공통 6장 예외 표의 좁은 자리만: 그래프 막대 위 값, 위젯 금액 줄, 홈 반 칸 타일 값). 그 밖은 money.
  * 끝의 “원”은 줄바꿈 없는 공백(NBSP)으로 앞말에 붙임(2026-12-01): 좁은 칸에서 꺾일 때 “1억 5,000만 / 원”처럼

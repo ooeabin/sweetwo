@@ -21,7 +21,7 @@ import { useBackOr } from '../../../shared/back-or';
 import { useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { toast } from '../../../shared/toast';
-import { moneyOrDash, useMask } from '../../../shared/mask';
+import { money, useMask } from '../../../shared/mask';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { canEdit, ownerOf, useAssetsData, useRefreshAssets } from '../data';
@@ -86,8 +86,7 @@ export function F02Items() {
   const who = whoParam === 'me' || whoParam === 'partner' ? whoParam : null;
   const d = useAssetsData();
   const { masked } = useMask();
-  // 2026-12-21 사용자 결정: 자산 관리에서 아직 안 넣은 금액(0원)은 ‘-원’
-  const m = (v: number) => moneyOrDash(v, masked);
+  const m = (v: number) => money(v, masked);
   const today = todayKst();
   const [sort, setSort] = useState<Sort>(readSort);
   const [sortOpen, setSortOpen] = useState(false);
@@ -96,7 +95,8 @@ export function F02Items() {
   const removeAsk = useRemoveConfirm({ body: sharedCopy.removeTrashBody, busy });
   const refresh = useRefreshAssets();
   if (!side) return <Navigate to="/assets" replace />;
-  if (d.loading) return <LoadingFrame sub="detail" current="assets" />;
+  // 2026-12-22: 뼈대도 실제 화면(파일 타일 그리드)과 같은 모양으로
+  if (d.loading) return <LoadingFrame sub="detail" current="assets" shape="files" />;
   const pickSort = (key: SortKey) => {
     const next = { key, asc: sort.key === key ? !sort.asc : FIRST_ASC[key] };
     setSort(next);
@@ -295,7 +295,7 @@ export function F02Items() {
         </div>
       )}
       {/* 폴더 합계(왼쪽 13 slate) + 정렬 글자 버튼(오른쪽, 항목이 둘 이상일 때만).
-          2026-12-21 사용자 결정 “헤더에 -원 넣는 건 이상하다”: 합계는 머리가 아니라 이 줄에 둔다 */}
+          2026-12-21 사용자 결정 “헤더에 금액 넣는 건 이상하다”: 합계는 머리가 아니라 이 줄에 둔다 */}
       {(openGrp || rowCount > 1) && (
         <div
           style={{

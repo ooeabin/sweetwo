@@ -9,7 +9,7 @@ import { AddRow, Band, Button, Chip, FolderCard, MonthBars, SectionHeader } from
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PersonDot } from '../../../shared/person';
 import { track } from '../../../shared/analytics';
-import { moneyOrDash, moneyShort, useMask } from '../../../shared/mask';
+import { money, moneyShort, useMask } from '../../../shared/mask';
 import { netWorthTrend, SkelBody } from '../../frame';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
@@ -39,8 +39,7 @@ export function F01Summary() {
   const setWho = (next: AssetWho) =>
     setParams(next === 'me' ? {} : { who: next }, { replace: true });
   const { masked } = useMask();
-  // 2026-12-21 사용자 결정: 자산 관리에서 아직 안 넣은 금액(0원)은 ‘-원’
-  const m = (v: number) => moneyOrDash(v, masked);
+  const m = (v: number) => money(v, masked);
 
   let body;
   if (d.failed) {

@@ -9,11 +9,21 @@ import { LoadErrorCard } from './load-error';
  * 2026-11-06 화면 제목 줄(page)이 따로 있는 화면의 본문만: rows = 줄 카드(자산·부채, 캘린더 목록),
  * tiles = 요약 카드 + 2열 타일, calendar = 달력 카드 + 줄 카드(Y-04)
  * 2026-12-08 뼈대 모양 점검 1차: paper = W-02 종이 체크리스트.
- * 2026-12-09 2차: networth = F-01 자산 관리(순자산 + 막대 + 종류별 합계 묶음),
- * form = W-10 저축·투자 상세처럼 ‹ 머리 + 금액 칸 + 접힌 줄인 화면
+ * 2026-12-09 2차: networth = F-01 자산 관리(2026-12-22부터 칩 + 순자산 + 막대 + 자산·부채 폴더 타일),
+ * form = W-10 저축·투자 상세처럼 ‹ 머리 + 금액 칸 + 접힌 줄인 화면.
+ * 2026-12-22 3차: files = F-02 폴더 열기(합계 한 줄 + 파일 타일 그리드 + ‘+ 파일 추가’)
  */
 export type SkelShape =
-  'list' | 'home' | 'cards' | 'rows' | 'tiles' | 'calendar' | 'paper' | 'networth' | 'form';
+  | 'list'
+  | 'home'
+  | 'cards'
+  | 'rows'
+  | 'tiles'
+  | 'calendar'
+  | 'paper'
+  | 'networth'
+  | 'files'
+  | 'form';
 
 const card = (k: string) => (
   <div key={k} className="hg-card hg-stack" aria-hidden="true">
@@ -34,36 +44,6 @@ const rows = (
       ]}
     />
   </>
-);
-
-/**
- * F-01 자산·부채 묶음 뼈대(2026-12-09 뼈대 모양 점검 2차): 묶음 머리(제목 + 합계) + 종류 줄 + ‘+ 추가’ 줄.
- * 실제 화면과 같은 클래스라 줄 높이(56)와 묶음 사이 띠 규칙이 그대로 산다
- */
-const skelGroup = (k: string, rows: number) => (
-  <section key={k} className="hg-stack" aria-hidden="true">
-    <div className="hg-sechead">
-      <Skel w={32} h={20} />
-      <Skel w={96} h={18} />
-    </div>
-    <div className="hg-list">
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="hg-listrow">
-          <span />
-          <span className="hg-listrow__text">
-            <Skel w={72} h={24} />
-            <Skel w={24} h={18} />
-          </span>
-          <Skel w={104} h={24} />
-          <span className="hg-chevron" />
-        </div>
-      ))}
-    </div>
-    <div className="hg-addrow hg-addrow--block">
-      <span className="hg-addrow__icon" />
-      <Skel w={72} h={20} />
-    </div>
-  </section>
 );
 
 function shapeBody(s: SkelShape) {
@@ -148,12 +128,20 @@ function shapeBody(s: SkelShape) {
         </div>
       );
     case 'networth':
-      // F-01 자산 관리(23 F-01, 2026-12-09 뼈대 모양 점검 2차): 순자산 이름표 + 큰 금액 + 지난달 문장
-      // → 달마다 순자산 막대 → 띠 → ‘자산’·‘부채’ 묶음(머리 + 종류 줄 + ‘+ 추가’ 줄) → 띠 → 순위 줄.
-      // 묶음·줄·막대는 **실제 화면과 같은 클래스**(hg-networth·hg-mbars·hg-sechead·hg-list·hg-listrow)라
-      // 내용이 들어올 때 자리가 튀지 않는다(막대만 회색으로, hg-mbars--skel)
+      // F-01 자산 관리(23 F-01, 2026-12-22 뼈대 모양 다시 맞춤): 실제 화면이 2026-12-21 ‘묶음 폴더 + 자산/부채 머리글’로
+      // 바뀌었는데 뼈대는 예전 ‘종류 줄 목록 + 순위 줄’ 모양이라 내용이 들어올 때 화면이 통째로 바뀌어 보였다.
+      // 지금 모양 그대로: 누구 것 칩 → 순자산(이름표 + 큰 금액 + 지난달 문장 + 막대) → 띠 →
+      // 자산 머리글 + 폴더 타일(3열) + ‘+ 폴더 추가’ → 얇은 선 → 부채도 같게.
+      // 칩·폴더·줄은 **실제 화면과 같은 클래스**(hg-whochips·hg-networth·hg-sides·hg-folders·hg-folder)라 자리가 튀지 않는다
       return (
         <>
+          <div className="hg-form__chips hg-whochips" aria-hidden="true">
+            {[64, 64, 48].map((w, i) => (
+              <span key={i} className="hg-chip">
+                <Skel w={w} h={18} />
+              </span>
+            ))}
+          </div>
           <section className="hg-stack hg-networth" aria-hidden="true">
             <span className="hg-networth__label">
               <Skel w={48} h={18} />
@@ -176,20 +164,80 @@ function shapeBody(s: SkelShape) {
               ))}
             </div>
           </section>
-          {/* 순자산 묶음 아래만 띠를 직접 둔다(실제 화면의 Band와 같은 자리). 묶음끼리·순위 줄 사이 띠는
-              흰 바탕 기본 규칙이 저절로 긋는다(bundle.css ‘이어진 묶음 사이 띠’) */}
+          {/* 순자산 묶음 아래 굵은 띠(실제 화면의 Band와 같은 자리). 자산 ↔ 부채 사이 얇은 선은 hg-sides가 긋는다 */}
           <hr className="hg-band" aria-hidden="true" />
-          {skelGroup('a', 3)}
-          {skelGroup('b', 2)}
-          <div className="hg-list" aria-hidden="true">
-            <div className="hg-listrow">
-              <span />
-              <span className="hg-listrow__text">
-                <Skel w={140} h={20} />
+          <div className="hg-sides" aria-hidden="true">
+            {[3, 1].map((n, side) => (
+              <section key={side} className="hg-stack hg-side">
+                <div className="hg-sechead">
+                  <h2 className="hg-sechead__title">
+                    <Skel w={32} h={20} />
+                  </h2>
+                  <span className="hg-sechead__count">
+                    <Skel w={104} h={18} />
+                  </span>
+                </div>
+                <div className="hg-folders">
+                  {Array.from({ length: n }, (_, i) => (
+                    <span key={i} className="hg-folder">
+                      <span className="hg-folder__art">
+                        <Skel w={60} h={60} />
+                      </span>
+                      <span className="hg-folder__text">
+                        <Skel w={56} h={20} />
+                        <Skel w={72} h={16} />
+                      </span>
+                    </span>
+                  ))}
+                  <span className="hg-addrow hg-folderadd">
+                    <Skel w={44} h={44} />
+                    <Skel w={64} h={18} />
+                  </span>
+                </div>
+              </section>
+            ))}
+          </div>
+        </>
+      );
+    case 'files':
+      // F-02 폴더 열기(23 F-02, 2026-12-22): 합계 한 줄(왼쪽) + 정렬 글자 버튼(오른쪽) → 파일 타일 그리드(3열) +
+      // ‘+ 파일 추가’ 칸. 실제 화면과 같은 클래스(hg-files·hg-file·hg-folderadd)라 자리가 튀지 않는다
+      return (
+        <>
+          {/* 머리(‹ + 폴더 이름 + ⋯)도 실제 화면과 같은 자리에 둔다(본문 스택의 첫 자식이라 화면 맨 위 0) */}
+          <header className="hg-pagehead" aria-hidden="true">
+            <span className="hg-iconbtn hg-iconbtn--ghost hg-pagehead__icon hg-back">
+              <Skel w={20} h={20} round />
+            </span>
+            <span className="hg-pagehead__text">
+              <Skel w={96} h={24} />
+            </span>
+            <span className="hg-iconbtn hg-iconbtn--ghost">
+              <Skel w={20} h={20} round />
+            </span>
+          </header>
+          <div className="hg-row" style={{ justifyContent: 'space-between', minHeight: 32 }}>
+            <Skel w={104} h={18} />
+            <Skel w={72} h={18} />
+          </div>
+          <div className="hg-files" aria-hidden="true">
+            {['a', 'b'].map((k) => (
+              <span key={k} className="hg-file">
+                <span className="hg-file__art">
+                  <Skel w={56} h={56} />
+                </span>
+                <span className="hg-file__name">
+                  <Skel w={56} h={20} />
+                </span>
+                <span className="hg-file__value">
+                  <Skel w={72} h={16} />
+                </span>
               </span>
-              <span />
-              <span className="hg-chevron" />
-            </div>
+            ))}
+            <span className="hg-addrow hg-folderadd">
+              <Skel w={44} h={44} />
+              <Skel w={64} h={18} />
+            </span>
           </div>
         </>
       );
