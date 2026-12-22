@@ -38,7 +38,9 @@ export const copy = {
   folderAutoHelp: '고른 종류에 맞는 폴더가 자동으로 만들어져요',
   // 2026-12-21 사용자 결정 “이번 달 체크와 동일하게 자산 관리도 이렇게 나눠 주자”(W-02 누구 몫 칩과 같은 모양)
   whoQ: '누구 것을 볼까요?',
-  whoAll: '전체',
+  // 2026-12-22 사용자 결정 ‘전체 탭 없애고 리스트 보기 버튼’
+  viewList: '목록으로 보기',
+  viewFolder: '폴더로 보기',
   // 비어 있는 쪽 안내(2026-12-21 사용자 결정 “파트너만 비어 있는 부분 문구 넣어 주고 가운데 정렬”)
   sideEmptyPartner: (name: string, side: 'asset' | 'debt') =>
     side === 'asset' ? `${name}님이 입력한 자산이 없어요` : `${name}님이 입력한 부채가 없어요`,
@@ -68,9 +70,10 @@ export const copy = {
   checkAmount: '금액이 맞나요?',
   updated: (date: string) => `${date} 수정`, // [확인 필요]
   sortLabel: '정렬', // [확인 필요] 화면 읽기용
-  sorts: { name: '이름', owner: '명의', amount: '금액', updated: '수정일' },
+  // 2026-12-22 사용자 결정 ‘템플릿 문구와 맞추기’: ‘명의’ → ‘누구 몫’
+  sorts: { name: '이름', owner: '누구 몫', amount: '금액', updated: '수정일' },
   // 정렬 버튼·시트(2026-11-24) [확인 필요]. 고른 것을 다시 고르면 반대로(시트에서 방향을 보조 줄로)
-  sortName: { name: '이름순', owner: '명의순', amount: '금액순', updated: '수정일순' },
+  sortName: { name: '이름순', owner: '누구 몫순', amount: '금액순', updated: '수정일순' },
   sortHow: {
     name: { asc: '가나다순', desc: '가나다 거꾸로' },
     owner: { asc: '가나다순', desc: '가나다 거꾸로' },
@@ -113,7 +116,14 @@ export const copy = {
   addMoney: '늘었어요',
   subMoney: '줄었어요',
   moreDetail: '상세 보기',
+  // 2026-12-22 사용자 결정 ‘템플릿에서 쓰는 문구와 맞춰 주고’: 자산 ‘명의’도 월급 줄과 같은 ‘누구 몫’으로
+  ownerQ: '누구 몫이에요?',
+  ownerTogether: '같이',
+  ownerMeFallback: '나',
   fileRemove: '파일 지우기', // 2026-12-22 사용자 결정 ‘상세 보기 / 파일 지우기’
+  // 2026-12-22 사용자 결정 ‘상세 제일 아래에 숨기기’: 파일 하나만 파트너에게 숨긴다(기본 꺼짐)
+  hideLabel: '파트너에게 숨기기',
+  hiddenTag: '숨김',
   addAsk: '얼마나 늘었어요?',
   subAsk: '얼마나 줄었어요?',
   subTooMuch: '지금 금액보다 많아요',
@@ -129,6 +139,8 @@ export const copy = {
   // 2026-12-21 사용자 결정 ‘대분류 = 폴더, 소분류 = 파일’ + 같은 날 “폴더 추가를 누르면 어떤 폴더에 추가할지가
   // 아니라 어떤 폴더를 추가할지 골라야지”: 1단계는 **만들 폴더**를 고르는 것이다
   folderQ: '어떤 폴더를 추가할까요?',
+  // 2026-12-22 사용자 결정 ‘각 칩 클릭할 때 어떤 파일들 있는지 목록 간단하게’
+  folderKinds: (names: string) => `${names} 같은 파일을 넣어요`,
   fileQ: '어떤 파일을 추가할까요?',
   formNameQ: '이름',
   formAmountQ: { asset: '지금 금액', debt: '남은 금액' },
@@ -207,6 +219,9 @@ export const copy = {
 
   // F-04
   amountLabel: '금액', // [확인 필요]
+  // 2026-12-22 ‘템플릿 상세와 통일’: 월급 줄 상세처럼 질문 제목 + 금액 칸.
+  // 제목 문구는 추가 화면과 같은 말(amountAsset·amountDebt)을 쓰고, 시세만 따로
+  marketQ: '지금 시세는 얼마예요?',
   amountEdit: '금액 고치기', // [확인 필요] 2026-11-04 F-04 1번 버튼(2026-11-11 주 버튼)
   cancel: '취소',
   rateInvalid: '0~30% 사이로 입력해 주세요', // [확인 필요] F-03g와 F-04 같은 규칙(2026-11-12 D5 = A)
@@ -223,7 +238,7 @@ export const copy = {
   createdLabel: '처음 입력한 날', // [확인 필요]
   menu: '항목 메뉴',
   principal: (amount: string) => `원금 ${amount}`,
-  owner: '명의', // [확인 필요]
+  owner: '누구 몫', // 2026-12-22 ‘명의’에서 바꿈(템플릿 줄과 같은 말)
   maturityLabel: '만기일', // [확인 필요]
   paymentLabel: '월 납입액', // [확인 필요]
   repaymentLabel: '월 상환액', // [확인 필요]
