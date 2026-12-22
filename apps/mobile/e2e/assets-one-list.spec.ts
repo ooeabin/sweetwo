@@ -271,9 +271,17 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
   await expect(page).toHaveURL(/\/assets\/i1$/);
   await page.getByRole('button', { name: '뒤로' }).locator('visible=true').first().click();
   await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
-  // 묶음 폴더의 ‘+ 파일 추가’는 그 묶음을 고른 채 F-03
+  // 2026-12-22 사용자 결정: 폴더 안 ‘+ 파일 추가’는 그 폴더의 종류를 바텀 시트로 고른다
   await invest.locator('.hg-addrow').click();
-  await expect(page).toHaveURL(/\/assets\/new\?side=asset&grp=invest$/);
+  const add = page.getByRole('dialog', { name: '어떤 파일을 추가할까요?' });
+  await expect(add).toBeVisible();
+  // 이미 있는 종류(주식)는 칩에서 빠지고, ‘기타(직접 입력)’는 늘 남는다
+  await expect(add.getByRole('button', { name: '주식', exact: true })).toHaveCount(0);
+  await expect(add.getByRole('button', { name: '기타(직접 입력)', exact: true })).toBeVisible();
+  await add.getByRole('button', { name: '펀드', exact: true }).click();
+  // 고르면 그 자리에서 파일이 생기고 상세(금액 칸 열림)로 간다
+  await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
+  expect(db.assets.at(-1)).toMatchObject({ grp: 'invest', kind: 'fund', name: '펀드', amount: 0 });
 });
 
 test('옛 F-01b 주소(/assets/trend)는 F-01로', async ({ page }) => {
@@ -348,7 +356,12 @@ test('빈 상태도 폴더 홈(2026-12-21 사용자 결정 “폴더 화면이 �
   await made.click();
   await expect(page).toHaveURL(/\/assets\/items\?grp=cash(&who=me)?$/);
   await page.getByRole('button', { name: '파일 추가' }).click();
-  await expect(page).toHaveURL(/\/assets\/new\?side=asset&grp=cash$/);
+  await page
+    .getByRole('dialog', { name: '어떤 파일을 추가할까요?' })
+    .getByRole('button', { name: '입출금 통장', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
+  expect(db.assets.at(-1)).toMatchObject({ grp: 'cash', kind: 'bank', name: '입출금 통장' });
 });
 
 

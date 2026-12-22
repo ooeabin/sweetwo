@@ -547,7 +547,12 @@ test('+ 버튼(FAB) 없음, 화면 안 ‘+ … 추가’ 줄(2026-11-09): 월 �
   await page.keyboard.press('Escape');
   await page.goto('/assets/items?grp=cash');
   await page.getByRole('button', { name: '파일 추가' }).first().click();
-  await expect(page).toHaveURL(/\/assets\/new\?side=asset&grp=cash/);
+  // 2026-12-22: 평소에는 종류 시트, 처음 입력하는 사람(공개 범위를 아직 안 고름)은 추가 화면(F-03)
+  await expect(
+    page
+      .getByRole('dialog', { name: '어떤 파일을 추가할까요?' })
+      .or(page.getByRole('heading', { name: '자산 추가' })),
+  ).toBeVisible();
   // 캘린더 Y-04: 좁은 창은 고른 날 줄 아래 ‘+ 일정 추가’ 하나(2026-12-01 사용자 결정으로
   // ‘다가오는 일정’ 머리에서 옮김), 넓은 창은 제목 줄 ‘+ 일정 추가’
   await page.goto('/calendar');

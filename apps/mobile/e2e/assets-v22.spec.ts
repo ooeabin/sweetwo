@@ -486,7 +486,7 @@ test('H-04 빈 타일(둘): “자산을 입력해 볼까요?” → F-01 빈 �
   await expect(page.getByRole('region', { name: '자산', exact: true })).toBeVisible();
   await shot(page, '2-f01-empty');
   await axe(page);
-  // 2026-12-22 ‘폴더만 추가’: 시트에서 폴더(현금성)를 만들고 → 폴더 안 ‘+ 파일 추가’로 F-03
+  // 2026-12-22 ‘폴더만 추가’: 시트에서 폴더(현금성)를 만들고 → 폴더 안 ‘+ 파일 추가’는 종류 시트
   await page
     .getByRole('region', { name: '자산', exact: true })
     .getByRole('button', { name: /^(자산|부채) 추가$/ })
@@ -497,8 +497,16 @@ test('H-04 빈 타일(둘): “자산을 입력해 볼까요?” → F-01 빈 �
     .click();
   await page.getByRole('button', { name: /현금성 폴더 열기/ }).click();
   await page.getByRole('button', { name: '파일 추가' }).click();
-  await expect(page).toHaveURL(/\/assets\/new\?side=asset&grp=cash$/);
-  // 2026-12-21 ‘대분류 = 폴더’: 폴더(묶음) 칩 → 파일(종류) 칩 두 단계
+  await page
+    .getByRole('dialog', { name: '어떤 파일을 추가할까요?' })
+    .getByRole('button', { name: '입출금 통장', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
+  await page.getByRole('textbox', { name: '금액' }).fill('23000000');
+  await page.getByRole('button', { name: '저장하기' }).click();
+  await expect.poll(() => db.assets.at(-1)?.amount).toBe(23_000_000);
+  // 추가 화면(F-03)의 묶음·종류 칩 표는 주소로 바로 열어 확인한다(2026-12-22부터 평소 길은 시트)
+  await page.goto('/assets/new?side=asset');
   const chips = page.getByRole('group', { name: '묶음', exact: true });
   await expect(chips.getByRole('button')).toHaveText([
     '현금성',
@@ -518,13 +526,6 @@ test('H-04 빈 타일(둘): “자산을 입력해 볼까요?” → F-01 빈 �
     .click();
   await heading(page, '자산 추가');
   await expect(page.getByLabel('이름', { exact: true })).toHaveValue('입출금 통장');
-  // 2026-12-21 ‘파일 먼저 만들기’: 이름만 있으면 만들 수 있고, 금액은 그 파일을 눌러 상세에서 넣는다
-  await page.getByRole('button', { name: '추가하기', exact: true }).click();
-  // 2026-12-22 ‘추가 흐름 정리’: 만들면 바로 그 파일 상세가 금액 칸이 열린 채로 뜬다
-  await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
-  await page.getByRole('textbox', { name: '금액' }).fill('23000000');
-  await page.getByRole('button', { name: '저장하기' }).click();
-  await expect.poll(() => db.assets.at(-1)?.amount).toBe(23_000_000);
   // 폴더 홈(2026-12-22 ‘순자산 영역 없앰’): 자산 머리글 합계 + 묶음 폴더
   await page.goto('/assets');
   await expect(
