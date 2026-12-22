@@ -233,9 +233,19 @@ a.hg-btn { box-sizing: border-box; max-width: 100%; text-decoration: none; }
 /* 2026-12-22 사용자 결정 “파일이 들어 있는 폴더는 폴더 안에 문서 낀 것처럼 진짜 폴더같이”:
    빈 폴더와 서류가 꽂힌 폴더를 **그림 두 벌**로 나눠 그린다(`hub-{assets|debts}-folder` / `-full`) */
 .hg-folder__art > :not(.hg-folder__n) { position: relative; z-index: 1; }
-/* 폴더 앞면에 적는 파일 수(2026-12-22 사용자 결정 “파일 몇 개 들어 있는지는 폴더 안에서, 폴더가 꾸며진 느낌으로”):
-   보조 줄에 글로 쓰지 않고 그림 위에 숫자 하나. 뜻은 버튼 이름(‘{묶음} 폴더 열기, 파일 n개’)이 함께 전한다 */
-.hg-folder__art > .hg-folder__n { position: absolute; left: 50%; top: 64%; z-index: 2; display: grid; place-items: center; width: 22px; height: 22px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--surface); font: var(--text-caption); color: var(--ink); font-variant-numeric: tabular-nums; }
+/* 폴더 앞면 오른쪽 아래에 파일 수를 인쇄하듯 적는다. 같은 개수를 버튼 이름으로도 읽는다. */
+.hg-folder__art > .hg-folder__n {
+  position: absolute;
+  inset-inline: var(--space-3);
+  inset-block-start: 65%;
+  z-index: 2;
+  transform: translateY(-50%);
+  color: var(--folder-count-ink);
+  font: var(--text-note);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
 .hg-folder__art img { width: 100%; height: 100%; object-fit: contain; }
 .hg-folder__text { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .hg-folder__title { font: var(--text-body-strong); color: var(--ink); }  /* 15/700 */

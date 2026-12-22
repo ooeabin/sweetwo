@@ -128,11 +128,10 @@ function shapeBody(s: SkelShape) {
         </div>
       );
     case 'networth':
-      // F-01 자산 관리(23 F-01, 2026-12-22 뼈대 모양 다시 맞춤): 실제 화면이 2026-12-21 ‘묶음 폴더 + 자산/부채 머리글’로
-      // 바뀌었는데 뼈대는 예전 ‘종류 줄 목록 + 순위 줄’ 모양이라 내용이 들어올 때 화면이 통째로 바뀌어 보였다.
-      // 지금 모양 그대로: 누구 것 칩 → 순자산(이름표 + 큰 금액 + 지난달 문장 + 막대) → 띠 →
-      // 자산 머리글 + 폴더 타일(3열) + ‘+ 폴더 추가’ → 얇은 선 → 부채도 같게.
-      // 칩·폴더·줄은 **실제 화면과 같은 클래스**(hg-whochips·hg-networth·hg-sides·hg-folders·hg-folder)라 자리가 튀지 않는다
+      // F-01 자산 관리(23 F-01, 2026-12-22 뼈대 모양 다시 맞춤): 지금 화면 모양 그대로 —
+      // 누구 것 칩 → 자산 머리글(이름 + 합계) + 폴더 타일(3열) + ‘+ 자산 추가’ → 얇은 선 → 부채도 같게.
+      // 2026-12-22 사용자 결정으로 순자산 큰 금액·달마다 막대는 화면에서 없어져 뼈대에도 없다.
+      // 칩·폴더·줄은 **실제 화면과 같은 클래스**(hg-whochips·hg-sides·hg-folders·hg-folder)라 자리가 튀지 않는다
       return (
         <>
           <div className="hg-form__chips hg-whochips" aria-hidden="true">
@@ -142,30 +141,6 @@ function shapeBody(s: SkelShape) {
               </span>
             ))}
           </div>
-          <section className="hg-stack hg-networth" aria-hidden="true">
-            <span className="hg-networth__label">
-              <Skel w={48} h={18} />
-            </span>
-            <span className="hg-networth__value">
-              <Skel w={200} h={36} />
-            </span>
-            <span className="hg-networth__delta">
-              <Skel w={168} h={20} />
-            </span>
-            <div className="hg-mbars hg-mbars--skel">
-              {[56, 64, 72, 80, 88, 96].map((h) => (
-                <span key={h} className="hg-mbars__col">
-                  <span className="hg-mbars__v" />
-                  <i className="hg-skel" style={{ height: h }} />
-                  <small>
-                    <Skel w={24} h={12} />
-                  </small>
-                </span>
-              ))}
-            </div>
-          </section>
-          {/* 순자산 묶음 아래 굵은 띠(실제 화면의 Band와 같은 자리). 자산 ↔ 부채 사이 얇은 선은 hg-sides가 긋는다 */}
-          <hr className="hg-band" aria-hidden="true" />
           <div className="hg-sides" aria-hidden="true">
             {[3, 1].map((n, side) => (
               <section key={side} className="hg-stack hg-side">

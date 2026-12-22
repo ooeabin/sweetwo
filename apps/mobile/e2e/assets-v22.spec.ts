@@ -269,7 +269,8 @@ test('F-08 (나) 순위 없음: 또래 가구 중간값 한 줄(광고 없음) �
   await page.goto('/assets');
   // 2026-12-21 사용자 결정 “또래 가구와 자산 비교해 보기는 이 페이지에서 제거”: F-01에는 순위 줄이 없다(홈 티저로만)
   await expect(page.getByRole('button', { name: /또래 가구와 자산 비교해 보기/ })).toHaveCount(0);
-  await expect(page.locator('.hg-networth__label')).toHaveCSS('font-size', '13px');
+  // 2026-12-22 ‘순자산 영역 없앰’: F-01에는 순자산 묶음도 없다
+  await expect(page.locator('.hg-networth')).toHaveCount(0);
   await page.goto('/assets/rank');
   // 1993년생 → 30대 중간값
   await expect(page.getByText('또래 가구 중간값은 155,850,000원이에요')).toBeVisible();

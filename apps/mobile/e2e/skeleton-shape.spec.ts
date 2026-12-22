@@ -117,20 +117,19 @@ test('W-01t 뼈대도 회색 바탕, 그 밖 화면(알림)은 흰 바탕 그대
   await expect(page.locator('.hg-frame')).not.toHaveClass(/hg-frame--alt/);
 });
 
-test('F-01 뼈대: 순자산 + 달마다 막대 + 종류별 합계 묶음(흰 바탕, 실제 화면과 같은 클래스)', async ({
+test('F-01 뼈대: 누구 것 칩 + 자산·부채 머리글 + 폴더 타일(흰 바탕, 실제 화면과 같은 클래스)', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'narrow', '좁은 창 흐름');
   await open(page, '/assets', slowAssets);
-  // 순자산 묶음은 실제 화면과 같은 hg-networth 안에 이름표·큰 금액·지난달 문장 세 자리
-  const nw = page.locator('.hg-networth');
-  await expect(nw).toBeVisible();
-  await expect(nw.locator('> * > .hg-skel')).toHaveCount(3);
-  // 달마다 순자산 막대도 실제 막대(hg-mbars) 6칸, 색만 회색
-  await expect(page.locator('.hg-mbars.hg-mbars--skel .hg-mbars__col')).toHaveCount(6);
-  // ‘자산’·‘부채’ 묶음 머리 둘 + 종류 줄(3 + 2) + 순위 줄 하나
+  // 2026-12-22 ‘순자산 영역 없앰’ + ‘뼈대는 지금 화면 모양 그대로’: 칩 셋 → 쪽 머리글 둘 + 폴더 타일 + ‘+ 추가’
+  await expect(page.locator('.hg-whochips .hg-chip')).toHaveCount(3);
+  await expect(page.locator('.hg-networth')).toHaveCount(0);
+  await expect(page.locator('.hg-mbars')).toHaveCount(0);
+  await expect(page.locator('.hg-sides .hg-side')).toHaveCount(2);
   await expect(page.locator('.hg-sechead')).toHaveCount(2);
-  await expect(page.locator('.hg-listrow')).toHaveCount(6);
+  await expect(page.locator('.hg-folders .hg-folder')).toHaveCount(4);
+  await expect(page.locator('.hg-folders .hg-folderadd')).toHaveCount(2);
   // 바탕은 실제 F-01과 같은 흰 바탕
   await expect(page.locator('.hg-frame')).not.toHaveClass(/hg-frame--alt/);
   await expect(page.locator('.hg-mhead__title')).toHaveText('자산 관리');
@@ -159,7 +158,8 @@ test('화면 문(계정을 처음 받는 중)도 주소대로 같은 모양: /as
   test.skip(info.project.name !== 'narrow', '좁은 창 흐름');
   // 계정·공간을 늦추면 화면 문(RouteLoadingFrame)이 주소로 모양을 고른다
   await open(page, '/assets', slowOf(/app_user|couple_space/));
-  await expect(page.locator('.hg-mbars.hg-mbars--skel')).toBeVisible();
+  // 2026-12-22: F-01 뼈대는 폴더 홈 모양(순자산 막대 없음)
+  await expect(page.locator('.hg-folders .hg-folder').first()).toBeVisible();
 
   await page.goto('/salary/items/goal-h');
   await expect(page.locator('.hg-form__fold')).toHaveCount(4);
