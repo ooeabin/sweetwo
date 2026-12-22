@@ -1,8 +1,15 @@
-import { trashAsset, updateAsset, type Asset } from '@sweetwo/api';
+import {
+  AssetForbiddenError,
+  trashAsset,
+  updateAsset,
+  updateIfUnchanged,
+  type Asset,
+} from '@sweetwo/api';
 import { quickChips } from '@sweetwo/core';
 import { AmountInput, BottomSheet, Button } from '@sweetwo/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { changeBand, track } from '../../shared/analytics';
 import { useRemoveConfirm } from '../../shared/confirm';
 import { sharedCopy } from '../../shared/copy';
 import { money, useMask } from '../../shared/mask';
@@ -21,16 +28,25 @@ export function AssetAmountSheet({
   asset,
   onClose,
   onSaved,
+  start = 'pick',
+  links = true,
+  partnerName = '',
 }: {
   asset: Asset;
   onClose: () => void;
   /** 저장 뒤 목록을 다시 받는다 */
   onSaved: () => Promise<unknown>;
+  /** 바로 ‘늘었어요’·‘줄었어요’ 단계로 열기(상세 F-04에서 버튼으로 열 때) */
+  start?: Step;
+  /** 1단계 아래 ‘상세 보기 / 파일 지우기’ 줄(상세에서는 이미 그 화면이라 두지 않는다) */
+  links?: boolean;
+  /** 권한 밖 저장일 때 “{이름}님 항목이라 볼 수만 있어요”에 쓸 이름 */
+  partnerName?: string;
 }) {
   const nav = useNavigate();
   const { masked } = useMask();
   const m = (v: number) => money(v, masked);
-  const [step, setStep] = useState<Step>('pick');
+  const [step, setStep] = useState<Step>(start);
   const [amount, setAmount] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   // 2026-12-22 사용자 결정 ‘상세 보기 옆에 삭제도’: 지우기는 공통 확인창(휴지통으로 간다고 알려 줌)
@@ -61,20 +77,40 @@ export function AssetAmountSheet({
     void (async () => {
       setBusy(true);
       try {
-        await updateAsset(asset.id, { amount: next, estimated: false });
+        // 늘고 준 만큼을 **지금 서버 값**에 더한다: 그 사이 상대가 고쳤으면 그 값 위에 얹는다
+        // (2026-12-22 ‘늘었어요·줄었어요’로 바뀌며 예전 충돌 고르기 화면은 필요 없어졌다)
+        const r = await updateIfUnchanged(
+          'asset',
+          asset.id,
+          { amount: next, estimated: false },
+          { amount: asset.amount },
+        );
+        if (!r.ok) {
+          const base = r.current.amount;
+          const delta = step === 'sub' ? -(amount ?? 0) : (amount ?? 0);
+          await updateAsset(asset.id, {
+            amount: Math.max(0, base + delta),
+            estimated: false,
+          });
+        }
+        // 32 4-5 fact_value_changed(자산·부채 금액). 금액 원값·이름은 보내지 않는다
+        track('fact_value_changed', {
+          field: asset.side,
+          change_band: changeBand(asset.amount, next),
+          source_screen: 'F-04',
+        });
         await onSaved();
         onClose();
-      } catch {
-        toast(copy.saveFailed);
+      } catch (e) {
+        // 권한 밖(파트너 명의라 서버가 0행을 돌려줌)은 그 뜻 그대로 알려 준다(13 공통 상태 8번)
+        toast(e instanceof AssetForbiddenError ? copy.readOnly(partnerName) : copy.saveFailed);
       } finally {
         setBusy(false);
       }
     })();
   };
   const quick =
-    asset.grp === 'real_estate' || asset.grp === 'housing_loan'
-      ? quickChips.big
-      : quickChips.small;
+    asset.grp === 'real_estate' || asset.grp === 'housing_loan' ? quickChips.big : quickChips.small;
   return (
     <BottomSheet
       title={step === 'pick' ? asset.name : step === 'add' ? copy.addAsk : copy.subAsk}
@@ -106,14 +142,16 @@ export function AssetAmountSheet({
             </Button>
           </div>
           {/* 2026-12-22 사용자 결정 ‘상세 보기 옆에 삭제도 넣자’ */}
-          <div className="hg-filesheet__links">
-            <Button variant="link" onClick={() => nav(`/assets/${asset.id}`)}>
-              {copy.moreDetail}
-            </Button>
-            <Button variant="link" className="hg-btn--danger-text" onClick={remove}>
-              {copy.fileRemove}
-            </Button>
-          </div>
+          {links && (
+            <div className="hg-filesheet__links">
+              <Button variant="link" onClick={() => nav(`/assets/${asset.id}`)}>
+                {copy.moreDetail}
+              </Button>
+              <Button variant="link" className="hg-btn--danger-text" onClick={remove}>
+                {copy.fileRemove}
+              </Button>
+            </div>
+          )}
         </div>
       ) : (
         <div

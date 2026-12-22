@@ -262,7 +262,7 @@ test('자산·부채 목록: 통장 역할 배지 없음, 투자 묶음 줄, 정
   await expect(sortBtn('금액순, 내림차순')).toBeVisible();
   await sortBtn('금액순, 내림차순').click();
   const sheet = page.getByRole('dialog', { name: '정렬' });
-  await expect(sheet.getByRole('radio')).toHaveText([/이름순/, /명의순/, /금액순/, /수정일순/]);
+  await expect(sheet.getByRole('radio')).toHaveText([/이름순/, /누구 몫순/, /금액순/, /수정일순/]);
   await expect(sheet).toContainText('큰 금액부터');
   await sheet.getByRole('radio', { name: /이름순/ }).click();
   await expect(sortBtn('이름순, 오름차순')).toBeVisible();
@@ -318,11 +318,12 @@ test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 금액 수�
   // 기록은 직접 고친 것만(23 F-04 5번, 2026-12-22 ‘수정 내역’ → ‘기록’)
   await expect(page.getByRole('region', { name: '기록' })).not.toContainText('월말 정리');
   await axe(page);
-  await page.getByRole('button', { name: '시세 바꾸기' }).click();
-  await page.getByRole('textbox', { name: '금액' }).fill('12000000');
+  // 2026-12-22: 시세도 ‘늘었어요’로 더한다(1,000만 + 200만)
+  await page.getByRole('button', { name: '늘었어요' }).click();
+  await page.getByRole('textbox', { name: '얼마나 늘었어요?' }).fill('2000000');
   await page.getByRole('button', { name: '저장하기' }).click();
-  await expect(page.getByText('저장했어요')).toBeVisible();
-  expect(db.assets.find((a) => a.id === 'a2')?.amount).toBe(12_000_000);
+  // 2026-12-22: 시트가 닫히고 금액이 바로 바뀐다(화면이 보이게 바뀌므로 Toast는 띄우지 않는다)
+  await expect.poll(() => db.assets.find((a) => a.id === 'a2')?.amount).toBe(12_000_000);
   await expect(page.getByRole('region', { name: '기록' })).toContainText('12,000,000원');
 
   // 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 상세에 공개 범위 줄이 없다
@@ -361,10 +362,9 @@ test('추가: 종류 → 이름으로 파일을 만들고, 파일을 눌러 상�
   await axe(page);
   await page.getByRole('button', { name: '추가하기' }).click();
 
-  // 2026-12-22 사용자 결정 ‘추가 흐름 정리’: 만들면 바로 그 파일 상세(F-04)가 금액 칸이 열린 채로 뜬다
+  // 2026-12-22 사용자 결정: 만들면 바로 그 파일 상세(F-04)가 금액 넣는 시트와 함께 뜬다
   await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
-  await expect(page.getByRole('textbox', { name: '금액' })).toBeVisible();
-  // 2026-12-22 사용자 결정 “이 영역 없애기”: 금액 칸 아래 글자 버튼 줄은 없다(건너뛰려면 ‹)
+  await expect(page.getByRole('textbox', { name: '얼마나 늘었어요?' })).toBeVisible();
   await expect(page.getByRole('button', { name: '잘 모르겠어요' })).toHaveCount(0);
   expect(db.assets.at(-1)).toMatchObject({
     side: 'asset',
@@ -378,7 +378,7 @@ test('추가: 종류 → 이름으로 파일을 만들고, 파일을 눌러 상�
   });
 
   // 그 자리에서 금액을 넣으면 끝난다(예전에는 폴더로 돌아가 파일을 다시 눌러야 했다)
-  await page.getByRole('textbox', { name: '금액' }).fill('1200000');
+  await page.getByRole('textbox', { name: '얼마나 늘었어요?' }).fill('1200000');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.assets.at(-1)?.amount).toBe(1_200_000);
 });
@@ -435,9 +435,9 @@ test('주택 대출: 파일을 만들고 상세에서 월 상환액을 넣으면
   await page.goto('/assets/new?side=debt');
   await pickAssetKind(page, '주택', '주택담보대출');
   await page.getByRole('button', { name: '추가하기' }).click();
-  // 2026-12-22 ‘추가 흐름 정리’: 만들면 바로 상세가 금액 칸이 열린 채로 뜬다
+  // 2026-12-22: 만들면 바로 상세 + 금액 시트
   await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
-  await page.getByRole('textbox', { name: '금액' }).fill('200000000');
+  await page.getByRole('textbox', { name: '얼마나 늘었어요?' }).fill('200000000');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.assets.at(-1)?.amount).toBe(200_000_000);
   await page.getByRole('button', { name: /월 상환액/ }).click();
@@ -451,7 +451,7 @@ test('주택 대출: 파일을 만들고 상세에서 월 상환액을 넣으면
   await expect(page.getByRole('button', { name: /월 상환액/ })).toContainText('1,200,000원');
 });
 
-test('F-04 금액 충돌(30 동기화 2장): 예빈님이 1분 안에 같은 금액을 바꿨으면 고르기 → 예빈님 값이면 그대로', async ({
+test('F-04 금액 증감은 지금 값 위에(30 동기화 2장): 예빈님이 먼저 바꿨어도 늘어난 만큼만 더한다', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -459,24 +459,21 @@ test('F-04 금액 충돌(30 동기화 2장): 예빈님이 1분 안에 같은 금
   seed(db);
   await page.goto('/assets/a1');
   await heading(page, '생활비 통장');
-  await page.getByRole('button', { name: '금액 고치기' }).click();
   const a1 = db.assets.find((a) => a.id === 'a1');
   if (!a1) throw new Error('seed');
+  // 화면을 연 뒤 예빈이 먼저 고침(300만 → 350만)
   Object.assign(a1, {
     amount: 3_500_000,
     updated_by: 'yebin',
     updated_at: new Date(NOW.getTime() - 20_000).toISOString(),
   });
-  await page.getByRole('textbox', { name: '금액' }).fill('2800000');
+  // 2026-12-22 사용자 결정 ‘늘었어요 / 줄었어요’: 예전 ‘어느 쪽으로 할까요?’ 고르기 대신
+  // 늘어난 만큼(20만)을 **지금 값**(350만)에 더해 370만이 된다
+  await page.getByRole('button', { name: '늘었어요' }).click();
+  await page.getByRole('textbox', { name: '얼마나 늘었어요?' }).fill('200000');
   await page.getByRole('button', { name: '저장하기' }).click();
-  const choice = page.getByRole('group', { name: '어느 쪽으로 할까요?' });
-  await expect(choice).toContainText('예빈님이 방금 이 값을 바꿨어요');
-  await expect(choice.getByRole('button', { name: /예빈님 값/ })).toContainText('3,500,000원');
-  await axe(page);
-  await choice.getByRole('button', { name: /예빈님 값/ }).click();
-  await expect(choice).toHaveCount(0);
-  expect(a1.amount).toBe(3_500_000);
-  await expect(page.getByRole('region', { name: '금액' })).toContainText('3,500,000원');
+  await expect.poll(() => a1.amount).toBe(3_700_000);
+  await expect(page.getByRole('group', { name: '어느 쪽으로 할까요?' })).toHaveCount(0);
 });
 
 test('자산 관리 빈 상태(F-01, 2026-12-03 안내 판): 주 버튼 → F-03 칩 표 → 그 종류를 고름', async ({
@@ -546,16 +543,14 @@ test('F-04 저장: 되돌리기 없이 그냥 저장(2026-12-04), 처음 값은 
   await heading(page, '생활비 통장');
   // 2026-12-22 사용자 결정 ‘쓸데없는 건 빼고’: 고친 적이 없으면 기록 묶음을 두지 않는다
   await expect(page.getByRole('region', { name: '기록' })).toHaveCount(0);
-  await page.getByRole('button', { name: '금액 고치기' }).click();
-  await page.getByRole('textbox', { name: '금액' }).fill('3500000');
+  // 2026-12-22 사용자 결정: 상세에서도 금액은 ‘늘었어요 / 줄었어요’로 고친다(기본 금액은 글자로만)
+  await page.getByRole('button', { name: '늘었어요' }).click();
+  await page.getByRole('textbox', { name: '얼마나 늘었어요?' }).fill('500000');
   await page.getByRole('button', { name: '저장하기' }).click();
-  await expect(page.getByText('저장했어요')).toBeVisible();
-  expect(db.assets.find((a) => a.id === 'a1')?.amount).toBe(3_500_000);
+  await expect.poll(() => db.assets.find((a) => a.id === 'a1')?.amount).toBe(3_500_000);
   // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장(잘못 고쳤으면 같은 자리에서 다시 고침)
   await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
-  await expect(page.getByRole('region', { name: '금액', exact: true })).toContainText(
-    '3,500,000원',
-  );
+  await expect(page.locator('.hg-fdhero__amt')).toHaveText('3,500,000원');
 });
 
 test('F-04 저장 실패: “저장하지 못했어요” + 원래 값, 권한 밖(0행)은 “볼 수만 있어요”(S8-16)', async ({
@@ -577,17 +572,14 @@ test('F-04 저장 실패: “저장하지 못했어요” + 원래 값, 권한 �
   });
   await page.goto('/assets/a1');
   await heading(page, '생활비 통장');
-  await page.getByRole('button', { name: '금액 고치기' }).click();
-  await page.getByRole('textbox', { name: '금액' }).fill('3500000');
+  await page.getByRole('button', { name: '늘었어요' }).click();
+  await page.getByRole('textbox', { name: '얼마나 늘었어요?' }).fill('500000');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('저장하지 못했어요')).toBeVisible();
-  await expect(page.getByRole('textbox', { name: '금액' })).toHaveCount(0);
-  await expect(page.getByRole('region', { name: '금액', exact: true })).toContainText(
-    '3,000,000원',
-  );
+  // 2026-12-22: 실패하면 금액은 그대로(상세의 큰 글자)
+  await expect(page.locator('.hg-fdhero__amt')).toHaveText('3,000,000원');
   mode = 'none';
-  await page.getByRole('button', { name: '금액 고치기' }).click();
-  await page.getByRole('textbox', { name: '금액' }).fill('3500000');
+  await page.getByRole('textbox', { name: '얼마나 늘었어요?' }).fill('500000');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('예빈님 항목이라 볼 수만 있어요')).toBeVisible();
   expect(db.assets.find((a) => a.id === 'a1')?.amount).toBe(3_000_000);
@@ -729,8 +721,9 @@ test('금리는 0~30% 소수 1자리(D5, F-03g와 F-04 같음), 보증금은 팔
   await pickAssetKind(page, '신용', '신용대출');
   await fillAssetName(page, '카드 대출');
   await page.getByRole('button', { name: '추가하기', exact: true }).click();
-  // 2026-12-22 ‘추가 흐름 정리’: 만들면 바로 상세(금액 칸 열림) — 금액은 건너뛰고 금리를 본다
+  // 2026-12-22: 만들면 상세 + 금액 시트 — 금액은 건너뛰고(Esc) 금리를 본다
   await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /금리/ }).click();
   const dlg = page.getByRole('dialog');
   const rate = dlg.getByLabel('금리', { exact: true });
@@ -765,14 +758,12 @@ test('F-04 맨 위는 W-10 모양(오렌지 채움 버튼 없음), 값 고치기
   );
   await page.goto('/assets/sv1');
   await heading(page, '여행 적금');
-  const hero = page.locator('.hg-fdhero');
-  // 2026-12-22 사용자 결정 “금액 인풋 정렬도 다른 화면들과 동일하게”: 위 작은 ‘금액’ 이름표는 없앴다
-  await expect(hero.locator('.hg-fdhero__label')).toHaveCount(0);
-  await expect(hero.locator('.hg-fdhero__amt')).toHaveText('12,000,000원');
-  // 2026-12-22 사용자 결정 ‘수정 흐름 정리’: 큰 금액 자체가 고치는 버튼(예전 ‘금액 고치기’ 줄은 없앰).
-  // 오렌지 채움 작은 버튼이나 옅은 오렌지 판은 그대로 없음
-  await expect(page.getByRole('button', { name: '금액 고치기' })).toHaveClass(/hg-fdhero__amtbtn/);
-  await expect(page.locator('.hg-btn--primary, .hg-btn--secondary')).toHaveCount(0);
+  // 2026-12-22 사용자 결정 ‘상세 보기 화면도 템플릿 상세 보기와 통일’: 월급 줄 상세(W-10)와 같은 틀 —
+  // 질문 제목 + 늘 열려 있는 금액 칸(빠른 칩). 예전 큰 금액 글자(hg-fdhero)는 보기만일 때만 쓴다
+  // 2026-12-22 사용자 결정 ‘기본 금액은 인풋이 아니라 그냥 텍스트로’: 큰 금액 글자 + ‘늘었어요 / 줄었어요’
+  await expect(page.locator('.hg-fdhero__amt')).toHaveText('12,000,000원');
+  await expect(page.getByRole('button', { name: '늘었어요' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '줄었어요' })).toBeVisible();
   await axe(page);
   await page.getByRole('button', { name: /만기일/ }).click();
   const sheet = page.getByRole('dialog', { name: '만기일' });
@@ -782,13 +773,10 @@ test('F-04 맨 위는 W-10 모양(오렌지 채움 버튼 없음), 값 고치기
   await sheet.getByRole('gridcell', { name: /^2027년 5월 21일/ }).click();
   await sheet.getByRole('button', { name: /선택$/ }).click();
   await expect(page.getByText('저장했어요')).toBeVisible();
-  // 금액 고치기: 금액 칸 + 아래 고정 주 버튼 ‘저장’
-  await page.getByRole('button', { name: '금액 고치기' }).click();
-  await expect(
-    page.locator('.hg-stickybar').getByRole('button', { name: '저장하기' }),
-  ).toBeVisible();
-  await page.getByRole('textbox', { name: '금액' }).fill('13000000');
-  await page.locator('.hg-stickybar').getByRole('button', { name: '저장하기' }).click();
-  expect(db.assets.find((a) => a.id === 'sv1')?.amount).toBe(13_000_000);
+  // 금액은 ‘늘었어요’ 시트로 더한다(1,200만 + 100만)
+  await page.getByRole('button', { name: '늘었어요' }).click();
+  await page.getByRole('textbox', { name: '얼마나 늘었어요?' }).fill('1000000');
+  await page.getByRole('button', { name: '저장하기' }).click();
+  await expect.poll(() => db.assets.find((a) => a.id === 'sv1')?.amount).toBe(13_000_000);
 });
 

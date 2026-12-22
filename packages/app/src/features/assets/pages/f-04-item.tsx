@@ -4,10 +4,8 @@ import {
   qk,
   trashAsset,
   updateAsset,
-  updateIfUnchanged,
 } from '@sweetwo/api';
 import {
-  conflictDecision,
   formatDateFull,
   formatDot,
   formatYm,
@@ -15,7 +13,6 @@ import {
   parsePaidCount,
   parseRate,
   partnerLabel,
-  quickChips,
   todayKst,
 } from '@sweetwo/core';
 import {
@@ -24,26 +21,26 @@ import {
   Band,
   BottomSheet,
   Button,
-  ConflictChoice,
   DateSheet,
   Field,
   LineChart,
   ListRow,
   Menu,
   PageHeader,
+  FormFold,
+  FormFolds,
   SectionHeader,
   ShortText,
-  StickyBar,
 } from '@sweetwo/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { changeBand, track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
 import { useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
+import { AssetAmountSheet } from '../amount-sheet';
 import { copy } from '../copy';
 import { canEdit, ownerOf, useAssetsData, useRefreshAssets } from '../data';
 import { assetFolds } from '../form-logic';
@@ -64,27 +61,16 @@ export function F04Item() {
   const nav = useNavigate();
   const d = useAssetsData();
   const refresh = useRefreshAssets();
+  const qc = useQueryClient();
   const { masked } = useMask();
   const m = (v: number) => money(v, masked);
   const history = useQuery({ queryKey: qk.assetHistory(id), queryFn: () => fetchAssetHistory(id) });
-  // 2026-12-22 ‘추가 흐름 정리’: F-03에서 파일을 만들고 바로 오면(?new=1) 금액 칸이 열린 채로 시작한다
+  // 2026-12-22 ‘추가 흐름 정리’: F-03에서 파일을 만들고 바로 오면(?new=1) 금액 넣는 시트가 열린 채로 시작한다
   const [params, setParams] = useSearchParams();
   const justMade = params.get('new') === '1';
-  const [editAmount, setEditAmountRaw] = useState<number | null | undefined>(
-    justMade ? 0 : undefined,
-  );
-  // 금액 고치기를 열 때의 값(30 동기화 2장 충돌 판정 기준)과 충돌(파트너가 1분 안에 바꿈)
-  const [openedAmount, setOpenedAmount] = useState<number | null>(null);
-  const [conflict, setConflict] = useState<{ mine: number; theirs: number } | null>(null);
-  const setEditAmount = (v: number | null | undefined) => {
-    if (v === undefined) setConflict(null);
-    setEditAmountRaw(v);
-  };
-  const startEdit = (v: number) => {
-    setOpenedAmount(v);
-    setConflict(null);
-    setEditAmountRaw(v);
-  };
+  /** 금액을 고치는 길은 파일 시트와 같은 ‘늘었어요 / 줄었어요’ 하나뿐이다(2026-12-22) */
+  const [step, setStep] = useState<'add' | 'sub' | null>(justMade ? 'add' : null);
+
   // 3번 값 수정: 고르고 있는 값과 입력 중인 글자(월 납입·상환액은 금액 칸)
   const [field, setField] = useState<ValueField | null>(null);
   // 2026-12-22 사용자 결정 ‘수정 흐름 정리’: 이름을 고칠 길이 없어서(추가할 때 정한 이름이 끝이었다) 머리 ⋯에 넣는다
@@ -130,7 +116,6 @@ export function F04Item() {
           ? copy.readOnly(d.couple?.partnerName ?? '')
           : copy.saveFailed,
       );
-      setEditAmount(undefined);
       setField(null);
       await refresh();
       return false;
@@ -144,42 +129,6 @@ export function F04Item() {
    * 2026-12-21 사용자 결정 ‘파일 먼저 만들기’로 F-03에서 금액을 받지 않게 되면서,
    * 예전 F-03 6번 ‘잘 모르겠어요’(구간 칩 → 추정으로 저장)도 상세로 옮겼다
    */
-  // 빠른 금액 칩: 집·대출처럼 금액대가 큰 묶음은 ‘+1,000만·+5,000만·+1억’, 그 밖은 ‘+1만~+100만’
-  const bigAmount = a.grp === 'real_estate' || a.grp === 'housing_loan';
-  const saveAmount = (force = false) => {
-    if (editAmount === undefined || editAmount === null) return;
-    const patch = { amount: editAmount, estimated: false };
-    const prev = { amount: a.amount, estimated: a.estimated };
-    let saved = false;
-    void run(async () => {
-      if (!force) {
-        const r = await updateIfUnchanged('asset', a.id, patch, {
-          amount: openedAmount ?? a.amount,
-        });
-        const dec = r.ok
-          ? 'same'
-          : conflictDecision(r.current, { amount: editAmount }, d.me?.id ?? '');
-        if (!r.ok && dec === 'choose') {
-          setConflict({ mine: editAmount, theirs: r.current.amount });
-          return;
-        }
-        if (dec === 'same') return void (saved = true);
-      }
-      await updateAsset(a.id, patch);
-      saved = true;
-    }).then((ok) => {
-      if (!ok || !saved) return;
-      toast(copy.saved);
-      // 32 4-5 fact_value_changed(자산·부채 금액)
-      track('fact_value_changed', {
-        field: a.side,
-        change_band: changeBand(prev.amount, patch.amount),
-        source_screen: 'F-04',
-      });
-      setEditAmount(undefined);
-      if (justMade) setParams({}, { replace: true });
-    });
-  };
   const saveName = () => {
     const next = (renameDraft ?? '').trim();
     if (!next || next === a.name) return setRenameDraft(null);
@@ -393,72 +342,16 @@ export function F04Item() {
         {/* 2026-12-22 사용자 결정 “금액 인풋 정렬도 다른 화면들과 동일하게”: 다른 금액 화면처럼 큰 금액부터 — 
             위 작은 ‘금액’ 이름표는 없앴다(화면 이름은 머리 제목, 화면 읽기 이름은 이 묶음에 그대로).
             ‘추정’ 배지는 금액 아래 보조 줄로 */}
+        {/* 2026-12-22 사용자 결정 “이 화면에서도 늘었어요·줄었어요 입력 가능하도록, 기본 금액은 인풋이 아니라
+            그냥 텍스트로 보여 주고”: 지금 금액은 읽기만 하고, 고치는 길은 파일 시트와 같은 ‘늘었어요 / 줄었어요’다 */}
         <section className="hg-fdhero" aria-label={copy.amountLabel}>
-          {editAmount !== undefined ? (
-            <div
-              className="hg-stack"
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setEditAmount(undefined);
-                if (e.key === 'Enter') saveAmount();
-              }}
-            >
-              {/* 2026-12-22 사용자 결정 “다른 화면에 있는 금액 인풋과 같도록, 퀵 버튼이랑 한글로 금액 적어 주는 거”:
-                  빠른 금액 칩 + 칸 아래 한글 읽기(“2,300만 원”)는 AmountInput이 그대로 그린다.
-                  같은 날 “잘 모르겠어요 제거하고”: 구간 칩(추정으로 저장)은 이 화면에서 없앴다 */}
-              <AmountInput
-                label={copy.amountLabel}
-                value={editAmount}
-                onChange={setEditAmount}
-                quick={bigAmount ? quickChips.big : quickChips.small}
-                allowZero
-                embedded
-              />
-              {/* 2026-12-22 사용자 결정 “이 영역 없애기”: 방금 만든 파일을 열었을 때 금액 칸 아래 두던
-                  글자 버튼 줄(‘나중에 입력할게요’·‘잘 모르겠어요’)은 없앴다 — 건너뛰려면 머리 ‹로 나가면 된다.
-                  이미 있는 금액을 고칠 때는 ‘취소’·‘잘 모르겠어요’ 그대로 */}
-              {!justMade && (
-                <div className="hg-row" style={{ gap: 'var(--space-2)' }}>
-                  <Button variant="link" onClick={() => setEditAmount(undefined)}>
-                    {copy.cancel}
-                  </Button>
-                </div>
-              )}
-              {conflict && (
-                <ConflictChoice
-                  title={copy.conflictQ}
-                  body={copy.conflictBody(nameOf(a.updated_by))}
-                  mine={{ label: copy.conflictMine, value: m(conflict.mine) }}
-                  theirs={{
-                    label: copy.conflictTheirs(nameOf(a.updated_by)),
-                    value: m(conflict.theirs),
-                  }}
-                  busy={busy}
-                  onMine={() => saveAmount(true)}
-                  onTheirs={() => setEditAmount(undefined)}
-                />
-              )}
-            </div>
-          ) : // 2026-12-22 사용자 결정 ‘수정 흐름 정리’: 큰 금액을 **바로 눌러** 고친다
-          // (예전에는 아래 ‘금액 고치기’ 줄을 눌러야 해서 눈에 보이는 금액과 누르는 곳이 달랐다).
-          // 파트너 명의는 보기만이라 버튼이 아니라 글자 그대로
-          editable ? (
-            <button
-              type="button"
-              className="hg-fdhero__amt hg-fdhero__amtbtn"
-              aria-label={market ? copy.marketEdit : copy.amountEdit}
-              onClick={() => startEdit(a.amount)}
-            >
-              {m(a.amount)}
-            </button>
-          ) : (
-            <span className="hg-fdhero__amt">{m(a.amount)}</span>
-          )}
+          <span className="hg-fdhero__amt">{m(a.amount)}</span>
           {a.estimated && (
             <p className="hg-fdhero__line">
               <Badge kind="temp">{copy.estimatedTag}</Badge>
             </p>
           )}
-          {/* 7번 안 판 수익 “+120만 원(+12%)” / “원금 980만 원”(F-02 투자 묶음 줄과 같은 표기, 2026-11-12 S8-13) */}
+          {/* 7번 안 판 수익 “+120만 원(+12%)” / “원금 980만 원” */}
           {gain !== null && a.principal !== null && (
             <p
               className="hg-fdhero__line"
@@ -473,8 +366,23 @@ export function F04Item() {
               <span>{copy.principal(m(a.principal))}</span>
             </p>
           )}
+          {editable && (
+            <div className="hg-filesheet__acts">
+              <Button variant="secondary" block onClick={() => setStep('add')}>
+                {copy.addMoney}
+              </Button>
+              <Button
+                variant="secondary"
+                block
+                disabled={a.amount <= 0}
+                onClick={() => setStep('sub')}
+              >
+                {copy.subMoney}
+              </Button>
+            </div>
+          )}
         </section>
-        {editable && editAmount === undefined && market && (
+        {editable && market && (
           <div className="hg-list hg-list--plain">
             <ListRow label={copy.sold} onClick={() => nav(`/assets/${a.id}/sold`)} />
           </div>
@@ -492,71 +400,71 @@ export function F04Item() {
             />
           </>
         )}
-        <Band />
-        <div className="hg-list hg-list--plain">
-          <ListRow
-            label={copy.owner}
-            value={
-              <span className="hg-row" style={{ gap: 'var(--space-2)' }}>
-                {o.name}
-              </span>
-            }
-          />
-          {/* 2026-12-21 사용자 결정 ‘파일 먼저 만들기’: 종류에 맞는 보조 값(만기일·회차·월 납입액·금리)은
-              아직 비어 있어도 줄을 두고 ‘정하기’로 보여 준다(예전에는 F-03에서 받아 값이 있을 때만 보였다) */}
-          {(a.maturity_date !== null || folds.includes('maturity')) && (
-            <ListRow
-              label={
-                a.kind === 'deposit_money' && a.maturity_date === null
-                  ? copy.foldContract
-                  : copy.maturityLabel
-              }
-              value={a.maturity_date !== null ? formatDateFull(a.maturity_date) : copy.foldPick}
-              onClick={editable ? () => open('maturity_date', a.maturity_date ?? '') : undefined}
-            />
-          )}
-          {(a.paid_count !== null || folds.includes('count')) && (
-            <ListRow
-              label={copy.countLabel}
-              value={a.paid_count !== null ? `${a.paid_count}${copy.paidCountUnit}` : copy.foldPick}
-              onClick={editable ? () => open('paid_count', String(a.paid_count ?? '')) : undefined}
-            />
-          )}
-          {/* 매달 내는 돈이 금리보다 먼저(23 F-03g) */}
-          {(a.monthly_payment !== null || folds.includes('payment')) && (
-            <ListRow
-              label={a.side === 'debt' ? copy.repaymentLabel : copy.paymentLabel}
-              value={a.monthly_payment !== null ? m(a.monthly_payment) : copy.foldPick}
-              onClick={
-                editable
-                  ? () => {
-                      setDraftAmount(a.monthly_payment);
-                      open('monthly_payment', '');
-                    }
-                  : undefined
-              }
-            />
-          )}
-          {(a.interest_rate !== null || folds.includes('rate')) && (
-            <ListRow
-              label={
-                a.rate_estimated ? (
-                  <span className="hg-row" style={{ gap: 'var(--space-2)' }}>
-                    {copy.rateLabel}
-                    <Badge kind="temp">{copy.estimatedTag}</Badge>
-                  </span>
-                ) : (
-                  copy.rateLabel
-                )
-              }
-              value={a.interest_rate !== null ? `${a.interest_rate}%` : copy.foldPick}
-              onClick={
-                editable ? () => open('interest_rate', String(a.interest_rate ?? '')) : undefined
-              }
-            />
-          )}
-          {/* 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 자산은 늘 둘 다 보므로 공개 범위 줄·고르기는 없앴다 */}
-        </div>
+        {/* 2026-12-22 사용자 제보 ‘디바이더가 두 개로 보임’: 흰 바탕 기본 규칙이 묶음 사이에 띠를 긋는다 —
+            여기서 Band를 또 두면 두 줄이 된다 */}
+        {/* 2026-12-22 사용자 결정 “여기선 누구 몫인지 선택은 안 됨, 본인 자산·부채는 본인이 쓰는 게 원칙임”:
+            자산·부채에는 누구 몫 고르기를 두지 않는다(만든 사람 것이고, 둘 다 본다).
+            말만 월급 줄과 맞춰 ‘명의’ 대신 ‘누구 몫’으로 쓴다(정렬 이름 등) */}
+        {/* 2026-12-22 사용자 결정 ‘상세 보기 화면도 템플릿 상세 보기와 통일해 줘’:
+            종류에 맞는 보조 값(만기일·회차·월 납입액·금리)은 월급 줄 상세와 같은 **접힌 줄**(FormFolds).
+            값이 비어 있어도 줄을 두고 ‘정하기’로 보여 준다(2026-12-21 ‘파일 먼저 만들기’) */}
+        {editable && folds.length + (a.maturity_date !== null ? 1 : 0) > 0 && (
+          <FormFolds>
+            {(a.maturity_date !== null || folds.includes('maturity')) && (
+              <FormFold
+                label={
+                  a.kind === 'deposit_money' && a.maturity_date === null
+                    ? copy.foldContract
+                    : copy.maturityLabel
+                }
+                value={a.maturity_date !== null ? formatDateFull(a.maturity_date) : undefined}
+                placeholder={copy.foldPick}
+                onClick={() => open('maturity_date', a.maturity_date ?? '')}
+              />
+            )}
+            {(a.paid_count !== null || folds.includes('count')) && (
+              <FormFold
+                label={copy.countLabel}
+                value={
+                  a.paid_count !== null ? `${a.paid_count}${copy.paidCountUnit}` : undefined
+                }
+                placeholder={copy.foldPick}
+                onClick={() => open('paid_count', String(a.paid_count ?? ''))}
+              />
+            )}
+            {/* 매달 내는 돈이 금리보다 먼저(23 F-03g) */}
+            {(a.monthly_payment !== null || folds.includes('payment')) && (
+              <FormFold
+                label={a.side === 'debt' ? copy.repaymentLabel : copy.paymentLabel}
+                value={a.monthly_payment !== null ? m(a.monthly_payment) : undefined}
+                placeholder={copy.foldPick}
+                onClick={() => {
+                  setDraftAmount(a.monthly_payment);
+                  open('monthly_payment', '');
+                }}
+              />
+            )}
+            {(a.interest_rate !== null || folds.includes('rate')) && (
+              <FormFold
+                label={a.rate_estimated ? `${copy.rateLabel} (${copy.estimatedTag})` : copy.rateLabel}
+                value={a.interest_rate !== null ? `${a.interest_rate}%` : undefined}
+                placeholder={copy.foldPick}
+                onClick={() => open('interest_rate', String(a.interest_rate ?? ''))}
+              />
+            )}
+          </FormFolds>
+        )}
+        {/* 보기만(파트너 명의)일 때는 값을 줄로 읽기만 */}
+        {!editable && (a.maturity_date !== null || a.interest_rate !== null) && (
+          <div className="hg-list hg-list--plain">
+            {a.maturity_date !== null && (
+              <ListRow label={copy.maturityLabel} value={formatDateFull(a.maturity_date)} />
+            )}
+            {a.interest_rate !== null && (
+              <ListRow label={copy.rateLabel} value={`${a.interest_rate}%`} />
+            )}
+          </div>
+        )}
         {/* 2026-12-22 사용자 결정 ‘쓸데없는 건 빼고 구조 맞추고’: 고친 적이 없으면 수정 내역 묶음을
             통째로 두지 않는다. ‘처음 입력한 날’도 이 묶음 끝으로 옮겼다 */}
         {manual.length > 0 && (
@@ -603,19 +511,6 @@ export function F04Item() {
             </section>
           </>
         )}
-        {editAmount !== undefined && (
-          <StickyBar>
-            <Button
-              variant="primary"
-              block
-              disabled={editAmount === null}
-              loading={busy}
-              onClick={() => saveAmount()}
-            >
-              {copy.saveEdit}
-            </Button>
-          </StickyBar>
-        )}
       </div>
       {editor}
       {renameSheet}
@@ -624,6 +519,22 @@ export function F04Item() {
   return (
     <>
       <MainFrame sub="detail" current="assets" columns={[body]} />
+      {step && (
+        <AssetAmountSheet
+          asset={a}
+          start={step}
+          links={false}
+          partnerName={d.couple?.partnerName ?? ''}
+          onClose={() => {
+            setStep(null);
+            if (justMade) setParams({}, { replace: true });
+          }}
+          onSaved={async () => {
+            await refresh();
+            await qc.invalidateQueries({ queryKey: qk.assetHistory(id) });
+          }}
+        />
+      )}
       {removeAsk.modal}
     </>
   );
