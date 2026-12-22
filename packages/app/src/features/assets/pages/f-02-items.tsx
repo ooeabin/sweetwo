@@ -25,12 +25,7 @@ import { money, useMask } from '../../../shared/mask';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { canEdit, ownerOf, useAssetsData, useRefreshAssets } from '../data';
-import {
-  assetGroupOf,
-  assetGroupSummaries,
-  assetSideOf,
-  type AssetGroupSummary,
-} from '../groups';
+import { assetGroupOf, assetGroupSummaries, assetSideOf, type AssetGroupSummary } from '../groups';
 
 const STALE_DAYS = 92; // 3개월 넘게 안 고친 줄 → “금액이 맞나요?”
 
@@ -163,25 +158,25 @@ export function F02Items() {
           {/* 2026-12-21 사용자 결정 “파일 내에서 구분해 줘도 될 듯”: 누구 것인지 파일 그림 위에 작은 프로필 사진
               (공동 명의는 둘 다). 글 줄은 늘리지 않는다 */}
           {who === null && (
-          <span className="hg-file__who hg-avatars" aria-hidden="true">
-            {(a.owner === 'joint' || a.owner_user_id === d.me?.id) && (
-              <PersonDot
-                name={d.couple?.myName ?? ''}
-                starter={d.me?.id === d.space?.created_by}
-                userId={d.me?.id ?? ''}
-                size="sm"
-              />
-            )}
-            {(a.owner === 'joint' ||
-              (a.owner_user_id !== null && a.owner_user_id !== d.me?.id)) && (
-              <PersonDot
-                name={partnerLabel(d.couple?.partnerName)}
-                starter={d.partnerProfile?.id === d.space?.created_by}
-                userId={d.partnerProfile?.id ?? ''}
-                size="sm"
-              />
-            )}
-          </span>
+            <span className="hg-file__who hg-avatars" aria-hidden="true">
+              {(a.owner === 'joint' || a.owner_user_id === d.me?.id) && (
+                <PersonDot
+                  name={d.couple?.myName ?? ''}
+                  starter={d.me?.id === d.space?.created_by}
+                  userId={d.me?.id ?? ''}
+                  size="sm"
+                />
+              )}
+              {(a.owner === 'joint' ||
+                (a.owner_user_id !== null && a.owner_user_id !== d.me?.id)) && (
+                <PersonDot
+                  name={partnerLabel(d.couple?.partnerName)}
+                  starter={d.partnerProfile?.id === d.space?.created_by}
+                  userId={d.partnerProfile?.id ?? ''}
+                  size="sm"
+                />
+              )}
+            </span>
           )}
         </span>
         <span className="hg-file__name">{a.name}</span>
@@ -216,7 +211,10 @@ export function F02Items() {
             <div className="hg-gainrow">
               <span>{copy.investGainLabel}</span>
               <span>
-                {copy.investGain(`${inv.gain > 0 ? '+' : '−'}${m(Math.abs(inv.gain))}`, inv.gainPct)}
+                {copy.investGain(
+                  `${inv.gain > 0 ? '+' : '−'}${m(Math.abs(inv.gain))}`,
+                  inv.gainPct,
+                )}
               </span>
             </div>
           )}
@@ -262,7 +260,8 @@ export function F02Items() {
                   label: copy.folderRemove,
                   danger: true,
                   onSelect: () =>
-                    removeAsk.ask(copy.folderName(openGrp.name), () => {
+                    // 2026-12-22 ‘추가·삭제 흐름 정리’: 폴더를 지우면 그 안 파일이 다 사라지니 제목에 개수를 적는다
+                    removeAsk.ask(copy.folderRemoveName(openGrp.name, mineInFolder.length), () => {
                       void (async () => {
                         if (busy) return;
                         setBusy(true);
@@ -311,15 +310,15 @@ export function F02Items() {
             <span />
           )}
           {rowCount > 1 && (
-          <Button
-            variant="link"
-            aria-haspopup="dialog"
-            aria-label={copy.sortDir(copy.sortName[sort.key], sort.asc)}
-            onClick={() => setSortOpen(true)}
-          >
-            {copy.sortName[sort.key]}
-            <Icon name="chevron-down" size={16} />
-          </Button>
+            <Button
+              variant="link"
+              aria-haspopup="dialog"
+              aria-label={copy.sortDir(copy.sortName[sort.key], sort.asc)}
+              onClick={() => setSortOpen(true)}
+            >
+              {copy.sortName[sort.key]}
+              <Icon name="chevron-down" size={16} />
+            </Button>
           )}
         </div>
       )}

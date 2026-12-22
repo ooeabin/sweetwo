@@ -229,11 +229,17 @@ a.hg-btn { box-sizing: border-box; max-width: 100%; text-decoration: none; }
 /* 위 가장자리 폴더 탭 띠(그래픽, 뜻은 그림·글자로 전함): 옅은 선 한 줄 */
 /* 2026-12-21 사용자 제보 “위쪽 보더에 살짝 초록빛깔 선이 보임”: 폴더 탭 띠(::before, 자산 invest 초록·부채 goal 모래색)는
    테두리에 색이 번진 것처럼 보여 없앴다. ‘폴더’ 느낌은 왼쪽 폴더 그림이 전한다 */
-.hg-folder__art { flex: none; width: 60px; height: 60px; display: grid; place-items: center; }
+.hg-folder__art { position: relative; flex: none; width: 60px; height: 60px; display: grid; place-items: center; }
+/* 2026-12-22 사용자 결정 “파일이 들어 있는 폴더는 폴더 안에 문서 낀 것처럼 진짜 폴더같이”:
+   빈 폴더와 서류가 꽂힌 폴더를 **그림 두 벌**로 나눠 그린다(`hub-{assets|debts}-folder` / `-full`) */
+.hg-folder__art > :not(.hg-folder__n) { position: relative; z-index: 1; }
+/* 폴더 앞면에 적는 파일 수(2026-12-22 사용자 결정 “파일 몇 개 들어 있는지는 폴더 안에서, 폴더가 꾸며진 느낌으로”):
+   보조 줄에 글로 쓰지 않고 그림 위에 숫자 하나. 뜻은 버튼 이름(‘{묶음} 폴더 열기, 파일 n개’)이 함께 전한다 */
+.hg-folder__art > .hg-folder__n { position: absolute; left: 50%; top: 64%; z-index: 2; display: grid; place-items: center; width: 22px; height: 22px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--surface); font: var(--text-caption); color: var(--ink); font-variant-numeric: tabular-nums; }
 .hg-folder__art img { width: 100%; height: 100%; object-fit: contain; }
 .hg-folder__text { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .hg-folder__title { font: var(--text-body-strong); color: var(--ink); }  /* 15/700 */
-.hg-folder__value { font: var(--text-caption); color: var(--slate); }  /* 13 slate(2026-12-21 타일) */
+.hg-folder__value { font: var(--text-caption); color: var(--slate); overflow-wrap: normal; word-break: keep-all; }  /* 13 slate(2026-12-21 타일). 2026-12-22 개수 + 합계 한 줄이 좁으면 금액째 다음 줄로(‘3,000,000’과 ‘원’이 갈라지지 않게) */
 /* 파일에 누구 것인지(2026-12-21 사용자 결정 “파일 내에서 구분해 줘도 될 듯”): 파일 그림 오른쪽 아래 작은 프로필 사진
    (공동이면 둘. 글 줄을 늘리지 않으려고 그림 위에 얹는다) */
 .hg-file__art { position: relative; display: grid; place-items: center; }
@@ -3247,6 +3253,10 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-fdhero__jump { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-md); }
 .hg-fdhero__label { margin: 0; font: var(--text-note); color: var(--slate); }  /* 2026-11-27 ‘버튼·색 정리’ 결정 1: 이름표는 slate(W-10 ‘모은 금액’, W-20b ‘이번 달 수입’) */
 .hg-fdhero__amt { margin: 0; font: var(--text-amount-xl); letter-spacing: -0.5px; color: var(--ink); overflow-wrap: anywhere; }
+/* 2026-12-22 사용자 결정 ‘수정 흐름 정리’: 큰 금액 자체가 고치는 버튼(F-04). 생김새는 글자 그대로, 누르는 칸만 44px 이상 */
+.hg-fdhero__amtbtn { display: block; width: 100%; padding: var(--space-2) 0; margin: calc(-1 * var(--space-2)) 0; background: none; border: 0; text-align: left; cursor: pointer; }
+.hg-fdhero__amtbtn:disabled { cursor: default; }
+.hg-fdhero__amtbtn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
 .hg-fdhero__edit { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; margin: 0; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; text-align: left; cursor: pointer; }
 .hg-fdhero__edit > svg { flex: none; color: var(--slate); }
 .hg-fdhero__bar { height: 6px; margin-top: var(--space-4); border-radius: var(--radius-full); background: var(--bar-track); overflow: hidden; }

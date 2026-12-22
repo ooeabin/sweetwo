@@ -1,8 +1,5 @@
 import { insertAsset, qk, setAssetShareDefault } from '@sweetwo/api';
-import {
-  assetChip,
-  type AssetSide,
-} from '@sweetwo/core';
+import { assetChip, type AssetSide } from '@sweetwo/core';
 import {
   BottomSheet,
   Chip,
@@ -116,7 +113,7 @@ export function F03AssetAdd() {
         await setAssetShareDefault(vis);
         void qc.invalidateQueries({ queryKey: qk.me });
       }
-      await insertAsset({
+      const newId = await insertAsset({
         side,
         grp,
         kind,
@@ -145,9 +142,10 @@ export function F03AssetAdd() {
         is_first: isFirst,
       });
       await refresh();
-      toast(copy.fileMade(name.trim()));
-      // 2026-12-21: 만든 파일이 있는 폴더(F-02)로 — 그 파일을 누르면 F-04에서 상세를 넣는다
-      nav(assetSidePath(side), { replace: true });
+      // 2026-12-22 사용자 결정(‘추가 흐름 정리’): 만들고 끝나는 게 아니라 **바로 금액을 넣게** 상세(F-04)를
+      // 금액 입력 상태로 연다. 예전에는 폴더 목록으로 돌아가 Toast “눌러서 자세히 입력해 주세요”로 알렸는데,
+      // Toast를 놓치면 0원짜리 파일만 남아 끝난 줄 알았다. 금액은 그 화면에서 건너뛸 수 있다
+      nav(newId ? `/assets/${newId}?new=1` : assetSidePath(side), { replace: true });
     } catch {
       // 13 공통 상태 10번 저장 실패(2026-11-12 S8-16). 입력값은 그대로라 다시 누르면 됨
       toast(copy.saveFailed);
@@ -174,6 +172,8 @@ export function F03AssetAdd() {
             1) 폴더(대분류) 고르기 → 2) 파일(소분류) 고르기 → 이름. 폴더 안 ‘+ 파일 추가’로 들어오면 1은 이미 골라져 있다.
             예전 ‘자주 쓰는 것’ 칩 표(대·소분류를 섞어 한 번에 고르던 것)는 이 결정으로 없앴다 */}
         <FormSection title={copy.folderQ}>
+          {/* 2026-12-22 ‘추가 흐름 정리’: 폴더가 어디서 생기는지 한 줄로(‘폴더 추가’라는 말을 없앤 대신) */}
+          {!params.get('grp') && <p className="hg-help">{copy.folderAutoHelp}</p>}
           <div className="hg-form__chips" role="group" aria-label={copy.groupLabel}>
             {groups.map((x) => (
               <Chip key={x.key} small selected={grp === x.key} onClick={() => pickGroup(x.key)}>
@@ -199,23 +199,23 @@ export function F03AssetAdd() {
           </FormSection>
         )}
         {kind && (
-        <FormSection title={copy.formNameQ}>
-          <ShortText
-            label={copy.formNameQ}
-            value={name}
-            onChange={(v) => {
-              setName(v);
-              setDupOk(false);
-            }}
-            max={20}
-            autoFocus={false}
-          />
-          {sameName && dupOk && (
-            <p className="hg-banner hg-banner--info" role="alert" style={{ margin: 0 }}>
-              <span>{copy.sameName}</span>
-            </p>
-          )}
-        </FormSection>
+          <FormSection title={copy.formNameQ}>
+            <ShortText
+              label={copy.formNameQ}
+              value={name}
+              onChange={(v) => {
+                setName(v);
+                setDupOk(false);
+              }}
+              max={20}
+              autoFocus={false}
+            />
+            {sameName && dupOk && (
+              <p className="hg-banner hg-banner--info" role="alert" style={{ margin: 0 }}>
+                <span>{copy.sameName}</span>
+              </p>
+            )}
+          </FormSection>
         )}
         {firstVis && kind && (
           <FormSection title={copy.formVisQ}>
@@ -245,4 +245,3 @@ export function F03AssetAdd() {
     </>
   );
 }
-

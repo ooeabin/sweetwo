@@ -11,6 +11,8 @@ export function FolderCard({
   title,
   value,
   tone,
+  filled,
+  count,
   onClick,
   ariaLabel,
 }: {
@@ -21,9 +23,22 @@ export function FolderCard({
   value: ReactNode;
   /** 자산/부채 구분(테두리·탭 색 살짝 달라짐은 토큰으로) */
   tone?: 'asset' | 'debt';
+  /**
+   * 안에 파일이 있으면 종이가 끼워진 모양(2026-12-22 사용자 결정 “파일이 들어 있는 폴더는
+   * 폴더 안에 문서 낀 것처럼 진짜 폴더같이”): 폴더 그림 뒤로 파일 그림(`hub-file`)이 살짝 올라와 보인다
+   */
+  filled?: boolean;
+  /**
+   * 폴더 그림 안에 적는 파일 수(2026-12-22 사용자 결정 “파일 몇 개 들어 있는지는 폴더 안에서 보이면 좋겠는데
+   * 폴더가 꾸며진 느낌으로”): 보조 줄에 글로 쓰지 않고 폴더 앞면에 숫자 하나로 얹는다
+   */
+  count?: number;
   onClick?: () => void;
   ariaLabel?: string;
 }) {
+  // 2026-12-22 사용자 결정 “폴더에 문서 있는 모습도 예쁘게”: 파일이 들어 있는 폴더는 서류가 꽂힌 그림으로 바꾼다
+  // (`{art}-full`, 없으면 빈 폴더 그림 그대로)
+  const full = filled && art ? `${art}-full` : undefined;
   return (
     <button
       type="button"
@@ -33,7 +48,12 @@ export function FolderCard({
     >
       {art && hasIllustration(art) ? (
         <span className="hg-folder__art">
-          <Illustration name={art} />
+          {count !== undefined && count > 0 && (
+            <span className="hg-folder__n" aria-hidden="true">
+              {count}
+            </span>
+          )}
+          <Illustration name={full && hasIllustration(full) ? full : art} />
         </span>
       ) : null}
       <span className="hg-folder__text">

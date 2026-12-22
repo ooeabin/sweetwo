@@ -1,16 +1,10 @@
-import {
-  assetOwnership,
-  formatWon,
-  formatYm,
-  partnerLabel,
-  type AssetSide,
-} from '@sweetwo/core';
-import { AddRow, Band, Button, Chip, FolderCard, MonthBars, SectionHeader } from '@sweetwo/ui';
+import { assetOwnership, partnerLabel, type AssetSide } from '@sweetwo/core';
+import { AddRow, Button, Chip, FolderCard, SectionHeader } from '@sweetwo/ui';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PersonDot } from '../../../shared/person';
 import { track } from '../../../shared/analytics';
-import { money, moneyShort, useMask } from '../../../shared/mask';
-import { netWorthTrend, SkelBody } from '../../frame';
+import { money, useMask } from '../../../shared/mask';
+import { SkelBody } from '../../frame';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
 import { useAssetsData } from '../data';
@@ -54,7 +48,6 @@ export function F01Summary() {
   } else if (d.loading) {
     body = <SkelBody shape="networth" />;
   } else {
-    const nw = d.nw;
     /**
      * 누구 몫 칩(2026-12-21 사용자 결정, W-02와 같은 모양): 사람 칩은 그 사람 명의 + 공동 명의,
      * ‘전체’는 모두. 파트너 칩에는 파트너가 ‘총액만’으로 보여 준 묶음 합계도 함께 든다
@@ -68,16 +61,9 @@ export function F01Summary() {
     const items =
       who === 'all' ? d.items : d.items.filter(who === 'me' ? mineOf : partnersOf);
     const sums = who === 'me' ? [] : d.sums;
-    const any = d.items.length > 0 || d.sums.length > 0;
     // 2026-12-21 사용자 결정 “자산 관리에서 항목이 하나도 없을 때도 폴더 화면이 제일 먼저 보이게 해”:
     // 예전 빈 상태(안내 판 GuideEmpty + 주 버튼 ‘자산 입력하기’, 2026-12-03)는 없앴다. 비어 있어도 폴더 홈을
-    // 그대로 보여 주고(순자산 0원, 막대는 기록이 없어 숨김, 폴더 카드 둘은 ‘항목 0개’), 추가는 폴더를 열어 ‘+ 파일 추가’로 한다
-    const trend = any ? netWorthTrend(d.history, nw) : null;
-    const change = trend?.change ?? null;
-    const series = trend ? trend.series.slice(-6) : [];
-    const now = series[series.length - 1];
-    // 끝 값은 폭이 좁아 짧은 표기(11 공통 6장 예외 표, 막대 위 값과 같은 자리): “8,780만”
-    const short = (v: number) => moneyShort(v, masked).replace(/\u00a0원$/, '');
+    // 그대로 보여 주고(쪽 합계 0원, 폴더 없음), 추가는 ‘+ 자산 추가’·‘+ 부채 추가’로 한다
     /**
      * 묶음 폴더 하나(2026-12-21 사용자 결정 ‘묶음 폴더 + 자산/부채 머리글’): 그 묶음 합계 + 항목 수.
      * 누르면 그 묶음만 연다(F-02 `?grp=`). 예전 ‘자산/부채 폴더 카드 둘’은 폴더가 둘뿐이라 폴더답지 않고
@@ -118,7 +104,10 @@ export function F01Summary() {
         tone={s}
         title={g.name}
         value={m(g.total)}
-        ariaLabel={copy.folderOpen(g.name)}
+        // 2026-12-22 사용자 결정 “파일 몇 개 들어 있는지는 폴더 안에서, 폴더가 꾸며진 느낌으로”
+        filled={g.count > 0}
+        count={g.count}
+        ariaLabel={copy.folderOpen(g.name, g.count)}
         onClick={() => {
           track('asset_folder_opened', { side: s });
           // 2026-12-21 사용자 결정: 사람 칩으로 들어간 폴더는 그 사람 파일만 보이고 프로필 사진은 숨긴다
@@ -152,7 +141,7 @@ export function F01Summary() {
             <AddRow
               className="hg-folderadd"
               art={s === 'debt' ? 'hub-debts-folder' : 'hub-assets-folder'}
-              label={copy.addFolderRow}
+              label={copy.addSideRow(s)}
               onClick={() => nav(`/assets/new?side=${s}`)}
             />
             )}
@@ -172,33 +161,8 @@ export function F01Summary() {
         )}
         {/* 2026-12-21 사용자 결정 “누구 몫 칩은 순자산 위에 있어야지”(W-02와 같은 자리) */}
         {chips}
-        <section className="hg-stack hg-networth" aria-label={copy.ourNetWorth}>
-          <span className="hg-networth__label">{copy.ourNetWorth}</span>
-          <span className="hg-networth__value">{any ? m(nw.net) : formatWon(0)}</span>
-          {change !== null && change !== 0 && (
-            // 증감 금액만 invest-ink(늘면 초록, 줄면 살구, 2026-11-27 ‘버튼·색 정리’ 자산 그래프 증감 예외)
-            <span className={change > 0 ? 'hg-networth__delta' : 'hg-networth__delta is-down'}>
-              {copy.lastMonth} <b>{m(Math.abs(change))}</b> {change > 0 ? copy.grew : copy.shrank}
-            </span>
-          )}
-          {/* 달마다 순자산 막대(23 F-01 4번 MonthBars 그대로, 최근 6달, 이번 달만 진하게 + 값). 기록이 2달 미만이면 없음.
-              보기만(2026-11-30 사용자 결정: 첫 화면에 예전 막대, 따로 보는 F-01b는 없앰) */}
-          {now && series.length >= 2 && (
-            <MonthBars
-              label={`${copy.monthly}, ${formatYm(now.month)} ${m(now.net)}`}
-              nowText={short(now.net)}
-              bars={series.map((x, i) => ({
-                key: x.month,
-                label: `${Number(x.month.slice(5, 7))}월`,
-                value: x.net,
-                tip: `${formatYm(x.month)} ${m(x.net)}`,
-                now: i === series.length - 1,
-              }))}
-            />
-          )}
-        </section>
-        {/* 2026-12-21 사용자 결정 “순자산 영역 아래에 굵은 디바이더, 자산/부채는 얇은 디바이더로” */}
-        <Band />
+        {/* 2026-12-22 사용자 결정 “순자산 보여 주는 영역은 빼자, 자산과 부채 각각 액수만 보여 줘도 충분할 듯”:
+            순자산 큰 금액·지난달 문장·달마다 순자산 막대를 모두 없앴다(쪽 합계는 자산·부채 머리글에 있다) */}
         <div className="hg-sides">
           {sideBlock('asset')}
           {sideBlock('debt')}

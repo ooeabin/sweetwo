@@ -2,8 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding } from './mocks';
 
-// 자산 관리 ‘A안 한 장 목록’ + ‘그래프 먼저’(2026-11-30, docs/spec/23-assets.md F-01·F-02): 하위 탭 없이 순자산(평가금액)
-// → 달마다 순자산 막대(보기만) → 자산·부채 머리글과 묶음 폴더 타일(한 줄에 셋). 폴더 → F-02 그 묶음.
+// 자산 관리 폴더 홈(docs/spec/23-assets.md F-01·F-02, 2026-12-22 ‘순자산 영역 없앰’): 하위 탭 없이
+// 누구 것 칩 → 자산·부채 머리글(쪽 합계)과 묶음 폴더 타일(한 줄에 셋). 폴더 → F-02 그 묶음.
 // SHOTS=1이면 /tmp/shots/ab3-after-*.png 캡처(좁은 창·라이트·다크)
 
 const NOW = new Date('2026-10-07T10:00:00+09:00');
@@ -186,7 +186,7 @@ const shot = async (page: Page, name: string, projects: string[]) => {
   await page.screenshot({ path: `/tmp/shots/${name}.png`, fullPage: true });
 };
 
-test('F-01 폴더 홈: 순자산 → 막대 → 자산·부채 머리글과 묶음 폴더 타일, 하위 탭 없음', async ({
+test('F-01 폴더 홈: 자산·부채 머리글과 묶음 폴더 타일, 하위 탭 없음(순자산·막대 없음)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -198,10 +198,9 @@ test('F-01 폴더 홈: 순자산 → 막대 → 자산·부채 머리글과 묶�
 
   // 하위 탭(요약/자산/부채)은 없앰
   await expect(page.getByRole('tablist')).toHaveCount(0);
-  // 순자산 = 자산(180 + 6 + 4 + 9.6 + 6.2 + 3 = 208.8백만) − 부채(121백만) = 87.8백만, 지난달 81백만 → 6.8백만 늘었어요
-  const nw = page.getByRole('region', { name: '순자산', exact: true });
-  await expect(nw).toContainText('87,800,000원');
-  await expect(nw).toContainText('지난달보다 6,800,000원 늘었어요');
+  // 2026-12-22 사용자 결정 “순자산 보여 주는 영역은 빼자, 자산과 부채 각각 액수만”: 순자산 금액·지난달 줄·막대 없음
+  await expect(page.getByRole('region', { name: '순자산', exact: true })).toHaveCount(0);
+  await expect(page.locator('.hg-mbars')).toHaveCount(0);
 
   // 2026-12-21 사용자 결정 ‘묶음 폴더 + 자산/부채 머리글’: 폴더 = 묶음(예금·적금, 부동산…), 자산/부채는 머리글
   const assetBlock = page.getByRole('region', { name: '자산', exact: true });
@@ -211,25 +210,12 @@ test('F-01 폴더 홈: 순자산 → 막대 → 자산·부채 머리글과 묶�
   const realEstate = page.getByRole('button', { name: '부동산 폴더 열기' });
   await expect(realEstate.locator('.hg-folder__value')).toHaveText('180,000,000원');
   // 쪽마다 ‘+ 파일 추가’ 한 줄
-  await expect(assetBlock.getByRole('button', { name: '폴더 추가' })).toBeVisible();
-  await expect(debtBlock.getByRole('button', { name: '폴더 추가' })).toBeVisible();
+  await expect(assetBlock.getByRole('button', { name: '자산 추가' })).toBeVisible();
+  await expect(debtBlock.getByRole('button', { name: '부채 추가' })).toBeVisible();
 
   // 2026-12-21 사용자 결정: 순위 줄은 이 화면에서 없앴다(홈 티저 H-17로만 간다)
   await expect(page.getByRole('button', { name: '또래 가구와 자산 비교해 보기' })).toHaveCount(0);
-  // 막대는 첫 화면 순자산 바로 아래(예전 F-01 막대 그대로, 최근 6달 + 이번 달 값), 보기만(F-01b 없음, 2026-11-30)
-  const bars = nw.getByRole('img', { name: '달마다 순자산, 2026년 10월 87,800,000원' });
-  await expect(bars).toHaveClass(/hg-mbars/);
-  await expect(nw.getByRole('button', { name: /달마다 순자산/ })).toHaveCount(0);
-  await expect(bars.locator('.hg-mbars__col small')).toHaveText([
-    '5월',
-    '6월',
-    '7월',
-    '8월',
-    '9월',
-    '10월',
-  ]);
-  await expect(bars.locator('.hg-mbars__col.is-now')).toContainText('8,780만');
-  await expect(page.locator('.hg-listrow--nav', { hasText: '달마다 순자산' })).toHaveCount(0);
+  await expect(page.getByText('달마다 순자산')).toHaveCount(0);
   // 2026-12-21 폴더 타일: 이름 15/700 + 그 아래 합계 13 slate
   await expect(realEstate.locator('.hg-folder__title')).toHaveText('부동산');
   await expect(realEstate.locator('.hg-folder__title')).toHaveCSS('font-size', '15px');
@@ -331,22 +317,24 @@ test('빈 상태도 폴더 홈(2026-12-21 사용자 결정 “폴더 화면이 �
   db.assets.length = 0;
   db.partnerSums.length = 0;
   await page.goto('/assets');
-  // 안내 판(GuideEmpty)은 없애고 폴더 홈을 그대로 — 순자산 0원 + 자산·부채 머리글 + ‘+ 파일 추가’
+  // 안내 판(GuideEmpty)은 없애고 폴더 홈을 그대로 — 자산·부채 머리글(합계 0원) + 추가 칸
   await expect(page.getByRole('heading', { name: '우리 자산, 한 곳에서 보기' })).toHaveCount(0);
   await expect(page.locator('.hg-guide__step-title')).toHaveCount(0);
-  await expect(page.locator('.hg-networth__value')).toHaveText('0원');
+  await expect(
+    page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__count'),
+  ).toHaveText('0원');
   // 2026-12-21 ‘묶음 폴더’: 항목이 없으면 폴더도 없고, 쪽마다 ‘+ 파일 추가’만 남는다
   await expect(page.locator('.hg-folder')).toHaveCount(0);
   await expect(page.getByRole('region', { name: '자산', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: '부채', exact: true })).toBeVisible();
-  // 달마다 막대는 기록이 없어 그리지 않는다
-  await expect(page.locator('.hg-monthbars')).toHaveCount(0);
+  // 2026-12-22 사용자 결정으로 순자산 금액·달마다 막대는 화면에서 없앴다
+  await expect(page.locator('.hg-mbars')).toHaveCount(0);
   await axe(page);
   await shot(page, 'ab3-after-f01-empty', ['narrow']);
-  // 추가는 ‘자산’ 머리글 아래 ‘+ 파일 추가’
+  // 2026-12-22 ‘추가 흐름 정리’: 입구 이름은 하는 일 그대로 ‘자산 추가’·‘부채 추가’ 하나
   await page
     .getByRole('region', { name: '자산', exact: true })
-    .getByRole('button', { name: '폴더 추가' })
+    .getByRole('button', { name: '자산 추가' })
     .click();
   await expect(page).toHaveURL(/\/assets\/new\?side=asset$/);
 });
@@ -363,7 +351,7 @@ test('한쪽만 입력하면 빈 쪽(부채)은 폴더 없이 ‘+ 파일 추가
   const debt = page.getByRole('region', { name: '부채', exact: true });
   await expect(debt.locator('.hg-folder')).toHaveCount(0);
   await expect(debt.locator('.hg-sechead__count')).toHaveText('0원');
-  await debt.getByRole('button', { name: '폴더 추가' }).click();
+  await debt.getByRole('button', { name: '부채 추가' }).click();
   await expect(page).toHaveURL(/\/assets\/new\?side=debt$/);
 });
 
@@ -417,7 +405,8 @@ test('폴더 지우기(2026-12-21 사용자 결정): 폴더 안 내 파일을 �
   await page.getByRole('button', { name: '항목 메뉴' }).click();
   await page.getByRole('menuitem', { name: '폴더 지우기' }).click();
   const ask = page.getByRole('alertdialog');
-  await expect(ask).toContainText('현금성 폴더를 지울까요?');
+  // 2026-12-22 ‘삭제 흐름 정리’: 폴더를 지우면 그 안 파일이 다 사라지니 제목이 개수를 말한다
+  await expect(ask).toContainText('현금성 폴더의 파일 2개를 지울까요?');
   await expect(ask).toContainText('휴지통에서 30일 안에 되살릴 수 있어요');
   await ask.getByRole('button', { name: '지울게요' }).click();
   await expect(page).toHaveURL(/\/assets$/);
@@ -481,8 +470,8 @@ test('파트너 자산은 보기만(2026-12-21 사용자 결정): 파트너 칩�
   await page.goto('/assets');
   const chips = page.getByRole('group', { name: '누구 것을 볼까요?' });
   await chips.getByRole('button', { name: '예빈' }).click();
-  // 파트너 것을 볼 때는 ‘+ 폴더 추가’가 없다
-  await expect(page.getByRole('button', { name: '폴더 추가' })).toHaveCount(0);
+  // 파트너 것을 볼 때는 추가 칸이 없다
+  await expect(page.getByRole('button', { name: /^(자산|부채) 추가$/ })).toHaveCount(0);
   // 비어 있는 쪽은 문구 한 줄(2026-12-21)
   await expect(page.getByText('예빈님이 입력한 부채가 없어요')).toBeVisible();
   // 파트너 명의 자산 상세는 ‘보기만’(금액 고치기·⋯ 없음)

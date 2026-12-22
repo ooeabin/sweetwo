@@ -173,7 +173,7 @@ function seed(db: MemDb, joined = true) {
   });
 }
 
-test('요약: 순자산(평가금액 기준), 지난달 대비, 합계(재기획: 이번 달 카드·계획·정산 요약 없음)', async ({
+test('요약: 자산·부채 쪽 합계(평가금액 기준, 재기획: 이번 달 카드·계획·정산 요약 없음)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -191,10 +191,8 @@ test('요약: 순자산(평가금액 기준), 지난달 대비, 합계(재기획
   await expect(page).toHaveURL(/\/assets$/);
   // 2026-12-21: 기본은 내 것 칩이라 둘의 합계를 보려면 ‘전체’로
   await page.getByRole('group', { name: '누구 것을 볼까요?' }).getByRole('button', { name: '전체' }).click();
-  // 2026-11-13 평가금액 기준: 3 + 10 + 2 + 파트너 총액만 440 = 1,940만, 부채 100만 → 1,840만(지난달 평가 1,600만)
-  const nw = page.getByRole('region', { name: '순자산', exact: true });
-  await expect(nw).toContainText('18,400,000원');
-  await expect(nw).toContainText('지난달보다 2,400,000원 늘었어요');
+  // 2026-12-22 사용자 결정 ‘순자산 영역 없앰’: 쪽 합계(머리글)로만 본다. 평가금액 기준 3 + 10 + 2 + 파트너 총액만 440 = 1,940만
+  await expect(page.getByRole('region', { name: '순자산', exact: true })).toHaveCount(0);
   // 예전 ‘예상 순자산’ 줄은 한 숫자 + 전환으로
   await expect(page.locator('.hg-listrow', { hasText: '예상 순자산' })).toHaveCount(0);
   // 2026-11-30 ‘원금으로 보기’ 전환은 없앰
@@ -213,71 +211,7 @@ test('요약: 순자산(평가금액 기준), 지난달 대비, 합계(재기획
   await expect(page.getByRole('button', { name: /신용대출/ })).toContainText('금액이 맞나요?');
 });
 
-test('F-01 순자산 아래 달마다 순자산 막대(최근 6달, 이번 달만 진하게 + 값, 보기만)', async ({
-  page,
-}) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  seed(db);
-  // 2025년 9월부터 14달(앞의 빈 달은 그래프에서 뺌)
-  db.netWorth = [
-    { month: '2025-07-01', net: 0, expected: 0 },
-    ...Array.from({ length: 14 }, (_, i) => {
-      const d = new Date(Date.UTC(2025, 8 + i, 1)).toISOString().slice(0, 10);
-      return { month: d, net: 10_000_000 + i * 300_000, expected: 10_000_000 + i * 400_000 };
-    }),
-  ];
-  db.me.card_main = true;
-  db.categories.push(
-    { id: 'cat-eat', name: '외식·배달', sort: 1, enabled: true, deleted_at: null },
-    { id: 'cat-shop', name: '쇼핑', sort: 2, enabled: true, deleted_at: null },
-  );
-  db.closes.push(
-    {
-      id: 'close-8',
-      status: 'done',
-      deleted_at: null,
-      income: 6_000_000,
-      closed_at: '2026-08-26T01:00:00Z',
-      label_month: '2026-08-01',
-      spends: [
-        { category_id: 'cat-eat', amount: 400_000, deleted_at: null },
-        { category_id: 'cat-shop', amount: 250_000, deleted_at: null },
-      ],
-      bigs: [],
-      deposits: [],
-    },
-    {
-      id: 'close-9',
-      status: 'done',
-      deleted_at: null,
-      income: 6_000_000,
-      closed_at: '2026-09-26T01:00:00Z',
-      label_month: '2026-09-01',
-      spends: [
-        { category_id: 'cat-eat', amount: 480_000, deleted_at: null },
-        { category_id: 'cat-shop', amount: 200_000, deleted_at: null },
-      ],
-      bigs: [],
-      deposits: [{ name: '주택청약', amount: 1_000_000, deleted_at: null }],
-    },
-  );
-
-  // 2026-11-30 막대는 F-01 순자산 아래에서 보기만(F-01b 없앰)
-  await page.goto('/assets');
-  const bars = page.getByRole('img', { name: '달마다 순자산, 2026년 10월 18,400,000원' });
-  await expect(bars).toBeVisible();
-  await expect(bars.locator('.hg-mbars__col small')).toHaveText([
-    '5월',
-    '6월',
-    '7월',
-    '8월',
-    '9월',
-    '10월',
-  ]);
-  await expect(bars.locator('.hg-mbars__col.is-now')).toContainText('1,840만');
-  await axe(page);
-});
+// 2026-12-22 사용자 결정 ‘순자산 영역 없앰’: F-01 달마다 순자산 막대 검사는 화면과 함께 없앴다
 
 test('자산·부채 목록: 통장 역할 배지 없음, 투자 묶음 줄, 정렬 칩(묶음 안, 기억)', async ({
   page,
@@ -429,9 +363,10 @@ test('추가: 종류 → 이름으로 파일을 만들고, 파일을 눌러 상�
   await axe(page);
   await page.getByRole('button', { name: '추가하기' }).click();
 
-  // 만든 파일이 있는 폴더로(0원), Toast는 ‘눌러서 자세히’
-  await expect(page).toHaveURL(/\/assets\/items\?side=asset$/);
-  await expect(page.getByText('여행 적금 파일을 만들었어요. 눌러서 자세히 입력해 주세요')).toBeVisible();
+  // 2026-12-22 사용자 결정 ‘추가 흐름 정리’: 만들면 바로 그 파일 상세(F-04)가 금액 칸이 열린 채로 뜬다
+  await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
+  await expect(page.getByRole('textbox', { name: '금액' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '나중에 입력할게요' })).toBeVisible();
   expect(db.assets.at(-1)).toMatchObject({
     side: 'asset',
     grp: 'deposit',
@@ -443,10 +378,7 @@ test('추가: 종류 → 이름으로 파일을 만들고, 파일을 눌러 상�
     visibility: 'sum',
   });
 
-  // 파일을 누르면 상세(F-04)에서 금액·만기일·월 납입액을 넣는다
-  await page.getByRole('button', { name: /여행 적금/ }).first().click();
-  await expect(page).toHaveURL(/\/assets\/[^/]+$/);
-  await page.getByRole('button', { name: '금액 고치기' }).click();
+  // 그 자리에서 금액을 넣으면 끝난다(예전에는 폴더로 돌아가 파일을 다시 눌러야 했다)
   await page.getByRole('textbox', { name: '금액' }).fill('1200000');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.assets.at(-1)?.amount).toBe(1_200_000);
@@ -502,9 +434,8 @@ test('상세: 잘 모르겠어요 → 구간 칩 → ‘추정’으로 저장, 
   await page.goto('/assets/new');
   await pickAssetKind(page, '예금·적금', '적금');
   await page.getByRole('button', { name: '추가하기' }).click();
-  await expect(page).toHaveURL(/\/assets\/items\?side=asset$/);
-  await page.getByRole('button', { name: /^적금/ }).first().click();
-  await page.getByRole('button', { name: '금액 고치기' }).click();
+  // 2026-12-22 ‘추가 흐름 정리’: 만들면 바로 그 파일 상세가 금액 칸이 열린 채로 뜬다
+  await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
   await page.getByRole('button', { name: '잘 모르겠어요' }).click();
   await page.getByRole('button', { name: '1~3천' }).click();
   await expect.poll(() => db.assets.at(-1)?.amount).toBe(20_000_000);
@@ -522,10 +453,8 @@ test('주택 대출: 파일을 만들고 상세에서 월 상환액을 넣으면
   await page.goto('/assets/new?side=debt');
   await pickAssetKind(page, '주택', '주택담보대출');
   await page.getByRole('button', { name: '추가하기' }).click();
-  await expect(page).toHaveURL(/\/assets\/items\?side=debt$/);
-  // 2026-12-21: 금액·월 상환액 같은 상세는 파일을 눌러 F-04에서 넣는다
-  await page.getByRole('button', { name: /주택담보대출/ }).first().click();
-  await page.getByRole('button', { name: '금액 고치기' }).click();
+  // 2026-12-22 ‘추가 흐름 정리’: 만들면 바로 상세가 금액 칸이 열린 채로 뜬다
+  await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
   await page.getByRole('textbox', { name: '금액' }).fill('200000000');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.assets.at(-1)?.amount).toBe(200_000_000);
@@ -702,9 +631,8 @@ test('합계가 999억을 넘으면 “999억+”(S8-02): 요약, 목록, 홈 �
         created_by: me,
       }),
     );
-  await page.goto('/assets');
-  await expect(page.getByRole('region', { name: '순자산', exact: true })).toContainText('999억+');
-  // 2026-12-21 쪽 머리글 합계와 묶음 폴더 합계
+  await page.goto('/assets?who=all');
+  // 2026-12-21 쪽 머리글 합계와 묶음 폴더 합계(2026-12-22 순자산 영역은 없앰)
   await expect(
     page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__count'),
   ).toHaveText('999억+');
@@ -820,8 +748,9 @@ test('금리는 0~30% 소수 1자리(D5, F-03g와 F-04 같음), 보증금은 팔
   await pickAssetKind(page, '신용', '신용대출');
   await fillAssetName(page, '카드 대출');
   await page.getByRole('button', { name: '추가하기', exact: true }).click();
-  await expect(page).toHaveURL(/\/assets\/items\?side=debt$/);
-  await page.getByRole('button', { name: /카드 대출/ }).first().click();
+  // 2026-12-22 ‘추가 흐름 정리’: 만들면 바로 상세(금액 칸 열림) — 금액은 건너뛰고 금리를 본다
+  await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
+  await page.getByRole('button', { name: '나중에 입력할게요' }).click();
   await page.getByRole('button', { name: /금리/ }).click();
   const dlg = page.getByRole('dialog');
   const rate = dlg.getByLabel('금리', { exact: true });
@@ -859,8 +788,9 @@ test('F-04 맨 위는 W-10 모양(오렌지 채움 버튼 없음), 값 고치기
   const hero = page.locator('.hg-fdhero');
   await expect(hero.locator('.hg-fdhero__label')).toHaveText('금액');
   await expect(hero.locator('.hg-fdhero__amt')).toHaveText('12,000,000원');
-  // 같은 동작은 항목 줄(›), 오렌지 채움 작은 버튼이나 옅은 오렌지 판 없음
-  await expect(page.getByRole('button', { name: '금액 고치기' })).toHaveClass(/hg-listrow/);
+  // 2026-12-22 사용자 결정 ‘수정 흐름 정리’: 큰 금액 자체가 고치는 버튼(예전 ‘금액 고치기’ 줄은 없앰).
+  // 오렌지 채움 작은 버튼이나 옅은 오렌지 판은 그대로 없음
+  await expect(page.getByRole('button', { name: '금액 고치기' })).toHaveClass(/hg-fdhero__amtbtn/);
   await expect(page.locator('.hg-btn--primary, .hg-btn--secondary')).toHaveCount(0);
   await axe(page);
   await page.getByRole('button', { name: /만기일/ }).click();
