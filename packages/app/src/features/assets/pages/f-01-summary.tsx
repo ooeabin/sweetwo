@@ -1,5 +1,13 @@
 import { assetOwnership, partnerLabel, type AssetSide } from '@sweetwo/core';
-import { AddRow, BottomSheet, Button, Chip, FolderCard, SectionHeader } from '@sweetwo/ui';
+import {
+  AddRow,
+  BottomSheet,
+  Button,
+  Chip,
+  FolderCard,
+  ListRow,
+  SectionHeader,
+} from '@sweetwo/ui';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PersonDot } from '../../../shared/person';
@@ -8,7 +16,8 @@ import { money, useMask } from '../../../shared/mask';
 import { SkelBody } from '../../frame';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
-import { useAssetGroups, useAssetsData } from '../data';
+import { canEdit, useAssetGroups, useAssetsData, useRefreshAssets } from '../data';
+import { AssetAmountSheet } from '../amount-sheet';
 import { useEmptyFolders } from '../empty-folders';
 import { assetGroupPath, assetGroupSummaries } from '../groups';
 
@@ -23,6 +32,7 @@ type AssetWho = 'me' | 'partner' | 'all';
 export function F01Summary() {
   const nav = useNavigate();
   const d = useAssetsData();
+  const refresh = useRefreshAssets();
   /**
    * 고른 칩은 주소에 둔다(2026-12-21 제보 “내 프로필 탭에서 폴더 들어갔다 나오면 전체 탭으로 옮겨져 있음”):
    * 폴더를 열었다 ‹로 돌아와도 보던 칩 그대로다
@@ -41,6 +51,8 @@ export function F01Summary() {
    * 바로 폴더만 추가되게 하자”): 어떤 쪽 시트를 열었는지
    */
   const [addSide, setAddSide] = useState<AssetSide | null>(null);
+  // 2026-12-22 ‘전체 탭은 목록’: 줄을 누르면 화면을 넘기지 않고 금액 시트
+  const [editing, setEditing] = useState<(typeof d.items)[number] | null>(null);
   const assetGroups = useAssetGroups('asset');
   const debtGroups = useAssetGroups('debt');
   // 이미 파일이 있는 폴더(쪽:묶음)는 다시 만들 수 없다
@@ -130,6 +142,11 @@ export function F01Summary() {
         }}
       />
     );
+    /** ‘전체’ 목록용: 그 쪽 파일을 묶음 순서대로 한 줄씩(엑셀처럼 한눈에) */
+    const assetRows = (s: AssetSide) =>
+      assetGroupSummaries(items, sums, s).flatMap((g) => g.rows);
+    const groupNameOf = (s: AssetSide, grp: string) =>
+      (s === 'asset' ? assetGroups : debtGroups).find((g) => g.key === grp)?.name ?? '';
     /** 한 쪽(자산/부채) 묶음: 머리글 + 폴더들 + ‘+ 파일 추가’ */
     const sideBlock = (s: AssetSide) => {
       const real = assetGroupSummaries(items, sums, s);
@@ -164,6 +181,30 @@ export function F01Summary() {
               {copy.sideEmptyPartner(partnerLabel(d.couple?.partnerName), s)}
             </p>
           )}
+          {/* 2026-12-22 사용자 결정 “전체 탭에서는 폴더·파일 개념 말고 엑셀이나 리스트같이 한눈에 보기 쉽게”:
+              ‘전체’에서는 폴더 타일 대신 **한 줄씩 목록**(이름 + 묶음 + 금액). 누르면 금액 시트가 바로 뜬다 */}
+          {who === 'all' ? (
+            <>
+              <div className="hg-list hg-list--plain">
+                {assetRows(s).map((a) => (
+                  <ListRow
+                    key={a.id}
+                    label={a.name}
+                    sub={groupNameOf(s, a.grp)}
+                    value={m(a.amount)}
+                    chevron={false}
+                    onClick={() => (canEdit(a, d.me?.id) ? setEditing(a) : nav(`/assets/${a.id}`))}
+                  />
+                ))}
+              </div>
+              <AddRow
+                block
+                label={copy.addSideRow(s)}
+                expanded={addSide === s}
+                onClick={() => setAddSide(s)}
+              />
+            </>
+          ) : (
           <div className="hg-folders">
             {groups.map((g) => folder(s, g))}
             {who !== 'partner' && (
@@ -176,6 +217,7 @@ export function F01Summary() {
               />
             )}
           </div>
+          )}
         </section>
       );
     };
@@ -234,6 +276,13 @@ export function F01Summary() {
     <>
       <AssetsFrame>{body}</AssetsFrame>
       {sheet}
+      {editing && (
+        <AssetAmountSheet
+          asset={editing}
+          onClose={() => setEditing(null)}
+          onSaved={refresh}
+        />
+      )}
     </>
   );
 }

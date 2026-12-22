@@ -192,9 +192,8 @@ test('F-01 폴더 홈: 자산·부채 머리글과 묶음 폴더 타일, 하위 
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
+  // 2026-12-22 사용자 결정 ‘전체 탭은 목록’: 폴더 타일은 사람 칩(내 것·파트너)에서 본다
   await page.goto('/assets');
-  // 2026-12-21: 기본은 내 것 칩이라 합계를 보려면 ‘전체’로
-  await page.getByRole('group', { name: '누구 것을 볼까요?' }).getByRole('button', { name: '전체' }).click();
 
   // 하위 탭(요약/자산/부채)은 없앰
   await expect(page.getByRole('tablist')).toHaveCount(0);
@@ -205,7 +204,8 @@ test('F-01 폴더 홈: 자산·부채 머리글과 묶음 폴더 타일, 하위 
   // 2026-12-21 사용자 결정 ‘묶음 폴더 + 자산/부채 머리글’: 폴더 = 묶음(예금·적금, 부동산…), 자산/부채는 머리글
   const assetBlock = page.getByRole('region', { name: '자산', exact: true });
   const debtBlock = page.getByRole('region', { name: '부채', exact: true });
-  await expect(assetBlock.locator('.hg-sechead__count')).toHaveText('208,800,000원');
+  // 내 것 칩: 내 명의 + 공동(파트너 ‘총액만’ 합계는 빠진다)
+  await expect(assetBlock.locator('.hg-sechead__count')).toHaveText('204,800,000원');
   await expect(debtBlock.locator('.hg-sechead__count')).toHaveText('121,000,000원');
   const realEstate = page.getByRole('button', { name: '부동산 폴더 열기' });
   await expect(realEstate.locator('.hg-folder__value')).toHaveText('180,000,000원');
@@ -243,10 +243,12 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  await page.goto('/assets?who=all');
+  await page.goto('/assets');
   // 2026-12-21 사용자 결정 ‘묶음 폴더’: 폴더 하나 = 묶음 하나, 머리 제목도 묶음 이름
-  await page.getByRole('button', { name: '투자 폴더 열기' }).click();
-  await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
+  await page.getByRole('button', { name: /투자 폴더 열기/ }).click();
+  await expect(page).toHaveURL(/\/assets\/items\?grp=invest(&who=me)?$/);
+  // 파트너 ‘총액만’ 합계까지 보려면 사람 거르기 없이(내 것 칩으로 들어가면 내 파일만 보인다)
+  await page.goto('/assets/items?grp=invest');
   await expect(page.getByRole('heading', { name: '투자', exact: true }).first()).toBeVisible();
   // 2026-12-21 사용자 결정 “제목이 헤더 제목과 반복됨”: 폴더 하나를 열면 묶음 머리를 두지 않는다
   await expect(page.locator('.hg-detail .hg-sechead__title')).toHaveCount(0);
@@ -266,10 +268,15 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
   await axe(page);
   await shot(page, 'ab3-after-group', ['narrow']);
 
-  // 항목 → F-04, ‹ = 그 side 폴더 열기
+  // 2026-12-22 사용자 결정 “이미 입력된 파일 클릭했을 때도 화면 넘어가지 않고 바텀 시트로”:
+  // 파일을 누르면 상세로 가지 않고 금액 시트가 뜬다
   await invest.getByRole('button', { name: /내 주식/ }).click();
-  await expect(page).toHaveURL(/\/assets\/i1$/);
-  await page.getByRole('button', { name: '뒤로' }).locator('visible=true').first().click();
+  const edit = page.getByRole('dialog', { name: '얼마 입력할까요?' });
+  await expect(edit).toContainText('내 주식');
+  await expect(edit.getByRole('textbox', { name: '금액' })).toHaveValue('6,000,000');
+  await edit.getByRole('textbox', { name: '금액' }).fill('6500000');
+  await edit.getByRole('button', { name: '저장하기' }).click();
+  await expect.poll(() => db.assets.find((a) => a.id === 'i1')?.amount).toBe(6_500_000);
   await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
   // 2026-12-22 사용자 결정: 폴더 안 ‘+ 파일 추가’는 그 폴더의 종류를 바텀 시트로 고른다
   await invest.locator('.hg-addrow').click();
@@ -284,7 +291,7 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
   const amountStep = page.getByRole('dialog', { name: '얼마 입력할까요?' });
   await amountStep.getByRole('textbox', { name: '금액' }).fill('2500000');
   await amountStep.getByRole('button', { name: '저장하기' }).click();
-  await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
+  await expect(page).toHaveURL(/\/assets\/items\?grp=invest(&who=me)?$/);
   await expect.poll(() => db.assets.at(-1)?.name).toBe('펀드');
   expect(db.assets.at(-1)).toMatchObject({
     grp: 'invest',

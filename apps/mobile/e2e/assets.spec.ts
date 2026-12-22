@@ -189,8 +189,6 @@ test('요약: 자산·부채 쪽 합계(평가금액 기준, 재기획: 이번 �
     .first()
     .click();
   await expect(page).toHaveURL(/\/assets$/);
-  // 2026-12-21: 기본은 내 것 칩이라 둘의 합계를 보려면 ‘전체’로
-  await page.getByRole('group', { name: '누구 것을 볼까요?' }).getByRole('button', { name: '전체' }).click();
   // 2026-12-22 사용자 결정 ‘순자산 영역 없앰’: 쪽 합계(머리글)로만 본다. 평가금액 기준 3 + 10 + 2 + 파트너 총액만 440 = 1,940만
   await expect(page.getByRole('region', { name: '순자산', exact: true })).toHaveCount(0);
   // 예전 ‘예상 순자산’ 줄은 한 숫자 + 전환으로
@@ -200,7 +198,8 @@ test('요약: 자산·부채 쪽 합계(평가금액 기준, 재기획: 이번 �
   // 2026-12-21 ‘묶음 폴더 + 자산/부채 머리글’: 쪽 합계는 머리글, 폴더는 묶음마다
   const assetBlock = page.getByRole('region', { name: '자산', exact: true });
   const debtBlock = page.getByRole('region', { name: '부채', exact: true });
-  await expect(assetBlock.locator('.hg-sechead__count')).toHaveText('19,400,000원');
+  // 내 것 칩(기본): 내 명의 + 공동만. 파트너 ‘총액만’ 440만은 ‘전체’ 목록에서 본다
+  await expect(assetBlock.locator('.hg-sechead__count')).toHaveText('13,000,000원');
   await expect(debtBlock.locator('.hg-sechead__count')).toHaveText('1,000,000원');
   await expect(page.getByRole('button', { name: /이번 달 계획/ })).toHaveCount(0);
   await expect(page.getByRole('tab')).toHaveCount(0);
@@ -289,10 +288,11 @@ test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 금액 수�
   seed(db);
 
   // 2026-12-20 하위 탭 없음, 폴더 카드 → 폴더 열기(F-02 ?side=), 그 side 안 묶음 섹션
-  await page.goto('/assets?who=all');
+  await page.goto('/assets');
   await expect(page.getByRole('tablist')).toHaveCount(0);
-  await page.getByRole('button', { name: '투자 폴더 열기' }).click();
-  await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
+  // 2026-12-22 ‘전체 탭은 목록’: 폴더는 사람 칩에서 열고, 파트너 합계까지 보려면 주소로 연다
+  await page.getByRole('button', { name: /투자 폴더 열기/ }).click();
+  await page.goto('/assets/items?grp=invest');
   const invest = page.getByRole('region', { name: '투자' });
   await expect(invest).toContainText('예빈님 자산 2개');
   await expect(invest).toContainText('4,400,000원');
@@ -445,8 +445,9 @@ test('주택 대출: 파일을 만들고 상세에서 월 상환액을 넣으면
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.assets.at(-1)?.monthly_payment).toBe(1_200_000);
   await page.goto('/assets/items?grp=housing_loan');
-  // 2026-12-21 파일 타일에는 이름·금액만(월 상환액은 상세에서 본다)
-  await page.getByRole('button', { name: /주택담보대출/ }).first().click();
+  // 2026-12-21 파일 타일에는 이름·금액만(월 상환액은 상세에서 본다. 2026-12-22부터 타일은 금액 시트라 주소로 연다)
+  const id = db.assets.at(-1)?.id ?? '';
+  await page.goto(`/assets/${id}`);
   await expect(page.getByRole('button', { name: /월 상환액/ })).toContainText('1,200,000원');
 });
 
@@ -612,8 +613,8 @@ test('합계가 999억을 넘으면 “999억+”(S8-02): 요약, 목록, 홈 �
         created_by: me,
       }),
     );
-  await page.goto('/assets?who=all');
-  // 2026-12-21 쪽 머리글 합계와 묶음 폴더 합계(2026-12-22 순자산 영역은 없앰)
+  await page.goto('/assets');
+  // 2026-12-21 쪽 머리글 합계와 묶음 폴더 합계(2026-12-22 순자산 영역은 없앰, 전체 탭은 목록이라 내 것 칩에서 본다)
   await expect(
     page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__count'),
   ).toHaveText('999억+');

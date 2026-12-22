@@ -26,6 +26,7 @@ import { sharedCopy } from '../../../shared/copy';
 import { toast } from '../../../shared/toast';
 import { money, useMask } from '../../../shared/mask';
 import { LoadingFrame, MainFrame } from '../../frame';
+import { AssetAmountSheet } from '../amount-sheet';
 import { copy } from '../copy';
 import { dropEmptyFolder } from '../empty-folders';
 import { canEdit, ownerOf, useAssetGroups, useAssetsData, useRefreshAssets } from '../data';
@@ -101,6 +102,11 @@ export function F02Items() {
    */
   const [pick, setPick] = useState<{ kind: string; name: string } | null>(null);
   const [amountDraft, setAmountDraft] = useState<number | null>(null);
+  /**
+   * 2026-12-22 사용자 결정 “이미 입력된 파일 클릭했을 때도 화면 넘어가지 않고 바텀 시트로 동일하게”:
+   * 파일을 누르면 상세로 넘어가지 않고 같은 금액 시트가 뜬다(이름·종류별 값·지우기는 그 시트의 ‘자세히 보기’)
+   */
+  const [editing, setEditing] = useState<Asset | null>(null);
   const kinds = useAssetGroups(side ?? 'asset');
   // 2026-12-21 사용자 결정 “폴더 삭제 가능해야 함”: 폴더 안 내 파일을 모두 휴지통으로 보낸다
   const [busy, setBusy] = useState(false);
@@ -170,6 +176,12 @@ export function F02Items() {
     setAmountDraft(null);
     setFileSheet(true);
   };
+  /** 이미 있는 파일을 누르면 금액 시트로(화면을 넘기지 않는다) */
+  const openEdit = (a: Asset) => {
+    // 파트너 명의는 보기만이라 예전처럼 상세로(거기서 ‘볼 수만 있어요’를 알려 준다)
+    if (!canEdit(a, d.me?.id)) return nav(`/assets/${a.id}`);
+    setEditing(a);
+  };
   /** 고른 종류·이름·금액으로 파일 하나를 만든다(시트 안에서 끝나고 화면은 그대로) */
   const makeFile = () => {
     if (!openGrp || busy || !pick) return;
@@ -208,17 +220,16 @@ export function F02Items() {
     const o = ownerOf(a, d);
     const updated = todayKst(new Date(a.updated_at)); // KST 날짜
     const stale = daysBetween(updated, today) > STALE_DAYS;
-    const tags = [
-      a.estimated ? copy.estimatedTag : null,
-      stale ? copy.checkAmount : null,
-    ].filter(Boolean);
+    const tags = [a.estimated ? copy.estimatedTag : null, stale ? copy.checkAmount : null].filter(
+      Boolean,
+    );
     return (
       <button
         key={a.id}
         type="button"
         className="hg-file"
         aria-label={`${a.name} ${m(a.amount)}, ${o.name}`}
-        onClick={() => nav(`/assets/${a.id}`)}
+        onClick={() => openEdit(a)}
       >
         <span className="hg-file__art">
           <Illustration name="hub-file" />
@@ -413,6 +424,9 @@ export function F02Items() {
             onClick={openAdd}
           />
         </div>
+      )}
+      {editing && (
+        <AssetAmountSheet asset={editing} onClose={() => setEditing(null)} onSaved={refresh} />
       )}
       {fileSheet && openGrp && (
         <BottomSheet
