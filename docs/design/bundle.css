@@ -354,6 +354,12 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 /* 2026-11-23: 시트가 화면보다 길면 본문(hg-sheet__body)만 스크롤하고 제목 줄과 아래 버튼(hg-sheet__actions)은 늘 보임 */
 .hg-sheet__body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: inherit; overflow-y: auto; overscroll-behavior: contain; margin-inline: calc(var(--space-1) * -1); padding-inline: var(--space-1); }
 .hg-sheet__body > * { margin: 0; }
+/* 자산 파일 시트 1단계(2026-12-22 사용자 결정 ‘파일을 눌렀을 때 추가할지 뺄지 묻고 상세 보기 버튼도’):
+   지금 금액 → 한 줄에 같은 폭 버튼 둘 → 가운데 글자 버튼. 시트가 짧아 스크롤이 생기지 않게 간격을 묶음에서 정한다 */
+.hg-filesheet { display: flex; flex-direction: column; gap: var(--space-4); }
+.hg-filesheet__amt { margin: 0; font: var(--text-amount-xl); letter-spacing: -0.4px; color: var(--ink); }
+.hg-filesheet__acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.hg-filesheet > .hg-btn.hg-btn--link { align-self: center; margin-block: 0; }  /* 누름칸 44는 안쪽 여백으로 지키고, 음수 margin은 시트에서 스크롤을 만들어 뺀다 */
 .hg-sheet__actions { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
 @media (prefers-reduced-motion: no-preference) { .hg-scrim--sheet > .hg-sheet { animation: hg-sheet-in var(--dur-base) var(--ease-out); } }
 @keyframes hg-sheet-in { from { transform: translateY(24px); } }

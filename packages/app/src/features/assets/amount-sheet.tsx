@@ -68,24 +68,23 @@ export function AssetAmountSheet({
       }
     >
       {step === 'pick' ? (
-        <div className="hg-stack">
-          {/* 지금 금액을 먼저 보여 주고 무엇을 할지 고른다 */}
-          <p className="hg-fdhero__amt" style={{ margin: 0 }}>
-            {m(asset.amount)}
-          </p>
-          <div className="hg-row" style={{ gap: 'var(--space-2)' }}>
-            <Button variant="secondary" onClick={() => setStep('add')}>
+        // 지금 금액 → 무엇을 할지(한 줄에 둘, 같은 폭) → 상세 보기(가운데 글자 버튼)
+        <div className="hg-filesheet">
+          <p className="hg-filesheet__amt">{m(asset.amount)}</p>
+          <div className="hg-filesheet__acts">
+            <Button variant="secondary" block onClick={() => setStep('add')}>
               {copy.addMoney}
             </Button>
             <Button
               variant="secondary"
+              block
               disabled={asset.amount <= 0}
               onClick={() => setStep('sub')}
             >
               {copy.subMoney}
             </Button>
           </div>
-          <Button variant="link" onClick={() => nav(`/assets/${asset.id}`)}>
+          <Button variant="link" block onClick={() => nav(`/assets/${asset.id}`)}>
             {copy.moreDetail}
           </Button>
         </div>
