@@ -229,8 +229,7 @@ test('F-03e: 기본값을 이미 골랐으면 파일을 만들 때 묻지 않고
   // 2026-12-22 ‘추가 흐름 정리’: 만들면 바로 그 파일 상세로
   await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
   expect(db.assets.at(-1)).toMatchObject({ visibility: 'private' });
-  // 상세에서 공개 범위를 바꾼다
-  await page.getByRole('button', { name: '나중에 입력할게요' }).click();
+  // 상세에서 공개 범위를 바꾼다(금액 칸이 열려 있어도 아래 줄은 그대로 누를 수 있다)
   await page.getByRole('button', { name: /공개 범위/ }).click();
   await expect(page.getByRole('radio', { name: /총액만 보여 주기/ })).toBeVisible();
 });

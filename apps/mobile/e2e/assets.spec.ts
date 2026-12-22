@@ -366,7 +366,8 @@ test('추가: 종류 → 이름으로 파일을 만들고, 파일을 눌러 상�
   // 2026-12-22 사용자 결정 ‘추가 흐름 정리’: 만들면 바로 그 파일 상세(F-04)가 금액 칸이 열린 채로 뜬다
   await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
   await expect(page.getByRole('textbox', { name: '금액' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '나중에 입력할게요' })).toBeVisible();
+  // 2026-12-22 사용자 결정 “이 영역 없애기”: 금액 칸 아래 글자 버튼 줄은 없다(건너뛰려면 ‹)
+  await expect(page.getByRole('button', { name: '잘 모르겠어요' })).toHaveCount(0);
   expect(db.assets.at(-1)).toMatchObject({
     side: 'asset',
     grp: 'deposit',
@@ -436,6 +437,9 @@ test('상세: 잘 모르겠어요 → 구간 칩 → ‘추정’으로 저장, 
   await page.getByRole('button', { name: '추가하기' }).click();
   // 2026-12-22 ‘추가 흐름 정리’: 만들면 바로 그 파일 상세가 금액 칸이 열린 채로 뜬다
   await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
+  // 2026-12-22 “이 영역 없애기”: 만든 직후 화면에는 글자 버튼 줄이 없다 — 상세를 다시 열어 금액을 눌러 고친다
+  await page.goto(page.url().replace('?new=1', ''));
+  await page.getByRole('button', { name: '금액 고치기' }).click();
   await page.getByRole('button', { name: '잘 모르겠어요' }).click();
   await page.getByRole('button', { name: '1~3천' }).click();
   await expect.poll(() => db.assets.at(-1)?.amount).toBe(20_000_000);
@@ -750,7 +754,6 @@ test('금리는 0~30% 소수 1자리(D5, F-03g와 F-04 같음), 보증금은 팔
   await page.getByRole('button', { name: '추가하기', exact: true }).click();
   // 2026-12-22 ‘추가 흐름 정리’: 만들면 바로 상세(금액 칸 열림) — 금액은 건너뛰고 금리를 본다
   await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
-  await page.getByRole('button', { name: '나중에 입력할게요' }).click();
   await page.getByRole('button', { name: /금리/ }).click();
   const dlg = page.getByRole('dialog');
   const rate = dlg.getByLabel('금리', { exact: true });

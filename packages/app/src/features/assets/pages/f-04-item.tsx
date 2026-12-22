@@ -419,21 +419,19 @@ export function F04Item() {
                 allowZero
                 embedded
               />
-              <div className="hg-row" style={{ gap: 'var(--space-2)' }}>
-                {/* 2026-12-22 ‘추가 흐름 정리’: 방금 만든 파일이면 금액을 건너뛸 수 있다고 말로 알려 준다 */}
-                <Button
-                  variant="link"
-                  onClick={() => {
-                    setEditAmount(undefined);
-                    if (justMade) setParams({}, { replace: true });
-                  }}
-                >
-                  {justMade ? copy.amountLater : copy.cancel}
-                </Button>
-                <Button variant="link" onClick={() => setBandOpen(true)}>
-                  {copy.unsure}
-                </Button>
-              </div>
+              {/* 2026-12-22 사용자 결정 “이 영역 없애기”: 방금 만든 파일을 열었을 때 금액 칸 아래 두던
+                  글자 버튼 줄(‘나중에 입력할게요’·‘잘 모르겠어요’)은 없앴다 — 건너뛰려면 머리 ‹로 나가면 된다.
+                  이미 있는 금액을 고칠 때는 ‘취소’·‘잘 모르겠어요’ 그대로 */}
+              {!justMade && (
+                <div className="hg-row" style={{ gap: 'var(--space-2)' }}>
+                  <Button variant="link" onClick={() => setEditAmount(undefined)}>
+                    {copy.cancel}
+                  </Button>
+                  <Button variant="link" onClick={() => setBandOpen(true)}>
+                    {copy.unsure}
+                  </Button>
+                </div>
+              )}
               {conflict && (
                 <ConflictChoice
                   title={copy.conflictQ}
