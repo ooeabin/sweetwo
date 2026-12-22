@@ -240,16 +240,17 @@ a.hg-btn { box-sizing: border-box; max-width: 100%; text-decoration: none; }
   inset-block-start: 65%;
   z-index: 2;
   transform: translateY(-50%);
-  color: var(--folder-count-ink);
+  color: var(--folder-count-asset-ink);
   font: var(--text-note);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
+.hg-folder--debt .hg-folder__n { color: var(--folder-count-debt-ink); }
 .hg-folder__art img { width: 100%; height: 100%; object-fit: contain; }
 .hg-folder__text { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .hg-folder__title { font: var(--text-body-strong); color: var(--ink); }  /* 15/700 */
-.hg-folder__value { font: var(--text-caption); color: var(--slate); overflow-wrap: normal; word-break: keep-all; }  /* 13 slate(2026-12-21 타일). 2026-12-22 개수 + 합계 한 줄이 좁으면 금액째 다음 줄로(‘3,000,000’과 ‘원’이 갈라지지 않게) */
+.hg-folder__value { font: var(--text-caption); color: var(--slate); overflow-wrap: normal; word-break: keep-all; }  /* 13 slate(2026-12-21 타일). 2026-12-22 금액이 좁으면 ‘3,000,000’과 ‘원’이 갈라지지 않고 통째로 다음 줄로 */
 /* 파일에 누구 것인지(2026-12-21 사용자 결정 “파일 내에서 구분해 줘도 될 듯”): 파일 그림 오른쪽 아래 작은 프로필 사진
    (공동이면 둘. 글 줄을 늘리지 않으려고 그림 위에 얹는다) */
 .hg-file__art { position: relative; display: grid; place-items: center; }

@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (ec56ea82). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (dfcd4cb0). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -241,16 +241,17 @@ a.hg-btn { box-sizing: border-box; max-width: 100%; text-decoration: none; }
   inset-block-start: 65%;
   z-index: 2;
   transform: translateY(-50%);
-  color: var(--folder-count-ink);
+  color: var(--folder-count-asset-ink);
   font: var(--text-note);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
+.hg-folder--debt .hg-folder__n { color: var(--folder-count-debt-ink); }
 .hg-folder__art img { width: 100%; height: 100%; object-fit: contain; }
 .hg-folder__text { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .hg-folder__title { font: var(--text-body-strong); color: var(--ink); }  /* 15/700 */
-.hg-folder__value { font: var(--text-caption); color: var(--slate); overflow-wrap: normal; word-break: keep-all; }  /* 13 slate(2026-12-21 타일). 2026-12-22 개수 + 합계 한 줄이 좁으면 금액째 다음 줄로(‘3,000,000’과 ‘원’이 갈라지지 않게) */
+.hg-folder__value { font: var(--text-caption); color: var(--slate); overflow-wrap: normal; word-break: keep-all; }  /* 13 slate(2026-12-21 타일). 2026-12-22 금액이 좁으면 ‘3,000,000’과 ‘원’이 갈라지지 않고 통째로 다음 줄로 */
 /* 파일에 누구 것인지(2026-12-21 사용자 결정 “파일 내에서 구분해 줘도 될 듯”): 파일 그림 오른쪽 아래 작은 프로필 사진
    (공동이면 둘. 글 줄을 늘리지 않으려고 그림 위에 얹는다) */
 .hg-file__art { position: relative; display: grid; place-items: center; }
