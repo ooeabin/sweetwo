@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (81bdb869). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (95ad2f88). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -385,12 +385,13 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-foldpeek { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-4); margin-top: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-alt); }
 .hg-foldpeek__item { display: flex; align-items: center; gap: var(--space-2); min-width: 0; font: var(--text-caption); color: var(--slate); word-break: keep-all; }
 .hg-foldpeek__item::before { content: ""; flex: none; width: 3px; height: 3px; border-radius: 50%; background: var(--stone); }
-/* 자산 목록 보기(F-01 `?view=list`, 2026-12-23 사용자 결정 ‘리스트로 볼 때 더 가독성 좋게’):
-   묶음 머리(이름 15/700 + 소계 13 slate) 아래에 그 묶음 파일 줄들. 줄마다 묶음 이름을 되풀이하지 않는다.
+/* 자산 목록 보기(F-01 `?view=list`, 2026-12-23 사용자 결정 ‘리스트로 볼 때 더 가독성 좋게’ →
+   같은 날 ‘대분류와 소분류 구분이 잘 안 됨’): 대분류(묶음)는 **화면 폭을 꽉 채운 옅은 회색 띠**에
+   폴더 아이콘 + 작은 글자(13/700 slate)로, 소분류(파일)는 그 아래 흰 바탕 줄(17/400 ink)로 둔다.
    금액은 고정폭 숫자로 자릿수를 맞춘다(숫자 글꼴 규칙의 ‘표처럼 줄 맞추는 숫자’) */
-.hg-asetgrp + .hg-asetgrp { margin-top: var(--space-5); }
-.hg-asetgrp__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-2); border-bottom: 1px solid var(--hairline); }
-.hg-asetgrp__name { font: var(--text-body-strong); }
+.hg-asetgrp + .hg-asetgrp { margin-top: var(--space-4); }
+.hg-asetgrp__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-inline: calc(-1 * var(--space-6)); padding: var(--space-2) var(--space-6); background: var(--surface-alt); }
+.hg-asetgrp__name { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--text-caption); font-weight: var(--weight-bold); color: var(--slate); }
 .hg-asetgrp__sum { font: var(--text-caption); color: var(--slate); font-variant-numeric: tabular-nums; }
 .hg-asetgrp .hg-listrow__value { font-variant-numeric: tabular-nums; }
 .hg-filesheet__links { display: flex; justify-content: center; gap: var(--space-5); }
