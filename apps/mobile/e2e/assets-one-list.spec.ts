@@ -368,8 +368,10 @@ test('빈 상태도 폴더 홈(2026-12-21 사용자 결정 “폴더 화면이 �
   const sheet = page.getByRole('dialog', { name: '어떤 폴더를 추가할까요?' });
   await expect(sheet).toBeVisible();
   await sheet.getByRole('button', { name: '현금성', exact: true }).click();
-  // 2026-12-22 사용자 결정 ‘확인 버튼을 두어서 칩 클릭하자마자 넘어가지 않게’ + 고른 폴더에 어떤 파일을 넣는지 한 줄
-  await expect(sheet).toContainText('같은 파일을 넣어요');
+  // 2026-12-22 ‘확인 버튼을 두어서 칩 클릭하자마자 넘어가지 않게’ + 2026-12-23 ‘내부 항목을 빠짐없이,
+  // 서술형 말고, 간략하게, 칩과 구분되게’: 점 + 글자 목록으로만 빠짐없이(현금성 6개: 종류 5 + 직접 입력)
+  await expect(sheet.locator('.hg-foldpeek__item')).toHaveCount(6);
+  await expect(sheet.locator('.hg-foldpeek')).toContainText('입출금 통장');
   await sheet.getByRole('button', { name: '확인' }).click();
   // 폴더만 생긴다(파일 0개, 0원). 주소는 그대로 F-01
   await expect(page).toHaveURL(/\/assets$/);
@@ -483,10 +485,19 @@ test('누구 것 칩: 사람 칩 둘(전체 탭은 2026-12-22에 없애고 목�
   await expect(chips.getByRole('button')).toHaveText(['찬우', '예빈']);
   const assetSum = () =>
     page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__count');
-  // 목록 보기 버튼이 ‘전체’를 대신한다: 둘의 것을 한눈에(자산 합계 208,800,000원)
+  // 목록 보기는 폴더 대신 한 줄씩(2026-12-23 ‘리스트도 프로필 별로’: 고른 사람 것만, 범위는 폴더 보기와 같다)
+  const folderSum = await assetSum().textContent();
   await page.getByRole('button', { name: '목록으로 보기' }).click();
   await expect(page).toHaveURL(/\/assets\?view=list$/);
-  await expect(assetSum()).toHaveText('208,800,000원');
+  await expect(assetSum()).toHaveText(folderSum ?? '');
+  await expect(page.locator('.hg-asetgrp__head').first()).toBeVisible();
+  // 2026-12-23 사용자 결정 ‘폴더 파일 구조만 추가·수정·삭제’: 목록은 보기 전용 —
+  // 추가 칸이 없고, 줄을 누르면 금액 시트가 아니라 그 파일 상세로 간다
+  await expect(page.getByRole('button', { name: '자산 추가' })).toHaveCount(0);
+  await page.getByRole('button', { name: /생활비 통장/ }).first().click();
+  await expect(page).toHaveURL(/\/assets\/[^/]+$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.goBack();
   await page.getByRole('button', { name: '폴더로 보기' }).click();
   await expect(page).toHaveURL(/\/assets$/);
   // 예빈 칩: 공동 + 예빈 명의 + 예빈이 ‘총액만’으로 보여 준 합계만

@@ -17,8 +17,7 @@ import { money, useMask } from '../../../shared/mask';
 import { SkelBody } from '../../frame';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
-import { canEdit, useAssetGroups, useAssetsData, useRefreshAssets } from '../data';
-import { AssetAmountSheet } from '../amount-sheet';
+import { ownerOf, useAssetGroups, useAssetsData } from '../data';
 import { useEmptyFolders } from '../empty-folders';
 import { assetGroupPath, assetGroupSummaries } from '../groups';
 
@@ -37,7 +36,6 @@ type AssetWho = 'me' | 'partner';
 export function F01Summary() {
   const nav = useNavigate();
   const d = useAssetsData();
-  const refresh = useRefreshAssets();
   /**
    * 고른 칩은 주소에 둔다(2026-12-21 제보 “내 프로필 탭에서 폴더 들어갔다 나오면 전체 탭으로 옮겨져 있음”):
    * 폴더를 열었다 ‹로 돌아와도 보던 칩 그대로다
@@ -67,7 +65,6 @@ export function F01Summary() {
   // 고른 폴더(확인을 눌러야 만들어진다, 2026-12-22)
   const [pickedGrp, setPickedGrp] = useState<string | null>(null);
   // 2026-12-22 ‘전체 탭은 목록’: 줄을 누르면 화면을 넘기지 않고 금액 시트
-  const [editing, setEditing] = useState<(typeof d.items)[number] | null>(null);
   const assetGroups = useAssetGroups('asset');
   const debtGroups = useAssetGroups('debt');
   // 이미 파일이 있는 폴더(쪽:묶음)는 다시 만들 수 없다
@@ -98,10 +95,11 @@ export function F01Summary() {
     const mineOf = (a: (typeof d.items)[number]) => a.owner === 'joint' || a.owner_user_id === meId;
     const partnersOf = (a: (typeof d.items)[number]) =>
       a.owner === 'joint' || (a.owner_user_id !== null && a.owner_user_id !== meId);
-    // 목록 보기는 둘의 것을 한눈에(‘전체 탭’을 대신한다), 폴더 보기는 고른 사람 것
-    const items = list ? d.items : d.items.filter(who === 'me' ? mineOf : partnersOf);
-    // 파트너가 ‘총액만’으로 준 합계는 파트너 칩·목록에서만(내 것 칩에는 내 명의·공동만)
-    const sums = who === 'me' && !list ? [] : d.sums;
+    // 2026-12-23 사용자 결정 “리스트로 보여질 때도 프로필 별로 따로 보여져야 함”:
+    // 목록 보기도 폴더 보기와 똑같이 **고른 사람 것만** 본다(보기 모양만 다르다)
+    const items = d.items.filter(who === 'me' ? mineOf : partnersOf);
+    // 파트너가 ‘총액만’으로 준 합계는 파트너 칩에서만(내 것 칩에는 내 명의·공동만)
+    const sums = who === 'me' ? [] : d.sums;
     // 2026-12-21 사용자 결정 “자산 관리에서 항목이 하나도 없을 때도 폴더 화면이 제일 먼저 보이게 해”:
     // 예전 빈 상태(안내 판 GuideEmpty + 주 버튼 ‘자산 입력하기’, 2026-12-03)는 없앴다. 비어 있어도 폴더 홈을
     // 그대로 보여 주고(쪽 합계 0원, 폴더 없음), 추가는 ‘+ 자산 추가’·‘+ 부채 추가’로 한다
@@ -138,10 +136,10 @@ export function F01Summary() {
         ))}
         </div>
         {/* 2026-12-22 사용자 결정 “전체 탭 없애고 … 스페이스 비트윈된 위치에 버튼을 하나 두어서 리스트 형태로도” */}
+        {/* 2026-12-23 사용자 결정 ‘전환 버튼을 좀 더 클리커블해 보이게’: 투명 고스트 대신 테두리 있는 둥근 버튼 */}
         <IconButton
           icon={list ? 'folder' : 'list'}
           label={list ? copy.viewFolder : copy.viewList}
-          ghost
           onClick={() => setParamsKeep({ list: !list })}
         />
       </div>
@@ -167,11 +165,6 @@ export function F01Summary() {
         }}
       />
     );
-    /** ‘전체’ 목록용: 그 쪽 파일을 묶음 순서대로 한 줄씩(엑셀처럼 한눈에) */
-    const assetRows = (s: AssetSide) =>
-      assetGroupSummaries(items, sums, s).flatMap((g) => g.rows);
-    const groupNameOf = (s: AssetSide, grp: string) =>
-      (s === 'asset' ? assetGroups : debtGroups).find((g) => g.key === grp)?.name ?? '';
     /** 한 쪽(자산/부채) 묶음: 머리글 + 폴더들 + ‘+ 파일 추가’ */
     const sideBlock = (s: AssetSide) => {
       const real = assetGroupSummaries(items, sums, s);
@@ -209,28 +202,37 @@ export function F01Summary() {
           {/* 2026-12-22 사용자 결정 “전체 탭에서는 폴더·파일 개념 말고 엑셀이나 리스트같이 한눈에 보기 쉽게”:
               ‘전체’에서는 폴더 타일 대신 **한 줄씩 목록**(이름 + 묶음 + 금액). 누르면 금액 시트가 바로 뜬다 */}
           {list ? (
+            /* 2026-12-23 사용자 결정 “목록은 보기 전용, 추가·수정·삭제는 폴더 파일 구조에서만”:
+               목록 보기에는 ‘+ 추가’ 칸이 없고 줄을 눌러도 금액 시트가 뜨지 않는다 — 그 파일 상세로만 간다
+               (고치는 길은 폴더 → 파일 시트·상세 하나로 둔다) */
             <>
-              <div className="hg-list hg-list--plain">
-                {assetRows(s).map((a) => (
-                  <ListRow
-                    key={a.id}
-                    label={a.name}
-                    sub={groupNameOf(s, a.grp)}
-                    value={m(a.amount)}
-                    chevron={false}
-                    onClick={() => (canEdit(a, d.me?.id) ? setEditing(a) : nav(`/assets/${a.id}`))}
-                  />
-                ))}
-              </div>
-              <AddRow
-                block
-                label={copy.addSideRow(s)}
-                expanded={addSide === s}
-                onClick={() => {
-                  setPickedGrp(null);
-                  setAddSide(s);
-                }}
-              />
+              {real.map((g) => (
+                <div key={g.key} className="hg-asetgrp">
+                  <div className="hg-asetgrp__head">
+                    <span className="hg-asetgrp__name">
+                      {g.name}
+                      <span className="hg-asetgrp__n">{copy.folderCount(g.rows.length)}</span>
+                    </span>
+                    <span className="hg-asetgrp__sum">{m(g.total)}</span>
+                  </div>
+                  <div className="hg-list hg-list--plain">
+                    {g.rows.map((a) => (
+                      <ListRow
+                        key={a.id}
+                        label={a.name}
+                        // 내 것은 이름을 되풀이하지 않고, 공동·파트너 것만 누구 것인지 밝힌다
+                        sub={
+                          a.owner !== 'joint' && a.owner_user_id === d.me?.id
+                            ? undefined
+                            : ownerOf(a, d).name
+                        }
+                        value={m(a.amount)}
+                        onClick={() => nav(`/assets/${a.id}`)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
             </>
           ) : (
           <div className="hg-folders">
@@ -316,16 +318,17 @@ export function F01Summary() {
             </Chip>
           ))}
         </div>
-        {/* 고른 폴더에 어떤 파일을 넣는지 한 줄로(그 묶음의 종류 이름들, ‘직접 입력’은 빼고) */}
+        {/* 2026-12-23 사용자 결정 “칩 클릭했을 때 내부 항목들 하나도 빠짐없이, 서술형으로 쓰지 마” +
+            같은 날 “파일로 보여 주지 말고 간략하게” + “칩이랑 잘 구분이 안 됨, 클리커블하지 않게”:
+            그 폴더에 넣는 종류를 **점 + 글자 목록**으로만 빠짐없이(‘직접 입력’까지) 보여 준다 */}
         {pickedGroup && (
-          <p className="hg-help" style={{ margin: 0 }}>
-            {copy.folderKinds(
-              pickedGroup.kinds
-                .filter((k) => k.key !== 'other')
-                .map((k) => k.name)
-                .join(', '),
-            )}
-          </p>
+          <div className="hg-foldpeek" aria-label={pickedGroup.name}>
+            {pickedGroup.kinds.map((k) => (
+              <span key={k.id ?? k.key} className="hg-foldpeek__item">
+                {k.name}
+              </span>
+            ))}
+          </div>
         )}
       </div>
     </BottomSheet>
@@ -335,13 +338,6 @@ export function F01Summary() {
     <>
       <AssetsFrame>{body}</AssetsFrame>
       {sheet}
-      {editing && (
-        <AssetAmountSheet
-          asset={editing}
-          onClose={() => setEditing(null)}
-          onSaved={refresh}
-        />
-      )}
     </>
   );
 }

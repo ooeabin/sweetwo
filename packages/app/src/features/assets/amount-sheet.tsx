@@ -32,6 +32,7 @@ export function AssetAmountSheet({
   links = true,
   partnerName = '',
   canHide = false,
+  onRemoved,
 }: {
   asset: Asset;
   onClose: () => void;
@@ -48,6 +49,8 @@ export function AssetAmountSheet({
    * 내 명의 파일 + 연결됐을 때만
    */
   canHide?: boolean;
+  /** 파일을 지운 뒤(폴더를 남겨 두는 일 등 화면이 할 뒷정리) */
+  onRemoved?: (asset: Asset) => void;
 }) {
   const nav = useNavigate();
   const { masked } = useMask();
@@ -64,6 +67,7 @@ export function AssetAmountSheet({
         setBusy(true);
         try {
           await trashAsset(asset.id);
+          onRemoved?.(asset);
           await onSaved();
           toast(copy.removed);
           onClose();

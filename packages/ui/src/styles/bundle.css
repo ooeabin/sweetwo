@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (99c622ad). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (2123a891). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -371,6 +371,8 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 /* 시트 제목 줄 스위치는 작게: 줄 높이 56·꽉 찬 폭 없이 글자 13 + 스위치만(2026-12-22 ‘라벨을 작게’) */
 .hg-sheet__headaction > label.hg-row { min-height: 0 !important; padding-block: 0 !important; width: auto; gap: var(--space-2) !important; justify-content: flex-end !important; }
 .hg-sheet__headaction .hg-toggle__label { font: var(--text-caption); color: var(--slate); }
+/* 자산 파일 상세(F-04)의 ‘파트너에게 숨기기’도 같은 작은 이름(2026-12-23 사용자 결정 ‘글씨 크기 줄여’) */
+.hg-hidetoggle .hg-toggle__label { font: var(--text-caption); color: var(--slate); }
 .hg-sheet__headaction > label.hg-row > .hg-stack { flex: none !important; }
 /* 자산 파일 시트 1단계(2026-12-22 사용자 결정 ‘파일을 눌렀을 때 추가할지 뺄지 묻고 상세 보기 버튼도’):
    지금 금액 → 한 줄에 같은 폭 버튼 둘 → 가운데 글자 버튼. 시트가 짧아 스크롤이 생기지 않게 간격을 묶음에서 정한다 */
@@ -378,6 +380,26 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-filesheet__amt { margin: 0; font: var(--text-amount-xl); letter-spacing: -0.4px; color: var(--ink); }
 .hg-filesheet__acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 /* 시트 아래 글자 버튼 줄(자산 파일 시트·W-01 줄 시트 공용, 2026-12-22 사용자 결정 ‘밑줄 없애고 비슷하게’) */
+/* 폴더 추가 시트의 ‘이 폴더에 넣는 것’(2026-12-23 사용자 결정 ‘간략하게’):
+   누르는 칩과 헷갈리지 않게 칩 줄과 간격을 띄운 **옅은 회색 판 안의 점 + 글자 목록**(두 줄로, 13 slate)으로 보여 준다 */
+.hg-foldpeek { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-4); margin-top: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-alt); }
+.hg-foldpeek__item { display: flex; align-items: center; gap: var(--space-2); min-width: 0; font: var(--text-caption); color: var(--slate); word-break: keep-all; }
+.hg-foldpeek__item::before { content: ""; flex: none; width: 3px; height: 3px; border-radius: 50%; background: var(--stone); }
+/* 자산 목록 보기(F-01 `?view=list`, 2026-12-23 ‘리스트로 볼 때 더 가독성 좋게’ → ‘대분류와 소분류 구분이
+   잘 안 됨’ → ‘회색 띠는 디자인이 별로’ → 사용자가 고른 레퍼런스 ‘카카오뱅크 내 계좌’):
+   묶음(대분류)마다 **옅은 회색 둥근 요약 바**(묶음 이름 + 개수 왼쪽, 소계 오른쪽)를 얹고
+   그 아래 흰 바탕에 파일(소분류) 줄을 둔다. 금액은 고정폭 숫자로 자릿수를 맞춘다 */
+.hg-asetgrp + .hg-asetgrp { margin-top: var(--space-5); }
+.hg-asetgrp__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-alt); }
+.hg-asetgrp__name { display: inline-flex; align-items: baseline; gap: var(--space-2); min-width: 0; font: var(--text-caption); color: var(--ink); }
+.hg-asetgrp__n { font: var(--text-caption); color: var(--slate); font-variant-numeric: tabular-nums; }
+.hg-asetgrp__sum { font: var(--text-caption); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hg-asetgrp .hg-listrow__value { font-variant-numeric: tabular-nums; }
+/* 위계(2026-12-23 사용자 제보 ‘위계가 안 맞음’ → ‘자산·부채 제목과 금액은 폴더 보기와 똑같이’):
+   쪽 머리는 폴더 보기와 같은 글자 그대로 두고, 그 아래를 한 단계씩 낮춰 쪽 > 묶음 > 파일 순서를 만든다 —
+   묶음 요약 바는 13(회색 판으로 가름), 파일 줄은 15 + 한 칸 들여쓰기 */
+.hg-asetgrp .hg-listrow__label { font: var(--text-value); }
+.hg-asetgrp .hg-list { padding-inline: var(--space-3); }  /* 2026-12-23 사용자 결정 ‘가장 아래 항목들 들여쓰기(금액 쪽)’: 이름도 금액도 묶음 바보다 한 칸 안쪽 */
 .hg-filesheet__links { display: flex; justify-content: center; gap: var(--space-5); }
 .hg-filesheet__links > .hg-btn.hg-btn--link { margin-block: 0; text-decoration: none; }  /* 누름칸 44는 안쪽 여백으로 지키고, 음수 margin은 시트에서 스크롤을 만들어 뺀다 */  /* 누름칸 44는 안쪽 여백으로 지키고, 음수 margin은 시트에서 스크롤을 만들어 뺀다 */
 .hg-sheet__actions { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
@@ -1277,20 +1299,24 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 /* 빠른 금액 칩: 한 줄 같은 폭 회색 버튼 */
 /* 2026-12-02 사용자 제보 ‘인풋과 칩 사이가 멀다’: 금액 칸 ↔ 빠른 금액 칩만 8(칩은 금액 칸에 딸린 것이라 붙여 둠).
    칸 아래 읽기(hg-form__below)·오류 줄과는 16 그대로.
-   마우스로 쓰는 한 화면 입력은 칸 아래 읽기 줄(“350만 원”)이 칸과 칩 사이에 있어, 값이 없으면 그 빈 줄(18)을
-   접고 칩을 8로 붙인다. 값이 생기면 읽기 줄이 칸에 붙어(4) 나타난다. 질문 화면(O-31·P-05)은 늘 18 자리를 잡는 규칙 그대로 */
+   칸 아래 읽기 줄(“350만 원”)이 칸과 칩 사이에 있으면 빈 줄(18)을 접고 칩을 8로 붙인다
+   (2026-12-23부터는 아래 규칙이 읽기 줄을 아예 칩 밑으로 보내 어떤 화면에서나 칸 ↔ 칩이 8이다) */
 .hg-amountin > .hg-amount + .hg-quick { margin-top: calc(var(--space-2) - var(--space-4)); }
 /* 2026-12-02 사용자 제보(이어서): 값이 있으면 읽기 줄이 칸과 칩 사이에 끼어 또 30이 됐다 →
-   한 화면 입력에서는 읽기 줄을 칩 **아래**로 보내 칸과 칩은 늘 8(값이 생겨도 칩이 움직이지 않음).
-   2026-12-22 사용자 제보 ‘인풋과 퀵버튼 사이가 왜 멀어’: 자산 상세(F-04) 금액 칸(`hg-fdhero`)도 같은 규칙 */
-:is(.hg-form, .hg-money-in__fields, .hg-fdhero) .hg-amountin { display: flex; flex-direction: column; }
-:is(.hg-form, .hg-money-in__fields, .hg-fdhero) .hg-amountin > .hg-help { order: 2; min-height: 0; margin-top: calc(var(--space-1) - var(--space-4)); }
-:is(.hg-form, .hg-money-in__fields, .hg-fdhero) .hg-amountin > .hg-help:empty { display: none; }
-:is(.hg-form, .hg-money-in__fields, .hg-fdhero) .hg-amountin > .hg-quick { order: 1; }
+   읽기 줄을 칩 **아래**로 보내 칸과 칩은 늘 8(값이 생겨도 칩이 움직이지 않음).
+   2026-12-22 ‘인풋과 퀵버튼 사이가 왜 멀어’(자산 상세 F-04)에 이어 **2026-12-23 사용자 결정
+   ‘인풋과 퀵버튼 사이 거리가 멀다, 앱 전체 탐색해서 공통 수정’**으로 화면·시트를 가리지 않는
+   금액 칸의 기본 규칙이 됐다 — 화면·시트·질문 화면을 가리지 않는다(앱 키패드·글자 버튼 줄은 맨 아래로 묶어 둔다).
+   예전에 질문 화면(O-31·P-05)만 읽기 줄 자리(18)를 늘 잡던 예외도 이 결정으로 없앴다 */
+.hg-amountin { display: flex; flex-direction: column; }
+.hg-amountin > .hg-help { order: 2; min-height: 0; margin-top: calc(var(--space-1) - var(--space-4)); }
+.hg-amountin > .hg-help:empty { display: none; }
+.hg-amountin > .hg-quick { order: 1; }
+.hg-amountin > :is(.hg-keypad, .hg-amountin__links) { order: 4; }
 /* 2026-12-16 사용자 제보 ‘두 칸(같이 줄 사람별 금액) 읽기 줄 위치가 이상’: 위 order 2가 둘째 칸 읽기 줄까지 맨 아래로 모았음 →
    첫 읽기 줄 뒤의 둘째 칸(이름·칸·읽기)은 그 뒤 순서로 두어 읽기 줄이 제 칸 바로 아래에 붙게 */
-:is(.hg-form, .hg-money-in__fields, .hg-fdhero) .hg-amountin > .hg-help ~ :is(label, .hg-amount, .hg-help) { order: 3; }
-:is(.hg-form, .hg-money-in__fields, .hg-fdhero) .hg-amountin > .hg-amount + .hg-help, :is(.hg-form, .hg-money-in__fields, .hg-fdhero) .hg-amountin > .hg-help + .hg-quick { margin-top: calc(var(--space-2) - var(--space-4)); }
+.hg-amountin > .hg-help ~ :is(label, .hg-amount, .hg-help) { order: 3; }
+.hg-amountin > .hg-amount + .hg-help, .hg-amountin > .hg-help + .hg-quick { margin-top: calc(var(--space-2) - var(--space-4)); }
 .hg-amountin > .hg-quick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-2); }
 .hg-amountin > .hg-quick > .hg-chip { justify-content: center; height: 40px; border-color: transparent; background: var(--surface-alt); color: var(--ink); font: var(--text-label); border-radius: var(--radius-md); }
 .hg-amountin > .hg-quick > .hg-chip:hover { background: var(--hairline-soft); }
@@ -3864,15 +3890,15 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
   :is(.hg-frame__mhead--back .hg-mhead__action, .hg-noti--page .hg-noti__head) > .hg-btn.hg-headaction:disabled { background: transparent; color: var(--muted); }
   /* 머리 오른쪽 ‘저장하기’(2026-12-16 사용자 결정 “저장하기는 프라이머리 색상이 낫지 않나”): 머리 자리라 채운 버튼이
      아니라 오렌지 글자. 대비 예외(14px 이상 짧은 말, axe 선택자 예외). 고친 게 없으면(:disabled) 위 규칙대로 흐려진다 */
-  .hg-frame__mhead--back .hg-mhead__action > .hg-btn.hg-headaction.hg-headaction--save:not(:disabled) { color: var(--accent-app-text); font-weight: var(--weight-bold); }
+  .hg-frame__mhead--back .hg-mhead__action > .hg-btn.hg-headaction.hg-headaction--save:not(:disabled) { color: var(--accent-app-text); font-weight: var(--weight-semibold); }
 }
 /* 넓은 창 제목 줄의 같은 ‘저장하기’(글자 버튼 자리) */
-.hg-btn.hg-btn--link.hg-headaction--save:not(:disabled) { color: var(--accent-app-text); font-weight: var(--weight-bold); }
+.hg-btn.hg-btn--link.hg-headaction--save:not(:disabled) { color: var(--accent-app-text); font-weight: var(--weight-semibold); }
 /* 줄 상세(W-01d·W-10) 머리 ‘확인’(2026-12-16 사용자 결정 “저장하기랑 같은 스타일로”): PageHeader 동작 자리도
    위 앱 머리 ‘저장하기’와 같은 글자 버튼(채운 버튼 아님). 좁은 창·넓은 창 같음 */
 .hg-pagehead > .hg-btn.hg-headaction { height: auto; min-height: 44px; margin: 0 -8px 0 0; padding: 0 var(--space-4); border: 0; background: transparent; font: var(--text-body); color: var(--ink-2); }
 .hg-pagehead > .hg-btn.hg-headaction:disabled { background: transparent; color: var(--muted); }
-.hg-pagehead > .hg-btn.hg-headaction.hg-headaction--save:not(:disabled) { color: var(--accent-app-text); font-weight: var(--weight-bold); }
+.hg-pagehead > .hg-btn.hg-headaction.hg-headaction--save:not(:disabled) { color: var(--accent-app-text); font-weight: var(--weight-semibold); }
 /* 2026-11-26 사용자 결정 홈 H-10 그림·머리 사람 원(SaveTogether.md ‘그림 자리’):
    칸 왼쪽 = 그 저축·투자의 그림 40px(core savingArtKey, 파일이 없으면 Illustration이 null이라 자리째 없음, 회색 빈 자리·Phosphor 금지).
    사람 원은 머리 제목 “같이 모으기” 바로 오른쪽 작은 겹친 Avatar(sm 24, 겹침은 기존 hg-avatars 규칙: 뒤 원이 위 + 2px surface 고리), 지금 보이는 칸 기준.

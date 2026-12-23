@@ -87,6 +87,17 @@ export function useEmptyFolders(spaceId: string | undefined, filled: readonly st
   return { list, add, remove };
 }
 
+/**
+ * 폴더는 남기고 파일만 지웠을 때(2026-12-23 사용자 결정 “하나 남은 파일을 지웠는데 폴더도 같이 지워지네”):
+ * 마지막 파일이 빠지면 그 묶음은 서버에서 사라지므로, 빈 폴더로 이 기기에 적어 둔다
+ */
+export function addEmptyFolder(spaceId: string | undefined, f: EmptyFolder) {
+  if (!spaceId) return;
+  const list = read(spaceId);
+  if (list.some((x) => idOf(x) === idOf(f))) return;
+  write(spaceId, [...list, f]);
+}
+
 /** 화면 밖(F-02 폴더 지우기)에서도 한 줄로 지울 수 있게 */
 export function dropEmptyFolder(spaceId: string | undefined, f: EmptyFolder) {
   if (!spaceId) return;
