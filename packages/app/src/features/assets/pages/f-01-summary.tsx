@@ -17,9 +17,8 @@ import { money, useMask } from '../../../shared/mask';
 import { SkelBody } from '../../frame';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
-import { canEdit, ownerOf, useAssetGroups, useAssetsData, useRefreshAssets } from '../data';
-import { AssetAmountSheet } from '../amount-sheet';
-import { addEmptyFolder, useEmptyFolders } from '../empty-folders';
+import { ownerOf, useAssetGroups, useAssetsData } from '../data';
+import { useEmptyFolders } from '../empty-folders';
 import { assetGroupPath, assetGroupSummaries } from '../groups';
 
 // F-01 폴더 홈(23 F-01, 2026-12-20 사용자 결정 ‘폴더 재구성’, 예전 2026-11-30 ‘A안 한 장 목록’): 하위 탭 없이 한 화면에
@@ -37,7 +36,6 @@ type AssetWho = 'me' | 'partner';
 export function F01Summary() {
   const nav = useNavigate();
   const d = useAssetsData();
-  const refresh = useRefreshAssets();
   /**
    * 고른 칩은 주소에 둔다(2026-12-21 제보 “내 프로필 탭에서 폴더 들어갔다 나오면 전체 탭으로 옮겨져 있음”):
    * 폴더를 열었다 ‹로 돌아와도 보던 칩 그대로다
@@ -67,7 +65,6 @@ export function F01Summary() {
   // 고른 폴더(확인을 눌러야 만들어진다, 2026-12-22)
   const [pickedGrp, setPickedGrp] = useState<string | null>(null);
   // 2026-12-22 ‘전체 탭은 목록’: 줄을 누르면 화면을 넘기지 않고 금액 시트
-  const [editing, setEditing] = useState<(typeof d.items)[number] | null>(null);
   const assetGroups = useAssetGroups('asset');
   const debtGroups = useAssetGroups('debt');
   // 이미 파일이 있는 폴더(쪽:묶음)는 다시 만들 수 없다
@@ -205,11 +202,10 @@ export function F01Summary() {
           {/* 2026-12-22 사용자 결정 “전체 탭에서는 폴더·파일 개념 말고 엑셀이나 리스트같이 한눈에 보기 쉽게”:
               ‘전체’에서는 폴더 타일 대신 **한 줄씩 목록**(이름 + 묶음 + 금액). 누르면 금액 시트가 바로 뜬다 */}
           {list ? (
+            /* 2026-12-23 사용자 결정 “목록은 보기 전용, 추가·수정·삭제는 폴더 파일 구조에서만”:
+               목록 보기에는 ‘+ 추가’ 칸이 없고 줄을 눌러도 금액 시트가 뜨지 않는다 — 그 파일 상세로만 간다
+               (고치는 길은 폴더 → 파일 시트·상세 하나로 둔다) */
             <>
-              {/* 2026-12-23 사용자 결정 ‘리스트로 볼 때 더 가독성 좋게’(가계부·자산 앱들의 계좌 목록을 참고):
-                  줄마다 묶음 이름을 되풀이하지 않고 **묶음 머리(이름 + 소계) 아래 그 묶음 파일들**을 모은다.
-                  줄 보조 글은 묶음 대신 ‘누구 것’(목록은 둘의 것을 섞어 보여 주기 때문),
-                  금액은 자릿수가 맞게 고정폭 숫자로 오른쪽 끝에 세운다 */}
               {real.map((g) => (
                 <div key={g.key} className="hg-asetgrp">
                   <div className="hg-asetgrp__head">
@@ -231,24 +227,12 @@ export function F01Summary() {
                             : ownerOf(a, d).name
                         }
                         value={m(a.amount)}
-                        chevron={false}
-                        onClick={() =>
-                          canEdit(a, d.me?.id) ? setEditing(a) : nav(`/assets/${a.id}`)
-                        }
+                        onClick={() => nav(`/assets/${a.id}`)}
                       />
                     ))}
                   </div>
                 </div>
               ))}
-              <AddRow
-                block
-                label={copy.addSideRow(s)}
-                expanded={addSide === s}
-                onClick={() => {
-                  setPickedGrp(null);
-                  setAddSide(s);
-                }}
-              />
             </>
           ) : (
           <div className="hg-folders">
@@ -354,19 +338,6 @@ export function F01Summary() {
     <>
       <AssetsFrame>{body}</AssetsFrame>
       {sheet}
-      {editing && (
-        <AssetAmountSheet
-          asset={editing}
-          onClose={() => setEditing(null)}
-          onSaved={refresh}
-          // 마지막 파일을 지워도 폴더는 남는다(2026-12-23 사용자 결정)
-          onRemoved={(gone) => {
-            if (d.items.some((x) => x.id !== gone.id && x.side === gone.side && x.grp === gone.grp))
-              return;
-            addEmptyFolder(d.space?.id, { side: gone.side, grp: gone.grp });
-          }}
-        />
-      )}
     </>
   );
 }

@@ -491,6 +491,13 @@ test('누구 것 칩: 사람 칩 둘(전체 탭은 2026-12-22에 없애고 목�
   await expect(page).toHaveURL(/\/assets\?view=list$/);
   await expect(assetSum()).toHaveText(folderSum ?? '');
   await expect(page.locator('.hg-asetgrp__head').first()).toBeVisible();
+  // 2026-12-23 사용자 결정 ‘폴더 파일 구조만 추가·수정·삭제’: 목록은 보기 전용 —
+  // 추가 칸이 없고, 줄을 누르면 금액 시트가 아니라 그 파일 상세로 간다
+  await expect(page.getByRole('button', { name: '자산 추가' })).toHaveCount(0);
+  await page.getByRole('button', { name: /생활비 통장/ }).first().click();
+  await expect(page).toHaveURL(/\/assets\/[^/]+$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.goBack();
   await page.getByRole('button', { name: '폴더로 보기' }).click();
   await expect(page).toHaveURL(/\/assets$/);
   // 예빈 칩: 공동 + 예빈 명의 + 예빈이 ‘총액만’으로 보여 준 합계만
