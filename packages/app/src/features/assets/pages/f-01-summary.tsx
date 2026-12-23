@@ -19,7 +19,7 @@ import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
 import { canEdit, useAssetGroups, useAssetsData, useRefreshAssets } from '../data';
 import { AssetAmountSheet } from '../amount-sheet';
-import { useEmptyFolders } from '../empty-folders';
+import { addEmptyFolder, useEmptyFolders } from '../empty-folders';
 import { assetGroupPath, assetGroupSummaries } from '../groups';
 
 // F-01 폴더 홈(23 F-01, 2026-12-20 사용자 결정 ‘폴더 재구성’, 예전 2026-11-30 ‘A안 한 장 목록’): 하위 탭 없이 한 화면에
@@ -138,10 +138,10 @@ export function F01Summary() {
         ))}
         </div>
         {/* 2026-12-22 사용자 결정 “전체 탭 없애고 … 스페이스 비트윈된 위치에 버튼을 하나 두어서 리스트 형태로도” */}
+        {/* 2026-12-23 사용자 결정 ‘전환 버튼을 좀 더 클리커블해 보이게’: 투명 고스트 대신 테두리 있는 둥근 버튼 */}
         <IconButton
           icon={list ? 'folder' : 'list'}
           label={list ? copy.viewFolder : copy.viewList}
-          ghost
           onClick={() => setParamsKeep({ list: !list })}
         />
       </div>
@@ -341,6 +341,12 @@ export function F01Summary() {
           asset={editing}
           onClose={() => setEditing(null)}
           onSaved={refresh}
+          // 마지막 파일을 지워도 폴더는 남는다(2026-12-23 사용자 결정)
+          onRemoved={(gone) => {
+            if (d.items.some((x) => x.id !== gone.id && x.side === gone.side && x.grp === gone.grp))
+              return;
+            addEmptyFolder(d.space?.id, { side: gone.side, grp: gone.grp });
+          }}
         />
       )}
     </>

@@ -29,7 +29,7 @@ import { money, useMask } from '../../../shared/mask';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { AssetAmountSheet } from '../amount-sheet';
 import { copy } from '../copy';
-import { dropEmptyFolder } from '../empty-folders';
+import { addEmptyFolder, dropEmptyFolder } from '../empty-folders';
 import { canEdit, ownerOf, useAssetGroups, useAssetsData, useRefreshAssets } from '../data';
 import { assetGroupOf, assetGroupSummaries, assetSideOf, type AssetGroupSummary } from '../groups';
 
@@ -444,6 +444,12 @@ export function F02Items() {
           asset={editing}
           onClose={() => setEditing(null)}
           onSaved={refresh}
+          // 2026-12-23 사용자 결정 “하나 남은 파일을 지웠는데 폴더도 같이 지워지네”: 폴더는 그대로 남긴다
+          onRemoved={(gone) => {
+            if (d.items.some((x) => x.id !== gone.id && x.side === gone.side && x.grp === gone.grp))
+              return;
+            addEmptyFolder(d.space?.id, { side: gone.side, grp: gone.grp });
+          }}
           partnerName={d.couple?.partnerName ?? ''}
           canHide={
             !!d.couple?.joined && editing.owner !== 'joint' && editing.owner_user_id === d.me?.id

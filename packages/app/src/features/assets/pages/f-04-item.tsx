@@ -43,6 +43,7 @@ import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { AssetAmountSheet } from '../amount-sheet';
 import { copy } from '../copy';
+import { addEmptyFolder } from '../empty-folders';
 import { canEdit, ownerOf, useAssetsData, useRefreshAssets } from '../data';
 import { assetFolds } from '../form-logic';
 import { assetSidePath } from '../groups';
@@ -140,6 +141,9 @@ export function F04Item() {
   const remove = () =>
     void run(async () => {
       await trashAsset(a.id);
+      // 마지막 파일을 지워도 폴더는 남는다(2026-12-23 사용자 결정 “하나 남은 파일을 지웠는데 폴더도 같이 지워지네”)
+      if (!d.items.some((x) => x.id !== a.id && x.side === a.side && x.grp === a.grp))
+        addEmptyFolder(d.space?.id, { side: a.side, grp: a.grp });
       // 지우기는 확인창으로 물었고(2026-12-04) 되살리기는 설정 › 휴지통에서
       toast(copy.removed);
       back();
@@ -470,7 +474,8 @@ export function F04Item() {
             보이지 않도록, 안 숨기는 게 디폴트 토글로”: 내 명의 파일만, 켜면 파트너 화면에서 그 파일이 빠진다
             (서버는 예전 공개 범위 열 `visibility`를 그대로 쓴다 — ‘모두 보여 주기’ ↔ ‘숨기기’ 둘뿐) */}
         {editable && d.couple?.joined && a.owner !== 'joint' && (
-          <div className="hg-card">
+          /* 2026-12-23 사용자 결정 ‘파트너에게 숨기기 글씨 크기 줄여’로 이름은 시트 토글과 같은 작은 글자 */
+          <div className="hg-card hg-hidetoggle">
             {/* 2026-12-22 사용자 제보 ‘이런 쓸모없는 보조 문구는 필요없음’: 토글 이름만 둔다 */}
             <Toggle
               label={copy.hideLabel}
