@@ -17,7 +17,7 @@ import { money, useMask } from '../../../shared/mask';
 import { SkelBody } from '../../frame';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
-import { canEdit, useAssetGroups, useAssetsData, useRefreshAssets } from '../data';
+import { canEdit, ownerOf, useAssetGroups, useAssetsData, useRefreshAssets } from '../data';
 import { AssetAmountSheet } from '../amount-sheet';
 import { addEmptyFolder, useEmptyFolders } from '../empty-folders';
 import { assetGroupPath, assetGroupSummaries } from '../groups';
@@ -167,11 +167,6 @@ export function F01Summary() {
         }}
       />
     );
-    /** ‘전체’ 목록용: 그 쪽 파일을 묶음 순서대로 한 줄씩(엑셀처럼 한눈에) */
-    const assetRows = (s: AssetSide) =>
-      assetGroupSummaries(items, sums, s).flatMap((g) => g.rows);
-    const groupNameOf = (s: AssetSide, grp: string) =>
-      (s === 'asset' ? assetGroups : debtGroups).find((g) => g.key === grp)?.name ?? '';
     /** 한 쪽(자산/부채) 묶음: 머리글 + 폴더들 + ‘+ 파일 추가’ */
     const sideBlock = (s: AssetSide) => {
       const real = assetGroupSummaries(items, sums, s);
@@ -210,18 +205,38 @@ export function F01Summary() {
               ‘전체’에서는 폴더 타일 대신 **한 줄씩 목록**(이름 + 묶음 + 금액). 누르면 금액 시트가 바로 뜬다 */}
           {list ? (
             <>
-              <div className="hg-list hg-list--plain">
-                {assetRows(s).map((a) => (
-                  <ListRow
-                    key={a.id}
-                    label={a.name}
-                    sub={groupNameOf(s, a.grp)}
-                    value={m(a.amount)}
-                    chevron={false}
-                    onClick={() => (canEdit(a, d.me?.id) ? setEditing(a) : nav(`/assets/${a.id}`))}
-                  />
-                ))}
-              </div>
+              {/* 2026-12-23 사용자 결정 ‘리스트로 볼 때 더 가독성 좋게’(가계부·자산 앱들의 계좌 목록을 참고):
+                  줄마다 묶음 이름을 되풀이하지 않고 **묶음 머리(이름 + 소계) 아래 그 묶음 파일들**을 모은다.
+                  줄 보조 글은 묶음 대신 ‘누구 것’(목록은 둘의 것을 섞어 보여 주기 때문),
+                  금액은 자릿수가 맞게 고정폭 숫자로 오른쪽 끝에 세운다 */}
+              {real.map((g) => (
+                <div key={g.key} className="hg-asetgrp">
+                  <div className="hg-asetgrp__head">
+                    <span className="hg-asetgrp__name">{g.name}</span>
+                    {/* 파일이 하나뿐이면 같은 금액이 위아래로 겹쳐 보이니 소계를 두지 않는다 */}
+                    {g.rows.length > 1 && <span className="hg-asetgrp__sum">{m(g.total)}</span>}
+                  </div>
+                  <div className="hg-list hg-list--plain">
+                    {g.rows.map((a) => (
+                      <ListRow
+                        key={a.id}
+                        label={a.name}
+                        // 내 것은 이름을 되풀이하지 않고, 공동·파트너 것만 누구 것인지 밝힌다
+                        sub={
+                          a.owner !== 'joint' && a.owner_user_id === d.me?.id
+                            ? undefined
+                            : ownerOf(a, d).name
+                        }
+                        value={m(a.amount)}
+                        chevron={false}
+                        onClick={() =>
+                          canEdit(a, d.me?.id) ? setEditing(a) : nav(`/assets/${a.id}`)
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
               <AddRow
                 block
                 label={copy.addSideRow(s)}
