@@ -368,8 +368,10 @@ test('빈 상태도 폴더 홈(2026-12-21 사용자 결정 “폴더 화면이 �
   const sheet = page.getByRole('dialog', { name: '어떤 폴더를 추가할까요?' });
   await expect(sheet).toBeVisible();
   await sheet.getByRole('button', { name: '현금성', exact: true }).click();
-  // 2026-12-22 사용자 결정 ‘확인 버튼을 두어서 칩 클릭하자마자 넘어가지 않게’ + 고른 폴더에 어떤 파일을 넣는지 한 줄
-  await expect(sheet).toContainText('같은 파일을 넣어요');
+  // 2026-12-22 ‘확인 버튼을 두어서 칩 클릭하자마자 넘어가지 않게’ + 2026-12-23 ‘내부 항목을 빠짐없이,
+  // 서술형 말고, 간략하게, 칩과 구분되게’: 점 + 글자 목록으로만 빠짐없이(현금성 6개: 종류 5 + 직접 입력)
+  await expect(sheet.locator('.hg-foldpeek__item')).toHaveCount(6);
+  await expect(sheet.locator('.hg-foldpeek')).toContainText('입출금 통장');
   await sheet.getByRole('button', { name: '확인' }).click();
   // 폴더만 생긴다(파일 0개, 0원). 주소는 그대로 F-01
   await expect(page).toHaveURL(/\/assets$/);

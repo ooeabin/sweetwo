@@ -316,16 +316,17 @@ export function F01Summary() {
             </Chip>
           ))}
         </div>
-        {/* 고른 폴더에 어떤 파일을 넣는지 한 줄로(그 묶음의 종류 이름들, ‘직접 입력’은 빼고) */}
+        {/* 2026-12-23 사용자 결정 “칩 클릭했을 때 내부 항목들 하나도 빠짐없이, 서술형으로 쓰지 마” +
+            같은 날 “파일로 보여 주지 말고 간략하게” + “칩이랑 잘 구분이 안 됨, 클리커블하지 않게”:
+            그 폴더에 넣는 종류를 **점 + 글자 목록**으로만 빠짐없이(‘직접 입력’까지) 보여 준다 */}
         {pickedGroup && (
-          <p className="hg-help" style={{ margin: 0 }}>
-            {copy.folderKinds(
-              pickedGroup.kinds
-                .filter((k) => k.key !== 'other')
-                .map((k) => k.name)
-                .join(', '),
-            )}
-          </p>
+          <div className="hg-foldpeek" aria-label={pickedGroup.name}>
+            {pickedGroup.kinds.map((k) => (
+              <span key={k.id ?? k.key} className="hg-foldpeek__item">
+                {k.name}
+              </span>
+            ))}
+          </div>
         )}
       </div>
     </BottomSheet>
