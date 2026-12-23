@@ -385,17 +385,14 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-foldpeek__item { display: flex; align-items: center; gap: var(--space-2); min-width: 0; font: var(--text-caption); color: var(--slate); word-break: keep-all; }
 .hg-foldpeek__item::before { content: ""; flex: none; width: 3px; height: 3px; border-radius: 50%; background: var(--stone); }
 /* 자산 목록 보기(F-01 `?view=list`, 2026-12-23 ‘리스트로 볼 때 더 가독성 좋게’ → ‘대분류와 소분류 구분이
-   잘 안 됨’ → ‘회색 띠는 디자인이 별로, 한국 앱 레퍼런스로’): 토스 거래 목록·카카오뱅크 ‘내 계좌’처럼
-   **회색 띠 없이** 묶음(대분류)을 한 묶음씩 떼어 놓는다 — 묶음 사이 얇은 선 + 넉넉한 간격,
-   묶음 머리는 폴더 아이콘 + 이름 + 오른쪽 소계를 **13 slate 이름표 한 줄**로(글꼴 굵기가 하나라 크기·색으로
-   층을 가른다 — 13 slate 이름표 위, 17 ink 파일 줄 아래), 파일 줄은 그 아래 보통 목록 줄.
-   금액은 고정폭 숫자로 자릿수를 맞춘다 */
-.hg-asetgrp + .hg-asetgrp { margin-top: var(--space-6); }
-.hg-asetgrp__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-1); }
-.hg-asetgrp__name { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--text-caption); color: var(--slate); }
-.hg-asetgrp__name > .hg-icon { color: var(--stone); }
-.hg-asetgrp__sum { font: var(--text-caption); color: var(--slate); font-variant-numeric: tabular-nums; }
-.hg-asetgrp .hg-listrow { padding-inline: 0; }
+   잘 안 됨’ → ‘회색 띠는 디자인이 별로’ → 사용자가 고른 레퍼런스 ‘카카오뱅크 내 계좌’):
+   묶음(대분류)마다 **옅은 회색 둥근 요약 바**(묶음 이름 + 개수 왼쪽, 소계 오른쪽)를 얹고
+   그 아래 흰 바탕에 파일(소분류) 줄을 둔다. 금액은 고정폭 숫자로 자릿수를 맞춘다 */
+.hg-asetgrp + .hg-asetgrp { margin-top: var(--space-5); }
+.hg-asetgrp__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-alt); }
+.hg-asetgrp__name { display: inline-flex; align-items: baseline; gap: var(--space-2); min-width: 0; font: var(--text-body-strong); color: var(--ink); }
+.hg-asetgrp__n { font: var(--text-caption); color: var(--slate); font-variant-numeric: tabular-nums; }
+.hg-asetgrp__sum { font: var(--text-body-strong); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hg-asetgrp .hg-listrow__value { font-variant-numeric: tabular-nums; }
 .hg-filesheet__links { display: flex; justify-content: center; gap: var(--space-5); }
 .hg-filesheet__links > .hg-btn.hg-btn--link { margin-block: 0; text-decoration: none; }  /* 누름칸 44는 안쪽 여백으로 지키고, 음수 margin은 시트에서 스크롤을 만들어 뺀다 */  /* 누름칸 44는 안쪽 여백으로 지키고, 음수 margin은 시트에서 스크롤을 만들어 뺀다 */

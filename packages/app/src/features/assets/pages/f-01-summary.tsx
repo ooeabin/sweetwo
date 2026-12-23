@@ -5,7 +5,6 @@ import {
   Button,
   Chip,
   FolderCard,
-  Icon,
   IconButton,
   ListRow,
   SectionHeader,
@@ -214,11 +213,10 @@ export function F01Summary() {
                 <div key={g.key} className="hg-asetgrp">
                   <div className="hg-asetgrp__head">
                     <span className="hg-asetgrp__name">
-                      <Icon name="folder" size={16} />
                       {g.name}
+                      <span className="hg-asetgrp__n">{copy.folderCount(g.rows.length)}</span>
                     </span>
-                    {/* 파일이 하나뿐이면 같은 금액이 위아래로 겹쳐 보이니 소계를 두지 않는다 */}
-                    {g.rows.length > 1 && <span className="hg-asetgrp__sum">{m(g.total)}</span>}
+                    <span className="hg-asetgrp__sum">{m(g.total)}</span>
                   </div>
                   <div className="hg-list hg-list--plain">
                     {g.rows.map((a) => (
