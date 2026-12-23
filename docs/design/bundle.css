@@ -389,11 +389,16 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
    묶음(대분류)마다 **옅은 회색 둥근 요약 바**(묶음 이름 + 개수 왼쪽, 소계 오른쪽)를 얹고
    그 아래 흰 바탕에 파일(소분류) 줄을 둔다. 금액은 고정폭 숫자로 자릿수를 맞춘다 */
 .hg-asetgrp + .hg-asetgrp { margin-top: var(--space-5); }
-.hg-asetgrp__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-alt); }
-.hg-asetgrp__name { display: inline-flex; align-items: baseline; gap: var(--space-2); min-width: 0; font: var(--text-body-strong); color: var(--ink); }
+.hg-asetgrp__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-alt); }
+.hg-asetgrp__name { display: inline-flex; align-items: baseline; gap: var(--space-2); min-width: 0; font: var(--text-caption); color: var(--ink); }
 .hg-asetgrp__n { font: var(--text-caption); color: var(--slate); font-variant-numeric: tabular-nums; }
-.hg-asetgrp__sum { font: var(--text-body-strong); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hg-asetgrp__sum { font: var(--text-caption); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hg-asetgrp .hg-listrow__value { font-variant-numeric: tabular-nums; }
+/* 위계(2026-12-23 사용자 제보 ‘위계가 안 맞음’ → ‘자산·부채 제목과 금액은 폴더 보기와 똑같이’):
+   쪽 머리는 폴더 보기와 같은 글자 그대로 두고, 그 아래를 한 단계씩 낮춰 쪽 > 묶음 > 파일 순서를 만든다 —
+   묶음 요약 바는 13(회색 판으로 가름), 파일 줄은 15 + 한 칸 들여쓰기 */
+.hg-asetgrp .hg-listrow__label { font: var(--text-value); }
+.hg-asetgrp .hg-list { padding-left: var(--space-3); }
 .hg-filesheet__links { display: flex; justify-content: center; gap: var(--space-5); }
 .hg-filesheet__links > .hg-btn.hg-btn--link { margin-block: 0; text-decoration: none; }  /* 누름칸 44는 안쪽 여백으로 지키고, 음수 margin은 시트에서 스크롤을 만들어 뺀다 */  /* 누름칸 44는 안쪽 여백으로 지키고, 음수 margin은 시트에서 스크롤을 만들어 뺀다 */
 .hg-sheet__actions { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }

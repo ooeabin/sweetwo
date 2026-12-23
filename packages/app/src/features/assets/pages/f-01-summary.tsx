@@ -98,10 +98,11 @@ export function F01Summary() {
     const mineOf = (a: (typeof d.items)[number]) => a.owner === 'joint' || a.owner_user_id === meId;
     const partnersOf = (a: (typeof d.items)[number]) =>
       a.owner === 'joint' || (a.owner_user_id !== null && a.owner_user_id !== meId);
-    // 목록 보기는 둘의 것을 한눈에(‘전체 탭’을 대신한다), 폴더 보기는 고른 사람 것
-    const items = list ? d.items : d.items.filter(who === 'me' ? mineOf : partnersOf);
-    // 파트너가 ‘총액만’으로 준 합계는 파트너 칩·목록에서만(내 것 칩에는 내 명의·공동만)
-    const sums = who === 'me' && !list ? [] : d.sums;
+    // 2026-12-23 사용자 결정 “리스트로 보여질 때도 프로필 별로 따로 보여져야 함”:
+    // 목록 보기도 폴더 보기와 똑같이 **고른 사람 것만** 본다(보기 모양만 다르다)
+    const items = d.items.filter(who === 'me' ? mineOf : partnersOf);
+    // 파트너가 ‘총액만’으로 준 합계는 파트너 칩에서만(내 것 칩에는 내 명의·공동만)
+    const sums = who === 'me' ? [] : d.sums;
     // 2026-12-21 사용자 결정 “자산 관리에서 항목이 하나도 없을 때도 폴더 화면이 제일 먼저 보이게 해”:
     // 예전 빈 상태(안내 판 GuideEmpty + 주 버튼 ‘자산 입력하기’, 2026-12-03)는 없앴다. 비어 있어도 폴더 홈을
     // 그대로 보여 주고(쪽 합계 0원, 폴더 없음), 추가는 ‘+ 자산 추가’·‘+ 부채 추가’로 한다

@@ -485,10 +485,12 @@ test('누구 것 칩: 사람 칩 둘(전체 탭은 2026-12-22에 없애고 목�
   await expect(chips.getByRole('button')).toHaveText(['찬우', '예빈']);
   const assetSum = () =>
     page.getByRole('region', { name: '자산', exact: true }).locator('.hg-sechead__count');
-  // 목록 보기 버튼이 ‘전체’를 대신한다: 둘의 것을 한눈에(자산 합계 208,800,000원)
+  // 목록 보기는 폴더 대신 한 줄씩(2026-12-23 ‘리스트도 프로필 별로’: 고른 사람 것만, 범위는 폴더 보기와 같다)
+  const folderSum = await assetSum().textContent();
   await page.getByRole('button', { name: '목록으로 보기' }).click();
   await expect(page).toHaveURL(/\/assets\?view=list$/);
-  await expect(assetSum()).toHaveText('208,800,000원');
+  await expect(assetSum()).toHaveText(folderSum ?? '');
+  await expect(page.locator('.hg-asetgrp__head').first()).toBeVisible();
   await page.getByRole('button', { name: '폴더로 보기' }).click();
   await expect(page).toHaveURL(/\/assets$/);
   // 예빈 칩: 공동 + 예빈 명의 + 예빈이 ‘총액만’으로 보여 준 합계만
