@@ -384,14 +384,18 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-foldpeek { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-4); margin-top: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-alt); }
 .hg-foldpeek__item { display: flex; align-items: center; gap: var(--space-2); min-width: 0; font: var(--text-caption); color: var(--slate); word-break: keep-all; }
 .hg-foldpeek__item::before { content: ""; flex: none; width: 3px; height: 3px; border-radius: 50%; background: var(--stone); }
-/* 자산 목록 보기(F-01 `?view=list`, 2026-12-23 사용자 결정 ‘리스트로 볼 때 더 가독성 좋게’ →
-   같은 날 ‘대분류와 소분류 구분이 잘 안 됨’): 대분류(묶음)는 **화면 폭을 꽉 채운 옅은 회색 띠**에
-   폴더 아이콘 + 작은 글자(13/700 slate)로, 소분류(파일)는 그 아래 흰 바탕 줄(17/400 ink)로 둔다.
-   금액은 고정폭 숫자로 자릿수를 맞춘다(숫자 글꼴 규칙의 ‘표처럼 줄 맞추는 숫자’) */
-.hg-asetgrp + .hg-asetgrp { margin-top: var(--space-4); }
-.hg-asetgrp__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-inline: calc(-1 * var(--space-6)); padding: var(--space-2) var(--space-6); background: var(--surface-alt); }
-.hg-asetgrp__name { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--text-caption); font-weight: var(--weight-semibold); color: var(--slate); }
+/* 자산 목록 보기(F-01 `?view=list`, 2026-12-23 ‘리스트로 볼 때 더 가독성 좋게’ → ‘대분류와 소분류 구분이
+   잘 안 됨’ → ‘회색 띠는 디자인이 별로, 한국 앱 레퍼런스로’): 토스 거래 목록·카카오뱅크 ‘내 계좌’처럼
+   **회색 띠 없이** 묶음(대분류)을 한 묶음씩 떼어 놓는다 — 묶음 사이 얇은 선 + 넉넉한 간격,
+   묶음 머리는 폴더 아이콘 + 이름 + 오른쪽 소계를 **13 slate 이름표 한 줄**로(글꼴 굵기가 하나라 크기·색으로
+   층을 가른다 — 13 slate 이름표 위, 17 ink 파일 줄 아래), 파일 줄은 그 아래 보통 목록 줄.
+   금액은 고정폭 숫자로 자릿수를 맞춘다 */
+.hg-asetgrp + .hg-asetgrp { margin-top: var(--space-6); }
+.hg-asetgrp__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-1); }
+.hg-asetgrp__name { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--text-caption); color: var(--slate); }
+.hg-asetgrp__name > .hg-icon { color: var(--stone); }
 .hg-asetgrp__sum { font: var(--text-caption); color: var(--slate); font-variant-numeric: tabular-nums; }
+.hg-asetgrp .hg-listrow { padding-inline: 0; }
 .hg-asetgrp .hg-listrow__value { font-variant-numeric: tabular-nums; }
 .hg-filesheet__links { display: flex; justify-content: center; gap: var(--space-5); }
 .hg-filesheet__links > .hg-btn.hg-btn--link { margin-block: 0; text-decoration: none; }  /* 누름칸 44는 안쪽 여백으로 지키고, 음수 margin은 시트에서 스크롤을 만들어 뺀다 */  /* 누름칸 44는 안쪽 여백으로 지키고, 음수 margin은 시트에서 스크롤을 만들어 뺀다 */
