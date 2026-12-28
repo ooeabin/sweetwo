@@ -187,26 +187,30 @@ export function CareAddSheet({
       }
     >
       <div className="hg-stack" style={{ gap: 'var(--space-4)' }}>
-        {/* 2026-12-28 사용자 결정 ‘이모지 변경 버튼을 두어서 전체 이모지 따로 뜨고 고르는 구조로’ */}
-        <div className="hg-row hg-careart">
-          <Illustration name={art} className="hg-careart__now" />
-          <Button variant="outline" size="sm" onClick={() => setArtOpen(true)}>
-            {copy.artChange}
-          </Button>
+        {/* 2026-12-28 사용자 결정 ‘그림·금액 입력만 다시 디자인’: 그림은 이름 칸 앞에 붙인 네모 버튼
+            (따로 떠 있던 ‘그림 바꾸기’ 버튼 대신), 금액은 칸 아래 작은 테두리 버튼 하나 */}
+        <div className="hg-careart">
+          <button
+            type="button"
+            className="hg-careart__btn"
+            aria-label={copy.artChange}
+            onClick={() => setArtOpen(true)}
+          >
+            <Illustration name={art} />
+          </button>
+          <ShortText
+            label={copy.nameQ}
+            placeholder={copy.namePlaceholder}
+            value={name}
+            onChange={setName}
+            max={NAME_MAX}
+          />
         </div>
-        <ShortText
-          label={copy.nameQ}
-          placeholder={copy.namePlaceholder}
-          value={name}
-          onChange={setName}
-          max={NAME_MAX}
-        />
-        {/* 금액은 적는 사람만: 작은 글자 버튼 → 다음 시트 */}
-        <div className="hg-row hg-careamount" style={{ justifyContent: 'space-between' }}>
+        {/* 2026-12-28 사용자 결정 ‘금액 메모하기는 텍스트 버튼으로’ */}
+        <div className="hg-row hg-careamount">
           <Button variant="link" size="sm" onClick={() => setAmountOpen(true)}>
-            {copy.amountLink}
+            {amount !== null ? money(amount, masked) : copy.amountLink}
           </Button>
-          {amount !== null && <span className="hg-help">{copy.amountPicked(money(amount, masked))}</span>}
         </div>
       </div>
     </BottomSheet>

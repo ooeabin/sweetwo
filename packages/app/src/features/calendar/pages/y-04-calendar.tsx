@@ -319,7 +319,8 @@ export function Y04Calendar() {
       {editing && (
         <CareAddSheet
           date={selected}
-          title={editing.name}
+          // 2026-12-28 사용자 결정 ‘제목과 인풋 둘 중에 하나만’: 이름은 입력 칸에 있으니 제목은 그 날
+          title={copy.agendaDay(sm, sd, dow)}
           care={editing}
           onClose={() => setEditing(null)}
           onBack={() => {

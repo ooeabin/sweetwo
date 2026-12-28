@@ -90,7 +90,8 @@ export const copy = {
   dday: (n: number) => (n === 0 ? '오늘' : n < 0 ? `D+${-n}` : `D-${n}`), // 지난 날 D+[확인 필요]
 
   // Y-04 ‘다가오는 일정’(예전 Y-01 본문)
-  memoAmount: (amount: string) => `${amount} 생각해 뒀어요`, // [확인 필요]
+  // 2026-12-28 사용자 결정 ‘그냥 금액만 적어’: 줄 보조에는 금액만
+  memoAmount: (amount: string) => amount,
   prepare: '준비하기',
   nextCare: '다음 경조사', // [확인 필요] 화면 읽기용
   gifted: '선물 기록',
@@ -144,7 +145,6 @@ export const copy = {
   amountQ: '사용할 금액을 메모해 둘까요?',
   // 2026-12-28 사용자 결정 ‘금액이 필요한지 작은 텍스트 버튼 정도로 해서 클릭하면 다음 바텀 모달로’
   amountLink: '금액 메모하기',
-  amountPicked: (won: string) => `${won} 생각해 뒀어요`,
   addDone: '추가하기',
   ok: '확인',
   skip: '건너뛰기',

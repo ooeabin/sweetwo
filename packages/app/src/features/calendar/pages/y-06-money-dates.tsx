@@ -1,9 +1,10 @@
 import { EmptyState, ListRow, Illustration, Lead, hasIllustration, PageHeader } from '@sweetwo/ui';
-import { dday, formatDateWeekday, moneyArtKey } from '@sweetwo/core';
+import { careArtKey, dday, formatDateWeekday } from '@sweetwo/core';
 import { MainFrame, LoadingFrame } from '../../frame';
 import { useBackOr } from '../../../shared/back-or';
+import { money, useMask } from '../../../shared/mask';
 import { copy } from '../copy';
-import { moneyLine, useCalendarData } from '../data';
+import { useCalendarData } from '../data';
 import { CalendarLoadError } from '../frame';
 
 /**
@@ -13,6 +14,7 @@ import { CalendarLoadError } from '../frame';
  */
 export function Y06MoneyDates() {
   const back = useBackOr('/calendar');
+  const { masked } = useMask();
   const d = useCalendarData();
   if (d.failed)
     return (
@@ -29,18 +31,18 @@ export function Y06MoneyDates() {
     );
   if (d.loading) return <LoadingFrame sub="detail" current="calendar" />;
   const [y, m] = d.today.split('-').map(Number) as [number, number];
-  // 이번 달부터 여섯 달(월 수입날·만기·사용할 곳 메모. 확인 목록 안내는 2026-12-28에 없앤 일정)
-  // 2026-12-28 사용자 결정 ‘금융 일정은 한 달 단위로 보여 주기, 월 수입날은 제외’:
-  // 달마다 묶어서(이번 달부터 여섯 달) 보여 주고, 월 수입날과 확인 목록 안내는 넣지 않는다
+  /**
+   * 2026-12-28 사용자 결정 “월 수입·자산 관리·캘린더의 기능을 모두 분리할 거임 / 금융 일정에는
+   * 캘린더에 적히는 금액만”: 자산·부채 만기, 사용할 곳 메모, 저축·투자 기한, 월 수입날은 넣지 않는다.
+   * 캘린더 날짜 시트에서 금액을 메모해 둔 일정만 달 단위로 묶어(이번 달부터 여섯 달) 보여 준다
+   */
   const months = Array.from({ length: 6 }, (_, i) => {
     const t = y * 12 + (m - 1) + i;
     return [Math.floor(t / 12), (t % 12) + 1] as const;
   }).map(([yy, mm]) => ({
     ym: `${yy}-${String(mm).padStart(2, '0')}`,
     month: mm,
-    dates: d
-      .monthOf(yy, mm)
-      .dates.filter((x) => x.kind !== 'review' && x.kind !== 'payday' && x.date >= d.today),
+    dates: d.caresOf(yy, mm).filter((x) => x.care.budget > 0 && x.date >= d.today),
   }));
   const rows = months.flatMap((x) => x.dates);
   return (
@@ -60,18 +62,18 @@ export function Y06MoneyDates() {
                   <h3 className="hg-cal__monthhead">{copy.monthHead(mo.month)}</h3>
                   <div className="hg-list">
               {mo.dates.map((x, i) => {
-                const l = moneyLine(x);
-                const art = moneyArtKey(x.kind);
+                const art = careArtKey(x.care);
                 return (
                   <ListRow
-                    key={`${x.date}-${x.kind}-${i}`}
+                    key={`${x.date}-${x.care.id}-${i}`}
                     lead={
-                      art && hasIllustration(art) ? (
+                      hasIllustration(art) ? (
                         <Lead art={<Illustration name={art} className="hg-cal__img" />} />
                       ) : undefined
                     }
-                    label={l.label}
-                    sub={formatDateWeekday(x.date)}
+                    label={x.care.name}
+                    // 날짜 + 메모해 둔 금액(2026-12-28 ‘그냥 금액만 적어’)
+                    sub={`${formatDateWeekday(x.date)}, ${money(x.care.budget, masked)}`}
                     value={
                       <span className="hg-cal__dday">{copy.dday(dday(d.today, x.date))}</span>
                     }

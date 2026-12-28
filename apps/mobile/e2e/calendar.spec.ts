@@ -172,7 +172,7 @@ const care = (o: Record<string, unknown>) => ({
 });
 
 
-/** 금액 시트(날짜 시트의 ‘금액 메모하기’)에서 금액을 넣고 확인 */
+/** 금액 시트(날짜 시트의 ‘금액’ 줄)에서 금액을 넣고 확인 */
 async function fillAmountSheet(page: Page, won: number) {
   const sheet = page.getByRole('dialog', { name: '사용할 금액을 메모해 둘까요?' });
   await sheet.getByRole('spinbutton').or(sheet.getByRole('textbox')).first().fill(String(won));
@@ -233,7 +233,7 @@ test('날짜 시트: 빈 날은 바로 넣기, 그림·이름·금액 메모, �
   });
 });
 
-test('날짜 시트: 금액은 버튼 → 다음 시트, 그림은 ‘그림 바꾸기’ 시트에서', async ({ page }) => {
+test('날짜 시트: 그림·금액은 같은 모양 작은 버튼 둘, 금액을 정하면 그 버튼이 금액을 보여 줌', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
@@ -241,8 +241,12 @@ test('날짜 시트: 금액은 버튼 → 다음 시트, 그림은 ‘그림 바
   await day(page, /^10월 14일/).click();
   const sheet = page.getByRole('dialog');
   await sheet.getByLabel('어떤 날이에요?').fill('어머니 생신');
+  // 2026-12-28 사용자 결정 ‘그림 바꾸기랑 금액 메모하기를 다르게 디자인’: 같은 모양 작은 테두리 버튼 둘
+  await expect(sheet.getByRole('button', { name: '그림 바꾸기' })).toBeVisible();
   await sheet.getByRole('button', { name: '금액 메모하기' }).click();
   await fillAmountSheet(page, 300_000);
+  // 금액을 정하면 그 버튼 글자가 금액이 된다
+  await expect(sheet.getByRole('button', { name: '300,000원' })).toBeVisible();
   await sheet.getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(db.cares.at(-1)).toMatchObject({
@@ -306,12 +310,13 @@ test('다가오는 일정: 가까운 다섯 줄, 달 머리로 묶음, 어떤 �
   await axe(page);
 });
 
-test('금융 일정: 머리 오른쪽 아이콘 → 달 단위 목록(월 수입날 제외), 없으면 고양이 빈 화면', async ({
+test('금융 일정: 머리 오른쪽 아이콘 → 캘린더에 금액을 메모한 일정만 달 단위로', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
+  db.cares.push(care({ id: 'c-mom' }));
   const checklistRequests: string[] = [];
   page.on('request', (req) => {
     const path = new URL(req.url()).pathname;
@@ -321,12 +326,15 @@ test('금융 일정: 머리 오른쪽 아이콘 → 달 단위 목록(월 수입
   await page.getByRole('button', { name: '금융 일정 보기' }).first().click();
   await expect(page).toHaveURL(/\/calendar\/money$/);
   await expect(page.getByRole('heading', { name: '금융 일정' })).toBeVisible();
-  // 월 수입날은 빼고 달 머리로 묶어 보여 준다(만기 같은 것만)
+  // 2026-12-28 사용자 결정 ‘기능 분리 / 금융 일정에는 캘린더에 적히는 금액만’:
+  // 캘린더에서 금액을 메모한 일정만 달 머리로 묶어 보여 준다
   await expect(page.getByRole('heading', { name: '10월', exact: true })).toBeVisible();
-  await expect(page.locator('.hg-listrow')).toContainText(['청년 적금 만기']);
+  await expect(page.locator('.hg-listrow', { hasText: '어머니 생신' })).toContainText('300,000원');
+  // 다른 탭의 날짜(자산 만기·사용할 곳 메모)와 월 수입날은 넣지 않는다
+  await expect(page.locator('.hg-listrow', { hasText: '만기' })).toHaveCount(0);
   await expect(page.locator('.hg-listrow', { hasText: '월 수입날' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /청년 적금 만기/ })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: /청년 적금 만기/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /어머니 생신/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /어머니 생신/ })).toHaveCount(0);
   await axe(page);
   expect(checklistRequests).toEqual([]);
   // ‹로 달력으로 돌아온다
@@ -338,7 +346,7 @@ test('금융 일정이 하나도 없으면 고양이 빈 화면', async ({ page 
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  db.assets.length = 0; // 만기(자산)가 사라지면 월 수입날만 남고, 그건 이 화면에서 빼므로 빈 화면
+  // 금액을 메모한 일정이 하나도 없으면 빈 화면(자산 만기·월 수입날은 이 화면에 넣지 않는다, 2026-12-28)
   await page.goto('/calendar/money');
   await expect(page.getByText('아직 금융 일정이 없어요')).toBeVisible();
   await expect(page.locator('.hg-empty__art img').first()).toHaveAttribute('src', /empty-cat/);
