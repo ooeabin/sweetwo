@@ -122,8 +122,8 @@ test('월 수입 0원: W-01은 월 수입 0원 줄을 보여 주고 고칠 수 �
   const box = page.getByRole('group', { name: '월 수입', exact: true });
   await expect(page.getByText('월 수입 알려 주기')).toHaveCount(0);
   await expect(box).toBeVisible();
-  await expect(box.getByRole('group', { name: /^이번 달 체크/ })).toBeVisible();  // 2026-12-14 홈 카드 이름
-  await expect(box.getByRole('group', { name: /^월 수입 계획 템플릿/ })).toContainText('미계획 0원');
+  await expect(box.getByRole('button', { name: /^수입 체크/ })).toBeVisible();
+  await expect(box.getByRole('button', { name: /^월 수입 계획,/ })).toContainText('미계획 0원');
 
   // 0원이면 요약의 ‘월급 입력하기’로 금액 시트(2026-12-03: 큰 금액 ‘월급 ›’은 수입 기록으로 가므로)
   await page.goto('/salary/plan/current');
