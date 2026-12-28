@@ -114,7 +114,8 @@ export function CareAddSheet({
     return (
       <BottomSheet
         title={copy.artLabel}
-        closeLabel={copy.back}
+        closeLabel={copy.close}
+        onBack={() => setArtOpen(false)}
         onClose={() => setArtOpen(false)}
         actions={
           <Button variant="primary" block onClick={() => setArtOpen(false)}>
@@ -134,7 +135,8 @@ export function CareAddSheet({
     return (
       <BottomSheet
         title={copy.amountQ}
-        closeLabel={copy.back}
+        closeLabel={copy.close}
+        onBack={() => setAmountOpen(false)}
         onClose={() => setAmountOpen(false)}
         actions={
           <Button variant="primary" block onClick={() => setAmountOpen(false)}>

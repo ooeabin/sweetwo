@@ -131,6 +131,8 @@ export function AssetAmountSheet({
     <BottomSheet
       title={step === 'pick' ? asset.name : step === 'add' ? copy.addAsk : copy.subAsk}
       closeLabel={copy.close}
+      // 2026-12-28 사용자 결정 ‘시트 안에서 이동하는 경로에는 이전 버튼’(앱 공통): 1단계로 돌아간다
+      onBack={step === 'pick' || start !== 'pick' ? undefined : () => setStep('pick')}
       onClose={onClose}
       headAction={
         canHide ? (

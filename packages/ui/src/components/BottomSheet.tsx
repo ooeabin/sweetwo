@@ -9,6 +9,8 @@ export function BottomSheet({
   titleArt,
   onClose,
   closeLabel = '닫기',
+  onBack,
+  backLabel = '이전',
   children,
   actions,
   headAction,
@@ -21,6 +23,13 @@ export function BottomSheet({
   titleArt?: ReactNode;
   onClose: () => void;
   closeLabel?: string;
+  /**
+   * 시트 안에서 한 겹 들어간 자리(금액 메모, 그림 고르기 …)의 ‘이전’(2026-12-28 사용자 결정
+   * “바텀 시트 내에서 이동하는 경로에는 이전 버튼이 있어야 할 듯, 앱 전체 공통”).
+   * 주면 제목 왼쪽에 ‹가 보인다
+   */
+  onBack?: () => void;
+  backLabel?: string;
   children?: ReactNode;
   /** 맨 아래 버튼(꽉 차게) */
   actions?: ReactNode;
@@ -83,6 +92,11 @@ export function BottomSheet({
       >
         <span className="hg-sheet__handle" aria-hidden="true" />
         <div className="hg-sheet__head">
+          {onBack && (
+            <button type="button" className="hg-sheet__back" aria-label={backLabel} onClick={onBack}>
+              <Icon name="chevron-left" size={16} />
+            </button>
+          )}
           <h2 id={id} className="hg-sheet__title">
             {titleArt && (
               <span className="hg-sheet__titleart" aria-hidden="true">

@@ -461,6 +461,16 @@ export function F02Items() {
           // 한 시트 안에서 종류 → (직접 입력이면 이름) → 금액 순서로 받는다(2026-12-22 ‘화면 넘기지 말고’)
           title={pick ? copy.formAsk : nameDraft === null ? copy.fileQ : copy.nameTitle}
           closeLabel={copy.close}
+          // 2026-12-28 사용자 결정 ‘시트 안 이동 경로에는 이전 버튼’(앱 공통)
+          onBack={
+            pick || nameDraft !== null
+              ? () => {
+                  setPick(null);
+                  setNameDraft(null);
+                  setAmountDraft(null);
+                }
+              : undefined
+          }
           onClose={() => setFileSheet(false)}
           // 2026-12-22 사용자 결정 “얼마 입력할까요? 타이틀이 스페이스 비트윈된 위치에 숨기기 토글”:
           // 만들 때 바로 파트너에게 숨길지 정한다(기본 꺼짐)
