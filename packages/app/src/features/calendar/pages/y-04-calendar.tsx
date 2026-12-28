@@ -36,7 +36,7 @@ import { money as won, useMask } from '../../../shared/mask';
 import { SkelBody } from '../../frame';
 import { CalendarFrame, CalendarLoadError, useCalFilter } from '../frame';
 import { RecordBand, UpcomingSection } from '../upcoming';
-import { startCareAdd } from './y-07-care-add';
+import { CareAddSheet } from '../care-add-sheet';
 
 const ymd = (s: string) => s.split('-').map(Number) as [number, number, number];
 const ymText = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`;
@@ -75,6 +75,8 @@ export function Y04Calendar() {
   const [sheet, setSheet] = useState(false);
   /** 날짜를 눌러 연 ‘그 날 일정’ 시트(2026-12-28) */
   const [dayOpen, setDayOpen] = useState(false);
+  /** 그 날에 일정을 넣는 시트(2026-12-28 사용자 결정 ‘일자를 누르면 바텀 시트로’) */
+  const [addOpen, setAddOpen] = useState(false);
   const keep = (p: Partial<NonNullable<typeof lastView>>) => {
     lastView = {
       today: d.today,
@@ -282,9 +284,9 @@ export function Y04Calendar() {
            일정이 있는 날은 그 날 일정 시트, **비어 있는 날은 바로 일정 추가**(화면 아래 고른 날 영역은 없앴다) */
         onSelect={(v) => {
           setSelected(v);
+          // 일정이 없는 날은 바로 넣는 시트, 있는 날은 그 날 일정 시트(2026-12-28)
           if (!items(v).length) {
-            startCareAdd(v >= d.today ? v : undefined);
-            nav('/calendar/add/a');
+            setAddOpen(true);
             return;
           }
           setDayOpen(true);
@@ -322,6 +324,13 @@ export function Y04Calendar() {
       )}
       <Band />
       <UpcomingSection d={d} filter={filter} />
+      {addOpen && (
+        <CareAddSheet
+          date={selected}
+          title={copy.agendaDay(sm, sd, dow)}
+          onClose={() => setAddOpen(false)}
+        />
+      )}
       {dayOpen && (
         <BottomSheet
           title={copy.agendaDay(sm, sd, dow)}
@@ -333,8 +342,7 @@ export function Y04Calendar() {
               block
               onClick={() => {
                 setDayOpen(false);
-                startCareAdd(selected >= d.today ? selected : undefined);
-                nav('/calendar/add/a');
+                setAddOpen(true);
               }}
             >
               {copy.addSchedule}
