@@ -60,7 +60,7 @@ export function Y06MoneyDates() {
                   <h3 className="hg-cal__monthhead">{copy.monthHead(mo.month)}</h3>
                   <div className="hg-list">
               {mo.dates.map((x, i) => {
-                const l = moneyLine(x, true);
+                const l = moneyLine(x);
                 const art = moneyArtKey(x.kind);
                 return (
                   <ListRow

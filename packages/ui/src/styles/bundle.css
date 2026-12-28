@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (44140ae6). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (4b4ef969). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -861,6 +861,11 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 /* 달력 머리 오른쪽 ‘금융 일정 보기’(2026-12-28): 테두리 없이 ₩ 동전 그림만, 누름칸 44 */
 .hg-cal__moneybtn { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -10px; padding: 0; border: 0; background: none; cursor: pointer; }
 .hg-cal__moneybtn img { width: 26px; height: 26px; }
+/* 금액 메모 글자 버튼의 누름칸 음수 margin이 시트에 스크롤을 만들지 않게(2026-12-28) */
+.hg-careamount > .hg-btn.hg-btn--link { margin-block: 0; padding-block: 0; min-height: 44px; }
+/* 일정 넣기 시트의 고른 이모지 + ‘이모지 바꾸기’(2026-12-28) */
+.hg-careart { align-items: center; gap: var(--space-2); }
+.hg-careart__now { width: 40px; height: 40px; }
 /* 그 날 시트의 일정 줄: 줄(누르면 고치기) + 오른쪽 휴지통 버튼(2026-12-28) */
 .hg-cal__dayrow { align-items: center; gap: var(--space-2); }
 .hg-cal__dayrow > .hg-listrow { flex: 1; min-width: 0; }

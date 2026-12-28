@@ -42,7 +42,7 @@ export function UpcomingSection({ d }: { d: CalData }) {
     key: string;
     date: string;
     label: string;
-    sub: string;
+    sub?: string;
     /** 줄 앞 그림 키(core calendar-view 표, 2026-11-24 K안). 그림 파일이 없으면 앞 칸을 그리지 않음 */
     art: string | null;
     /** 2026-12-28 사용자 결정 ‘다가오는 일정에서 경로 없애기’: 어떤 줄도 누르지 않는다 */
@@ -52,20 +52,25 @@ export function UpcomingSection({ d }: { d: CalData }) {
           key: `c-${x.care.id}`,
           date: x.date,
           label: x.care.name,
+          // 2026-12-28 사용자 결정 ‘오늘이면 세부 날짜 빼자’: 오른쪽 ‘오늘’이 날짜를 말해 준다
           sub:
-            x.care.budget > 0
-              ? `${formatDateWeekday(x.date)}, ${m(x.care.budget)}`
-              : formatDateWeekday(x.date),
+            x.date === d.today
+              ? x.care.budget > 0
+                ? m(x.care.budget)
+                : undefined
+              : x.care.budget > 0
+                ? `${formatDateWeekday(x.date)}, ${m(x.care.budget)}`
+                : formatDateWeekday(x.date),
           art: careArtKey(x.care),
         })),
     ...money.map((x, i) => {
-          const l = moneyLine(x, true);
+          const l = moneyLine(x);
           return {
             key: `m-${x.date}-${x.kind}-${i}`,
             date: x.date,
             label: l.label,
             // 2026-12-28 사용자 결정 ‘이런 쓸데없는 문구는 다 빼 줘’: 앞당긴 까닭 같은 설명은 두지 않는다
-            sub: formatDateWeekday(x.date),
+            sub: x.date === d.today ? undefined : formatDateWeekday(x.date),
             art: moneyArtKey(x.kind),
       };
     }),

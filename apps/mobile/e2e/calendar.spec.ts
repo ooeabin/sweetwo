@@ -205,7 +205,7 @@ test('달력(Y-04): 탭·고른 날 영역·접기 손잡이 없음, 오늘 칸�
   await axe(page);
 });
 
-test('날짜 시트: 빈 날은 바로 넣기, 아이콘·이름·매년(기본 꺼짐)·금액 메모, 추가하면 달력에 나옴', async ({
+test('날짜 시트: 빈 날은 바로 넣기, 그림·이름·금액 메모, 추가하면 달력에 나옴', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -217,8 +217,8 @@ test('날짜 시트: 빈 날은 바로 넣기, 아이콘·이름·매년(기본 
   await expect(sheet).toContainText('10월 14일');
   // 날짜는 묻지 않는다(누른 날로 들어온다)
   await expect(sheet.getByRole('button', { name: /^언제예요/ })).toHaveCount(0);
-  const yearly = sheet.getByRole('switch', { name: '매년 돌아와요' });
-  await expect(yearly).toHaveAttribute('aria-checked', 'false');
+  // 2026-12-28 사용자 결정 ‘매년 돌아와요는 그냥 기능 자체를 없애자’
+  await expect(sheet.getByRole('switch', { name: '매년 돌아와요' })).toHaveCount(0);
   // 이름을 넣어야 추가할 수 있다
   await expect(sheet.getByRole('button', { name: '추가하기' })).toBeDisabled();
   await sheet.getByLabel('어떤 날이에요?').fill('집들이');
@@ -233,7 +233,7 @@ test('날짜 시트: 빈 날은 바로 넣기, 아이콘·이름·매년(기본 
   });
 });
 
-test('날짜 시트: 금액은 글자 버튼 → 다음 시트, 매년 돌아와요를 켜면 해마다', async ({ page }) => {
+test('날짜 시트: 금액은 버튼 → 다음 시트, 그림은 ‘그림 바꾸기’ 시트에서', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
@@ -241,16 +241,14 @@ test('날짜 시트: 금액은 글자 버튼 → 다음 시트, 매년 돌아와
   await day(page, /^10월 14일/).click();
   const sheet = page.getByRole('dialog');
   await sheet.getByLabel('어떤 날이에요?').fill('어머니 생신');
-  await sheet.getByRole('switch', { name: '매년 돌아와요' }).click();
   await sheet.getByRole('button', { name: '금액 메모하기' }).click();
   await fillAmountSheet(page, 300_000);
   await sheet.getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(db.cares.at(-1)).toMatchObject({
     name: '어머니 생신',
-    date_rule: 'solar_yearly',
-    month: 10,
-    day: 14,
+    date_rule: 'once',
+    once_on: '2026-10-14',
     budget: 300_000,
   });
 });
@@ -308,6 +306,11 @@ test('금융 일정: 머리 오른쪽 아이콘 → 달 단위 목록(월 수입
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
+  const checklistRequests: string[] = [];
+  page.on('request', (req) => {
+    const path = new URL(req.url()).pathname;
+    if (/\/(start_checklist|pay_checklist)$/.test(path)) checklistRequests.push(path);
+  });
   await page.goto('/calendar');
   await page.getByRole('button', { name: '금융 일정 보기' }).first().click();
   await expect(page).toHaveURL(/\/calendar\/money$/);
@@ -316,7 +319,10 @@ test('금융 일정: 머리 오른쪽 아이콘 → 달 단위 목록(월 수입
   await expect(page.getByRole('heading', { name: '10월', exact: true })).toBeVisible();
   await expect(page.locator('.hg-listrow')).toContainText(['청년 적금 만기']);
   await expect(page.locator('.hg-listrow', { hasText: '월 수입날' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /청년 적금 만기/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /청년 적금 만기/ })).toHaveCount(0);
   await axe(page);
+  expect(checklistRequests).toEqual([]);
   // ‹로 달력으로 돌아온다
   await page.getByRole('button', { name: '뒤로' }).locator('visible=true').first().click();
   await expect(page).toHaveURL(/\/calendar$/);

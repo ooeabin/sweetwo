@@ -2,13 +2,12 @@ import { insertCareDays, qk, trashCareDay, updateCareDay, type CareDay } from '@
 import { CARE_ART_KEYS, careArtKey, quickChips, type CareArtKey } from '@sweetwo/core';
 import {
   AmountInput,
-  ArtPick,
   BottomSheet,
   Button,
+  IconPick,
+  Illustration,
   ShortText,
-  Toggle,
   hasIllustration,
-  illustrations,
 } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -50,9 +49,10 @@ export function CareAddSheet({
   const qc = useQueryClient();
   const { masked } = useMask();
   const artKeys = CARE_ART_KEYS.filter((k) => hasIllustration(k));
-  const [art, setArt] = useState<CareArtKey>(care ? careArtKey(care) : 'gift');
+  const [art, setArt] = useState<CareArtKey>(care ? careArtKey(care) : 'heart');
+  /** 이모지 고르는 둘째 시트(2026-12-28 사용자 결정 ‘이모지 변경 버튼을 두어서 전체 이모지 따로’) */
+  const [artOpen, setArtOpen] = useState(false);
   const [name, setName] = useState(care?.name ?? '');
-  const [yearly, setYearly] = useState(care ? care.date_rule !== 'once' : false);
   const [amount, setAmount] = useState<number | null>(
     care && care.budget > 0 ? care.budget : null,
   );
@@ -69,23 +69,18 @@ export function CareAddSheet({
       setSaving(true);
       try {
         const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-        // 매년 돌아오면 양력 매년, 아니면 그 날 한 번
-        const rule = yearly
-          ? { date_rule: 'solar_yearly' as const, month: m, day: d, leap: false, once_on: null }
-          : {
-              date_rule: 'once' as const,
-              month: null,
-              day: null,
-              leap: false,
-              once_on: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
-            };
+        // 2026-12-28 사용자 결정 ‘매년 돌아와요는 그냥 기능 자체를 없애자’: 일정은 그 날 한 번이다
+        // (예전에 매년으로 넣은 일정은 고칠 때 그 규칙을 건드리지 않는다)
+        const once = {
+          date_rule: 'once' as const,
+          month: null,
+          day: null,
+          leap: false,
+          once_on: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+        };
         if (care) {
-          await updateCareDay(care.id, {
-            name: name.trim(),
-            art_key: art,
-            budget: amount ?? 0,
-            ...rule,
-          });
+          // 고칠 때는 날짜 규칙을 건드리지 않는다(예전 ‘매년’ 일정도 그대로)
+          await updateCareDay(care.id, { name: name.trim(), art_key: art, budget: amount ?? 0 });
           await qc.invalidateQueries({ queryKey: qk.careDays });
           toast(copy.edited);
           onAdded?.();
@@ -99,7 +94,7 @@ export function CareAddSheet({
             art_key: art,
             name: name.trim(),
             budget: amount ?? 0,
-            ...rule,
+            ...once,
           },
         ]);
         await qc.invalidateQueries({ queryKey: qk.careDays });
@@ -115,6 +110,26 @@ export function CareAddSheet({
     })();
   };
 
+  if (artOpen)
+    return (
+      <BottomSheet
+        title={copy.artLabel}
+        closeLabel={copy.back}
+        onClose={() => setArtOpen(false)}
+        actions={
+          <Button variant="primary" block onClick={() => setArtOpen(false)}>
+            {copy.ok}
+          </Button>
+        }
+      >
+        <IconPick
+          label={copy.artLabel}
+          items={artKeys.map((k) => ({ key: k, label: copy.artNames[k] ?? '' }))}
+          value={art}
+          onChange={(k) => setArt(k as CareArtKey)}
+        />
+      </BottomSheet>
+    );
   if (amountOpen)
     return (
       <BottomSheet
@@ -148,16 +163,14 @@ export function CareAddSheet({
         </Button>
       }
     >
-      <div className="hg-stack" style={{ gap: 'var(--space-5)' }}>
-        <ArtPick
-          round
-          columns={6}
-          label={copy.artLabel}
-          items={artKeys.map((k) => ({ key: k, src: illustrations[k] }))}
-          itemLabel={(i) => copy.artNames[artKeys[i] ?? ''] ?? ''}
-          value={art}
-          onPick={(k) => setArt(k as CareArtKey)}
-        />
+      <div className="hg-stack" style={{ gap: 'var(--space-4)' }}>
+        {/* 2026-12-28 사용자 결정 ‘이모지 변경 버튼을 두어서 전체 이모지 따로 뜨고 고르는 구조로’ */}
+        <div className="hg-row hg-careart">
+          <Illustration name={art} className="hg-careart__now" />
+          <Button variant="outline" size="sm" onClick={() => setArtOpen(true)}>
+            {copy.artChange}
+          </Button>
+        </div>
         <ShortText
           label={copy.nameQ}
           placeholder={copy.namePlaceholder}
@@ -165,9 +178,8 @@ export function CareAddSheet({
           onChange={setName}
           max={NAME_MAX}
         />
-        <Toggle label={copy.yearly} checked={yearly} onChange={setYearly} />
         {/* 금액은 적는 사람만: 작은 글자 버튼 → 다음 시트 */}
-        <div className="hg-row" style={{ justifyContent: 'space-between' }}>
+        <div className="hg-row hg-careamount" style={{ justifyContent: 'space-between' }}>
           <Button variant="link" size="sm" onClick={() => setAmountOpen(true)}>
             {copy.amountLink}
           </Button>
