@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { MainFrame, LoadingFrame } from '../../frame';
 import { useBackOr } from '../../../shared/back-or';
 import { money, useMask } from '../../../shared/mask';
+import { useCarerDot } from '../carer-dot';
 import { copy } from '../copy';
 import { useCalendarData } from '../data';
 import { CalendarLoadError } from '../frame';
@@ -29,6 +30,7 @@ import { CalendarLoadError } from '../frame';
 export function Y06MoneyDates() {
   const back = useBackOr('/calendar');
   const { masked } = useMask();
+  const carerDot = useCarerDot();
   const d = useCalendarData();
   const [ym, setYm] = useState<[number, number] | null>(null);
   const [sheet, setSheet] = useState(false);
@@ -111,7 +113,11 @@ export function Y06MoneyDates() {
                     // 날짜 + 메모해 둔 금액(2026-12-28 ‘그냥 금액만 적어’, ‘요일은 빼자’)
                     sub={`${formatMonthDay(x.date)}, ${money(x.care.budget, masked)}`}
                     value={
-                      <span className="hg-cal__dday">{copy.dday(dday(d.today, x.date))}</span>
+                      // 2026-12-28 사용자 결정 ‘금융 일정에서도 누구 건지 보여야 할 듯’
+                      <span className="hg-cal__who">
+                        {carerDot(x.care)}
+                        <span className="hg-cal__dday">{copy.dday(dday(d.today, x.date))}</span>
+                      </span>
                     }
                     chevron={false}
                   />
