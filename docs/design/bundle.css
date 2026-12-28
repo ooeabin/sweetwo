@@ -873,6 +873,12 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 /* 2026-12-28 사용자 결정 ‘금액 메모하기를 가운데 정렬’ */
 .hg-careamount { align-items: center; justify-content: center; min-height: 32px; }
 .hg-careamount > .hg-btn.hg-btn--link { margin-block: 0; padding-block: var(--space-2); min-height: 0; }
+/* 줄 오른쪽 ‘누구 일정’ 사진 + D-day(2026-12-28 사용자 결정 ‘파트너 일정인지 내 일정인지 구분’) */
+.hg-cal__who { display: inline-flex; align-items: center; gap: var(--space-2); }
+/* ‘같이’ 일정은 두 사람 사진을 겹쳐서(2026-12-28 사용자 결정) */
+.hg-cal__pair { display: inline-flex; align-items: center; }
+.hg-cal__pair > .hg-avatar + .hg-avatar { margin-left: -8px; }
+.hg-cal__pair > .hg-avatar { box-shadow: 0 0 0 2px var(--surface); }
 /* 그 날 시트의 일정 줄: 줄(누르면 고치기) + 오른쪽 휴지통 버튼(2026-12-28) */
 .hg-cal__dayrow { align-items: center; gap: var(--space-2); }
 .hg-cal__dayrow > .hg-listrow { flex: 1; min-width: 0; }

@@ -56,6 +56,11 @@ export const calendarData = (qc: QueryClient) => [
   qc.ensureQueryData({ queryKey: qk.holidays, queryFn: fetchHolidays, staleTime: 24 * 3_600_000 }),
 ];
 
+/** 일정 주인 고르기에서 쓰는 사람 정보(2026-12-28) */
+export const useMe = () => useQuery({ queryKey: qk.me, queryFn: fetchMe });
+export const usePartner = () => useQuery({ queryKey: qk.partner, queryFn: fetchPartner });
+export const useSpace = () => useQuery({ queryKey: qk.space, queryFn: fetchSpace });
+
 // 금융 일정은 날짜만 읽는다. 달력을 여는 동작으로 월 수입 확인 목록을 만들지 않는다.
 export function useCalendarData() {
   const me = useQuery({ queryKey: qk.me, queryFn: fetchMe });
@@ -78,9 +83,20 @@ export function useCalendarData() {
   useCareRealtime(space.data?.id);
   const sp = space.data;
   const c = me.data && sp ? coupleOf(me.data, sp, partner.data ?? null) : null;
-  // 월 수입 계획과 같은 기준일을 읽어 월 수입날만 표시한다.
+  /**
+   * 월 수입날(2026-12-28 사용자 결정 ‘파트너 월 수입날도 보이게, 둘 다 이름을 붙여’):
+   * 두 사람의 월 수입날을 각각 이름과 함께 보여 준다(“찬우 월 수입날”). 같은 날이면 이름 없이 한 줄.
+   * 예전에는 월 수입 계획의 공동 기준일 하나만 보여 줬다
+   */
   const baseDay: BaseDay | null = c && me.data && sp ? baseDayOf(me.data, sp) : null;
-  const paydays: { name: string; day: BaseDay | null }[] = !c ? [] : [{ name: '', day: baseDay }];
+  const paydays: { name: string; day: BaseDay | null }[] = !c
+    ? []
+    : !c.joined || c.myPayday === c.partnerPayday || c.partnerPayday === null
+      ? [{ name: '', day: c.myPayday ?? baseDay }]
+      : [
+          { name: c.myName, day: c.myPayday },
+          { name: c.partnerName, day: c.partnerPayday },
+        ];
   const holidayList = holidays.data ?? [];
   const holidaySet = new Set(holidayList.map((h) => h.date));
   /** 그 날 공휴일 */

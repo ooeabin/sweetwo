@@ -273,6 +273,9 @@ test('날짜 시트: 일정이 있는 날은 그 날 목록, 줄을 누르면 �
   await sheet.locator('.hg-listrow', { hasText: '어머니 생신' }).click();
   const edit = page.getByRole('dialog');
   await expect(edit.getByLabel('어떤 날이에요?')).toHaveValue('어머니 생신');
+  // 2026-12-28 사용자 결정 ‘누구 일정인지 구분’: 시트에서 주인을 고르고, ‘같이’면 두 사람 사진이 겹쳐 보인다
+  await expect(edit.getByRole('radio', { name: '같이' })).toBeVisible();
+  await edit.getByRole('radio', { name: '같이' }).click();
   // 2026-12-28 사용자 결정 ‘항목 지우기 제거’: 고치기 시트 안에는 지우기 글자 버튼이 없다
   await expect(edit.getByRole('button', { name: '일정 지우기' })).toHaveCount(0);
   // 2026-12-28 사용자 결정 ‘여기서도 이전 버튼’(앱 공통): 그 날 시트에서 들어왔으니 ‘이전’으로 돌아간다
@@ -282,6 +285,7 @@ test('날짜 시트: 일정이 있는 날은 그 날 목록, 줄을 누르면 �
   await edit.getByLabel('어떤 날이에요?').fill('엄마 생신');
   await edit.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.name).toBe('엄마 생신');
+  await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.carer).toBe('together');
   // 지우기: 줄 오른쪽 휴지통 버튼 → 확인창(2026-12-28)
   await day(page, /^10월 20일/).click();
   await page.getByRole('dialog').getByRole('button', { name: '엄마 생신 지우기' }).click();

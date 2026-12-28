@@ -15,6 +15,8 @@ import {
 } from '@sweetwo/ui';
 import { money as won, useMask } from '../../shared/mask';
 import { copy } from './copy';
+import type { ReactNode } from 'react';
+import { useCarerDot } from './carer-dot';
 import { moneyLine, type useCalendarData } from './data';
 
 // Y-04 달력 아래 ‘다가오는 일정’ 묶음(24 Y-04 11~14번, 2026-11-17): 예전 Y-01 일정 목록 본문을 달력으로 옮김.
@@ -24,6 +26,7 @@ type CalData = ReturnType<typeof useCalendarData>;
 
 export function UpcomingSection({ d }: { d: CalData }) {
   const { masked } = useMask();
+  const carerDot = useCarerDot();
   const m = (x: number) => won(x, masked);
 
   const [y, mo] = d.today.split('-').map(Number) as [number, number];
@@ -45,6 +48,8 @@ export function UpcomingSection({ d }: { d: CalData }) {
     sub?: string;
     /** 줄 앞 그림 키(core calendar-view 표, 2026-11-24 K안). 그림 파일이 없으면 앞 칸을 그리지 않음 */
     art: string | null;
+    /** 한 사람 일정이면 그 사람 프로필 사진(2026-12-28 ‘누구 일정인지 구분’) */
+    who?: ReactNode;
     /** 2026-12-28 사용자 결정 ‘다가오는 일정에서 경로 없애기’: 어떤 줄도 누르지 않는다 */
   };
   const rows: Row[] = [
@@ -62,6 +67,7 @@ export function UpcomingSection({ d }: { d: CalData }) {
                 ? `${formatDateWeekday(x.date)}, ${m(x.care.budget)}`
                 : formatDateWeekday(x.date),
           art: careArtKey(x.care),
+          who: carerDot(x.care),
         })),
     ...money.map((x, i) => {
           const l = moneyLine(x);
@@ -115,8 +121,11 @@ export function UpcomingSection({ d }: { d: CalData }) {
                       label={r.label}
                       sub={r.sub}
                       value={
-                        <span className={n <= 7 ? 'hg-cal__dday is-near' : 'hg-cal__dday'}>
-                          {copy.dday(n)}
+                        <span className="hg-cal__who">
+                          {r.who}
+                          <span className={n <= 7 ? 'hg-cal__dday is-near' : 'hg-cal__dday'}>
+                            {copy.dday(n)}
+                          </span>
                         </span>
                       }
                       // 2026-12-28 사용자 결정 ‘다가오는 일정에서 경로 없애기’: 보여 주기만 한다

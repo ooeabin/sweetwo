@@ -121,6 +121,13 @@ export const copy = {
   artLabel: '그림 고르기',
   // ‘이모지’는 앱 말이 아니라 ‘그림’(2026-12-28 사용자 지적, Illustrations 용어와 같게)
   artChange: '그림 바꾸기',
+  // 2026-12-28 사용자 결정 ‘파트너 일정인지 내 일정인지 구분하는 게 없는 듯’: 일정 주인(기본 ‘같이’)
+  carerQ: '누구 일정이에요?',
+  carerTogether: '같이',
+  carerMeFallback: '나',
+  carerPartnerFallback: '파트너',
+  /** 줄 오른쪽 프로필 사진 읽기 이름 */
+  carerOf: (name: string) => `${name} 일정`,
   /** 그림 이름(화면 읽기용, Illustrations 10번) */
   // 그림 고르기 격자 화면 읽기 이름 = 그림에 보이는 물건(2026-12-18 그림 들어옴, 키 이름과 다른 물건은 Illustrations.md 10번)
   artNames: {

@@ -32,6 +32,7 @@ import {
 } from '@sweetwo/ui';
 import { useState, type ReactNode } from 'react';
 import { DOW, copy } from '../copy';
+import { useCarerDot } from '../carer-dot';
 import { moneyLine, useCalendarData } from '../data';
 import { money as won, useMask } from '../../../shared/mask';
 import { SkelBody } from '../../frame';
@@ -101,6 +102,7 @@ export function Y04Calendar() {
     keep({ selected: v });
   };
   const { masked } = useMask();
+  const carerDot = useCarerDot();
   const frame = (children: ReactNode) => (
     <CalendarFrame>
       {children}
@@ -201,6 +203,8 @@ export function Y04Calendar() {
             lead={leadOfKey(careArtKey(care))}
             label={care.name}
             sub={care.budget > 0 ? copy.memoAmount(won(care.budget, masked)) : undefined}
+            // 2026-12-28 사용자 결정 ‘파트너 일정인지 내 일정인지 구분’: 한 사람 일정이면 그 사람 사진
+            value={carerDot(care)}
             onClick={() => {
               setDayOpen(false);
               setEditing(care);

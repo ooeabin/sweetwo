@@ -4,6 +4,7 @@ import {
   AmountInput,
   BottomSheet,
   Button,
+  SegChoice,
   IconPick,
   Illustration,
   ShortText,
@@ -12,9 +13,10 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { money, useMask } from '../../shared/mask';
+import { PersonDot } from '../../shared/person';
 import { toast } from '../../shared/toast';
 import { copy } from './copy';
-import { trackCareShared } from './data';
+import { trackCareShared, useMe, usePartner, useSpace } from './data';
 
 const NAME_MAX = 20;
 
@@ -60,6 +62,20 @@ export function CareAddSheet({
   );
   /** 금액은 글자 버튼을 눌렀을 때만 받는 둘째 시트 */
   const [amountOpen, setAmountOpen] = useState(false);
+  /**
+   * 2026-12-28 사용자 결정 ‘파트너 일정인지 내 일정인지 구분하는 게 없는 듯’:
+   * 일정에도 주인을 둔다(`care_day.carer`: 내 쪽 / 파트너 쪽 / 같이, 기본 ‘같이’).
+   * 고르기는 줄 주인(W-01e)과 같은 순서·모양 — 본인 → 파트너 → 같이, 이름 앞 프로필 사진
+   */
+  const me = useMe();
+  const partner = usePartner();
+  const space = useSpace();
+  const mySide = me.data?.side === 'bride' ? 'bride' : 'groom';
+  const theirSide = mySide === 'bride' ? 'groom' : 'bride';
+  // 기본은 본인(2026-12-28 사용자 결정 ‘냥 댕 같이에서 디폴트는 본인으로’, 줄 주인 기본값과 같음)
+  const [carer, setCarer] = useState<'groom' | 'bride' | 'together'>(
+    care?.carer ?? (me.data?.side === 'bride' ? 'bride' : 'groom'),
+  );
   const [saving, setSaving] = useState(false);
   const ready = name.trim().length > 0 && !saving;
 
@@ -80,7 +96,12 @@ export function CareAddSheet({
         };
         if (care) {
           // 고칠 때는 날짜 규칙을 건드리지 않는다(예전 ‘매년’ 일정도 그대로)
-          await updateCareDay(care.id, { name: name.trim(), art_key: art, budget: amount ?? 0 });
+          await updateCareDay(care.id, {
+            name: name.trim(),
+            art_key: art,
+            budget: amount ?? 0,
+            carer,
+          });
           await qc.invalidateQueries({ queryKey: qk.careDays });
           toast(copy.edited);
           onAdded?.();
@@ -92,6 +113,7 @@ export function CareAddSheet({
             category: 'couple',
             kind: 'custom',
             art_key: art,
+            carer,
             name: name.trim(),
             budget: amount ?? 0,
             ...once,
@@ -206,6 +228,42 @@ export function CareAddSheet({
             max={NAME_MAX}
           />
         </div>
+        {/* 누구 일정인지(2026-12-28). 합류한 두 사람일 때만 고른다 */}
+        {space.data?.couple_state === 'connected' && (
+          <SegChoice
+            label={copy.carerQ}
+            variant="buttons"
+            items={[
+              {
+                value: mySide,
+                label: me.data?.nickname || copy.carerMeFallback,
+                art: (
+                  <PersonDot
+                    name={me.data?.nickname || copy.carerMeFallback}
+                    starter={!!me.data?.id && space.data?.created_by === me.data.id}
+                    userId={me.data?.id}
+                    size="sm"
+                  />
+                ),
+              },
+              {
+                value: theirSide,
+                label: partner.data?.nickname || copy.carerPartnerFallback,
+                art: (
+                  <PersonDot
+                    name={partner.data?.nickname || copy.carerPartnerFallback}
+                    starter={!!partner.data?.id && space.data?.created_by === partner.data.id}
+                    userId={partner.data?.id}
+                    size="sm"
+                  />
+                ),
+              },
+              { value: 'together' as const, label: copy.carerTogether },
+            ]}
+            value={carer}
+            onChange={(v) => setCarer(v)}
+          />
+        )}
         {/* 2026-12-28 사용자 결정 ‘금액 메모하기는 텍스트 버튼으로’ */}
         <div className="hg-row hg-careamount">
           <Button variant="link" size="sm" onClick={() => setAmountOpen(true)}>
