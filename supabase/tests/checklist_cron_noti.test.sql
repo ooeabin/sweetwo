@@ -51,16 +51,18 @@ select public.complete_join(jsonb_build_array(
 reset role;
 delete from public.notification;
 
--- 기준일 0시: 공동 월급 계획 하나(2026-11-30 ADR 0011), 기준일 = 늦은 월급날(25일), 다시 돌려도 같음
+-- 기준일 0시: 공동 월급 계획 하나(2026-11-30 ADR 0011), 기준일 = 늦은 월급날(25일), 다시 돌려도 같음.
+-- 2026-12-28: 경계를 ‘2027-01-01’에서 **기준일 그 자체**로 바꿈 — 합류할 때 서버가 만드는 이번 사이클은
+-- ‘오늘 다음 월급날’이라 달력이 흐르면 2027-01-25처럼 경계를 넘어와 셈에 끼어들었다(날짜에 기대지 않게)
 select is(public.run_cycle_checklists('2027-03-25'), 1, '공동 월급 계획 하나');
 select results_eq(
   $$ select owner_user_id, cycle_start, cycle_end, label from public.pay_checklist
-     where cycle_start >= '2027-01-01' order by cycle_start $$,
+     where cycle_start >= '2027-03-25' order by cycle_start $$,
   $$ values (null::uuid, '2027-03-25'::date, '2027-04-24'::date, '3월 월급') $$,
   '기준일 ~ 다음 기준일 전날');
 select public.run_cycle_checklists('2027-03-25');
-select is((select count(*)::int from public.pay_checklist where cycle_start >= '2027-01-01'), 1, '다시 돌려도 한 번');
-select is((select count(*)::int from public.pay_checklist where cycle_start < '2027-01-01' and state <> 'closed'), 0,
+select is((select count(*)::int from public.pay_checklist where cycle_start >= '2027-03-25'), 1, '다시 돌려도 한 번');
+select is((select count(*)::int from public.pay_checklist where cycle_start < '2027-03-25' and state <> 'closed'), 0,
   '지난 사이클은 닫힘');
 
 -- 오전 9시: 그날 시작한 공동 목록에 확인할 줄이 있는 두 사람에게 월급날, 명의자에게 만기 D-60

@@ -47,7 +47,8 @@ test('W-11 1단계: 종류 칩 6개 모두 칩 안 20px 그림, 칩 높이 그�
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/salary/items/new');
-  const chips = page.locator('.hg-form__chips .hg-chip');
+  // 2026-12-28: 칩 줄 맨 끝 ‘+ 직접 정하기’(그림 없음)는 세지 않는다
+  const chips = page.locator('.hg-form__chips .hg-chip:not(:last-child)');
   await expect(chips).toHaveCount(6);
   for (const [name, key] of KINDS) {
     const chip = page.getByRole('button', { name, exact: true });

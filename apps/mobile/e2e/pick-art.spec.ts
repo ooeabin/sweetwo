@@ -50,7 +50,7 @@ test('W-11 직접 정하기: 아이콘 12개, 기본 그 밖, 이름으로 미�
 }) => {
   const db = await open(page);
   await page.goto('/salary/items/new');
-  await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
+  await page.getByRole('button', { name: '+ 직접 정하기', exact: true }).click();
   const dlg = page.getByRole('dialog');
   const group = dlg.getByRole('radiogroup', { name: '아이콘' });
   await expect(group.getByRole('radio')).toHaveCount(12);
@@ -59,21 +59,21 @@ test('W-11 직접 정하기: 아이콘 12개, 기본 그 밖, 이름으로 미�
     await expect(group.getByRole('radio', { name: n, exact: true })).toHaveCount(1);
   await expect(group.getByRole('radio', { name: '쇼핑' })).toHaveCount(0);
   await expect(group.getByRole('radio', { name: '적금' })).toHaveCount(0);
-  // 기본값 = 그 밖(맨 끝 칸), 하나만 고른 상태
+  // 기본값 = 그 밖(2026-12-28부터 **맨 앞 칸**), 하나만 고른 상태
   await expect(checked(group)).toHaveCount(1);
   await expect(checked(group)).toHaveAccessibleName('그 밖');
-  // 이름 키워드로 미리 고름
+  // 2026-12-28 사용자 결정 “인풋 입력하면 자동으로 아이콘 바뀌는 거 없애자”: 이름을 쳐도 그대로 ‘그 밖’
   const name = dlg.getByLabel('항목 이름', { exact: true });
   await name.fill('제주도');
-  await expect(checked(group)).toHaveAccessibleName('여행');
+  await expect(checked(group)).toHaveAccessibleName('그 밖');
   await name.fill('결혼 자금');
-  await expect(checked(group)).toHaveAccessibleName('결혼');
-  // 칸 44px 이상, 고른 칸은 테두리형(옅은 오렌지 판 + 체크 원)
+  await expect(checked(group)).toHaveAccessibleName('그 밖');
+  // 칸 44px 이상(고른 칸은 옅은 오렌지 판 + 오렌지 테두리. 체크 배지는 2026-12-28에 없앰)
   const box = await checked(group).boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-  await expect(checked(group).locator('.hg-iconpick__check')).toBeVisible();
+  await expect(group.locator('.hg-iconpick__check')).toHaveCount(0);
   await axe(page);
-  // 직접 바꾸면 이름을 고쳐도 덮어쓰지 않음
+  // 사람이 고른 칸은 이름을 고쳐도 그대로
   await group.getByRole('radio', { name: '목표', exact: true }).click();
   await name.fill('제주도 여행');
   await expect(checked(group)).toHaveAccessibleName('목표');
@@ -83,8 +83,10 @@ test('W-11 직접 정하기: 아이콘 12개, 기본 그 밖, 이름으로 미�
   await expect(checked(group)).toHaveAccessibleName('내 집');
   await expect(checked(group)).toBeFocused();
   await page.keyboard.press('End');
+  await expect(checked(group)).toHaveAccessibleName('목표');
+  await page.keyboard.press('ArrowRight'); // 끝에서 처음으로(기본값 ‘그 밖’이 첫 칸)
   await expect(checked(group)).toHaveAccessibleName('그 밖');
-  await page.keyboard.press('ArrowRight'); // 끝에서 처음으로
+  await page.keyboard.press('ArrowRight');
   await expect(checked(group)).toHaveAccessibleName('여행');
   await dlg.getByRole('button', { name: '다음' }).click();
   await expect(dlg).toHaveCount(0);
@@ -105,16 +107,16 @@ test('W-01e 직접 정하기(찬우) → W-01 줄·W-02 확인 줄, 예빈이 �
   const db = await open(page);
   await page.goto('/salary/plan/current');
   await page.getByRole('button', { name: '+ 지출 추가' }).click();
-  await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
+  await page.getByRole('button', { name: '+ 직접 정하기', exact: true }).click();
   const dlg = page.getByRole('dialog');
   const group = dlg.getByRole('radiogroup', { name: '아이콘' });
   await expect(group.getByRole('radio')).toHaveCount(12);
   // 지출 세트: 쇼핑·게임·기부·그 밖 생활은 있고 결혼(저축·투자 전용)은 없음
   await expect(group.getByRole('radio', { name: '쇼핑', exact: true })).toHaveCount(1);
   await expect(group.getByRole('radio', { name: '결혼' })).toHaveCount(0);
+  // 2026-12-28 ‘자동으로 아이콘 바뀌는 거 없애자’: 이름을 쳐도 기본값 그대로
   await dlg.getByLabel('항목 이름', { exact: true }).fill('동호회');
-  await expect(checked(group)).toHaveAccessibleName('모임·가족');
-  // 세트에 없는 키워드(결혼)는 추천하지 않음 → 기본값
+  await expect(checked(group)).toHaveAccessibleName('그 밖');
   await dlg.getByLabel('항목 이름', { exact: true }).fill('결혼식 축의금');
   await expect(checked(group)).toHaveAccessibleName('그 밖');
   await group.getByRole('radio', { name: '기부', exact: true }).click();

@@ -39,10 +39,11 @@ test('FormScreen(W-11·W-01e): 섹션 사이 32, 제목과 내용 12, 띠 8 + �
 }) => {
   await open(page, '/salary/items/new');
   await expect(page.locator('.hg-form__sec').first()).toBeVisible();
-  // 1단계(2026-12-02): 질문 줄에 ‘직접 정하기’ 버튼이 있어 아래 내용과 24(글자만인 줄은 12)
+  // 1단계: 질문 줄이 글자만이라 아래 내용과 12
+  // (2026-12-28 ‘직접 정하기도 칩으로’로 질문 줄 오른쪽 버튼이 없어져 24 → 12)
   expect(
     await gap(page, '.hg-form__sec:nth-of-type(1) .hg-form__q', '.hg-form__sec .hg-form__chips'),
-  ).toBe(24);
+  ).toBe(12);
   // 2단계 섹션 사이 32는 질문이 둘인 지출 추가(W-01e: 매달 얼마씩 + 누구 몫, 연결된 두 사람)에서 잼
   // (2026-12-03 ‘어떻게 챙겨요?’를 없애 미합류면 2단계 질문이 하나뿐)
   await open(page, '/salary/plan/current', (db) => {

@@ -62,7 +62,7 @@ const asset = (o: Record<string, unknown>) => ({
   ...o,
 });
 
-test('H-04 자산 관리 타일: 이름표 “순자산”, 마이너스 그대로, ‘자산 / 부채’ 줄은 없앰(2026-11-23), 금액 가리기면 값 가림', async ({
+test('H-04 자산 관리 타일: 이름표 “합산 순자산”, 마이너스 그대로, ‘자산 / 부채’ 줄은 없앰(2026-11-23), 금액 가리기면 값 가림', async ({
   page,
 }) => {
   await open(page, (d) => {
@@ -79,7 +79,7 @@ test('H-04 자산 관리 타일: 이름표 “순자산”, 마이너스 그대�
     );
   });
   const tile = page.getByRole('button', { name: /^자산 관리/ });
-  await expect(tile.locator('.hg-hubtile__sub')).toHaveText('순자산');
+  await expect(tile.locator('.hg-hubtile__sub')).toHaveText('합산 순자산');
   // 2026-12-01 사용자 결정: 반 칸 타일 값만 짧은 표기(11 공통 6장 예외 표). 화면 읽기 이름은 원 단위 전체
   await expect(tile.locator('.hg-hubtile__value')).toHaveText('−2,000만 원');
   await expect(tile).toHaveAccessibleName(/−20,000,000원/);
@@ -301,7 +301,7 @@ test('홈 월 수입 영역의 고양이 그림과 카드 둘, 타일은 값 강
   const calendarValue = cal.locator('.hg-hubtile__value');
   await expect(calendarValue).toHaveCSS('font-size', '15px');
   await expect(assetValue).toHaveCSS('font-size', '17px');
-  await expect(assetSub).toHaveText('순자산');
+  await expect(assetSub).toHaveText('합산 순자산');
   // 2026-12-15 사용자 결정 “타이틀 아래 영역도 위아래 기준 가운데”: 제목 아래 칸이 남은 자리를 다 쓰고
   // 그 안에서 세로 가운데라, 줄 수가 다른 타일끼리 값의 높이는 더 이상 같지 않다(예전 2026-12-14 ‘같은 높이’).
   // 대신 값 묶음이 칸 가운데에 선다: 위 여백과 아래 여백이 거의 같다(1px 안쪽)

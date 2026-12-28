@@ -115,7 +115,10 @@ test('W-01e 1단계: 지출 칩 53개 모두 칩 안 20px 그림, 다크 전용 
   const group = page.getByRole('group', { name: '지출 이름' });
   for (const [tab, chips] of TABS) {
     await group.getByRole('tab', { name: tab, exact: true }).click();
-    await expect(group.locator('.hg-form__chips .hg-chip')).toHaveCount(chips.length);
+    // 2026-12-28: 칩 줄 맨 끝 ‘+ 직접 정하기’는 제 줄(hg-chipgroups__last)이라 세지 않는다
+    await expect(
+      group.locator('.hg-form__chips:not(.hg-chipgroups__last) .hg-chip'),
+    ).toHaveCount(chips.length);
     for (const [name, key] of chips) {
       const chip = group.getByRole('button', { name, exact: true });
       const slot = chip.locator('.hg-chip__art');

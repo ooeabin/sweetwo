@@ -65,13 +65,11 @@ test('진입점(2026-11-27 A안): 빈 묶음은 ‘+ 저축·투자 추가’ �
   // 2026-12-02: 2단계에는 이름 칸이 없고, ‹로 1단계에 돌아가 ‘직접 정하기’ 시트에서 이름을 넣음
   // (2026-12-16 사용자 결정 “이 영역도 제거하자”로 쌓인 답 줄은 없앴다)
   await expect(page.getByLabel('항목 이름', { exact: true })).toHaveCount(0);
-  // 2026-12-16 사용자 결정: 2/2 → 1/2은 입력한 게 있으면 확인창(‘그만둘게요’면 입력을 버리고 1단계로)
+  // 2026-12-28 사용자 제보 ‘아무것도 수정 안 했는데 컨펌이 뜸’: 칩으로 고른 이름만 있고 금액·메모가
+  // 비어 있으면 묻지 않고 바로 1단계로(확인창은 금액·메모·직접 친 이름이 있을 때만)
   await page.getByRole('button', { name: '뒤로' }).click();
-  await page
-    .getByRole('alertdialog', { name: '그만둘까요?' })
-    .getByRole('button', { name: '그만둘게요' })
-    .click();
-  await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
+  await expect(page.getByRole('alertdialog', { name: '그만둘까요?' })).toHaveCount(0);
+  await page.getByRole('button', { name: '+ 직접 정하기', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: '어떤 저축·투자예요?' });
   await expect(sheet.getByLabel('항목 이름', { exact: true })).toHaveValue('');
   // 2026-12-09 사용자 결정: 치는 동안 ‘비슷한 이름’ 칩은 보이지 않음
@@ -105,6 +103,8 @@ test('1단계 칩(2026-12-02 ‘종류만’): 주제 탭 없이 저축·투자 
     '주식',
     '금',
     '연금',
+    // 2026-12-28 사용자 결정: 칩 줄 맨 끝 ‘+ 직접 정하기’(그림 없음)
+    '+ 직접 정하기',
   ]);
   // ‘A·B’ 묶음 이름 칩 없음
   await expect(chips.getByRole('button', { name: /·/ })).toHaveCount(0);
@@ -113,13 +113,11 @@ test('1단계 칩(2026-12-02 ‘종류만’): 주제 탭 없이 저축·투자 
   await axe(page);
 
   // 직접 정하기 시트: 자리표시는 보기(“예: 여행 자금”)
-  // 2026-12-16 사용자 결정: 2/2 → 1/2은 입력한 게 있으면 확인창(‘그만둘게요’면 입력을 버리고 1단계로)
+  // 2026-12-28 사용자 제보 ‘아무것도 수정 안 했는데 컨펌이 뜸’: 칩으로 고른 이름만 있고 금액·메모가
+  // 비어 있으면 묻지 않고 바로 1단계로(확인창은 금액·메모·직접 친 이름이 있을 때만)
   await page.getByRole('button', { name: '뒤로' }).click();
-  await page
-    .getByRole('alertdialog', { name: '그만둘까요?' })
-    .getByRole('button', { name: '그만둘게요' })
-    .click();
-  await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
+  await expect(page.getByRole('alertdialog', { name: '그만둘까요?' })).toHaveCount(0);
+  await page.getByRole('button', { name: '+ 직접 정하기', exact: true }).click();
   const sheet2 = page.getByRole('dialog', { name: '어떤 저축·투자예요?' });
   await expect(sheet2.getByLabel('항목 이름', { exact: true })).toHaveAttribute(
     'placeholder',

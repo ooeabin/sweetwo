@@ -17,6 +17,12 @@ export type SavingDraft = {
   custom: boolean;
   /** ‘직접 정하기’ 이름 시트에서 고른 아이콘 키(2026-12-18). 읽을 때 core `pickArtOf`로 검사 */
   art?: string;
+  /**
+   * ‘같이’ 줄의 시작한 사람 몫(2026-12-07 ADR 0013, 20 ‘줄 주인’ 1b).
+   * 2026-12-28 사용자 제보 “누구 명의예요?에서 같이 선택했을 때 인풋이 둘로 나눠져야 하는데”로 W-11에도 둠.
+   * null이면 반반(core `lineShares`)
+   */
+  starter?: number | null;
 };
 export const EMPTY_DRAFT: SavingDraft = {
   name: '',

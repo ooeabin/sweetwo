@@ -373,7 +373,9 @@ test('빈 상태도 폴더 홈(2026-12-21 사용자 결정 “폴더 화면이 �
   await expect(sheet.locator('.hg-foldpeek__item')).toHaveCount(6);
   await expect(sheet.locator('.hg-foldpeek')).toContainText('입출금 통장');
   await sheet.getByRole('button', { name: '확인' }).click();
-  // 폴더만 생긴다(파일 0개, 0원). 주소는 그대로 F-01
+  // 폴더가 생기고 바로 그 폴더 안으로(2026-12-28 사용자 결정 ‘폴더 내부로 이동’)
+  await expect(page).toHaveURL(/\/assets\/items\?grp=cash&who=me$/);
+  await page.getByRole('button', { name: '뒤로' }).locator('visible=true').first().click();
   await expect(page).toHaveURL(/\/assets$/);
   const made = page.getByRole('button', { name: '현금성 폴더 열기, 파일 0개' });
   await expect(made.locator('.hg-folder__value')).toHaveText('0원');
@@ -554,4 +556,26 @@ test('파트너 자산은 보기만(2026-12-21 사용자 결정): 파트너 칩�
   await expect(page.getByText(/볼 수만 있어요|보기만/)).toBeVisible();
   await expect(page.getByRole('button', { name: '금액 고치기' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '항목 메뉴' })).toHaveCount(0);
+});
+
+// 2026-12-28 사용자 제보 “파트너에게 숨기기 토글 … 데이터는 바뀌는데 토글이 바뀌는 게 안 보임”:
+// 시트가 받은 asset은 열 때의 스냅숏이라 저장해도 그대로였다 — 시트가 켜고 끈 상태를 들고 있어야 한다
+test('파일 시트 ‘파트너에게 숨기기’: 누르면 바로 켜지고 저장된다', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  await page.goto('/assets');
+  await page.getByRole('button', { name: /현금성 폴더 열기/ }).click();
+  await page.getByRole('button', { name: /생활비 통장/ }).first().click();
+  const sw = page.getByRole('switch', { name: '파트너에게 숨기기' });
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await sw.click();
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await expect
+    .poll(() => db.assets.find((a) => a.name === '생활비 통장')?.visibility)
+    .toBe('private');
+  // 다시 끄면 그대로 꺼진다
+  await sw.click();
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await expect.poll(() => db.assets.find((a) => a.name === '생활비 통장')?.visibility).toBe('all');
 });

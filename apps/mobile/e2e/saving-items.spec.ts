@@ -70,6 +70,8 @@ test('W-11 저금 항목 추가: 이름 → 매달 → W-10, 월 수입 계획 �
     '주식',
     '금',
     '연금',
+    // 2026-12-28 사용자 결정: 칩 줄 맨 끝 ‘+ 직접 정하기’(그림 없음)
+    '+ 직접 정하기',
   ]);
   await axe(page);
   await page.getByRole('button', { name: '적금', exact: true }).click();
@@ -80,12 +82,9 @@ test('W-11 저금 항목 추가: 이름 → 매달 → W-10, 월 수입 계획 �
   await axe(page);
   // ‹ → 1단계 → ‘직접 정하기’ 시트로 이름 바꾸기
   // (2026-12-16 사용자 결정 “이 영역도 제거하자”로 쌓인 답 줄은 없앴다)
-  // 2026-12-16 사용자 결정: 2/2 → 1/2은 입력한 게 있으면 확인창(‘그만둘게요’면 입력을 버리고 1단계로)
+  // 2026-12-28 사용자 제보 ‘아무것도 수정 안 했는데 컨펌이 뜸’: 칩으로 고른 이름만 있으면 묻지 않는다
   await page.getByRole('button', { name: '뒤로' }).click();
-  await page
-    .getByRole('alertdialog', { name: '그만둘까요?' })
-    .getByRole('button', { name: '그만둘게요' })
-    .click();
+  await expect(page.getByRole('alertdialog', { name: '그만둘까요?' })).toHaveCount(0);
   await pickName(page, '제주 여행');
   await expect(hero).toHaveText('제주 여행 매달 얼마씩 모을까요?');
   // 처음 값은 빈 칸(미계획 금액 전부를 채우지 않음, 2026-11-09), 필수가 비면 ‘추가하기’ 비활성.

@@ -7,7 +7,7 @@ import {
 } from '@sweetwo/api';
 import { quickChips } from '@sweetwo/core';
 import { AmountInput, BottomSheet, Button, Toggle } from '@sweetwo/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { changeBand, track } from '../../shared/analytics';
 import { useRemoveConfirm } from '../../shared/confirm';
@@ -58,6 +58,12 @@ export function AssetAmountSheet({
   const [step, setStep] = useState<Step>(start);
   const [amount, setAmount] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  /**
+   * 2026-12-28 사용자 제보 “파트너에게 숨기기 토글 … 데이터는 바뀌는데 토글이 바뀌는 게 안 보임”:
+   * 시트가 받은 `asset`은 열 때의 스냅숏이라 저장해도 그 값이 그대로였다 — 켜고 끈 상태를 시트가 들고 있는다
+   */
+  const [hidden, setHidden] = useState(asset.visibility === 'private');
+  useEffect(() => setHidden(asset.visibility === 'private'), [asset.visibility]);
   // 2026-12-22 사용자 결정 ‘상세 보기 옆에 삭제도’: 지우기는 공통 확인창(휴지통으로 간다고 알려 줌)
   const removeAsk = useRemoveConfirm({ body: sharedCopy.removeTrashBody, busy });
   const remove = () =>
@@ -130,13 +136,15 @@ export function AssetAmountSheet({
         canHide ? (
           <Toggle
             label={copy.hideLabel}
-            checked={asset.visibility === 'private'}
+            checked={hidden}
             onChange={(on) => {
+              setHidden(on);
               void (async () => {
                 try {
                   await updateAsset(asset.id, { visibility: on ? 'private' : 'all' });
                   await onSaved();
                 } catch {
+                  setHidden(!on);
                   toast(copy.saveFailed);
                 }
               })();

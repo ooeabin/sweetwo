@@ -1,11 +1,14 @@
 import { useRef, type KeyboardEvent } from 'react';
 import { cx } from './cx';
-import { Icon } from './Icon';
-import { Illustration } from './Illustration';
+import { Illustration, hasIllustration } from './Illustration';
 
 // IconPick(docs/design/components/IconPick.md, 2026-12-18 사용자 결정 ‘직접 정하기 아이콘’):
-// 아이콘 하나 고르기 격자(4칸 × 3줄 = 12개, 스크롤·탭 없음). 칸 = 그림 40 + 아래 이름표 13.
-// 고른 칸은 앱 공통 ‘카드 줄 테두리형’과 같은 표시(옅은 오렌지 판 + 오렌지 테두리 + 오렌지 체크 원).
+// 아이콘 하나 고르기 격자(4칸 × 3줄 = 12개, 스크롤·탭 없음). 칸 = 그림 40만
+// (2026-12-28 사용자 결정 ‘아이콘만 남겨 줘’: 보이는 이름표는 없앴다. 이름은 화면 읽기 aria-label로 남고,
+//  그림 파일이 없는 칸만 이름표가 대신 나온다).
+// 고른 칸은 옅은 오렌지 판 + 오렌지 테두리(보이는 2px)로만 보여 준다
+// (2026-12-28 사용자 제보 ‘체크 동그라미가 어색함’ → 체크 표시만 남겼더니 ‘더 어색해졌다’ → 아예 없앰.
+//  작은 정사각 칸에서는 어떤 체크 배지든 그림과 부딪힌다. 고른 것은 화면 읽기 aria-checked로도 전한다).
 // 화면 읽기는 라디오 그룹(role="radiogroup"/"radio"), 키보드는 방향키로 옮기며 고름(Tab은 그룹에 한 번만 멈춤).
 // 그림 파일이 없는 칸은 이름표만 남는다(그림 자리만 비움, 칸은 고를 수 있어야 하므로)
 export function IconPick<K extends string>({
@@ -78,13 +81,12 @@ export function IconPick<K extends string>({
             onClick={() => onChange(it.key)}
             onKeyDown={(e) => onKey(e, i)}
           >
-            <Illustration name={it.key} className="hg-iconpick__art" />
-            <span className="hg-iconpick__label" aria-hidden="true">
-              {it.label}
-            </span>
-            {on && (
-              <span className="hg-iconpick__check" aria-hidden="true">
-                <Icon name="check" size={16} />
+            {hasIllustration(it.key) ? (
+              <Illustration name={it.key} className="hg-iconpick__art" />
+            ) : (
+              // 그림이 아직 없는 칸은 빈 칸이 되지 않게 이름표로 대신한다
+              <span className="hg-iconpick__label" aria-hidden="true">
+                {it.label}
               </span>
             )}
           </button>

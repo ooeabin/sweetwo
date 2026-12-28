@@ -8,13 +8,11 @@ import {
   type MoneyDate,
 } from '@sweetwo/core';
 import {
-  Button,
   Icon,
   Illustration,
   Lead,
   ListRow,
   SectionHeader,
-  StatBlock,
   hasIllustration,
 } from '@sweetwo/ui';
 import { useNavigate } from 'react-router-dom';
@@ -67,7 +65,6 @@ export function UpcomingSection({ d, filter }: { d: CalData; filter: CalFilter }
     .flatMap(([yy, mm]) => d.monthOf(yy, mm).dates)
     .filter((x) => withinDays(d.today, x.date, 60));
   const soon = d.upcoming.filter((x) => withinDays(d.today, x.date, 60));
-  const next = d.upcoming[0];
 
   // 경조사와 금융 일정을 날짜순 한 목록으로
   type Row = {
@@ -106,45 +103,15 @@ export function UpcomingSection({ d, filter }: { d: CalData; filter: CalFilter }
             to: l.to,
           };
         })),
-  ].sort((a, b) => a.date.localeCompare(b.date));
+  ]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    // 2026-12-28 사용자 결정 ‘다가오는 일정도 두 개 리스트만 남기기’: 가까운 둘만(더 보려면 달력에서)
+    .slice(0, 2);
 
   return (
     <>
-      {filter !== 'money' && next && (
-        <section className="hg-card hg-stack hg-cal__next" aria-label={copy.nextCare}>
-          {/* 2026-11-04 Y-05와 같게: 큰 D-day + 이름 + 날짜·금액 메모. 2026-11-27 굵은 글자는 D-day 하나(이름 15/400, StatBlock.md) */}
-          <StatBlock
-            as="div"
-            big={copy.dday(dday(d.today, next.date))}
-            title={next.care.name}
-            sub={
-              next.care.budget > 0
-                ? `${formatMonthDay(next.date)}, ${copy.memoAmount(m(next.care.budget))}`
-                : formatMonthDay(next.date)
-            }
-          />
-          <div className="hg-row">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => nav(`/calendar/day/${next.care.id}`)}
-            >
-              {copy.prepare}
-            </Button>
-            {/* 그날이 되면 여기서도 ‘다녀왔어요’ → Y-08(24 Y-05 4번). 이번 회차를 기록했으면 숨김(Y-04·Y-05와 같은 조건, S9-12) */}
-            {next.date <= d.today &&
-              !(next.care.status === 'done' && next.care.status_on === next.date) && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => nav(`/calendar/day/${next.care.id}/record/a?on=${next.date}`)}
-                >
-                  {copy.statuses.done}
-                </Button>
-              )}
-          </div>
-        </section>
-      )}
+      {/* 2026-12-28 사용자 결정 ‘달력에서 이 영역 제거’: 다음 경조사 D-day 카드(큰 D-27 + ‘준비하기’)는 없앴다
+          — 바로 아래 ‘다가오는 일정’ 첫 줄이 같은 것을 말하고 있었다 */}
       <section className="hg-stack" aria-label={copy.upcomingList}>
         {/* 2026-12-01 사용자 결정: 좁은 창 ‘+ 일정 추가’는 고른 날 자리(Y-04) 하나로 모음.
             넓은 창 제목 줄 ‘+ 일정 추가’는 그대로 */}
