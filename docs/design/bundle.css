@@ -856,13 +856,22 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-cal__art { display: inline-flex; align-items: center; justify-content: center; gap: 1px; height: 26px; }  /* 2026-12-28 사용자 제보 ‘캘린더에서 보이는 아이콘 크기가 너무 작은 듯’: 20 → 26 */
 .hg-cal__art .hg-cal__img { width: 26px; height: 26px; }
 .hg-cal__art b { font: 700 13px/20px var(--font-sans); color: var(--stone); }
+/* 달력 머리 오른쪽 ‘금융 일정 보기’(2026-12-28): 테두리 없이 ₩ 동전 그림만, 누름칸 44 */
+.hg-cal__moneybtn { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -10px; padding: 0; border: 0; background: none; cursor: pointer; }
+.hg-cal__moneybtn img { width: 26px; height: 26px; }
 /* 일정이 없는 오늘 칸의 작은 ‘오늘’(2026-12-28 사용자 결정) */
-.hg-cal__todaymark { display: block; height: 26px; font: var(--text-caption); line-height: 26px; color: var(--accent-app-text); }
+.hg-cal__todaymark { display: block; height: 26px; font: var(--text-caption); line-height: 26px; color: var(--accent-app-text); }  /* 2026-12-28 사용자 결정 ‘투데이 글자 프라이머리로’. 13px이라 대비는 axe 선택자 예외(짧은 한 단어) */
 /* 손잡이: 끌거나 눌러서 한 주로 접고 펴기. 보이는 막대는 36×4, 누르는 칸은 가로 44 이상 × 세로 44 */
 .hg-cal__handle { box-sizing: border-box; display: flex; align-items: center; justify-content: center; align-self: center; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none; }
 .hg-cal__handle i { display: block; width: 36px; height: 4px; border-radius: var(--radius-full); background: var(--hairline); }
 @media (prefers-reduced-motion: reduce) { .hg-cal__week, .hg-cal__week.is-hidden { transition: none; } }
 .hg-cal__agenda { display: flex; flex-direction: column; gap: var(--space-1); max-width: 520px; }
+/* 오늘 일정(2026-12-28 사용자 결정 ‘오늘 일정은 다가오는 일정 위에 따로’ → ‘좀 더 잘 보여 줄 방법’):
+   옅은 회색 판에 담아 달력 바로 아래에서 먼저 눈에 들어오게 */
+.hg-cal__today { padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-alt); }
+.hg-cal__today .hg-listrow { padding-inline: 0; }
+/* 달력과 ‘다가오는 일정’ 사이 띠는 위아래로 넉넉히(2026-12-28 사용자 제보 ‘달력 아래 디바이더 위아래로 패딩 필요’) */
+.hg-cal + .hg-band, .hg-cal ~ .hg-band { margin-block: var(--space-6); }
 /* 2026-12-28 사용자 결정 ‘이 날은 일정이 없어요는 영역 가운데로’: 빈 날 안내는 그 자리 가운데 */
 .hg-cal__agendaempty { display: block; margin: 0; padding: var(--space-5) 0; text-align: center; }
 .hg-cal__agenda .hg-cal__date { display: flex; align-items: baseline; gap: var(--space-2); margin: 0; padding: 0; }  /* 2026-11-24 K안: “12월 14일 월요일” 17/700 + 보조 “음력 10월 25일” 13/400 stone */
@@ -3777,6 +3786,8 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-calsheet__month { gap: var(--space-1); min-height: 44px; padding: 0 var(--space-2); font: var(--text-amount); }
 .hg-calsheet__month:focus-visible, .hg-calsheet__day:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-calsheet__body { display: flex; flex-direction: column; gap: var(--space-2); min-height: 308px; }
+/* 연·월 고르기(칸 12개)는 날짜 격자(6주)만큼 자리를 잡지 않는다(2026-12-28 사용자 제보 ‘바텀 시트 내부 여백이 이상’) */
+.hg-calsheet__body:has(> .hg-picksheet__ym) { min-height: 0; }
 .hg-calsheet__body > .hg-chip { align-self: flex-start; }
 .hg-calsheet__grid { display: flex; flex-direction: column; touch-action: pan-y; }
 .hg-calsheet__row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }

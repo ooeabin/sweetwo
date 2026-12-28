@@ -18,6 +18,8 @@ export const copy = {
   none60: '60일 안에는 일정이 없어요',
   // Y-04 ‘다가오는 일정’ ‘금융 일정’ 필터 빈 목록(2026-11-12 D3, 예전 Y-01) [확인 필요]
   noMoney60: '60일 안에는 금융 일정이 없어요',
+  // 2026-12-28 사용자 결정 ‘오늘 일정은 다가오는 일정 영역 위에 따로’
+  todaySection: '오늘 일정',
   upcomingList: '다가오는 일정', // [확인 필요] 2026-11-17 예전 ‘일정’(Y-01)
   recordCount: (n: number) => `선물을 기록할 날이 ${n}개 있어요`,
   recordWhich: (name: string, date: string, more: number) =>

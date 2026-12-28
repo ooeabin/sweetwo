@@ -100,6 +100,32 @@ export function weekIndexOf(dates: readonly string[], selected: string): number 
   return i < 0 ? 0 : Math.floor(i / 7);
 }
 
+/**
+ * 공휴일 이름별 그림(2026-12-28 사용자 결정 ‘공휴일에는 어울리는 아이콘들 각각, 크리스마스면 트리 이런 식으로’).
+ * 이름에 이 말이 들어가면 그 그림을 쓴다(먼저 맞는 것 하나). 아무것도 맞지 않으면 기본 `holiday`
+ */
+const HOLIDAY_ART: readonly (readonly [string, string])[] = [
+  ['성탄', 'holiday-christmas'],
+  ['크리스마스', 'holiday-christmas'],
+  ['어린이', 'holiday-children'],
+  ['부처님', 'holiday-buddha'],
+  ['석가', 'holiday-buddha'],
+  ['삼일', 'holiday-national'],
+  ['3·1', 'holiday-national'],
+  ['광복', 'holiday-national'],
+  ['개천', 'holiday-national'],
+  ['제헌', 'holiday-national'],
+  ['한글', 'holiday-national'],
+  ['현충', 'holiday-national'],
+  ['설', 'holiday-seol'],
+  ['추석', 'holiday-chuseok'],
+];
+/** 그 공휴일에 어울리는 그림 키(없으면 공통 `holiday`) */
+export function holidayArtKey(name: string): string {
+  const k = HOLIDAY_ART.find(([word]) => name.includes(word));
+  return k ? k[1] : 'holiday';
+}
+
 /** 연휴 그림 키 2개(2026-11-26): 연휴의 모든 날 칸에 같은 그림. 파일이 없으면 안 그림 */
 export const HOLIDAY_ART_KEYS = ['holiday-seol', 'holiday-chuseok'] as const;
 export type HolidayStreakKind = 'seol' | 'chuseok';

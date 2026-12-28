@@ -1167,7 +1167,7 @@ test('계정 삭제(S-18b) ‘데이터 내보내기’ → 내보내면 S-18b�
   await expect(page.getByText('파일을 저장했어요')).toBeVisible();
 });
 
-test('내 정보(S-11): 로그인 줄은 이름 ‘로그인’ + 값 제공자 칩 + 보조 줄 이메일, 사진은 카메라 버튼 하나(S11-11)', async ({
+test('내 정보(S-11): 로그인 줄은 이름 ‘로그인’ + 값 제공자 칩 + 보조 줄 이메일, 사진은 고정(2026-12-28)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -1180,7 +1180,8 @@ test('내 정보(S-11): 로그인 줄은 이름 ‘로그인’ + 값 제공자 
   await expect(login.locator('.hg-listrow__sub')).toHaveText('chanwoo@kakao.example');
   // 제공자는 값 자리에 칩으로(2026-12-03 사용자 결정 “원래처럼 칩으로 보이는 게 괜찮았는데”)
   await expect(login.locator('.hg-listrow__value .hg-badge')).toHaveText('카카오');
-  await expect(page.getByRole('button', { name: '사진 고르기' })).toBeVisible();
+  // 2026-12-28 사용자 결정 ‘프로필 사진 직접 등록 제거, 지정된 사진으로 고정’
+  await expect(page.getByRole('button', { name: '사진 고르기' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '사진 지우기' })).toHaveCount(0);
   await axe(page);
 });

@@ -1,4 +1,4 @@
-import { IconButton } from '@sweetwo/ui';
+import { Illustration } from '@sweetwo/ui';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LoadErrorCard, MainFrame } from '../frame';
@@ -41,7 +41,15 @@ export function useCalFilter() {
 export function CalendarFrame({ children }: { children: ReactNode }) {
   const nav = useNavigate();
   const money = (
-    <IconButton icon="receipt" label={copy.moneyList} onClick={() => nav('/calendar/money')} />
+    /* 2026-12-28 사용자 결정 ‘w 동전 라인 아이콘으로’: 한 색 선으로 그린 ₩ 동전(테두리 없는 버튼) */
+    <button
+      type="button"
+      className="hg-cal__moneybtn"
+      aria-label={copy.moneyList}
+      onClick={() => nav('/calendar/money')}
+    >
+      <Illustration name="coin-won" />
+    </button>
   );
   // 좁은 창은 머리 오른쪽(narrowAction), 넓은 창은 제목 줄 — 둘이 같이 보이지 않게 한쪽만
   const wideMoney = <span className="hg-wide-only">{money}</span>;

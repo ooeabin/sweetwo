@@ -3,15 +3,13 @@ import {
   careArtKey,
   dayArt,
   dayTone,
+  holidayArtKey,
   holidayStreakArtKey,
   holidayStreaks,
   moneyArtKey,
   monthGrid,
-  monthSummary,
-  streakLabel,
   streakOn,
   streakSpan,
-  streaksInMonth,
   withStreakArt,
 } from '@sweetwo/core';
 import {
@@ -26,7 +24,7 @@ import {
   MonthSheet,
   hasIllustration,
 } from '@sweetwo/ui';
-import { Fragment, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { DOW, copy } from '../copy';
 import { moneyLine, useCalendarData } from '../data';
 import { money as won, useMask } from '../../../shared/mask';
@@ -125,10 +123,16 @@ export function Y04Calendar() {
     // 연휴(설·추석 포함 이어진 공휴일)의 모든 날은 연휴 그림이 첫 그림, 다른 일정은 “+n”(그림 파일이 없으면 연휴 그림 없이 지금처럼)
     const streak = streakOn(streaks, c.date);
     const streakKey = streak ? holidayStreakArtKey(streak.kind) : null;
+    // 2026-12-28 사용자 결정 ‘공휴일들에도 어울리는 아이콘으로 기본 표시, 다른 일정이 등록되면 그걸로’ +
+    // 같은 날 ‘성탄절에 왜 태극기가 들어가냐’: 나라 상징 말고 ‘쉬는 날’ 표시를 쓴다
+    const own = [...cs.map((x) => careArtKey(x.care)), ...ms.map((x) => moneyArtKey(x.kind))].map(
+      (k) => (k && hasIllustration(k) ? k : null),
+    );
+    // 공휴일 이름에 맞는 그림(성탄절 트리, 어린이날 풍선 …). 그 날 다른 일정이 있으면 그 그림이 먼저다
+    const holArt = hol ? holidayArtKey(hol.name) : null;
+    const holKey = holArt && !own.length && hasIllustration(holArt) ? [holArt] : [];
     const keys = withStreakArt(
-      [...cs.map((x) => careArtKey(x.care)), ...ms.map((x) => moneyArtKey(x.kind))].map((k) =>
-        k && hasIllustration(k) ? k : null,
-      ),
+      own.length ? own : holKey,
       streakKey && hasIllustration(streakKey) ? streakKey : null,
     );
     const art = c.muted ? null : dayArt(keys);
@@ -149,14 +153,7 @@ export function Y04Calendar() {
     setSelected(ny === ty && nm === tm ? d.today : `${ymText(ny, nm)}-01`);
   };
 
-  // 달 머리 아래 요약 한 줄(“일정 3개(85만 원 예상)”, 0개면 줄 없음). 2026-12-28 거르는 탭을 없애 늘 ‘전체’
-  const monthStreaks = streaksInMonth(streaks, y, m);
-  const sum = monthSummary({
-    filter: 'all',
-    cares: d.caresOf(y, m).map((x) => x.care),
-    moneyCount: d.monthOf(y, m).dates.filter((x) => x.kind !== 'review').length,
-  });
-
+  // 2026-12-28 사용자 결정 ‘(달 요약 줄) 없어도 될 듯’: 달 머리 아래 “일정 n개” 줄은 없앴다
   /** 고른 날 일정 줄들(공휴일, 월급날 확인 목록, 경조사, 금융 일정) */
   const items = (date: string) => {
     const hol = d.holidayOf(date);
@@ -181,6 +178,22 @@ export function Y04Calendar() {
      * 달력의 줄은 아무 데도 가지 않고, 확인 목록 안내 일정은 아예 만들지 않는다.
      * 고치고 지우는 일은 날짜 시트에서 한다
      */
+    for (const x of cs) {
+      rows.push(
+        <ListRow
+          key={x.care.id}
+          lead={leadOfKey(careArtKey(x.care))}
+          label={x.care.name}
+          sub={x.care.budget > 0 ? copy.memoAmount(won(x.care.budget, masked)) : undefined}
+          // 줄을 누르면 화면을 옮기지 않고 같은 자리에서 고친다(2026-12-28)
+          onClick={() => {
+            setDayOpen(false);
+            setEditing(x.care);
+          }}
+          chevron={false}
+        />,
+      );
+    }
     ms.forEach((x, i) => {
       const l = moneyLine(x);
       rows.push(
@@ -209,26 +222,6 @@ export function Y04Calendar() {
         monthText={y !== ty ? copy.monthTextYear(y, m) : copy.monthLabel(m)}
         monthMenuLabel={copy.monthMenu(y, m)}
         onMonthMenu={() => setSheet(true)}
-        summary={
-          (monthStreaks.length > 0 || sum) && (
-            <>
-              {monthStreaks.map((st, i) => (
-                <Fragment key={st.start}>
-                  {i > 0 && ', '}
-                  <b className="hg-cal__streak">{streakLabel(st)}</b>
-                </Fragment>
-              ))}
-              {monthStreaks.length > 0 && sum && ', '}
-              {sum && (
-                <>
-                  {sum.kind === 'care' ? copy.summaryCare : copy.summaryMoney}{' '}
-                  <b>{copy.summaryCount(sum.count)}</b>
-                  {sum.budget !== null && copy.summaryBudget(won(sum.budget, masked))}
-                </>
-              )}
-            </>
-          )
-        }
         days={grid}
         today={d.today}
         selected={selected}
@@ -270,6 +263,7 @@ export function Y04Calendar() {
         />
       )}
       <Band />
+      {/* 2026-12-28 사용자 결정 ‘오늘 일정 그냥 다가오는 일정이랑 동일하게 보여 주자’: 따로 두지 않는다 */}
       <UpcomingSection d={d} />
       {addOpen && (
         <CareAddSheet
