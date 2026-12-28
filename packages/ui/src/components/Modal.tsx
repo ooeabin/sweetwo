@@ -59,7 +59,8 @@ export function Modal({
   return (
     <div
       className="hg-scrim"
-      style={{ position: 'fixed', inset: 0, zIndex: 50 }}
+      // 2026-12-28 사용자 제보 ‘컨펌창이 바텀 시트 아래로 뜬다’: 시트(60)보다 위에
+      style={{ position: 'fixed', inset: 0, zIndex: 70 }}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}

@@ -268,16 +268,15 @@ test('날짜 시트: 일정이 있는 날은 그 날 목록, 줄을 누르면 �
   await expect(sheet).toContainText('어머니 생신');
   // 줄에는 ›가 없다(달력 밖으로 가지 않는다)
   await expect(sheet.locator('.hg-chevron')).toHaveCount(0);
-  await sheet.getByRole('button', { name: /어머니 생신/ }).click();
+  await sheet.locator('.hg-listrow', { hasText: '어머니 생신' }).click();
   const edit = page.getByRole('dialog');
   await expect(edit.getByLabel('어떤 날이에요?')).toHaveValue('어머니 생신');
   await edit.getByLabel('어떤 날이에요?').fill('엄마 생신');
   await edit.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.name).toBe('엄마 생신');
-  // 지우기: 확인창(휴지통)
+  // 지우기: 줄 오른쪽 휴지통 버튼 → 확인창(2026-12-28)
   await day(page, /^10월 20일/).click();
-  await page.getByRole('dialog').getByRole('button', { name: /엄마 생신/ }).click();
-  await page.getByRole('dialog').getByRole('button', { name: '일정 지우기' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '엄마 생신 지우기' }).click();
   await page
     .getByRole('alertdialog', { name: '엄마 생신을 지울까요?' })
     .getByRole('button', { name: '지울게요' })

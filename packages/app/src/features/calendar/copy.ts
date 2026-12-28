@@ -162,6 +162,7 @@ export const copy = {
   removed: '휴지통으로 옮겼어요',
   // 2026-12-28 ‘추가·삭제·수정은 날짜 시트에서’: 시트 안 지우기 글자 버튼
   removeLine: '일정 지우기',
+  removeOne: (name: string) => `${name} 지우기`,
   repeat: '반복',
   repeatYearly: '매년',
   repeatOnce: '한 번',

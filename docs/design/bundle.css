@@ -320,7 +320,8 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 @media (prefers-reduced-motion: reduce) { .hg-toast { animation: none; } }
 
 /* Modal */
-.hg-scrim { display: grid; place-items: center; padding: var(--space-6); background: var(--scrim); }
+/* 2026-12-28 사용자 제보 ‘컨펌창이 바텀 시트 아래로 뜬다’: 확인창은 시트(60)보다 위에 */
+.hg-scrim { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: var(--space-6); background: var(--scrim); }
 .hg-modal { box-sizing: border-box; width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6); background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-2xl); box-shadow: var(--shadow-3); }
 .hg-modal > * { margin: 0; }
 /* 2026-11-06 모달 열림 움직임(DESIGN.md ‘움직임’ 모달 dur-slow). 대비가 흔들리지 않게 투명도는 쓰지 않음: 뒤판 색만 차오르고 상자는 살짝 올라옴 */
@@ -859,6 +860,9 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 /* 달력 머리 오른쪽 ‘금융 일정 보기’(2026-12-28): 테두리 없이 ₩ 동전 그림만, 누름칸 44 */
 .hg-cal__moneybtn { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -10px; padding: 0; border: 0; background: none; cursor: pointer; }
 .hg-cal__moneybtn img { width: 26px; height: 26px; }
+/* 그 날 시트의 일정 줄: 줄(누르면 고치기) + 오른쪽 휴지통 버튼(2026-12-28) */
+.hg-cal__dayrow { align-items: center; gap: var(--space-2); }
+.hg-cal__dayrow > .hg-listrow { flex: 1; min-width: 0; }
 /* 일정이 없는 오늘 칸의 작은 ‘오늘’(2026-12-28 사용자 결정) */
 .hg-cal__todaymark { display: block; height: 26px; font: var(--text-caption); line-height: 26px; color: var(--accent-app-text); }  /* 2026-12-28 사용자 결정 ‘투데이 글자 프라이머리로’. 13px이라 대비는 axe 선택자 예외(짧은 한 단어) */
 /* 손잡이: 끌거나 눌러서 한 주로 접고 펴기. 보이는 막대는 36×4, 누르는 칸은 가로 44 이상 × 세로 44 */

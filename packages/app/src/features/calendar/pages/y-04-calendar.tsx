@@ -1,3 +1,8 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { qk, trashCareDay } from '@sweetwo/api';
+import { useRemoveConfirm } from '../../../shared/confirm';
+import { sharedCopy } from '../../../shared/copy';
+import { toast } from '../../../shared/toast';
 import type { CareDay } from '@sweetwo/api';
 import {
   careArtKey,
@@ -20,6 +25,7 @@ import {
   Calendar,
   Illustration,
   Lead,
+  IconButton,
   ListRow,
   MonthSheet,
   hasIllustration,
@@ -72,6 +78,9 @@ export function Y04Calendar() {
   const [addOpen, setAddOpen] = useState(false);
   /** 고치는 일정(날짜 시트에서 줄을 누르면, 2026-12-28) */
   const [editing, setEditing] = useState<CareDay | null>(null);
+  const qc = useQueryClient();
+  // 2026-12-04 ‘확인창 기준’: 지우기는 늘 확인창(휴지통)
+  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeTrashBody });
   const keep = (p: Partial<NonNullable<typeof lastView>>) => {
     lastView = {
       today: d.today,
@@ -179,19 +188,41 @@ export function Y04Calendar() {
      * 고치고 지우는 일은 날짜 시트에서 한다
      */
     for (const x of cs) {
+      const care = x.care;
       rows.push(
-        <ListRow
-          key={x.care.id}
-          lead={leadOfKey(careArtKey(x.care))}
-          label={x.care.name}
-          sub={x.care.budget > 0 ? copy.memoAmount(won(x.care.budget, masked)) : undefined}
-          // 줄을 누르면 화면을 옮기지 않고 같은 자리에서 고친다(2026-12-28)
-          onClick={() => {
-            setDayOpen(false);
-            setEditing(x.care);
-          }}
-          chevron={false}
-        />,
+        // 2026-12-28 사용자 결정 ‘여기서 일정 지우기 할 수 있는 아이콘 버튼 하나’:
+        // 줄(누르면 고치기) 옆에 휴지통 버튼을 따로 둔다(버튼 안에 버튼을 넣지 않게 나란히)
+        <div key={care.id} className="hg-row hg-cal__dayrow">
+          <ListRow
+            lead={leadOfKey(careArtKey(care))}
+            label={care.name}
+            sub={care.budget > 0 ? copy.memoAmount(won(care.budget, masked)) : undefined}
+            onClick={() => {
+              setDayOpen(false);
+              setEditing(care);
+            }}
+            chevron={false}
+          />
+          <IconButton
+            icon="x"
+            ghost
+            label={copy.removeOne(care.name)}
+            onClick={() =>
+              removeAsk.ask(care.name, () => {
+                void (async () => {
+                  try {
+                    await trashCareDay(care.id);
+                    await qc.invalidateQueries({ queryKey: qk.careDays });
+                    toast(copy.removed);
+                    setDayOpen(false);
+                  } catch {
+                    toast(copy.loadFailed);
+                  }
+                })();
+              })
+            }
+          />
+        </div>,
       );
     }
     ms.forEach((x, i) => {
@@ -265,6 +296,7 @@ export function Y04Calendar() {
       <Band />
       {/* 2026-12-28 사용자 결정 ‘오늘 일정 그냥 다가오는 일정이랑 동일하게 보여 주자’: 따로 두지 않는다 */}
       <UpcomingSection d={d} />
+      {removeAsk.modal}
       {addOpen && (
         <CareAddSheet
           date={selected}
