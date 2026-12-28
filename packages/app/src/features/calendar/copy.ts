@@ -7,10 +7,15 @@ export const copy = {
   monthTitle: '달력', // [확인 필요] 2026-11-18 Y-04 머리 제목(서랍 줄 이름과 같게)
   add: '+ 일정 추가', // [확인 필요] 2026-11-17 넓은 창 제목 줄(예전 ‘+ 추가’)
   addSchedule: '일정 추가', // [확인 필요] 좁은 창 추가 버튼(2026-12-01부터 달력 고른 날 자리 하나, 예전엔 ‘다가오는 일정’ 머리. 2026-11-17 예전 ‘경조사 추가’)
-  filters: { all: '전체', care: '경조사·기념일', money: '금융 일정' }, // [확인 필요]
+  filters: { all: '전체', care: '일정', money: '금융 일정' }, // 2026-12-28 탭은 없앴고 화면 읽기 이름으로만 남음
+  moneyList: '금융 일정 보기',
+  // 2026-12-28 사용자 결정 ‘Today로 하자’: 일정이 없는 오늘 칸에 보이는 짧은 말
+  todayMark: 'Today',
+  moneyTitle: '금융 일정',
+  moneyEmpty: '아직 금융 일정이 없어요', // [확인 필요]
   filterLabel: '보기 필터', // [확인 필요] 화면 읽기용
   noMoneyThisMonth: '이번 달은 금융 일정이 없어요', // 13 공통 상태 18번, Y-04(2026-11-12 D3)
-  none60: '60일 안에는 경조사가 없어요',
+  none60: '60일 안에는 일정이 없어요',
   // Y-04 ‘다가오는 일정’ ‘금융 일정’ 필터 빈 목록(2026-11-12 D3, 예전 Y-01) [확인 필요]
   noMoney60: '60일 안에는 금융 일정이 없어요',
   upcomingList: '다가오는 일정', // [확인 필요] 2026-11-17 예전 ‘일정’(Y-01)
@@ -67,7 +72,7 @@ export const copy = {
   monthMenu: (y: number, m: number) => `${y}년 ${m}월, 달 고르기`, // 화면 읽기용(달 이름을 누르면 연·월 칸 시트)
   monthSheetTitle: '연·월 고르기', // [확인 필요] 연·월 휠 시트 제목
   // 달 머리 아래 요약 한 줄 “경조사 3개(85만 원 예상)”(2026-11-24 사용자 정한 문구, 금액 메모가 없으면 “경조사 3개”, ‘금융 일정’ 필터는 “금융 일정 4개”) [확인 필요]
-  summaryCare: '경조사',
+  summaryCare: '일정',
   summaryMoney: '금융 일정',
   summaryCount: (n: number) => `${n}개`,
   summaryBudget: (amount: string) => `(${amount} 예상)`,
@@ -90,8 +95,8 @@ export const copy = {
   recordNow: '기록하기',
 
   // Y-07 경조사 추가
-  formTitle: '경조사 추가', // [확인 필요] 한 화면 머리 제목
-  formTitleEdit: '경조사 고치기', // [확인 필요]
+  formTitle: '일정 추가', // [확인 필요] 한 화면 머리 제목
+  formTitleEdit: '일정 고치기', // [확인 필요]
   nameQ: '어떤 날이에요?',
   namePlaceholder: '예: 어머니 생신', // [확인 필요]
   chips: {
@@ -141,7 +146,7 @@ export const copy = {
   sameDay: '같은 날이 있어요. 그래도 추가할까요?', // [확인 필요]
   addOk: '추가하기',
   nextStep: '다음',
-  saved: '경조사를 넣어뒀어요', // [확인 필요]
+  saved: '일정을 넣어뒀어요', // [확인 필요]
   edited: '고쳤어요', // [확인 필요] Y-07 수정, Y-05 고치기 Toast(+ ‘되돌리기’, 2026-11-12 S9-04)
 
   // Y-05 상세
@@ -150,9 +155,11 @@ export const copy = {
   amountMemo: '금액 메모', // [확인 필요] 줄 이름
   noAmount: '비어 있어요', // [확인 필요]
   edit: '수정',
-  menu: '경조사 메뉴', // [확인 필요] 화면 읽기용
+  menu: '일정 메뉴', // [확인 필요] 화면 읽기용
   remove: '지우기',
   removed: '휴지통으로 옮겼어요',
+  // 2026-12-28 ‘추가·삭제·수정은 날짜 시트에서’: 시트 안 지우기 글자 버튼
+  removeLine: '일정 지우기',
   repeat: '반복',
   repeatYearly: '매년',
   repeatOnce: '한 번',

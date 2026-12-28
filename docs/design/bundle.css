@@ -853,10 +853,11 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-cal__day.is-event .hg-cal__num { font-weight: 700; color: var(--ink); }
 .hg-cal__day.is-holiday .hg-cal__num { color: var(--holiday-ink); }
 .hg-cal__day.is-today .hg-cal__num { font-weight: 700; color: var(--accent-app-text); }
-.hg-cal__day.is-selected { background: var(--surface-alt); }
-.hg-cal__art { display: inline-flex; align-items: center; justify-content: center; gap: 1px; height: 20px; }
-.hg-cal__art .hg-cal__img { width: 20px; height: 20px; }
+.hg-cal__art { display: inline-flex; align-items: center; justify-content: center; gap: 1px; height: 26px; }  /* 2026-12-28 사용자 제보 ‘캘린더에서 보이는 아이콘 크기가 너무 작은 듯’: 20 → 26 */
+.hg-cal__art .hg-cal__img { width: 26px; height: 26px; }
 .hg-cal__art b { font: 700 13px/20px var(--font-sans); color: var(--stone); }
+/* 일정이 없는 오늘 칸의 작은 ‘오늘’(2026-12-28 사용자 결정) */
+.hg-cal__todaymark { display: block; height: 26px; font: var(--text-caption); line-height: 26px; color: var(--accent-app-text); }
 /* 손잡이: 끌거나 눌러서 한 주로 접고 펴기. 보이는 막대는 36×4, 누르는 칸은 가로 44 이상 × 세로 44 */
 .hg-cal__handle { box-sizing: border-box; display: flex; align-items: center; justify-content: center; align-self: center; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none; }
 .hg-cal__handle i { display: block; width: 36px; height: 4px; border-radius: var(--radius-full); background: var(--hairline); }

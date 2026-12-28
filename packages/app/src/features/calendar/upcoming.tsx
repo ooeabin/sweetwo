@@ -2,57 +2,27 @@ import {
   careArtKey,
   dday,
   formatDateWeekday,
-  formatMonthDay,
   moneyArtKey,
   withinDays,
   type MoneyDate,
 } from '@sweetwo/core';
 import {
-  Icon,
   Illustration,
   Lead,
   ListRow,
   SectionHeader,
   hasIllustration,
 } from '@sweetwo/ui';
-import { useNavigate } from 'react-router-dom';
 import { money as won, useMask } from '../../shared/mask';
 import { copy } from './copy';
 import { moneyLine, type useCalendarData } from './data';
-import type { CalFilter } from './frame';
 
 // Y-04 달력 아래 ‘다가오는 일정’ 묶음(24 Y-04 11~14번, 2026-11-17): 예전 Y-01 일정 목록 본문을 달력으로 옮김.
 // 기록할 날 띠(→ Y-08), 다음 경조사 카드(D-day, 준비하기 → Y-05), “다가오는 일정” 한 목록(60일 안 경조사 + 금융 일정, 날짜순,
 // 오른쪽 D-day, 경조사는 영역 색, 금융 일정은 종류 아이콘), 선물 기록(→ Y-09). 보기 필터가 “금융 일정”이면 경조사 쪽은 숨김.
 type CalData = ReturnType<typeof useCalendarData>;
 
-/** 기록 없이 7일 지난 날이 있으면 맨 위 회색 띠 “선물을 기록할 날이 1개 있어요”(→ Y-08) */
-export function RecordBand({ d, filter }: { d: CalData; filter: CalFilter }) {
-  const nav = useNavigate();
-  const first = d.overdue[0];
-  if (filter === 'money' || !first) return null;
-  return (
-    <button
-      type="button"
-      className="hg-recband"
-      onClick={() => nav(`/calendar/day/${first.care.id}/record/a?on=${first.date}`)}
-    >
-      <span className="hg-recband__icon" aria-hidden="true">
-        <Icon name="pencil" />
-      </span>
-      <span className="hg-recband__text">
-        <b>{copy.recordCount(d.overdue.length)}</b>
-        <span>
-          {copy.recordWhich(first.care.name, formatMonthDay(first.date), d.overdue.length - 1)}
-        </span>
-      </span>
-      <span className="hg-chevron" aria-hidden="true" />
-    </button>
-  );
-}
-
-export function UpcomingSection({ d, filter }: { d: CalData; filter: CalFilter }) {
-  const nav = useNavigate();
+export function UpcomingSection({ d }: { d: CalData }) {
   const { masked } = useMask();
   const m = (x: number) => won(x, masked);
 
@@ -63,7 +33,8 @@ export function UpcomingSection({ d, filter }: { d: CalData; filter: CalFilter }
   });
   const money: MoneyDate[] = months
     .flatMap(([yy, mm]) => d.monthOf(yy, mm).dates)
-    .filter((x) => withinDays(d.today, x.date, 60));
+    // 2026-12-28 사용자 결정 ‘월 수입날 확인 목록 일정도 제거(기능 자체를 아예 제거)’
+    .filter((x) => x.kind !== 'review' && withinDays(d.today, x.date, 60));
   const soon = d.upcoming.filter((x) => withinDays(d.today, x.date, 60));
 
   // 경조사와 금융 일정을 날짜순 한 목록으로
@@ -74,13 +45,10 @@ export function UpcomingSection({ d, filter }: { d: CalData; filter: CalFilter }
     sub: string;
     /** 줄 앞 그림 키(core calendar-view 표, 2026-11-24 K안). 그림 파일이 없으면 앞 칸을 그리지 않음 */
     art: string | null;
-    /** 누르면 갈 곳. 금융 일정은 2026-12-28부터 보여 주기만 해서 없다 */
-    to?: string;
+    /** 2026-12-28 사용자 결정 ‘다가오는 일정에서 경로 없애기’: 어떤 줄도 누르지 않는다 */
   };
   const rows: Row[] = [
-    ...(filter === 'money'
-      ? []
-      : soon.map((x) => ({
+    ...soon.map((x) => ({
           key: `c-${x.care.id}`,
           date: x.date,
           label: x.care.name,
@@ -89,24 +57,22 @@ export function UpcomingSection({ d, filter }: { d: CalData; filter: CalFilter }
               ? `${formatDateWeekday(x.date)}, ${m(x.care.budget)}`
               : formatDateWeekday(x.date),
           art: careArtKey(x.care),
-          to: `/calendar/day/${x.care.id}`,
-        }))),
-    ...(filter === 'care'
-      ? []
-      : money.map((x, i) => {
+        })),
+    ...money.map((x, i) => {
           const l = moneyLine(x, true);
           return {
             key: `m-${x.date}-${x.kind}-${i}`,
             date: x.date,
             label: l.label,
-            sub: l.why ?? formatDateWeekday(x.date),
+            // 2026-12-28 사용자 결정 ‘이런 쓸데없는 문구는 다 빼 줘’: 앞당긴 까닭 같은 설명은 두지 않는다
+            sub: formatDateWeekday(x.date),
             art: moneyArtKey(x.kind),
-          };
-        })),
+      };
+    }),
   ]
     .sort((a, b) => a.date.localeCompare(b.date))
-    // 2026-12-28 사용자 결정 ‘다가오는 일정도 두 개 리스트만 남기기’: 가까운 둘만(더 보려면 달력에서)
-    .slice(0, 2);
+    // 2026-12-28 사용자 결정 ‘두 개 리스트만’ → 같은 날 ‘좀 더 보여 줄까’: 가까운 다섯 줄
+    .slice(0, 5);
 
   return (
     <>
@@ -118,7 +84,7 @@ export function UpcomingSection({ d, filter }: { d: CalData; filter: CalFilter }
         <SectionHeader title={copy.upcomingList} />
         {!rows.length ? (
           <p className="hg-help hg-empty__line" style={{ margin: 0 }}>
-            {filter === 'money' ? copy.noMoney60 : copy.none60}
+            {copy.none60}
           </p>
         ) : (
           // 2026-11-04 달 머리로 묶음(월급 줄이 되풀이돼도 어디까지가 이번 달인지 보이게)
@@ -148,9 +114,8 @@ export function UpcomingSection({ d, filter }: { d: CalData; filter: CalFilter }
                           {copy.dday(n)}
                         </span>
                       }
-                      // 2026-12-28 사용자 결정 ‘다른 탭으로만 못 가게’: 금융 일정은 누르지 않고,
-                      // 경조사만 달력 안 제 상세로 간다
-                      onClick={r.to ? () => nav(r.to as string) : undefined}
+                      // 2026-12-28 사용자 결정 ‘다가오는 일정에서 경로 없애기’: 보여 주기만 한다
+                      chevron={false}
                     />
                   );
                 })}
@@ -159,12 +124,6 @@ export function UpcomingSection({ d, filter }: { d: CalData; filter: CalFilter }
           ))
         )}
       </section>
-      {filter !== 'money' && !!d.cares.length && (
-        // 이동만 하는 줄 15/400 ink-2 + ›(2026-11-27 강약 기준 2차, ListRow nav)
-        <div className="hg-list hg-cal__giftlink">
-          <ListRow label={copy.gifted} nav onClick={() => nav('/calendar/gifts')} />
-        </div>
-      )}
     </>
   );
 }

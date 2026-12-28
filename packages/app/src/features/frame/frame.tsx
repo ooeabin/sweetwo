@@ -189,7 +189,6 @@ export function MainFrame(
   const calendarSubs = [
     // 캘린더 첫 화면 = 달력 Y-04(2026-11-17, ‘일정 목록’ Y-01 줄은 없앰)
     item('calendar_month', d.calMonth, '/calendar', path === '/calendar'),
-    item('gifts', d.gifts, '/calendar/gifts', path === '/calendar/gifts'),
   ];
   const notices = useNoticeMenu(menu);
   const groups: DrawerItem[][] = [
