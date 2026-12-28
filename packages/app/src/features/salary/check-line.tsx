@@ -142,6 +142,7 @@ export function CheckLine({
   const [otherOpen, setOtherOpen] = useState(false);
   const [otherAmount, setOtherAmount] = useState<number | null>(null);
   const [otherNote, setOtherNote] = useState('');
+  const [justDone, setJustDone] = useState(false);
   // 저장하는 동안(2026-11-06): 누른 쪽 모양을 바로 보여 주고 두 번 누르기를 막음. 실패하면 원래대로
   const [pending, setPending] = useState<'checked' | 'wait' | null>(null);
   const done = line.state === 'checked';
@@ -152,6 +153,7 @@ export function CheckLine({
   const toggle = async () => {
     if (pending) return;
     const to = done ? 'wait' : 'checked';
+    setJustDone(to === 'checked');
     setPending(to);
     try {
       const res = await check(line, to);
@@ -271,6 +273,7 @@ export function CheckLine({
         meta={meta}
         lead={lead}
         keepCheck={keepCheck}
+        justDone={justDone}
         changed={changed}
         auto={auto}
         onOpen={canSheet ? () => setSheet(true) : undefined}
@@ -300,6 +303,7 @@ export function CheckLine({
                     if (otherAmount === null || !onOtherAmount) return;
                     setSheet(false);
                     setOtherOpen(false);
+                    setJustDone(true);
                     void onOtherAmount(otherAmount, otherNote.trim() || undefined);
                   }}
                 >

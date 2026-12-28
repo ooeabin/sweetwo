@@ -59,6 +59,13 @@ test('종이의 체크 칸을 눌러도 확인창으로 묻고(2026-12-14 ADR 00
   await expect(page.locator('.hg-checkgroup')).toHaveCount(0);
   // 2026-12-14 사용자 결정 ‘체크할 때마다 컨펌창’(ADR 0014 결정 3): 체크 칸도 바로 저장하지 않고 줄 시트를 연다
   const check = paper.getByRole('checkbox', { name: '청약 확인', exact: true });
+  const amount = paper.locator('.hg-transfer', { hasText: '청약' }).locator('.hg-transfer__amount');
+  const strike = () =>
+    amount.evaluate((el) => {
+      const style = getComputedStyle(el, '::after');
+      return [style.borderTopStyle, style.animationName];
+    });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await check.click();
   await expect(check).not.toBeChecked();
   await page.getByRole('dialog').getByRole('button', { name: '계획대로 했어요' }).click();
@@ -70,9 +77,13 @@ test('종이의 체크 칸을 눌러도 확인창으로 묻고(2026-12-14 ADR 00
   // 2026-12-04 사용자 결정: Toast ‘되돌리기’ 없음 — 줄을 다시 눌러 체크를 푼다
   await expect(page.locator('.hg-toast').getByRole('button', { name: '되돌리기' })).toHaveCount(0);
   await expect(check).not.toHaveAttribute('aria-busy', 'true');
+  await expect.poll(strike).toEqual(['solid', 'hg-strike']);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(strike).toEqual(['solid', 'none']);
   await check.press('Space');
   await page.getByRole('dialog').getByRole('button', { name: '체크 해제하기' }).click();
   await expect(check).not.toBeChecked();
+  await expect.poll(strike).toEqual(['none', 'none']);
   await expect(names(page)).toHaveText(['청약', '내 집 마련', '공과금', '식비', '용돈']);
   // 탭: 남음 / 완료
   await checkRow(page, '청약');
