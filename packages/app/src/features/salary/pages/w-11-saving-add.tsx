@@ -15,7 +15,9 @@ import {
   savingKinds,
   savingKindByName,
   savingItemInput,
+  lineShares,
   ownerChoiceShown,
+  sharesToSave,
   pickArtOf,
   type LineOwnerSide,
   type SavingChip,
@@ -163,6 +165,23 @@ export function W11SavingAdd() {
   );
 
   const showOwner = ownerChoiceShown(space.data.couple_state) && !!partner.data;
+  /**
+   * ‘같이’면 금액 칸이 둘(내 몫·상대 몫, 2026-12-07 ADR 0013 · 20 ‘줄 주인’ 1b).
+   * 2026-12-28 사용자 제보 “같이 선택했을 때 인풋이 둘로 나눠져야 하는데 그거 왜 없어짐?”: W-10 상세와 같은 모양으로 둔다
+   */
+  const starterId = space.data.created_by;
+  const twoFields = showOwner && who === 'together';
+  const shares = twoFields
+    ? lineShares(
+        { amount: draft.monthly ?? 0, starter_amount: draft.starter ?? null },
+        { me: me.data.id, starterId },
+      )
+    : null;
+  const setShare = (patch: { mine?: number; partner?: number }) => {
+    const cur = { mine: shares?.mine ?? 0, partner: shares?.partner ?? 0, ...patch };
+    const v = sharesToSave(cur, { me: me.data?.id ?? '', starterId });
+    setDraft({ ...draft, monthly: v.amount, starter: v.starter });
+  };
   const ownerId =
     !showOwner || who === 'together'
       ? null
@@ -195,6 +214,8 @@ export function W11SavingAdd() {
         const key = plan.add({
           kind: 'saving',
           amount: v.monthly,
+          // ‘같이’ 두 칸이면 시작한 사람 몫도 함께(2026-12-28, ADR 0013)
+          ...(d.starter != null ? { starter: d.starter } : {}),
           // 이미 있는 항목이면 그 항목을 가리키는 줄만 더한다(누구 몫·메모는 그 항목 것을 그대로 씀)
           ...(already
             ? { goalId: already.goal.id }
@@ -220,7 +241,13 @@ export function W11SavingAdd() {
         if (target) {
           await saveTemplateLines(target.id, target.version, [
             ...target.split_line.map((l) => toSave(toDraft(l))),
-            toSave({ key: 'new', kind: 'saving', amount: v.monthly, goalId: already.goal.id }),
+            toSave({
+              key: 'new',
+              kind: 'saving',
+              amount: v.monthly,
+              goalId: already.goal.id,
+              ...(d.starter != null ? { starter: d.starter } : {}),
+            }),
           ]);
           track('saving_item_created', { entry, monthly_band: amountBand(v.monthly) });
           writeDraft(null);
@@ -233,6 +260,39 @@ export function W11SavingAdd() {
           nav(`${salaryPaths.planOf(splitId)}?${new URLSearchParams({ new: already.goal.id })}#saving`, {
             replace: true,
           });
+          return;
+        }
+      }
+      // ‘같이’ 두 칸(시작한 사람 몫이 정해진 줄)은 템플릿 줄로 저장한다
+      // — `add_saving_item`은 사람별 몫을 받지 않는다(서버 함수는 그대로 두고 길만 나눔, 2026-12-28)
+      if (d.starter != null) {
+        const target = joints.find((x) => x.id === splitId);
+        if (target) {
+          await saveTemplateLines(target.id, target.version, [
+            ...target.split_line.map((l) => toSave(toDraft(l))),
+            toSave({
+              key: 'new',
+              kind: 'saving',
+              amount: v.monthly,
+              starter: d.starter,
+              newGoal: {
+                name: v.name,
+                owner: ownerId,
+                ...(pickedArt ? { art: pickedArt } : {}),
+                ...(d.memo.trim() ? { memo: d.memo.trim() } : {}),
+              },
+            }),
+          ]);
+          track('saving_item_created', { entry, monthly_band: amountBand(v.monthly) });
+          trackSharedGoal({ joined: space.data?.couple_state === 'connected' });
+          writeDraft(null);
+          await Promise.all(
+            [qk.goals, qk.splits, ['pay_checklist']].map((k) =>
+              qc.invalidateQueries({ queryKey: k }),
+            ),
+          );
+          toast(copy.added);
+          nav(`${salaryPaths.planOf(splitId)}#saving`, { replace: true });
           return;
         }
       }
@@ -394,16 +454,30 @@ export function W11SavingAdd() {
               }
             >
               <FormAmount
-                label={copy.formMonthlyQ}
+                // ‘같이’면 내 몫·상대 몫 두 칸(W-01e·W-10과 같은 모양, 2026-12-28)
+                label={twoFields ? (me.data?.nickname ?? copy.ownerMeFallback) : copy.formMonthlyQ}
+                showLabel={twoFields}
                 sheetTitle={copy.formMonthlyKeypad}
                 closeLabel={copy.close}
                 confirmLabel={copy.ok}
-                value={monthly}
-                onChange={(x) => setDraft({ ...draft, monthly: x })}
-                // 2026-12-07 사용자 결정: 매달 모을 금액 0원 불가
-                allowZero={false}
-                // 2026-12-02 사용자 결정: 누를 때마다 더함(예전 ‘그 금액으로 바꾸기’)
-                quick={quickChips.monthly}
+                value={twoFields ? (shares?.mine ?? null) : monthly}
+                onChange={(x) =>
+                  twoFields ? setShare({ mine: x ?? 0 }) : setDraft({ ...draft, monthly: x })
+                }
+                second={
+                  twoFields
+                    ? {
+                        label: partner.data?.nickname || copy.partnerFallback,
+                        value: shares?.partner ?? null,
+                        onChange: (x) => setShare({ partner: x ?? 0 }),
+                        allowZero: true,
+                      }
+                    : undefined
+                }
+                // 2026-12-07 사용자 결정: 매달 모을 금액 0원 불가(‘같이’ 두 칸은 한쪽 0원 가능, 합만 0원 불가)
+                allowZero={twoFields}
+                // 2026-12-02 사용자 결정: 누를 때마다 더함(예전 ‘그 금액으로 바꾸기’). 두 칸일 때는 숨김
+                quick={twoFields ? undefined : quickChips.monthly}
                 invalid={unit || zeroAmount}
                 // 2026-12-03 ‘공통 인풋 규칙’: 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내
                 error={unit ? copy.tenThousandUnit : zeroAmount ? copy.zeroAmount : undefined}

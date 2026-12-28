@@ -1,4 +1,4 @@
-import { pickArtSet, suggestPickArt, type PickArtKey, type PickArtSet } from '@sweetwo/core';
+import { pickArtSet, type PickArtKey, type PickArtSet } from '@sweetwo/core';
 import { BottomSheet, Button, IconPick, ShortText } from '@sweetwo/ui';
 import { useState } from 'react';
 import { copy } from './copy';
@@ -13,7 +13,8 @@ const NAME_MAX = 20;
  *
  * 2026-12-18 사용자 결정 ‘직접 정하기 아이콘’(20 W-11·W-01e·W-01d): `artSet`을 주면 이름 칸 아래 아이콘 고르기
  * (ui `IconPick`, 세트 12개 = core `pickArtSet`). 기본값은 `pick-default`이고 ‘안 고름’은 없다.
- * 이름을 치면 core `suggestPickArt`가 키워드로 미리 고르고, 사람이 한 번 직접 바꾸면 이름을 고쳐도 덮어쓰지 않는다.
+ * 2026-12-28 사용자 결정 “저축·투자에 인풋 입력하면 자동으로 아이콘 바뀌는 거 없애자”: 이름을 쳐도 아이콘은
+ * 바뀌지 않는다(처음 값은 기본값 ‘그 밖’, 바꾸려면 사람이 칸을 누른다). 예전 키워드 추천은 없앴다.
  * W-20 수입 ‘직접 정하기’는 아이콘을 고르지 않는다(`artSet` 없음)
  */
 export function NameSheet({
@@ -49,19 +50,13 @@ export function NameSheet({
   blocked?: (name: string) => string | undefined;
 }) {
   const [v, setV] = useState(initial);
-  // 처음 아이콘: 고른 적 있으면 그것, 아니면 이름으로 추천. 저장된 값이 이름 추천과 다르면 사람이 고른 것으로 본다
-  const [art, setArt] = useState<PickArtKey>(
-    () => initialArt ?? (artSet ? suggestPickArt(artSet, initial) : 'pick-default'),
-  );
-  const [touched, setTouched] = useState(
-    () => !!artSet && !!initialArt && initialArt !== suggestPickArt(artSet, initial),
-  );
+  // 처음 아이콘: 고른 적 있으면 그것, 아니면 기본값(이름으로 바뀌지 않는다, 2026-12-28)
+  const [art, setArt] = useState<PickArtKey>(() => initialArt ?? 'pick-default');
+  // 사람이 칸을 직접 눌렀는지(안 눌렀고 이름이 칩 이름과 같으면 칩 그림을 그대로 쓴다)
+  const [touched, setTouched] = useState(() => !!artSet && !!initialArt);
   const name = v.trim();
   const error = name ? blocked?.(name) : undefined;
-  const onName = (next: string) => {
-    setV(next);
-    if (artSet && !touched) setArt(suggestPickArt(artSet, next));
-  };
+  const onName = (next: string) => setV(next);
   const confirm = () => {
     if (!artSet) return onConfirm(name);
     onConfirm(name, !touched && chipArt?.(name) ? undefined : art);
