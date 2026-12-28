@@ -251,7 +251,7 @@ export const trackCareShared = (linked: boolean) => {
  */
 export function nextCalendarItem(
   d: Pick<ReturnType<typeof useCalendarData>, 'today' | 'upcoming' | 'monthOf' | 'holidayList'>,
-): { label: string; date: string; care: boolean } | null {
+): { label: string; date: string; care: boolean; careId?: string } | null {
   const [first] = upcomingSchedules(d, 1);
   if (first) return first;
   const holiday = d.holidayList
@@ -266,7 +266,7 @@ export function nextCalendarItem(
 export function upcomingSchedules(
   d: Pick<ReturnType<typeof useCalendarData>, 'today' | 'upcoming' | 'monthOf'>,
   n: number,
-): { label: string; date: string; care: boolean }[] {
+): { label: string; date: string; care: boolean; careId?: string }[] {
   const [y, mo] = d.today.split('-').map(Number) as [number, number];
   const money = [0, 1, 2]
     .map((k) => {
@@ -280,7 +280,7 @@ export function upcomingSchedules(
     .map((x) => ({ label: moneyLine(x).label, date: x.date, care: false }));
   const care = d.upcoming
     .filter((x) => withinDays(d.today, x.date, 60))
-    .map((x) => ({ label: x.care.name, date: x.date, care: true }));
+    .map((x) => ({ label: x.care.name, date: x.date, care: true, careId: x.care.id }));
   return [...care, ...money]
     .sort((a, b) => a.date.localeCompare(b.date) || Number(b.care) - Number(a.care))
     .slice(0, n);

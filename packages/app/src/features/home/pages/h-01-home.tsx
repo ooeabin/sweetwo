@@ -9,7 +9,6 @@ import {
   leftover,
   lineIsMine,
   homeOrder,
-  monthCheck,
   pickHeroes,
   pickMonthLine,
   assetTileHint,
@@ -226,7 +225,7 @@ export function H01Home() {
     : undefined;
   const closed = tasks.data ?? [];
 
-  // ── 이번 달 월급 체크 값(core pickMonthLine, H-15 첫 줄과 할 일 띠 5b가 같이 씀) ──
+  // ── 이번 달 월급 체크 값(core pickMonthLine, H-15 첫 줄) ──
   const firstPayday = list ? null : firstPaydayOf(mySplit ?? undefined, base, today, shownPayday);
   // 내가 확인할 수 있는 손 줄만 셈(‘같이’ 줄 + 내 몫 줄, core lineIsMine = 서버 pay_line_mine)
   const mineOnly = <
@@ -235,13 +234,7 @@ export function H01Home() {
     ls: T[],
   ) =>
     ls.filter((l) => l.auto || lineIsMine(l, { ownerId: list?.owner_user_id ?? null, meId: myId }));
-  // 2026-12-14 사용자 결정 ‘수입 체크를 먼저 보이게’: 주인공 줄 아래 진행 막대에 쓸 내 줄 수
-  // (확인·건너뜀 ÷ 전체). 내 줄만 세는 것은 아래 mineOnly와 같은 기준이다
   const myLines = list ? mineOnly(list.pay_check_line) : [];
-  const checkProgress = {
-    done: myLines.filter((l) => l.state !== 'wait').length,
-    total: myLines.length,
-  };
   const monthLine = pickMonthLine({
     today,
     shift: shownPayday,
@@ -285,6 +278,14 @@ export function H01Home() {
       : addDays(list.cycle_end, 1)
     : (firstPayday ?? null);
   // 띠 5c(달성)·11(기한 지난 저금)은 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’로 없앰
+  // ── H-08 캘린더 타일 값 줄(다가오는 날 첫 항목) ──
+  // 2026-12-14 사용자 제보 “캘린더 영역에 다가오는 날 보여 주는데 아래 영역에서 또 보여 줌”:
+  // H-16 다가오는 날 상자를 없앴다(타일과 같은 목록이라 두 번 보였다). 전체 목록은 달력(Y-04)
+  const calReady = !cal.loading && !cal.failed;
+  // 2026-12-17 사용자 결정 “가장 가까운 공휴일이나 일정을 항상 넣어서 비어 있을 일이 없도록”:
+  // 60일 안 일정이 없으면 가장 가까운 공휴일을 보여 준다(calendar `nextCalendarItem`)
+  const upNext = calReady ? nextCalendarItem(cal) : null;
+
   const tasks0: TopTask[] = h.input
     ? pickTopTasks({
         today,
@@ -293,7 +294,7 @@ export function H01Home() {
         coupleState: sp.couple_state,
         unlinkRequestedBy: h.input.unlinkRequestedBy,
         reconnectFrom: h.input.reconnectFrom,
-        monthCheck: monthCheck(monthLine),
+        monthCheck: null, // 수입 체크는 H-15에서 바로 열므로 띠에 반복하지 않는다.
         hasClosedSaving: saving.ready && saving.closed.some((i) => i.canEdit),
         rankRequest: rankReq.data
           ? {
@@ -318,7 +319,8 @@ export function H01Home() {
           }),
         paydayNone,
         assets: h.input.assets,
-        cares: h.input.cares,
+        // 타일에 나온 경조사만 빼고 남은 일정 중에서 할 일을 고른다.
+        cares: h.input.cares.filter((care) => care.id !== upNext?.careId),
         notes: notes.data ?? [],
       })
     : [];
@@ -386,7 +388,8 @@ export function H01Home() {
   const bandOf = (t: TopTask) => {
     // 초대·이번 달 체크는 띠에서 바로(인라인 행동). 그 밖(미계획 금액 등 긴 문장)은 한 줄로 줄이고
     // 누르면 목록 시트에서 전체 문장을 본다(2026-12-14 사용자 결정)
-    const go = t.kind === 'invite' ? copy.inviteNow : t.kind === 'month_check' ? copy.goCheck : undefined;
+    const go =
+      t.kind === 'invite' ? copy.inviteNow : t.kind === 'month_check' ? copy.goCheck : undefined;
     return (
       <HubBand
         key={t.key}
@@ -491,7 +494,8 @@ export function H01Home() {
   // ── H-15 ‘월급 계획 템플릿’ 줄(예전 H-07 타일 내용): 값은 한 줄만(2026-11-23 바탕 기준, “매달 25일” 삭제) —
   // 미계획 금액, 넘으면 “월급보다 300,000원 많아요”(2026-11-26 사용자 결정, 금액만 danger `hg-over`, 가리기 따름) ──
   // 템플릿이 없다고 확인되면 계획한 금액이 0원이므로 월 수입 전체를 미계획으로 표시한다.
-  const planLeft = left ?? (splits.isSuccess && (!joined || partner.isSuccess) ? income : null);
+  const incomeReady = me.isSuccess && (!joined || partner.isSuccess);
+  const planLeft = incomeReady && splits.isSuccess ? (left ?? income) : null;
   const plan: { value?: string; sub?: string; node?: ReactNode } =
     planLeft !== null && planLeft < 0
       ? {
@@ -516,15 +520,6 @@ export function H01Home() {
           }
         : {};
 
-  // ── H-08 캘린더 타일 값 줄(다가오는 날 첫 항목) ──
-  // 2026-12-14 사용자 제보 “캘린더 영역에 다가오는 날 보여 주는데 아래 영역에서 또 보여 줌”:
-  // H-16 다가오는 날 상자를 없앴다(타일과 같은 목록이라 두 번 보였다). 전체 목록은 달력(Y-04)
-  const calReady = !cal.loading && !cal.failed;
-  // 2026-12-17 사용자 결정 “가장 가까운 공휴일이나 일정을 항상 넣어서 비어 있을 일이 없도록”:
-  // 60일 안 일정이 없으면 가장 가까운 공휴일을 보여 준다(calendar `nextCalendarItem`)
-  const upNext = calReady ? nextCalendarItem(cal) : null;
-  const nextUp = upNext ? { name: upNext.label, days: daysBetween(today, upNext.date) } : null;
-
   // ── H-04 자산 관리(순위 배지는 ‘홈에 보여 주기’를 켰을 때만, 2026-11-13 기본 끔) ──
   // 2026-11-13 H-04 배지는 (가) + ‘홈에 보여 주기’를 켰을 때만(기본 끔, 23 F-08 v2.2, frame useRank)
   const rankPct = rank?.homeBadge ?? null;
@@ -546,10 +541,10 @@ export function H01Home() {
         line={monthLine}
         won={m}
         plan={plan}
-        progress={checkProgress}
-        // 2026-12-15 사용자 결정: 템플릿이 없거나 확인할 줄이 하나도 없으면 ‘체크하러 가기’를 막는다
+        title={copy.heroTitle(me.data?.nickname ?? '', partnerName, joined)}
+        income={incomeReady ? m(income) : undefined}
         hasTemplate={hasPlanLines !== false}
-        // 2026-12-15 사용자 결정: 할 일 띠는 홈 맨 아래가 아니라 이 회색 영역 안, 카드 둘 아래
+        // 할 일 띠는 월 수입 카드 아래에 둔다.
         tasks={todoBands.length ? <Fragment key="tasks">{todoBands}</Fragment> : null}
         go={(box, to) => go(box, to)}
         onRetry={() => {
@@ -589,9 +584,15 @@ export function H01Home() {
           className="hg-hubtile--calendar"
           title={copy.calendarTile}
           // 다가오는 일정은 값 줄, 일정이 없으면 안내 문구.
-          value={calReady && nextUp ? copy.nextSchedule(nextUp) : undefined}
-          sub={calReady && !nextUp ? copy.nextSchedule(null) : undefined}
-          hint
+          value={upNext?.label}
+          sub={
+            upNext
+              ? copy.nextSchedule(upNext.date, daysBetween(today, upNext.date))
+              : calReady
+                ? copy.noSchedule
+                : undefined
+          }
+          hint={!upNext}
           onClick={() => go('calendar', '/calendar')}
         />
       </Fragment>

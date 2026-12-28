@@ -89,6 +89,8 @@ test('H-04 자산 관리 타일: 이름표 “합산 순자산”, 마이너스 
   await axe(page);
   await page.evaluate(() => localStorage.setItem('sweetwo.masked', '1'));
   await page.reload();
+  await expect(page.locator('.hg-inchero__income')).toHaveText('•••가려진 금액');
+  await expect(page.locator('.hg-inchero__title')).not.toContainText('3,500,000');
   const masked = page.getByRole('button', { name: /^자산 관리/ });
   await expect(masked.locator('.hg-hubtile__value')).toHaveText('•••');
   await expect(masked.locator('.hg-hubtile__foot')).toHaveCount(0);
@@ -120,7 +122,10 @@ test('H-16 다가오는 날 상자는 없앰: 캘린더 타일 한 곳에서만 
   });
   await expect(page.locator('.hg-hubup')).toHaveCount(0);
   await expect(page.getByText('다가오는 날')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^캘린더/ })).toContainText('어머니 생신 D-7');
+  await expect(page.getByRole('button', { name: /^캘린더/ })).toContainText(
+    /어머니 생신\s*10월 14일 · D-7/,
+  );
+  await expect(page.locator('.hg-hubband')).toHaveCount(0);
   await axe(page);
   await page.getByRole('button', { name: /^캘린더/ }).click();
   await expect(page).toHaveURL(/\/calendar$/);
@@ -135,7 +140,9 @@ test('일정이 없으면 캘린더 타일은 가장 가까운 공휴일(2026-12
     );
   });
   // 가장 가까운 공휴일 하나, 대체공휴일 꼬리말은 떼고 D-day로
-  await expect(page.getByRole('button', { name: /^캘린더/ })).toContainText('한글날 D-2');
+  await expect(page.getByRole('button', { name: /^캘린더/ })).toContainText(
+    /한글날\s*10월 9일 · D-2/,
+  );
   await expect(page.locator('.hg-hubup')).toHaveCount(0);
 });
 
@@ -191,6 +198,7 @@ test('H-06 묶음 띠: 가장 앞선 할 일 문장 + 오른쪽 “+n” + ›, 
   page,
 }) => {
   await open(page, (d) => {
+    d.cares.push(care({ day: 12 }), care({ id: 'c-next', name: '결혼기념일' }));
     Object.assign(d.space ?? {}, { couple_state: 'solo', partner_nickname: null });
   });
   const band = page.locator('.hg-hubband').first();
@@ -207,10 +215,10 @@ test('H-06 묶음 띠: 가장 앞선 할 일 문장 + 오른쪽 “+n” + ›, 
   await expect(page.getByRole('dialog', { name: '할 일' })).toBeVisible();
 });
 
-test('홈 순서: 할 일 띠 → 월 수입 상자 → 자산 관리·캘린더 타일', async ({ page }) => {
+test('홈 순서: 월 수입 상자 → 할 일 띠 → 자산 관리·캘린더 타일', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, (d) => {
-    d.cares.push(care({ id: 'c-mom' }));
+    d.cares.push(care({ id: 'c-mom', day: 12 }), care({ id: 'c-next', name: '결혼기념일' }));
   });
   await expect(page.locator('.hg-hubtile')).toHaveCount(2);
   await expect(page.locator('.hg-together')).toHaveCount(0);
@@ -219,7 +227,8 @@ test('홈 순서: 할 일 띠 → 월 수입 상자 → 자산 관리·캘린더
       .locator(sel)
       .first()
       .evaluate((el) => el.getBoundingClientRect().top);
-  // 2026-12-14 사용자 결정 ‘할 일 띠는 자산 관리·캘린더 아래로’
+  await expect(page.locator('.hg-hubband')).toContainText('결혼기념일');
+  await expect(page.locator('.hg-hubband')).not.toContainText('어머니 생신');
   expect(await top('.hg-hubband')).toBeGreaterThan(await top('.hg-inchero'));
   expect(await top('.hg-inchero')).toBeLessThan(await top('.hg-hubtile'));
   await expect(page.locator('.hg-hubup')).toHaveCount(0);
@@ -253,7 +262,7 @@ test('모으는 저금이 하나도 없고 그만 모은 것이 있으면 H-10�
   await expect(page).toHaveURL(/\/salary\/plan\/[^/?#]+\?from=home#saving$/);
 });
 
-test('홈 월 수입 영역의 고양이 그림과 카드 둘, 타일은 값 강조', async ({ page }) => {
+test('홈 월 수입 영역의 고양이 그림과 이동 줄 둘, 타일은 값 강조', async ({ page }) => {
   await open(page, (d) => {
     d.cares.push(care({}));
     d.assets.push(asset({}));
@@ -266,27 +275,34 @@ test('홈 월 수입 영역의 고양이 그림과 카드 둘, 타일은 값 강
         const s = getComputedStyle(el);
         return `${s.fontSize}/${s.fontWeight}`;
       });
-  // 2026-12-14 사용자 결정으로 월 수입 상자 제목과 다가오는 날 상자는 홈에서 없앴다(제목은 화면 읽기에만)
   expect(await font('.hg-hubtile__title')).toBe('15px/400');
-  // 2026-12-14 히어로 구성: 상자 제목 대신 기능 설명 한 문장(22/700)
-  expect(await font('.hg-inchero__title')).toBe('17px/700');
+  expect(await font('.hg-inchero__income')).toBe('28px/700');
   // 2026-12-15 할 일 띠가 이 영역 안으로 들어와 그림이 둘이라(고양이 + 띠 확성기) 머리 그림만 본다
   const heroArt = page.locator('.hg-inchero__art');
   await expect(heroArt).toHaveCount(1);
   await expect(heroArt).toHaveAttribute('src', /hero-income-cats/);
   await expect(heroArt).toHaveAttribute('alt', '');
-  // 2026-12-14 히어로 구성: 카드 둘은 이름표 13/400 위 + 값 17/700 아래, 체크 카드에는 확인 진행 막대
-  expect(await font('.hg-inccard .hg-inccard__name')).toBe('13px/400');
-  expect(await font('.hg-inccard .hg-inccard__val')).toBe('17px/700');
+  expect(await font('.hg-inccard .hg-inccard__name')).toBe('15px/700');
+  expect(await font('.hg-inccard .hg-inccard__val')).toBe('13px/400');
+  const colors = await page
+    .locator('.hg-inccard__val')
+    .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).color));
+  expect(colors).toHaveLength(2);
+  expect(colors[0]).toBe(colors[1]);
   const month = page.locator('.hg-inccard').first();
-  await expect(month.locator('.hg-inccard__name')).toHaveText('이번 달 체크');
+  await expect(month.locator('.hg-inccard__name')).toHaveText('수입 체크');
   await expect(month.locator('.hg-inccard__val')).toHaveText('5개 남음');
-  await expect(month.locator('.hg-inccard__bar')).toHaveCount(1);
+  await expect(month.locator('.hg-inccard__bar')).toHaveCount(0);
   await expect(page.locator('.hg-inccard').nth(1).locator('.hg-inccard__bar')).toHaveCount(0);
-  // 이름표가 값 위
-  const y = async (sel: string) => (await month.locator(sel).boundingBox())?.y ?? 0;
-  expect(await y('.hg-inccard__name')).toBeLessThan(await y('.hg-inccard__val'));
-  // 타일: 자산 관리 이름표 13 + 값 17/700, 캘린더는 기존 보조 값을 굵게
+  // 이름과 상태는 같은 줄
+  const center = (selector: string) =>
+    month.locator(selector).evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return rect.y + rect.height / 2;
+    });
+  expect(
+    Math.abs((await center('.hg-inccard__name')) - (await center('.hg-inccard__status'))),
+  ).toBeLessThan(1);
   const assets = page.getByRole('button', { name: /^자산 관리/ });
   expect(
     await assets.locator('.hg-hubtile__sub').evaluate((el) => getComputedStyle(el).fontSize),
@@ -295,37 +311,20 @@ test('홈 월 수입 영역의 고양이 그림과 카드 둘, 타일은 값 강
     await assets.locator('.hg-hubtile__value').evaluate((el) => getComputedStyle(el).fontWeight),
   ).toBe('700');
   const cal = page.getByRole('button', { name: /^캘린더/ });
-  await expect(cal.locator('.hg-hubtile__value')).toHaveText('어머니 생신 D-7');
+  await expect(cal.locator('.hg-hubtile__value')).toHaveText('어머니 생신');
+  await expect(cal.locator('.hg-hubtile__sub')).toHaveText('10월 14일 · D-7');
   const assetValue = assets.locator('.hg-hubtile__value');
   const assetSub = assets.locator('.hg-hubtile__sub');
   const calendarValue = cal.locator('.hg-hubtile__value');
-  await expect(calendarValue).toHaveCSS('font-size', '15px');
+  await expect(calendarValue).toHaveCSS('font-size', '17px');
   await expect(assetValue).toHaveCSS('font-size', '17px');
   await expect(assetSub).toHaveText('합산 순자산');
-  // 2026-12-15 사용자 결정 “타이틀 아래 영역도 위아래 기준 가운데”: 제목 아래 칸이 남은 자리를 다 쓰고
-  // 그 안에서 세로 가운데라, 줄 수가 다른 타일끼리 값의 높이는 더 이상 같지 않다(예전 2026-12-14 ‘같은 높이’).
-  // 대신 값 묶음이 칸 가운데에 선다: 위 여백과 아래 여백이 거의 같다(1px 안쪽)
-  const body = assets.locator('.hg-hubtile__body');
-  const head = assets.locator('.hg-hubtile__heading');
-  const [tileBox, headBox, bodyBox] = await Promise.all([
-    assets.boundingBox(),
-    head.boundingBox(),
-    body.boundingBox(),
+  const [assetBox, calendarBox] = await Promise.all([
+    assetValue.boundingBox(),
+    calendarValue.boundingBox(),
   ]);
-  const inner = assetSub; // 값 묶음 마지막 줄
-  const [valBox, subBox] = await Promise.all([assetValue.boundingBox(), inner.boundingBox()]);
-  const above = (valBox?.y ?? 0) - ((bodyBox?.y ?? 0) + 0);
-  const below =
-    (bodyBox?.y ?? 0) + (bodyBox?.height ?? 0) - ((subBox?.y ?? 0) + (subBox?.height ?? 0));
-  expect(Math.abs(above - below)).toBeLessThanOrEqual(1);
-  expect((await calendarValue.boundingBox())?.y).toBeGreaterThan(headBox?.y ?? 0);
-  expect((await assetSub.boundingBox())?.y).toBeGreaterThan(
-    (await assetValue.boundingBox())?.y ?? 0,
-  );
-  expect(tileBox).toBeTruthy();
-  const plan = page.getByRole('group', { name: /^월 수입 계획 템플릿/ });
-  // 2026-12-14 사용자 결정 “수입 체크·템플릿 앞 조그만 이모지는 지우고 영역 자체를 레퍼런스처럼”:
-  // 카드 둘에는 그림이 없고, 체크 카드에만 확인 진행 막대
+  expect(calendarBox?.y).toBe(assetBox?.y);
+  const plan = page.getByRole('button', { name: /^월 수입 계획/ });
   await expect(month.locator('img')).toHaveCount(0);
   await expect(plan.locator('img')).toHaveCount(0);
   for (const [tile, file, count] of [
@@ -344,14 +343,12 @@ test('홈 월 수입 영역의 고양이 그림과 카드 둘, 타일은 값 강
   await axe(page);
 });
 
-// 2026-12-01 사용자 결정 ‘모두 24’ + ‘타일 금액 짧은 표기’(11 공통 6장 예외 표):
 // 반 칸 타일 안쪽은 어느 폭에서나 다른 상자와 같은 24(360 미만 좌우 8 예외는 없앰),
-// 값은 짧은 표기라 320(글자 칸 90px)에서도 1억 미만은 17/700 한 줄. 1억대는 말 단위로 두 줄
 for (const [amount, text, lines] of [
   [42_000_000, '4,200만 원', 1],
-  [150_000_000, '1억 5,000만 원', 2],
+  [150_000_000, '1억 5,000만 원', 1],
 ] as const)
-  test(`320px 반 칸 타일 자산 관리 금액 “${text}”(안쪽 24, 2026-12-01)`, async ({ page }) => {
+  test(`320px 반 칸 타일 자산 관리 금액 “${text}”(안쪽 12)`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await open(page, (d) => {
       d.assets.push(asset({ amount }));
@@ -363,16 +360,16 @@ for (const [amount, text, lines] of [
       const s = getComputedStyle(el);
       return { size: s.fontSize, weight: s.fontWeight, h: el.getBoundingClientRect().height };
     });
-    expect(v).toEqual({ size: '17px', weight: '700', h: 24 * lines });
-    expect(await tile.evaluate((el) => getComputedStyle(el).paddingLeft)).toBe('24px');
+    expect(v).toEqual({ size: '15px', weight: '700', h: 22 * lines });
+    expect(await tile.evaluate((el) => getComputedStyle(el).paddingLeft)).toBe('12px');
   });
 
-test('375px 반 칸 타일도 좌우 여백 24 안에 제목과 아이콘을 배치', async ({ page }) => {
+test('375px 반 칸 타일도 좌우 여백 16 안에 제목과 아이콘을 배치', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await open(page, (d) => {
     d.assets.push(asset({}));
   });
   const tile = page.getByRole('button', { name: /^자산 관리/ });
   await expect(tile.locator('.hg-hubtile__value')).toBeVisible();
-  expect(await tile.evaluate((el) => getComputedStyle(el).paddingLeft)).toBe('24px');
+  expect(await tile.evaluate((el) => getComputedStyle(el).paddingLeft)).toBe('16px');
 });

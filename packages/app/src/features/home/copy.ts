@@ -1,4 +1,4 @@
-import { formatMonthDay } from '@sweetwo/core';
+import { formatMonthDay, withAnd } from '@sweetwo/core';
 import { whoDid } from '../frame';
 
 // 홈 문구(docs/spec/19-this-month.md ‘홈 v2.2’). 기획서 “ ” 안 문장 그대로. [확인 필요]는 기획서에 문구가 없거나 확인 중인 것.
@@ -79,13 +79,9 @@ export const copy = {
   over: ['월 수입보다 ', ' 많아요'] as const,
   overText: (amount: string) => `월 수입보다 ${amount} 많아요`,
   calendarTile: '캘린더',
-  /** H-08 보조 줄(2026-11-24 구역 4: 일정 이름 + D-day “{이름} D-2”, H-16과 같은 첫 항목, 당일 “{이름} 오늘”, 없음 null) [확인 필요] */
-  nextSchedule: (next: { name: string; days: number } | null) =>
-    next === null
-      ? '기념일을 입력해 보세요' // 2026-11-25 사용자 확정(예전 “다가오는 일정이 없어요”)
-      : next.days === 0
-        ? `${next.name} 오늘`
-        : `${next.name} D-${next.days}`,
+  nextSchedule: (date: string, days: number) =>
+    `${formatMonthDay(date)} · ${days === 0 ? '오늘' : `D-${days}`}`,
+  noSchedule: '기념일을 입력해 보세요',
   /** H-16 다가오는 날 상자 머리(2026-11-20) [확인 필요] */
   upcomingTitle: '다가오는 날',
   ddayShort: (n: number) => (n === 0 ? 'D-day' : `D-${n}`), // [확인 필요]
@@ -114,24 +110,17 @@ export const copy = {
   mailBouncedSub: '알림 이메일 주소를 확인해 주세요',
   mailCheck: '확인하기', // [확인 필요]
 
-  // H-15 월급 상자(2026-11-17, 메뉴 서랍과 같은 이름·순서) [모두 확인 필요]. 줄 이름은 서랍 하위 줄과 똑같이
+  // H-15
   salaryBox: '월 수입',
-  // 2026-12-14 사용자 결정(레퍼런스 구성): 판 위 두 줄 제목(날짜 태그는 같은 날 뺐다)
-  // 2026-12-14 사용자 결정 “버튼 위쪽 멘트는 이 기능에 대한 쉬운 설명으로”: 상태 값이 아니라
-  // 이 영역이 무엇을 하는 곳인지 한 문장으로(값은 아래 두 버튼이 말한다). W-02 안내 3줄과 같은 말씨
-  heroTitle: '월 수입 계획을 세우고,\n한눈에 체크하기', // 2026-12-14 사용자 문구(‘한눈에’ 붙여 씀)
-  rowMonth: '이번 달 체크', // 2026-12-14 사용자 결정(짧게, 예전 ‘이번 달 수입 체크’)
-  rowPlan: '월 수입 계획 템플릿', // 2026-12-03 ADR 0012: 서랍 줄 이름과 같게(예전 ‘월급 계획 템플릿’)
-  // 카드 안 주 버튼(2026-12-15 사용자 결정 “프라이머리 버튼을 체크·템플릿 영역 각각 안에 두라고”).
-  // 템플릿 버튼은 **늘 같은 말**(같은 날 사용자 결정 “템플릿 보관함으로 하자 공통으로”): 예전 ‘템플릿 만들기’ /
-  // ‘템플릿 추가하기’는 누르면 보관함(W-01t)으로 가는데 하는 일과 말이 달랐다. 템플릿이 있든 없든 가는 곳이 같다
-  cardCta: { check: '체크하러 가기', templates: '템플릿 보관함' },
-  // 이번 달 월급 체크 값(H-11 상태를 짧게 줄인 것)
+  heroTitle: (mine: string, partner: string, joined: boolean) =>
+    !joined
+      ? '내 월 수입'
+      : mine && partner
+        ? `${withAnd(mine)} ${partner}의 월 수입`
+        : '우리의 월 수입',
+  rowMonth: '수입 체크',
+  rowPlan: '월 수입 계획',
   leftShort: (n: number) => `${n}개 남음`,
-  // 2026-12-14 사용자 결정 ‘이 영역 자체를 디자인틱하게’: 주인공 줄의 진행 막대 옆 개수(그림이 아니라 글자로도 전함)
-  // 막대 오른쪽 퍼센트(2026-12-15 사용자 결정 “프로그레스바 옆에 작은 오른쪽 영역으로 몇 퍼센트인지”)
-  checkPct: (pct: number) => `${pct}%`,
-  checkCount: (done: number, total: number) => `${done}/${total} 확인`,
   lateShort: (n: number) => `지난달 ${n}개 남음`,
   doneShort: (kind: 'all' | 'mixed') => (kind === 'all' ? '계획대로 됐어요' : '확인을 마쳤어요'),
   // 2026-12-14 사용자 결정 “월 수입 체크는 건수만, 계획 없을 때는 -”: 확인 목록에 줄이 0개(계획 없음)일 때
