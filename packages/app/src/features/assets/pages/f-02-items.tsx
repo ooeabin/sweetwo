@@ -463,9 +463,9 @@ export function F02Items() {
           closeLabel={copy.close}
           onClose={() => setFileSheet(false)}
           // 2026-12-22 사용자 결정 “얼마 입력할까요? 타이틀이 스페이스 비트윈된 위치에 숨기기 토글”:
-          // 만들 때 바로 파트너에게 숨길지 정한다(기본 꺼짐, 연결됐을 때만)
+          // 만들 때 바로 파트너에게 숨길지 정한다(기본 꺼짐)
           headAction={
-            pick && d.couple?.joined ? (
+            pick ? (
               <Toggle label={copy.hideLabel} checked={hideNew} onChange={setHideNew} />
             ) : undefined
           }

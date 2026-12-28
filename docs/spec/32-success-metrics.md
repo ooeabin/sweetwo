@@ -4,6 +4,10 @@
 
 > 2026-11-30(ADR 0011): 대표 사이클 = 늘 공동 확인 목록. 묶음률·분담 제안 수락률·공개 좁히기·각자 금액 끄기·미리 보기 뒤 좁히기·요청 거절(관리 형태·분담)·퍼센트만 켜기·관리하는 사람의 용돈 수정 지표와 이벤트 `manage_answers_saved`, `plan_share_changed`, `share_preview_viewed`, `bundle_*`, `bundle_open_answered`, `split_proposed`/`_answered`, `mode_change_*`, `salary_mode_changed`는 없앰(앱·서버에서 지움, 어드민 AD-21 해당 줄도). 공통 속성 `salary_mode`는 보내지 않음. W-01 이벤트(`plan_line_changed`·`plan_line_added`·`plan_line_deleted`·`plan_reordered`·`salary_line_edit_opened`)의 `joint`는 늘 true, `plan_shared`·`plan_link_tapped`의 whose는 늘 `joint`(속성은 DB 2단계 PR 5에서 정리). 새 이벤트 `split_line_owner_changed`(owner: shared/me/partner, screen_id W-01). 요청 거절 가드레일은 순위 같이 보기 요청만.
 
+### 현재 제품에서의 해석 (2026-12-28)
+
+기존 집계는 연결된 공간에서 해당 월에 확인과 저축·투자 기록 조건을 모두 충족한 커플을 센다. 한 사람이 두 사람의 항목을 확인할 수도 있다. 이 값으로 두 사람 각각의 참여나 실제 통장 잔액 증가를 판단할 수 없다. 가입 → 합류 → 첫 공동 계획 → 첫 체크 → 다음 달 재사용 순으로 이탈을 점검한다. 기존 묶음·자동 줄·목표 달성 관련 항목은 과거 기능의 기록이다.
+
 ## 0. 지표 v2.2 (2026-11-13, ADR 0009 결정 15)
 
 이 장이 2026-11-13부터 정본. 아래 1~3장의 ‘월급 체크를 한 커플 수’와 그에 기댄 지표는 바꾼 기록이고, 4장 이벤트는 0-4를 더함(이름 규칙, 공통 속성, 금액은 `_band`는 그대로). 대시보드는 북극성, 선행, 가드레일 세 판(PR 14).

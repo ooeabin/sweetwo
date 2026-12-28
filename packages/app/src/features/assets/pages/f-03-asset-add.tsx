@@ -6,6 +6,7 @@ import {
   FormSection,
   QuestionSkeleton,
   ShortText,
+  Toggle,
 } from '@sweetwo/ui';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -19,10 +20,7 @@ import { useAssetGroups, useAssetsData, useRefreshAssets } from '../data';
 import { assetFormReady } from '../form-logic';
 
 
-// F-03 자산·부채 추가 한 화면 입력(23, 2026-11-24 FormScreen). 예전 단계형(F-03a 유형 → b 이름 → c 금액 → d 명의 → e 공개 범위 → f~h 유형별)을 한 화면으로:
-// 맨 위 요약 문장(“여행 적금 / 1,200만 원 입력할까요?”) + 자산·부채 밑줄 탭 + 종류 칩(묶음 → 세부 종류) + 이름 + 지금 금액(‘잘 모르겠어요’) + 명의
-// + 접힌 선택 줄(파트너에게 보이기, 만기일, 월 납입액, 납입 회차, 금리) + 아래 “추가하기”.
-// 공개 범위는 처음 한 번 직접 고름(asset_share_default 없음, 미리 고른 값 없음): 그때는 필수 섹션으로 펼쳐 보이고, 고른 값이 내 기본값이 되면 이후는 접힌 줄.
+// F-03은 이름과 숨김 여부를 먼저 저장하고 금액은 상세에서 입력한다.
 // 들어오는 곳이 종류를 미리 고른 채로 엶: F-01·F-02 빈 상태 칩(core 칩 표 하나, 2026-11-29)과 F-04a ‘통장 추가하기’ ?chip=(분석 entry chip), 탭 쪽 ?side=, 묶음 ?grp=
 export function F03AssetAdd() {
   const [params] = useSearchParams();
@@ -40,6 +38,7 @@ export function F03AssetAdd() {
   const [name, setName] = useState(chip?.name ?? '');
   // 칩 표(23 ‘자산·부채 칩 표’, 2026-11-30 F-01 빈 묶음 ‘+ … 추가’가 여는 자리): 고른 칩 key, ‘직접 고르기’로 묶음·세부 종류 칩을 펼쳤는지.
   // 묶음을 고른 채로 열면(?grp=, F-02 종류 목록 끝 ‘+ … 추가’) 처음부터 펼침
+  const [hidden, setHidden] = useState(false);
   const [dupOk, setDupOk] = useState(false);
   const [saving, setSaving] = useState(false);
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 입력하다 ‹로 나가면 확인
@@ -61,12 +60,13 @@ export function F03AssetAdd() {
     kind,
     name,
     askVisibility: false,
-    visibility: 'all',
+    visibility: hidden ? 'private' : 'all',
     rateText: '',
     countText: '',
   });
   // 입력한 게 있는지(‹로 나갈 때 묻는 기준, 2026-12-04): 칩으로 열어 미리 채워진 값은 센 것에서 뺌
   const dirty =
+    hidden ||
     name.trim() !== (chip?.name ?? '') ||
     (grp ?? null) !== (chip?.grp ?? params.get('grp')) ||
     (kind ?? null) !== (chip?.kind ?? null);
@@ -89,7 +89,6 @@ export function F03AssetAdd() {
     setSaving(true);
     try {
       const isFirst = d.items.length === 0 && d.sums.length === 0;
-      // 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 자산은 늘 둘 다 본다(저장 값은 ‘모두 보여 주기’ 하나)
       const newId = await insertAsset({
         side,
         grp,
@@ -100,7 +99,7 @@ export function F03AssetAdd() {
         estimated: false,
         owner: 'person',
         owner_user_id: d.me?.id ?? null,
-        visibility: 'all',
+        visibility: hidden ? 'private' : 'all',
       });
       // 32 4-5 asset_added(2026-11-12 S8-07)
       track('asset_added', {
@@ -187,6 +186,7 @@ export function F03AssetAdd() {
               max={20}
               autoFocus={false}
             />
+            <Toggle label={copy.hideLabel} checked={hidden} onChange={setHidden} disabled={saving} />
             {sameName && dupOk && (
               <p className="hg-banner hg-banner--info" role="alert" style={{ margin: 0 }}>
                 <span>{copy.sameName}</span>

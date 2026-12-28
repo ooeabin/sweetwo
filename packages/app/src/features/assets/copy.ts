@@ -300,6 +300,7 @@ export const copy = {
   quickCashHelp: '적금 통장도 여기에 입력해요',
   quickNoDouble:
     '모은 금액은 자산에 입력한 통장이나 투자에 이미 들어 있어서 순자산에 따로 더하지 않아요',
+  quickHide: (name: string) => `${name} 파트너에게 숨기기`,
   quickSave: '저장하기',
   quickSaved: (n: number) => `${n}개를 입력했어요`, // [확인 필요]
   // F-03e 연결할 때(23 ‘F-03e 연결할 때’, 2026-11-16 5차 검토 B5)
