@@ -310,7 +310,7 @@ test('다가오는 일정: 가까운 다섯 줄, 달 머리로 묶음, 어떤 �
   await axe(page);
 });
 
-test('금융 일정: 머리 오른쪽 아이콘 → 캘린더에 금액을 메모한 일정만 달 단위로', async ({
+test('금융 일정: 캘린더에 금액을 메모한 일정만, 달마다 넘겨 보고 ‘이번 달’로 돌아옴', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -326,10 +326,17 @@ test('금융 일정: 머리 오른쪽 아이콘 → 캘린더에 금액을 메�
   await page.getByRole('button', { name: '금융 일정 보기' }).first().click();
   await expect(page).toHaveURL(/\/calendar\/money$/);
   await expect(page.getByRole('heading', { name: '금융 일정' })).toBeVisible();
-  // 2026-12-28 사용자 결정 ‘기능 분리 / 금융 일정에는 캘린더에 적히는 금액만’:
-  // 캘린더에서 금액을 메모한 일정만 달 머리로 묶어 보여 준다
-  await expect(page.getByRole('heading', { name: '10월', exact: true })).toBeVisible();
-  await expect(page.locator('.hg-listrow', { hasText: '어머니 생신' })).toContainText('300,000원');
+  // 2026-12-28 사용자 결정 ‘기능 분리 / 금융 일정에는 캘린더에 적히는 금액만’ + ‘달 별로 다 볼 수 있게’:
+  // 그 달에 금액을 메모한 일정만, 달 머리 “10월 ⌄”로 달을 옮긴다(요일은 빼고 날짜 + 금액)
+  await expect(page.getByRole('button', { name: /2026년 10월, 달 고르기/ })).toBeVisible();
+  await expect(page.locator('.hg-listrow', { hasText: '어머니 생신' })).toContainText(
+    '10월 20일, 300,000원',
+  );
+  // 다른 달로 가면 ‘이번 달’ 버튼으로 돌아온다
+  await goCalMonth(page, 2026, 11);
+  await expect(page.locator('.hg-listrow')).toHaveCount(0);
+  await page.getByRole('button', { name: '이번 달' }).click();
+  await expect(page.locator('.hg-listrow', { hasText: '어머니 생신' })).toBeVisible();
   // 다른 탭의 날짜(자산 만기·사용할 곳 메모)와 월 수입날은 넣지 않는다
   await expect(page.locator('.hg-listrow', { hasText: '만기' })).toHaveCount(0);
   await expect(page.locator('.hg-listrow', { hasText: '월 수입날' })).toHaveCount(0);
@@ -372,15 +379,16 @@ test('공휴일: 빨간 숫자와 이름, 월 수입날이 쉬는 날이면 직�
   await expect(page.getByRole('button', { name: '10월 8일, 일정 1개' })).toBeVisible();
 });
 
-test('달 이동: 머리 “10월 ⌄”로 연·월 고르기, 다른 달이면 ‘오늘’ 알약', async ({ page }) => {
+test('달 이동: 머리 “10월 ⌄”로 연·월 고르기, 다른 달이면 ‘이번 달’ 알약', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/calendar');
-  await expect(page.getByRole('button', { name: '오늘' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '이번 달' })).toHaveCount(0);
   await goCalMonth(page, 2027, 2);
   await expect(page.getByRole('region', { name: '2027년 2월' })).toBeVisible();
-  const today = page.getByRole('button', { name: '오늘' });
+  // 2026-12-28 사용자 결정 ‘이번 달으로 통일’(예전 ‘오늘’)
+  const today = page.getByRole('button', { name: '이번 달' });
   await expect(today).toBeVisible();
   await today.click();
   await expect(page.getByRole('region', { name: '2026년 10월' })).toBeVisible();

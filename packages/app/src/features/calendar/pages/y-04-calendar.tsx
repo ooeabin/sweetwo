@@ -177,6 +177,8 @@ export function Y04Calendar() {
       rows.push(
         <ListRow
           key="hol"
+          // 2026-12-28 사용자 지적 ‘바텀 모달에서 이모지 안 보이는 경우가 있음’: 공휴일 줄에도 그 공휴일 그림
+          lead={leadOfKey(st ? holidayStreakArtKey(st.kind) : holidayArtKey(hol.name))}
           label={hol.name}
           sub={st ? copy.holidayStreak(streakSpan(st)) : copy.holiday}
           chevron={false}
@@ -274,7 +276,8 @@ export function Y04Calendar() {
           }
           setDayOpen(true);
         }}
-        todayLabel={y !== ty || m !== tm ? copy.today : undefined}
+        // 2026-12-28 사용자 결정 ‘여기도 이번 달으로 통일하자 문구’(금융 일정 목록과 같은 말)
+        todayLabel={y !== ty || m !== tm ? copy.thisMonth : undefined}
         todayMark={copy.todayMark}
         onToday={() => {
           setYm([ty, tm]);

@@ -111,13 +111,17 @@ const HOLIDAY_ART: readonly (readonly [string, string])[] = [
   ['어린이', 'holiday-children'],
   ['부처님', 'holiday-buddha'],
   ['석가', 'holiday-buddha'],
-  ['삼일', 'holiday-national'],
+  // 2026-12-28 사용자 결정 ‘공휴일마다 이모지 다 다르게(대체공휴일만 같게), 공휴일 특성 반영’
+  ['삼일', 'holiday-national'], // 태극기
   ['3·1', 'holiday-national'],
-  ['광복', 'holiday-national'],
-  ['개천', 'holiday-national'],
   ['제헌', 'holiday-national'],
-  ['한글', 'holiday-national'],
-  ['현충', 'holiday-national'],
+  ['광복', 'holiday-liberation'], // 무궁화
+  ['개천', 'holiday-gaecheon'], // 돌 제단
+  ['한글', 'holiday-hangeul'], // 훈민정음 책
+  ['현충', 'holiday-memorial'], // 흰 국화
+  ['신정', 'holiday-newyear'], // 해돋이
+  ['새해', 'holiday-newyear'],
+  ['1월 1일', 'holiday-newyear'],
   ['설', 'holiday-seol'],
   ['추석', 'holiday-chuseok'],
 ];
