@@ -373,7 +373,9 @@ test('빈 상태도 폴더 홈(2026-12-21 사용자 결정 “폴더 화면이 �
   await expect(sheet.locator('.hg-foldpeek__item')).toHaveCount(6);
   await expect(sheet.locator('.hg-foldpeek')).toContainText('입출금 통장');
   await sheet.getByRole('button', { name: '확인' }).click();
-  // 폴더만 생긴다(파일 0개, 0원). 주소는 그대로 F-01
+  // 폴더가 생기고 바로 그 폴더 안으로(2026-12-28 사용자 결정 ‘폴더 내부로 이동’)
+  await expect(page).toHaveURL(/\/assets\/items\?grp=cash&who=me$/);
+  await page.getByRole('button', { name: '뒤로' }).locator('visible=true').first().click();
   await expect(page).toHaveURL(/\/assets$/);
   const made = page.getByRole('button', { name: '현금성 폴더 열기, 파일 0개' });
   await expect(made.locator('.hg-folder__value')).toHaveText('0원');

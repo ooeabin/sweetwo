@@ -304,6 +304,9 @@ export function F01Summary() {
             empty.add({ side: addSide, grp: pickedGroup.key });
             track('asset_folder_added', { side: addSide });
             setAddSide(null);
+            // 2026-12-28 사용자 결정 “자산이나 부채 추가하면 폴더 내부로 이동시키는 게 자연스럽겠다”:
+            // 만든 폴더를 바로 열어 준다(그 안에서 ‘+ 파일 추가’로 이어진다)
+            nav(`${assetGroupPath(pickedGroup.key)}&who=${who}`);
           }}
         >
           {copy.ok}
