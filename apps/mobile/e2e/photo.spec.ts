@@ -56,14 +56,15 @@ test('소셜 프로필 사진이 있어도 자동으로 가져오지 않고 기�
   db.socialPhoto = PNG;
   await page.goto('/settings/me');
 
-  const cat = page.locator('.hg-avatar-edit img');
+  const cat = page.locator('.hg-avatar img').first();
   await expect(cat).toHaveAttribute('src', /avatar-cat-yellow/);
   await expect
     .poll(() => cat.evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBeGreaterThan(0);
   await axe(page);
 
-  await expect(page.getByRole('button', { name: '사진 고르기' })).toBeVisible();
+  // 2026-12-28 사용자 결정 ‘프로필 사진 직접 등록 제거’: 고르는 버튼도 없다
+  await expect(page.getByRole('button', { name: '사진 고르기' })).toHaveCount(0);
   expect(db.socialCalls ?? 0).toBe(0);
   expect(db.me.avatar_path ?? null).toBeNull();
   expect(db.storage ?? []).toEqual([]);

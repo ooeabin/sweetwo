@@ -148,9 +148,7 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   await expect(partnerRow.getByRole('button')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /월 수입 관리 방식/ })).toHaveCount(0);
   const planDay = page.getByRole('button', { name: /월 수입날 확인 목록 만드는 날/ });
-  await expect(planDay).toBeVisible();
-  // 상태 글자 값은 15/400(2026-11-27), 금액 값(내 월급)은 17/700 그대로, 묶음 제목 ‘월 수입’ 15/700
-  await expect(planDay.locator('.hg-listrow__value')).toHaveCSS('font-weight', '400');
+  await expect(planDay).toHaveCount(0); // 2026-12-28 사용자 결정으로 없앤 줄
   await expect(salary.locator('.hg-listrow__value')).toHaveCSS('font-size', '17px');
   await expect(salary.locator('.hg-listrow__value')).toHaveCSS('font-weight', '700');
   const salaryHead = page.getByRole('heading', { name: '월 수입', exact: true });
@@ -279,7 +277,7 @@ test('알림 설정(S-14, S-14a): 푸시 하나, 묶음 토글, 경조사 체크
   expect(db.me).toMatchObject({ quiet_start: 23 });
 });
 
-test('월 수입(S-11c 언제부터), 옛 관리 형태 주소는 S-11로, 체크리스트 만드는 날(S-11d), 결혼 상태·날짜(S-11g·h), 출생연도(S-11i)', async ({
+test('월 수입(S-11c 언제부터), 옛 관리 형태 주소는 S-11로, 결혼 상태·날짜(S-11g·h), 출생연도(S-11i)', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
@@ -317,23 +315,9 @@ test('월 수입(S-11c 언제부터), 옛 관리 형태 주소는 S-11로, 체�
   await page.goto('/settings/couple/style/request/mr-1');
   await expect(page).toHaveURL(/\/$/);
 
-  // 체크리스트 만드는 날(파트너 합류): 늦은 월급날이 기본
+  // 2026-12-28 사용자 결정 ‘이 기능 이제 필요 없잖아’: ‘월 수입날 확인 목록 만드는 날’ 줄은 없앴다
   await page.goto('/settings/me');
-  await expect(page.getByRole('button', { name: /월 수입날 확인 목록 만드는 날/ })).toContainText(
-    '늦은 월 수입날',
-  );
-  await page.getByRole('button', { name: /월 수입날 확인 목록 만드는 날/ }).click();
-  await expect(
-    page.getByRole('heading', { name: '월 수입날 확인 목록을 언제 만들까요?' }),
-  ).toBeVisible();
-  await expect(page.getByRole('radio', { name: '찬우 월 수입날 25일' })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
-  await page.getByRole('radio', { name: '예빈 월 수입날 10일' }).click();
-  await page.getByRole('button', { name: '저장하기' }).click();
-  await expect(page).toHaveURL(/\/settings\/me$/);
-  expect(db.space?.joint_cycle_day).toBe(10);
+  await expect(page.getByRole('button', { name: /월 수입날 확인 목록 만드는 날/ })).toHaveCount(0);
 
   // 결혼 상태 준비 중 → 결혼식(2026-11-30 ‘결혼 예정일’에서)
   await page.getByRole('button', { name: /두 사람 사이/ }).click();

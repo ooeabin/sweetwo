@@ -871,7 +871,7 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-cal__today { padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-alt); }
 .hg-cal__today .hg-listrow { padding-inline: 0; }
 /* 달력과 ‘다가오는 일정’ 사이 띠는 위아래로 넉넉히(2026-12-28 사용자 제보 ‘달력 아래 디바이더 위아래로 패딩 필요’) */
-.hg-cal + .hg-band, .hg-cal ~ .hg-band { margin-block: var(--space-6); }
+.hg-cal + .hg-band, .hg-cal ~ .hg-band { margin-block: var(--gap-area) var(--space-6); }  /* 달력 아래로 넉넉히(2026-12-28 사용자 제보 ‘12월 위에 있는 패딩만큼’) */
 /* 2026-12-28 사용자 결정 ‘이 날은 일정이 없어요는 영역 가운데로’: 빈 날 안내는 그 자리 가운데 */
 .hg-cal__agendaempty { display: block; margin: 0; padding: var(--space-5) 0; text-align: center; }
 .hg-cal__agenda .hg-cal__date { display: flex; align-items: baseline; gap: var(--space-2); margin: 0; padding: 0; }  /* 2026-11-24 K안: “12월 14일 월요일” 17/700 + 보조 “음력 10월 25일” 13/400 stone */

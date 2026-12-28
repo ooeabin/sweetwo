@@ -100,7 +100,7 @@ export function S11Me() {
       />
       {/* 2026-12-28 사용자 결정 ‘프로필 사진 직접 등록 그냥 안 되게 제거, 지정된 프로필 사진으로 항상 고정’:
           사진 올리기·바꾸기는 없애고 정해진 고양이 아바타만 보여 준다 */}
-      <div>
+      <div className="hg-row" style={{ justifyContent: 'center' }}>
         <Avatar name={c.myName} no={c.starter ? 1 : 2} size="xl" />
       </div>
       <div className="hg-list">

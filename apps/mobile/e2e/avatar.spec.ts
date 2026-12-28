@@ -79,14 +79,12 @@ test('사진 주소가 안 열리면 깨진 그림 대신 기본 고양이: 설�
   await expect(profile.locator('img')).toHaveAttribute('src', /avatar-cat-yellow/);
 
   await page.goto('/settings/me');
-  const big = page.locator('.hg-avatar-edit .hg-avatar');
-  await expect(big).toHaveClass(/hg-avatar--xl/);
+  // 2026-12-28 사용자 결정 ‘프로필 사진 직접 등록 제거, 지정된 사진으로 고정’: 큰 고양이 그림만 보인다
+  const big = page.locator('.hg-avatar--xl').first();
   await expect(big.locator('img')).toHaveAttribute('src', /avatar-cat-yellow/);
   await expect
     .poll(() => big.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
-  await page.getByRole('button', { name: '프로필 사진' }).click();
-  const options = page.getByRole('dialog', { name: '프로필 사진' });
-  await expect(options.getByRole('button', { name: '사진 지우기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '프로필 사진' })).toHaveCount(0);
   await axe(page);
 });
