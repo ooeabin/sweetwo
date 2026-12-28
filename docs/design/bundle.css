@@ -4225,7 +4225,9 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
       붙은 둘은 시트 바탕(surface)으로 칠하고 사이 간격(16)과 옆 8도 그림자로 덮어 지나가는 글자·카드 그림자가 비치지 않게. 키보드로 포커스가 옮겨 가도 두 칸에 가리지 않게 scroll-padding */
 /*    시트 안 금액 묶음은 시트 폭 그대로(예전 max-width 360이 넓은 창 가운데 카드(440)에서 금액 밑줄·extra를 오른쪽만 30 짧게 끊어 옆 여백이 비대칭) */
 .hg-sheet__body .hg-amountin { max-width: none; }
-.hg-sheet__body .hg-amountin:has(> .hg-keypad):not(:has(> .hg-amount ~ .hg-amount)) > .hg-amount { position: sticky; top: 0; z-index: 1; background: var(--surface); box-shadow: 0 var(--space-4) 0 var(--surface), 0 0 0 var(--space-2) var(--surface); }  /* 2026-12-28: 칸이 둘인 시트(‘같이’ 줄 사람별 금액)는 붙이지 않는다 — 흰 그림자가 아래 읽기 줄을 덮었다 */
+.hg-sheet__body .hg-amountin:has(> .hg-keypad) > .hg-amount { position: sticky; top: 0; z-index: 1; background: var(--surface); box-shadow: 0 var(--space-4) 0 var(--surface), 0 0 0 var(--space-2) var(--surface); }
+/* 칸이 둘인 시트(‘같이’ 줄 사람별 금액)는 칸 아래 흰 그림자를 두지 않는다 — 바로 아래 읽기 줄(“15만 원”)을 덮었다(2026-12-28) */
+.hg-sheet__body .hg-amountin:has(> .hg-amount ~ .hg-amount) > .hg-amount { box-shadow: none; }
 .hg-sheet__body .hg-amountin > .hg-keypad { position: sticky; bottom: 0; z-index: 1; background: var(--surface); box-shadow: 0 calc(var(--space-4) * -1) 0 var(--surface), 0 0 0 var(--space-2) var(--surface); }
 .hg-sheet__body:has(.hg-amountin > .hg-keypad) { scroll-padding-block: calc(56px + var(--space-4)) calc(4 * 64px + 3 * var(--space-1) + var(--space-4)); }
 @media (max-height: 700px) { .hg-sheet__body:has(.hg-amountin > .hg-keypad) { scroll-padding-block: calc(56px + var(--space-4)) calc(4 * 44px + 3 * var(--space-1) + var(--space-4)); } }

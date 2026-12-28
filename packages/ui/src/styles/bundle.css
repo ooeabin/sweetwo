@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (081bc11b). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (69ae7e93). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -4226,7 +4226,9 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
       붙은 둘은 시트 바탕(surface)으로 칠하고 사이 간격(16)과 옆 8도 그림자로 덮어 지나가는 글자·카드 그림자가 비치지 않게. 키보드로 포커스가 옮겨 가도 두 칸에 가리지 않게 scroll-padding */
 /*    시트 안 금액 묶음은 시트 폭 그대로(예전 max-width 360이 넓은 창 가운데 카드(440)에서 금액 밑줄·extra를 오른쪽만 30 짧게 끊어 옆 여백이 비대칭) */
 .hg-sheet__body .hg-amountin { max-width: none; }
-.hg-sheet__body .hg-amountin:has(> .hg-keypad):not(:has(> .hg-amount ~ .hg-amount)) > .hg-amount { position: sticky; top: 0; z-index: 1; background: var(--surface); box-shadow: 0 var(--space-4) 0 var(--surface), 0 0 0 var(--space-2) var(--surface); }  /* 2026-12-28: 칸이 둘인 시트(‘같이’ 줄 사람별 금액)는 붙이지 않는다 — 흰 그림자가 아래 읽기 줄을 덮었다 */
+.hg-sheet__body .hg-amountin:has(> .hg-keypad) > .hg-amount { position: sticky; top: 0; z-index: 1; background: var(--surface); box-shadow: 0 var(--space-4) 0 var(--surface), 0 0 0 var(--space-2) var(--surface); }
+/* 칸이 둘인 시트(‘같이’ 줄 사람별 금액)는 칸 아래 흰 그림자를 두지 않는다 — 바로 아래 읽기 줄(“15만 원”)을 덮었다(2026-12-28) */
+.hg-sheet__body .hg-amountin:has(> .hg-amount ~ .hg-amount) > .hg-amount { box-shadow: none; }
 .hg-sheet__body .hg-amountin > .hg-keypad { position: sticky; bottom: 0; z-index: 1; background: var(--surface); box-shadow: 0 calc(var(--space-4) * -1) 0 var(--surface), 0 0 0 var(--space-2) var(--surface); }
 .hg-sheet__body:has(.hg-amountin > .hg-keypad) { scroll-padding-block: calc(56px + var(--space-4)) calc(4 * 64px + 3 * var(--space-1) + var(--space-4)); }
 @media (max-height: 700px) { .hg-sheet__body:has(.hg-amountin > .hg-keypad) { scroll-padding-block: calc(56px + var(--space-4)) calc(4 * 44px + 3 * var(--space-1) + var(--space-4)); } }

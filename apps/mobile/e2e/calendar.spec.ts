@@ -219,11 +219,12 @@ test('캘린더 첫 화면은 달력(Y-04): 아래 ‘다가오는 일정’ 60�
   expect(rows[1]).toContain('월 수입날');
   expect(rows[1]).toContain('25일이 일요일이라 23일 금요일로 앞당겼어요');
   expect(rows[1]).toContain('D-16');
+  // 2026-12-28 사용자 결정 ‘다가오는 일정도 두 개 리스트만 남기기’: 가까운 둘만 보인다
+  expect(rows).toHaveLength(2);
   const all = rows.join('|');
   expect(all).not.toContain('예빈 월 수입날');
   expect(all).not.toContain('찬우 월 수입날');
   expect(all).toContain('월 수입날 확인 목록');
-  expect(all).toContain('청년 적금 만기');
   expect(all).not.toContain('여행 기한');
   expect(all).not.toContain('자동차 기한');
   await axe(page);
@@ -232,11 +233,17 @@ test('캘린더 첫 화면은 달력(Y-04): 아래 ‘다가오는 일정’ 60�
   await expect(money.locator('.hg-list').getByRole('button')).toHaveCount(0);
   await page.getByRole('tab', { name: '금융 일정', exact: true }).click();
   await expect(page.locator('.hg-empty')).toHaveCount(0);
+  // 2026-12-28 ‘두 줄만’: 가까운 둘만 보여서 그 뒤 일정(청년 적금 만기)은 목록에 없다
+  await expect(
+    page.getByRole('region', { name: '다가오는 일정' }).getByRole('button'),
+  ).toHaveCount(2);
+  // 줄을 누르면 그 화면으로(첫 줄 = 월 수입날 확인 목록 → 월급 탭)
   await page
     .getByRole('region', { name: '다가오는 일정' })
-    .getByRole('button', { name: /청년 적금 만기/ })
+    .getByRole('button')
+    .first()
     .click();
-  await expect(page).toHaveURL(/\/assets\/a-sav$/);
+  await expect(page).toHaveURL(/\/salary$/);
 });
 
 test('달력(Y-04) 머리: 일정 추가 → Y-07(좁은 창은 고른 날 줄 아래 하나, 넓은 창 제목 줄), 이번 주 띠·‘달력 ›’ 링크는 없음', async ({
@@ -426,9 +433,10 @@ test('상세(Y-05)와 기록(Y-08): 7일 지난 날 기록하기(꺼내 쓰기 �
   // 기록할 날은 맨 위 회색 띠(2026-11-03)
   const overdue = page.getByRole('button', { name: /선물을 기록할 날이 1개 있어요/ });
   await expect(overdue).toContainText('민지 결혼식, 10월 5일');
-  const next = page.getByRole('region', { name: '다음 경조사' });
-  await expect(next).toContainText('D-6');
-  await expect(next).toContainText('300,000원 생각해 뒀어요');
+  // 2026-12-28 사용자 결정 ‘달력에서 이 영역 제거’: 다음 경조사 D-day 카드는 없고 목록 줄로만 본다
+  await expect(page.getByRole('region', { name: '다음 경조사' })).toHaveCount(0);
+  const soon = page.getByRole('region', { name: '다가오는 일정' });
+  await expect(soon).toContainText('D-6');
   await axe(page);
 
   await overdue.click();
@@ -453,7 +461,7 @@ test('상세(Y-05)와 기록(Y-08): 7일 지난 날 기록하기(꺼내 쓰기 �
   await expect(page.getByText(/^지남/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: '기록하기' })).toHaveCount(0);
   await page.goto('/calendar');
-  await expect(page.getByRole('region', { name: '다음 경조사' })).toBeVisible();
+  await expect(page.getByRole('region', { name: '다가오는 일정' })).toBeVisible();
   await expect(page.getByRole('button', { name: /기록할 날이/ })).toHaveCount(0);
 
   // 상세: 수정(이름), 지우기 → 확인창(2026-12-04 ‘확인창 기준’)
@@ -491,7 +499,6 @@ test('상세(Y-05)와 기록(Y-08): 7일 지난 날 기록하기(꺼내 쓰기 �
   await expect(page).toHaveURL(/\/calendar$/);
   await expect(page.locator('.hg-toast')).toContainText('휴지통으로 옮겼어요');
   await expect(page.getByRole('button', { name: '되돌리기' })).toHaveCount(0);
-  await expect(next).toHaveCount(0);
   await expect(page.getByRole('region', { name: '다가오는 일정' })).not.toContainText('엄마 생신');
 });
 
@@ -621,7 +628,8 @@ test('2026-11-04 사용성: 달력은 보던 날 기억, Y-05 그날엔 ‘다�
   db.cares.push(care({ id: 'c-mom' }));
   await page.goto('/calendar');
   await expect(page.getByRole('heading', { name: '10월', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: '11월', exact: true })).toBeVisible();
+  // 2026-12-28 ‘두 줄만’: 가까운 둘이 모두 10월이라 11월 묶음은 없다
+  await expect(page.getByRole('heading', { name: '11월', exact: true })).toHaveCount(0);
 
   await page.goto('/calendar');
   await goCalMonth(page, 2026, 11);
@@ -761,7 +769,10 @@ test('QA 9구간: Y-07d 건너뛰기도 같은 날 확인(S9-09), 못 불러오�
   await expect(page.locator('.hg-empty')).toHaveCount(0);
   fail = false;
   await page.getByRole('button', { name: '다시 시도' }).click();
-  await expect(page.getByRole('region', { name: '다음 경조사' })).toContainText('추석');
+  // 다시 받아 오면 달력과 ‘다가오는 일정’이 그대로 보인다
+  // (예전에는 ‘다음 경조사’ 카드의 추석으로 봤는데, 그 카드는 2026-12-28에 없앴다)
+  await expect(page.getByRole('region', { name: '다가오는 일정' })).toBeVisible();
+  await expect(page.locator('.hg-cal__agenda')).toBeVisible();
 });
 
 test('Realtime: 상대가 경조사를 넣거나 기록하면 목록이 바로 바뀜(S9-03)', async ({ page }) => {
@@ -773,9 +784,11 @@ test('Realtime: 상대가 경조사를 넣거나 기록하면 목록이 바로 �
   await expect(page.getByRole('region', { name: '다가오는 일정' })).toBeVisible();
   await expect.poll(() => rt.subscribed('care_day')).toBeGreaterThan(0);
   await expect.poll(() => rt.subscribed('care_record')).toBeGreaterThan(0);
+  // 2026-12-28 ‘두 줄만’: 금융 일정이 더 가까우니 경조사 보기로 바꿔서 본다
+  await page.getByRole('tab', { name: '경조사·기념일', exact: true }).click();
   db.cares.push(care({ id: 'c-y', name: '할머니 생신', month: 10, day: 30, created_by: 'yebin' }));
   rt.emit('care_day', 'INSERT', { id: 'c-y', space_id: 'space-1' });
-  await expect(page.getByRole('region', { name: '다음 경조사' })).toContainText('할머니 생신');
+  await expect(page.getByRole('region', { name: '다가오는 일정' })).toContainText('할머니 생신');
 });
 
 test('달력 시트(Y-07, 2026-11-24): 날짜는 한 줄 → 시트 → 날 고르기, ⌄로 연 이동, 키보드, 음력, 휠은 펼쳐 두지 않음', async ({
@@ -988,12 +1001,9 @@ test('달력 K안: 머리 ‹ 10월 ›, 요약 줄, 모든 칸 높이 같음, �
   await page.getByRole('button', { name: /^10월 12일/ }).click();
   await expect(page.locator('.hg-cal__date b')).toHaveText('10월 12일 월요일');
   await expect(page.locator('.hg-cal__date span')).toHaveText(/^음력 \d+월 \d+일$/);
-  // 2026-11-27 강약 기준 2차: 고른 날 머리 15/700, 다음 경조사 상자는 D-day만 굵게(이름 15/400), ‘선물 기록 ›’ 15/400
+  // 2026-11-27 강약 기준 2차: 고른 날 머리 15/700(다음 경조사 D-day 상자는 2026-12-28에 없앰)
   await expect(page.locator('.hg-cal__date b')).toHaveCSS('font-size', '15px');
-  const nextCare = page.getByRole('region', { name: '다음 경조사' });
-  await expect(nextCare.locator('.hg-statblock__big')).toHaveCSS('font-weight', '700');
-  await expect(nextCare.locator('.hg-statblock__title')).toHaveCSS('font-size', '15px');
-  await expect(nextCare.locator('.hg-statblock__title')).toHaveCSS('font-weight', '400');
+  await expect(page.getByRole('region', { name: '다음 경조사' })).toHaveCount(0);
   await expect(page.locator('.hg-cal__giftlink .hg-listrow__label')).toHaveCSS('font-size', '15px');
   // 줄 앞 그림 칸(Lead 32px, 판 없음)도 같은 그림(2026-12-18): 친구 집들이 → gift
   const agendaLead = page.locator('.hg-cal__agenda .hg-list:not(.hg-cal__add) .hg-lead');
