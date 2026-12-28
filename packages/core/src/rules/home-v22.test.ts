@@ -249,7 +249,7 @@ describe('pickTopTask(H-06 16순서)', () => {
     }
     expect(order).toEqual(['push_reask', 'care', 'invite']);
   });
-  it('쓸 곳 메모 날짜(7일 안, 안 낸 것)', () => {
+  it('사용할 곳 메모 날짜(7일 안, 안 낸 것)', () => {
     const notes = [
       {
         id: 'n',

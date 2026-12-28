@@ -174,7 +174,7 @@ const care = (o: Record<string, unknown>) => ({
 
 /** 금액 시트(날짜 시트의 ‘금액 메모하기’)에서 금액을 넣고 확인 */
 async function fillAmountSheet(page: Page, won: number) {
-  const sheet = page.getByRole('dialog', { name: '쓸 금액을 메모해 둘까요?' });
+  const sheet = page.getByRole('dialog', { name: '사용할 금액을 메모해 둘까요?' });
   await sheet.getByRole('spinbutton').or(sheet.getByRole('textbox')).first().fill(String(won));
   await sheet.getByRole('button', { name: '확인' }).click();
 }
@@ -269,6 +269,12 @@ test('날짜 시트: 일정이 있는 날은 그 날 목록, 줄을 누르면 �
   await sheet.locator('.hg-listrow', { hasText: '어머니 생신' }).click();
   const edit = page.getByRole('dialog');
   await expect(edit.getByLabel('어떤 날이에요?')).toHaveValue('어머니 생신');
+  // 2026-12-28 사용자 결정 ‘항목 지우기 제거’: 고치기 시트 안에는 지우기 글자 버튼이 없다
+  await expect(edit.getByRole('button', { name: '일정 지우기' })).toHaveCount(0);
+  // 2026-12-28 사용자 결정 ‘여기서도 이전 버튼’(앱 공통): 그 날 시트에서 들어왔으니 ‘이전’으로 돌아간다
+  await edit.getByRole('button', { name: '이전' }).click();
+  await expect(page.getByRole('dialog')).toContainText('10월 20일');
+  await page.getByRole('dialog').locator('.hg-listrow', { hasText: '어머니 생신' }).click();
   await edit.getByLabel('어떤 날이에요?').fill('엄마 생신');
   await edit.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.name).toBe('엄마 생신');

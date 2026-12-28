@@ -245,7 +245,7 @@ test('H-12 결혼 준비 메모 상자는 없앰(2026-11-26 사용자 결정): �
   });
   await expect(page.locator('.hg-inchero')).toBeVisible();
   await expect(page.getByText(/결혼 준비 메모/)).toHaveCount(0);
-  await expect(page.getByText('+ 쓸 곳 메모 추가')).toHaveCount(0);
+  await expect(page.getByText('+ 사용할 곳 메모 추가')).toHaveCount(0);
   await expect(page.locator('.hg-hubtile.hg-hub__wide')).toHaveCount(0);
 });
 

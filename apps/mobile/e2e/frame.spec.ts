@@ -57,7 +57,7 @@ test('Ctrl+2 월 수입 탭, Ctrl+N 홈은 추가 메뉴, 월 수입 탭은 저�
   await page.keyboard.press('ControlOrMeta+n');
   const menu = page.getByRole('menu', { name: '추가' });
   await expect(menu.getByRole('menuitem', { name: '자산·부채' })).toBeVisible();
-  await menu.getByRole('menuitem', { name: '경조사·기념일' }).click();
+  await menu.getByRole('menuitem', { name: '일정' }).click();
   await expect(page).toHaveURL(/\/calendar\/add/);
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -181,7 +181,7 @@ test('좁은 창 머리(2026-11-09 홈 허브): 홈은 워드마크 + 알림 + �
   for (const [name, url] of [
     ['이번 달 수입 체크', '/salary'],
     ['자산 관리', '/assets'],
-    ['달력', '/calendar'],
+    ['캘린더', '/calendar'],
     ['설정', '/settings'],
   ] as const) {
     await page.goto(url);
@@ -245,14 +245,13 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     // 2026-11-30 ‘자산·부채’ 줄 없앰: 자산 관리 첫 화면(F-01)이 한 장 목록
     '자산 순위',
     '캘린더',
-    '달력',
     '초대하기',
     '도움말',
     // 2026-12-01 사용자 결정: 설정은 머리 톱니에서 서랍 맨 아래 줄로(도움말 아래)
     '설정',
   ]);
-  // 2026-12-28 ‘선물 기록’ 줄을 없애 하위 줄은 다섯(월 수입 3 + 자산 관리 1 + 캘린더 1)
-  await expect(drawer.locator('.hg-drawer__sub')).toHaveCount(5);
+  // 2026-12-28 ‘선물 기록’ 줄을 없애고 ‘달력 → 캘린더로 통일’로 같은 화면인 하위 줄도 없애 넷(월 수입 3 + 자산 관리 1)
+  await expect(drawer.locator('.hg-drawer__sub')).toHaveCount(4);
   await expect(drawer.locator('.hg-drawer__item-icon')).toHaveCount(2);
   await expect(
     drawer.getByRole('button', { name: '도움말', exact: true }).locator('.hg-ico--circle-help'),
@@ -312,7 +311,6 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     ['자산 관리', /\/assets$/],
     ['자산 순위', /\/assets\/rank$/],
     ['캘린더', /\/calendar$/],
-    ['달력', /\/calendar$/],
     // 혼자 쓰기(solo)는 S-12에서 ‘새로 초대하기·다시 연결’을 고른다(합류 전만 ?invite=1로 코드를 바로 만듦)
     ['초대하기', /\/settings\/couple$/],
     ['도움말', /\/settings\/help$/],
@@ -327,7 +325,6 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
       '월 수입 계획 템플릿',
       '지난 달 모아보기',
       '자산 순위',
-      '달력',
       '도움말',
     ];
     if (same.includes(name))

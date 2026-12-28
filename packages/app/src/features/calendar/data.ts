@@ -59,7 +59,7 @@ export const calendarData = (qc: QueryClient) => [
   qc.ensureQueryData({ queryKey: qk.holidays, queryFn: fetchHolidays, staleTime: 24 * 3_600_000 }),
 ];
 
-/** 쓸 곳 메모 날짜를 읽는 범위(앞뒤로 넉넉히, KST 날짜) */
+/** 사용할 곳 메모 날짜를 읽는 범위(앞뒤로 넉넉히, KST 날짜) */
 const NOTE_FROM = '2000-01-01';
 const NOTE_TO = '2099-12-31';
 
@@ -69,7 +69,7 @@ export function useCalendarData() {
   const space = useQuery({ queryKey: qk.space, queryFn: fetchSpace });
   const partner = useQuery({ queryKey: qk.partner, queryFn: fetchPartner });
   const assets = useQuery({ queryKey: qk.assets, queryFn: fetchAssets });
-  // 안 낸 쓸 곳 메모 날짜(W-14, 24 v2.2). 날짜가 있는 것 모두(달력은 앞뒤 달로 넘겨 봄). 못 읽어도 캘린더는 그대로
+  // 안 낸 사용할 곳 메모 날짜(W-14, 24 v2.2). 날짜가 있는 것 모두(달력은 앞뒤 달로 넘겨 봄). 못 읽어도 캘린더는 그대로
   const notes = useQuery({
     queryKey: qk.upcomingNotes(NOTE_FROM, NOTE_TO),
     queryFn: () => fetchUpcomingNotes(NOTE_FROM, NOTE_TO),
@@ -180,7 +180,7 @@ export function careEventType(kind: string) {
   if (kind === 'event') return 'family_event' as const;
   return 'etc' as const;
 }
-/** 쓴 돈과 금액 메모 비교(금액 메모가 없으면 null) */
+/** 사용한 돈과 금액 메모 비교(금액 메모가 없으면 null) */
 export const vsBudget = (amount: number, budget: number) =>
   budget <= 0 ? null : amount < budget ? 'under' : amount === budget ? 'on' : 'over';
 

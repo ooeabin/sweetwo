@@ -12,7 +12,7 @@ import {
 } from './mocks';
 import { fillAmount } from './form';
 
-// v2.2 돈 기록(20 W-20 수입 추가하기, W-10b 바로잡기, W-10c 잔액 맞추기, W-14·W-14a 쓸 곳 메모, ADR 0009 결정 4, F1·F3·G7·G11).
+// v2.2 돈 기록(20 W-20 수입 추가하기, W-10b 바로잡기, W-10c 잔액 맞추기, W-14·W-14a 사용할 곳 메모, ADR 0009 결정 4, F1·F3·G7·G11).
 // 찬우 ‘내 집 마련’(목표 1억 5,000만, 이미 모은 300만). 바로잡기 상대 문구는 찬우·예빈 두 계정(묶음)
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 const axe = async (page: Page) => {
@@ -132,12 +132,12 @@ test('템플릿에서 수입 추가 후 저장하면 입력한 사람의 수입�
   expect(s.moves).toEqual([]);
 });
 
-test('W-14 쓸 곳 메모: 추가 → ‘냈어요’는 표시만(2026-12-17 모은 금액 없앰)', async ({ page }) => {
+test('W-14 사용할 곳 메모: 추가 → ‘냈어요’는 표시만(2026-12-17 모은 금액 없앰)', async ({ page }) => {
   const { s } = await open(page, '/salary/items/goal-h/notes');
-  await expect(page.getByRole('heading', { name: '쓸 곳 메모 내 집 마련' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '사용할 곳 메모 내 집 마련' })).toBeVisible();
   await expect(page.getByText('아직 메모가 없어요')).toBeVisible();
   await page.getByRole('button', { name: '메모 추가' }).click();
-  await page.getByLabel('모은 금액을 어디에 쓸 거예요?').fill('예식장 잔금');
+  await page.getByLabel('모은 금액을 어디에 사용할 거예요?').fill('예식장 잔금');
   await fillAmount(page, '얼마쯤 들어요?', 2_500_000);
   // 2026-11-24: 날짜는 한 줄 + 달력 시트
   await pickDate(page, '언제 내요?', '2026-12-03');

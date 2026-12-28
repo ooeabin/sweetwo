@@ -186,10 +186,6 @@ export function MainFrame(
     // F-08은 동의 전에도 화면이 있음((나) 또래 가구 중간값, 2026-11-13)이라 늘 보임
     item('asset_rank', d.rank, '/assets/rank', path === '/assets/rank'),
   ];
-  const calendarSubs = [
-    // 캘린더 첫 화면 = 달력 Y-04(2026-11-17, ‘일정 목록’ Y-01 줄은 없앰)
-    item('calendar_month', d.calMonth, '/calendar', path === '/calendar'),
-  ];
   const notices = useNoticeMenu(menu);
   const groups: DrawerItem[][] = [
     [
@@ -202,13 +198,8 @@ export function MainFrame(
         salarySubs,
       ),
       item('assets', d.assets, '/assets', path === '/assets', assetSubs),
-      item(
-        'calendar',
-        d.calendar,
-        '/calendar',
-        path === '/calendar' && !calendarSubs.some((x) => x.current),
-        calendarSubs,
-      ),
+      // 2026-12-28 사용자 결정 ‘달력 → 캘린더로 통일’: 하위 ‘달력’ 줄은 같은 화면이라 없애고 머리 줄 하나로
+      item('calendar', d.calendar, '/calendar', path === '/calendar'),
     ],
     // 2026-11-16: ‘우리 둘’은 설정 홈(S-10) 안으로. 서랍에는 합류 전·혼자 쓰기일 때만 ‘초대하기’ 한 줄
     // (2026-11-16 혼자 쓰기도). 합류 전은 코드를 바로 만들고, 혼자 쓰기는 S-12의 새로 초대하기·다시 연결

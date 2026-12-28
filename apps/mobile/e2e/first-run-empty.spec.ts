@@ -3,7 +3,7 @@ import { axe as runAxe } from './axe';
 import { chanwoo, emptyV22, type MemDb, mockOnboarding, seed } from './mocks';
 
 // W-02 빈 상태, 빈 화면 다음 행동(Y-09, W-21, N-01), 홈 캘린더 타일,
-// 합쳐서 엔진 오류 a(W-02 첫날 다 확인 안 뜸)·b(H-12 쓸 곳 메모 이동, 2026-11-26 H-12를 홈에서 없애 테스트도 지움)·c(미계획 금액 일치). 찬우 350만 원 25일, 10월 7일.
+// 합쳐서 엔진 오류 a(W-02 첫날 다 확인 안 뜸)·b(H-12 사용할 곳 메모 이동, 2026-11-26 H-12를 홈에서 없애 테스트도 지움)·c(미계획 금액 일치). 찬우 350만 원 25일, 10월 7일.
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 const axe = async (page: Page) => {
   const r = await runAxe(page);
@@ -64,13 +64,16 @@ const joint = (db: MemDb) => {
   for (const g of db.goals) g.owner_user_id = null;
 };
 
-test('W-02 빈 확인 목록은 짧은 상태만 보여 준다', async ({ page }) => {
+test('W-02 빈 확인 목록에서 월 수입 계획을 열 수 있다', async ({ page }) => {
   await open(page, clearPlan, '/salary');
-  await expect(page.getByText('체크할 항목이 없어요', { exact: true })).toBeVisible();
+  await expect(page.getByText('아직 체크할 항목이 없어요', { exact: true })).toBeVisible();
   await expect(page.locator('.hg-guide')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '월 수입 계획 세우기' })).toHaveCount(0);
+  const plan = page.getByRole('button', { name: '월 수입 계획 세우기' });
+  await expect(plan).toBeVisible();
   await expect(page.getByRole('group', { name: '이번 달 수입' })).toHaveCount(0);
   await axe(page);
+  await plan.click();
+  await expect(page).toHaveURL(/\/salary\/plan/);
 });
 
 test('지난 달 모아보기 빈 상태: 월 수입 계획이 있으면 제목만(아래 고정 바 없음)', async ({ page }) => {

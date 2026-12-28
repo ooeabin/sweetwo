@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (0fd959b4). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (a4cb4b11). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -3125,7 +3125,7 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: var(--gap-box-in) var(--space-5) var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-3);
   background: none;
 }
 .hg-w02paper::before, .hg-skelpaper::before {
@@ -3160,19 +3160,27 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
   );
   pointer-events: none;
 }
-.hg-w02summary { display: grid; gap: var(--space-4); }
+.hg-w02summary { display: grid; gap: var(--space-3); }
 /* 체크할 항목이 없을 때 한 줄(2026-12-18 사용자 결정 “가운데 정렬”) */
 .hg-w02empty { align-items: center; text-align: center; padding-block: var(--space-6); }
 /* 다 확인한 달 한 줄(2026-12-18 사용자 결정 “전체 완료됐다는 한 문장 정도만, 금액 바로 밑에”):
    큰 금액 아래 보조 줄 자리에 “12월 정산 체크 완료!” + 앱 그림체 축하 그림 */
-.hg-w02done { display: inline-flex; align-items: center; gap: var(--space-1); }
+.hg-w02done { font: var(--text-note); display: inline-flex; align-items: center; gap: var(--space-1); }
 /* 완료 한 줄 축하 그림은 글자 높이에 맞춘 18px(2026-12-18 제보 “거의 안 보여” → 28px → “너무 크다” → 더 줄임) */
 .hg-w02done__art { display: block; width: 18px; height: 18px; }
-/* 2026-12-18 사용자 결정 “템플릿 수정하기 버튼은 위 포스트잇이랑 거리를 좀 더”: 포스트잇 아래로 한 칸 더 */
-.hg-w02page > .hg-row:has(> .hg-btn--sm) { margin-top: var(--space-4); }
-.hg-w02summary .hg-w02hero { align-items: flex-start; padding: 0; text-align: left; }
-.hg-frame--alt .hg-w02summary > .hg-linetabs { margin-inline: 0; padding-inline: 0; }
-.hg-w02paper > .hg-sechead { margin-bottom: var(--space-4); }
+.hg-w02empty__title { font: var(--text-name); color: var(--ink); }
+.hg-w02summary .hg-w02hero { align-items: flex-start; padding: var(--space-1) 0 0; text-align: left; }
+.hg-w02summary .hg-w02hero__amtrow { margin: 0; width: 100%; justify-content: space-between; }
+.hg-w02summary .hg-w02hero__amt { font: var(--text-amount-lg); }
+.hg-w02hero__caption, .hg-w02paper__left { font: var(--text-note); color: var(--slate); }
+.hg-w02hero__caption { display: flex; width: 100%; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-1); overflow-wrap: anywhere; }
+.hg-w02hero__caption > :nth-child(2) { flex-shrink: 0; }
+.hg-frame--alt .hg-w02summary > .hg-linetabs { margin-inline: 0; padding-inline: 0; gap: var(--space-5); }
+.hg-w02paper > .hg-sechead { margin: 0 0 var(--space-1); min-height: var(--space-8); justify-content: space-between; }
+.hg-w02paper .hg-transfer { margin-inline: calc(-1 * var(--space-2)) 0; }
+.hg-w02paper .hg-transfer--nocheck { margin-inline: 0; }
+.hg-w02paper .hg-transfer__amount { font: var(--text-value); }
+.hg-w02paper .hg-transfer__label { font: var(--text-name); }
 /* 확인 줄 앞 칩 그림(2026-12-18 사용자 결정 “각 항목들 앞에 항목에 해당하는 이모지, 템플릿에서 쓴 것”):
    W-01 영수증 줄과 같은 20px 그림을 이름 앞에 둔다(장식이라 뜻은 줄 이름이 말한다) */
 .hg-checkitem { display: flex; flex-direction: column; }
@@ -3198,9 +3206,7 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 /* 칩 안에서는 글자와 눈높이를 맞춘다(2026-12-18 사용자 결정 “캐릭터와 옆에 글씨 정렬 맞춰 줘” →
    같은 날 “사진이 조금 위로 올라와야지”): 그림 아래쪽 턱 때문에 가운데가 낮아 보여 2px 올린다(장식이라 레이아웃은 그대로) */
 .hg-chip .hg-avatar--plain { transform: translateY(-2px); }
-/* 포스트잇 묶음 제목(2026-12-18 사용자 결정 “저축·투자/지출 타이틀 크기 한 단계 키우고”, 같은 날
-   “하이라이트 빼 보자”로 형광펜 띠는 없앰): 15 → 17, 글자는 ink 그대로 */
-.hg-w02paper > .hg-sechead .hg-sechead__title { font: var(--text-title-3); letter-spacing: -0.2px; color: var(--ink); }
+.hg-w02paper > .hg-sechead .hg-sechead__title { font: var(--text-body-strong); color: var(--ink); }
 .hg-w02paper .hg-list--preview { padding: 0; border: 0; }
 .hg-w02paper .hg-checklist__list > :not(:last-child) { border-bottom: 1px solid var(--hairline-soft); }
 .hg-w02paper__finish, .hg-w02paper__foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
@@ -3236,28 +3242,6 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-transfer--paper > .hg-check.is-on::after { position: relative; border-color: var(--on-accent-app-text); }
 .hg-transfer--paper.is-skipped > .hg-check:not(.is-on)::after { display: block; position: relative; height: 0; border: 0; border-top: 2px solid var(--stone); transform: none; }
 .hg-transfer--paper > .hg-transfer__state { color: var(--stone); }
-/* 확인한 줄의 금액에 줄 긋기(2026-12-18 사용자 결정 “목록이 체크될 때 중간선 쫙, 애니메이션과 함께” →
-   같은 날 “줄 좍 긋지 말고 금액만 긋는 게 낫겠다”, “줄 색상은 회색빛”, “애니메이션은 완료 시점 한 번만”):
-   금액 글자를 가로지르는 줄(숫자와 같은 색, 2026-12-20 사용자 결정). 방금 확인한 줄에서만 왼쪽에서 오른쪽으로 그어진다 */
-@keyframes hg-strike { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.hg-transfer--paper.is-done .hg-transfer__amount { position: relative; }
-.hg-transfer--paper.is-done .hg-transfer__amount::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 0;
-  border-top: 1.5px solid currentColor;
-  transform-origin: left center;
-  pointer-events: none;
-}
-.hg-transfer--paper.is-done.is-just .hg-transfer__amount::after {
-  animation: hg-strike 0.35s var(--ease-out) both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .hg-transfer--paper.is-done.is-just .hg-transfer__amount::after { animation: none; }
-}
 /* 체크할 수 없고 표시할 것도 없는 줄(2026-12-18 사용자 결정 “체크박스 자리 비어 있는 것 안 비워지게”):
    앞 칸을 아예 두지 않고 이름이 종이 왼쪽에서 시작한다 */
 .hg-transfer--paper.hg-transfer--nocheck { grid-template-columns: minmax(0, 1fr); }

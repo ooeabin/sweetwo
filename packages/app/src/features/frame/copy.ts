@@ -25,8 +25,6 @@ export const copy = {
     assets: '자산 관리',
     rank: '자산 순위',
     calendar: '캘린더',
-    calMonth: '달력',
-    gifts: '선물 기록',
     invite: '초대하기',
     notice: '공지',
     noticeNew: '새 공지', // [확인 필요] 서랍 ‘공지’ 줄 새 알림 점의 화면 읽기 글자

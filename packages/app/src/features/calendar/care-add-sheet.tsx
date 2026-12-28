@@ -1,4 +1,4 @@
-import { insertCareDays, qk, trashCareDay, updateCareDay, type CareDay } from '@sweetwo/api';
+import { insertCareDays, qk, updateCareDay, type CareDay } from '@sweetwo/api';
 import { CARE_ART_KEYS, careArtKey, quickChips, type CareArtKey } from '@sweetwo/core';
 import {
   AmountInput,
@@ -11,8 +11,6 @@ import {
 } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useRemoveConfirm } from '../../shared/confirm';
-import { sharedCopy } from '../../shared/copy';
 import { money, useMask } from '../../shared/mask';
 import { toast } from '../../shared/toast';
 import { copy } from './copy';
@@ -28,13 +26,15 @@ const NAME_MAX = 20;
  * - ‘매년 돌아와요’는 **기본 꺼짐**(같은 날 결정, 예전 추가 화면은 켜짐이 기본이었다).
  * - 금액은 작은 글자 버튼 → 다음 시트에서만 받는다(대부분은 적지 않는다).
  * 2026-12-28 사용자 결정 ‘추가 삭제 수정은 캘린더에서 일자 클릭했을 때 나오는 바텀 시트로 모두 해결’:
- * `care`를 주면 고치기 모드(값이 채워지고 주 버튼 ‘저장하기’, 아래 ‘일정 지우기’). 화면을 옮기지 않는다
+ * `care`를 주면 고치기 모드(값이 채워지고 주 버튼 ‘저장하기’). 화면을 옮기지 않는다
+ * (지우기는 그 날 목록의 줄 오른쪽 ✕ 하나뿐이다 — 2026-12-28 사용자 결정 ‘항목 지우기 제거’)
  */
 export function CareAddSheet({
   date,
   title,
   care,
   onClose,
+  onBack,
   onAdded,
 }: {
   /** 넣을 날(YYYY-MM-DD, 누른 날짜) */
@@ -44,6 +44,8 @@ export function CareAddSheet({
   /** 주면 고치기 모드(그 일정) */
   care?: CareDay;
   onClose: () => void;
+  /** 앞 시트(그 날 일정)에서 들어왔으면 되돌아가는 길(아래 ‘이전’ 버튼, 2026-12-28 앱 공통) */
+  onBack?: () => void;
   onAdded?: () => void;
 }) {
   const qc = useQueryClient();
@@ -59,8 +61,6 @@ export function CareAddSheet({
   /** 금액은 글자 버튼을 눌렀을 때만 받는 둘째 시트 */
   const [amountOpen, setAmountOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  // 2026-12-04 ‘확인창 기준’: 지우기는 늘 확인창(휴지통으로 가니 되살릴 수 있다고 알려 준다)
-  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeTrashBody, busy: saving });
   const ready = name.trim().length > 0 && !saving;
 
   const save = () => {
@@ -169,9 +169,21 @@ export function CareAddSheet({
       closeLabel={copy.back}
       onClose={onClose}
       actions={
-        <Button variant="primary" block disabled={!ready} loading={saving} onClick={save}>
-          {care ? copy.save : copy.addDone}
-        </Button>
+        // 2026-12-28 사용자 결정 ‘시트 안에서 들어온 자리에는 이전 버튼’(앱 공통): 확인 버튼 옆에 둔다
+        onBack ? (
+          <div className="hg-sheet__pair">
+            <Button variant="secondary" onClick={onBack}>
+              {copy.prev}
+            </Button>
+            <Button variant="primary" disabled={!ready} loading={saving} onClick={save}>
+              {care ? copy.save : copy.addDone}
+            </Button>
+          </div>
+        ) : (
+          <Button variant="primary" block disabled={!ready} loading={saving} onClick={save}>
+            {care ? copy.save : copy.addDone}
+          </Button>
+        )
       }
     >
       <div className="hg-stack" style={{ gap: 'var(--space-4)' }}>
@@ -196,32 +208,7 @@ export function CareAddSheet({
           </Button>
           {amount !== null && <span className="hg-help">{copy.amountPicked(money(amount, masked))}</span>}
         </div>
-        {/* 고치기 모드에서만: 이 일정 지우기(화면을 옮기지 않는다) */}
-        {care && (
-          <Button
-            variant="link"
-            size="sm"
-            onClick={() =>
-              removeAsk.ask(care.name, () => {
-                void (async () => {
-                  try {
-                    await trashCareDay(care.id);
-                    await qc.invalidateQueries({ queryKey: qk.careDays });
-                    toast(copy.removed);
-                    onAdded?.();
-                    onClose();
-                  } catch {
-                    toast(copy.loadFailed);
-                  }
-                })();
-              })
-            }
-          >
-            {copy.removeLine}
-          </Button>
-        )}
       </div>
-      {removeAsk.modal}
     </BottomSheet>
   );
 }

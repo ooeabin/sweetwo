@@ -4,7 +4,8 @@ import { object } from '@sweetwo/core';
 // [확인 필요] 표시는 기획서에 문구가 없거나 [확인 필요]로 둔 것.
 export const copy = {
   title: '캘린더',
-  monthTitle: '달력', // [확인 필요] 2026-11-18 Y-04 머리 제목(서랍 줄 이름과 같게)
+  // 2026-12-28 사용자 결정 ‘달력 → 캘린더로 통일’: 탭 이름과 같은 한 말만 쓴다
+  monthTitle: '캘린더',
   add: '+ 일정 추가', // [확인 필요] 2026-11-17 넓은 창 제목 줄(예전 ‘+ 추가’)
   addSchedule: '일정 추가', // [확인 필요] 좁은 창 추가 버튼(2026-12-01부터 달력 고른 날 자리 하나, 예전엔 ‘다가오는 일정’ 머리. 2026-11-17 예전 ‘경조사 추가’)
   filters: { all: '전체', care: '일정', money: '금융 일정' }, // 2026-12-28 탭은 없앴고 화면 읽기 이름으로만 남음
@@ -28,9 +29,9 @@ export const copy = {
     payday: (name: string) => (name ? `${name} 월 수입날` : '월 수입날'),
     review: '월 수입날 확인 목록', // [확인 필요] 2026-11-15 ‘월급 전 확인’ 대신(W-05 없앰)
     deadline: (name: string) => `${name} 기한`,
-    goal: (name: string) => `${name} 기한`, // 저금 기한의 달(2026-11-16: 쓸 곳 메모와 같은 ‘쓸 곳’으로 보여 ‘기한’으로)
+    goal: (name: string) => `${name} 기한`, // 저금 기한의 달(2026-11-16: 사용할 곳 메모와 같은 ‘사용할 곳’으로 보여 ‘기한’으로)
     maturity: (name: string) => `${name} 만기`,
-    note: (name: string) => name, // 쓸 곳 메모 날짜(W-14, 24 v2.2) [확인 필요]
+    note: (name: string) => name, // 사용할 곳 메모 날짜(W-14, 24 v2.2) [확인 필요]
     // 날짜 없는 사람의 자동 줄(2026-11-14 R6). 지난 날은 자동 확인 [확인 필요]
     auto: (name: string) => `${name} 자동으로 나가요`,
     autoDone: (name: string) => `${name} 자동으로 나갔어요`,
@@ -46,7 +47,7 @@ export const copy = {
     deadline: '저축·투자', // [확인 필요] ADR 0007, 2026-11-09
     goal: '저축·투자',
     maturity: '자산',
-    note: '쓸 곳 메모', // [확인 필요] 2026-11-13
+    note: '사용할 곳 메모', // [확인 필요] 2026-11-13
     auto: '월 수입 계획', // [확인 필요] 2026-11-14 R6
   },
   today: '오늘', // [확인 필요] Y-04 머리 오른쪽 작은 회색 알약(다른 달일 때만, 2026-11-27 ‘달 넘기기 C안’)
@@ -57,7 +58,7 @@ export const copy = {
     deadline: '저축·투자 보기', // [확인 필요] ADR 0007, 2026-11-09
     goal: '저축·투자 보기',
     maturity: '자산 보기',
-    note: '쓸 곳 메모 보기', // [확인 필요] 2026-11-13
+    note: '사용할 곳 메모 보기', // [확인 필요] 2026-11-13
     auto: '월 수입 계획 보기', // [확인 필요] 2026-11-14 R6
   },
   monthHead: (m: number) => `${m}월`,
@@ -113,7 +114,7 @@ export const copy = {
   },
   chipsLabel: '이름 고르기', // [확인 필요] 화면 읽기용
   // 2026-11-24 K안 달력에 보일 그림(그림 파일이 하나도 없으면 이 질문을 안 보임) [확인 필요]
-  artQ: '달력에 어떤 그림으로 보일까요?',
+  artQ: '캘린더에 어떤 그림으로 보일까요?',
   artLabel: '그림 고르기',
   // ‘이모지’는 앱 말이 아니라 ‘그림’(2026-12-28 사용자 지적, Illustrations 용어와 같게)
   artChange: '그림 바꾸기',
@@ -140,7 +141,7 @@ export const copy = {
   yearly: '매년 돌아와요', // [확인 필요]
   dateError: '날짜를 다시 확인해 주세요', // [확인 필요]
   pastDate: '이미 지난 날이에요', // [확인 필요] 2026-11-24 구역 4 B: 회색 안내 한 줄(예전 빨간 “…기록으로 남길까요?” + 글자 버튼). 주 버튼 글자가 “기록하기”로 바뀌어 → Y-08
-  amountQ: '쓸 금액을 메모해 둘까요?',
+  amountQ: '사용할 금액을 메모해 둘까요?',
   // 2026-12-28 사용자 결정 ‘금액이 필요한지 작은 텍스트 버튼 정도로 해서 클릭하면 다음 바텀 모달로’
   amountLink: '금액 메모하기',
   amountPicked: (won: string) => `${won} 생각해 뒀어요`,
@@ -162,8 +163,6 @@ export const copy = {
   menu: '일정 메뉴', // [확인 필요] 화면 읽기용
   remove: '지우기',
   removed: '휴지통으로 옮겼어요',
-  // 2026-12-28 ‘추가·삭제·수정은 날짜 시트에서’: 시트 안 지우기 글자 버튼
-  removeLine: '일정 지우기',
   removeOne: (name: string) => `${name} 지우기`,
   repeat: '반복',
   repeatYearly: '매년',
@@ -183,7 +182,7 @@ export const copy = {
 
   // Y-08 다녀온 뒤 기록
   formTitleRecord: '기록하기', // [확인 필요] 한 화면 머리 제목
-  spentQ: '얼마 썼어요?', // [확인 필요] 기획서 Y-08a 질문 문구 없음
+  spentQ: '얼마 사용했어요?', // [확인 필요] 기획서 Y-08a 질문 문구 없음
   giftQ: '무엇을 드렸어요?',
   gifts: { cash: '현금', gift: '선물', meal: '식사' },
   giftName: '어떤 선물이에요?', // [확인 필요]
@@ -220,7 +219,7 @@ export const copy = {
   recorded: '기록했어요', // [확인 필요]
   // Y-05 기록을 마친 회차 요약(2026-11-24 구역 4) [모두 확인 필요]
   recordSection: '기록',
-  recordSpent: '쓴 돈',
+  recordSpent: '사용한 돈',
   recordGifts: '드린 것',
   recordEdit: '기록 고치기',
   formTitleRecordEdit: '기록 고치기',

@@ -29,7 +29,7 @@ export function Y06MoneyDates() {
     );
   if (d.loading) return <LoadingFrame sub="detail" current="calendar" />;
   const [y, m] = d.today.split('-').map(Number) as [number, number];
-  // 이번 달부터 여섯 달(월 수입날·만기·쓸 곳 메모. 확인 목록 안내는 2026-12-28에 없앤 일정)
+  // 이번 달부터 여섯 달(월 수입날·만기·사용할 곳 메모. 확인 목록 안내는 2026-12-28에 없앤 일정)
   // 2026-12-28 사용자 결정 ‘금융 일정은 한 달 단위로 보여 주기, 월 수입날은 제외’:
   // 달마다 묶어서(이번 달부터 여섯 달) 보여 주고, 월 수입날과 확인 목록 안내는 넣지 않는다
   const months = Array.from({ length: 6 }, (_, i) => {

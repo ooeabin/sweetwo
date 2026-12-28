@@ -76,6 +76,8 @@ export function Y04Calendar() {
   const [dayOpen, setDayOpen] = useState(false);
   /** 그 날에 일정을 넣는 시트(2026-12-28 사용자 결정 ‘일자를 누르면 바텀 시트로’) */
   const [addOpen, setAddOpen] = useState(false);
+  /** 넣는 시트가 그 날 시트에서 열렸는지(그러면 아래 ‘이전’으로 돌아간다, 2026-12-28) */
+  const [backToDay, setBackToDay] = useState(false);
   /** 고치는 일정(날짜 시트에서 줄을 누르면, 2026-12-28) */
   const [editing, setEditing] = useState<CareDay | null>(null);
   const qc = useQueryClient();
@@ -266,6 +268,7 @@ export function Y04Calendar() {
           setSelected(v);
           // 일정이 없는 날은 바로 넣는 시트, 있는 날은 그 날 일정 시트(2026-12-28)
           if (!items(v).length) {
+            setBackToDay(false);
             setAddOpen(true);
             return;
           }
@@ -302,6 +305,15 @@ export function Y04Calendar() {
           date={selected}
           title={copy.agendaDay(sm, sd, dow)}
           onClose={() => setAddOpen(false)}
+          // 그 날 시트에서 들어왔을 때만 ‘이전’(빈 날을 눌러 바로 열린 시트는 돌아갈 곳이 없다)
+          onBack={
+            backToDay
+              ? () => {
+                  setAddOpen(false);
+                  setDayOpen(true);
+                }
+              : undefined
+          }
         />
       )}
       {editing && (
@@ -310,6 +322,10 @@ export function Y04Calendar() {
           title={editing.name}
           care={editing}
           onClose={() => setEditing(null)}
+          onBack={() => {
+            setEditing(null);
+            setDayOpen(true);
+          }}
         />
       )}
       {dayOpen && (
@@ -323,6 +339,7 @@ export function Y04Calendar() {
               block
               onClick={() => {
                 setDayOpen(false);
+                setBackToDay(true);
                 setAddOpen(true);
               }}
             >
