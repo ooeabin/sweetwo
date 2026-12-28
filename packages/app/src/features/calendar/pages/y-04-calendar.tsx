@@ -16,8 +16,8 @@ import {
   solarToLunar,
 } from '@sweetwo/core';
 import {
-  AddRow,
   Band,
+  BottomSheet,
   Button,
   type CalDay,
   Calendar,
@@ -73,6 +73,8 @@ export function Y04Calendar() {
   const [selected, setSelectedRaw] = useState<string>(kept?.selected ?? d.today);
   const [folded, setFoldedRaw] = useState<boolean>(kept?.folded ?? false);
   const [sheet, setSheet] = useState(false);
+  /** 날짜를 눌러 연 ‘그 날 일정’ 시트(2026-12-28) */
+  const [dayOpen, setDayOpen] = useState(false);
   const keep = (p: Partial<NonNullable<typeof lastView>>) => {
     lastView = {
       today: d.today,
@@ -188,43 +190,37 @@ export function Y04Calendar() {
         />,
       );
     }
+    /**
+     * 2026-12-28 사용자 결정 “월 수입날 월 수입 페이지로 이동하고 이런 거 다 없애자, 그냥 일정만 보여 주는 용도”
+     * → 같은 날 ‘다른 탭으로만 못 가게’: **달력 밖(월급 탭·자산 상세·결산)으로 보내는 줄은 모두 없앴다.**
+     * 경조사 줄만 달력 안 제 상세(Y-05)를 열어 고치고 지울 수 있다
+     */
     if (band)
       rows.push(
         <ListRow
           key="band"
           label={copy.reviewBand(reviewMonth(band.end))}
-          sub={copy.go.review}
-          onClick={() => nav('/salary')}
-          chevron
+          chevron={false}
         />,
       );
     for (const x of cs) {
       const n = dday(d.today, x.date);
       rows.push(
-        <Fragment key={x.care.id}>
-          <ListRow
-            lead={leadOfKey(careArtKey(x.care))}
-            label={x.care.name}
-            sub={
-              x.care.budget > 0
-                ? `${copy.memoAmount(won(x.care.budget, masked))}, ${copy.dday(n)}`
-                : copy.dday(n)
-            }
-            onClick={() => nav(`/calendar/day/${x.care.id}`)}
-            chevron
-          />
-          {/* 그날이 된 경조사는 달력에서도 ‘다녀왔어요’ → Y-08(24 Y-05 4번) */}
-          {x.date <= d.today && !(x.care.status === 'done' && x.care.status_on === x.date) && (
-            <Button
-              variant="secondary"
-              size="sm"
-              style={{ alignSelf: 'flex-start' }}
-              onClick={() => nav(`/calendar/day/${x.care.id}/record/a?on=${x.date}`)}
-            >
-              {copy.statuses.done}
-            </Button>
-          )}
-        </Fragment>,
+        <ListRow
+          key={x.care.id}
+          lead={leadOfKey(careArtKey(x.care))}
+          label={x.care.name}
+          sub={
+            x.care.budget > 0
+              ? `${copy.memoAmount(won(x.care.budget, masked))}, ${copy.dday(n)}`
+              : copy.dday(n)
+          }
+          onClick={() => {
+            setDayOpen(false);
+            nav(`/calendar/day/${x.care.id}`);
+          }}
+          chevron
+        />,
       );
     }
     ms.forEach((x, i) => {
@@ -234,9 +230,8 @@ export function Y04Calendar() {
           key={`${x.kind}-${i}`}
           lead={leadOfKey(moneyArtKey(x.kind))}
           label={l.label}
-          sub={l.why ?? copy.goSub[x.kind]}
-          onClick={() => nav(l.to)}
-          chevron
+          sub={l.why ?? undefined}
+          chevron={false}
         />,
       );
     });
@@ -279,7 +274,21 @@ export function Y04Calendar() {
         days={grid}
         today={d.today}
         selected={selected}
-        onSelect={setSelected}
+        /* 2026-12-28 사용자 결정 “일정 추가는 버튼 따로 두지 말고 캘린더에 일자 클릭하면 추가되는 팝업”:
+           ‘+ 일정 추가’ 줄은 없애고, **고른 날을 한 번 더 누르면** 그 날짜로 일정 추가를 연다
+           (처음 누름은 그 날 일정 보기 그대로. 어떻게 추가하는지는 빈 날 안내 줄이 알려 준다) */
+        /* 2026-12-28 사용자 결정 “더블탭이 아니라 한 번 클릭으로 추가 + 상세 일정 보여 주기” +
+           “일정이 없는 날을 클릭하면 바로 일정 추가 화면이 보이는 게 효율적”:
+           일정이 있는 날은 그 날 일정 시트, **비어 있는 날은 바로 일정 추가**(화면 아래 고른 날 영역은 없앴다) */
+        onSelect={(v) => {
+          setSelected(v);
+          if (!items(v).length) {
+            startCareAdd(v >= d.today ? v : undefined);
+            nav('/calendar/add/a');
+            return;
+          }
+          setDayOpen(true);
+        }}
         todayLabel={y !== ty || m !== tm ? copy.today : undefined}
         onToday={() => {
           setYm([ty, tm]);
@@ -312,33 +321,43 @@ export function Y04Calendar() {
         </p>
       )}
       <Band />
-      <section
-        className="hg-cal__agenda"
-        aria-live="polite"
-        aria-label={copy.agendaDay(sm, sd, dow)}
-      >
-        <h2 className="hg-cal__date">
-          <b>{copy.agendaDay(sm, sd, dow)}</b>
-          {lunar && <span>{copy.lunarDay(lunar.month, lunar.day, lunar.leap)}</span>}
-        </h2>
-        <div className="hg-list hg-list--plain">
-          {rows.length ? rows : <p className="hg-help hg-empty__line">{copy.agendaEmpty}</p>}
-        </div>
-        {/* 2026-12-01 사용자 결정: 달력 화면의 추가는 여기 하나(‘다가오는 일정’ 머리에 있던 것을 없앰 —
-            묶음 머리의 동작은 그 묶음에 대한 것이어야 하는데 ‘다가오는 일정’에 넣는 게 아니었음).
-            날짜를 고른 자리라 맥락이 있고, 오늘 이후면 그 날짜를 채워 연다.
-            지난 날은 날짜를 비워 연다(새로 추가하는 맥락이라). 2026-11-27 ‘+ … 추가’ 한 모양(AddRow) */}
-        <AddRow
-          block
-          label={copy.addSchedule}
-          onClick={() => {
-            startCareAdd(selected >= d.today ? selected : undefined);
-            nav('/calendar/add/a');
-          }}
-        />
-      </section>
-      <Band />
       <UpcomingSection d={d} filter={filter} />
+      {dayOpen && (
+        <BottomSheet
+          title={copy.agendaDay(sm, sd, dow)}
+          closeLabel={copy.back}
+          onClose={() => setDayOpen(false)}
+          actions={
+            <Button
+              variant="primary"
+              block
+              onClick={() => {
+                setDayOpen(false);
+                startCareAdd(selected >= d.today ? selected : undefined);
+                nav('/calendar/add/a');
+              }}
+            >
+              {copy.addSchedule}
+            </Button>
+          }
+        >
+          <section className="hg-cal__agenda" aria-label={copy.agendaDay(sm, sd, dow)}>
+            {lunar && (
+              <p className="hg-cal__lunar">
+                {copy.lunarDay(lunar.month, lunar.day, lunar.leap)}
+              </p>
+            )}
+            <div className="hg-list hg-list--plain">
+              {rows.length ? (
+                rows
+              ) : (
+                // 2026-12-28 사용자 결정 ‘이 날은 일정이 없어요는 영역 가운데로’
+                <p className="hg-help hg-cal__agendaempty">{copy.agendaEmpty}</p>
+              )}
+            </div>
+          </section>
+        </BottomSheet>
+      )}
     </>,
   );
 }

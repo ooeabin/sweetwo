@@ -124,19 +124,19 @@ test('W-11 매달 금액이 넘으면 ‘추가하기’ 막힘, ‘월 수입 �
   await expect(page.getByRole('dialog', { name: '월 수입 금액' })).toBeVisible();
 });
 
-test('홈 H-15 ‘월 수입 계획 템플릿’ 줄: 넘으면 “월 수입보다 500,000원 많아요”(금액만 빨강, 2026-11-26)', async ({
+test('홈 H-15 ‘월 수입 계획’ 줄: 넘으면 “월 수입보다 500,000원 많아요”(금액만 빨강, 2026-11-26)', async ({
   page,
 }) => {
   const db = await open(page);
   Object.assign(db.me, { monthly_income: 3_000_000 });
   await page.goto('/');
-  const row = page.locator('.hg-inccard', { hasText: '월 수입 계획 템플릿' });
+  const row = page.locator('.hg-inccard', { hasText: '월 수입 계획' });
   await expect(row.locator('.hg-inccard__val')).toHaveText('월 수입보다 500,000원 많아요');
   const amt = row.locator('.hg-over');
   await expect(amt).toHaveText('500,000원');
   expect(await amt.evaluate((el) => getComputedStyle(el).color)).toBe(await danger(page));
   const rest = await row.locator('.hg-inccard__val').evaluate((el) => getComputedStyle(el).color);
   expect(rest).not.toBe(await danger(page));
-  await expect(row).toHaveAttribute('aria-label', '월 수입 계획 템플릿, 월 수입보다 500,000원 많아요');
+  await expect(row).toHaveAttribute('aria-label', '월 수입 계획, 월 수입보다 500,000원 많아요');
   await axe(page);
 });

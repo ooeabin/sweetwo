@@ -506,9 +506,9 @@ test('메뉴 서랍(2026-11-11 QA 4구간 S4-09·S4-15·S4-20): 열린 동안 �
   ).toEqual({ inert: false, overflow: 'visible' });
 });
 
-test('+ 버튼(FAB) 없음, 화면 안 ‘+ … 추가’ 줄(2026-11-09): 월 수입 W-02에는 없음(W-01 저축·투자 묶음 끝), 자산·부채 목록 끝, 캘린더 고른 날 줄 아래', async ({
+test('+ 버튼(FAB) 없음, 화면 안 ‘+ … 추가’ 줄(2026-11-09): 월 수입 W-02에는 없음(W-01 저축·투자 묶음 끝), 자산·부채 목록 끝, 캘린더는 일자 클릭(2026-12-28)', async ({
   page,
-}, info) => {
+}) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
@@ -553,15 +553,12 @@ test('+ 버튼(FAB) 없음, 화면 안 ‘+ … 추가’ 줄(2026-11-09): 월 �
       .getByRole('dialog', { name: '어떤 파일을 추가할까요?' })
       .or(page.getByRole('heading', { name: '자산 추가' })),
   ).toBeVisible();
-  // 캘린더 Y-04: 좁은 창은 고른 날 줄 아래 ‘+ 일정 추가’ 하나(2026-12-01 사용자 결정으로
-  // ‘다가오는 일정’ 머리에서 옮김), 넓은 창은 제목 줄 ‘+ 일정 추가’
+  // 캘린더 Y-04: 2026-12-28 사용자 결정 ‘일정 추가는 버튼 따로 두지 말고 일자 클릭’ —
+  // 화면에 추가 줄·버튼이 없고, 일정이 없는 날을 누르면 바로 추가 화면으로 간다
   await page.goto('/calendar');
-  await expect(
-    page.getByRole('region', { name: '다가오는 일정' }).getByRole('button', { name: '일정 추가' }),
-  ).toHaveCount(0);
-  if ((info.project.use.viewport?.width ?? 1280) < 768)
-    await page.locator('.hg-cal__agenda').getByRole('button', { name: '일정 추가' }).click();
-  else await page.getByRole('button', { name: '+ 일정 추가', exact: true }).click();
+  await expect(page.getByRole('button', { name: /일정 추가/ })).toHaveCount(0);
+  await expect(page.locator('.hg-cal__agenda')).toHaveCount(0);
+  await page.getByRole('button', { name: /^10월 14일/ }).click();
   await expect(page).toHaveURL(/\/calendar\/add/);
 });
 

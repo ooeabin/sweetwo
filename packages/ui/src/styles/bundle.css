@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (69ae7e93). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (17421bd7). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -863,6 +863,8 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-cal__handle i { display: block; width: 36px; height: 4px; border-radius: var(--radius-full); background: var(--hairline); }
 @media (prefers-reduced-motion: reduce) { .hg-cal__week, .hg-cal__week.is-hidden { transition: none; } }
 .hg-cal__agenda { display: flex; flex-direction: column; gap: var(--space-1); max-width: 520px; }
+/* 2026-12-28 사용자 결정 ‘이 날은 일정이 없어요는 영역 가운데로’: 빈 날 안내는 그 자리 가운데 */
+.hg-cal__agendaempty { display: block; margin: 0; padding: var(--space-5) 0; text-align: center; }
 .hg-cal__agenda .hg-cal__date { display: flex; align-items: baseline; gap: var(--space-2); margin: 0; padding: 0; }  /* 2026-11-24 K안: “12월 14일 월요일” 17/700 + 보조 “음력 10월 25일” 13/400 stone */
 .hg-cal__agenda .hg-cal__date b { font: var(--text-amount); color: var(--ink); }
 .hg-cal__agenda .hg-cal__date span { font: var(--text-note); color: var(--stone); }
@@ -2761,42 +2763,37 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-hub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: stretch; word-break: keep-all; overflow-wrap: anywhere; }  /* 2026-11-11 좁은 반 칸에서 글자가 음절 단위로 깨지지 않게 말 단위로 줄바꿈(아주 긴 말만 아무 데서나) */
 .hg-hub > .hg-hub__full { grid-column: 1 / -1; }
 .hg-hub > .hg-hub__wide { grid-column: span 2; }
-/* 월 수입 영역(H-15): 옅은 노랑 배경 위에 두 줄 제목, 고양이 둘의 그림, 수입 카드 둘 */
-.hg-inchero { position: relative; display: flex; flex-direction: column; min-width: 0; padding: var(--gap-box-in); border-radius: var(--radius-xl); background: var(--income-surface); color: var(--ink); overflow: hidden; }
-.hg-inchero__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding-block: var(--space-2); }
-.hg-inchero__art { display: block; inline-size: clamp(88px, 31vi, 124px); block-size: auto; pointer-events: none; }
-.hg-inchero__title { margin: 0; font: var(--text-title-3); font-weight: 700; word-break: keep-all; }
-.hg-inchero__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-4); }
-/* 할 일 띠는 월 수입 영역 안 카드 둘 아래(2026-12-15 사용자 결정 “할 일 띠를 이번 달 체크·템플릿 영역 아래, 배경색 내부”).
-   띠는 홈 격자 밖이라 가로로 꽉 차고, 둘 이상이면 사이 간격만 둔다 */
+/* H-15 월 수입과 체크·계획 이동 줄 */
+.hg-inchero { min-width: 0; background: var(--income-surface); color: var(--ink); }
+.hg-inchero__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: var(--space-3) var(--space-1) var(--space-5); gap: var(--space-1); }
+.hg-inchero__art { display: block; inline-size: clamp(96px, 32vi, 144px); block-size: auto; pointer-events: none; }
+.hg-inchero__title { margin: 0; display: grid; gap: var(--space-2); font: var(--text-value); color: var(--ink-2); overflow-wrap: anywhere; }
+.hg-inchero__income { font: var(--text-amount-xl); color: var(--ink); letter-spacing: -0.4px; min-height: 1lh; }
+.hg-inchero__income > span:only-child { font: var(--text-amount-lg); }
+.hg-inchero__cards { background: var(--surface); padding: var(--space-1) var(--space-5); border-radius: var(--radius-xl); }
 .hg-inchero__tasks { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-3); }
 .hg-inchero__tasks > .hg-hubband { width: 100%; }
-/* 카드 안 주 버튼(2026-12-15 사용자 결정 “프라이머리 버튼을 체크·템플릿 영역 각각 안에”): 값 아래 작은 주 버튼 */
-.hg-inccard > .hg-btn { margin-top: var(--space-3); }
-/* 수입 카드는 흰 바탕(surface)으로 영역 배경과 구분한다. 안쪽 여백 12/16 */
-.hg-inccard { display: flex; flex-direction: column; min-width: 0; padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); text-align: left; }  /* 2026-12-15: 카드 전체가 버튼이 아니라 판(›도 없앰), 누르는 것은 안쪽 주 버튼 */
-.hg-inccard__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
-/* 이름표 아래 칸(2026-12-15 사용자 결정 “미계획~원 영역을 위아래 기준 가운데”): 남은 자리를 다 쓰고
-   그 안에서 세로 가운데. 체크 카드(막대까지 있음)와 템플릿 카드의 높이가 달라도 값이 가운데에 선다 */
-.hg-inccard__mid { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--space-1); }
-.hg-inccard__name { font: var(--text-note); color: var(--slate); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hg-inccard__val { font: var(--text-name); font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }  /* 값 17/700(2026-12-14 히어로 카드) */
-.hg-inccard__sub { font: var(--text-note); color: var(--stone); overflow-wrap: anywhere; }  /* 값 아래 보조 한 줄(“지난달 2개 남음” 등) */
-.hg-inccard__lead { font: var(--text-note); }
-.hg-inccard__amount { font-weight: 400; }
-/* 확인 진행(2026-12-15 사용자 결정 “프로그레스바 옆에 작은 오른쪽 영역으로 몇 퍼센트인지 보여주자”):
-   막대가 남은 자리를 다 쓰고 오른쪽에 퍼센트 한 조각(13 slate, 자리가 흔들리지 않게 고정폭 숫자) */
-.hg-inccard__gauge { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
-.hg-inccard__bar { flex: 1; min-width: 0; height: 4px; border-radius: var(--radius-full); background: var(--bar-track); overflow: hidden; }
-.hg-inccard__pct { flex: none; font: var(--text-note); font-variant-numeric: tabular-nums; color: var(--slate); }
-.hg-inccard__fill { display: block; height: 100%; border-radius: inherit; background: var(--accent-app); }
+.hg-inccard { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--space-3); width: 100%; min-height: 56px; border: 0; background: transparent; padding: var(--space-2) 0; font: var(--text-body-strong); text-align: left; color: var(--ink); cursor: pointer; }
+.hg-inccard + .hg-inccard { border-top: 1px solid var(--hairline-soft); }
+.hg-inccard:disabled { grid-template-columns: 1fr auto; cursor: default; color: var(--slate); }
+.hg-inccard:focus-visible { outline: 2px solid var(--focus-ring); }
+.hg-inccard__name { white-space: nowrap; }
+.hg-inccard__status { min-width: 0; text-align: right; font: var(--text-note); color: var(--slate); overflow-wrap: anywhere; }
+.hg-inccard__sub { display: block; }
+.hg-inccard__val[data-pending="true"]::before { content: ""; display: inline-block; vertical-align: middle; width: 6px; height: 6px; margin-right: var(--space-2); border-radius: 50%; background: var(--accent-app); }
+.hg-inccard .hg-ico { color: var(--stone); margin-left: auto; }
+@media (max-width: 345px) {
+  .hg-inchero__income { font: var(--text-amount-lg); }
+  .hg-inchero__title { font: var(--text-note); }
+  .hg-inccard { gap: var(--space-2); }
+}
 /* 홈 본문은 흰 바탕이고, 월 수입 영역은 화면 끝까지 닿는다 */
 .hg-frame--alt:has(.hg-inchero), html:has(.hg-inchero), body:has(.hg-inchero) { background: var(--surface); }
 /* 모바일 머리(워드마크·알림·☰)부터 월 수입 영역까지 바탕색을 잇는다 */
 .hg-frame--alt:has(.hg-inchero) .hg-frame__mhead { background: var(--income-surface); }
 /* 홈이 흰 바탕이 되며 맨 위 띠(공지·해제 대기)는 회색 판으로 둬야 보인다(예전에는 회색 바탕 위라 흰 판이었다) */
 .hg-frame--alt:has(.hg-inchero) .hg-banner--strip { background: var(--surface-alt); }
-.hg-inchero { margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0; padding: var(--space-4) var(--gap-box-in) var(--gap-box-in); border-radius: 0; }
+.hg-inchero { margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0; padding: var(--space-4) var(--space-5) var(--space-6); border-radius: 0; }
 @media (min-width: 768px) { .hg-inchero { margin-inline: calc(-1 * var(--space-8)); margin-top: calc(-1 * var(--space-6)); } }
 /* 흰 바탕 위에서는 상자·타일이 묻히지 않게 그림자를 그대로 둔다(테두리 없음) */
 @media (min-width: 1100px) {
@@ -2907,7 +2904,7 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
    + 오른쪽 108×48 막대 열. 맛보기 숫자와 막대는 가려 둔 결과라 흐리게 하고 화면 읽기에서는 숨긴다 */
 .hg-hubrank { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); width: 100%; min-width: 0; padding: var(--space-4) var(--space-6); border: 1px solid var(--hairline-soft); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-1); color: var(--ink); text-align: left; overflow: hidden; }
 .hg-hubrank__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
-.hg-hubrank__title { min-width: 0; font: var(--text-value); font-weight: 700; word-break: keep-all; }
+.hg-hubrank__title { text-wrap: balance; min-width: 0; font: var(--text-value); font-weight: 700; word-break: keep-all; }
 .hg-hubrank__action { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--text-value); color: var(--slate); }
 .hg-hubrank__ad { display: inline-flex; align-items: center; height: 20px; padding: 0 var(--space-2); border-radius: var(--radius-sm); background: var(--surface-alt); color: var(--slate); font: var(--text-note); }
 .hg-hubrank__peek { display: inline-block; }  /* inline-flex면 ‘상위 ’ 뒤 띄어쓰기가 사라진다(2026-12-15) */
@@ -2915,6 +2912,10 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-hubrank__bars { flex: none; display: flex; align-items: flex-end; gap: 3px; width: 108px; height: 48px; filter: blur(2.5px); }
 .hg-hubrank__bar { flex: 1; min-width: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: var(--hub-rank-bar); opacity: 0.5; }
 .hg-hubrank__bar.is-mine { opacity: 1; }
+@media (max-width: 399px) {
+  .hg-hubrank { padding-inline: var(--space-4); gap: var(--space-3); }
+  .hg-hubrank__bars { width: 30%; }
+}
 /* 기간 막대(PeriodBar, H-13 날짜 없는 사람 16일째부터): “수입 / 월급 계획” + 8px 막대(채움 ink-2 중립, 오렌지 아님) + “10월 3일부터”. 판정 문장 없음 */
 .hg-periodbar { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .hg-periodbar__text { font: var(--weight-semibold) 15px/22px var(--font-sans); color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -3456,7 +3457,7 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
    회색 판(plate)이 곧 버튼이다 — 색으로 구분하므로 그림자도 테두리도 두지 않는다.
    (같은 날 ‘보더 말고 그림자로’는 상자가 모두 흰색이던 때의 결정이고, 배경이 나뉘며 필요 없어졌다) */
 /* 2026-12-14 사용자 결정 ‘버튼에 테두리는 빼’: 버튼은 색으로만 구분한다(테두리·그림자 없음) */
-.hg-hub .hg-hubtile { min-height: 104px; padding-block: var(--space-4); background: var(--plate); box-shadow: none; }
+.hg-hub .hg-hubtile { min-height: 120px; padding: var(--space-4); gap: var(--space-4); justify-content: space-between; background: var(--plate); box-shadow: none; }
 .hg-hubbox--paper .hg-hubbox__row--hero + .hg-hubbox__row { box-shadow: inset 0 1px 0 var(--hairline-soft); }
 .hg-hubup__row { padding: var(--space-3) var(--space-6); }
 .hg-hubup__row + .hg-hubup__row { border-top: 0; }
@@ -3470,7 +3471,7 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-hubtile__sub--hint { font: var(--text-value); color: var(--ink-2); }
 .hg-hubtile--point .hg-hubtile__sub--hint { color: var(--on-accent-app-text); }
 .hg-hubtile__value { margin-top: 0; font: var(--text-amount); }
-.hg-hubtile--calendar .hg-hubtile__value { font: var(--text-value); font-weight: 700; }
+
 .hg-hubtile__subrow > .hg-hubtile__sub { margin-top: 0; }
 /* H-04·H-08: 제목 왼쪽에 같은 크기의 장식 그림, 그 아래에 타일 값을 둔다. */
 .hg-hubtile__heading { display: flex; align-items: center; gap: var(--space-2); }
@@ -3625,7 +3626,15 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-frame--alt .hg-body__col > .hg-stack { gap: var(--gap-box); }
 .hg-frame--alt .hg-body__col > .hg-stack > section.hg-stack:has(> .hg-sechead):not(:first-child) { margin-top: calc(var(--gap-area) - var(--gap-box)); }  /* 상자 밖 묶음 머리 위 32 */
 .hg-frame--alt .hg-body__col > .hg-stack > .hg-pagehead { margin-bottom: calc(var(--gap-head) - var(--gap-box)); }
-.hg-hub { gap: var(--gap-box); }
+.hg-hub { gap: var(--space-4) var(--space-3); }
+.hg-hub .hg-hubtile__body { flex: 0 0 auto; min-height: 44px; justify-content: flex-start; gap: var(--space-1); }
+.hg-hub .hg-hubtile__sub { margin-top: 0; }
+.hg-hub .hg-hubtile:first-of-type { margin-left: var(--space-1); }
+.hg-hub .hg-hubtile--calendar { margin-right: var(--space-1); }
+@media (max-width: 345px) {
+  .hg-hub .hg-hubtile { padding-inline: var(--space-3); }
+  .hg-hub .hg-hubtile .hg-hubtile__value { font: var(--text-body-strong); }
+}
 .hg-frame--alt .hg-body__banners { gap: var(--gap-box); }
 .hg-frame--alt :is(.hg-card, .hg-checklist):not(.hg-card--tint, .hg-card--fill):not(:is(.hg-card, .hg-list, .hg-checklist, .hg-cal, .hg-chart, .hg-sheet, .hg-modal, .hg-noti) *) { padding-block: var(--gap-box-in); }
 .hg-together { padding-block: var(--gap-box-in); }

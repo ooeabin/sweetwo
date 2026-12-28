@@ -5,12 +5,9 @@ import { type MemDb, mockOnboarding, mockRealtime } from './mocks';
 import { expectAmount, fillAmount } from './form';
 
 /** 추가 입구: 넓은 창은 제목 줄 버튼, 좁은 창은 화면 안 회색 ‘+ … 추가’ 줄(AddRow, 2026-11-09 + 버튼 대신) */
-const addEntry = (page: Page, name: string) =>
-  page
-    .getByRole('button', { name, exact: true })
-    .or(page.locator('.hg-addrow', { hasText: name.replace(/^\+\s*/, '') }))
-    .locator('visible=true')
-    .first();
+// 2026-12-28 사용자 결정 ‘일정 추가 버튼 없애고 일자 클릭’: 일정이 없는 날짜 칸을 누르면 바로 Y-07로 간다
+const addEntry = (page: Page, day = /^10월 14일/) =>
+  page.getByRole('button', { name: day }).locator('visible=true').first();
 
 // 캘린더(docs/spec/24-calendar.md, 재기획): 금융 일정과 경조사. 찬우(월급날 25일)와 합류한 예빈(10일)
 
@@ -212,8 +209,9 @@ test('캘린더 첫 화면은 달력(Y-04): 아래 ‘다가오는 일정’ 60�
   // 월급날은 공동 확인 목록을 만드는 날 하나(2026-11-30 ADR 0011, 늦은 월급날 25일(일) → 23일(금)), 사람 이름 없음.
   // 월급날 확인 목록 20일(23일 앞 3일, 2026-11-14 R3), 만기 30일
   // (2026-12-17 ‘목표 금액·이미 모은 금액 없애기’로 저축·투자 기한 일정은 없앰)
-  await expect(money.locator('.hg-list').getByRole('button').first()).toBeVisible();
-  const rows = await money.locator('.hg-list').getByRole('button').allTextContents();
+  // 2026-12-28 ‘다른 탭으로만 못 가게’: 금융 일정 줄은 누를 수 없어 버튼이 아니다
+  await expect(money.locator('.hg-listrow').first()).toBeVisible();
+  const rows = await money.locator('.hg-listrow').allTextContents();
   expect(rows[0]).toContain('월 수입날 확인 목록');
   expect(rows[0]).toContain('D-13');
   expect(rows[1]).toContain('월 수입날');
@@ -230,43 +228,34 @@ test('캘린더 첫 화면은 달력(Y-04): 아래 ‘다가오는 일정’ 60�
   await axe(page);
 
   await page.getByRole('tab', { name: '경조사·기념일', exact: true }).click();
-  await expect(money.locator('.hg-list').getByRole('button')).toHaveCount(0);
+  await expect(money.locator('.hg-listrow')).toHaveCount(0);
   await page.getByRole('tab', { name: '금융 일정', exact: true }).click();
   await expect(page.locator('.hg-empty')).toHaveCount(0);
   // 2026-12-28 ‘두 줄만’: 가까운 둘만 보여서 그 뒤 일정(청년 적금 만기)은 목록에 없다
   await expect(
-    page.getByRole('region', { name: '다가오는 일정' }).getByRole('button'),
+    page.getByRole('region', { name: '다가오는 일정' }).locator('.hg-listrow'),
   ).toHaveCount(2);
-  // 줄을 누르면 그 화면으로(첫 줄 = 월 수입날 확인 목록 → 월급 탭)
-  await page
-    .getByRole('region', { name: '다가오는 일정' })
-    .getByRole('button')
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/salary$/);
+  // 2026-12-28 사용자 결정 ‘다른 탭으로만 못 가게’: 금융 일정 줄은 눌러도 아무 데도 가지 않는다
+  await expect(
+    page.getByRole('region', { name: '다가오는 일정' }).getByRole('button'),
+  ).toHaveCount(0);
 });
 
 test('달력(Y-04) 머리: 일정 추가 → Y-07(좁은 창은 고른 날 줄 아래 하나, 넓은 창 제목 줄), 이번 주 띠·‘달력 ›’ 링크는 없음', async ({
   page,
-}, info) => {
+}) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/calendar');
   await expect(page.locator('.hg-week')).toHaveCount(0);
   await expect(page.getByRole('link', { name: '달력' })).toHaveCount(0);
-  const add = addEntry(page, '+ 일정 추가');
-  await expect(add).toBeVisible();
-  // 2026-12-01: 추가는 한 자리뿐 — ‘다가오는 일정’ 머리에는 없음(고른 날 줄 아래로 합침)
-  await expect(
-    page.getByRole('region', { name: '다가오는 일정' }).getByRole('button', { name: '일정 추가' }),
-  ).toHaveCount(0);
-  if (info.project.name === 'narrow')
-    await expect(
-      page.locator('.hg-cal__agenda').getByRole('button', { name: '일정 추가' }),
-    ).toBeVisible();
+  // 2026-12-28 사용자 결정 ‘일정 추가는 버튼 따로 두지 말고 일자 클릭’: 화면에 추가 버튼이 없다
+  await expect(page.getByRole('button', { name: '일정 추가' })).toHaveCount(0);
+  await expect(page.locator('.hg-addrow')).toHaveCount(0);
   await axe(page);
-  await add.click();
+  // 일정이 없는 날을 누르면 바로 Y-07(같은 날 ‘효율적’ 결정)
+  await addEntry(page).click();
   await expect(page).toHaveURL(/\/calendar\/add\/a$/);
 });
 
@@ -284,8 +273,7 @@ test('달력(Y-04): 금융 일정 점, 확인 목록 안내 띠(→ W-02, W-05 �
     'date',
   );
   await expect(page.getByRole('button', { name: '10월 7일' })).toHaveClass(/is-selected/);
-  await expect(page.getByText('10월 7일 수요일')).toBeVisible();
-  await expect(page.getByText('이 날은 일정이 없어요')).toBeVisible();
+  // 2026-12-28: 고른 날은 칸 표시로만 보이고, 날짜를 눌러야 그 날 시트가 뜬다
   // 칸 안 짧은 이름 글자는 없음(2026-11-24 K안): 일정 있는 날은 굵은 숫자 + 숫자 아래 20px 그림 칸(2026-12-18 그림 들어옴)
   const payday = page.getByRole('button', { name: '10월 23일, 일정 1개' });
   await expect(payday).toHaveClass(/is-event/);
@@ -302,18 +290,16 @@ test('달력(Y-04): 금융 일정 점, 확인 목록 안내 띠(→ W-02, W-05 �
   await expect(page.getByRole('button', { name: '10월 22일', exact: true })).toHaveClass(
     /is-plain/,
   );
+  // 2026-12-28 ‘다른 탭으로만 못 가게’: 확인 목록 안내도 월 수입날도 누를 수 없다(알려 주기만)
   await page.getByRole('button', { name: '10월 20일, 일정 1개' }).click();
-  await page.getByRole('button', { name: /9월 월 수입날 확인 목록에 남은 게 있어요/ }).click();
-  // 오늘(10월 7일)은 월급 탭 W-02로 감(W-05 화면은 2026-11-15 없앰)
-  await expect(page).toHaveURL(/\/salary$/);
-  await page.goto('/calendar');
+  const daySheet = page.getByRole('dialog');
+  await expect(daySheet).toContainText('9월 월 수입날 확인 목록에 남은 게 있어요');
+  await expect(daySheet.getByRole('button', { name: /확인 목록/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '10월 23일, 일정 1개' }).click();
-  await expect(page.getByText('10월 23일 금요일')).toBeVisible();
-  await page
-    .locator('.hg-cal__agenda')
-    .getByRole('button', { name: /월 수입날/ })
-    .click();
-  await expect(page).toHaveURL(/\/salary$/);
+  await expect(page.getByRole('dialog')).toContainText('10월 23일 금요일');
+  await expect(page.getByRole('dialog').getByRole('button', { name: /월 수입날/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
 
   await page.goto('/calendar');
   await goCalMonth(page, 2026, 11);
@@ -335,7 +321,7 @@ test('경조사 추가(Y-07): 이름 칩, 음력 매년, 명절은 날짜 건너
   seed(db);
 
   await page.goto('/calendar');
-  await addEntry(page, '+ 일정 추가').click();
+  await addEntry(page).click();
   await expect(page.getByRole('heading', { name: '경조사 추가' })).toBeVisible();
   await expect(page.getByLabel('어떤 날이에요?')).toHaveAttribute('placeholder', '예: 어머니 생신');
   await axe(page);
@@ -361,7 +347,7 @@ test('경조사 추가(Y-07): 이름 칩, 음력 매년, 명절은 날짜 건너
   });
 
   // 추석: 날짜를 채우고 건너뜀(날짜 섹션 없음), 금액은 안 적음
-  await addEntry(page, '+ 일정 추가').click();
+  await addEntry(page).click();
   await page.getByRole('button', { name: '추석', exact: true }).click();
   await expect(page.getByRole('radio', { name: '음력' })).toHaveCount(0);
   await page.getByRole('button', { name: '추가하기' }).click();
@@ -376,7 +362,7 @@ test('경조사 추가(Y-07): 이름 칩, 음력 매년, 명절은 날짜 건너
   });
 
   // 행사(한 번): 지난 날이면 안내 + 다음 꺼짐
-  await addEntry(page, '+ 일정 추가').click();
+  await addEntry(page).click();
   await page.getByRole('button', { name: '가족 행사', exact: true }).click();
   await page.getByLabel('어떤 날이에요?').fill('민지 결혼식');
   await expect(page.getByRole('switch', { name: '매년 돌아와요' })).not.toBeChecked();
@@ -400,8 +386,9 @@ test('경조사 추가(Y-07): 이름 칩, 음력 매년, 명절은 날짜 건너
   });
 
   // 달력에서 고른 날 → 날짜 채움
+  // 2026-12-28: 일정이 있는 날은 그 날 시트 → ‘일정 추가’(그 날짜가 채워져 열린다)
   await page.getByRole('button', { name: /^10월 30일/ }).click();
-  await page.locator('.hg-cal__agenda').getByRole('button', { name: '일정 추가' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '일정 추가' }).click();
   await page.getByLabel('어떤 날이에요?').fill('집들이');
   await expect(
     page.getByRole('button', { name: /^언제예요\?, 2026년 10월 30일 \(금\)/ }),
@@ -589,16 +576,19 @@ test('공휴일: 빨간 숫자와 이름, 설·추석 연휴 띠, 월 수입날�
   await expect(hangul).toHaveText('9');
   await hangul.click();
   await expect(page.locator('.hg-cal__agenda .hg-listrow__label').first()).toHaveText('한글날');
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: '10월 5일, 대체공휴일(개천절)' })).toHaveClass(
     /is-holiday/,
   );
   await expect(page.getByRole('button', { name: /^10월 6일/ })).not.toHaveClass(/is-holiday/);
   // 월급날 10일(토) → 9일 한글날 → 8일(목)
   await page.getByRole('button', { name: '10월 8일, 일정 1개' }).click();
+  // 2026-12-28: 금융 일정 줄은 누를 수 없어 버튼이 아니다
   await expect(
-    page.locator('.hg-cal__agenda').getByRole('button', { name: /^월 수입날(?! 확인)/ }),
+    page.locator('.hg-cal__agenda .hg-listrow', { hasText: '월 수입날' }).first(),
   ).toBeVisible();
   await axe(page);
+  await page.keyboard.press('Escape');
 
   // 9월: 추석 연휴는 칸 바탕 없이 달 머리 요약 줄 맨 앞 글자로(2026-11-26), 고른 날 목록 맨 위에 이름
   await goCalMonth(page, 2026, 9);
@@ -608,12 +598,13 @@ test('공휴일: 빨간 숫자와 이름, 설·추석 연휴 띠, 월 수입날�
   await chuseok.click();
   await expect(page.locator('.hg-cal__agenda .hg-listrow__label').first()).toHaveText('추석');
   await axe(page);
+  await page.keyboard.press('Escape');
 
   // 앞당기기 끄면 10일 그대로
   (db.space as Record<string, unknown>).holiday_shift = false;
   await page.goto('/calendar');
   const up = page.getByRole('region', { name: '다가오는 일정' });
-  await expect(up.getByRole('button', { name: /^월 수입날(?! 확인)/ }).first()).toContainText(
+  await expect(up.locator('.hg-listrow', { hasText: '월 수입날' }).first()).toContainText(
     '10월 10일',
   );
 });
@@ -635,16 +626,11 @@ test('2026-11-04 사용성: 달력은 보던 날 기억, Y-05 그날엔 ‘다�
   await goCalMonth(page, 2026, 11);
   // 2026-12-17: 저축·투자 기한 일정이 없어져 일정이 있는 날로 본다(11월 25일 월 수입날)
   await page.getByRole('button', { name: /^11월 25일/ }).click();
-  // 고른 날 머리가 뜬 뒤에 누른다(바로 누르면 아직 손이 안 붙어 눌러도 안 움직임)
-  await expect(page.getByRole('heading', { name: '11월 25일 수요일' })).toBeVisible();
-  await page
-    .locator('.hg-cal__agenda')
-    .getByRole('button', { name: /월 수입날/ })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/salary$/);
-  await page.goBack();
-  await expect(page.getByRole('heading', { name: '11월 25일 수요일' })).toBeVisible();
+  // 2026-12-28: 날짜를 누르면 그 날 시트(금융 일정은 알려 주기만 하고 아무 데도 가지 않는다)
+  await expect(page.getByRole('dialog')).toContainText('11월 25일 수요일');
+  await expect(page.getByRole('dialog').getByRole('button', { name: /월 수입날/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /^11월 25일/ })).toHaveClass(/is-selected/);
 
   await page.goto('/calendar/day/c-mom');
   const status = page.getByRole('radiogroup', { name: '준비 상황' });
@@ -681,17 +667,14 @@ test('QA 9구간: 고치기 Toast(2026-12-04 되돌리기 없음), 월 수입날
   const list = page.getByRole('region', { name: '다가오는 일정' });
   // 이번 안내는 20일에 시작했고(지난 일정), 다음 달 것은 그 월급의 손 줄이 생긴 뒤에만 보임(2026-11-15)
   await expect(list.getByRole('button', { name: /월 수입날 확인 목록/ })).toHaveCount(0);
-  await expect(list.getByRole('button', { name: /^월 수입날(?! 확인)/ }).first()).toBeVisible();
+  // 2026-12-28 ‘다른 탭으로만 못 가게’: 금융 일정 줄은 버튼이 아니다
+  await expect(list.locator('.hg-listrow', { hasText: '월 수입날' }).first()).toBeVisible();
   await expect(page.locator('.hg-banner')).toHaveCount(0);
   // 2026-12-01: ‘다가오는 일정’ 묶음에는 추가 버튼이 없음(넓은 창 제목 줄 ‘+ 일정 추가’,
   // 좁은 창은 고른 날 줄 아래 하나. 예전 S9-11은 좁은 창에서 이 묶음 머리에 하나였음)
   await expect(list.locator('.hg-addrow').locator('visible=true')).toHaveCount(0);
-  // 2026-11-30 ADR 0011: 사람마다 월급날 일정·사람 탭은 없음, 공동 체크리스트 W-02로
-  await list
-    .getByRole('button', { name: /^월 수입날(?! 확인)/ })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/salary$/);
+  // 2026-11-30 ADR 0011: 사람마다 월급날 일정·사람 탭은 없음(2026-12-28부터 줄을 눌러도 가지 않는다)
+  await expect(list.getByRole('button', { name: /^월 수입날(?! 확인)/ })).toHaveCount(0);
 
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 값 수정은 되돌리기 없이 그냥 저장.
   // Y-05 준비 상황 → “고쳤어요”(되돌리기 버튼 없음)
@@ -740,7 +723,7 @@ test('QA 9구간: Y-07d 건너뛰기도 같은 날 확인(S9-09), 못 불러오�
   );
 
   await page.goto('/calendar');
-  await addEntry(page, '+ 일정 추가').click();
+  await addEntry(page).click();
   await page.getByRole('button', { name: '추석', exact: true }).click();
   await page.getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByText('같은 날이 있어요. 그래도 추가할까요?')).toBeVisible();
@@ -772,7 +755,7 @@ test('QA 9구간: Y-07d 건너뛰기도 같은 날 확인(S9-09), 못 불러오�
   // 다시 받아 오면 달력과 ‘다가오는 일정’이 그대로 보인다
   // (예전에는 ‘다음 경조사’ 카드의 추석으로 봤는데, 그 카드는 2026-12-28에 없앴다)
   await expect(page.getByRole('region', { name: '다가오는 일정' })).toBeVisible();
-  await expect(page.locator('.hg-cal__agenda')).toBeVisible();
+  await expect(page.locator('.hg-cal__day').first()).toBeVisible();
 });
 
 test('Realtime: 상대가 경조사를 넣거나 기록하면 목록이 바로 바뀜(S9-03)', async ({ page }) => {
@@ -798,9 +781,10 @@ test('달력 시트(Y-07, 2026-11-24): 날짜는 한 줄 → 시트 → 날 고�
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/calendar');
-  await addEntry(page, '+ 일정 추가').click();
+  // 2026-12-28: 빈 날(10월 7일, 오늘)을 누르면 그 날짜가 채워진 채 Y-07이 열린다
+  await addEntry(page, /^10월 7일/).click();
   await page.getByLabel('어떤 날이에요?').fill('어머니 생신');
-  // 폼 안에는 휠·격자가 없고 날짜 한 줄(처음 값 오늘, 보조 ‘양력’)
+  // 폼 안에는 휠·격자가 없고 날짜 한 줄(고른 날, 보조 ‘양력’)
   await expect(page.getByRole('spinbutton')).toHaveCount(0);
   const line = page.getByRole('button', { name: /^언제예요\?, 2026년 10월 7일 \(수\), 양력/ });
   await expect(line).toBeVisible();
@@ -999,18 +983,22 @@ test('달력 K안: 머리 ‹ 10월 ›, 요약 줄, 모든 칸 높이 같음, �
   );
   // 고른 날 머리 “10월 7일 수요일” + 보조 음력
   await page.getByRole('button', { name: /^10월 12일/ }).click();
-  await expect(page.locator('.hg-cal__date b')).toHaveText('10월 12일 월요일');
-  await expect(page.locator('.hg-cal__date span')).toHaveText(/^음력 \d+월 \d+일$/);
+  // 2026-12-28: 고른 날 머리 줄은 없애고 날짜를 누르면 뜨는 시트 제목이 그 자리를 대신한다
+  await expect(page.getByRole('dialog')).toContainText('10월 12일 월요일');
+  await expect(page.locator('.hg-cal__lunar')).toHaveText(/^음력 \d+월 \d+일$/);
   // 2026-11-27 강약 기준 2차: 고른 날 머리 15/700(다음 경조사 D-day 상자는 2026-12-28에 없앰)
-  await expect(page.locator('.hg-cal__date b')).toHaveCSS('font-size', '15px');
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('region', { name: '다음 경조사' })).toHaveCount(0);
   await expect(page.locator('.hg-cal__giftlink .hg-listrow__label')).toHaveCSS('font-size', '15px');
   // 줄 앞 그림 칸(Lead 32px, 판 없음)도 같은 그림(2026-12-18): 친구 집들이 → gift
-  const agendaLead = page.locator('.hg-cal__agenda .hg-list:not(.hg-cal__add) .hg-lead');
+  // 2026-12-28: 그 날 일정은 시트 안에 있다(친구 집들이가 있는 날을 눌러서 본다)
+  await page.getByRole('button', { name: /^10월 12일/ }).click();
+  const agendaLead = page.locator('.hg-cal__agenda .hg-list .hg-lead');
   await expect(agendaLead).toHaveCount(1);
   await expect(agendaLead).toHaveClass(/hg-lead--art/);
   await expect(agendaLead.locator('img')).toHaveAttribute('src', /gift/);
   await axe(page);
+  await page.keyboard.press('Escape');
 
   // 요약 줄: ‘금융 일정’ 필터는 금융 일정 수, 경조사가 0개면 줄 없음
   await page.getByRole('tab', { name: '금융 일정', exact: true }).click();
@@ -1051,11 +1039,8 @@ test('달력 K안: 손잡이로 한 주로 접고 펴기(누르기·키보드·�
   await expect(
     page.locator('.hg-cal__week:not(.is-hidden)').getByRole('button', { name: /^10월 7일/ }),
   ).toBeVisible();
-  // 접힌 주 안에서 다른 날을 고르면 그 날 일정이 아래에 나옴(보이는 주는 그대로)
+  // 2026-12-28: 접힌 주 안에서 빈 날을 누르면 바로 추가 화면으로 간다(갔다 와도 접힌 채)
   await page.getByRole('button', { name: /^10월 9일/ }).click();
-  await expect(page.locator('.hg-cal__date b')).toHaveText('10월 9일 금요일');
-  // 갔다 와도 접힌 채(앱을 쓰는 동안만 기억)
-  await page.locator('.hg-cal__agenda').getByRole('button', { name: '일정 추가' }).click();
   await expect(page.getByRole('heading', { name: '경조사 추가' })).toBeVisible();
   await page.getByRole('button', { name: '뒤로' }).first().click();
   await expect(page.getByRole('button', { name: '한 달 모두 보기' })).toBeVisible();
@@ -1118,12 +1103,12 @@ test('달력 머리 “10월 ⌄”: 달 이름 → 연·월 칸으로 이동, �
   );
   await expect(page.getByRole('region', { name: '2027년 2월' })).toBeVisible();
   // 다른 달은 그 달 1일을 고름 + ‘오늘’
-  await expect(page.locator('.hg-cal__date b')).toHaveText('2월 1일 월요일');
+  await expect(page.getByRole('button', { name: /^2월 1일/ })).toHaveClass(/is-selected/);
   await page.getByRole('button', { name: '오늘', exact: true }).click();
   await expect(page.getByRole('button', { name: '2026년 10월, 달 고르기' })).toHaveText('10월');
   await expect(page.getByRole('button', { name: '오늘', exact: true })).toHaveCount(0);
   // ‘오늘’은 이번 달 + 오늘 날짜를 고름
-  await expect(page.locator('.hg-cal__date b')).toHaveText('10월 7일 수요일');
+  await expect(page.getByRole('button', { name: /^10월 7일/ })).toHaveClass(/is-selected/);
 });
 
 test('달력 머리 “10월 ⌄” (2026-11-27): ‹ › 없음, ⌄ 누르는 칸 44, ‘오늘’은 다른 달에만 작은 알약(28, 13/700, 누르는 칸 44), 누르면 이번 달 + 오늘', async ({
@@ -1171,7 +1156,7 @@ test('달력 머리 “10월 ⌄” (2026-11-27): ‹ › 없음, ⌄ 누르는 
   await axe(page);
   await today.click();
   await expect(page.getByRole('region', { name: '2026년 10월' })).toBeVisible();
-  await expect(page.locator('.hg-cal__date b')).toHaveText('10월 7일 수요일');
+  await expect(page.getByRole('button', { name: /^10월 7일/ })).toHaveClass(/is-selected/);
   await expect(today).toHaveCount(0);
 });
 
@@ -1242,7 +1227,7 @@ test('캘린더 그림 18장(2026-12-18): 칸 20px·줄 앞 32px, Y-07 그림 �
 
   // Y-07 그림 고르기: 12개 모두 보이고 화면 읽기 이름은 그림에 보이는 물건
   await page.goto('/calendar');
-  await addEntry(page, '+ 일정 추가').click();
+  await addEntry(page).click();
   await expect(page.getByRole('heading', { name: '경조사 추가' })).toBeVisible();
   const grid = page.getByRole('list', { name: '그림 고르기' });
   await expect(grid.getByRole('button')).toHaveCount(12);

@@ -74,7 +74,8 @@ export function UpcomingSection({ d, filter }: { d: CalData; filter: CalFilter }
     sub: string;
     /** 줄 앞 그림 키(core calendar-view 표, 2026-11-24 K안). 그림 파일이 없으면 앞 칸을 그리지 않음 */
     art: string | null;
-    to: string;
+    /** 누르면 갈 곳. 금융 일정은 2026-12-28부터 보여 주기만 해서 없다 */
+    to?: string;
   };
   const rows: Row[] = [
     ...(filter === 'money'
@@ -100,7 +101,6 @@ export function UpcomingSection({ d, filter }: { d: CalData; filter: CalFilter }
             label: l.label,
             sub: l.why ?? formatDateWeekday(x.date),
             art: moneyArtKey(x.kind),
-            to: l.to,
           };
         })),
   ]
@@ -148,7 +148,9 @@ export function UpcomingSection({ d, filter }: { d: CalData; filter: CalFilter }
                           {copy.dday(n)}
                         </span>
                       }
-                      onClick={() => nav(r.to)}
+                      // 2026-12-28 사용자 결정 ‘다른 탭으로만 못 가게’: 금융 일정은 누르지 않고,
+                      // 경조사만 달력 안 제 상세로 간다
+                      onClick={r.to ? () => nav(r.to as string) : undefined}
                     />
                   );
                 })}
