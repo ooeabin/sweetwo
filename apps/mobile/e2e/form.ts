@@ -29,7 +29,7 @@ export async function foldAmount(page: Page, label: string, value: number | stri
 
 /**
  * 이름(W-11·W-01e 1단계, 2026-12-02 ‘주제 탭 + 그림 칩’): 칩이면 그 칩이 있는 주제 탭으로 넘긴 뒤 칩,
- * 아니면 질문 줄 오른쪽 ‘직접 정하기’ → 이름 시트 → ‘다음’. 고르면 바로 2단계로 넘어간다
+ * 아니면 칩 줄 맨 끝 ‘+ 직접 정하기’ 칩(2026-12-28) → 이름 시트 → ‘다음’. 고르면 바로 2단계로 넘어간다
  */
 export async function pickName(page: Page, name: string, chip = false) {
   if (chip) {
@@ -42,7 +42,7 @@ export async function pickName(page: Page, name: string, chip = false) {
     }
     return btn.click();
   }
-  await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
+  await page.getByRole('button', { name: '+ 직접 정하기', exact: true }).click();
   const dlg = page.getByRole('dialog');
   await dlg.getByLabel('항목 이름', { exact: true }).fill(name);
   await dlg.getByRole('button', { name: '다음' }).click();

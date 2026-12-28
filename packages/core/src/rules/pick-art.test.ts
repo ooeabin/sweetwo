@@ -20,15 +20,16 @@ describe('직접 정하기 아이콘 표', () => {
     for (const k of [...SAVING_ART_KEYS, ...SPEND_ART_KEYS])
       expect(PICK_ART_KEYS as readonly string[]).not.toContain(k);
   });
-  it('세트마다 12개(공유 8 + 전용 4, 3×4), 기본값은 맨 끝, 공유 8개는 두 세트에 다 있음', () => {
+  it('세트마다 12개(공유 8 + 전용 4, 3×4), 기본값은 맨 앞, 공유 8개는 두 세트에 다 있음', () => {
     const sv = pickArtSet('saving');
     const sp = pickArtSet('spend');
     expect(sv).toHaveLength(12);
     expect(sp).toHaveLength(12);
     expect(new Set(sv).size).toBe(12);
     expect(new Set(sp).size).toBe(12);
-    expect(sv.at(-1)).toBe(PICK_ART_DEFAULT);
-    expect(sp.at(-1)).toBe(PICK_ART_DEFAULT);
+    // 2026-12-28 사용자 결정 “디폴트로 선택돼 있는 아이콘을 맨 앞으로”
+    expect(sv[0]).toBe(PICK_ART_DEFAULT);
+    expect(sp[0]).toBe(PICK_ART_DEFAULT);
     expect(sv.filter((k) => sp.includes(k))).toHaveLength(8);
     expect(sv).toEqual(
       expect.arrayContaining(['pick-wedding', 'pick-emergency', 'pick-home', 'pick-goal']),

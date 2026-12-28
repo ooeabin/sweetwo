@@ -1,7 +1,7 @@
 import { planInputCheck, quickChips, spendArtKey } from '@sweetwo/core';
 import type { LineOwnerSide, PickArtKey } from '@sweetwo/core';
 import {
-  Button,
+  Chip,
   FormAmount,
   FormFold,
   FormFolds,
@@ -123,8 +123,13 @@ export function W01eSpendAdd({
   const check = planInputCheck({ left0, before: 0, after: total > 0 ? total : null });
   const ready = name.trim() !== '' && total > 0 && !unit && !check.blocked;
   // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준)
+  // 2026-12-28 사용자 제보 “아무것도 수정 안 했는데 컨펌이 뜸”: 1단계에서 칩으로 고른 이름은 입력이 아니다
   const dirty =
-    name.trim() !== '' || amount !== null || mine !== null || partner !== null || memo.trim() !== '';
+    (custom && name.trim() !== '') ||
+    amount !== null ||
+    mine !== null ||
+    partner !== null ||
+    memo.trim() !== '';
   // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기.
   // 2026-12-16 사용자 결정 “추가하기 화면에서 뭔가 입력하고 뒤로가기 누르면 컨펌창 뜨기, 컨펌하고
   // 뒤로가면 데이터 초기화”(같은 날 ‘안 묻기’ 결정을 되돌림): 화면을 닫는 겹에서 입력한 게 있으면 묻고,
@@ -200,13 +205,6 @@ export function W01eSpendAdd({
         // 고르면 바로 2단계(한 개 고르기라 확정 버튼 없음)
         <FormSection
           title={copy.formSpendNameQ}
-          /* 2026-12-02 사용자 결정: ‘직접 정하기’는 질문 줄 오른쪽 끝(작은 테두리 버튼),
-             누르면 이름 시트 → 바로 2단계. 칩 틈에 섞여 있어 모양도 자리도 애매하던 것을 옮김 */
-          aside={
-            <Button variant="outline" size="sm" onClick={() => setNameSheet(true)}>
-              {copy.spendEmpty.other}
-            </Button>
-          }
         >
           <NameChipGroups
             tabs
@@ -216,6 +214,13 @@ export function W01eSpendAdd({
             groups={groups}
             // 2026-12-17 사용자 결정 “지출에서 빈 탭일 때도 문구 적어 줘야 할 듯”
             empty={copy.spendChipsEmpty}
+            /* 2026-12-28 사용자 결정 “직접 정하기도 맨 마지막에 칩으로, 아이콘은 없이 + 직접 정하기”:
+               2026-12-02에 질문 줄 오른쪽으로 뺐던 작은 테두리 버튼을 칩 줄 끝 칩으로 되돌렸다 */
+            tail={
+              <Chip small selected={false} onClick={() => setNameSheet(true)}>
+                {`+ ${copy.spendEmpty.other}`}
+              </Chip>
+            }
             selected={custom ? null : chip}
             onPick={(c) => {
               pickChip({ name: c.name, code: c.key });

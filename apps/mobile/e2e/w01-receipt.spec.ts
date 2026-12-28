@@ -935,7 +935,7 @@ test('빈 지출 카드(2026-11-27 A안): 칩 없이 ‘+ 지출 추가’ 한 �
   await expect(page.getByRole('region', { name: '매달 나가는 지출이 있어요?' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '다 넣었어요' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '건너뛸게요' })).toHaveCount(0);
-  // W-01e 1단계(2026-12-02 ‘주제 탭 + 그림 칩’): ‘자주 쓰는 것’ 탭 칩 + 질문 줄 오른쪽 ‘직접 정하기’
+  // W-01e 1단계(2026-12-02 ‘주제 탭 + 그림 칩’): ‘자주 쓰는 것’ 탭 칩 + 칩 줄 맨 끝 ‘+ 직접 정하기’(2026-12-28)
   await addSpend(page);
   const chips = page.getByRole('group', { name: '지출 이름' });
   const topics = page.getByRole('tablist', { name: '주제' });
@@ -962,6 +962,8 @@ test('빈 지출 카드(2026-11-27 A안): 칩 없이 ‘+ 지출 추가’ 한 �
     '학원비',
     '돌봄',
     '산후조리',
+    // 2026-12-28 사용자 결정: 칩 줄 맨 끝 ‘+ 직접 정하기’(그림 없음)
+    '+ 직접 정하기',
   ]);
   // ‘자주 쓰는 것’에 올라온 칩도 제 주제 탭에 그대로(2026-12-02 사용자 결정)
   await topics.getByRole('tab', { name: '주거' }).click();
@@ -1015,7 +1017,8 @@ test('지출 1단계: 주제에 남은 칩이 없으면 안내 한 줄(2026-12-1
   await addSpend(page);
   const chips = page.getByRole('group', { name: '지출 이름' });
   const topics = page.getByRole('tablist', { name: '주제' });
-  await expect(chips.getByRole('button')).toHaveCount(0);
+  // 2026-12-28: 주제에 남은 칩이 없어도 맨 끝 ‘+ 직접 정하기’ 칩은 그대로 있다
+  await expect(chips.getByRole('button')).toHaveText(['+ 직접 정하기']);
   await expect(page.getByText('자주 쓰는 것 항목이 모두 추가되었어요.')).toBeVisible();
   await expect(page.getByRole('button', { name: '직접 정하기' })).toBeVisible();
   await axe(page);
@@ -1238,7 +1241,7 @@ test('지출 묶음(2026-11-27 ‘대분류 안 소분류’): 묶음 소제목 
   await planSaveNow(page);
   expect(lineOf(db, 'custom', '의류')?.category).toBe('living');
   await addSpend(page);
-  // 2026-12-02: ‘직접 정하기’는 질문 줄 오른쪽 버튼 → 이름 시트 → ‘다음’
+  // 2026-12-28: ‘+ 직접 정하기’는 칩 줄 맨 끝 칩 → 이름 시트 → ‘다음’
   await pickName(page, '세차');
   await fillAmount(page, '매달 얼마씩?', 10000); // 2026-12-07 사용자 결정: 0원 줄은 만들 수 없음
   await page.getByRole('button', { name: '추가하기' }).click();

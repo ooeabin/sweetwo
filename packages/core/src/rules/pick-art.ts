@@ -7,7 +7,8 @@ import { z } from 'zod';
  *
  * - 세트 둘: 저축·투자 12개 = 공유 8 + 저축·투자 전용 4, 지출 12개 = 공유 8 + 지출 전용 4(3×4 한 화면).
  * - 수단 칩 6개(목돈·적금·투자·주식·금·연금)는 넣지 않는다(칩으로 이미 고른다).
- * - 기본값은 `pick-default`(노란 풍선). ‘안 고름’ 상태는 없다.
+ * - 기본값은 `pick-default`(새싹, 2026-12-28 사용자 결정 “풍선이 잘 안 보이니 화분 같은 걸로” → “너무 화분이다, 새싹 정도면 될 듯”. 그전에는 노란 풍선).
+ *   ‘안 고름’ 상태는 없고, 기본값 칸이 **맨 앞**이다(같은 날 “디폴트로 선택돼 있는 아이콘을 맨 앞으로”).
  * - 키 = 파일 이름(`packages/ui/src/assets/illustrations/<키>.webp`). 저장은 `goal.art`(저축·투자)·`split_line.art`(지출),
  *   서버도 같은 목록으로 검사한다(`public.pick_art_ok`, 20270218090000). 목록을 바꾸면 서버 함수도 같이 바꾼다.
  * 이름표는 앱 copy(`pickArtLabels`)가 정하고 여기는 키와 순서만 둔다
@@ -51,12 +52,12 @@ export type PickArtKey = (typeof PICK_ART_KEYS)[number];
 export type PickArtSet = 'saving' | 'spend';
 
 /**
- * 그 세트의 아이콘 12개를 화면 순서로: 공유 7개 → 세트 전용 4개 → 맨 끝 ‘그 밖’(기본값).
- * 3×4 격자에서 기본값이 늘 마지막 칸이라 ‘그 밖’으로 읽힌다
+ * 그 세트의 아이콘 12개를 화면 순서로: 맨 앞 ‘그 밖’(기본값) → 공유 7개 → 세트 전용 4개.
+ * 2026-12-28 사용자 결정 “디폴트로 선택돼 있는 아이콘을 맨 앞으로”(처음 열면 고른 칸이 첫 칸이라 눈에 바로 들어온다)
  */
 export function pickArtSet(set: PickArtSet): readonly PickArtKey[] {
   const own = set === 'saving' ? PICK_ART_SAVING_ONLY : PICK_ART_SPEND_ONLY;
-  return [...PICK_ART_SHARED.filter((k) => k !== PICK_ART_DEFAULT), ...own, PICK_ART_DEFAULT];
+  return [PICK_ART_DEFAULT, ...PICK_ART_SHARED.filter((k) => k !== PICK_ART_DEFAULT), ...own];
 }
 
 /** 키 검사(목록 밖 값 거부). 세트까지 보려면 `pickArtOf` */

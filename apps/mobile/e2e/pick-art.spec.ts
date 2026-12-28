@@ -50,7 +50,7 @@ test('W-11 직접 정하기: 아이콘 12개, 기본 그 밖, 이름으로 미�
 }) => {
   const db = await open(page);
   await page.goto('/salary/items/new');
-  await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
+  await page.getByRole('button', { name: '+ 직접 정하기', exact: true }).click();
   const dlg = page.getByRole('dialog');
   const group = dlg.getByRole('radiogroup', { name: '아이콘' });
   await expect(group.getByRole('radio')).toHaveCount(12);
@@ -59,7 +59,7 @@ test('W-11 직접 정하기: 아이콘 12개, 기본 그 밖, 이름으로 미�
     await expect(group.getByRole('radio', { name: n, exact: true })).toHaveCount(1);
   await expect(group.getByRole('radio', { name: '쇼핑' })).toHaveCount(0);
   await expect(group.getByRole('radio', { name: '적금' })).toHaveCount(0);
-  // 기본값 = 그 밖(맨 끝 칸), 하나만 고른 상태
+  // 기본값 = 그 밖(2026-12-28부터 **맨 앞 칸**), 하나만 고른 상태
   await expect(checked(group)).toHaveCount(1);
   await expect(checked(group)).toHaveAccessibleName('그 밖');
   // 이름 키워드로 미리 고름
@@ -83,8 +83,10 @@ test('W-11 직접 정하기: 아이콘 12개, 기본 그 밖, 이름으로 미�
   await expect(checked(group)).toHaveAccessibleName('내 집');
   await expect(checked(group)).toBeFocused();
   await page.keyboard.press('End');
+  await expect(checked(group)).toHaveAccessibleName('목표');
+  await page.keyboard.press('ArrowRight'); // 끝에서 처음으로(기본값 ‘그 밖’이 첫 칸)
   await expect(checked(group)).toHaveAccessibleName('그 밖');
-  await page.keyboard.press('ArrowRight'); // 끝에서 처음으로
+  await page.keyboard.press('ArrowRight');
   await expect(checked(group)).toHaveAccessibleName('여행');
   await dlg.getByRole('button', { name: '다음' }).click();
   await expect(dlg).toHaveCount(0);
@@ -105,7 +107,7 @@ test('W-01e 직접 정하기(찬우) → W-01 줄·W-02 확인 줄, 예빈이 �
   const db = await open(page);
   await page.goto('/salary/plan/current');
   await page.getByRole('button', { name: '+ 지출 추가' }).click();
-  await page.getByRole('button', { name: '직접 정하기', exact: true }).click();
+  await page.getByRole('button', { name: '+ 직접 정하기', exact: true }).click();
   const dlg = page.getByRole('dialog');
   const group = dlg.getByRole('radiogroup', { name: '아이콘' });
   await expect(group.getByRole('radio')).toHaveCount(12);

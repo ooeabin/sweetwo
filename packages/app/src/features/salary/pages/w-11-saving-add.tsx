@@ -21,7 +21,6 @@ import {
   type SavingChip,
 } from '@sweetwo/core';
 import {
-  Button,
   Chip,
   FormAmount,
   FormFold,
@@ -121,9 +120,13 @@ export function W11SavingAdd() {
     writeDraft(null);
     back();
   };
-  // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준)
+  // 입력한 게 있는지(✕·‹로 나갈 때 묻는 기준).
+  // 2026-12-28 사용자 제보 “아무것도 수정 안 했는데 컨펌이 뜸”: 1단계에서 **칩으로 고른 이름**은 입력이 아니다
+  // (뒤로 가는 것이 곧 그 선택을 무르는 일이라 물을 게 없다). 직접 친 이름·금액·메모만 입력으로 본다
   const dirty =
-    draft.name.trim() !== '' || draft.monthly !== null || draft.memo.trim() !== '' || draft.custom;
+    (draft.custom && draft.name.trim() !== '') ||
+    draft.monthly !== null ||
+    draft.memo.trim() !== '';
   // ‹(머리 뒤로)는 한 겹씩: 2단계 → 1단계 → 화면 닫기.
   // 2026-12-16 사용자 결정 “추가하기 화면에서 뭔가 입력하고 뒤로가기 누르면 컨펌창 뜨기, 컨펌하고
   // 뒤로가면 데이터 초기화”(같은 날 ‘안 묻기’ 결정을 되돌림): 화면을 닫는 겹에서 입력한 게 있으면 묻고,
@@ -332,13 +335,8 @@ export function W11SavingAdd() {
           // 고르면 바로 2단계(한 개 고르기라 확정 버튼 없음)
           <FormSection
             title={copy.formNameQ}
-            /* 2026-12-02 사용자 결정: ‘직접 정하기’는 질문 줄 오른쪽 끝(작은 테두리 버튼),
-               누르면 이름 시트 → 바로 2단계. 칩 틈에 섞여 있어 모양도 자리도 애매하던 것을 옮김 */
-            aside={
-              <Button variant="outline" size="sm" onClick={() => setNameSheet(true)}>
-                {copy.savingEmptyCustom}
-              </Button>
-            }
+            /* 2026-12-28 사용자 결정 “직접 정하기도 맨 마지막에 칩으로 보이게 하자, 아이콘은 없이 + 직접 정하기”:
+               2026-12-02에 질문 줄 오른쪽으로 뺐던 작은 테두리 버튼을 칩 줄 맨 끝 칩으로 되돌렸다 */
           >
             {/* 2026-12-17 사용자 결정 “항목을 모두 템플릿에 사용해서 직접 추가하는 것밖에 없을 때 문구” */}
             {chips.length === 0 && (
@@ -362,6 +360,10 @@ export function W11SavingAdd() {
                   {copy.chipNames[c]}
                 </Chip>
               ))}
+              {/* 맨 끝 ‘+ 직접 정하기’ 칩(그림 없음) → 이름 시트 → 바로 2단계 */}
+              <Chip small selected={false} onClick={() => setNameSheet(true)}>
+                {`+ ${copy.savingEmptyCustom}`}
+              </Chip>
             </div>
           </FormSection>
         ) : (

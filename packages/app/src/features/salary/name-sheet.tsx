@@ -82,7 +82,8 @@ export function NameSheet({
         </Button>
       }
     >
-      <div className="hg-stack">
+      {/* 2026-12-28 사용자 제보 ‘영역 간 간격도 수정 필요’: 이름 칸 ↔ 아이콘 묶음은 다른 질문이라 24 */}
+      <div className="hg-stack" style={{ gap: 'var(--space-6)' }}>
         <ShortText
           label={copy.newLineName}
           value={v}

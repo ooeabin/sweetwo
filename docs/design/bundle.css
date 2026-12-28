@@ -348,7 +348,7 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-sheet { --hg-sheet-px: var(--space-4); position: relative; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--hg-sheet-px) var(--space-6); background: var(--surface); border: 1px solid var(--hairline); border-bottom: 0; border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; box-shadow: var(--shadow-3); }
 .hg-sheet > * { margin: 0; }
 .hg-sheet__handle { align-self: center; width: 36px; height: 4px; border-radius: var(--radius-full); background: var(--hairline); }
-.hg-sheet__title { font: var(--text-title-2); }
+.hg-sheet__title { margin: 0; font: var(--text-title-2); }  /* 2026-12-28 사용자 제보 ‘영역 간 간격’: h2 기본 margin이 남아 제목 ↔ 첫 내용이 38이었다 — 바탕 기준대로 24(시트 gap)만 */
 /* 시트 닫기: 작은 회색 원 안 × */
 .hg-sheet__close { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-full); background: var(--surface-alt); color: var(--slate); cursor: pointer; }
 .hg-sheet__close:hover { background: var(--hairline-soft); }
@@ -4317,15 +4317,14 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
    칸 높이 76(누르는 칸 44 이상), 칸 사이 8. 포커스 고리는 앱 공통(focus-ring) */
 .hg-iconpick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
 .hg-iconpick--cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.hg-iconpick__item { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); min-height: 76px; padding: var(--space-2) var(--space-1); border: 1px solid var(--hairline); border-radius: 16px; background: var(--surface); color: var(--slate); font: var(--text-caption); cursor: pointer; }
+.hg-iconpick__item { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); min-height: 64px; padding: var(--space-2) var(--space-1); border: 1px solid var(--hairline); border-radius: 16px; background: var(--surface); color: var(--slate); font: var(--text-caption); cursor: pointer; }
 .hg-iconpick__item:hover { border-color: var(--border-control); }
 .hg-iconpick__item.is-on, .hg-iconpick__item.is-on:hover { border-color: var(--accent-app); background: var(--accent-app-soft); box-shadow: inset 0 0 0 1px var(--accent-app); color: var(--ink); }
 .hg-iconpick__item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-iconpick__art { display: block; width: 40px; height: 40px; object-fit: contain; }
 .hg-iconpick__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; word-break: keep-all; }
-.hg-iconpick__item.is-on .hg-iconpick__label { font-weight: 700; }
-.hg-iconpick__check { position: absolute; top: var(--space-1); right: var(--space-1); display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: var(--radius-full); background: var(--accent-app); color: var(--on-accent-app); }
-.hg-iconpick__check .hg-ico { width: 12px; height: 12px; }
+.hg-iconpick__check { position: absolute; top: var(--space-1); right: var(--space-1); display: inline-grid; place-items: center; color: var(--accent-app-text); }  /* 2026-12-28 사용자 제보 ‘체크 동그라미가 어색함’: 작은 칸에서는 채운 원이 그림과 부딪혀 — 원 없이 오렌지 체크 표시만(고른 것은 테두리·판으로도 보인다) */
+.hg-iconpick__check .hg-ico { width: 14px; height: 14px; }
 @media (prefers-reduced-motion: no-preference) {
   .hg-iconpick__item { transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
 }
