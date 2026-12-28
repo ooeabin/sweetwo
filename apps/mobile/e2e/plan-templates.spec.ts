@@ -54,10 +54,10 @@ test('보관함: 처음엔 ‘기본 템플릿’ 한 벌(이번 달), 줄 수·
   const list = page.getByRole('list', { name: '월 수입 계획 템플릿' });
   await expect(list.getByRole('listitem')).toHaveCount(1);
   // 고른 표시(2026-12-03): 처음엔 ‘기본 템플릿’ 한 벌이 골라져 있음 — 맨 앞 오렌지 체크 원 + 오렌지 테두리.
-  // 글자 꼬리표는 없애고(같은 날 결정) 화면 읽기는 여는 버튼 이름으로
+  // 카드에 상태 문구를 더하지 않고 화면 읽기는 여는 버튼 이름으로
   await expect(page.locator('.hg-tplrow.is-current')).toHaveCount(1);
   await expect(page.locator('.hg-tplrow__pick.is-on')).toHaveCount(1);
-  await expect(page.getByText('이번 달', { exact: true })).toHaveCount(0);
+  await expect(list.getByText('이번 달 사용 중', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '이번 달 기본 템플릿 열기' })).toBeVisible();
   await expect(page.getByText('계획 100%')).toBeVisible(); // 보조 줄은 월급의 몇 %를 계획했는지(2026-12-03)
   await axe(page);
@@ -68,6 +68,21 @@ test('보관함: 처음엔 ‘기본 템플릿’ 한 벌(이번 달), 줄 수·
   // ‹(좁은 창)·뒤로 모두 보관함으로
   await page.goBack();
   await expect(page.getByRole('heading', { name: '월 수입 계획 템플릿', level: 1 })).toBeVisible();
+});
+
+test('320px 보관함에서 큰 금액과 비율이 더 보기 영역을 침범하지 않는다', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 690 });
+  await open(page, '/salary/plan', (db) => {
+    Object.assign(db.me, { monthly_income: 95_000_000_000 });
+    const line = db.splits[0]?.split_line[0];
+    if (!line) throw new Error('기본 템플릿에 계획 항목이 없어요');
+    Object.assign(line, { amount: 90_000_000_000 });
+  });
+  const card = page.locator('.hg-tplrow.is-current');
+  await expect(card.locator('.hg-tplrow__amt')).toHaveText('90,003,060,000원');
+  await expect(card.locator('.hg-tplrow__note')).toHaveText('계획 95%');
+  const meta = card.locator('.hg-tplrow__meta');
+  await expect.poll(() => meta.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
 test('새 템플릿: 복사하면 줄 그대로, 새로 시작하면 빈 템플릿. 이름은 내가 정함', async ({
@@ -130,12 +145,17 @@ test('이번 달 쓰기: 확인한 줄은 그대로, 안 한 줄만 새 템플�
 test('맨 앞 원을 누르면 바로 이번 달 템플릿(라디오처럼 하나만 켜짐)', async ({ page }) => {
   await open(page);
   await addTemplate(page, '보너스 달', '기본 템플릿');
-  await page.getByRole('button', { name: '이번 달은 보너스 달 쓰기' }).click();
+  const pick = page.getByRole('button', { name: '이번 달은 보너스 달 쓰기' });
+  await pick.focus();
+  await pick.press('Enter');
   await expect(page.getByText('이번 달은 보너스 달로 해요')).toBeVisible();
   await expect(page.locator('.hg-tplrow__pick.is-on')).toHaveCount(1);
   await expect(
     page.getByRole('listitem').filter({ hasText: '보너스 달' }).locator('.hg-tplrow__pick.is-on'),
   ).toHaveCount(1);
+  await expect(page.getByRole('button', { name: '이번 달 보너스 달 열기' })).toBeVisible();
+  await expect(page.locator('.hg-tplrow[aria-current="true"]')).toHaveCount(1);
+  await expect(page.getByText('이번 달 사용 중', { exact: true })).toHaveCount(0);
   // 이번 달 템플릿의 앞 원은 버튼이 아님(이미 고른 것)
   await expect(page.getByRole('button', { name: '이번 달은 보너스 달 쓰기' })).toHaveCount(0);
   await axe(page);

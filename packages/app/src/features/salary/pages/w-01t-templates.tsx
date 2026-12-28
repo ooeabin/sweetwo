@@ -190,7 +190,6 @@ export function W01tTemplates() {
                   key={t.id}
                   preview={preview(t)}
                   name={planTemplateLabel(t)}
-                  // 이번 달 꼬리표는 고른 한 줄에만(is_active가 비어도 첫 줄이 이번 달)
                   current={t.id === active?.id}
                   amount={money(sum(t), masked)}
                   note={note(t)}
