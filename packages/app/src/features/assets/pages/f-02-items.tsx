@@ -461,16 +461,6 @@ export function F02Items() {
           // 한 시트 안에서 종류 → (직접 입력이면 이름) → 금액 순서로 받는다(2026-12-22 ‘화면 넘기지 말고’)
           title={pick ? copy.formAsk : nameDraft === null ? copy.fileQ : copy.nameTitle}
           closeLabel={copy.close}
-          // 2026-12-28 사용자 결정 ‘시트 안 이동 경로에는 이전 버튼’(앱 공통)
-          onBack={
-            pick || nameDraft !== null
-              ? () => {
-                  setPick(null);
-                  setNameDraft(null);
-                  setAmountDraft(null);
-                }
-              : undefined
-          }
           onClose={() => setFileSheet(false)}
           // 2026-12-22 사용자 결정 “얼마 입력할까요? 타이틀이 스페이스 비트윈된 위치에 숨기기 토글”:
           // 만들 때 바로 파트너에게 숨길지 정한다(기본 꺼짐)
@@ -480,26 +470,41 @@ export function F02Items() {
             ) : undefined
           }
           actions={
+            // 2026-12-28 사용자 결정 ‘확인 버튼 옆에 이전 버튼’: 종류 고르기로 돌아가는 길
             pick ? (
-              // 2026-12-22 사용자 결정 ‘파일 추가할 때 0원 추가는 막자’
-              <Button
-                variant="primary"
-                block
-                disabled={!amountDraft}
-                loading={busy}
-                onClick={makeFile}
-              >
-                {copy.saveEdit}
-              </Button>
+              <div className="hg-sheet__pair">
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setPick(null);
+                    setAmountDraft(null);
+                  }}
+                >
+                  {copy.prev}
+                </Button>
+                {/* 2026-12-22 사용자 결정 ‘파일 추가할 때 0원 추가는 막자’ */}
+                <Button
+                  variant="primary"
+                  disabled={!amountDraft}
+                  loading={busy}
+                  onClick={makeFile}
+                >
+                  {copy.saveEdit}
+                </Button>
+              </div>
             ) : nameDraft !== null ? (
-              <Button
-                variant="primary"
-                block
-                disabled={!nameDraft.trim()}
-                onClick={() => setPick({ kind: 'other', name: nameDraft })}
-              >
-                {copy.next}
-              </Button>
+              <div className="hg-sheet__pair">
+                <Button variant="secondary" onClick={() => setNameDraft(null)}>
+                  {copy.prev}
+                </Button>
+                <Button
+                  variant="primary"
+                  disabled={!nameDraft.trim()}
+                  onClick={() => setPick({ kind: 'other', name: nameDraft })}
+                >
+                  {copy.next}
+                </Button>
+              </div>
             ) : undefined
           }
         >

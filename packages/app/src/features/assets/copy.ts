@@ -156,6 +156,8 @@ export const copy = {
   foldRate: '금리',
   foldClear: (name: string) => `${name} 지우기`,
   close: '닫기',
+  // 2026-12-28 사용자 결정 ‘확인 버튼 옆에 이전 버튼’
+  prev: '이전',
   ok: '확인',
 
   // F-03f~i

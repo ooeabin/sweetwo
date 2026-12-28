@@ -179,6 +179,7 @@ export const copy = {
   save: '저장하기', // 2026-11-29 맨 아래 저장 주 버튼은 ‘저장하기’ 하나
   back: '뒤로',
   close: '닫기',
+  prev: '이전',
 
   // Y-08 다녀온 뒤 기록
   formTitleRecord: '기록하기', // [확인 필요] 한 화면 머리 제목

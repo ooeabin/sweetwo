@@ -365,7 +365,10 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-sheet__body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: inherit; overflow-y: auto; overscroll-behavior: contain; margin-inline: calc(var(--space-1) * -1); padding-inline: var(--space-1); }
 .hg-sheet__body > * { margin: 0; }
 /* 시트 제목 줄 오른쪽(닫기 왼쪽)에 두는 작은 설정 하나(2026-12-22 ‘타이틀이 스페이스 비트윈된 위치에 숨기기 토글’) */
-.hg-sheet__back { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; margin: -6px 0 -6px -8px; padding: 0; border: 0; border-radius: var(--radius-full); background: none; color: var(--ink); cursor: pointer; }  /* 시트 안 한 겹 들어간 자리의 ‘이전’(2026-12-28 사용자 결정, 앱 공통) */
+/* 시트 안 한 겹 들어간 자리: 아래 버튼 줄에 ‘이전’ + 주 버튼 나란히(2026-12-28 사용자 결정) */
+.hg-sheet__pair { display: grid; grid-template-columns: 1fr 2fr; gap: var(--space-2); }
+.hg-sheet__pair > .hg-btn { width: 100%; }
+.hg-sheet__backOld { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; margin: -6px 0 -6px -8px; padding: 0; border: 0; border-radius: var(--radius-full); background: none; color: var(--ink); cursor: pointer; }  /* 시트 안 한 겹 들어간 자리의 ‘이전’(2026-12-28 사용자 결정, 앱 공통) */
 .hg-sheet__headaction { flex: none; display: flex; align-items: center; gap: var(--space-2); margin-left: auto; }
 .hg-sheet__head > .hg-sheet__close { flex: none; }
 .hg-sheet__head:has(> .hg-sheet__headaction) > .hg-sheet__title { flex: 0 1 auto; min-width: 0; }

@@ -115,12 +115,17 @@ export function CareAddSheet({
       <BottomSheet
         title={copy.artLabel}
         closeLabel={copy.close}
-        onBack={() => setArtOpen(false)}
         onClose={() => setArtOpen(false)}
         actions={
-          <Button variant="primary" block onClick={() => setArtOpen(false)}>
-            {copy.ok}
-          </Button>
+          // 2026-12-28 사용자 결정 ‘확인 버튼 옆에 이전 버튼’: 시트 안 한 겹 들어간 자리의 되돌아가는 길
+          <div className="hg-sheet__pair">
+            <Button variant="secondary" onClick={() => setArtOpen(false)}>
+              {copy.prev}
+            </Button>
+            <Button variant="primary" onClick={() => setArtOpen(false)}>
+              {copy.ok}
+            </Button>
+          </div>
         }
       >
         <IconPick
@@ -136,12 +141,16 @@ export function CareAddSheet({
       <BottomSheet
         title={copy.amountQ}
         closeLabel={copy.close}
-        onBack={() => setAmountOpen(false)}
         onClose={() => setAmountOpen(false)}
         actions={
-          <Button variant="primary" block onClick={() => setAmountOpen(false)}>
-            {copy.ok}
-          </Button>
+          <div className="hg-sheet__pair">
+            <Button variant="secondary" onClick={() => setAmountOpen(false)}>
+              {copy.prev}
+            </Button>
+            <Button variant="primary" onClick={() => setAmountOpen(false)}>
+              {copy.ok}
+            </Button>
+          </div>
         }
       >
         <AmountInput

@@ -131,8 +131,6 @@ export function AssetAmountSheet({
     <BottomSheet
       title={step === 'pick' ? asset.name : step === 'add' ? copy.addAsk : copy.subAsk}
       closeLabel={copy.close}
-      // 2026-12-28 사용자 결정 ‘시트 안에서 이동하는 경로에는 이전 버튼’(앱 공통): 1단계로 돌아간다
-      onBack={step === 'pick' || start !== 'pick' ? undefined : () => setStep('pick')}
       onClose={onClose}
       headAction={
         canHide ? (
@@ -156,9 +154,19 @@ export function AssetAmountSheet({
       }
       actions={
         step === 'pick' ? undefined : (
-          <Button variant="primary" block disabled={!ready} loading={busy} onClick={save}>
-            {copy.saveEdit}
-          </Button>
+          // 2026-12-28 사용자 결정 ‘확인 버튼 옆에 이전 버튼’: 1단계(지금 금액)로 돌아가는 길
+          <div className="hg-sheet__pair">
+            {start === 'pick' ? (
+              <Button variant="secondary" onClick={() => setStep('pick')}>
+                {copy.prev}
+              </Button>
+            ) : (
+              <span />
+            )}
+            <Button variant="primary" disabled={!ready} loading={busy} onClick={save}>
+              {copy.saveEdit}
+            </Button>
+          </div>
         )
       }
     >
