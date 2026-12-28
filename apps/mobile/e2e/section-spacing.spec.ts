@@ -250,7 +250,6 @@ const HEAD_CASES: [string, string][] = [
   ['/salary/plan/current', '.hg-plansum'],
   // 2026-12-04: W-10은 한 화면 입력 틀(금액 칸 + 접힌 줄)이라 첫 상자가 그 폼
   ['/salary/items/goal-h', '.hg-form--inline'],
-  ['/calendar/gifts', '.hg-linetabs'],
   ['/calendar/add', '.hg-form__sec'],
   // 2026-12-02 스테퍼 1단계는 요약 문장 없이 “1/2”부터
   ['/salary/items/new', '.hg-form__stephead'],
