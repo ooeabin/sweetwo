@@ -102,8 +102,11 @@ test('W-01(흰 바탕): 영역 사이 = 8px 회색 띠, 보이는 위 32(마지�
 }) => {
   await open(page, '/salary/plan/current');
   await expect(page.locator('.hg-plancard').first()).toBeVisible();
-  // 상자 간격 = 위 32 − 줄 끝 안쪽 20 + 띠 8 + 아래 24(2026-12-03: 묶음 끝이 ‘+ 추가’ 줄에서 영수증 줄로 바뀜)
-  expect(await gap(page, '.hg-plancard:nth-of-type(1)', '.hg-plancard:nth-of-type(2)')).toBe(44);
+  // 요약 → 저축·투자 상자 간격 = 위 32 − 범례 마지막 줄 끝 안쪽 6(줄 32, 글자 20) + 띠 8 + 24
+  // (2026-12-29 ‘W-01 요약 A안’. 예전 44는 영수증 줄 끝 안쪽 20을 요약에도 그대로 쓰던 값이라 보이는 간격이 32가 아니었음)
+  expect(await gap(page, '.hg-plancard:nth-of-type(1)', '.hg-plancard:nth-of-type(2)')).toBe(58);
+  // 저축·투자 → 지출 = 위 32 − 줄 끝 안쪽 20 + 띠 8 + 아래 24(2026-12-03: 묶음 끝이 ‘+ 추가’ 줄에서 영수증 줄로 바뀜)
+  expect(await gap(page, '.hg-plancard:nth-of-type(2)', '.hg-plancard:nth-of-type(3)')).toBe(44);
   const band = await page.evaluate(() => {
     const c = document.querySelectorAll('.hg-plancard')[1] as HTMLElement;
     const b = getComputedStyle(c, '::before');
@@ -115,6 +118,7 @@ test('W-01(흰 바탕): 영역 사이 = 8px 회색 띠, 보이는 위 32(마지�
   const bands = await bandGaps(page);
   expect(bands.length).toBe(2);
   for (const b of bands) expect(b.below).toBe(24);
+  expect(bands[0]?.above).toBe(32); // 범례 마지막 줄 글자 → 띠(2026-12-29)
   expect(bands[1]?.above).toBe(28);
 });
 

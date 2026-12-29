@@ -90,8 +90,12 @@ export const copy = {
   legendSaving: (n: number) => `저축·투자 ${n}%`,
   legendSpend: (n: number) => `지출 ${n}%`,
   legendFree: (n: number) => `미계획 ${n}%`,
-  legendShort: (amount: string) => `미계획 ${amount}`,
+  // 2026-12-29 사용자 결정 ‘W-01 요약 A안’: 넘치면 도넛 화면 읽기도 범례 줄과 같은 “월 수입 초과 320,000원”(양수, 예전 “미계획 −320,000원”)
+  legendShort: (amount: string) => `월 수입 초과 ${amount}`,
   legendFreeName: '미계획', // 2026-11-19 요약 카드 ● 범례 셋째 줄 이름(범례 줄 이름은 짧게, 금액은 오른쪽). 2026-11-26 도넛 오른쪽 범례, 이름 뒤 회색 퍼센트
+  // 2026-12-29 사용자 결정 ‘W-01 요약 A안’: 계획이 월 수입을 넘으면 미계획 줄 이름이 이것(점 없음) + 오른쪽 넘친 금액(양수, danger).
+  // 예전 굵은 경고 문장 “계획이 월 수입보다 n 많아요”와 범례 “−n”이 같은 말을 두 번 하던 것을 이 한 줄로 합침
+  legendOverName: '월 수입 초과',
   /** W-01 요약 카드(2026-11-19 사용자 결정) [모두 확인 필요]: 굵은 한 문장 “월급의 40%를 모으고 있어요”(숫자만 accent-app-text) */
   summarySaving: ['월 수입의 ', '를 모으고 있어요'] as const,
   summaryPct: (n: number) => `${n}%`,
