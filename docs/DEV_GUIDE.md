@@ -612,6 +612,7 @@ Worker 3개(대시보드 → Workers & Pages → Create → Import a repository 
 ### 디자인 시스템 갱신 절차
 
 1. `docs/design/`(tokens.css, bundle.css, 컴포넌트 md)를 고친 뒤 `pnpm ds:sync`가 packages/ui로 복사하고 파일 머리에 커밋 번호를 주석으로 남김
+   - 복사본(`packages/ui/src/styles/*.css`)은 **머지할 때 충돌하지 않는다**(2026-12-29): `.gitattributes`가 머지 드라이버 `dssync`(`scripts/ds-merge.mjs`)를 붙여 **머지된 원본으로 복사본을 다시 만든다**. 드라이버 등록은 `pnpm git:setup`이고 `pnpm install`의 `prepare`가 자동으로 부른다(새로 받은 저장소에서 설치를 한 번도 안 했다면 손으로 `pnpm git:setup`). 충돌이 남은 다른 파일을 해결한 뒤에는 늘 그렇듯 `pnpm ds:sync`로 한 번 맞춘다
 2. `pnpm --filter @sweetwo/mobile e2e`로 컴포넌트 모음(/dev/ui)을 라이트, 다크, 좁은 창에서 돌리고 스크린샷(test-results)으로 바뀐 곳 확인
 3. 담당자(디자인 시스템 오너) 승인 후 합침
 
