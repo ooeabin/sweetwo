@@ -196,6 +196,11 @@ export function W02PaydayConfirm() {
       ))}
     </div>
   );
+  const selectedName = selectedOwner === 'me' ? myName : partnerName;
+  const incomeLabel = hasPartner
+    ? copy.checkIncome(selectedOwner === 'together' ? copy.ownerBothChip : selectedName)
+    : copy.myCheckIncome;
+  const readOnlyLabel = hasPartner && selectedOwner === 'partner' ? copy.checkReadOnly : undefined;
   const personName = (id: string | null) =>
     id === meId ? (me.data?.nickname ?? '') : (partner.data?.nickname ?? null);
   const goalName = goalLineName(goals.data);
@@ -224,7 +229,22 @@ export function W02PaydayConfirm() {
       <p className="hg-card__meta">{text}</p>
     </section>
   );
-  const emptyPlan = emptyNote(copy.emptyPlan);
+  const mySplit = activePlanTemplate((splits.data ?? []).filter((x) => x.owner_user_id === null));
+  const emptyPlan =
+    fromArchive || ago > 0 ? (
+      emptyNote(copy.emptyPlan)
+    ) : (
+      <section className="hg-card hg-card--fill hg-stack hg-w02empty">
+        <p className="hg-w02empty__title">{copy.noCheckItems}</p>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => nav(mySplit ? salaryPaths.planOf(mySplit.id) : salaryPaths.plan)}
+        >
+          {copy.archiveEmptyPlan}
+        </Button>
+      </section>
+    );
   // 2026-12-18 사용자 결정: 머리 제목은 보고 있는 달(“12월 수입 체크”), 사이클이 없으면 기본 제목
   const page = { title: shownList ? copy.monthTitleOf(shownList.cycle_start) : title };
   const frame = (body: ReactNode, paper = false) => (
@@ -249,7 +269,6 @@ export function W02PaydayConfirm() {
     />
   );
   const base = baseDayOf(me.data, sp);
-  const mySplit = activePlanTemplate((splits.data ?? []).filter((x) => x.owner_user_id === null));
   // 날짜 없는 사람(07 6장, 2026-11-19 사용자 결정: 같은 개편 모양): 날짜 알약 “11월 1일 ~ 11월 30일”(30일 기간, 기간이 없으면 이달)
   // → 큰 금액(이 기간 수입 합) + “월급 계획 350만 원 중” + 중립 막대 → 수입 상자 → 저축·투자 목록(월급 계획 템플릿 보조 줄 규칙)
   if (paydayNone && !list) {
@@ -344,12 +363,8 @@ export function W02PaydayConfirm() {
     const ordered = [...preview].sort((x, y) => x.sort - y.sort);
     if (ordered.length === 0) return frame(emptyPlan);
     // 2026-12-18 사용자 결정: 사람 칩에는 그 사람 몫 줄 + ‘같이’ 줄이 함께, ‘같이’ 칩에는 ‘같이’ 줄만
-    const visiblePreview = ordered.filter((line) =>
-      !hasPartner
-        ? true
-        : selectedOwner === 'together'
-          ? line.user_id === null
-          : line.user_id === null || showOwner(line.user_id),
+    const visiblePreview = ordered.filter(
+      (line) => selectedOwner === 'together' || line.user_id === null || showOwner(line.user_id),
     );
     // 보조 줄 날짜 = 그 줄이 실제로 나가는 날(자동 줄은 나가는 날, 손 줄은 월급날, 2026-11-23 C안)
     const noteOf = (l: (typeof preview)[number]) =>
@@ -365,6 +380,8 @@ export function W02PaydayConfirm() {
         <div className="hg-w02summary">
           {ownerChips}
           <MonthHero
+            amountLabel={incomeLabel}
+            readOnlyLabel={readOnlyLabel}
             // 2026-12-18 사용자 결정: 달 이름은 머리 제목이 말한다(알약·앞 글씨 모두 없앰).
             // 월 수입날이 아직 없으면 그 안내만 큰 금액 위에 둔다
             pill={
@@ -398,7 +415,7 @@ export function W02PaydayConfirm() {
           />
         </div>
         {visiblePreview.length === 0 ? (
-          emptyPlan
+          emptyNote(copy.emptyPlan)
         ) : (
           <PaydayPapers
             lines={visiblePreview}
@@ -681,12 +698,16 @@ export function W02PaydayConfirm() {
           {/* 2026-12-18 사용자 결정 “모두 체크된 경우 텍스트가 너무 많음 → 한 문장만, 공유하기 제거” +
               “‘12월 정산 완료!’ 해서 금액 바로 밑에 붙이자” */}
           <MonthHero
+            amountLabel={incomeLabel}
+            readOnlyLabel={readOnlyLabel}
             amount={planned}
             action={cyclePick}
             meta={
               viewDone ? (
                 <span className="hg-w02done">
-                  {copy.monthDone(Number(start.slice(5, 7)))}
+                  {hasPartner && selectedOwner !== 'together'
+                    ? copy.ownerDone(selectedName)
+                    : copy.monthDone(Number(start.slice(5, 7)))}
                   {/* 축하 표시는 앱 그림체 컨페티(2026-12-18 사용자 결정 “축하 이모지는 컨페티로, 우리 그림체 스타일”) */}
                   <Illustration name="done-confetti" className="hg-w02done__art" />
                 </span>
@@ -698,7 +719,7 @@ export function W02PaydayConfirm() {
       )}
       {!noLines &&
         (visibleRows.length > 0 ? (
-          <PaydayPapers lines={visibleRows} renderRows={renderRows} />
+          <PaydayPapers lines={visibleRows} ownerRows={ownerRows} renderRows={renderRows} />
         ) : (
           // 2026-12-18 사용자 결정 “완료 탭에서는 비어 있는 문구 다르게”
           emptyNote(
@@ -727,14 +748,10 @@ export function W02PaydayConfirm() {
       {noLines && emptyPlan}
       {/* 2026-12-18 사용자 결정 “이번 달 수입 영역도 제거”: 수입 기록은 W-01 요약의 큰 금액(밑줄)으로 간다 */}
       {/* 2026-12-18 사용자 결정 “템플릿 수정 버튼을 하단에 넣어 줘”: 이번 달 쓰는 템플릿(W-01)으로 간다 */}
-      {mySplit && !pastView && (
+      {mySplit && !pastView && !noLines && !fromArchive && (
         <div className="hg-row" style={{ justifyContent: 'center' }}>
           {/* 2026-12-18 사용자 결정 “템플릿 수정하기는 작은 버튼으로”: 보이는 높이 32 작은 보조 버튼 */}
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => nav(salaryPaths.planOf(mySplit.id))}
-          >
+          <Button variant="secondary" size="sm" onClick={() => nav(salaryPaths.planOf(mySplit.id))}>
             {copy.templateEdit}
           </Button>
         </div>
@@ -775,26 +792,38 @@ export function W02PaydayConfirm() {
 
 function PaydayPapers<T extends { kind: PayCheckLine['kind'] }>({
   lines,
+  ownerRows,
   preview,
   renderRow,
   renderRows,
 }: {
   lines: readonly T[];
+  ownerRows?: readonly PayCheckLine[];
   preview?: boolean;
   renderRow?: (line: T) => ReactNode;
   /** 줄 묶음을 통째로 그리기(‘전체’ 칩에서 같이 내는 항목을 항목별로 묶을 때, 2026-12-18) */
   renderRows?: (rows: T[]) => ReactNode;
 }) {
-  const groups = [
-    { title: copy.savingGroup, rows: lines.filter((line) => line.kind === 'saving') },
-    { title: copy.spendGroup, rows: lines.filter((line) => line.kind !== 'saving') },
-  ];
-  return groups.map(
-    ({ title, rows }) =>
+  const group = (title: string, saving: boolean) => {
+    const matches = (line: { kind: PayCheckLine['kind'] }) => (line.kind === 'saving') === saving;
+    // 상태 탭으로 가린 줄도 남은 개수에 포함한다. 미리 보기에는 체크 상태가 없다.
+    const left = ownerRows && chipCounts(ownerRows.filter(matches)).left;
+    return { title, rows: lines.filter(matches), left };
+  };
+  return [group(copy.savingGroup, true), group(copy.spendGroup, false)].map(
+    ({ title, rows, left }) =>
       rows.length > 0 && (
         <div key={title} className="hg-w02paperwrap">
           <section className="hg-w02paper" aria-label={title}>
-            <SectionHeader title={title} variant="group" />
+            <SectionHeader
+              title={title}
+              variant="group"
+              action={
+                left !== undefined && (
+                  <span className="hg-w02paper__left">{copy.paperLeft(left)}</span>
+                )
+              }
+            />
             <div className={preview ? 'hg-checklist__list hg-list--preview' : 'hg-checklist__list'}>
               {renderRows ? renderRows(rows) : rows.map((r) => renderRow?.(r))}
             </div>

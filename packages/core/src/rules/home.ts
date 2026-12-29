@@ -518,7 +518,7 @@ export interface TopTaskInput {
   /** 알림 다시 묻기(O-55를 거절했고 아직 다시 묻지 않음) */
   pushReask?: boolean;
   paydayNone?: boolean;
-  /** 만기(예전 homeTodo와 같은 입력), 경조사, 쓸 곳 메모 */
+  /** 만기(예전 homeTodo와 같은 입력), 경조사, 사용할 곳 메모 */
   assets?: readonly HomeAsset[];
   cares?: readonly HomeCare[];
   notes?: readonly {
@@ -551,7 +551,7 @@ const openReq = (r: OpenRequest | null | undefined, i: TopTaskInput): r is OpenR
   return r.expires_at.slice(0, 10) >= i.today;
 };
 
-/** 할 일 띠에서 고를 수 있는 날짜 할 일(14번): 만기(만기일부터 30일, 예전 규칙) → 경조사·쓸 곳 메모(7일 안, 이른 순) */
+/** 할 일 띠에서 고를 수 있는 날짜 할 일(14번): 만기(만기일부터 30일, 예전 규칙) → 경조사·사용할 곳 메모(7일 안, 이른 순) */
 function datedTask(i: TopTaskInput): TopTask | null {
   const matured = (i.assets ?? []).find(
     (a) =>
@@ -679,7 +679,7 @@ function openTopTasks(i: TopTaskInput): TopTask[] {
     },
     // 12번(실제 잔액 맞추기)은 2026-12-03 사용자 결정 ‘통장 잔액과 맞추기 기능 제거’로 없앰(W-10c 화면도 지움)
     // 13번(파트너 저금에 같이 모으기)은 2026-11-30 없앰(ADR 0011)
-    // 14 만기·경조사·쓸 곳 메모 날짜
+    // 14 만기·경조사·사용할 곳 메모 날짜
     () => datedTask(i),
     // 15 초대(미합류)
     () =>

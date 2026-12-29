@@ -621,7 +621,8 @@ test('두 계정(찬우·예빈, 합쳐서): 예빈이 같이 쓰는 줄을 확�
   // 2026-12-18: ‘전체’ 칩은 항목 이름으로 묶고 그 아래 사람별 줄이라, 묶음 안에서 내 줄을 누른다
   await y
     .getByRole('group', { name: '누구 몫이에요?' })
-    .getByRole('button', { name: '전체' })
+    // 2026-12-28 W-02 요약 정리: ‘전체’ 칩 이름이 ‘두 사람’으로 바뀜
+    .getByRole('button', { name: '두 사람' })
     .click();
   for (const name of ['청약', '내 집 마련', '식비', '공과금']) {
     await y.locator('.hg-checkitem', { hasText: name }).getByRole('button').first().click();

@@ -291,7 +291,13 @@ export const copy = {
   ownerTogether: '같이',
   // 2026-12-18 사용자 결정 “‘같이’라는 문구가 혼용되는 느낌”: W-02 보기 칩의 셋째 칸은 ‘우리 둘’로 부른다.
   // (‘같이’는 줄의 ‘누구 몫’ 값 이름으로만 남긴다 — 칩은 둘이 나눠 내는 줄을 모아 보는 보기다)
-  ownerBothChip: '전체', // 2026-12-18 사용자 결정 “우리 둘 → 전체”(이 칩은 두 사람의 모든 줄을 모아 보는 자리라서)
+  ownerBothChip: '두 사람',
+  checkIncome: (owner: string) => `${owner}의 월 수입`,
+  myCheckIncome: '내 월 수입',
+  checkReadOnly: '보기 전용',
+  ownerDone: (owner: string) => `${owner}의 체크 완료`,
+  paperLeft: (n: number) => (n ? `${n}개 남음` : '확인 완료'),
+  noCheckItems: '아직 체크할 항목이 없어요',
   /** ‘같이’ 줄 오른쪽 금액 아래 사람별 금액 한 줄(2026-12-07 ADR 0013, 시작한 사람 먼저, 원 단위 전체) */
   lineShareSub: (a: string, aAmt: string, b: string, bAmt: string) => `${a} ${aAmt} / ${b} ${bAmt}`,
   /** 내 닉네임이 없을 때 내 몫 이름(예전 ‘나’) */
@@ -371,8 +377,8 @@ export const copy = {
   groupSavingDone: (n: number, amount: string) => `저축·투자 ${n}개에 ${amount} 더했어요`,
   groupSpendDone: (n: number) => `지출 ${n}개를 확인했어요`,
   // 토스트는 한 줄(Toast.md): 저금 항목 이름이 길면 8자 + … 로 줄여 금액이 잘리지 않게
-  addedToGoal: (goal: string, amount: string) =>
-    `${[...goal].length > 8 ? `${[...goal].slice(0, 8).join('')}…` : goal}에 ${amount} 더했어요`,
+  savingChecked: (goal: string, amount: string) =>
+    `${[...goal].length > 8 ? `${[...goal].slice(0, 8).join('')}…` : goal} ${amount}으로 체크했어요`,
   checked: '확인했어요', // [확인 필요] 지출 줄 확인 토스트(2026-11-13 UX B)
   alreadyChecked: (who: string) => `${who}님이 먼저 확인했어요`,
   closed: '지난 달 수입날 확인 목록은 고칠 수 없어요', // [확인 필요]
@@ -403,7 +409,7 @@ export const copy = {
   spendGroup: '지출',
   lineNames: { fixed: '고정지출', living: '생활비' },
   fixedSub: '월세·관리비·보험·통신·대출 상환처럼 매달 정해진 지출',
-  livingSub: '식비·장보기처럼 그때그때 쓰는 지출', // [확인 필요]
+  livingSub: '식비·장보기처럼 그때그때 사용하는 지출', // [확인 필요]
   changeMonthly: '매달 금액 바꾸기', // [확인 필요]
   setMonthly: '매달 모을 금액 정하기', // [확인 필요] 2026-11-16 r6 W-10 매달 0원이면 안내 줄 → W-01 금액 시트
   addLine: '+ 항목 추가',
@@ -651,9 +657,9 @@ export const copy = {
   historyAutoName: '자동으로 넣었어요', // [확인 필요] 날짜 없는 사람 자동 넣기
   historyAdjustName: '바로잡기', // [확인 필요]
   historyReconcileName: '잔액 맞추기', // [확인 필요]
-  historyNotePaidName: '쓸 곳 메모', // [확인 필요]
+  historyNotePaidName: '사용할 곳 메모', // [확인 필요]
   moneyIn: '수입 추가하기', // AddRow 글자(+ 아이콘이 ‘+’를 대신)
-  menuNotes: '쓸 곳 메모', // [확인 필요]
+  menuNotes: '사용할 곳 메모', // [확인 필요]
   // 묶음 카드(W-10 0번, W-13 묶음 줄, SaveTogether.md)
   together: '같이 모으기',
   // W-10b 모은 금액 바로잡기 문구는 2026-12-17 ‘모은 금액 없애기’로 없앰
@@ -692,8 +698,8 @@ export const copy = {
     gold: '금',
     pension: '연금',
   },
-  // W-14 쓸 곳 메모, W-14a
-  notesTitle: (name: string) => `쓸 곳 메모 ${name}`, // [확인 필요] 제목 “쓸 곳 메모” + 저금 이름
+  // W-14 사용할 곳 메모, W-14a
+  notesTitle: (name: string) => `사용할 곳 메모 ${name}`, // [확인 필요] 제목 “사용할 곳 메모” + 저금 이름
   notesEmpty: '아직 메모가 없어요', // [확인 필요]
   noteAdd: '메모 추가', // [확인 필요] AddRow(+ 아이콘)
   notePaid: '냈어요',
@@ -703,12 +709,12 @@ export const copy = {
   notePaidLabel: (name: string) => `${name} 냈어요`, // 화면 읽기
   notePayKeep: '그대로 둘게요', // [확인 필요]
   notePaidToast: (name: string) => `${name}, 냈다고 표시했어요`, // [확인 필요] 2026-12-17
-  noteNameQ: '모은 금액을 어디에 쓸 거예요?', // W-14a 이름
+  noteNameQ: '모은 금액을 어디에 사용할 거예요?', // W-14a 이름
   noteNamePlaceholder: '예: 예식장 잔금', // [확인 필요]
   noteAmountQ: '얼마쯤 들어요?', // [확인 필요] 예상 금액(선택)
   noteNoAmount: '금액 없이 입력할게요', // [확인 필요]
-  noteTitleNew: '쓸 곳 메모 추가', // [확인 필요] 한 화면 머리 제목
-  noteTitleEdit: '쓸 곳 메모 고치기', // [확인 필요]
+  noteTitleNew: '사용할 곳 메모 추가', // [확인 필요] 한 화면 머리 제목
+  noteTitleEdit: '사용할 곳 메모 고치기', // [확인 필요]
   noteOptional: '입력하지 않아도 돼요', // [확인 필요]
   noteDateQ: '언제 내요?', // [확인 필요]
   noteNoDate: '날짜 없이 입력할게요', // [확인 필요]

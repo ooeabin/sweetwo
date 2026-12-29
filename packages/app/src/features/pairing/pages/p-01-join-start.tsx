@@ -7,11 +7,19 @@ import {
   type JoinResult,
 } from '@sweetwo/api';
 import { isOnline } from '@sweetwo/api';
-import { CodeCells, Illustration, QuestionLayout, QuestionSkeleton, WaitLetter } from '@sweetwo/ui';
+import {
+  CodeCells,
+  Illustration,
+  QuestionLayout,
+  QuestionSkeleton,
+  Sentences,
+  WaitLetter,
+} from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
+import { inviteCopy } from '../../../shared/invite-copy';
 import { toast } from '../../../shared/toast';
 import { paths, prefs, providerName, session, signOut } from '../../auth';
 import { copy } from '../copy';
@@ -243,6 +251,9 @@ export function P01JoinStart() {
       {/* 2026-12-09 사용자 결정 ‘초대 코드는 한 줄로’: 받은 사람 화면에서는 코드 6칸을 보이지 않는다
           (링크로 들어왔으면 코드는 이미 주소에 있고, 화면이 할 일은 편지와 수락 하나뿐).
           막힌 초대·합류 불가 화면에서는 어떤 코드가 막혔는지 알아야 해서 그대로 보인다(위) */}
+      <p className="hg-help">
+        <Sentences>{inviteCopy.sharing}</Sentences>
+      </p>
       {signedIn.data && me.data && (
         <p className="hg-help">
           {copy.joinAs(providerName[me.data.provider])}{' '}

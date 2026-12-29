@@ -17,7 +17,7 @@
 - 달 이동: ‹ › 버튼(넘기기 꺾쇠 `hg-chevnav`: 회색 원 없는 선 꺾쇠 `ink-2` 24, 누르는 칸 44, 2026-11-27 ‘달 넘기기 C안’, 예전 `hg-calsheet__nav` slate 20), 격자를 좌우로 밀기(48px 넘게, 애니메이션 없음 = ‘동작 줄이기’와 같음). 범위 끝에서 비활성(`stone`).
 - 음력(Y-07 경조사만, `calendar` 속성): 격자가 음력 달(1~29 또는 30일)이고 첫 칸은 그날의 양력 요일, 윤달이 있는 달만 ‘윤달’ 칩. 칸 읽기 이름 “음력 2026년 8월 15일”. 값은 음력 연·월·일 그대로. 음력 변환은 core `lunarMonthCells`(korean-lunar-calendar, 2050년까지).
 - 접근성: 격자 `role="grid"`(행 `row`, 칸 `gridcell`, 요일 `columnheader`), 칸 읽기 이름 “2026년 11월 26일 목요일”(core `formatDateReadout`), 고른 날 `aria-selected`. 키보드: ←→ 하루, ↑↓ 한 주(달 끝을 넘으면 달이 바뀜), PageUp/PageDown 한 달, Home/End 그 달 처음·끝, Enter·Space 고름, Esc 닫기. 칸마다 롤링 `tabindex`.
-- 쓰는 곳: Y-07 경조사 추가(양력/음력), W-14a 쓸 곳 메모 ‘언제 내요?’, W-20 받은 날, F-03 만기일(접힌 줄 시트), F-04 만기일 고치기(고르면 바로 저장), F-04a 새 만기일. S-11h 결혼한 날·예정일도 `DateField`(2026-11-26). 연·월만 고르는 곳(W-11d 기한 등)·나가는 날·출생연도·시각은 `PickSheet`(PickSheet.md).
+- 쓰는 곳: Y-07 경조사 추가(양력/음력), W-14a 사용할 곳 메모 ‘언제 내요?’, W-20 받은 날, F-03 만기일(접힌 줄 시트), F-04 만기일 고치기(고르면 바로 저장), F-04a 새 만기일. S-11h 결혼한 날·예정일도 `DateField`(2026-11-26). 연·월만 고르는 곳(W-11d 기한 등)·나가는 날·출생연도·시각은 `PickSheet`(PickSheet.md).
 - 코드: `packages/ui/src/components/DateSheet.tsx`(`DateSheet`, `DateField`, `dateSheetLabels`), 스타일 `bundle.css` ‘폼 날짜 한 줄 + 달력 시트’. 계산은 core `monthCells`, `lunarMonthCells`, `lunarDaySolar`, 표기는 `formatDateDow`, `formatMonthDayDow`, `formatDateReadout`.
 
 ## MonthSheet (2026-11-24 K안, 달력 Y-04 머리 달 이름 “12월”, 2026-11-27 ⌄ 없앰)

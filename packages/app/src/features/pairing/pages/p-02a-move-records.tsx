@@ -48,6 +48,9 @@ export function P02aMoveRecords({
   const mine = (assets.data ?? []).filter(
     (a) => a.owner === 'person' && (a.owner_user_id ?? a.created_by) === m.id && !a.deleted_at,
   );
+  const visibilityOf = (a: (typeof mine)[number]) =>
+    vis[a.id] ?? (a.visibility === 'private' ? 'private' : 'sum');
+  const selected = mine.find((a) => a.id === open);
   const salary = m.monthly_income !== null;
   const day = m.payday_last ? copy.paydayLast : m.payday ? copy.paydayDay(m.payday) : null;
   const c = counts.data ?? { goals: 0, splits: 0, lists: 0 };
@@ -55,7 +58,7 @@ export function P02aMoveRecords({
     if (busy) return;
     setBusy(true);
     try {
-      const all = Object.fromEntries(mine.map((a) => [a.id, vis[a.id] ?? 'sum'])) as Record<
+      const all = Object.fromEntries(mine.map((a) => [a.id, visibilityOf(a)])) as Record<
         string,
         Vis
       >;
@@ -93,7 +96,7 @@ export function P02aMoveRecords({
                 key={a.id}
                 label={a.name}
                 sub={formatWon(a.amount)}
-                value={copy.moveVis[vis[a.id] ?? 'sum']}
+                value={copy.moveVis[visibilityOf(a)]}
                 onClick={() => setOpen(a.id)}
               />
             ))}
@@ -119,15 +122,12 @@ export function P02aMoveRecords({
           {copy.moveCopy}
         </button>
       </p>
-      {open && (
-        <BottomSheet
-          title={copy.moveVisLabel(mine.find((a) => a.id === open)?.name ?? '')}
-          onClose={() => setOpen(null)}
-        >
+      {selected && (
+        <BottomSheet title={copy.moveVisLabel(selected.name)} onClose={() => setOpen(null)}>
           <ChoiceCards<Vis>
-            label={copy.moveVisLabel(mine.find((a) => a.id === open)?.name ?? '')}
-            value={vis[open] ?? 'sum'}
-            onChange={(v) => setVis({ ...vis, [open]: v })}
+            label={copy.moveVisLabel(selected.name)}
+            value={visibilityOf(selected)}
+            onChange={(v) => setVis({ ...vis, [selected.id]: v })}
             onPick={() => setOpen(null)}
             options={(['all', 'sum', 'private'] as Vis[]).map((v) => ({
               value: v,

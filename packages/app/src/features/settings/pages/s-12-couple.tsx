@@ -373,6 +373,7 @@ export function S12Couple() {
             />
           )}
         </div>
+        {state === 'not_joined' && <p className="hg-help">{inviteCopy.sharing}</p>}
         {inviteBlock}
         {pendingBlock}
         {soloBlock}

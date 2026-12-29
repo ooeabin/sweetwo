@@ -36,9 +36,8 @@ import {
   Y04Calendar,
   Y05Budget,
   Y05CareDay,
+  Y06MoneyDates,
   Y07CareAdd,
-  Y08Record,
-  Y09GiftLog,
 } from './features/calendar';
 import {
   S10Settings,
@@ -158,7 +157,7 @@ export const routes: RouteObject[] = [
           ['/salary/items/:id/after', <SavingItemRedirect key="w12a" />],
           ['/salary/items/:id/next', <SavingItemRedirect key="w12b" />],
           // v2.2 같이 모으기와 돈 기록(20 ‘월급 탭 v2.2’, PR 10)
-          ['/salary/items/:id/notes', <W14Notes key="w14" />], // W-14 쓸 곳 메모(저금)
+          ['/salary/items/:id/notes', <W14Notes key="w14" />], // W-14 사용할 곳 메모(저금)
           ['/salary/items/:id/notes/:note', <W14aNoteEdit key="w14a" />], // W-14a
           // W-15·W-15a·묶음 메모·W-12 묶음 축하는 2026-11-30 없앰(ADR 0011): 옛 링크는 W-01 저축·투자 묶음으로
           ['/salary/bundles/*', <Navigate key="w15" to="/salary/plan#saving" replace />],
@@ -233,27 +232,21 @@ export const routes: RouteObject[] = [
             </OnboardingGate>
           </RequireAccount>
         ),
-      }, // Y-05 쓸 금액 수정
+      }, // Y-05 사용할 금액 수정
       {
-        path: '/calendar/day/:id/record/:step?',
+        path: '/calendar/money',
         element: (
           <RequireAccount>
             <OnboardingGate>
-              <Y08Record />
+              <Y06MoneyDates />
             </OnboardingGate>
           </RequireAccount>
         ),
-      }, // Y-08 다녀온 뒤 기록
-      {
-        path: '/calendar/gifts',
-        element: (
-          <RequireAccount>
-            <OnboardingGate>
-              <Y09GiftLog />
-            </OnboardingGate>
-          </RequireAccount>
-        ),
-      }, // Y-09 선물 기록
+      }, // 금융 일정 목록(2026-12-28)
+      // 2026-12-28 사용자 결정 ‘경조사와 선물 기록 같은 헷갈리는 개념 다 없애자’:
+      // 다녀온 뒤 기록(Y-08)과 선물 기록(Y-09)을 없앴다. 옛 주소는 달력으로 보낸다
+      { path: '/calendar/day/:id/record/:step?', element: <Navigate to="/calendar" replace /> },
+      { path: '/calendar/gifts', element: <Navigate to="/calendar" replace /> },
       {
         path: '/notifications',
         element: (
@@ -757,7 +750,7 @@ const SCREEN_DATA: Record<string, ScreenData> = {
   '/assets': assetsData, // F-01 자산 관리
   '/assets/rank': rankData, // F-08 자산 순위
   '/calendar': calendarData, // Y-04 달력
-  '/calendar/gifts': calendarData, // Y-09 선물 기록(캘린더와 같은 재료)
+  '/calendar/money': calendarData, // 금융 일정 목록(2026-12-28, 달력과 같은 재료)
   '/settings': settingsData, // S-10 설정
   '/settings/trash': trashData, // S-21 휴지통
   '/notices': noticesData, // N-04 공지

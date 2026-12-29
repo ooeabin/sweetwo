@@ -17,8 +17,8 @@ async function open(page: Page, path: string) {
 
 // 주소로 바로 연 화면 → 다 그려졌는지 볼 것 → ‹ → 가야 하는 곳
 const CASES: [string, string, (p: Page) => ReturnType<Page['getByText']>, RegExp][] = [
-  ['선물 기록', '/calendar/gifts', (p) => p.getByRole('heading', { name: '선물 기록' }), /\/calendar$/],
-  ['경조사 추가', '/calendar/add/a', (p) => p.getByRole('heading', { name: '경조사 추가' }), /\/calendar$/],
+  // 2026-12-28 ‘일정 추가’로 이름이 바뀜(달력에서는 날짜 시트로 넣지만 이 주소는 고치기 길로 남아 있다)
+  ['일정 추가', '/calendar/add/a', (p) => p.getByRole('heading', { name: '일정 추가' }), /\/calendar$/],
   ['자산 순위', '/assets/rank', (p) => p.getByText(/또래|상위/).first(), /\/assets$/],
   [
     '빠르게 입력하기',

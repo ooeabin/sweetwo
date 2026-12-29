@@ -1871,7 +1871,7 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           ),
         );
       }
-      // G-05 사용 기록: 쓴 돈만큼 꺼내 쓰기 + 사용 완료, 남은 돈 / 남은 돈 다른 목표로
+      // G-05 사용 기록: 사용한 돈만큼 꺼내 쓰기 + 사용 완료, 남은 돈 / 남은 돈 다른 목표로
       if (fn === 'finish_goal_use') {
         const b = body();
         const g = db.goals.find((x) => x.id === b.p_goal);

@@ -83,13 +83,14 @@ test('FormScreen(W-11·W-01e): 섹션 사이 32, 제목과 내용 12, 띠 8 + �
   expect(band.toRow).toBe(8);
 });
 
-test('W-02 포스트잇: 머리 아래 16, 요약과 포스트잇 사이 16', async ({
+test('W-02 포스트잇: 머리 아래 16, 요약 안 12, 요약과 포스트잇 사이 16', async ({
   page,
 }) => {
   await open(page, '/salary');
   await expect(page.locator('.hg-w02paper')).toHaveCount(2);
   expect(await belowHead(page, '.hg-w02summary')).toBe(16);
-  expect(await gap(page, '.hg-w02hero > :last-child', '.hg-w02summary .hg-linetabs')).toBe(16);
+  // 2026-12-28 W-02 요약 정리: 요약 상자 안(금액 줄 ↔ 밑줄 탭)은 12, 상자끼리는 그대로 16
+  expect(await gap(page, '.hg-w02hero > :last-child', '.hg-w02summary .hg-linetabs')).toBe(12);
   // 2026-12-18: 종이는 그림자를 모양대로 주려고 감싼 자리(hg-w02paperwrap) 안에 들어갔다
   expect(await gap(page, '.hg-w02summary', '.hg-w02paperwrap:nth-child(2)')).toBe(16);
   expect(await gap(page, '.hg-w02paperwrap:nth-child(2)', '.hg-w02paperwrap:nth-child(3)')).toBe(16);
@@ -254,7 +255,6 @@ const HEAD_CASES: [string, string][] = [
   ['/salary/plan/current', '.hg-plansum'],
   // 2026-12-04: W-10은 한 화면 입력 틀(금액 칸 + 접힌 줄)이라 첫 상자가 그 폼
   ['/salary/items/goal-h', '.hg-form--inline'],
-  ['/calendar/gifts', '.hg-linetabs'],
   ['/calendar/add', '.hg-form__sec'],
   // 2026-12-02 스테퍼 1단계는 요약 문장 없이 “1/2”부터
   ['/salary/items/new', '.hg-form__stephead'],
