@@ -5,7 +5,7 @@ import {
   rankKeys,
   turnOffRankConsent,
 } from '@sweetwo/api';
-import { Button, PageHeader, SectionHeader, Toggle } from '@sweetwo/ui';
+import { Button, PageHeader, Toggle } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -70,9 +70,9 @@ export function S13Sharing() {
       />
       {/* 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: ③ 자산·부채 공개 범위 묶음은 없앴다(자산은 늘 둘 다 본다) */}
       {/* ④ 자산 순위 같이 보기 */}
+      {/* 2026-12-29: 머리 제목이 이미 ‘자산 순위 같이 보기’라 같은 말을 묶음 머리로 또 쓰지 않는다 */}
       {joined && (
         <section className="hg-stack" style={{ gap: 'var(--space-3)' }}>
-          <SectionHeader title={copy.rankTitle} />
           <div className="hg-card">
             <Toggle
               label={copy.rankToggle}

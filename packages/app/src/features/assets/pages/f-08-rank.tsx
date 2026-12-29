@@ -10,7 +10,6 @@ import {
   type RankPairResponse,
 } from '@sweetwo/core';
 import {
-  Band,
   BottomSheet,
   Button,
   Distribution,
@@ -47,7 +46,7 @@ type Shown = { pct: number; net: number; open: boolean; month: string };
 // F-08 자산 순위 v2.2(23 ‘F-08 자산 순위 v2.2’, 06 7-8, ADR 0009 결정 11).
 // (가) 연결 + 두 사람 모두 동의: 둘의 합 순위. 첫 결과는 광고 없이(record_rank_view), 그 뒤 ‘새로 확인하기’만 보상형 광고.
 //     지금 서버에 연령대 안 분포가 없어 basis = 'all' → “전체 가구 가운데”, “전체 가구 기준이에요”(연령대라고 하지 않음).
-//     분포·다음 칸까지·지난달 대비는 예전 그대로(값은 둘의 합). ‘홈에 보여 주기’ 스위치(기본 끔).
+//     분포·다음 칸까지·지난달 대비는 예전 그대로(값은 둘의 합). ‘홈에 순위 표시’ 스위치(기본 끔).
 // (나) 그 밖: 순위 없이 또래 가구 중간값 한 줄(peer_median, 내 출생연도 연령대), 내 숫자와 나란히 놓지 않음, 광고 없음.
 //     연결이면 “{이름}님과 같이 순위 보기” → F-08c. 출생연도가 없으면 6a ‘출생연도 알려 주기’.
 // 예전 6번 연령대 비교 문장, ‘우리 자산은 전체 가구 중’, 매번 광고는 없앰.
@@ -238,8 +237,10 @@ export function F08Rank() {
   const change = rankChange(r.view.prev?.net ?? null, v.net);
   const prevMonth = r.view.prev ? Number(r.view.prev.month.slice(5, 7)) : null;
   const next = rankNextStep(v.net);
+  // 2026-12-29 사용자 승인 시안 ‘자산 순위 다듬기’(23 F-08 v2.2): 결과 한 덩어리로 — 순위(작은 이름표 + 큰 “상위 n%”)
+  // → 분포 → 출처 + ‘자세히’ → 우리 순자산·전체 가구 중앙값 → 다음 구간까지 남은 금액 → ‘홈에 순위 표시’. 굵은 띠는 없앰
   const body = (
-    <div key="r" className="hg-stack hg-detail">
+    <div key="r" className="hg-stack hg-detail hg-detail--rank" style={{ gap: 0 }}>
       {header}
       {stale && adRow}
       <section aria-label={copy.rankTitle}>
@@ -247,9 +248,7 @@ export function F08Rank() {
           hero
           title={
             <>
-              {copy.rankPairHero1(band)}
-              <br />
-              {copy.rankHero2(v.pct, v.open || rankTopOpen(v.net))}
+              {copy.rankPairHero1(band)} <b>{copy.rankHero2(v.pct, v.open || rankTopOpen(v.net))}</b>
             </>
           }
           note={
@@ -266,31 +265,21 @@ export function F08Rank() {
             ) : undefined
           }
           noteDown={!!change && change.up < 0}
-          sub={copy.rankSource(RANK_BASIS.label)}
+          sub={
+            <>
+              <span>{RANK_BASIS.label}</span>
+              <Button variant="link" onClick={() => setMore(true)}>
+                {copy.rankMore}
+              </Button>
+            </>
+          }
           percentile={100 - v.pct}
           axis={copy.rankAxis}
           youLabel={copy.rankYou}
           ariaLabel={copy.rankAria(v.pct)}
         />
       </section>
-      <div style={{ textAlign: 'center' }}>
-        <Button variant="link" onClick={() => setMore(true)}>
-          {copy.rankMore}
-        </Button>
-      </div>
-      {next && (
-        <>
-          <Band />
-          <StatBlock
-            ariaLabel={copy.rankNextLabel(next.top)}
-            label={copy.rankNextLabel(next.top)}
-            big={copy.rankNextBig(money(next.need, masked))}
-            sub={copy.rankNextSub(money(v.net + next.need, masked), next.top)}
-          />
-        </>
-      )}
-      <Band />
-      <div className="hg-list hg-list--plain">
+      <div className="hg-list hg-list--plain hg-rankvals">
         <ListRow label={copy.rankPairOurs(month)} value={money(v.net, masked)} chevron={false} />
         <ListRow
           label={copy.rankMedian}
@@ -298,7 +287,13 @@ export function F08Rank() {
           chevron={false}
         />
       </div>
-      {/* 23 F-08 v2.2: ‘홈에 보여 주기’(rank_badge_home, H-04 배지) 기본 끔, (가)일 때만 */}
+      {next && (
+        <section className="hg-ranknext" aria-label={copy.rankNextLabel(next.top)}>
+          <span>{copy.rankNextLabel(next.top)}</span>
+          <b>{copy.rankNextBig(money(next.need, masked))}</b>
+        </section>
+      )}
+      {/* 23 F-08 v2.2: ‘홈에 순위 표시’(rank_badge_home, H-04 배지) 기본 끔, (가)일 때만 */}
       <div className="hg-card">
         <Toggle
           label={copy.rankHomeBadge}
@@ -315,17 +310,32 @@ export function F08Rank() {
         />
       </div>
       {more && (
-        <BottomSheet title={copy.rankMoreTitle} onClose={() => setMore(false)}>
-          <div className="hg-stack" style={{ gap: 'var(--space-3)' }}>
+        <BottomSheet
+          title={copy.rankMoreTitle}
+          onClose={() => setMore(false)}
+          actions={
+            <Button
+              variant="link"
+              className="hg-btn--quiet hg-rankmore__close"
+              onClick={() => setMore(false)}
+            >
+              {copy.rankMoreClose}
+            </Button>
+          }
+        >
+          {/* 2026-12-29 시안: 무엇을 무엇과 비교했는지 → 중간값의 뜻과 값 → 다음 구간의 기준 금액 → 출처 */}
+          <div className="hg-stack hg-rankmore" style={{ gap: 'var(--space-3)' }}>
             <p className="hg-help" style={{ margin: 0 }}>
-              {copy.rankAxisHelp}
+              {copy.rankMoreCompare(band)}
             </p>
             <p className="hg-help" style={{ margin: 0 }}>
-              {copy.rankPairNote}
+              {copy.rankMoreMedian(money(RANK_BASIS.medianNet, masked))}
             </p>
-            <p className="hg-help" style={{ margin: 0 }}>
-              {copy.rankPairBasis(band)}
-            </p>
+            {next && (
+              <p className="hg-help" style={{ margin: 0 }}>
+                {copy.rankMoreNext(next.top, money(v.net + next.need, masked))}
+              </p>
+            )}
             <p className="hg-help" style={{ margin: 0 }}>
               {copy.rankBasis(RANK_BASIS.label, formatYm(RANK_BASIS.asOf.slice(0, 8) + '01'))}
             </p>

@@ -96,7 +96,7 @@
 | `app_lock_answered` | result(on/later) |
 | `rank_viewed` | first_free, ad_result(`rewarded` / `closed` / `failed` / `none`), mode(pair/peer_median) |
 | `rank_consent_requested` / `_answered` / `_turned_off` | result(requested: `sent` / `failed`, answered: `accepted` / `declined` / `expired`, turned_off는 속성 없음) |
-| `rank_badge_toggled` | on(F-08 ‘홈에 보여 주기’) |
+| `rank_badge_toggled` | on(F-08 ‘홈에 순위 표시’) |
 | `quick_assets_saved` | count(채운 칸 수), has_debt, total_band, share(`all` / `sum` / `private`) |
 | `asset_share_answered` | share(`all` / `sum` / `private`), count(바꾼 자산 수). F-03e 연결할 때(2026-11-16 5차 검토 B5) |
 | `auto_pay_asked` | screen_id(W-11, W-01d, W-01 줄 추가·줄 설정), answer |

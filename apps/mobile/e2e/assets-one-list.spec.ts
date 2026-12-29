@@ -214,7 +214,7 @@ test('F-01 폴더 홈: 자산·부채 머리글과 묶음 폴더 타일, 하위 
   await expect(debtBlock.getByRole('button', { name: '부채 추가' })).toBeVisible();
 
   // 2026-12-21 사용자 결정: 순위 줄은 이 화면에서 없앴다(홈 티저 H-17로만 간다)
-  await expect(page.getByRole('button', { name: '또래 가구와 자산 비교해 보기' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '우리 자산 비교하기' })).toHaveCount(0);
   await expect(page.getByText('달마다 순자산')).toHaveCount(0);
   // 2026-12-21 폴더 타일: 이름 15/700 + 그 아래 합계 13 slate
   await expect(realEstate.locator('.hg-folder__title')).toHaveText('부동산');

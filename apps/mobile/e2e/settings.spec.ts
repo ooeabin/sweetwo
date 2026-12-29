@@ -681,7 +681,7 @@ const myStock = (db: MemDb, extra: Record<string, unknown> = {}) =>
     ...extra,
   });
 
-test('공개 범위(S-13): 자산 공개는 없애고 순위 같이 보기만(2026-12-22 사용자 결정)', async ({
+test('자산 순위 같이 보기(S-13): 설정 홈 줄은 켜짐·꺼짐 값, 화면에는 스위치 하나(2026-12-29)', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
@@ -690,7 +690,9 @@ test('공개 범위(S-13): 자산 공개는 없애고 순위 같이 보기만(20
   myStock(db);
   const v = await mockV22Settings(page, db, NOW);
   await open(page, info.project.name === 'narrow');
-  const row = page.getByRole('button', { name: /공개 범위/ });
+  // 2026-12-29 사용자 결정: 설정 홈 줄 이름이 ‘공개 범위’ → ‘자산 순위 같이 보기’(값은 켜짐·꺼짐)
+  const row = page.getByRole('button', { name: /자산 순위 같이 보기/ });
+  await expect(row).toContainText(/켜짐|꺼짐/);
   await row.click();
   await expect(page).toHaveURL(/\/settings\/visibility$/);
   // 0번 보이는 모습 보기·① 내 월급 계획·② 같이 모으기 묶음 공개는 없음

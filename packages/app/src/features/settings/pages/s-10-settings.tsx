@@ -72,13 +72,13 @@ export function S10Settings() {
         />
       </div>
       <div className="hg-list">
+        {/* 2026-12-29 사용자 결정 ‘공개 범위 화면이 껍데기만 남았다’: 자산 공개 범위(2026-12-22)와
+            월 수입 계획 공개 단계(ADR 0011)를 없앤 뒤 남은 것은 ‘자산 순위 같이 보기’ 하나뿐이라
+            화면으로 들어가지 않고 여기서 바로 켜고 끈다(‘금액 가리기’와 같은 모양) */}
         {c.joined && (
           <ListRow
-            label={copy.rows.visibility}
-            value={
-              // 2026-11-30 v3(25 S-10): 자산·부채 새 항목 기본값 이름(안 골랐으면 값 없음)
-              d.me.asset_share_default ? copy.assetVisShort[d.me.asset_share_default] : undefined
-            }
+            label={copy.rows.rank}
+            value={copy.rankState(d.me.rank_consent)}
             soft
             onClick={() => nav('/settings/visibility')}
           />
