@@ -79,84 +79,12 @@ test('사진 주소가 안 열리면 깨진 그림 대신 기본 고양이: 설�
   await expect(profile.locator('img')).toHaveAttribute('src', /avatar-cat-yellow/);
 
   await page.goto('/settings/me');
-  const big = page.locator('.hg-avatar-edit .hg-avatar');
-  await expect(big).toHaveClass(/hg-avatar--xl/);
+  // 2026-12-28 사용자 결정 ‘프로필 사진 직접 등록 제거, 지정된 사진으로 고정’: 큰 고양이 그림만 보인다
+  const big = page.locator('.hg-avatar--xl').first();
   await expect(big.locator('img')).toHaveAttribute('src', /avatar-cat-yellow/);
   await expect
     .poll(() => big.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
-  await page.getByRole('button', { name: '프로필 사진' }).click();
-  const options = page.getByRole('dialog', { name: '프로필 사진' });
-  await expect(options.getByRole('button', { name: '사진 지우기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '프로필 사진' })).toHaveCount(0);
   await axe(page);
 });
-
-test('직접 올린 프로필 사진은 기본 고양이보다 먼저 표시', async ({ page }) => {
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  seed(db, { me: '은호', partner: '예빈' });
-  await page.goto('/settings/me');
-  const big = page.locator('.hg-avatar-edit .hg-avatar');
-  await expect(big.locator('img')).toHaveCount(1);
-  await expect(big).toHaveClass(/hg-avatar--photo/);
-  await expect(big.locator('img')).toHaveAttribute('alt', '은호');
-  await page.goto('/settings/couple');
-  const avatars = page.locator('.hg-avatars--lap img');
-  await expect(avatars.nth(0)).toHaveAttribute('src', /chanwoo\.jpg/);
-  await expect(avatars.nth(1)).toHaveAttribute('src', /avatar-cat-black/);
-});
-
-for (const [label, patch, invite] of [
-  ['연결됨', {}, false],
-  ['연결 해제 대기', { couple_state: 'unlink_pending' }, false],
-  // 2026-12-07 ADR 0013: ‘초대 중’(미합류) 줄은 뺌 — 앱은 둘이어야 시작하므로 그 상태가 없고,
-  // 연결을 끊고 혼자 쓰는 사람(solo)에게는 파트너 원 자체가 없어 두 원 겹침을 볼 자리가 아니다
-] as const) {
-  for (const isStarter of [true, false]) {
-    test(`우리 둘(S-12) ${label}, ${isStarter ? '시작한 사람' : '합류한 사람'}: 노랑·검정 순으로 4px 겹침`, async ({
-      page,
-    }) => {
-      await page.clock.setFixedTime(NOW);
-      const db = await mockOnboarding(page, { now: NOW });
-      seed(db, { me: '찬우', partner: '예빈' });
-      db.me.avatar_path = null;
-      Object.assign(db.space ?? {}, patch, { created_by: isStarter ? db.me.id : db.partner?.id });
-      if (invite)
-        db.invites.push({
-          code: 'K7M2QX',
-          expires_at: '2026-10-22T00:00:00Z',
-          used_at: null,
-          reserved_by: null,
-          reserved_until: null,
-        });
-      if (label === '연결 해제 대기')
-        db.unlinks.push({
-          id: 'u1',
-          space_id: 'space-1',
-          requested_by: db.me.id,
-          requested_at: '2026-10-05T01:00:00Z',
-          deadline: '2026-10-19',
-          ratio: 50,
-          plan: [],
-          status: 'pending',
-          cancelled_at: null,
-          confirmed_at: null,
-        });
-      await page.goto('/settings/couple');
-      const stack = page.locator('.hg-avatars--lap');
-      const avatars = stack.locator('img');
-      await expect(avatars.nth(0)).toHaveAttribute('src', /avatar-cat-yellow/);
-      await expect(avatars.nth(1)).toHaveAttribute('src', /avatar-cat-black/);
-
-      const [first, second] = await Promise.all([
-        avatars.nth(0).boundingBox(),
-        avatars.nth(1).boundingBox(),
-      ]);
-      expect(first?.width).toBe(40);
-      expect(second?.width).toBe(40);
-      expect(first && second && first.x + first.width - second.x).toBeCloseTo(4, 0);
-      await expect(stack.locator('.hg-avatar').nth(1)).toHaveCSS('box-shadow', /0px 0px 0px 2px/);
-      await axe(page);
-    });
-  }
-}

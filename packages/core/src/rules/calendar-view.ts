@@ -6,18 +6,26 @@ import type { MoneyKind } from './calendar';
 
 /** 경조사 그림 키 12개(docs/design/assets/Illustrations.md 10번 1~12). 순서 = Y-07 그림 고르기 격자 순서 */
 export const CARE_ART_KEYS = [
-  'cake',
+  // 2026-12-28 사용자 결정 ‘하트를 제일 처음으로 옮기고 기본 선택 이모지로’
   'heart',
-  'diamond',
+  // 2026-12-29 사용자 결정 ‘밥상·카네이션·청사초롱 같은 것 대신 여행 등 좀 더 일상적인 걸로’:
+  // 제사·명절 느낌의 그림(users-three 밥상, flower-tulip 카네이션, moon-stars 청사초롱, house 리스)을 빼고
+  // 이미 있는 일상 그림(여행·밥 약속·카페·데이트·모임·취미·장보기·운동·반려동물(냥이 발자국)·캠핑)으로 채웠다
+  'cake',
   'gift',
-  'flower-tulip',
-  'confetti',
-  'users-three',
-  'house',
+  'diamond',
+  'pick-travel',
+  'pick-camping',
+  'spend-eat-out',
+  'spend-date',
+  'pick-gathering',
+  'pick-hobby',
+  'pick-shopping',
+  'spend-exercise',
+  'spend-cafe',
+  'paw-cat',  // 2026-12-29 사용자 결정 ‘강아지 발자국 대신 냥이 발자국으로’
   'baby',
   'graduation-cap',
-  'airplane-tilt',
-  'moon-stars',
 ] as const;
 export type CareArtKey = (typeof CARE_ART_KEYS)[number];
 
@@ -26,9 +34,10 @@ const CARE_ART_DEFAULT: Record<string, CareArtKey> = {
   birthday: 'cake',
   anniversary: 'diamond',
   dating_anniversary: 'heart',
-  seollal: 'moon-stars',
-  chuseok: 'moon-stars',
-  parents_day: 'flower-tulip',
+  // 2026-12-29: 명절·어버이날 그림을 일상 그림으로 바꾸면서 기본값은 모두 선물로
+  seollal: 'gift',
+  chuseok: 'gift',
+  parents_day: 'gift',
   event: 'gift',
   custom: 'gift',
 };
@@ -98,6 +107,43 @@ export function dayArt<T>(arts: readonly (T | null)[]): { first: T; more: number
 export function weekIndexOf(dates: readonly string[], selected: string): number {
   const i = dates.indexOf(selected);
   return i < 0 ? 0 : Math.floor(i / 7);
+}
+
+/**
+ * 공휴일 이름별 그림(2026-12-28 사용자 결정 ‘공휴일에는 어울리는 아이콘들 각각, 크리스마스면 트리 이런 식으로’).
+ * 이름에 이 말이 들어가면 그 그림을 쓴다(먼저 맞는 것 하나). 아무것도 맞지 않으면 기본 `holiday`
+ */
+const HOLIDAY_ART: readonly (readonly [string, string])[] = [
+  ['성탄', 'holiday-christmas'],
+  ['크리스마스', 'holiday-christmas'],
+  ['어린이', 'holiday-children'], // 색종이 바람개비(2026-12-29: 풍선이 잘 안 보여 바꿈)
+  ['근로자', 'holiday-labor'], // 노란 안전모
+  ['노동절', 'holiday-labor'],
+  ['부처님', 'holiday-buddha'],
+  ['석가', 'holiday-buddha'],
+  // 2026-12-28 사용자 결정 ‘공휴일마다 이모지 다 다르게(대체공휴일만 같게), 공휴일 특성 반영’
+  ['삼일', 'holiday-national'], // 태극기
+  ['3·1', 'holiday-national'],
+  ['제헌', 'holiday-national'],
+  ['광복', 'holiday-liberation'], // 무궁화
+  ['개천', 'holiday-gaecheon'], // 돌 제단
+  ['한글', 'holiday-hangeul'], // 훈민정음 책
+  ['현충', 'holiday-memorial'], // 추모 초
+  ['신정', 'holiday-newyear'], // 해돋이
+  ['새해', 'holiday-newyear'],
+  ['1월 1일', 'holiday-newyear'],
+  // 기념일(2026-12-29, 쉬지 않는 날): 어버이날은 카네이션 — 일정 고르기 목록에서는 뺐지만 그림 파일은 그대로 쓴다
+  ['어버이', 'flower-tulip'],
+  ['스승', 'graduation-cap'],
+  ['부부의', 'heart'],
+  ['성년', 'cake'],
+  ['설', 'holiday-seol'],
+  ['추석', 'holiday-chuseok'],
+];
+/** 그 공휴일에 어울리는 그림 키(없으면 공통 `holiday`) */
+export function holidayArtKey(name: string): string {
+  const k = HOLIDAY_ART.find(([word]) => name.includes(word));
+  return k ? k[1] : 'holiday';
 }
 
 /** 연휴 그림 키 2개(2026-11-26): 연휴의 모든 날 칸에 같은 그림. 파일이 없으면 안 그림 */

@@ -1,7 +1,7 @@
 -- pgTAP: 만기된 돈 정리(23 F-04a), 만기일 당일·연말정산 알림(14). 찬우(시작한 사람), 예빈(합류한 사람)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(11);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -70,6 +70,22 @@ reset role;
 -- 연말정산: 1월 둘째 주 월요일(2027-01-11), 결혼한 커플 두 사람
 delete from public.notification;
 select is(public.send_morning_notifications('2027-01-11'), 2, '연말정산 준비 둘 다');
+
+-- 같은 만기일에 공개·총액만·숨김 전세 보증금이 겹쳐도 개인 계약의 상세 주소는 명의자만 받는다.
+insert into public.asset (space_id, side, grp, kind, name, amount, owner, owner_user_id, maturity_date, visibility)
+  select u.space_id, 'asset', 'real_estate', 'deposit_money', v::text, 100000000, 'person', u.id, '2027-10-05', v
+  from public.app_user u cross join unnest(enum_range(null::public.asset_visibility)) v
+  where u.id = '11111111-1111-1111-1111-111111111111';
+select public.send_morning_notifications('2027-04-05');
+select results_eq(
+  $$ select n.user_id, a.visibility::text from public.notification n
+     join public.asset a on n.target = '/assets/' || a.id where n.kind = 'jeonse_end'
+     order by n.user_id, a.visibility::text $$,
+  $$ values ('11111111-1111-1111-1111-111111111111'::uuid, 'all'),
+            ('11111111-1111-1111-1111-111111111111'::uuid, 'private'),
+            ('11111111-1111-1111-1111-111111111111'::uuid, 'sum'),
+            ('22222222-2222-2222-2222-222222222222'::uuid, 'all') $$,
+  '전세 만기 알림은 전체 공개한 계약만 파트너에게도 보낸다');
 
 select * from finish();
 rollback;

@@ -25,8 +25,6 @@ export const copy = {
     assets: '자산 관리',
     rank: '자산 순위',
     calendar: '캘린더',
-    calMonth: '달력',
-    gifts: '선물 기록',
     invite: '초대하기',
     notice: '공지',
     noticeNew: '새 공지', // [확인 필요] 서랍 ‘공지’ 줄 새 알림 점의 화면 읽기 글자
@@ -43,7 +41,7 @@ export const copy = {
   noticeClose: '닫기', // [확인 필요]
   addSaving: '저축·투자', // [확인 필요] 2026-11-09
   addAsset: '자산·부채',
-  addCare: '경조사·기념일',
+  addCare: '일정',
   cmdPlaceholder: '찾을 화면이나 할 일을 입력해요',
   cmdEmpty: '맞는 결과가 없어요',
   // 검색 아래 키 안내(넓은 창, 2026-11-03)
@@ -59,7 +57,7 @@ export const copy = {
   cmdLock: '잠그기',
   cmdSavings: '저축·투자',
   cmdAssets: '자산·부채',
-  cmdCares: '경조사·기념일',
+  cmdCares: '일정',
   offlineTitle: '연결이 끊겼어요',
   offlineBody: '다시 연결되면 이어서 볼 수 있어요',
   offlineCached: '오프라인',

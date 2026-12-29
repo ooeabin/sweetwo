@@ -14,7 +14,7 @@ import { useEffect } from 'react';
 
 // 2026-12-17 사용자 결정 ‘모은 금액 없애기’: 돈 움직임(goal_move)과 사유 읽기는 없앴다
 
-/** 저금 하나의 쓸 곳 메모 */
+/** 저금 하나의 사용할 곳 메모 */
 export const useSavingNotes = (o: { goalId: string }) =>
   useQuery({
     queryKey: qk.savingNotes(o),
@@ -22,7 +22,7 @@ export const useSavingNotes = (o: { goalId: string }) =>
     enabled: !!o.goalId,
   });
 
-/** 쓸 곳 메모가 바뀐 뒤 다시 읽기(저축·투자, 메모) */
+/** 사용할 곳 메모가 바뀐 뒤 다시 읽기(저축·투자, 메모) */
 export const refreshSaving = (qc: QueryClient) =>
   Promise.all(
     [...savingKeys, ['pay_check_line'], ['pay_checklist']].map((k) =>
@@ -35,7 +35,7 @@ export const refreshMoneyIn = (qc: QueryClient) =>
   Promise.all(moneyInKeys.map((k) => qc.invalidateQueries({ queryKey: [...k] })));
 
 /**
- * 상대가 쓸 곳 메모를 바꾸면(Realtime saving_note) 바로 다시 읽음. 수입 입력하기(money_in)도.
+ * 상대가 사용할 곳 메모를 바꾸면(Realtime saving_note) 바로 다시 읽음. 수입 입력하기(money_in)도.
  * W-10, W-14에서 한 번
  */
 export function useTogetherRealtime(spaceId: string | null | undefined) {

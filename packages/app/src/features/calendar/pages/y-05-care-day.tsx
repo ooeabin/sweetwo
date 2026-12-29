@@ -1,25 +1,20 @@
 import {
-  fetchCarePhotos,
   qk,
   trashCareDay,
   updateCareDay,
-  type CareDay,
 } from '@sweetwo/api';
-import { dday, formatMonthDay, nextCareDate, quickChips, solarToLunar } from '@sweetwo/core';
+import { dday, formatMonthDay, nextCareDate, quickChips } from '@sweetwo/core';
 import {
   AmountInput,
-  Button,
   Field,
   ListRow,
   Menu,
   PageHeader,
   QuestionLayout,
-  SegChoice,
   StatBlock,
-  StickyBar,
   QuestionSkeleton,
 } from '@sweetwo/ui';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
@@ -28,7 +23,6 @@ import { sharedCopy } from '../../../shared/copy';
 import { money, useMask } from '../../../shared/mask';
 import { toast } from '../../../shared/toast';
 import { LoadingFrame, MainFrame } from '../../frame';
-import { flowStart } from '../../../shared/flow-exit';
 import { copy } from '../copy';
 import { trackCareShared, useCalendarData } from '../data';
 import { CalendarLoadError } from '../frame';
@@ -37,8 +31,6 @@ import { startCareEdit } from './y-07-care-add';
 const ALERTS = [30, 14, 7, 0];
 
 /** 이번 회차 상태: 정한 날짜가 이번 회차와 다르면 ‘아직’ */
-const statusOf = (c: CareDay, date: string | null) =>
-  c.status_on && date && c.status_on === date ? c.status : 'todo';
 
 // Y-05 경조사 상세(24 Y-05, 재기획): 제목(이름, 날짜, 음력이면 “(음력 8월 3일)”, D-day) + ‘수정’(이름·날짜 → Y-07 화면),
 // 금액 메모(수정 = Q3, 계산에 안 들어감), 반복, 준비 상황(아직 / 준비 중 / 다녀왔어요 → Y-08, 기록 없이 7일 지나면 ‘지남’ + ‘기록하기’),
@@ -54,50 +46,14 @@ export function Y05CareDay() {
   const { masked } = useMask();
   const m = (x: number) => money(x, masked);
   const [memo, setMemo] = useState<string | null>(null);
-  // 준비 상황 칩을 저장하는 동안 누른 칩을 바로 고른 것으로(2026-11-06)
-  const [picking, setPicking] = useState<'todo' | 'preparing' | null>(null);
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기는 늘 확인창(휴지통으로 가니 되살릴 수 있다고 알려 줌)
   const removeAsk = useRemoveConfirm({ body: sharedCopy.removeTrashBody });
-  const photos = useQuery({ queryKey: qk.carePhotos, queryFn: fetchCarePhotos });
   // 못 불러오면 목록으로 튕기지 않고 오류 카드 + ‘다시 시도’(2026-11-12 S9-02)
   if (c.failed) return <CareDayError onBack={goBack} onRetry={c.retry} />;
   if (c.loading) return <LoadingFrame sub="detail" current={'calendar'} />;
   const care = c.cares.find((x) => x.id === id);
   if (!care) return <Navigate to="/calendar" replace />;
   const date = nextCareDate(care, c.today);
-  const lunar = care.date_rule === 'lunar_yearly' && date ? solarToLunar(date) : null;
-  const st = statusOf(care, date);
-  const overdue = c.overdue.find((x) => x.care.id === care.id)?.date ?? null;
-  // 기록 화면(Y-08)으로. 저장하면 여기로 되돌아오게 흐름 표시를 넘긴다(shared/flow-exit.ts)
-  const record = (on?: string, edit = false) =>
-    nav(`/calendar/day/${care.id}/record/a${on ? `?on=${on}${edit ? '&edit=1' : ''}` : ''}`, {
-      state: flowStart(),
-    });
-  // 이번 회차를 기록했는지(기록이 있거나 상태가 ‘다녀왔어요’): 했으면 준비 상황·‘다녀왔어요’ 대신 기록 요약
-  const rec = date
-    ? c.records.find((r) => r.care_day_id === care.id && r.occurs_on === date)
-    : undefined;
-  const recorded = !!rec || (st === 'done' && !overdue);
-  const needRecord = !recorded && (!!overdue || (!!date && date <= c.today));
-  const recPhotos = rec ? (photos.data ?? []).filter((p) => p.care_record_id === rec.id).length : 0;
-  const recGifts = rec
-    ? (['cash', 'gift', 'meal'] as const)
-        .filter((g) => rec.gifts.includes(g))
-        .map((g) => (g === 'gift' && rec.gift_name ? rec.gift_name : copy.gifts[g]))
-        .join(', ')
-    : '';
-  const recMemo = rec?.memo?.split('\n')[0]?.trim() ?? '';
-  // 작년에는(6번): 지난 회차 기록
-  const last = c.records.find((r) => r.care_day_id === care.id && (!date || r.occurs_on < date));
-  const lastGift = last
-    ? (last.gift_name ??
-      (last.gifts.includes('cash')
-        ? copy.gifts.cash
-        : last.gifts.includes('meal')
-          ? copy.gifts.meal
-          : null))
-    : null;
-
   const refresh = () => qc.invalidateQueries({ queryKey: qk.careDays });
   type Patch = Parameters<typeof updateCareDay>[1];
   // 고치면 Toast “고쳤어요”(2026-12-04 사용자 결정으로 ‘되돌리기’는 없앰: 값 수정은 그냥 저장).
@@ -162,7 +118,6 @@ export function Y05CareDay() {
           sub={
             <>
               {date ? formatMonthDay(date) : copy.noDate}
-              {lunar && ` ${copy.lunarOf(lunar.month, lunar.day, lunar.leap)}`}
             </>
           }
         />
@@ -178,56 +133,8 @@ export function Y05CareDay() {
           value={care.date_rule === 'once' ? copy.repeatOnce : copy.repeatYearly}
         />
       </div>
-      {recorded ? (
-        // 기록을 마친 회차(2026-11-24 구역 4): 준비 상황·‘다녀왔어요’ 없이 기록 요약 + ‘기록 고치기’
-        rec && (
-          <section className="hg-stack" aria-label={copy.recordSection}>
-            <span className="hg-card__label">{copy.recordSection}</span>
-            <div className="hg-list">
-              <ListRow label={copy.recordSpent} value={m(rec.amount)} />
-              {recGifts && <ListRow label={copy.recordGifts} value={recGifts} />}
-              {recPhotos > 0 && (
-                <ListRow label={copy.photos} value={copy.giftedPhotos(recPhotos)} />
-              )}
-              {recMemo && <ListRow label={copy.memo} sub={recMemo} />}
-            </div>
-            <button
-              type="button"
-              className="hg-btn hg-btn--link"
-              style={{ alignSelf: 'flex-start' }}
-              onClick={() => record(date ?? undefined, true)}
-            >
-              {copy.recordEdit}
-            </button>
-          </section>
-        )
-      ) : (
-        <section className="hg-stack" aria-label={copy.status}>
-          <span className="hg-card__label">{copy.status}</span>
-          {overdue ? (
-            <p className="hg-help" style={{ margin: 0 }}>
-              {copy.overdue}, {formatMonthDay(overdue)}
-            </p>
-          ) : (
-            // 칩은 ‘아직’ ‘준비 중’만(2026-11-04). 고르기는 SegChoice(2026-11-24 구역 4). ‘다녀왔어요’는 그날부터 아래 고정 주 버튼
-            <SegChoice<'todo' | 'preparing'>
-              label={copy.status}
-              value={
-                (picking ?? (st === 'preparing' ? 'preparing' : 'todo')) as 'todo' | 'preparing'
-              }
-              items={(['todo', 'preparing'] as const).map((k) => ({
-                value: k,
-                label: copy.statuses[k],
-              }))}
-              onChange={(k) => {
-                if (picking) return;
-                setPicking(k);
-                void patch({ status: k, status_on: date }).finally(() => setPicking(null));
-              }}
-            />
-          )}
-        </section>
-      )}
+      {/* 2026-12-28 사용자 결정 ‘경조사와 선물 기록 같은 헷갈리는 개념 다 없애자’:
+          준비 상황·‘다녀왔어요’ 기록 요약은 없앴다(일정은 날짜·이름·금액 메모·미리 알림만) */}
       <section className="hg-stack" aria-label={copy.alerts}>
         <span className="hg-card__label">{copy.alerts}</span>
         {/* 2026-11-04 미리 알림은 체크 목록(여러 개 고름) */}
@@ -260,11 +167,6 @@ export function Y05CareDay() {
           })}
         </div>
       </section>
-      {last && lastGift && (
-        <p className="hg-help" style={{ margin: 0 }}>
-          {copy.lastYear(lastGift, m(last.amount))}
-        </p>
-      )}
       <Field
         className="hg-input--line"
         label={copy.memo}
@@ -279,20 +181,7 @@ export function Y05CareDay() {
       />
     </div>
   );
-  // 아래 고정 주 버튼 하나: 그날부터 ‘다녀왔어요’, 지남은 ‘기록하기’(2026-11-24 구역 4, 예전 화면 중간 버튼)
-  const body = needRecord ? (
-    <div className="hg-stack hg-detail" style={{ gap: 0 }}>
-      {header}
-      <div className="hg-page">
-        {content}
-        <StickyBar>
-          <Button variant="primary" block onClick={() => record(overdue ?? date ?? undefined)}>
-            {overdue ? copy.recordNow : copy.statuses.done}
-          </Button>
-        </StickyBar>
-      </div>
-    </div>
-  ) : (
+  const body = (
     <div className="hg-stack">
       {header}
       {content}

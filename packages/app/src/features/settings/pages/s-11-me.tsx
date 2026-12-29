@@ -1,3 +1,4 @@
+import type { BaseDay } from '@sweetwo/core';
 import { useState } from 'react';
 import {
   cancelSalaryChange,
@@ -8,16 +9,15 @@ import {
   updateSpace,
 } from '@sweetwo/api';
 import {
-  coupleBaseDay,
   formatDateFull,
   formatWon,
   normalizeMarriage,
   salaryChangeMonthsAhead,
   salaryChangeState,
   todayKst,
-  type BaseDay,
 } from '@sweetwo/core';
 import {
+  Avatar,
   Badge,
   Button,
   ListRow,
@@ -34,7 +34,6 @@ import { signOut } from '../../auth';
 import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
-import { ProfilePhoto } from '../profile-photo';
 
 // S-11 내 정보와 월급(25, 재기획): 프로필 사진(이 화면에서 저장), 이름(→ S-11a), 로그인, 알림 이메일(→ S-11b),
 // 두 사람 사이(→ S-11g), 결혼한 날·예정일(→ S-11h), 출생연도(→ S-11i).
@@ -52,13 +51,9 @@ export function S11Me() {
   const [cancelling, setCancelling] = useState(false);
   if (d.loading || !d.me || !d.c || !d.space) return <LoadingFrame sub="settings" current={null} />;
   const { me, c, space: sp } = d;
-  const later = coupleBaseDay(c);
-  const base: BaseDay | null =
-    sp.joint_cycle_day === null ? later : sp.joint_cycle_day === 31 ? 'last' : sp.joint_cycle_day;
   const dayText = (x: BaseDay | null) =>
     x === null ? '' : x === 'last' ? copy.lastDay : copy.dayN(x);
   const man = (v: number | null) => (v === null ? '' : formatWon(v));
-  const locked = sp.couple_state === 'unlink_pending';
   const married = sp.marriage_status === 'married';
   // 옛 ‘같이 살아요’(living_together)는 ‘연애 중이에요’로 보임(2026-11-30 3지선다)
   const relation = normalizeMarriage(sp.marriage_status);
@@ -103,7 +98,11 @@ export function S11Me() {
         backTo={copy.title}
         onBack={goBack}
       />
-      <ProfilePhoto me={me} spaceId={sp.id} name={c.myName} starter={c.starter} />
+      {/* 2026-12-28 사용자 결정 ‘프로필 사진 직접 등록 그냥 안 되게 제거, 지정된 프로필 사진으로 항상 고정’:
+          사진 올리기·바꾸기는 없애고 정해진 고양이 아바타만 보여 준다 */}
+      <div className="hg-row" style={{ justifyContent: 'center' }}>
+        <Avatar name={c.myName} no={c.starter ? 1 : 2} size="xl" />
+      </div>
       <div className="hg-list">
         <ListRow
           label={copy.nickname}
@@ -217,24 +216,9 @@ export function S11Me() {
               </Button>
             </div>
           )}
-          {/* 파트너가 합류해 연결됐을 때만(고를 날이 두 월급날, 25 S-11 8번 v3) */}
-          {c.joined && (
-            <ListRow
-              label={copy.planDay}
-              value={
-                <>
-                  {dayText(base)}
-                  {base !== null && base === later && (
-                    <span className="hg-tag" style={{ marginLeft: 'var(--space-2)' }}>
-                      {copy.laterPayday}
-                    </span>
-                  )}
-                </>
-              }
-              soft
-              onClick={locked ? undefined : () => nav('/settings/me/plan-day')}
-            />
-          )}
+          {/* 2026-12-28 사용자 결정 ‘이 기능 이제 필요 없잖아’: 확인 목록 일정을 없애며
+              ‘월 수입날 확인 목록 만드는 날’ 줄도 뺐다(S-11d 화면은 남겨 두되 길을 없앰) */}
+
         </div>
         <Toggle
           label={copy.holidayShift}

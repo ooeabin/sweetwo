@@ -3,7 +3,7 @@ import { formatDot2, kstDateOf, todayKst } from '@sweetwo/core';
 import { BottomSheet, Button, Field, TransferRow } from '@sweetwo/ui';
 import { MoneyField } from './money-field';
 import { useState, type ReactNode } from 'react';
-import { money, useMask } from '../../shared/mask';
+import { MASKED, money, useMask } from '../../shared/mask';
 import { toast } from '../../shared/toast';
 import { copy } from './copy';
 import { useCheck, type CheckEntry, type CheckResult } from './data';
@@ -37,7 +37,7 @@ const lineNote = (l: PayCheckLine): string | undefined => l.note ?? undefined;
 
 /**
  * 체크가 끝난 뒤 Toast(20 W-02 4·5번, 2026-11-12): 체크리스트가 이번에 끝났으면 그 하나만 “{월}월 {일}일 월급, 계획대로 됐어요”
- * (‘못 함’이 섞이면 “…마쳤어요”), 아니면 줄 Toast(저금 “{이름}에 {금액} 더했어요”, 지출 “체크했어요”, 건너뜀 “{이름}, 이번 달은 건너뛰었어요”).
+ * (‘못 함’이 섞이면 “…마쳤어요”), 아니면 줄 Toast(저금 “{이름} {금액}으로 체크했어요”, 지출 “체크했어요”, 건너뜀 “{이름}, 이번 달은 건너뛰었어요”).
  * 2026-12-04 사용자 결정으로 ‘되돌리기’는 없앰: 줄을 다시 누르면 체크가 풀린다
  */
 export function checkToast(
@@ -56,7 +56,11 @@ export function checkToast(
   if (res.r === 'closed') return toast(copy.closed);
   if (res.finish) return toast(copy.monthFinished(res.finish.start, res.finish.kind));
   if (o.to === 'skipped') return toast(copy.skippedDone(o.name));
-  toast(o.line.kind === 'saving' ? copy.addedToGoal(o.goalName ?? o.name, o.amount) : copy.checked);
+  toast(
+    o.line.kind === 'saving' && o.amount !== MASKED
+      ? copy.savingChecked(o.goalName ?? o.name, o.amount)
+      : copy.checked,
+  );
 }
 
 /**
@@ -88,7 +92,7 @@ export function CheckLine({
 }: {
   line: PayCheckLine;
   name: string;
-  /** 토스트 “{이름}에 {금액} 더했어요”의 저금 항목 이름(줄 글자가 이름이 아닌 곳: 저금 항목 상세) */
+  /** 토스트 “{이름} {금액}으로 체크했어요”의 저금 항목 이름(줄 글자가 이름이 아닌 곳: 저금 항목 상세) */
   goalName?: string;
   personName: (id: string | null) => string | null;
   meId: string | undefined;
@@ -138,7 +142,6 @@ export function CheckLine({
   const [otherOpen, setOtherOpen] = useState(false);
   const [otherAmount, setOtherAmount] = useState<number | null>(null);
   const [otherNote, setOtherNote] = useState('');
-  // 2026-12-18 사용자 결정 “줄 긋기 애니메이션은 완료 시점 한 번만”: 이 화면에서 방금 끝낸 줄만 그어 보인다
   const [justDone, setJustDone] = useState(false);
   // 저장하는 동안(2026-11-06): 누른 쪽 모양을 바로 보여 주고 두 번 누르기를 막음. 실패하면 원래대로
   const [pending, setPending] = useState<'checked' | 'wait' | null>(null);
@@ -150,10 +153,10 @@ export function CheckLine({
   const toggle = async () => {
     if (pending) return;
     const to = done ? 'wait' : 'checked';
+    setJustDone(to === 'checked');
     setPending(to);
     try {
       const res = await check(line, to);
-      setJustDone(to === 'checked' && res.r === 'ok');
       if (res.finish && onFinish) onFinish(res.finish);
       if (to === 'wait' && res.r === 'ok') return;
       checkToast(res, {
@@ -286,9 +289,13 @@ export function CheckLine({
           }}
           actions={
             otherOpen ? (
-              <>
+              // 2026-12-18 사용자 결정 “이전으로 갈 수 있는 버튼도 있어야 할 듯”
+              // → 2026-12-28 사용자 결정 ‘확인 버튼 옆에 이전 버튼’(앱 공통 `hg-sheet__pair`)
+              <div className="hg-sheet__pair">
+                <Button variant="secondary" onClick={() => setOtherOpen(false)}>
+                  {copy.otherBack}
+                </Button>
                 <Button
-                  block
                   variant="primary"
                   // 2026-12-18 사용자 결정 “다른 금액이라 해 놓고 계획 금액 그대로면 제재가 필요할 듯”
                   disabled={otherAmount === null || otherAmount === line.planned}
@@ -302,42 +309,38 @@ export function CheckLine({
                 >
                   {copy.ok}
                 </Button>
-                {/* 2026-12-18 사용자 결정 “이전으로 갈 수 있는 버튼도 있어야 할 듯” */}
-                <Button block variant="secondary" onClick={() => setOtherOpen(false)}>
-                  {copy.otherBack}
-                </Button>
-              </>
+              </div>
             ) : (
-            <>
-              {open && !done && (
-                <Button block variant="primary" onClick={pick(() => void toggle())}>
-                  {copy.sent}
-                </Button>
-              )}
-              {unlockable && (
-                <Button block variant="secondary" onClick={pick(() => void toggle())}>
-                  {copy.uncheck}
-                </Button>
-              )}
-              {open && onOtherAmount && (
-                <Button
-                  block
-                  variant="secondary"
-                  onClick={() => {
-                    // 2026-12-18 사용자 결정 “기본값은 0원으로 하고 0원도 확인 가능하게”
-                    setOtherAmount(0);
-                    setOtherNote('');
-                    setOtherOpen(true);
-                  }}
-                >
-                  {copy.otherAmount}
-                </Button>
-              )}
-              {/* 2026-12-18 사용자 결정 “‘이번 달은 건너뛸게요’ 기능 자체를 없애자”: 줄 시트에서 건너뛰기를 뺐다
+              <>
+                {open && !done && (
+                  <Button block variant="primary" onClick={pick(() => void toggle())}>
+                    {copy.sent}
+                  </Button>
+                )}
+                {unlockable && (
+                  <Button block variant="secondary" onClick={pick(() => void toggle())}>
+                    {copy.uncheck}
+                  </Button>
+                )}
+                {open && onOtherAmount && (
+                  <Button
+                    block
+                    variant="secondary"
+                    onClick={() => {
+                      // 2026-12-18 사용자 결정 “기본값은 0원으로 하고 0원도 확인 가능하게”
+                      setOtherAmount(0);
+                      setOtherNote('');
+                      setOtherOpen(true);
+                    }}
+                  >
+                    {copy.otherAmount}
+                  </Button>
+                )}
+                {/* 2026-12-18 사용자 결정 “‘이번 달은 건너뛸게요’ 기능 자체를 없애자”: 줄 시트에서 건너뛰기를 뺐다
                   (이미 건너뛴 줄은 그대로 보이고, 서버 상태값은 스키마 추가만 원칙대로 남겨 둔다) */}
-              {/* 2026-12-18 사용자 결정 “상세 보기 제거 — 항목 수정·추가·삭제는 체크리스트에서 할 수 없고
+                {/* 2026-12-18 사용자 결정 “상세 보기 제거 — 항목 수정·추가·삭제는 체크리스트에서 할 수 없고
                   템플릿에서만”: 줄 시트에서 저축·투자 상세(W-10)로 가던 글자 버튼을 없앴다 */}
-            </>
+              </>
             )
           }
         >

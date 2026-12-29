@@ -41,18 +41,20 @@ test('W-01 b: 줄이 하나도 없으면 도넛·범례·문장 없이 금액 + 
   await axe(page);
 });
 
-test('W-01 e: 계획이 월 수입보다 많으면 “계획이 월 수입보다 1,500,000원 많아요”(금액만 빨강, 2026-11-26), 줄이 있으면 도넛·범례는 그대로', async ({
+test('W-01 e: 계획이 월 수입보다 많으면 범례 줄 “월 수입 초과 1,500,000원”(점 없음, 금액만 빨강, 2026-12-29 A안) 한 번, 경고 문장 없음, 도넛은 그대로', async ({
   page,
 }) => {
   const db = await open(page);
   Object.assign(db.me, { monthly_income: 2_000_000 });
   await page.goto('/salary/plan/current');
-  const title = page.locator('.hg-plansum__title');
-  await expect(title).toHaveText('계획이 월 수입보다 1,500,000원 많아요');
-  await expect(title).not.toHaveClass(/hg-plansum__title--error/);
-  await expect(title.locator('.hg-over')).toHaveText('1,500,000원');
-  const color = await title.locator('.hg-over').evaluate((el) => getComputedStyle(el).color);
-  const rest = await title.evaluate((el) => getComputedStyle(el).color);
+  await expect(page.locator('.hg-plansum__donut')).toBeVisible();
+  // 2026-12-29 ‘W-01 요약 A안’: 예전 굵은 문장 “계획이 월 수입보다 n 많아요”와 범례 “−n”이 같은 말을 두 번 해서 문장은 없앰
+  await expect(page.locator('.hg-plansum__title')).toHaveCount(0);
+  await expect(page.getByText('계획이 월 수입보다')).toHaveCount(0);
+  await expect(page.locator('.hg-plansum__legend li')).toHaveCount(3);
+  const short = page.locator('.hg-plansum__legend li.is-short');
+  await expect(short).toHaveText('월 수입 초과1,500,000원');
+  await expect(short.locator('.hg-plansum__dot')).toHaveCount(0);
   const danger = await page.evaluate(() => {
     const d = document.createElement('i');
     d.style.color = 'var(--danger)';
@@ -61,16 +63,12 @@ test('W-01 e: 계획이 월 수입보다 많으면 “계획이 월 수입보다
     d.remove();
     return c;
   });
-  expect(color).toBe(danger);
-  expect(rest).not.toBe(danger);
-  await expect(page.locator('.hg-plansum__donut')).toBeVisible();
-  await expect(page.locator('.hg-plansum__legend li')).toHaveCount(3);
-  // 2026-11-26 그린 + 세로 목록: 넘치면 미계획 값(금액)만 danger
-  const freeVal = page.locator('.hg-plansum__legend li.is-short .hg-plansum__lpct');
-  await expect(freeVal).toHaveText('−1,500,000원');
+  const freeVal = short.locator('.hg-plansum__ltotal');
   expect(await freeVal.evaluate((el) => getComputedStyle(el).color)).toBe(danger);
-  const savePct = page.locator('.hg-plansum__legend li').first().locator('.hg-plansum__lpct');
-  expect(await savePct.evaluate((el) => getComputedStyle(el).color)).not.toBe(danger);
+  const name = short.locator('.hg-plansum__lname');
+  expect(await name.evaluate((el) => getComputedStyle(el).color)).not.toBe(danger);
+  const saveTotal = page.locator('.hg-plansum__legend li').first().locator('.hg-plansum__ltotal');
+  expect(await saveTotal.evaluate((el) => getComputedStyle(el).color)).not.toBe(danger);
   await axe(page);
 });
 
@@ -91,7 +89,7 @@ test('W-02 a: 확인 목록이 비면 날짜·금액·칩·예시 판 대신 빈
   const list = db.checklists[0];
   if (list) list.pay_check_line = [];
   await page.goto('/salary');
-  await expect(page.getByText('체크할 항목이 없어요', { exact: true })).toBeVisible();
+  await expect(page.getByText('아직 체크할 항목이 없어요', { exact: true })).toBeVisible();
   await expect(page.locator('.hg-guide__sample')).toHaveCount(0);
   await expect(page.locator('.hg-w02hero__amt, .hg-w02hero__meta')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^전체/ })).toHaveCount(0);

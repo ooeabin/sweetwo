@@ -47,7 +47,7 @@ export const useRankRequest = (on: boolean) =>
 export const useSalaryChanges = () =>
   useQuery({ queryKey: qk.salaryChanges, queryFn: fetchSalaryChanges });
 
-/** 다가오는 쓸 곳 메모(띠 14번, H-08 캘린더 타일): 오늘부터 7일 */
+/** 다가오는 사용할 곳 메모(띠 14번, H-08 캘린더 타일): 오늘부터 7일 */
 export const useUpcomingNotes = (from: string, to: string) =>
   useQuery({ queryKey: qk.upcomingNotes(from, to), queryFn: () => fetchUpcomingNotes(from, to) });
 
@@ -61,7 +61,7 @@ export const usePreviousChecklist = (owner: string | null | undefined, before: s
   });
 
 /**
- * 홈 Realtime(19 ‘갱신’): 수입 입력하기, 쓸 곳 메모, 월급 변경, 순위 요청이 바뀌면 같은 키를 다시 읽음.
+ * 홈 Realtime(19 ‘갱신’): 수입 입력하기, 사용할 곳 메모, 월급 변경, 순위 요청이 바뀌면 같은 키를 다시 읽음.
  * 확인 목록·월급 계획·저금은 salary의 useCheckRealtime·useSplitRealtime·useGoalRealtime
  */
 export function useHomeRealtime(spaceId: string | null | undefined) {

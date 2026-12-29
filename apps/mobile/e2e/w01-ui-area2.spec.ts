@@ -176,7 +176,7 @@ test('항목 지우기: 금액 시트 ‘상세 보기’ 옆(초안에서 빼�
   await expect(page.getByRole('button', { name: /^공과금/ })).toHaveCount(0);
 });
 
-test('W-14 쓸 곳 메모가 비면 “메모 추가”는 아래 고정 주 버튼(2026-11-26 빈 상태 A안)', async ({
+test('W-14 사용할 곳 메모가 비면 “메모 추가”는 아래 고정 주 버튼(2026-11-26 빈 상태 A안)', async ({
   page,
 }) => {
   await open(page, '/salary/items/goal-h/notes', 844);

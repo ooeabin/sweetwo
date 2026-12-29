@@ -57,7 +57,7 @@ test('Ctrl+2 월 수입 탭, Ctrl+N 홈은 추가 메뉴, 월 수입 탭은 저�
   await page.keyboard.press('ControlOrMeta+n');
   const menu = page.getByRole('menu', { name: '추가' });
   await expect(menu.getByRole('menuitem', { name: '자산·부채' })).toBeVisible();
-  await menu.getByRole('menuitem', { name: '경조사·기념일' }).click();
+  await menu.getByRole('menuitem', { name: '일정' }).click();
   await expect(page).toHaveURL(/\/calendar\/add/);
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -181,14 +181,15 @@ test('좁은 창 머리(2026-11-09 홈 허브): 홈은 워드마크 + 알림 + �
   for (const [name, url] of [
     ['이번 달 수입 체크', '/salary'],
     ['자산 관리', '/assets'],
-    ['달력', '/calendar'],
+    ['캘린더', '/calendar'],
     ['설정', '/settings'],
   ] as const) {
     await page.goto(url);
     await expect(head.getByRole('heading', { level: 1, name })).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(head.getByRole('img', { name: 'sweeTwo' })).toHaveCount(0);
-    await expect(head.getByRole('button')).toHaveCount(1);
+    // 캘린더만 머리 오른쪽에 ‘금융 일정 보기’가 더 있다(2026-12-28)
+    await expect(head.getByRole('button')).toHaveCount(url === '/calendar' ? 2 : 1);
     // 2026-11-17: ‹ 왼쪽 + 제목 가운데(17px), 2026-11-23 바탕 기준: 머리 높이 56 모든 화면 같음
     // 2026-11-25: 첫 로딩 뼈대(CS-05) → 본문으로 바뀌며 머리가 다시 그려질 수 있어 자리를 잡을 때까지 다시 잰다
     const vw = page.viewportSize()?.width ?? 375;
@@ -244,14 +245,13 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     // 2026-11-30 ‘자산·부채’ 줄 없앰: 자산 관리 첫 화면(F-01)이 한 장 목록
     '자산 순위',
     '캘린더',
-    '달력',
-    '선물 기록',
     '초대하기',
     '도움말',
     // 2026-12-01 사용자 결정: 설정은 머리 톱니에서 서랍 맨 아래 줄로(도움말 아래)
     '설정',
   ]);
-  await expect(drawer.locator('.hg-drawer__sub')).toHaveCount(6);
+  // 2026-12-28 ‘선물 기록’ 줄을 없애고 ‘달력 → 캘린더로 통일’로 같은 화면인 하위 줄도 없애 넷(월 수입 3 + 자산 관리 1)
+  await expect(drawer.locator('.hg-drawer__sub')).toHaveCount(4);
   await expect(drawer.locator('.hg-drawer__item-icon')).toHaveCount(2);
   await expect(
     drawer.getByRole('button', { name: '도움말', exact: true }).locator('.hg-ico--circle-help'),
@@ -311,8 +311,6 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     ['자산 관리', /\/assets$/],
     ['자산 순위', /\/assets\/rank$/],
     ['캘린더', /\/calendar$/],
-    ['달력', /\/calendar$/],
-    ['선물 기록', /\/calendar\/gifts$/],
     // 혼자 쓰기(solo)는 S-12에서 ‘새로 초대하기·다시 연결’을 고른다(합류 전만 ?invite=1로 코드를 바로 만듦)
     ['초대하기', /\/settings\/couple$/],
     ['도움말', /\/settings\/help$/],
@@ -327,8 +325,6 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
       '월 수입 계획 템플릿',
       '지난 달 모아보기',
       '자산 순위',
-      '달력',
-      '선물 기록',
       '도움말',
     ];
     if (same.includes(name))
@@ -506,9 +502,9 @@ test('메뉴 서랍(2026-11-11 QA 4구간 S4-09·S4-15·S4-20): 열린 동안 �
   ).toEqual({ inert: false, overflow: 'visible' });
 });
 
-test('+ 버튼(FAB) 없음, 화면 안 ‘+ … 추가’ 줄(2026-11-09): 월 수입 W-02에는 없음(W-01 저축·투자 묶음 끝), 자산·부채 목록 끝, 캘린더 고른 날 줄 아래', async ({
+test('+ 버튼(FAB) 없음, 화면 안 ‘+ … 추가’ 줄(2026-11-09): 월 수입 W-02에는 없음(W-01 저축·투자 묶음 끝), 자산·부채 목록 끝, 캘린더는 일자 클릭(2026-12-28)', async ({
   page,
-}, info) => {
+}) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
@@ -553,16 +549,13 @@ test('+ 버튼(FAB) 없음, 화면 안 ‘+ … 추가’ 줄(2026-11-09): 월 �
       .getByRole('dialog', { name: '어떤 파일을 추가할까요?' })
       .or(page.getByRole('heading', { name: '자산 추가' })),
   ).toBeVisible();
-  // 캘린더 Y-04: 좁은 창은 고른 날 줄 아래 ‘+ 일정 추가’ 하나(2026-12-01 사용자 결정으로
-  // ‘다가오는 일정’ 머리에서 옮김), 넓은 창은 제목 줄 ‘+ 일정 추가’
+  // 캘린더 Y-04: 2026-12-28 사용자 결정 ‘일정 추가는 버튼 따로 두지 말고 일자 클릭’ —
+  // 화면에 추가 줄·버튼이 없고, 일정이 없는 날을 누르면 바로 추가 화면으로 간다
   await page.goto('/calendar');
-  await expect(
-    page.getByRole('region', { name: '다가오는 일정' }).getByRole('button', { name: '일정 추가' }),
-  ).toHaveCount(0);
-  if ((info.project.use.viewport?.width ?? 1280) < 768)
-    await page.locator('.hg-cal__agenda').getByRole('button', { name: '일정 추가' }).click();
-  else await page.getByRole('button', { name: '+ 일정 추가', exact: true }).click();
-  await expect(page).toHaveURL(/\/calendar\/add/);
+  await expect(page.getByRole('button', { name: /일정 추가/ })).toHaveCount(0);
+  await expect(page.locator('.hg-cal__agenda')).toHaveCount(0);
+  await page.getByRole('button', { name: /^10월 14일/ }).click();
+  await expect(page.getByRole('dialog')).toContainText('10월 14일');
 });
 
 test('포커스 테두리(2026-11-11): 손가락·마우스로 서랍을 닫아 ☰로 포커스가 돌아와도 테두리 없음, 키보드(Tab)면 보임', async ({

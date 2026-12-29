@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (feca1844). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (a2db5ee1). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -321,7 +321,8 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 @media (prefers-reduced-motion: reduce) { .hg-toast { animation: none; } }
 
 /* Modal */
-.hg-scrim { display: grid; place-items: center; padding: var(--space-6); background: var(--scrim); }
+/* 2026-12-28 사용자 제보 ‘컨펌창이 바텀 시트 아래로 뜬다’: 확인창은 시트(60)보다 위에 */
+.hg-scrim { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: var(--space-6); background: var(--scrim); }
 .hg-modal { box-sizing: border-box; width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6); background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-2xl); box-shadow: var(--shadow-3); }
 .hg-modal > * { margin: 0; }
 /* 2026-11-06 모달 열림 움직임(DESIGN.md ‘움직임’ 모달 dur-slow). 대비가 흔들리지 않게 투명도는 쓰지 않음: 뒤판 색만 차오르고 상자는 살짝 올라옴 */
@@ -365,6 +366,10 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-sheet__body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: inherit; overflow-y: auto; overscroll-behavior: contain; margin-inline: calc(var(--space-1) * -1); padding-inline: var(--space-1); }
 .hg-sheet__body > * { margin: 0; }
 /* 시트 제목 줄 오른쪽(닫기 왼쪽)에 두는 작은 설정 하나(2026-12-22 ‘타이틀이 스페이스 비트윈된 위치에 숨기기 토글’) */
+/* 시트 안 한 겹 들어간 자리: 아래 버튼 줄에 ‘이전’ + 주 버튼 나란히(2026-12-28 사용자 결정) */
+.hg-sheet__pair { display: grid; grid-template-columns: 1fr 2fr; gap: var(--space-2); }
+.hg-sheet__pair > .hg-btn { width: 100%; }
+.hg-sheet__backOld { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; margin: -6px 0 -6px -8px; padding: 0; border: 0; border-radius: var(--radius-full); background: none; color: var(--ink); cursor: pointer; }  /* 시트 안 한 겹 들어간 자리의 ‘이전’(2026-12-28 사용자 결정, 앱 공통) */
 .hg-sheet__headaction { flex: none; display: flex; align-items: center; gap: var(--space-2); margin-left: auto; }
 .hg-sheet__head > .hg-sheet__close { flex: none; }
 .hg-sheet__head:has(> .hg-sheet__headaction) > .hg-sheet__title { flex: 0 1 auto; min-width: 0; }
@@ -832,6 +837,11 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
    고른 날 칸 전체(숫자 + 그림 칸)를 덮는 회색 둥근 판(surface-alt, radius 14), 공휴일 holiday-ink. 숫자 15px, “+1” 13px 700 stone. 칸 안 짧은 이름·확인 목록 띠는 없앰. */
 .hg-cal { box-sizing: border-box; display: flex; flex-direction: column; gap: 0; width: 100%; max-width: 520px; }
 .hg-cal__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 44px; }
+/* ‹ 12월 ⌄ ›(2026-12-29 사용자 결정 ‘12월 양옆으로 ‹ ›’): 달 이름을 누르면 연·월 시트, 화살표로 한 달씩 */
+.hg-cal__nav { display: flex; align-items: center; gap: var(--space-1); margin-left: -8px; }  /* 2026-12-29: 왼쪽 화살표의 누름칸이 만든 빈 자리를 당겨 화면 옆 여백과 맞춤 */
+/* 2026-12-29 사용자 결정 ‘동그라미 ‹ › 버튼’: 보이는 원 32, 누르는 칸 44(안쪽 여백 + background-clip) */
+.hg-cal__arrow { display: inline-grid; place-items: center; box-sizing: content-box; width: 28px; height: 28px; padding: 8px; border: 0; border-radius: 999px; background: var(--surface-alt); background-clip: content-box; color: var(--ink-2); cursor: pointer; }
+.hg-cal__arrow:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -4px; border-radius: var(--radius-md); }
 .hg-cal__month { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
 .hg-cal__month b { font: var(--text-amount); }
 .hg-cal__month .hg-ico { color: var(--stone); }
@@ -854,15 +864,47 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-cal__day.is-event .hg-cal__num { font-weight: 700; color: var(--ink); }
 .hg-cal__day.is-holiday .hg-cal__num { color: var(--holiday-ink); }
 .hg-cal__day.is-today .hg-cal__num { font-weight: 700; color: var(--accent-app-text); }
-.hg-cal__day.is-selected { background: var(--surface-alt); }
-.hg-cal__art { display: inline-flex; align-items: center; justify-content: center; gap: 1px; height: 20px; }
-.hg-cal__art .hg-cal__img { width: 20px; height: 20px; }
+.hg-cal__art { display: inline-flex; align-items: center; justify-content: center; gap: 1px; height: 26px; }  /* 2026-12-28 사용자 제보 ‘캘린더에서 보이는 아이콘 크기가 너무 작은 듯’: 20 → 26 */
+.hg-cal__art .hg-cal__img { width: 26px; height: 26px; }
 .hg-cal__art b { font: 700 13px/20px var(--font-sans); color: var(--stone); }
+/* 달력 머리 오른쪽 ‘금융 일정 보기’(2026-12-28): 테두리 없이 ₩ 동전 그림만, 누름칸 44 */
+.hg-cal__moneybtn { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -10px; padding: 0; border: 0; background: none; cursor: pointer; }
+.hg-cal__moneybtn img { width: 26px; height: 26px; }
+/* 일정 넣기 시트 맨 위 한 줄(2026-12-28 사용자 결정 ‘그림·금액 입력만 다시 디자인’):
+   고른 그림 + 같은 모양 작은 테두리 버튼 둘(‘그림 바꾸기’, 금액). 금액을 정하면 그 버튼이 금액을 보여 준다 */
+.hg-careart { display: grid; grid-template-columns: 52px 1fr; align-items: start; gap: var(--space-2); }
+.hg-careart__btn { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 1px solid var(--border-control); border-radius: var(--radius-md); background: var(--surface); cursor: pointer; }
+.hg-careart__btn img { width: 32px; height: 32px; }
+/* 금액 글자 버튼: 누름칸 44의 음수 margin이 시트에 스크롤을 만들지 않게 줄 높이 안에서 (2026-12-28) */
+/* 2026-12-28 사용자 결정 ‘금액 메모하기를 가운데 정렬’ */
+/* 일정 시트 제목 줄 오른쪽 ‘금액 메모하기’(2026-12-28 사용자 결정): ₩ 동전 그림 + 정한 금액 */
+.hg-careamount__btn { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 32px; margin: -4px; padding: 4px; border: 0; background: none; color: var(--slate); cursor: pointer; }
+.hg-careamount__btn b { font: var(--text-label); color: var(--ink-2); }
+.hg-careamount__btn img { width: 22px; height: 22px; }
+/* 줄 오른쪽 ‘누구 일정’ 사진 + D-day(2026-12-28 사용자 결정 ‘파트너 일정인지 내 일정인지 구분’) */
+.hg-cal__who { display: inline-flex; align-items: center; gap: var(--space-2); }
+/* ‘같이’ 일정은 두 사람 사진을 겹쳐서(2026-12-28 사용자 결정) */
+.hg-cal__pair { display: inline-flex; align-items: center; }
+.hg-cal__pair > .hg-avatar + .hg-avatar { margin-left: -8px; }
+.hg-cal__pair > .hg-avatar { box-shadow: 0 0 0 2px var(--surface); }
+/* 그 날 시트의 일정 줄: 줄(누르면 고치기) + 오른쪽 휴지통 버튼(2026-12-28) */
+.hg-cal__dayrow { align-items: center; gap: var(--space-2); }
+.hg-cal__dayrow > .hg-listrow { flex: 1; min-width: 0; }
+/* 일정이 없는 오늘 칸의 작은 ‘오늘’(2026-12-28 사용자 결정) */
+.hg-cal__todaymark { display: block; height: 26px; font: var(--text-caption); line-height: 26px; color: var(--accent-app-text); }  /* 2026-12-28 사용자 결정 ‘투데이 글자 프라이머리로’. 13px이라 대비는 axe 선택자 예외(짧은 한 단어) */
 /* 손잡이: 끌거나 눌러서 한 주로 접고 펴기. 보이는 막대는 36×4, 누르는 칸은 가로 44 이상 × 세로 44 */
 .hg-cal__handle { box-sizing: border-box; display: flex; align-items: center; justify-content: center; align-self: center; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none; }
 .hg-cal__handle i { display: block; width: 36px; height: 4px; border-radius: var(--radius-full); background: var(--hairline); }
 @media (prefers-reduced-motion: reduce) { .hg-cal__week, .hg-cal__week.is-hidden { transition: none; } }
 .hg-cal__agenda { display: flex; flex-direction: column; gap: var(--space-1); max-width: 520px; }
+/* 오늘 일정(2026-12-28 사용자 결정 ‘오늘 일정은 다가오는 일정 위에 따로’ → ‘좀 더 잘 보여 줄 방법’):
+   옅은 회색 판에 담아 달력 바로 아래에서 먼저 눈에 들어오게 */
+.hg-cal__today { padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-alt); }
+.hg-cal__today .hg-listrow { padding-inline: 0; }
+/* 달력과 ‘다가오는 일정’ 사이 띠는 위아래로 넉넉히(2026-12-28 사용자 제보 ‘달력 아래 디바이더 위아래로 패딩 필요’) */
+.hg-stack > .hg-cal + .hg-band { margin-block: 0; }  /* 달력 ↔ 띠(2026-12-28: ‘패딩 필요’ → ‘너무 멀잖아’로 12 + 묶음 간격) */
+/* 2026-12-28 사용자 결정 ‘이 날은 일정이 없어요는 영역 가운데로’: 빈 날 안내는 그 자리 가운데 */
+.hg-cal__agendaempty { display: block; margin: 0; padding: var(--space-5) 0; text-align: center; }
 .hg-cal__agenda .hg-cal__date { display: flex; align-items: baseline; gap: var(--space-2); margin: 0; padding: 0; }  /* 2026-11-24 K안: “12월 14일 월요일” 17/700 + 보조 “음력 10월 25일” 13/400 stone */
 .hg-cal__agenda .hg-cal__date b { font: var(--text-amount); color: var(--ink); }
 .hg-cal__agenda .hg-cal__date span { font: var(--text-note); color: var(--stone); }
@@ -1646,6 +1688,9 @@ input.hg-amount__value { border: 0; outline: 0; background: transparent; width: 
 :where(button):where(.hg-noti__item, .hg-consent__check, .hg-checkrow, .hg-reorder__handle, .hg-file__remove) { box-sizing: border-box; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 :is(.hg-noti__item, .hg-consent__check, .hg-checkrow, .hg-reorder__handle):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* 2026-12-28: 시트 안 입력 칸의 숨은 이름표는 `margin: -1px` 때문에 본문을 2px 넘치게 해 스크롤 막대를 만든다.
+   칸 안에 있는 것만 여백을 0으로(바깥 flex 줄의 숨은 이름표는 그대로 — 간격 계산이 달라진다) */
+.hg-sheet__body .hg-field > .hg-sr { margin: 0; clip-path: inset(50%); }
 
 /* ImageCrop: 사진 올리기와 자르기(S-11e) */
 .hg-drop { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); width: 100%; padding: var(--space-8) var(--space-6); border: 1.5px dashed var(--border-control); border-radius: var(--radius-xl); background: var(--surface); text-align: center; }
@@ -2953,7 +2998,8 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-headfolder { display: inline-flex; align-items: center; gap: var(--space-2); }
 .hg-headfolder img { width: 20px; height: 20px; }
 
-/* 파일 타일(2026-12-21 사용자 결정 “폴더에 들어가면 항목들이 파일 형태로”): 폴더 타일과 같은 리듬 */
+/* 파일 타일(2026-12-21 사용자 결정 “폴더에 들어가면 항목들이 파일 형태로”): 폴더 타일과 같은 리듬.
+   F-02 폴더 안(hg-detail)은 아래 ‘F-02 폴더 안 파일 그리드’ 묶음이 간격·그림 60·줄바꿈을 덮는다(2026-12-29) */
 .hg-files { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4) var(--space-2); }
 .hg-file { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-3) var(--space-2); border: 0; background: none; color: var(--ink); font: inherit; text-align: center; cursor: pointer; }
 .hg-file__art { width: 56px; height: 56px; }
@@ -2967,6 +3013,19 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-folderadd { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); min-height: 0; padding: var(--space-3) var(--space-2); border: 0; background: none; color: var(--ink-2); }
 .hg-folderadd .hg-addrow__art { width: 60px; height: 60px; padding: var(--space-3); box-sizing: border-box; border: 1px dashed var(--hairline); border-radius: var(--radius-lg); opacity: 0.6; }
 .hg-folderadd > span:last-child { font: var(--text-caption); color: var(--slate); }
+
+/* F-02 폴더 안 파일 그리드(2026-12-29 사용자 승인 시안 ‘파일 간격’, 23 F-02). `.hg-detail` 안 파일 타일에만 —
+   F-01 폴더 타일(hg-folders·hg-folder)과 다른 화면의 hg-files는 그대로.
+   행 12 열 4 간격, 타일은 위 정렬(align-items: start — 이름이 두 줄이어도 옆 타일 그림이 내려오지 않는다).
+   파일과 ‘+ 파일 추가’ 타일은 안쪽 여백 위아래 8·옆 0, 안 요소 간격 4, 그림은 둘 다 60 + 아래 4.
+   ‘+ 파일 추가’ 글자 15(파일 이름 15/700 옆에서 작은 13으로 튀지 않게, 색은 slate 그대로).
+   긴 이름·금액은 말줄임 없이 줄바꿈(keep-all + anywhere — 단어 끝에서 먼저 끊고, 한 단어가 칸보다 길면 글자 사이에서). */
+.hg-detail .hg-files { gap: var(--space-3) var(--space-1); align-items: start; }
+.hg-detail .hg-files :is(.hg-file, .hg-folderadd) { padding: var(--space-2) 0; justify-content: flex-start; min-width: 0; gap: var(--space-1); }
+.hg-detail .hg-file__art, .hg-detail .hg-folderadd .hg-addrow__art { width: 60px; height: 60px; margin-bottom: var(--space-1); }
+.hg-detail .hg-folderadd > span:last-child { font: var(--text-body); }
+.hg-detail .hg-file__name { max-width: 100%; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.hg-detail .hg-file__value { max-width: 100%; overflow-wrap: anywhere; }
 
 /* 폴더 안 ‘+ 파일 추가’(F-02, 2026-12-21 사용자 결정 “실제 파일 추가하는 것 같은 디자인이면 좋을 듯”):
    비어 있는 파일 한 장처럼 — 점선 테두리 카드(높이 56, radius-lg) 가운데에 + 와 글자. 폴더 안에서만 쓴다 */
@@ -3100,7 +3159,7 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: var(--gap-box-in) var(--space-5) var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-3);
   background: none;
 }
 .hg-w02paper::before, .hg-skelpaper::before {
@@ -3135,19 +3194,27 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
   );
   pointer-events: none;
 }
-.hg-w02summary { display: grid; gap: var(--space-4); }
+.hg-w02summary { display: grid; gap: var(--space-3); }
 /* 체크할 항목이 없을 때 한 줄(2026-12-18 사용자 결정 “가운데 정렬”) */
 .hg-w02empty { align-items: center; text-align: center; padding-block: var(--space-6); }
 /* 다 확인한 달 한 줄(2026-12-18 사용자 결정 “전체 완료됐다는 한 문장 정도만, 금액 바로 밑에”):
    큰 금액 아래 보조 줄 자리에 “12월 정산 체크 완료!” + 앱 그림체 축하 그림 */
-.hg-w02done { display: inline-flex; align-items: center; gap: var(--space-1); }
+.hg-w02done { font: var(--text-note); display: inline-flex; align-items: center; gap: var(--space-1); }
 /* 완료 한 줄 축하 그림은 글자 높이에 맞춘 18px(2026-12-18 제보 “거의 안 보여” → 28px → “너무 크다” → 더 줄임) */
 .hg-w02done__art { display: block; width: 18px; height: 18px; }
-/* 2026-12-18 사용자 결정 “템플릿 수정하기 버튼은 위 포스트잇이랑 거리를 좀 더”: 포스트잇 아래로 한 칸 더 */
-.hg-w02page > .hg-row:has(> .hg-btn--sm) { margin-top: var(--space-4); }
-.hg-w02summary .hg-w02hero { align-items: flex-start; padding: 0; text-align: left; }
-.hg-frame--alt .hg-w02summary > .hg-linetabs { margin-inline: 0; padding-inline: 0; }
-.hg-w02paper > .hg-sechead { margin-bottom: var(--space-4); }
+.hg-w02empty__title { font: var(--text-name); color: var(--ink); }
+.hg-w02summary .hg-w02hero { align-items: flex-start; padding: var(--space-1) 0 0; text-align: left; }
+.hg-w02summary .hg-w02hero__amtrow { margin: 0; width: 100%; justify-content: space-between; }
+.hg-w02summary .hg-w02hero__amt { font: var(--text-amount-lg); }
+.hg-w02hero__readonly, .hg-w02paper__left { font: var(--text-note); color: var(--slate); }
+.hg-w02hero__readonly { margin-left: auto; white-space: nowrap; }
+.hg-w02hero__amtrow > .hg-w02hero__readonly + .hg-iconbtn { margin-left: 0; }
+.hg-frame--alt .hg-w02summary > .hg-linetabs { margin-inline: 0; padding-inline: 0; gap: var(--space-5); }
+.hg-w02paper > .hg-sechead { margin: 0 0 var(--space-1); min-height: var(--space-8); justify-content: space-between; }
+.hg-w02paper .hg-transfer { margin-inline: calc(-1 * var(--space-2)) 0; }
+.hg-w02paper .hg-transfer--nocheck { margin-inline: 0; }
+.hg-w02paper .hg-transfer__amount { font: var(--text-value); }
+.hg-w02paper .hg-transfer__label { font: var(--text-name); }
 /* 확인 줄 앞 칩 그림(2026-12-18 사용자 결정 “각 항목들 앞에 항목에 해당하는 이모지, 템플릿에서 쓴 것”):
    W-01 영수증 줄과 같은 20px 그림을 이름 앞에 둔다(장식이라 뜻은 줄 이름이 말한다) */
 .hg-checkitem { display: flex; flex-direction: column; }
@@ -3173,9 +3240,7 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 /* 칩 안에서는 글자와 눈높이를 맞춘다(2026-12-18 사용자 결정 “캐릭터와 옆에 글씨 정렬 맞춰 줘” →
    같은 날 “사진이 조금 위로 올라와야지”): 그림 아래쪽 턱 때문에 가운데가 낮아 보여 2px 올린다(장식이라 레이아웃은 그대로) */
 .hg-chip .hg-avatar--plain { transform: translateY(-2px); }
-/* 포스트잇 묶음 제목(2026-12-18 사용자 결정 “저축·투자/지출 타이틀 크기 한 단계 키우고”, 같은 날
-   “하이라이트 빼 보자”로 형광펜 띠는 없앰): 15 → 17, 글자는 ink 그대로 */
-.hg-w02paper > .hg-sechead .hg-sechead__title { font: var(--text-title-3); letter-spacing: -0.2px; color: var(--ink); }
+.hg-w02paper > .hg-sechead .hg-sechead__title { font: var(--text-body-strong); color: var(--ink); }
 .hg-w02paper .hg-list--preview { padding: 0; border: 0; }
 .hg-w02paper .hg-checklist__list > :not(:last-child) { border-bottom: 1px solid var(--hairline-soft); }
 .hg-w02paper__finish, .hg-w02paper__foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
@@ -3775,6 +3840,8 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-calsheet__month { gap: var(--space-1); min-height: 44px; padding: 0 var(--space-2); font: var(--text-amount); }
 .hg-calsheet__month:focus-visible, .hg-calsheet__day:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-calsheet__body { display: flex; flex-direction: column; gap: var(--space-2); min-height: 308px; }
+/* 연·월 고르기(칸 12개)는 날짜 격자(6주)만큼 자리를 잡지 않는다(2026-12-28 사용자 제보 ‘바텀 시트 내부 여백이 이상’) */
+.hg-calsheet__body:has(> .hg-picksheet__ym) { min-height: 0; }
 .hg-calsheet__body > .hg-chip { align-self: flex-start; }
 .hg-calsheet__grid { display: flex; flex-direction: column; touch-action: pan-y; }
 .hg-calsheet__row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
@@ -4156,9 +4223,12 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-fdhero { padding-top: 0; }
 /* W-10 정보 줄(만든 날·만든 사람): 줄 높이 56(예전 48 + 위아래 12 = 72) */
 .hg-fdinfo { box-sizing: border-box; min-height: 56px; }
-/* W-01: 요약(범례 줄 40, 글자 22) → 띠, 묶음 끝 ‘+ … 추가’(원 32, 줄 48) → 띠도 같은 32 */
+/* W-01: 요약 → 띠, 묶음 끝 ‘+ … 추가’(원 32, 줄 48) → 띠도 같은 32.
+   2026-12-29 ‘W-01 요약 A안’: 요약 끝이 미계획 줄(구분선 아래, 높이 = 글자)이면 끝 안쪽 0, 저축·투자·지출 줄(32, 글자 20)로 끝나면 6, 표(40, 글자 20)면 10 */
 .hg-planstage > .hg-plansum { padding-bottom: 0; }
-.hg-planstage > .hg-plansum + .hg-plancard { --prev-trail: calc((40px - 22px) / 2); }
+.hg-planstage > .hg-plansum + .hg-plancard { --prev-trail: 0px; }
+.hg-planstage > .hg-plansum:has(.hg-plansum__legend):not(:has(.hg-plansum__legend--free)) + .hg-plancard { --prev-trail: calc((32px - 20px) / 2); }
+.hg-planstage > .hg-plansum:has(.hg-plansum__table) + .hg-plancard { --prev-trail: calc((40px - 20px) / 2); }
 /* 2026-12-03: 묶음 끝이 ‘+ … 추가’ 줄에서 영수증 줄로 바뀜(추가는 머리 오른쪽 + 버튼).
    끝 안쪽 = 한 줄짜리 줄은 (64 − 24) / 2 = 20, 보조 줄이 있는 줄은 12(줄 안쪽 여백 8 + 가운데 4) */
 .hg-planstage > .hg-plancard + .hg-plancard { --prev-trail: var(--space-5); }
@@ -4354,3 +4424,26 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-sides > .hg-side:has(> .hg-folders) + .hg-side:has(> .hg-folders) { padding-top: var(--space-5); }
 .hg-folders > .hg-folderadd { padding: var(--space-2) 0; justify-content: flex-start; }
 .hg-folders > .hg-folderadd > span:last-child { font: var(--text-body); }
+
+/* ── W-01 요약 A안(2026-12-29 사용자 결정 ‘월 수입 계획 상세 A안’, components/PlanSummary.md) ──
+   2026-11-26 ‘도넛 그린 L1 + 세로 목록’(가운데 도넛 140 + 아래 범례 세 줄)을 대신한다. 도넛은 기존 그대로(viewBox 42, r 13 + 선 14, 색 계단)지만
+   월 수입 이름표·큰 금액 **오른쪽**에 지름 64(--space-16)로 세로 가운데. 이름표·밑줄 금액은 왼쪽 그대로(수입 기록 경로 유지).
+   그 아래 16에 범례 표: 줄 최소 높이 32 — ● 8 + 8 + 이름 15/400 ink-2 + 8 + 비율 13/400 slate … 오른쪽 끝 묶음 합계 15/700 ink(원 단위 전체, 금액 가리기면 •••).
+   미계획 줄은 구분선(hairline) 아래(위 8 + 안 8), 0원이면 줄 없음. 넘치면 점 없이 이름 “월 수입 초과” + 양수 금액만 danger 한 번(예전 경고 문장은 없앰).
+   두 사람이면 오른쪽이 사람별 두 줄(이름 13 slate + 금액 15/700, 음수만 danger, 첫 줄과 이름 기준선 맞춤), 둘의 합까지 넘쳤으면 그 위에 전체 넘친 금액 줄도.
+   어떤 너비든(320, 태블릿 가운데 열 480) 같은 배치. 다크는 토큰 그대로. W-01t 축소판 도넛(26)과 공유 이미지(가운데 140)는 그대로 */
+.hg-plansum__sal--donut { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); align-items: center; width: 100%; }
+.hg-plansum__sal--donut > .hg-plansum__head { grid-column: 1; align-self: end; }
+.hg-plansum__sal--donut > .hg-plansum__amt { grid-column: 1; align-self: start; }
+.hg-plansum__sal--donut > .hg-plansum__donut { grid-column: 2; grid-row: 1 / 3; width: var(--space-16); align-self: center; }
+.hg-plansum__chart { gap: 0; align-items: stretch; margin-top: var(--space-4); }
+.hg-plansum__chart .hg-plansum__legend li { height: auto; min-height: var(--space-8); }
+.hg-plansum__chart .hg-plansum__lname { flex: none; }
+.hg-plansum__lpct { margin-left: var(--space-2); font: var(--text-note); color: var(--slate); }
+.hg-plansum__lright { display: flex; flex: 1; flex-direction: column; align-items: flex-end; gap: var(--space-1); min-width: 0; margin-left: var(--space-3); }
+.hg-plansum__ltotal { font: var(--text-value); font-weight: 700; color: var(--ink); }
+.hg-plansum__chart .hg-plansum__legend li.is-short .hg-plansum__ltotal { color: var(--danger); }
+.hg-plansum__chart .hg-plansum__legend li.hg-plansum__legend--free { min-height: 0; margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--hairline); align-items: baseline; }
+.hg-plansum__lpeople { flex: none; flex-direction: column; align-items: flex-end; gap: var(--space-1); margin-left: 0; }
+.hg-plansum__lpeople > span { display: flex; align-items: baseline; gap: var(--space-3); }
+.hg-plansum__perval { font: var(--text-value); font-weight: 700; }
