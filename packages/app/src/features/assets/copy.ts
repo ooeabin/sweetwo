@@ -259,7 +259,6 @@ export const copy = {
   rankHero1: '우리 자산은 전체 가구 중', // [확인 필요]
   rankHero2: (pct: number, open = false) => (open ? `상위 ${pct}% 안이에요` : `상위 ${pct}%예요`), // [확인 필요] open = P90 이상
   rankAxis: { low: '하위', mid: '중간', high: '상위' },
-  rankAxisHelp: '‘중간’은 전체 가구를 줄 세웠을 때 한가운데예요', // [확인 필요] 2026-11-15
   rankYou: '우리',
   rankAria: (pct: number) => `우리나라 전체 가구 중 상위 ${pct}%`,
   rankBasis: (label: string, ym: string) => `${label}, ${ym} 말 기준`,
@@ -275,7 +274,6 @@ export const copy = {
   // 다음 칸까지
   rankNextLabel: (top: number) => `상위 ${top}%까지`, // [확인 필요]
   rankNextBig: (amount: string) => `${amount} 남았어요`, // [확인 필요]
-  rankNextSub: (target: string, top: number) => `순자산이 ${target}이 되면 상위 ${top}%예요`, // [확인 필요]
   // 연령대 비교(계산·배분 7-7): 연령대별 중앙값만 공공 통계에 있어 순위 없이 중간보다 많은지만
   rankAge: { '20s': '20대', '30s': '30대', '40s': '40대', '50s': '50대', '60s': '60대 이상' },
   rankAgeTitle: (band: string) => `${band} 가구와 비교`, // [확인 필요]
@@ -317,20 +315,26 @@ export const copy = {
   quickPlaceholder: '0원',
   // F-08 v2.2 (가) 순위(두 사람 모두 동의, 둘의 합)
   rankPairHero1: (band: string | null) => (band ? `${band} 가구 가운데` : '전체 가구 가운데'), // [확인 필요]
-  rankPairNote: '둘의 자산을 합쳐 비교했어요', // [확인 필요]
-  rankPairBasis: (band: string | null) =>
-    band ? `${band} 가구 기준이에요` : '전체 가구 기준이에요', // [확인 필요] 06 7-8 연령대 분포가 없으면 전체 가구
   rankPairOurs: (month: number) => `${month}월 둘의 순자산`, // [확인 필요]
-  rankHomeBadge: '홈에 보여 주기', // [확인 필요] 기본 끔
+  rankHomeBadge: '홈에 순위 표시', // [확인 필요] 기본 끔. 2026-12-29 시안(예전 ‘홈에 보여 주기’)
   rankRefreshAd: '새로 확인하기', // [확인 필요] 앞에 ‘광고’ 표시
   rankStaleNote: (month: number) => `${month}월에 본 결과예요`, // [확인 필요]
   rankNotYet: '아직 확인하지 않았어요', // [확인 필요] 다시 동의한 뒤 저장 순위가 없을 때
   rankAd: '광고',
-  rankSource: (label: string) => `${label} 기준`, // [확인 필요] 2026-11-24 그래프 아래 한 줄(예전 세 줄)
   rankCheck: '확인하기', // [확인 필요] F-01 순위 줄과 같은 말(다시 동의한 뒤 광고 앞)
   rankEmptyLine: '아직 입력한 자산이 없어요', // [확인 필요] 2026-11-26 제목 한 줄(‘왜’는 아래 버튼 글자에)
   rankMore: '자세히', // [확인 필요] 설명 시트 열기
   rankMoreTitle: '순위는 이렇게 봐요', // [확인 필요]
+  // 2026-12-29 사용자 승인 시안 ‘자산 순위 다듬기’: 시트는 무엇을 무엇과 비교했는지 → 중간값의 뜻과 값 → 다음 구간 기준 → 출처.
+  // 그래프 아래 출처 한 줄은 통계 이름만(RANK_BASIS.label) + ‘자세히’
+  rankMoreCompare: (band: string | null) =>
+    band
+      ? `둘의 자산에서 부채를 뺀 순자산을 ${band} 가구와 비교했어요`
+      : '둘의 자산에서 부채를 뺀 순자산을 전체 가구와 비교했어요. 같은 연령대만 비교한 결과는 아니에요', // [확인 필요]
+  rankMoreMedian: (amount: string) =>
+    `전체 가구를 순자산 순으로 세웠을 때 가운데 가구의 순자산은 ${amount}이에요`, // [확인 필요]
+  rankMoreNext: (top: number, target: string) => `상위 ${top}%의 기준은 ${target}이에요`, // [확인 필요]
+  rankMoreClose: '닫기',
   rankEmptyCta: '자산 입력하고 순위 보기', // [확인 필요] F-08 자산이 없을 때 주 버튼(F-01 순위 줄과 같은 말)
   // F-08 v2.2 (나) 순위 없음
   rankPeerLine: (amount: string) => `또래 가구 중간값은 ${amount}이에요`, // [확인 필요]
