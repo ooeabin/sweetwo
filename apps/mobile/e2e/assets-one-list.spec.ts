@@ -554,7 +554,8 @@ test('F-02 파일 그리드 간격(2026-12-29 승인 시안): 행 12 열 4, 위 
   await expect(addLabel).toHaveCSS('font-size', '15px');
   // 합계 13 slate, 정렬 버튼, 숨김 표시는 그대로
   await expect(page.locator('.hg-sechead__count')).toHaveCSS('font-size', '13px');
-  await expect(page.getByRole('button', { name: /^금액/ })).toBeVisible();
+  // 넓은 창 머리의 ‘금액 가리기’ 눈 버튼과 겹치지 않게 ‘금액순’으로 고른다
+  await expect(page.getByRole('button', { name: /^금액순/ })).toBeVisible();
   await expect(files.locator('.hg-file.is-hidden .hg-file__hide')).toHaveCount(1);
   await axe(page);
 });
