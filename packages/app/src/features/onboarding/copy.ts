@@ -60,8 +60,8 @@ export const copy = {
 
   // O-55 알림 허용(2026-11-13) [확인 필요]
   pushPayday: (date: string) => `${date} 월 수입날 아침에 알려 드릴까요?`,
-  pushPaydayHelp: '경조사 일주일 전에도 알려 드려요',
-  pushNoDate: '경조사와 금융 일정 일주일 전에 알려 드릴까요?',
+  // 2026-12-29: 경조사 미리 알림을 없애(24 Y-05) 보조 줄 ‘경조사 일주일 전에도’는 뺐다
+  pushNoDate: '파트너 소식과 금융 일정을 알려 드릴까요?', // 2026-12-29 경조사 알림 없앰
   pushAllow: '알림 받기',
 
   // O-60 준비 끝 화면과 그 문구(readyTitle·readyDone·readyGo)는 2026-12-10 사용자 결정으로 없앰:

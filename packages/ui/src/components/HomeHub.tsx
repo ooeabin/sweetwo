@@ -365,25 +365,25 @@ const RANK_MINE = 6;
 /**
  * 자산 순위 티저(H-17, 2026-12-15 사용자 결정 “그래프가 블러 처리된 영역이 있어서 클릭을 유도하면 좋을듯”,
  * 같은 날 “그래프는 막대그래프로 하고 배경은 흰색이 좋을듯, 너무 큼”·“이 영역 연한 보더 주자”):
- * 흰 넓은 상자(연한 테두리) 전체가 버튼. 왼쪽 글자 두 줄(제목 + 흐린 결과 맛보기) + 오른쪽 흐릿한 작은 막대 그림.
+ * 흰 넓은 상자(연한 테두리) 전체가 버튼. 왼쪽 글자 두 줄(제목 + 비교 기준 한 줄) + 오른쪽 흐릿한 작은 막대 그림.
  * 꺾쇠는 없다(2026-12-15 사용자 결정 “› 는 없애 보자”, H-04·H-08 타일과 같은 원칙).
- * `peek`은 “상위 10%”처럼 **가려 둔 결과 모양**이라 진짜 값이 아니고, 화면 읽기에서는 숨긴다(`label`이 대신 말함).
- * 광고가 나오는 길이면 맛보기 앞에 작은 ‘광고’ 표시(RankRow와 같은 규칙)
+ * 2026-12-29 사용자 승인 시안: 흐린 가짜 퍼센트 맛보기(“상위 10%”)는 없애고 `sub`에 무엇과 비교하는지(“전체 가구 기준”)를 쓴다.
+ * 광고가 나오는 길이면 기준 앞에 작은 ‘광고’ 표시(RankRow와 같은 규칙)
  */
 export function HubRank({
   title,
-  peek,
+  sub,
   ad,
   adLabel,
   label,
   onClick,
 }: {
   title: string;
-  /** 가려 둔 결과 맛보기(“상위 10%”, 숫자는 흐림). 장식이라 화면 읽기에서 숨김 */
-  peek: ReactNode;
+  /** 제목 아래 비교 기준 한 줄(“전체 가구 기준”) */
+  sub: ReactNode;
   ad?: boolean;
   adLabel?: string;
-  /** 화면 읽기 이름(맛보기를 숨기므로 꼭 넘긴다) */
+  /** 화면 읽기 이름 */
   label: string;
   onClick: () => void;
 }) {
@@ -393,9 +393,7 @@ export function HubRank({
         <span className="hg-hubrank__title">{title}</span>
         <span className="hg-hubrank__action">
           {ad && <span className="hg-hubrank__ad">{adLabel}</span>}
-          <span className="hg-hubrank__peek" aria-hidden="true">
-            {peek}
-          </span>
+          <span className="hg-hubrank__sub">{sub}</span>
         </span>
       </span>
       <span className="hg-hubrank__bars" aria-hidden="true">

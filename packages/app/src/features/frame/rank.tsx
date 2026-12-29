@@ -29,7 +29,7 @@ export const RANK_PATH = '/assets/rank';
 /**
  * 순위로 가는 줄의 제목 한 벌(2026-12-21 사용자 결정 “또래 가구와 자산 비교해 보기랑 또래 가구와 자산 비교해 보기 같은 거지?
  * 하나로 통일” → “또래 가구와 자산 비교해 보기로 통일할까”): 홈 티저(H-17)와 자산 관리 순위 줄(F-01)이 같은 곳으로
- * 가는 같은 기능이라 말도 하나다. 결과가 이미 있는 상태(“우리 자산 상위 38%예요” 등)는 값을 말하는 줄이라 그대로 둔다
+ * 가는 같은 기능이라 말도 하나다(2026-12-29 시안으로 문구는 “우리 자산 비교하기”). 결과가 이미 있는 상태(“우리 자산 상위 38%예요” 등)는 값을 말하는 줄이라 그대로 둔다
  */
 const rankTitle = copy.rankCompare;
 /**
@@ -59,7 +59,7 @@ export function useRank(): {
   /** 본 적이 있나(rank_view). 없으면 첫 결과 무료 */
   viewed: boolean;
   me: Me;
-  /** 홈 H-04 배지 “상위 n%”: (가) + ‘홈에 보여 주기’를 켰을 때만(기본 끔) */
+  /** 홈 H-04 배지 “상위 n%”: (가) + ‘홈에 순위 표시’를 켰을 때만(기본 끔) */
   homeBadge: number | null;
 } | null {
   const me = useQuery({ queryKey: qk.me, queryFn: fetchMe });
@@ -131,15 +131,16 @@ export { RankAdRequired };
 /**
  * 홈 자산 순위 티저(H-17, 2026-12-15 사용자 결정 “자산 관리·캘린더 영역 아래에 광고 보고 순위 알려 주는 것,
  * 그래프가 블러 처리된 영역이 있어서 클릭을 유도하면 좋을듯 / 자산 입력이 안 된 경우에는 입력 화면으로 이동하고
- * 된 경우에는 한번 확인받고 광고로”): 제목 “또래 가구와 자산 비교해 보기”(2026-12-21 F-01 순위 줄과 통일) + 흐린 맛보기 “상위 10%”.
+ * 된 경우에는 한번 확인받고 광고로”): 제목 “우리 자산 비교하기”(2026-12-21 F-01 순위 줄과 통일, 2026-12-29 시안으로 문구 바꿈)
+ * + 비교 기준 한 줄(둘의 합 순위면 “전체 가구 기준”, 또래 가구 중간값만 보는 상태면 “또래 가구 기준”).
  *
  * - 자산이 하나도 없으면 → 자산 입력 F-03(`/assets/new`), 광고 없음
  * - (나) 순위 없음(동의 전·혼자 쓰기) → F-08 또래 중간값, 광고 없음
  * - 첫 결과(본 적 없음)와 이번 달에 이미 본 순위 → F-08, 광고 없음(첫 결과 무료는 ADR 0009 결정 11 그대로)
  * - 그 밖(지난번 값·다시 동의한 뒤) → **확인창** → 광고 → F-08
  *
- * 진짜 순위 숫자는 홈에 쓰지 않는다(설정 ‘홈에 보여 주기’를 켠 사람만 H-04 배지로 봄, 기본 끔).
- * 맛보기 “상위 10%”의 숫자는 흐리게 가린 **장식**이라 화면 읽기에서 숨기고, 버튼 이름은 제목으로 읽힌다
+ * 진짜 순위 숫자는 홈에 쓰지 않는다(설정 ‘홈에 순위 표시’를 켠 사람만 H-04 배지로 봄, 기본 끔).
+ * 예전 흐린 맛보기 “상위 10%”는 진짜 값이 아닌 숫자라 2026-12-29 시안으로 없앴다. 버튼 이름은 제목으로 읽힌다
  */
 export function HomeRankTeaser() {
   const r = useRank();
@@ -153,13 +154,9 @@ export function HomeRankTeaser() {
   if (!r) return null;
   const s = r.state;
   const title = rankTitle;
-  const peek = (
-    <>
-      {copy.rankHomePeek[0]}
-      <b>{copy.rankHomePeekNum}</b>
-      {copy.rankHomePeek[1]}
-    </>
-  );
+  // 무엇과 비교하는지: 둘의 합 순위(전체 가구 분포)와 또래 가구 중간값 안내를 섞지 않는다
+  const peer = r.pair.mode === 'peer' || r.pair.basis === 'age';
+  const sub = peer ? copy.rankBasisPeer : copy.rankBasisAll;
   const tap = (kind: 'empty' | 'unseen' | 'seen' | 'stale') =>
     track('rank_banner_tapped', { state: kind, entry: 'home' });
   // 자산이 하나도 없으면 순위를 만들 수 없다(23 F-08): 알림창으로 알리고 자산 관리(F-01)로 보낸다
@@ -168,7 +165,7 @@ export function HomeRankTeaser() {
       <>
         <HubRank
           title={title}
-          peek={peek}
+          sub={sub}
           label={title}
           onClick={() => {
             tap('empty');
@@ -199,7 +196,7 @@ export function HomeRankTeaser() {
       <>
         <HubRank
           title={title}
-          peek={peek}
+          sub={sub}
           label={title}
           onClick={() => {
             tap(s.kind === 'seen' ? 'seen' : 'unseen');
@@ -208,8 +205,10 @@ export function HomeRankTeaser() {
         />
         {ask === 'go' && (
           <Modal
-            title={copy.rankSumTitle}
-            body={copy.rankSumBody(money(r.net, masked))}
+            title={copy.rankSumTitle(peer)}
+            body={
+              r.pair.mode === 'peer' ? copy.rankSumBodyPeer : copy.rankSumBody(money(r.net, masked))
+            }
             confirmLabel={copy.rankSumYes}
             cancelLabel={copy.rankAskNo}
             tone="primary"
@@ -236,7 +235,7 @@ export function HomeRankTeaser() {
     <>
       <HubRank
         title={title}
-        peek={peek}
+        sub={sub}
         ad
         adLabel={copy.rankAd}
         // 광고가 나온다는 것은 누르기 전에 알려야 해서(AdMob 정책) 화면 읽기 이름에도 넣는다
@@ -267,7 +266,7 @@ export function HomeRankTeaser() {
 }
 
 /**
- * 자산 순위 줄(RankRow, 23 F-01 0번 v2.2): (나) “또래 가구와 자산 비교해 보기”(광고 없음) → F-08.
+ * 자산 순위 줄(RankRow, 23 F-01 0번 v2.2): (나) “우리 자산 비교하기”(광고 없음) → F-08.
  * (가) 본 적 없음 = “확인하기”(광고 없음, 첫 결과 무료) → F-08, 이번 달 봄 = 바로 F-08,
  * 지난번 값·다시 동의한 뒤 = ‘광고’ 표시 + “새로 확인하기”/“확인하기” → 광고 → F-08. 자산이 없으면 누를 수 없음
  */
@@ -280,7 +279,7 @@ export function RankBanner() {
   const s = r.state;
   const tap = (kind: 'empty' | 'unseen' | 'seen' | 'stale') =>
     track('rank_banner_tapped', { state: kind, entry: 'assets' });
-  // 자산이 없을 때(F-01 빈 상태, 2026-11-30 한 장 목록 뼈대): 채운 화면과 같은 이동 줄 “또래 가구와 자산 비교해 보기 ›” → F-08
+  // 자산이 없을 때(F-01 빈 상태, 2026-11-30 한 장 목록 뼈대): 채운 화면과 같은 이동 줄 “우리 자산 비교하기 ›” → F-08
   // (F-08은 자산이 없으면 순위 없이 “아직 입력한 자산이 없어요” + ‘자산 입력하고 순위 보기’, (나)는 중간값 한 줄. 예전 회색 보조 버튼)
   if (s.kind === 'empty')
     return (

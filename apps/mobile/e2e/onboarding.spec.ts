@@ -114,7 +114,8 @@ test('결혼했어요: 이름부터 준비 끝까지(템플릿·첫 확인 목�
   await next(page);
   // O-55: 날짜 있음(오늘 10/7, 첫 월급날 10/25 일요일 → 23일 금요일로 앞당김, 2026-11-16 B2)
   await heading(page, '10월 23일 월 수입날 아침에 알려 드릴까요?');
-  await expect(page.getByText('경조사 일주일 전에도 알려 드려요')).toBeVisible();
+  // 2026-12-29 경조사 미리 알림을 없애 보조 줄도 없다
+  await expect(page.getByText('경조사 일주일 전에도 알려 드려요')).toHaveCount(0);
   await axe(page);
   // 2026-12-10 사용자 결정: O-55는 진행 막대 단계에서 뺀다(값을 받는 질문이 아님). 뒤로는 그대로
   await expect(page.getByRole('progressbar', { name: '온보딩 진행' })).toHaveCount(0);
@@ -326,7 +327,7 @@ test('O-32 ‘날짜가 정해져 있지 않아요’(매달 달라요일 때만
   await page.getByRole('checkbox', { name: '날짜가 정해져 있지 않아요' }).click();
   await axe(page);
   await next(page);
-  await heading(page, '경조사와 금융 일정 일주일 전에 알려 드릴까요?');
+  await heading(page, '파트너 소식과 금융 일정을 알려 드릴까요?');
   await expect(page.getByText('경조사 일주일 전에도 알려 드려요')).toHaveCount(0);
   await page.getByRole('button', { name: '나중에 할게요' }).click();
   // 2026-12-10: O-55에서 바로 합류 대기(O-70)
@@ -460,7 +461,7 @@ test('월 수입 0원: 확인 대화상자 없이 O-32 없이 O-55, 뒤로 와�
   await amount(page).fill('0');
   await axe(page);
   await next(page); // 0원은 이상값 확인(10만 원 미만)도 하지 않고 바로 넘어간다
-  await heading(page, '경조사와 금융 일정 일주일 전에 알려 드릴까요?');
+  await heading(page, '파트너 소식과 금융 일정을 알려 드릴까요?');
   // 2026-12-07 ADR 0013: 온보딩은 템플릿을 만들지 않는다
   expect(db.splits).toHaveLength(0);
   // 아직 마치기 전이라 뒤로 갈 수 있다(O-55 → O-31, O-32는 건너뜀)
