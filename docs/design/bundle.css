@@ -3270,7 +3270,7 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-transfer--paper .hg-transfer__amount { white-space: nowrap; }
 .hg-transfer--paper > .hg-check, .hg-transfer--paper > .hg-transfer__state { grid-column: 1; order: initial; width: calc(var(--space-10) + var(--space-1)); height: calc(var(--space-10) + var(--space-1)); }
 .hg-transfer--paper > .hg-check { border: 0; background: none; }
-.hg-transfer--paper > .hg-check::before { inset: var(--space-3); border: 1.5px solid var(--stone); border-radius: var(--radius-sm); }
+.hg-transfer--paper > .hg-check::before { inset: var(--space-3); border: 1.5px solid var(--stone); border-radius: var(--radius-sm); background: var(--surface); }  /* 2026-12-29 사용자 결정 ‘체크되기 전 배경은 흰색’(종이 바탕 위에서 칸이 또렷하게) */
 .hg-transfer--paper > .hg-check.is-on::before { border-color: var(--accent-app); background: var(--accent-app); }
 .hg-transfer--paper > .hg-check:not(.is-on)::after { display: none; }
 /* 체크할 수 없는 줄의 칸(2026-12-18 사용자 결정, ‘전체’ 칩 정렬 + “빗금 같은 걸 넣는 게 나을 듯”):

@@ -394,12 +394,13 @@ test('종이 줄 상태: 확인 칸과 상세 열기를 따로 쓰고, 대기 �
   const row = (n: string) => page.locator('.hg-transfer--act', { hasText: n });
   await expect(page.getByRole('checkbox')).toHaveCount(4);
   await expect(row('식비').getByRole('checkbox')).not.toBeChecked();
-  await expect(row('식비').locator('.hg-transfer__trail .hg-ico')).toHaveCount(1);
+  // 2026-12-29 사용자 결정 ‘이 목록들에서 › 제거’: 종이 줄에는 꺾쇠가 없다(줄 전체가 시트를 연다)
+  await expect(row('식비').locator('.hg-transfer__trail .hg-ico')).toHaveCount(0);
   await expect(goRow(page, '식비')).toBeVisible();
   // 끝남: 점 없이 흐리게 + ✓, 건너뜀: 취소선 + 보조 줄 “건너뜀”
   await expect(row('청약')).toHaveClass(/is-done/);
   await expect(row('청약').getByRole('checkbox')).toBeChecked();
-  await expect(row('청약').locator('.hg-transfer__trail .hg-ico')).toHaveCount(1);
+  await expect(row('청약').locator('.hg-transfer__trail .hg-ico')).toHaveCount(0);
   await expect(row('내 집 마련')).toHaveClass(/is-skipped/);
   await expect(row('내 집 마련').locator('.hg-transfer__label')).toHaveCSS(
     'text-decoration-line',
