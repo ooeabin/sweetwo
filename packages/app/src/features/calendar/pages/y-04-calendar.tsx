@@ -25,8 +25,8 @@ import {
   Calendar,
   Illustration,
   Lead,
-  IconButton,
   ListRow,
+  Menu,
   MonthSheet,
   hasIllustration,
 } from '@sweetwo/ui';
@@ -143,11 +143,10 @@ export function Y04Calendar() {
     );
     // 공휴일 이름에 맞는 그림(성탄절 트리, 어린이날 풍선 …). 그 날 다른 일정이 있으면 그 그림이 먼저다
     const holArt = hol ? holidayArtKey(hol.name) : null;
-    const holKey = holArt && !own.length && hasIllustration(holArt) ? [holArt] : [];
-    const keys = withStreakArt(
-      own.length ? own : holKey,
-      streakKey && hasIllustration(streakKey) ? streakKey : null,
-    );
+    const streakArt = streakKey && hasIllustration(streakKey) ? streakKey : null;
+    // 연휴 그림이 그 날 공휴일 그림을 대신한다(2026-12-29 2차 점검: 설날 칸에 떡국 + “+1”이 뜨던 것 — 같은 공휴일을 두 번 세지 않는다)
+    const holKey = holArt && !own.length && !streakArt && hasIllustration(holArt) ? [holArt] : [];
+    const keys = withStreakArt(own.length ? own : holKey, streakArt);
     const art = c.muted ? null : dayArt(keys);
     return {
       date: c.date,
@@ -200,8 +199,10 @@ export function Y04Calendar() {
      * 달력의 줄은 아무 데도 가지 않고, 확인 목록 안내 일정은 아예 만들지 않는다.
      * 고치고 지우는 일은 날짜 시트에서 한다
      */
-    for (const x of cs) {
+    cs.forEach((x, ci) => {
       const care = x.care;
+      // 시트의 가장 마지막 줄(뒤에 금융 일정 줄도 없을 때)만 메뉴를 위로(2026-12-29 ‘아래 주 버튼과 겹치니까’)
+      const lastRow = ci === cs.length - 1 && ms.length === 0;
       rows.push(
         // 2026-12-28 사용자 결정 ‘여기서 일정 지우기 할 수 있는 아이콘 버튼 하나’:
         // 줄(누르면 고치기) 옆에 휴지통 버튼을 따로 둔다(버튼 안에 버튼을 넣지 않게 나란히)
@@ -218,28 +219,41 @@ export function Y04Calendar() {
             }}
             chevron={false}
           />
-          <IconButton
-            icon="x"
-            ghost
-            label={copy.removeOne(care.name)}
-            onClick={() =>
-              removeAsk.ask(care.name, () => {
-                void (async () => {
-                  try {
-                    await trashCareDay(care.id);
-                    await qc.invalidateQueries({ queryKey: qk.careDays });
-                    toast(copy.removed);
-                    setDayOpen(false);
-                  } catch {
-                    toast(copy.loadFailed);
-                  }
-                })();
-              })
-            }
+          {/* 2026-12-29 사용자 결정 ‘⋯ 메뉴로 바꾸기’ + ‘수정하기도 메뉴 안에’: 늘 보이던 ✕ 대신 ⋯ → ‘고치기’ / ‘지우기’.
+              다른 ⋯ 메뉴(템플릿 보관함)와 같은 모양 — 아이콘 없이 글자만, 지우기는 맨 아래 빨강. 확인창은 그대로 */}
+          <Menu
+            label={copy.menuOf(care.name)}
+            dropUp={lastRow}
+            actions={[
+              {
+                label: copy.menuEdit,
+                onSelect: () => {
+                  setDayOpen(false);
+                  setEditing(care);
+                },
+              },
+              {
+                label: copy.remove,
+                danger: true,
+                onSelect: () =>
+                  removeAsk.ask(care.name, () => {
+                    void (async () => {
+                      try {
+                        await trashCareDay(care.id);
+                        await qc.invalidateQueries({ queryKey: qk.careDays });
+                        toast(copy.removed);
+                        setDayOpen(false);
+                      } catch {
+                        toast(copy.loadFailed);
+                      }
+                    })();
+                  }),
+              },
+            ]}
           />
         </div>,
       );
-    }
+    });
     ms.forEach((x, i) => {
       const l = moneyLine(x);
       rows.push(

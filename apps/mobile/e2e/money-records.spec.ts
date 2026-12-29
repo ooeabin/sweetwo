@@ -46,7 +46,8 @@ test('W-20 수입 추가하기: 저장하면 수입 기록으로 바로 돌아�
   // 칩은 미리 고른 값 없음, 받은 날은 오늘
   await expect(page.getByRole('button', { name: '상여' })).toHaveAttribute('aria-pressed', 'false');
   await expect(
-    page.getByRole('button', { name: /^받은 날, 2026년 10월 7일 \(수\)/ }),
+    // 날짜 표기 앱 공통 “2026. 10/7(수)”(2026-12-29)
+    page.getByRole('button', { name: /^받은 날, 2026\. 10\/7\(수\)/ }),
   ).toBeVisible();
   await page.getByLabel('얼마를 받았어요?').fill('3000000');
   await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();

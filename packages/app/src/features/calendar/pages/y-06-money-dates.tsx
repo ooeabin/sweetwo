@@ -9,7 +9,7 @@ import {
   PageHeader,
   hasIllustration,
 } from '@sweetwo/ui';
-import { careArtKey, dday, formatMonthDay } from '@sweetwo/core';
+import { careArtKey, dday, formatSlashDow } from '@sweetwo/core';
 import { useState } from 'react';
 import { MainFrame, LoadingFrame } from '../../frame';
 import { useBackOr } from '../../../shared/back-or';
@@ -125,8 +125,8 @@ export function Y06MoneyDates() {
                       ) : undefined
                     }
                     label={x.care.name}
-                    // 날짜 + 메모해 둔 금액(2026-12-28 ‘그냥 금액만 적어’, ‘요일은 빼자’)
-                    sub={`${formatMonthDay(x.date)}, ${money(x.care.budget, masked)}`}
+                    // 날짜 + 메모해 둔 금액(2026-12-28 ‘그냥 금액만 적어’). 날짜는 앱 공통 “10/20(화)”(2026-12-29 ‘날짜 형식 다 이걸로 공통 통일’)
+                    sub={`${formatSlashDow(x.date)}, ${money(x.care.budget, masked)}`}
                     value={
                       // 2026-12-28 사용자 결정 ‘금융 일정에서도 누구 건지 보여야 할 듯’
                       <span className="hg-cal__who">

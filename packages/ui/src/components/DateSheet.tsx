@@ -1,7 +1,7 @@
 import {
-  formatDateDow,
+  formatSlashDow,
   formatDateReadout,
-  formatMonthDayDow,
+  formatSlashDowYear,
   lunarDaySolar,
   lunarMonthCells,
   monthCells,
@@ -222,7 +222,7 @@ export function DateSheet({
   };
 
   const picked = sel ? solarOfPicked(sel, cal) : null;
-  const pickedText = sel ? formatMonthDayDow(picked ?? sel) : '';
+  const pickedText = sel ? formatSlashDow(picked ?? sel) : '';
   // 음력은 월·일만 보이게 “8월 15일 (일)”(요일은 그 날의 양력 요일)
   const confirmText =
     sel && lunar
@@ -431,8 +431,9 @@ export function DateField({
   const text = !value
     ? null
     : calendar?.lunar
-      ? `${value.slice(0, 4)}년 ${Number(value.slice(5, 7))}월 ${Number(value.slice(8, 10))}일${picked ? ` (${DOW[new Date(`${picked}T00:00:00Z`).getUTCDay()]})` : ''}`
-      : formatDateDow(value);
+      ? // 2026-12-29 사용자 결정 ‘날짜 형식 다 이걸로 통일’: 음력도 같은 꼴(연도. 월/일(요일))
+        `${value.slice(0, 4)}. ${Number(value.slice(5, 7))}/${Number(value.slice(8, 10))}${picked ? `(${DOW[new Date(`${picked}T00:00:00Z`).getUTCDay()]})` : ''}`
+      : formatSlashDowYear(value);
   return (
     <div className="hg-dfield">
       <button

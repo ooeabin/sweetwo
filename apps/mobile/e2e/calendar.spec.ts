@@ -287,9 +287,14 @@ test('날짜 시트: 일정이 있는 날은 그 날 목록, 줄을 누르면 �
   await edit.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.name).toBe('엄마 생신');
   await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.carer).toBe('together');
-  // 지우기: 줄 오른쪽 휴지통 버튼 → 확인창(2026-12-28)
+  // 지우기: 줄 오른쪽 ⋯ 메뉴 → ‘지우기’ → 확인창(2026-12-29 ‘⋯ 메뉴로 바꾸기’, 예전엔 늘 보이는 ✕)
   await day(page, /^10월 20일/).click();
-  await page.getByRole('dialog').getByRole('button', { name: '엄마 생신 지우기' }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: '엄마 생신 지우기' })).toHaveCount(0);
+  await page.getByRole('dialog').getByRole('button', { name: '엄마 생신 메뉴' }).click();
+  // 다른 ⋯ 메뉴와 같은 모양: ‘고치기’ / ‘지우기’ 글자만(아이콘 없음), 시트 본문이 스크롤되지 않는다(목록은 portal)
+  await expect(page.getByRole('menuitem', { name: '고치기' })).toBeVisible();
+  await expect(page.getByRole('menu').locator('.hg-ico')).toHaveCount(0);
+  await page.getByRole('menuitem', { name: '지우기' }).click();
   await page
     .getByRole('alertdialog', { name: '엄마 생신을 지울까요?' })
     .getByRole('button', { name: '지울게요' })
@@ -297,11 +302,12 @@ test('날짜 시트: 일정이 있는 날은 그 날 목록, 줄을 누르면 �
   await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.deleted_at).not.toBeNull();
 });
 
-test('다가오는 일정: 가까운 다섯 줄, 달 머리로 묶음, 어떤 줄도 누르지 않는다', async ({ page }) => {
+test('다가오는 일정: 가까운 다섯 줄, 날짜별 묶음, 어떤 줄도 누르지 않는다', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  db.cares.push(care({ id: 'c-mom' }));
+  // 같은 날(10월 20일) 일정 둘: 하나는 금액 메모, 하나는 금액 없음
+  db.cares.push(care({ id: 'c-mom' }), care({ id: 'c-dad', name: '아버지 생신', budget: 0 }));
   await page.goto('/calendar');
   const list = page.getByRole('region', { name: '다가오는 일정' });
   await expect(list.locator('.hg-listrow').first()).toBeVisible();
@@ -309,7 +315,25 @@ test('다가오는 일정: 가까운 다섯 줄, 달 머리로 묶음, 어떤 �
   expect(n).toBeGreaterThan(0);
   expect(n).toBeLessThanOrEqual(5);
   await expect(list.getByRole('button')).toHaveCount(0);
-  await expect(list.getByRole('heading', { name: '10월', exact: true })).toBeVisible();
+  // 2026-12-29 사용자 결정: 달 머리(“10월”) 대신 날짜별 묶음
+  await expect(list.getByRole('heading', { name: '10월', exact: true })).toHaveCount(0);
+  const group = list.locator('.hg-cal__group', {
+    // 2026-12-29 사용자 결정 ‘날짜 형식 다 10/20(화) 꼴로 통일’
+    has: page.getByRole('heading', { name: /^10\/20\(화\)/ }),
+  });
+  await expect(group).toHaveCount(1);
+  // 머리 왼쪽 날짜·요일, 오른쪽 D-day 한 번
+  await expect(group.locator('.hg-cal__when')).toHaveText(/^10\/20\(화\)\s*D-13$/);
+  await expect(group.locator('.hg-cal__dday')).toHaveCount(1);
+  // 같은 날 일정은 한 묶음 안 두 줄, 줄에는 날짜·D-day를 다시 쓰지 않고 금액은 있을 때만
+  await expect(group.locator('.hg-listrow')).toHaveCount(2);
+  const mom = group.locator('.hg-listrow', { hasText: '어머니 생신' });
+  await expect(mom.locator('.hg-listrow__sub')).toHaveText('300,000원');
+  await expect(mom).not.toContainText('10월 20일');
+  await expect(mom).not.toContainText('D-13');
+  await expect(
+    group.locator('.hg-listrow', { hasText: '아버지 생신' }).locator('.hg-listrow__sub'),
+  ).toHaveCount(0);
   // 확인 목록 안내 일정은 2026-12-28에 없앴다
   await expect(list).not.toContainText('확인 목록');
   await axe(page);
@@ -328,6 +352,10 @@ test('금융 일정: 캘린더에 금액을 메모한 일정만, 달마다 넘�
     if (/\/(start_checklist|pay_checklist)$/.test(path)) checklistRequests.push(path);
   });
   await page.goto('/calendar');
+  // 2026-12-29 사용자 결정: 좁은 창 머리 오른쪽은 동전 옆 “금융 일정” 글자, 넓은 창 제목 줄은 그림만
+  const moneyBtn = page.getByRole('button', { name: '금융 일정 보기' }).locator('visible=true');
+  if ((page.viewportSize()?.width ?? 1280) < 768) await expect(moneyBtn).toHaveText('금융 일정');
+  else await expect(moneyBtn).toHaveText('');
   await page.getByRole('button', { name: '금융 일정 보기' }).first().click();
   await expect(page).toHaveURL(/\/calendar\/money$/);
   await expect(page.getByRole('heading', { name: '금융 일정' })).toBeVisible();
@@ -335,7 +363,7 @@ test('금융 일정: 캘린더에 금액을 메모한 일정만, 달마다 넘�
   // 그 달에 금액을 메모한 일정만, 달 머리 “10월 ⌄”로 달을 옮긴다(요일은 빼고 날짜 + 금액)
   await expect(page.getByRole('button', { name: /2026년 10월, 달 고르기/ })).toBeVisible();
   await expect(page.locator('.hg-listrow', { hasText: '어머니 생신' })).toContainText(
-    '10월 20일, 300,000원',
+    '10/20(화), 300,000원',
   );
   // 다른 달로 가면 ‘이번 달’ 버튼으로 돌아온다
   await goCalMonth(page, 2026, 11);

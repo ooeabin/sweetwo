@@ -879,6 +879,9 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 /* 달력 머리 오른쪽 ‘금융 일정 보기’(2026-12-28): 테두리 없이 ₩ 동전 그림만, 누름칸 44 */
 .hg-cal__moneybtn { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -10px; padding: 0; border: 0; background: none; cursor: pointer; }
 .hg-cal__moneybtn img { width: 26px; height: 26px; }
+/* 2026-12-29 사용자 결정: 좁은 창 머리 오른쪽은 동전 옆 “금융 일정” 글자(높이 44 그대로, 가운데 제목은 머리 3열 격자가 지킴) */
+.hg-cal__moneybtn--text { width: auto; display: flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); font: var(--text-caption); color: var(--ink-2); white-space: nowrap; }
+.hg-cal__moneybtn--text img { width: 20px; height: 20px; }
 /* 일정 넣기 시트 맨 위 한 줄(2026-12-28 사용자 결정 ‘그림·금액 입력만 다시 디자인’):
    고른 그림 + 같은 모양 작은 테두리 버튼 둘(‘그림 바꾸기’, 금액). 금액을 정하면 그 버튼이 금액을 보여 준다 */
 .hg-careart { display: grid; grid-template-columns: 52px 1fr; align-items: start; gap: var(--space-2); }
@@ -929,6 +932,21 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-cal__lead .hg-cal__mark { width: 4px; height: 20px; border-radius: var(--radius-full); }
 .hg-cal__dday { font: var(--text-label); color: var(--slate); }
 .hg-cal__dday.is-near { color: var(--ink); }
+/* Y-04 ‘다가오는 일정’ 날짜별 묶음(2026-12-29 사용자 결정, 예전 달 머리 `hg-cal__monthhead`):
+   머리 왼쪽 날짜·요일 13 `slate` + 오른쪽 D-day 한 번, 묶음 사이 얇은 선, 줄은 그림 24 + 이름 15 + 금액(있을 때만) */
+.hg-cal__when { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0; padding-bottom: var(--space-1); font: var(--text-caption); color: var(--slate); }
+/* 2026-12-29 사용자 제보 ‘다가오는 일정 제목과 아래 날짜 영역이 붙어 보인다’ → ‘좀 더 늘려 봐’:
+   묶음 머리 다음 간격 공통값(--gap-sechead 16)보다 한 단계 넓게 24. 공통 규칙보다 뒤에, 같은 꼴로 덮는다 */
+.hg-frame:not(.hg-frame--alt) .hg-sechead:not(.hg-sechead--group) + .hg-cal__groups {
+  margin-top: calc(var(--space-6) - var(--pg, 0px));
+}
+.hg-cal__group + .hg-cal__group { margin-top: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--hairline-soft); }
+.hg-cal__group .hg-listrow { min-height: 44px; height: auto; padding-block: var(--space-1); }
+.hg-cal__group .hg-listrow__text { min-width: 0; }
+.hg-cal__group .hg-listrow__label { font: var(--text-body); word-break: keep-all; white-space: normal; }
+.hg-cal__group .hg-listrow__sub { margin-top: 0; }
+.hg-cal__group .hg-lead { width: 24px; }
+.hg-cal__group .hg-cal__img { width: 24px; height: 24px; }
 .hg-recband { display: flex; align-items: center; gap: var(--space-3); width: 100%; margin: 0; padding: var(--space-4); border: 0; border-radius: var(--radius-xl); background: var(--surface-alt); color: var(--ink); text-align: left; cursor: pointer; }
 .hg-recband:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-recband__icon { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-full); background: var(--surface); }
@@ -2610,7 +2628,6 @@ button.hg-rankrow:focus-visible { outline: 2px solid var(--focus-ring); outline-
 .hg-list--plain { border: 0; border-radius: 0; background: none; overflow: visible; }  /* 할 일 점이 줄 왼쪽 여백에 걸림(W-10 이번 달) */
 .hg-listrow { column-gap: 0; padding: var(--space-3) 0; min-height: 56px; }
 .hg-listrow__value { padding-left: var(--space-3); }
-.hg-cal__monthhead { margin: var(--space-2) 0 0; font: var(--text-label); color: var(--slate); }  /* 2026-11-04 Y-01 일정 달 머리 */
 
 /* FileAttach 사진 칸 3열(2026-11-04 Y-08c): 첫 칸 ‘+ 사진 추가’(점선, + 와 글자 가운데 세로 정렬), 올린 사진 정사각 + ✕ */
 .hg-attach__count { font-weight: 400; color: var(--stone); }
