@@ -184,7 +184,8 @@ export function S14Notifications() {
         )}
         {c.joined &&
           kindRow('month_us', copy.kinds.month_us, copy.kindsHelp.month_us(!!me?.payday_none))}
-        <p className="hg-help" style={{ margin: 0 }}>
+        {/* 2026-12-29: 바로 위 줄(‘매달 우리 둘 소식’)의 보조처럼 보여, 묶음 전체 설명임을 알 수 있게 위 여백을 둔다 */}
+        <p className="hg-help" style={{ margin: 'var(--space-2) 0 0' }}>
           {copy.lockScreenNote}
         </p>
         <h2
