@@ -805,7 +805,9 @@ test('모자람: 도넛은 저축·투자·지출로 꽉, 여백 아래 줄은 �
   await expect(short).toHaveText('월 수입 초과320,000원');
   await expect(short).toHaveClass(/hg-plansum__legend--free/);
   await expect(short.locator('.hg-plansum__dot')).toHaveCount(0);
-  await expect(short).toHaveCSS('border-top-width', '1px');
+  // 2026-12-29 ‘구분선이 없어진 만큼 간격 조정’: 선 없이 위 여백 8만
+  await expect(short).toHaveCSS('border-top-width', '0px');
+  await expect(short).toHaveCSS('margin-top', '8px');
   // 금액만 danger 토큰(라이트·다크 값이 달라 토큰으로 비교), 이름은 ink-2
   const colors = await short.evaluate((li) => {
     const probe = document.createElement('i');
