@@ -133,6 +133,18 @@ export function formatMonthDayDow(s: string): string {
   return `${m}월 ${d}일 (${WEEKDAY_SHORT[weekdayIndex(s)]})`;
 }
 
+/** '2026-11-26' → "11/26(목)"(다가오는 일정 묶음 머리, 2026-12-29 사용자 결정 ‘10/20(월) 이런 식 표기’) */
+export function formatSlashDow(s: string): string {
+  const { m, d } = ymd(s);
+  return `${m}/${d}(${WEEKDAY_SHORT[weekdayIndex(s)]})`;
+}
+
+/** '2026-11-26' → "2026. 11/26(목)"(연도가 필요한 자리, 2026-12-29) */
+export function formatSlashDowYear(s: string): string {
+  const { y } = ymd(s);
+  return `${y}. ${formatSlashDow(s)}`;
+}
+
 /** '2026-11-26' → "2026년 11월 26일 목요일"(달력 날짜 화면 읽기 이름) */
 export function formatDateReadout(s: string): string {
   const { y, m, d } = ymd(s);

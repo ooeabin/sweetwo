@@ -1,7 +1,7 @@
 import {
   careArtKey,
   dday,
-  formatDateWeekday,
+  formatSlashDow,
   moneyArtKey,
   withinDays,
   type MoneyDate,
@@ -105,7 +105,7 @@ export function UpcomingSection({ d }: { d: CalData }) {
               return (
                 <div key={g.date} className="hg-cal__group">
                   <h3 className="hg-cal__when">
-                    <span>{formatDateWeekday(g.date)}</span>
+                    <span>{formatSlashDow(g.date)}</span>
                     <span className={n <= 7 ? 'hg-cal__dday is-near' : 'hg-cal__dday'}>
                       {copy.dday(n)}
                     </span>

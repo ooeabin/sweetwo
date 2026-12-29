@@ -1,4 +1,4 @@
-import { coupleOf, formatDateWeekday, formatKstMonthDayTime, todayKst } from '@sweetwo/core';
+import { coupleOf, formatKstMonthDayTime, formatSlashDow, todayKst } from '@sweetwo/core';
 import {
   AppFrame,
   Avatar,
@@ -297,7 +297,7 @@ export function MainFrame(
           const to = hrefOf(key);
           if (to) nav(to);
         }}
-        date={formatDateWeekday(todayKst())}
+        date={formatSlashDow(todayKst())}
         // 머리 제목 = 화면 이름(2026-11-18, 서랍 줄 이름과 같게). 제목 줄(page.title)이 글자면 그것, 없으면 메뉴 이름
         narrowTitle={
           p.narrowTitle ??

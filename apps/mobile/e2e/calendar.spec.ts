@@ -313,11 +313,12 @@ test('다가오는 일정: 가까운 다섯 줄, 날짜별 묶음, 어떤 줄도
   // 2026-12-29 사용자 결정: 달 머리(“10월”) 대신 날짜별 묶음
   await expect(list.getByRole('heading', { name: '10월', exact: true })).toHaveCount(0);
   const group = list.locator('.hg-cal__group', {
-    has: page.getByRole('heading', { name: /^10월 20일 화요일/ }),
+    // 2026-12-29 사용자 결정 ‘날짜 형식 다 10/20(화) 꼴로 통일’
+    has: page.getByRole('heading', { name: /^10\/20\(화\)/ }),
   });
   await expect(group).toHaveCount(1);
   // 머리 왼쪽 날짜·요일, 오른쪽 D-day 한 번
-  await expect(group.locator('.hg-cal__when')).toHaveText(/^10월 20일 화요일\s*D-13$/);
+  await expect(group.locator('.hg-cal__when')).toHaveText(/^10\/20\(화\)\s*D-13$/);
   await expect(group.locator('.hg-cal__dday')).toHaveCount(1);
   // 같은 날 일정은 한 묶음 안 두 줄, 줄에는 날짜·D-day를 다시 쓰지 않고 금액은 있을 때만
   await expect(group.locator('.hg-listrow')).toHaveCount(2);
