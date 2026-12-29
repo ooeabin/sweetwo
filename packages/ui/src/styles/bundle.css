@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (0348d555). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (a0b052d1). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -384,6 +384,16 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-filesheet { display: flex; flex-direction: column; gap: var(--space-4); }
 .hg-filesheet__amt { margin: 0; font: var(--text-amount-xl); letter-spacing: -0.4px; color: var(--ink); }
 .hg-filesheet__acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+/* 자산 파일 시트 2단계(‘얼마나 늘었어요?’·‘얼마나 줄었어요?’, 2026-12-29 사용자 결정 ‘변경 후 잔액 줄’):
+   키패드 밑에 있던 회색 “2,000,000원 → 2,500,000원”을 없애고, 빠른 금액 칩 아래·키패드 바로 위에 얇은 선 + 한 줄 —
+   왼쪽 이름표 ‘변경 후 잔액’(13 slate), 오른쪽 바뀐 뒤 금액(17/700 ink, 원 단위). 강약 기준 ‘값이 주인공이면 이름표 13 slate + 값 17/700 ink’.
+   AmountInput `extra` 자리라 금액 묶음(flex order: 칸·읽기 0, 칩 1, 키패드 4) 안에서 칩 다음·키패드 앞(2)에 둔다 */
+.hg-filesheet__next { order: 2; display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; border-top: 1px solid var(--hairline-soft); }
+.hg-filesheet__nextlabel { font: var(--text-note); color: var(--slate); }
+.hg-filesheet__nextvalue { font: var(--text-title-3); color: var(--ink); white-space: nowrap; }
+/* 같은 시트의 금액 칸 아래 읽기 줄(“50만 원”, 칸 아래 8)이 본문 위에 붙은 칸의 흰 그림자(아래 16)에 윗부분이 잘려 보였다(2026-12-29 사용자 제보 ‘50만 원 잘림’):
+   읽기 줄이 있으면 그림자는 옆 8만. 금액 시트 공통 규칙(W-01 금액 시트 PR #660, 같은 값)이 들어오면 이 한 줄은 겹치므로 지워도 된다 */
+.hg-sheet__body .hg-filesheet__amount .hg-amountin:has(> .hg-keypad) > .hg-amount:has(+ .hg-help:not(:empty)) { box-shadow: 0 0 0 var(--space-2) var(--surface); }
 /* 시트 아래 글자 버튼 줄(자산 파일 시트·W-01 줄 시트 공용, 2026-12-22 사용자 결정 ‘밑줄 없애고 비슷하게’) */
 /* 폴더 추가 시트의 ‘이 폴더에 넣는 것’(2026-12-23 사용자 결정 ‘간략하게’):
    누르는 칩과 헷갈리지 않게 칩 줄과 간격을 띄운 **옅은 회색 판 안의 점 + 글자 목록**(두 줄로, 13 slate)으로 보여 준다 */
