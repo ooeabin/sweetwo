@@ -32,7 +32,9 @@ const danger = (page: Page) =>
     return c;
   });
 
-test('W-01 금액 시트: 늘려서 넘으면 ‘확인’ 막힘 + 금액만 빨강 + ‘월 수입 고치기’ → 월 수입 금액 시트(막지 않음)', async ({
+// 2026-12-29 사용자 결정: 기존 항목 금액 시트에는 ‘월 수입 고치기’ 버튼이 없다(초과 안내와 ‘확인’ 막기만).
+// 월 수입 금액 시트는 `?income=1`(W-11·W-10 길)로 열어 ‘막지 않음’을 그대로 확인한다
+test('W-01 금액 시트: 늘려서 넘으면 ‘확인’ 막힘 + 금액만 빨강 + ‘월 수입 고치기’ 버튼 없음, 월 수입 금액 시트는 막지 않음', async ({
   page,
 }) => {
   const db = await open(page);
@@ -48,6 +50,8 @@ test('W-01 금액 시트: 늘려서 넘으면 ‘확인’ 막힘 + 금액만 �
   const rest = await amt.locator('..').evaluate((el) => getComputedStyle(el).color);
   expect(rest).not.toBe(await danger(page));
   await expect(sheet.getByRole('button', { name: '확인' })).toBeDisabled();
+  // 넘은 상태에서도 ‘월 수입 고치기’ 버튼은 없다(2026-12-29)
+  await expect(sheet.getByRole('button', { name: '월 수입 고치기' })).toHaveCount(0);
   await axe(page);
   // 0 이상으로 돌리면 안내가 사라지고 ‘확인’ 켜짐(2026-12-04 사용자 결정으로 “미계획 금액 n” 줄은 없앰)
   await sheet.getByRole('textbox', { name: '식비 금액' }).fill('780000');
@@ -55,10 +59,10 @@ test('W-01 금액 시트: 늘려서 넘으면 ‘확인’ 막힘 + 금액만 �
   await expect(sheet.getByText('월 수입보다')).toHaveCount(0);
   await expect(sheet.getByRole('button', { name: '월 수입 고치기' })).toHaveCount(0);
   await expect(sheet.getByRole('button', { name: '확인' })).toBeEnabled();
-  // 다시 넘기고 ‘월급 고치기’ → 이 시트를 닫고 월급 금액 시트
-  await sheet.getByRole('textbox', { name: '식비 금액' }).fill('1180000');
-  await sheet.getByRole('button', { name: '월 수입 고치기' }).click();
+  // 시트를 닫고 월 수입 금액 시트는 `?income=1`로 연다(W-11·W-10 ‘월 수입 고치기’가 오는 길)
+  await page.keyboard.press('Escape');
   await expect(sheet).toHaveCount(0);
+  await page.goto('/salary/plan/current?income=1');
   const income = page.getByRole('dialog', { name: '월 수입 금액' });
   await expect(income).toBeVisible();
   await income.getByRole('textbox', { name: '월 수입 금액' }).fill('4600000');

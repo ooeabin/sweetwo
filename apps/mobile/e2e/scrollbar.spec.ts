@@ -7,12 +7,14 @@ import { mockOnboarding, seed } from './mocks';
 // 3) 키패드 시트는 본문이 넘쳐도 금액 칸(위)과 키패드(아래)가 늘 보이고 그 사이만 스크롤.
 const NOW = new Date('2026-10-07T10:00:00+09:00');
 
-async function open(page: Page, path: string, w = 375, h = 667) {
+async function open(page: Page, path: string, w = 375, h = 667, solo = false) {
   await page.setViewportSize({ width: w, height: h });
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  // 2026-12-04 ‘두 시트 통일’로 이름·메모·누구 몫·지우기가 줄 상세(W-01d)로 가 시트는 금액 칸 + 키패드뿐
+  // 2026-12-04 ‘두 시트 통일’로 이름·메모·누구 몫·지우기가 줄 상세(W-01d)로 가 시트는 금액 칸 + 키패드뿐.
+  // solo = 상대 없이(‘같이’ 줄이 두 칸으로 갈리지 않아 금액 칸 하나짜리 시트)
+  if (solo) return page.goto(path);
   Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
   db.partner = {
     id: 'yebin',
@@ -140,6 +142,64 @@ test.describe('키패드 시트', () => {
         return below.length;
       }),
     ).toBe(0);
+  });
+
+  // 2026-12-29 사용자 결정 ‘금액 시트 읽기 줄’(W-01 금액 수정 시트, AmountInput.md ‘숫자 아래 읽기 줄’): 숫자 아래 한글 읽기
+  // (“80만 원”)가 금액 칸의 흰 그림자나 키패드에 가리지 않는다. 낮고 좁은 화면(320×568)까지.
+  // 읽기 줄의 위·아래 가장자리 안쪽과 가운데를 눌렀을 때 다른 것이 아니라 읽기 줄이 잡히는지로 본다
+  const coveredAt = (help: ReturnType<Page['locator']>, where: 'edges' | 'middle') =>
+    help.evaluate((el, w) => {
+      const r = el.getBoundingClientRect();
+      const pts: [number, number][] =
+        w === 'edges'
+          ? [
+              [r.left + 2, r.top + 1],
+              [r.left + 2, r.bottom - 1],
+              [r.left + r.width / 2, r.top + r.height / 2],
+              [r.left + 2, r.top + r.height / 2],
+            ]
+          : [[r.left + r.width / 2, r.top + r.height / 2]];
+      return pts
+        .map(([x, y]) => document.elementFromPoint(x, y))
+        .map((hit) => !(hit && (hit === el || el.contains(hit))));
+    }, where);
+  for (const [w, h] of [
+    [375, 667],
+    [320, 568],
+  ] as const) {
+    test(`W-01 금액 시트 칸 하나(${w}x${h}): 숫자 아래 읽기 줄이 그림자·키패드에 가리지 않음`, async ({
+      page,
+    }) => {
+      await open(page, '/salary/plan/current', w, h, true);
+      const dialog = await openSpendSheet(page);
+      await expect(dialog.locator('.hg-amount')).toHaveCount(1);
+      await dialog.getByRole('textbox').first().fill('800000');
+      const help = dialog.locator('.hg-amountin > .hg-help').first();
+      await expect(help).toHaveText('80만 원');
+      await expect(help).toBeVisible();
+      // 읽기 줄은 금액 칸과 한 몸으로 본문 위에 붙는다(키패드가 올라와도 그 위로 못 지남)
+      await expect(help).toHaveCSS('position', 'sticky');
+      const body = dialog.locator('.hg-sheet__body');
+      const [b, r] = await Promise.all([body.boundingBox(), help.boundingBox()]);
+      if (!b || !r) throw new Error('읽기 줄이 없음');
+      expect(r.y).toBeGreaterThanOrEqual(b.y);
+      expect(r.y + r.height).toBeLessThanOrEqual(b.y + b.height);
+      expect(await coveredAt(help, 'edges')).toEqual([false, false, false, false]);
+      // 키 한 칸은 44 이상 56 이하(화면 높이를 따라 줄어 아래 주 버튼까지 한 화면)
+      const key = await dialog.getByRole('button', { name: '1', exact: true }).boundingBox();
+      expect(key?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect(key?.height ?? 99).toBeLessThanOrEqual(56);
+    });
+  }
+  // ‘같이’ 줄 두 칸(내 몫·상대 몫) 시트는 낮은 화면에서 본문이 넘쳐 스크롤이 생기지만, 처음 열었을 때 첫 칸 읽기 줄 글자는 보인다
+  test('W-01 금액 시트 ‘같이’ 두 칸(320x568): 첫 칸 읽기 줄 글자가 가리지 않음', async ({ page }) => {
+    await open(page, '/salary/plan/current', 320, 568);
+    const dialog = await openSpendSheet(page);
+    await expect(dialog.locator('.hg-amount')).toHaveCount(2);
+    await dialog.getByRole('textbox').first().fill('800000');
+    const help = dialog.locator('.hg-amountin > .hg-help').first();
+    await expect(help).toHaveText('80만 원');
+    expect(await coveredAt(help, 'middle')).toEqual([false]);
   });
 });
 

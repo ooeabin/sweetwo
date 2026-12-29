@@ -126,6 +126,31 @@ export interface StepDone {
   onClick?: () => void;
 }
 
+/**
+ * 단계 글자 “1/2”(13px slate, 화면 읽기 “2단계 중 1단계”).
+ * 2026-12-29 사용자 결정 ‘추가 화면 단계 표시’(W-11·W-01e): 머리 아래 따로 두던 줄을 없애고 **질문 줄 오른쪽**
+ * (`FormSection aside`)에 둔다 — 질문 하나뿐인 단계라 단계 글자가 제 줄을 차지할 까닭이 없다.
+ * 머리 아래 줄(`FormStepHead`)은 앞 답이 쌓이는 스테퍼(S-12a·c)와 F-03에서 그대로 쓴다
+ */
+export function FormStep({
+  index,
+  total,
+  label,
+  as: Tag = 'span',
+}: {
+  index: number;
+  total: number;
+  label?: string;
+  /** 머리 아래 제 줄이면 `p`, 질문 줄 오른쪽(aside)이면 `span`(기본) */
+  as?: 'p' | 'span';
+}) {
+  return (
+    <Tag className="hg-form__step" aria-label={label ?? `${total}단계 중 ${index}단계`}>
+      {index}/{total}
+    </Tag>
+  );
+}
+
 /** 스테퍼 머리: “1/3” + 앞에서 답한 줄들(위에 쌓임). 진행 막대는 없음(온보딩·합류만 막대) */
 export function FormStepHead({
   index,
@@ -140,9 +165,7 @@ export function FormStepHead({
 }) {
   return (
     <div className="hg-form__stephead">
-      <p className="hg-form__step" aria-label={label ?? `${total}단계 중 ${index}단계`}>
-        {index}/{total}
-      </p>
+      <FormStep index={index} total={total} label={label} as="p" />
       {done && done.length > 0 && (
         <ul className="hg-form__done">
           {done.map((x) => (
@@ -187,15 +210,27 @@ export interface HeroPart {
  * ~을 매달 얼마씩 모을까요? 들어가게 하자 지금 말이 겹침”): 큰 히어로 문장을 없애고 같은 글을
  * 질문 줄로 내렸다. 줄을 나누지 않고 한 줄로 잇고, 금액은 히어로와 같은 강조 색
  */
-export function FormQuestion({ lines, art }: { lines: HeroPart[][]; art?: ReactNode }) {
+export function FormQuestion({
+  lines,
+  art,
+  lead = false,
+}: {
+  lines: HeroPart[][];
+  art?: ReactNode;
+  /**
+   * 첫 줄은 앞 단계에서 고른 항목 이름(작게 회색 `hg-form__qlead`, 15 `slate`), 그 아래 줄이 큰 질문
+   * (2026-12-29 사용자 결정 ‘추가 화면 2단계’: 이름은 이름표처럼 조용히, 묻는 말이 주인공). 그림은 이름 앞
+   */
+  lead?: boolean;
+}) {
   return (
-    <span className="hg-form__qbig">
+    <span className={lead ? 'hg-form__qbig hg-form__qbig--lead' : 'hg-form__qbig'}>
       {lines.map((line, i) => (
         // 2026-12-16 사용자 결정 “기존에 있던 형태대로 두 줄 나열”: 히어로처럼 줄을 나눠 쌓는다.
         // 그림은 첫 줄 앞에만. 줄 사이 공백은 화면에는 안 보이고(줄마다 블록) 화면 읽기에서만 띄어 읽힌다
         <Fragment key={i}>
           {i > 0 && ' '}
-          <span className="hg-form__qline">
+          <span className={lead && i === 0 ? 'hg-form__qline hg-form__qlead' : 'hg-form__qline'}>
             {i === 0 && art}
             {line.map((p, j) => (
               <Fragment key={j}>
