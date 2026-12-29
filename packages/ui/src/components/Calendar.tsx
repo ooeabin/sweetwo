@@ -1,5 +1,5 @@
-import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { weekIndexOf, type DayTone } from '@sweetwo/core';
+import type { ReactNode } from 'react';
+import type { DayTone } from '@sweetwo/core';
 import { cx } from './cx';
 import { Button } from './Button';
 import { Icon } from './Icon';
@@ -27,7 +27,6 @@ export interface CalDay {
 
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 /** 손잡이를 이만큼(px) 끌면 접거나 폄 */
-const DRAG = 24;
 
 export function Calendar({
   year,
@@ -41,11 +40,12 @@ export function Calendar({
   selected,
   onSelect,
   todayLabel,
+  todayMark,
   onToday,
-  folded,
-  onFoldedChange,
-  foldLabel,
-  unfoldLabel,
+  onPrevMonth,
+  onNextMonth,
+  prevMonthLabel,
+  nextMonthLabel,
   filter,
   children,
 }: {
@@ -64,13 +64,15 @@ export function Calendar({
   onSelect: (date: string) => void;
   /** 오늘이 든 달이 아니면 ‘오늘’ */
   todayLabel?: string;
+  /** 일정이 없는 오늘 칸에 보일 짧은 말(“오늘”, 2026-12-28) */
+  todayMark?: string;
   onToday?: () => void;
+  /** 머리 ‹ ›로 달 넘기기(2026-12-29 사용자 결정 “< >가 없어서 불편하긴 한 듯”) */
+  onPrevMonth?: () => void;
+  onNextMonth?: () => void;
+  prevMonthLabel?: string;
+  nextMonthLabel?: string;
   /** 한 주로 접음(고른 날이 든 주만) */
-  folded: boolean;
-  /** via: 손잡이를 눌렀나(tap, 키보드 포함) 끌었나(drag) */
-  onFoldedChange: (folded: boolean, via: 'tap' | 'drag') => void;
-  foldLabel: string;
-  unfoldLabel: string;
   /** 맨 위 보기 필터 */
   filter?: ReactNode;
   /** 달력 아래 */
@@ -79,49 +81,43 @@ export function Calendar({
   const weeks = Array.from({ length: Math.ceil(days.length / 7) }, (_, i) =>
     days.slice(i * 7, i * 7 + 7),
   );
-  const open = weekIndexOf(
-    days.map((d) => d.date),
-    selected ?? '',
-  );
-  const drag = useRef<{ y: number; done: boolean } | null>(null);
-  const [dragged, setDragged] = useState(false);
-  const onDown = (e: PointerEvent<HTMLButtonElement>) => {
-    drag.current = { y: e.clientY, done: false };
-    setDragged(false);
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-  };
-  const onMove = (e: PointerEvent<HTMLButtonElement>) => {
-    const s = drag.current;
-    if (!s || s.done) return;
-    const dy = e.clientY - s.y;
-    if (dy <= -DRAG && !folded) {
-      s.done = true;
-      setDragged(true);
-      onFoldedChange(true, 'drag');
-    } else if (dy >= DRAG && folded) {
-      s.done = true;
-      setDragged(true);
-      onFoldedChange(false, 'drag');
-    }
-  };
-  const onUp = () => {
-    drag.current = null;
-  };
-
   return (
-    <section className={cx('hg-cal', folded && 'is-folded')} aria-label={`${year}년 ${month}월`}>
+    <section className={'hg-cal'} aria-label={`${year}년 ${month}월`}>
       {filter}
       <div className="hg-cal__head">
-        <button
-          type="button"
-          className="hg-cal__month"
-          aria-label={monthMenuLabel}
-          aria-haspopup="dialog"
-          onClick={onMonthMenu}
-        >
-          <b aria-hidden="true">{monthText}</b>
-          <Icon name="chevron-down" size={16} />
-        </button>
+        <div className="hg-cal__nav">
+          {/* 2026-12-29 사용자 결정 ‘12월 양옆으로 ‹ ›’ */}
+          {onPrevMonth && (
+            <button
+              type="button"
+              className="hg-cal__arrow"
+              aria-label={prevMonthLabel}
+              onClick={onPrevMonth}
+            >
+              <Icon name="chevron-left" size={16} />
+            </button>
+          )}
+          <button
+            type="button"
+            className="hg-cal__month"
+            aria-label={monthMenuLabel}
+            aria-haspopup="dialog"
+            onClick={onMonthMenu}
+          >
+            {/* 2026-12-29 사용자 결정 ‘아래 꺾쇠는 제거’: 달 이름만, 누르면 연·월 시트 */}
+            <b aria-hidden="true">{monthText}</b>
+          </button>
+          {onNextMonth && (
+            <button
+              type="button"
+              className="hg-cal__arrow"
+              aria-label={nextMonthLabel}
+              onClick={onNextMonth}
+            >
+              <Icon name="chevron-right" size={16} />
+            </button>
+          )}
+        </div>
         {todayLabel && onToday && (
           <Button size="sm" className="hg-cal__today" onClick={onToday}>
             {todayLabel}
@@ -138,7 +134,7 @@ export function Calendar({
       </div>
       <div className="hg-cal__grid" role="group" aria-label={`${year}-${month}`}>
         {weeks.map((w, i) => {
-          const hidden = folded && i !== open;
+          const hidden = false;
           return (
             <div key={w[0]?.date ?? i} className={cx('hg-cal__week', hidden && 'is-hidden')}>
               <div className="hg-cal__weekin">
@@ -155,7 +151,8 @@ export function Calendar({
                         `is-${d.tone}`,
                         d.holiday && 'is-holiday',
                         d.date === today && 'is-today',
-                        d.date === selected && 'is-selected',
+                        // 2026-12-28 사용자 결정 ‘캘린더에서 눌림 표시 별로 필요 없지 않나’:
+                        // 날짜를 누르면 바로 시트가 떠서 고른 날을 따로 칠하지 않는다
                       )}
                       aria-label={d.label}
                       aria-pressed={d.date === selected}
@@ -163,11 +160,20 @@ export function Calendar({
                       onClick={() => onSelect(d.date)}
                     >
                       <span className="hg-cal__num">{d.day}</span>
-                      {d.art && (
+                      {d.art ? (
                         <span className="hg-cal__art" aria-hidden="true">
                           {d.art}
                           {!!d.more && <b>+{d.more}</b>}
                         </span>
+                      ) : (
+                        // 2026-12-28 사용자 결정 ‘오늘 지정된 일정이 없으면 캘린더에 투데이 표시’:
+                        // 일정 그림이 없는 오늘 칸은 그 자리에 작은 ‘오늘’
+                        d.date === today &&
+                        todayMark && (
+                          <span className="hg-cal__todaymark" aria-hidden="true">
+                            {todayMark}
+                          </span>
+                        )
                       )}
                     </button>
                   ),
@@ -177,23 +183,7 @@ export function Calendar({
           );
         })}
       </div>
-      <button
-        type="button"
-        className="hg-cal__handle"
-        aria-expanded={!folded}
-        aria-label={folded ? unfoldLabel : foldLabel}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
-        onClick={() => {
-          // 끌어서 바뀐 뒤 따라오는 누름은 한 번 무시
-          if (dragged) return setDragged(false);
-          onFoldedChange(!folded, 'tap');
-        }}
-      >
-        <i aria-hidden="true" />
-      </button>
+      {/* 2026-12-28 사용자 결정 ‘캘린더 날짜들 아래에 가로선 버튼 없애 줘’: 한 주로 접는 손잡이는 없앴다 */}
       {children}
     </section>
   );

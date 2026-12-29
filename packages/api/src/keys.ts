@@ -77,7 +77,7 @@ export const qk = {
   /** 한 저금의 돈 움직임(goal_move_public)과 내 사유 글 */
   goalMoves: (id: string) => ['goal_move', id] as const,
   goalMoveReasons: (id: string) => ['goal_move', id, 'reasons'] as const,
-  /** 쓸 곳 메모(저금 하나, 다가오는 것) */
+  /** 사용할 곳 메모(저금 하나, 다가오는 것) */
   savingNotes: (o: { goalId: string }) => ['saving_note', o.goalId] as const,
   upcomingNotes: (from: string, to: string) => ['saving_note', 'upcoming', from, to] as const,
   /** 순자산 요약(networth_summary), 순위 미리 보기(networth_rank_pair), 열린 순위 요청 */
@@ -97,7 +97,7 @@ export const splitKeys = [qk.splits, ['pay_checklist'], qk.goals] as const;
 
 /** 월급 변경이 바뀌면 다시 읽을 것(schedule/cancel_salary_change 뒤, Realtime salary_change): 변경 목록, 나, 상대, 월급 계획 쪽 */
 export const salaryChangeKeys = [qk.salaryChanges, qk.me, qk.partner, ...splitKeys] as const;
-/** 저축·투자 쪽이 바뀌면 다시 읽을 것(2026-12-17 ‘모은 금액’을 없애 저금과 쓸 곳 메모만) */
+/** 저축·투자 쪽이 바뀌면 다시 읽을 것(2026-12-17 ‘모은 금액’을 없애 저금과 사용할 곳 메모만) */
 export const savingKeys = [qk.goals, ['saving_note']] as const;
 /** 수입 적기가 바뀌면(기록·고치기·지우기·나눠 넣기 뒤, Realtime money_in) */
 export const moneyInKeys = [qk.moneyIns, ...savingKeys] as const;

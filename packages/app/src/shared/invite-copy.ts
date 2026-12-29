@@ -1,6 +1,7 @@
 // 초대 보내기 문구(16 O-07, 17 O-70, 25 S-12 공통). 카카오 공유(shared/kakao-share.ts)와
 // 보내기 묶음(shared/invite-share.tsx)이 같이 쓴다 — 서로 부르지 않게 문구만 여기 둔다.
 export const inviteCopy = {
+  sharing: '서로의 월 수입을 보고 계획을 함께 수정해요. 자산과 부채는 숨긴 항목을 제외하고 공유해요.',
   codeLabel: '초대 코드',
   copyLink: '링크 복사',
   sendKakao: '카톡으로 보내기',

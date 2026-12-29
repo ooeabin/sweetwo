@@ -1,5 +1,5 @@
 import { createInvite } from '@sweetwo/api';
-import { AuthLayout, Button, QuestionLayout, WaitLetter } from '@sweetwo/ui';
+import { AuthLayout, Button, QuestionLayout, Sentences, WaitLetter } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -8,7 +8,12 @@ import { nextScreen } from '../../frame';
 import { pairingCopy } from '../../pairing';
 import { PersonDot } from '../../../shared/person';
 import { spaceQuery } from '../../../shared/space-query';
-import { InviteButtons, InviteCodeLine, inviteActions } from '../../../shared/invite-share';
+import {
+  InviteButtons,
+  InviteCodeLine,
+  inviteActions,
+  inviteCopy,
+} from '../../../shared/invite-share';
 import { copy } from '../copy';
 import { useMe, usePartner } from '../data';
 
@@ -122,6 +127,11 @@ export function O70Waiting() {
           6칸 코드 상자와 보조 문구를 빼고 제목 바로 아래 조용한 한 줄. 링크를 못 쓰는 사람
           (설치 뒤 iOS, 다른 기기, 말로 불러 주기)을 위한 보조 수단이라 코드 자체는 남겨 둔다 */}
       {!invite.isError && <InviteCodeLine code={code} onCopy={() => void act.copyCode()} />}
+      {!invite.isError && (
+        <p className="hg-help">
+          <Sentences>{inviteCopy.sharing}</Sentences>
+        </p>
+      )}
       {invite.isError && (
         <div className="hg-banner hg-banner--info" role="alert">
           <span>{copy.inviteFailed}</span>

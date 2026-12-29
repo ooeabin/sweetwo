@@ -11,12 +11,21 @@ export interface Env extends Pick<
   HOLIDAY_API_KEY?: string;
 }
 
-const API = 'https://apis.data.go.kr/B090041/openapi/service/SpcdeInfoService/getRestDeInfo';
+const BASE = 'https://apis.data.go.kr/B090041/openapi/service/SpcdeInfoService';
+const API = `${BASE}/getRestDeInfo`;
+/** 기념일(쉬지 않는 날, 2026-12-29 사용자 결정 “일정에 어버이날 등은 왜 없지”) */
+const ANNIVERSARY_API = `${BASE}/getAnniversaryInfo`;
+
+/**
+ * 받아 올 기념일(두 사람이 챙길 만한 날만). API는 수십 개를 주지만 달력이 빽빽해지므로 추려서 넣는다.
+ * 늘리려면 이 목록에 이름을 더한다(이름은 API가 주는 그대로).
+ */
+const ANNIVERSARY_NAMES = ['어버이날', '스승의 날', '부부의 날', '성년의 날'];
 
 export interface Holiday {
   date: string;
   name: string;
-  kind: 'holiday' | 'substitute' | 'temporary';
+  kind: 'holiday' | 'substitute' | 'temporary' | 'anniversary';
 }
 
 const same = (a: string, b: string) => {
@@ -56,6 +65,30 @@ export function parseHolidays(json: unknown): Holiday[] {
     });
 }
 
+/** 응답 → 기념일(쉬지 않는 날). 위 목록에 있는 이름만 */
+export function parseAnniversaries(json: unknown): Holiday[] {
+  const body = (json as { response?: { header?: { resultCode?: string }; body?: unknown } })
+    ?.response;
+  if (body?.header?.resultCode && body.header.resultCode !== '00')
+    throw new Error('api ' + body.header.resultCode);
+  const items = (body?.body as { items?: { item?: unknown } | string } | undefined)?.items;
+  const raw = typeof items === 'object' && items ? items.item : undefined;
+  const list = (Array.isArray(raw) ? raw : raw ? [raw] : []) as {
+    locdate?: number | string;
+    dateName?: string;
+  }[];
+  return list
+    .filter((i) => i.locdate && i.dateName && ANNIVERSARY_NAMES.includes(String(i.dateName).trim()))
+    .map((i) => {
+      const d = String(i.locdate);
+      return {
+        date: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`,
+        name: String(i.dateName).trim(),
+        kind: 'anniversary' as const,
+      };
+    });
+}
+
 export async function handle(
   req: Request,
   env: Env,
@@ -88,6 +121,24 @@ export async function handle(
       }
     } catch {
       /* 그 해는 건너뜀(다음 주에 다시) */
+    }
+  }
+  // 기념일은 쉬는 날을 받은 해만, 같은 날에 공휴일이 있으면 넣지 않는다(한 날에 한 줄, on conflict (date))
+  const holidayDates = new Set(rows.map((r) => r.date));
+  for (const y of got) {
+    const q = new URLSearchParams({
+      ServiceKey: env.HOLIDAY_API_KEY,
+      solYear: String(y),
+      numOfRows: '100',
+      _type: 'json',
+    });
+    const res = await fetchFn(`${ANNIVERSARY_API}?${q}`);
+    if (!res.ok) continue;
+    try {
+      for (const a of parseAnniversaries(await res.json()))
+        if (!holidayDates.has(a.date)) rows.push(a);
+    } catch {
+      /* 기념일만 못 받아도 공휴일은 저장한다 */
     }
   }
   if (!rows.length) return Response.json({ saved: 0, years: [] });

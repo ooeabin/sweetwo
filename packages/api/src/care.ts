@@ -89,7 +89,7 @@ export async function recordCare(a: {
   return { record: RecordCareResultSchema.parse(data).record };
 }
 
-/** Y-05 ‘기록 고치기’ → Y-08 고치기: 쓴 돈·드린 것·선물 이름·메모를 고침(서버 update_care_record, 2026-11-24 구역 4) */
+/** Y-05 ‘기록 고치기’ → Y-08 고치기: 사용한 돈·드린 것·선물 이름·메모를 고침(서버 update_care_record, 2026-11-24 구역 4) */
 export async function updateCareRecord(a: {
   recordId: string;
   amount: number;

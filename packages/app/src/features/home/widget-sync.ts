@@ -62,7 +62,7 @@ export function widgetHero({
   return ok ? { kind: 'goal', goal: g } : first;
 }
 
-/** WG-04: 가장 가까운 경조사 또는 쓸 곳 메모(H-08과 같은 고르기). 금액 없음. 경조사 → Y-05, 메모 → W-14 */
+/** WG-04: 가장 가까운 경조사 또는 사용할 곳 메모(H-08과 같은 고르기). 금액 없음. 경조사 → Y-05, 메모 → W-14 */
 export function widgetNext({ today, care, note }: NextIn): WidgetData['next'] {
   const careDate = care ? addDays(today, care.dday) : null;
   if (note?.due_on && (!careDate || note.due_on < careDate)) {

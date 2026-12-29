@@ -1,42 +1,44 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { qk, trashCareDay } from '@sweetwo/api';
+import { useRemoveConfirm } from '../../../shared/confirm';
+import { sharedCopy } from '../../../shared/copy';
+import { toast } from '../../../shared/toast';
+import type { CareDay } from '@sweetwo/api';
 import {
   careArtKey,
   dayArt,
   dayTone,
-  dday,
+  holidayArtKey,
   holidayStreakArtKey,
   holidayStreaks,
   moneyArtKey,
   monthGrid,
-  monthSummary,
-  streakLabel,
   streakOn,
   streakSpan,
-  streaksInMonth,
   withStreakArt,
-  solarToLunar,
 } from '@sweetwo/core';
 import {
-  AddRow,
   Band,
+  BottomSheet,
   Button,
   type CalDay,
   Calendar,
   Illustration,
   Lead,
+  IconButton,
   ListRow,
   MonthSheet,
   hasIllustration,
 } from '@sweetwo/ui';
-import { Fragment, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, type ReactNode } from 'react';
 import { DOW, copy } from '../copy';
-import { moneyLine, reviewMonth, useCalendarData } from '../data';
-import { track } from '../../../shared/analytics';
+import { useCarerDot } from '../carer-dot';
+import { moneyLine, useCalendarData } from '../data';
 import { money as won, useMask } from '../../../shared/mask';
 import { SkelBody } from '../../frame';
-import { CalendarFrame, CalendarLoadError, useCalFilter } from '../frame';
-import { RecordBand, UpcomingSection } from '../upcoming';
-import { startCareAdd } from './y-07-care-add';
+import { CalendarFrame, CalendarLoadError } from '../frame';
+import { UpcomingSection } from '../upcoming';
+import { CareAddSheet } from '../care-add-sheet';
 
 const ymd = (s: string) => s.split('-').map(Number) as [number, number, number];
 const ymText = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`;
@@ -63,22 +65,31 @@ const leadOfKey = (key: string | null) => {
 // 일정 있는 날 굵은 숫자, 고른 날 회색 둥근 판, 손잡이로 한 주로 접기. 칸 안 짧은 이름 글자와 확인 목록 안내 띠는 없앰(안내는 고른 날 줄·다가오는 일정 줄로만).
 // 아래는 8px 띠 + 고른 날 머리(“12월 14일 월요일” + 음력) + 일정 줄, 그 아래 ‘이 날에 경조사 추가’ → Y-07.
 export function Y04Calendar() {
-  const nav = useNavigate();
   const d = useCalendarData();
-  const [filter, setFilter] = useCalFilter();
   const [ty, tm] = ymd(d.today);
-  // 2026-11-04 일정을 보고 돌아와도 보던 달과 고른 날 그대로(앱을 쓰는 동안만, 날이 바뀌면 오늘로). 한 주로 접은 상태도 같은 규칙(2026-11-24)
+  // 2026-11-04 일정을 보고 돌아와도 보던 달과 고른 날 그대로(앱을 쓰는 동안만, 날이 바뀌면 오늘로).
+  // 2026-12-28 사용자 결정 ‘캘린더 날짜들 아래 가로선 버튼 없애 줘’: 한 주로 접기는 없앴다
   const kept = lastView?.today === d.today ? lastView : null;
   const [ym, setYmRaw] = useState<[number, number]>(kept?.ym ?? [ty, tm]);
   const [selected, setSelectedRaw] = useState<string>(kept?.selected ?? d.today);
-  const [folded, setFoldedRaw] = useState<boolean>(kept?.folded ?? false);
   const [sheet, setSheet] = useState(false);
+  /** 날짜를 눌러 연 ‘그 날 일정’ 시트(2026-12-28) */
+  const [dayOpen, setDayOpen] = useState(false);
+  /** 그 날에 일정을 넣는 시트(2026-12-28 사용자 결정 ‘일자를 누르면 바텀 시트로’) */
+  const [addOpen, setAddOpen] = useState(false);
+  /** 넣는 시트가 그 날 시트에서 열렸는지(그러면 아래 ‘이전’으로 돌아간다, 2026-12-28) */
+  const [backToDay, setBackToDay] = useState(false);
+  /** 고치는 일정(날짜 시트에서 줄을 누르면, 2026-12-28) */
+  const [editing, setEditing] = useState<CareDay | null>(null);
+  const qc = useQueryClient();
+  // 2026-12-04 ‘확인창 기준’: 지우기는 늘 확인창(휴지통)
+  const removeAsk = useRemoveConfirm({ body: sharedCopy.removeTrashBody });
   const keep = (p: Partial<NonNullable<typeof lastView>>) => {
     lastView = {
       today: d.today,
       ym: lastView?.today === d.today ? lastView.ym : ym,
       selected: lastView?.today === d.today ? lastView.selected : selected,
-      folded: lastView?.today === d.today ? lastView.folded : folded,
+      folded: false,
       ...p,
     };
   };
@@ -90,14 +101,10 @@ export function Y04Calendar() {
     setSelectedRaw(v);
     keep({ selected: v });
   };
-  const setFolded = (v: boolean, via: 'tap' | 'drag') => {
-    setFoldedRaw(v);
-    keep({ folded: v });
-    track('calendar_folded', { state: v ? 'folded' : 'expanded', via });
-  };
   const { masked } = useMask();
+  const carerDot = useCarerDot();
   const frame = (children: ReactNode) => (
-    <CalendarFrame filter={filter} onFilter={setFilter}>
+    <CalendarFrame>
       {children}
     </CalendarFrame>
   );
@@ -106,19 +113,12 @@ export function Y04Calendar() {
 
   const [y, m] = ym;
   const moneyOf = (date: string) => {
-    if (filter === 'care') return [];
     const [cy, cm] = ymd(date);
     return d.monthOf(cy, cm).dates.filter((x) => x.date === date);
   };
   const caresOn = (date: string) => {
-    if (filter === 'money') return [];
     const [cy, cm] = ymd(date);
     return d.caresOf(cy, cm).filter((x) => x.date === date);
-  };
-  const bandOn = (date: string) => {
-    if (filter === 'care') return undefined;
-    const [cy, cm] = ymd(date);
-    return d.monthOf(cy, cm).bands.find((b) => date >= b.start && date <= b.end);
   };
   // 그 달 주만(다음 달만 있는 마지막 주는 뺌)
   const streaks = holidayStreaks(d.holidayList);
@@ -136,10 +136,16 @@ export function Y04Calendar() {
     // 연휴(설·추석 포함 이어진 공휴일)의 모든 날은 연휴 그림이 첫 그림, 다른 일정은 “+n”(그림 파일이 없으면 연휴 그림 없이 지금처럼)
     const streak = streakOn(streaks, c.date);
     const streakKey = streak ? holidayStreakArtKey(streak.kind) : null;
+    // 2026-12-28 사용자 결정 ‘공휴일들에도 어울리는 아이콘으로 기본 표시, 다른 일정이 등록되면 그걸로’ +
+    // 같은 날 ‘성탄절에 왜 태극기가 들어가냐’: 나라 상징 말고 ‘쉬는 날’ 표시를 쓴다
+    const own = [...cs.map((x) => careArtKey(x.care)), ...ms.map((x) => moneyArtKey(x.kind))].map(
+      (k) => (k && hasIllustration(k) ? k : null),
+    );
+    // 공휴일 이름에 맞는 그림(성탄절 트리, 어린이날 풍선 …). 그 날 다른 일정이 있으면 그 그림이 먼저다
+    const holArt = hol ? holidayArtKey(hol.name) : null;
+    const holKey = holArt && !own.length && hasIllustration(holArt) ? [holArt] : [];
     const keys = withStreakArt(
-      [...cs.map((x) => careArtKey(x.care)), ...ms.map((x) => moneyArtKey(x.kind))].map((k) =>
-        k && hasIllustration(k) ? k : null,
-      ),
+      own.length ? own : holKey,
       streakKey && hasIllustration(streakKey) ? streakKey : null,
     );
     const art = c.muted ? null : dayArt(keys);
@@ -150,7 +156,8 @@ export function Y04Calendar() {
       tone: dayTone(c.date, d.today, cs.length + ms.length),
       art: art ? artOf(art.first) : undefined,
       more: art?.more,
-      holiday: !!hol,
+      // 2026-12-29: 기념일(어버이날 등)은 쉬는 날이 아니라 빨간 숫자로 칠하지 않는다
+      holiday: !!hol && hol.kind !== 'anniversary',
       label: copy.dayLabel(cm, cd, moneyOf(c.date).length + cs.length, hol?.name),
     };
   });
@@ -160,19 +167,10 @@ export function Y04Calendar() {
     setSelected(ny === ty && nm === tm ? d.today : `${ymText(ny, nm)}-01`);
   };
 
-  // 달 머리 아래 요약 한 줄(“경조사 3개(85만 원 예상)”, ‘금융 일정’ 필터는 “금융 일정 4개”, 0개면 줄 없음)
-  const monthStreaks = streaksInMonth(streaks, y, m);
-  const sum = monthSummary({
-    filter,
-    cares: filter === 'money' ? [] : d.caresOf(y, m).map((x) => x.care),
-    moneyCount:
-      filter === 'care' ? 0 : d.monthOf(y, m).dates.filter((x) => x.kind !== 'review').length,
-  });
-
+  // 2026-12-28 사용자 결정 ‘(달 요약 줄) 없어도 될 듯’: 달 머리 아래 “일정 n개” 줄은 없앴다
   /** 고른 날 일정 줄들(공휴일, 월급날 확인 목록, 경조사, 금융 일정) */
   const items = (date: string) => {
     const hol = d.holidayOf(date);
-    const band = bandOn(date);
     const ms = moneyOf(date).filter((x) => x.kind !== 'review');
     const cs = caresOn(date);
     const rows: ReactNode[] = [];
@@ -182,49 +180,64 @@ export function Y04Calendar() {
       rows.push(
         <ListRow
           key="hol"
+          // 2026-12-28 사용자 지적 ‘바텀 모달에서 이모지 안 보이는 경우가 있음’: 공휴일 줄에도 그 공휴일 그림
+          lead={leadOfKey(st ? holidayStreakArtKey(st.kind) : holidayArtKey(hol.name))}
           label={hol.name}
-          sub={st ? copy.holidayStreak(streakSpan(st)) : copy.holiday}
+          sub={
+            hol.kind === 'anniversary'
+              ? copy.anniversary
+              : st
+                ? copy.holidayStreak(streakSpan(st))
+                : copy.holiday
+          }
           chevron={false}
         />,
       );
     }
-    if (band)
-      rows.push(
-        <ListRow
-          key="band"
-          label={copy.reviewBand(reviewMonth(band.end))}
-          sub={copy.go.review}
-          onClick={() => nav('/salary')}
-          chevron
-        />,
-      );
+    /**
+     * 2026-12-28 사용자 결정 “월 수입날 월 수입 페이지로 이동하고 이런 거 다 없애자, 그냥 일정만 보여 주는 용도”
+     * + “› 연결되는 거 다 빼라” + “월 수입날 확인 목록 일정도 제거(기능 자체를 아예 제거)”:
+     * 달력의 줄은 아무 데도 가지 않고, 확인 목록 안내 일정은 아예 만들지 않는다.
+     * 고치고 지우는 일은 날짜 시트에서 한다
+     */
     for (const x of cs) {
-      const n = dday(d.today, x.date);
+      const care = x.care;
       rows.push(
-        <Fragment key={x.care.id}>
+        // 2026-12-28 사용자 결정 ‘여기서 일정 지우기 할 수 있는 아이콘 버튼 하나’:
+        // 줄(누르면 고치기) 옆에 휴지통 버튼을 따로 둔다(버튼 안에 버튼을 넣지 않게 나란히)
+        <div key={care.id} className="hg-row hg-cal__dayrow">
           <ListRow
-            lead={leadOfKey(careArtKey(x.care))}
-            label={x.care.name}
-            sub={
-              x.care.budget > 0
-                ? `${copy.memoAmount(won(x.care.budget, masked))}, ${copy.dday(n)}`
-                : copy.dday(n)
-            }
-            onClick={() => nav(`/calendar/day/${x.care.id}`)}
-            chevron
+            lead={leadOfKey(careArtKey(care))}
+            label={care.name}
+            sub={care.budget > 0 ? copy.memoAmount(won(care.budget, masked)) : undefined}
+            // 2026-12-28 사용자 결정 ‘파트너 일정인지 내 일정인지 구분’: 한 사람 일정이면 그 사람 사진
+            value={carerDot(care)}
+            onClick={() => {
+              setDayOpen(false);
+              setEditing(care);
+            }}
+            chevron={false}
           />
-          {/* 그날이 된 경조사는 달력에서도 ‘다녀왔어요’ → Y-08(24 Y-05 4번) */}
-          {x.date <= d.today && !(x.care.status === 'done' && x.care.status_on === x.date) && (
-            <Button
-              variant="secondary"
-              size="sm"
-              style={{ alignSelf: 'flex-start' }}
-              onClick={() => nav(`/calendar/day/${x.care.id}/record/a?on=${x.date}`)}
-            >
-              {copy.statuses.done}
-            </Button>
-          )}
-        </Fragment>,
+          <IconButton
+            icon="x"
+            ghost
+            label={copy.removeOne(care.name)}
+            onClick={() =>
+              removeAsk.ask(care.name, () => {
+                void (async () => {
+                  try {
+                    await trashCareDay(care.id);
+                    await qc.invalidateQueries({ queryKey: qk.careDays });
+                    toast(copy.removed);
+                    setDayOpen(false);
+                  } catch {
+                    toast(copy.loadFailed);
+                  }
+                })();
+              })
+            }
+          />
+        </div>,
       );
     }
     ms.forEach((x, i) => {
@@ -234,9 +247,9 @@ export function Y04Calendar() {
           key={`${x.kind}-${i}`}
           lead={leadOfKey(moneyArtKey(x.kind))}
           label={l.label}
-          sub={l.why ?? copy.goSub[x.kind]}
-          onClick={() => nav(l.to)}
-          chevron
+          // 2026-12-28 사용자 결정 ‘쓸데없는 문구는 다 빼 줘’(앞당긴 까닭 등)
+          sub={undefined}
+          chevron={false}
         />,
       );
     });
@@ -244,51 +257,47 @@ export function Y04Calendar() {
   };
   const [, sm, sd] = ymd(selected);
   const dow = DOW[new Date(`${selected}T00:00:00Z`).getUTCDay()] ?? '';
-  const lunar = solarToLunar(selected);
   const rows = items(selected);
 
   return frame(
     <>
-      <RecordBand d={d} filter={filter} />
+      {/* 2026-12-28 사용자 결정 ‘경조사·선물 기록 개념 다 없애기’: 기록할 날 띠도 없앴다 */}
       <Calendar
         year={y}
         month={m}
         monthText={y !== ty ? copy.monthTextYear(y, m) : copy.monthLabel(m)}
         monthMenuLabel={copy.monthMenu(y, m)}
         onMonthMenu={() => setSheet(true)}
-        summary={
-          (monthStreaks.length > 0 || sum) && (
-            <>
-              {monthStreaks.map((st, i) => (
-                <Fragment key={st.start}>
-                  {i > 0 && ', '}
-                  <b className="hg-cal__streak">{streakLabel(st)}</b>
-                </Fragment>
-              ))}
-              {monthStreaks.length > 0 && sum && ', '}
-              {sum && (
-                <>
-                  {sum.kind === 'care' ? copy.summaryCare : copy.summaryMoney}{' '}
-                  <b>{copy.summaryCount(sum.count)}</b>
-                  {sum.budget !== null && copy.summaryBudget(won(sum.budget, masked))}
-                </>
-              )}
-            </>
-          )
-        }
         days={grid}
         today={d.today}
         selected={selected}
-        onSelect={setSelected}
-        todayLabel={y !== ty || m !== tm ? copy.today : undefined}
+        /* 2026-12-28 사용자 결정 “일정 추가는 버튼 따로 두지 말고 캘린더에 일자 클릭하면 추가되는 팝업”:
+           ‘+ 일정 추가’ 줄은 없애고, **고른 날을 한 번 더 누르면** 그 날짜로 일정 추가를 연다
+           (처음 누름은 그 날 일정 보기 그대로. 어떻게 추가하는지는 빈 날 안내 줄이 알려 준다) */
+        /* 2026-12-28 사용자 결정 “더블탭이 아니라 한 번 클릭으로 추가 + 상세 일정 보여 주기” +
+           “일정이 없는 날을 클릭하면 바로 일정 추가 화면이 보이는 게 효율적”:
+           일정이 있는 날은 그 날 일정 시트, **비어 있는 날은 바로 일정 추가**(화면 아래 고른 날 영역은 없앴다) */
+        onSelect={(v) => {
+          setSelected(v);
+          // 일정이 없는 날은 바로 넣는 시트, 있는 날은 그 날 일정 시트(2026-12-28)
+          if (!items(v).length) {
+            setBackToDay(false);
+            setAddOpen(true);
+            return;
+          }
+          setDayOpen(true);
+        }}
+        // 2026-12-28 사용자 결정 ‘여기도 이번 달으로 통일하자 문구’(금융 일정 목록과 같은 말)
+        onPrevMonth={() => goMonth(m === 1 ? y - 1 : y, m === 1 ? 12 : m - 1)}
+        onNextMonth={() => goMonth(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1)}
+        prevMonthLabel={copy.prevMonth}
+        nextMonthLabel={copy.nextMonth}
+        todayLabel={y !== ty || m !== tm ? copy.thisMonth : undefined}
+        todayMark={copy.todayMark}
         onToday={() => {
           setYm([ty, tm]);
           setSelected(d.today);
         }}
-        folded={folded}
-        onFoldedChange={setFolded}
-        foldLabel={copy.fold}
-        unfoldLabel={copy.unfold}
       />
       {sheet && (
         <MonthSheet
@@ -305,40 +314,71 @@ export function Y04Calendar() {
           }}
         />
       )}
-      {/* ‘금융 일정’ 필터에 이 달 금융 일정이 없음(13 공통 상태 18번, 2026-11-12 QA 9구간 D3 = A) */}
-      {filter === 'money' && !d.monthOf(y, m).dates.length && (
-        <p className="hg-help hg-empty__line" role="status" style={{ margin: 0 }}>
-          {copy.noMoneyThisMonth}
-        </p>
-      )}
       <Band />
-      <section
-        className="hg-cal__agenda"
-        aria-live="polite"
-        aria-label={copy.agendaDay(sm, sd, dow)}
-      >
-        <h2 className="hg-cal__date">
-          <b>{copy.agendaDay(sm, sd, dow)}</b>
-          {lunar && <span>{copy.lunarDay(lunar.month, lunar.day, lunar.leap)}</span>}
-        </h2>
-        <div className="hg-list hg-list--plain">
-          {rows.length ? rows : <p className="hg-help hg-empty__line">{copy.agendaEmpty}</p>}
-        </div>
-        {/* 2026-12-01 사용자 결정: 달력 화면의 추가는 여기 하나(‘다가오는 일정’ 머리에 있던 것을 없앰 —
-            묶음 머리의 동작은 그 묶음에 대한 것이어야 하는데 ‘다가오는 일정’에 넣는 게 아니었음).
-            날짜를 고른 자리라 맥락이 있고, 오늘 이후면 그 날짜를 채워 연다.
-            지난 날은 날짜를 비워 연다(새로 추가하는 맥락이라). 2026-11-27 ‘+ … 추가’ 한 모양(AddRow) */}
-        <AddRow
-          block
-          label={copy.addSchedule}
-          onClick={() => {
-            startCareAdd(selected >= d.today ? selected : undefined);
-            nav('/calendar/add/a');
+      {/* 2026-12-28 사용자 결정 ‘오늘 일정 그냥 다가오는 일정이랑 동일하게 보여 주자’: 따로 두지 않는다 */}
+      <UpcomingSection d={d} />
+      {removeAsk.modal}
+      {addOpen && (
+        <CareAddSheet
+          date={selected}
+          title={copy.agendaDay(sm, sd, dow)}
+          onClose={() => setAddOpen(false)}
+          // 그 날 시트에서 들어왔을 때만 ‘이전’(빈 날을 눌러 바로 열린 시트는 돌아갈 곳이 없다)
+          onBack={
+            backToDay
+              ? () => {
+                  setAddOpen(false);
+                  setDayOpen(true);
+                }
+              : undefined
+          }
+        />
+      )}
+      {editing && (
+        <CareAddSheet
+          date={selected}
+          // 2026-12-28 사용자 결정 ‘제목과 인풋 둘 중에 하나만’: 이름은 입력 칸에 있으니 제목은 그 날
+          title={copy.agendaDay(sm, sd, dow)}
+          care={editing}
+          onClose={() => setEditing(null)}
+          onBack={() => {
+            setEditing(null);
+            setDayOpen(true);
           }}
         />
-      </section>
-      <Band />
-      <UpcomingSection d={d} filter={filter} />
+      )}
+      {dayOpen && (
+        <BottomSheet
+          title={copy.agendaDay(sm, sd, dow)}
+          closeLabel={copy.back}
+          onClose={() => setDayOpen(false)}
+          actions={
+            <Button
+              variant="primary"
+              block
+              onClick={() => {
+                setDayOpen(false);
+                setBackToDay(true);
+                setAddOpen(true);
+              }}
+            >
+              {copy.addSchedule}
+            </Button>
+          }
+        >
+          <section className="hg-cal__agenda" aria-label={copy.agendaDay(sm, sd, dow)}>
+            {/* 2026-12-28 사용자 결정 ‘음력 날짜는 아무 데도 보여 줄 필요 없을 듯’ */}
+            <div className="hg-list hg-list--plain">
+              {rows.length ? (
+                rows
+              ) : (
+                // 2026-12-28 사용자 결정 ‘이 날은 일정이 없어요는 영역 가운데로’
+                <p className="hg-help hg-cal__agendaempty">{copy.agendaEmpty}</p>
+              )}
+            </div>
+          </section>
+        </BottomSheet>
+      )}
     </>,
   );
 }

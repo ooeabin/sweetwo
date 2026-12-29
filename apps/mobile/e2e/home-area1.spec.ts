@@ -183,6 +183,9 @@ test('S-20 도움말: 기본 탭 “자주 묻는 질문” 대표 5개 + 묶음
   const search = page.getByRole('searchbox', { name: '자주 묻는 질문에서 찾기' });
   await search.fill('통장을 연결');
   await expect(page.getByRole('button', { name: '통장을 연결하지 않나요?' })).toBeVisible();
+  await search.fill('수입 체크');
+  await page.getByRole('button', { name: '앱이 돈을 옮겨 주나요?' }).click();
+  await expect(page.getByText(/적금 500,000원을 체크해도 통장이나 적금 잔액은 바뀌지 않아요/)).toBeVisible();
   await search.fill('');
   await expect(tabs.nth(2)).toHaveAttribute('aria-selected', 'true');
   // 첫 탭을 누르면 기본으로
@@ -242,7 +245,7 @@ test('H-12 결혼 준비 메모 상자는 없앰(2026-11-26 사용자 결정): �
   });
   await expect(page.locator('.hg-inchero')).toBeVisible();
   await expect(page.getByText(/결혼 준비 메모/)).toHaveCount(0);
-  await expect(page.getByText('+ 쓸 곳 메모 추가')).toHaveCount(0);
+  await expect(page.getByText('+ 사용할 곳 메모 추가')).toHaveCount(0);
   await expect(page.locator('.hg-hubtile.hg-hub__wide')).toHaveCount(0);
 });
 

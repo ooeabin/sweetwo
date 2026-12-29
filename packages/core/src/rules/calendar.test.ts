@@ -14,7 +14,7 @@ it('주말 월급날은 직전 금요일', () => {
   expect(businessDayOnOrBefore('2026-10-23')).toBe('2026-10-23');
 });
 
-it('금융 일정: 월급날, 월급날 확인 목록 띠, 목표 기한, 매년 목표 쓸 곳, 만기', () => {
+it('금융 일정: 월급날, 월급날 확인 목록 띠, 목표 기한, 매년 목표 사용할 곳, 만기', () => {
   const r = moneyDates(2026, 10, {
     paydays: [
       { name: '찬우', day: 25 },
@@ -92,7 +92,7 @@ it('월급날 확인 목록 안내: reviewFor가 있으면 그 월급날 앞만,
   expect(off.dates.map((d) => d.kind)).toEqual(['payday']);
 });
 
-it('쓸 곳 메모 날짜(W-14, v2.2): 그 달 것만, 저금 메모는 ref', () => {
+it('사용할 곳 메모 날짜(W-14, v2.2): 그 달 것만, 저금 메모는 ref', () => {
   const r = moneyDates(2026, 12, {
     paydays: [],
     reviewDay: null,

@@ -51,7 +51,7 @@ export const holidaySpan = (date: string) => ({ start: addDays(date, -1), end: a
 
 /**
  * 양가 비용 한 회차(24 Y-02e, 06 10장): 1년 = 명절 2번 + 부모님 생신 한 분 단가 × 분 수(+ 그 밖의 날 예산).
- * 월 적립 = (회차 예산 − 이미 쓴 돈 − 모아둔 돈) ÷ 회차 남은 개월, 1천 원 단위 올림. 첫 등록은 쓴 돈·모아둔 돈 0
+ * 월 적립 = (회차 예산 − 이미 사용한 돈 − 모아둔 돈) ÷ 회차 남은 개월, 1천 원 단위 올림. 첫 등록은 사용한 돈·모아둔 돈 0
  */
 export function familyCostMonthly(o: {
   total: number;
