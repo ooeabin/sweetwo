@@ -24,7 +24,8 @@ select is((select count(*) from public.care_day), 0::bigint, '준비 중이면 �
 update public.couple_space set marriage_status = 'married', wedding_date = '2025-05-17';
 select is((select name || ' ' || month || '-' || day || ' ' || date_rule from public.care_day where auto = 'wedding'),
   '결혼기념일 5-17 solar_yearly', '결혼기념일 자동 생성');
-select is((select alerts from public.care_day where auto = 'wedding'), '{30,7}'::smallint[], '미리 알림은 기본값');
+-- 2026-12-29 ‘미리 알림 없애기’: alerts는 비어 있다(열은 2단계에서 지움)
+select is((select alerts from public.care_day where auto = 'wedding'), '{}'::smallint[], '미리 알림은 없다');
 
 -- 결혼한 날을 바꾸면 날짜도 옮김, 하나만
 update public.couple_space set wedding_date = '2025-06-07';

@@ -103,5 +103,5 @@ it('bundle_view·rank·partner_plan_view·networth_summary', () => {
 it('알림 종류: 없는 키 = 켬', () => {
   expect(pushKindOn({}, 'progress_news')).toBe(true);
   expect(pushKindOn({ progress_news: false }, 'progress_news')).toBe(false);
-  expect(pushKindOn(null, 'care')).toBe(true);
+  expect(pushKindOn(null, 'payday')).toBe(true);
 });

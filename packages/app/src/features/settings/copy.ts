@@ -470,8 +470,6 @@ export const copy = {
     invite: '파트너 초대', // [확인 필요]
   },
   partnerChangeSub: '월 수입 계획, 저축·투자 변경은 바로, 나머지는 월요일에 모아서 알려요', // [확인 필요] 2026-11-30 ‘관리 방식’ 없앰(25 S-14 v3)
-  carePoints: { care_30: '30일 전', care_14: '14일 전', care_7: '7일 전', care_0: '당일' },
-  careAlerts: '경조사·기념일 미리 알림',
   cancel: '취소',
   quiet: '방해 금지 시간',
   quietValue: (a: string, b: string) => `${a} ~ ${b}`,
