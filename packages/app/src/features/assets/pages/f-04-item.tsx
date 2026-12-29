@@ -22,7 +22,6 @@ import {
   BottomSheet,
   Button,
   DateSheet,
-  Field,
   LineChart,
   ListRow,
   Menu,
@@ -34,7 +33,7 @@ import {
   Toggle,
 } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { money, useMask } from '../../../shared/mask';
 import { useRemoveConfirm } from '../../../shared/confirm';
@@ -78,6 +77,7 @@ export function F04Item() {
   // 2026-12-22 사용자 결정 ‘수정 흐름 정리’: 이름을 고칠 길이 없어서(추가할 때 정한 이름이 끝이었다) 머리 ⋯에 넣는다
   const [renameDraft, setRenameDraft] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+  const valueId = useId();
   const [draftAmount, setDraftAmount] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 지우기는 늘 확인창
@@ -208,7 +208,7 @@ export function F04Item() {
           : a.side === 'debt'
             ? copy.repaymentLabel
             : copy.paymentLabel;
-  // 값 고치기 시트(2026-11-24): 만기일은 날짜 휠, 금액은 금액 칸, 회차·금리는 글자 칸. 맨 아래 주 버튼 ‘저장’(Esc·닫기 = 취소)
+  // 값 고치기 시트(2026-11-24): 만기일은 날짜 휠, 금액은 금액 칸, 회차·금리는 같은 밑줄 칸 + 단위(2026-12-29). 맨 아래 주 버튼 ‘저장’(Esc·닫기 = 취소)
   const today = todayKst();
   const ymd = (v: string) => {
     const [y = 0, mo = 1, dd = 1] = v.split('-').map(Number);
@@ -260,14 +260,34 @@ export function F04Item() {
                 autoFocus
               />
             ) : (
-              <Field
-                label={fieldLabel}
-                inputMode={field === 'interest_rate' ? 'decimal' : 'numeric'}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value.trim())}
-                error={valueError}
-                autoFocus
-              />
+              // 2026-12-29 금리·납입 회차도 월 납입액과 같은 밑줄 칸(hg-amount): 제목은 시트 머리 한 번,
+              // 칸 이름표는 읽기 프로그램용으로만(hg-sr), 숫자 왼쪽 28 + 오른쪽 단위(% / 회) 고정
+              <div className="hg-amountin">
+                <label htmlFor={valueId} className="hg-sr">
+                  {fieldLabel}
+                </label>
+                <div className={valueError ? 'hg-amount is-error' : 'hg-amount'}>
+                  <input
+                    id={valueId}
+                    className="hg-amount__value"
+                    inputMode={field === 'interest_rate' ? 'decimal' : 'numeric'}
+                    autoComplete="off"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value.trim())}
+                    aria-invalid={!!valueError || undefined}
+                    aria-describedby={valueError ? `${valueId}-help` : undefined}
+                    autoFocus
+                  />
+                  <span className="hg-amount__unit">
+                    {field === 'interest_rate' ? copy.rateUnit : copy.paidCountUnit}
+                  </span>
+                </div>
+                {valueError && (
+                  <span id={`${valueId}-help`} className="hg-help is-error">
+                    {valueError}
+                  </span>
+                )}
+              </div>
             )}
           </div>
         </BottomSheet>

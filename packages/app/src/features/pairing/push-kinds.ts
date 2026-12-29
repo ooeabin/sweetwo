@@ -9,7 +9,8 @@ export function pushKindRows(o: { connected: boolean; hasPlan: boolean }): {
   kind: PushKind;
   on: boolean;
 }[] {
-  const rows: { kind: PushKind; on: boolean }[] = [{ kind: 'care', on: true }];
+  // 2026-12-29 경조사 알림(care)은 없앰
+  const rows: { kind: PushKind; on: boolean }[] = [];
   if (o.hasPlan) rows.push({ kind: 'payday', on: true });
   if (o.connected) rows.push({ kind: 'shared_change', on: true });
   rows.push({ kind: 'progress_news', on: true });

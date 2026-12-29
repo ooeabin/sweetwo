@@ -34,8 +34,6 @@ import { DevUiGallery } from './features/dev';
 import {
   calendarData,
   Y04Calendar,
-  Y05Budget,
-  Y05CareDay,
   Y06MoneyDates,
   Y07CareAdd,
 } from './features/calendar';
@@ -213,26 +211,10 @@ export const routes: RouteObject[] = [
       // 옛 주소(예전 Y-01 일정 목록 /calendar/list, 예전 달력 /calendar/month, 알림에 이미 저장된 링크)는 Y-04로
       { path: '/calendar/list', element: <Navigate to="/calendar" replace /> },
       { path: '/calendar/month', element: <Navigate to="/calendar" replace /> },
-      {
-        path: '/calendar/day/:id',
-        element: (
-          <RequireAccount>
-            <OnboardingGate>
-              <Y05CareDay />
-            </OnboardingGate>
-          </RequireAccount>
-        ),
-      }, // Y-05 경조사 상세
-      {
-        path: '/calendar/day/:id/budget',
-        element: (
-          <RequireAccount>
-            <OnboardingGate>
-              <Y05Budget />
-            </OnboardingGate>
-          </RequireAccount>
-        ),
-      }, // Y-05 사용할 금액 수정
+      // 2026-12-29 사용자 결정 ‘이 화면 이제 없어져야 하지 않니, 알림도’: 경조사 상세(Y-05)와
+      // 사용할 금액 수정 화면을 없앴다(일정은 캘린더 날짜 시트에서만 넣고 고치고 지운다). 옛 주소는 달력으로
+      { path: '/calendar/day/:id', element: <Navigate to="/calendar" replace /> },
+      { path: '/calendar/day/:id/budget', element: <Navigate to="/calendar" replace /> },
       {
         path: '/calendar/money',
         element: (
