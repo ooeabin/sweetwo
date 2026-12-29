@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { AddText } from './AddText';
 import { Icon, type IconName } from './Icon';
 import { IconButton } from './IconButton';
@@ -20,6 +21,7 @@ export function Menu({
   align,
   open: openProp,
   onOpenChange,
+  dropUp,
 }: {
   label: string;
   actions: MenuAction[];
@@ -30,6 +32,8 @@ export function Menu({
   /** 밖에서 열고 닫기(Ctrl+N 등) */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** 늘 여는 버튼 위로 펼친다(시트 맨 아래 줄처럼 아래에 주 버튼이 있을 때, 2026-12-29 ‘가장 마지막 줄만 위로’) */
+  dropUp?: boolean;
 }) {
   const [own, setOwn] = useState(false);
   const open = openProp ?? own;
@@ -43,6 +47,35 @@ export function Menu({
   change.current = onOpenChange;
   const items = useRef<(HTMLButtonElement | null)[]>([]);
   const pop = useRef<HTMLDivElement>(null);
+  /**
+   * 2026-12-29: 펼친 목록은 문서 맨 위에 fixed로 띄운다(portal). 바텀 시트 본문처럼 스크롤되는 상자 안에서
+   * 열면 absolute 목록이 상자에 갇혀 잘리고 상자가 스크롤됐다(캘린더 날짜 시트 ⋯, 사용자 제보 ‘지우기가 이상하게 보임’).
+   * 자리는 여는 버튼의 화면 좌표로 잡고, 스크롤·창 크기가 바뀌면 닫는다
+   */
+  const [at, setAt] = useState<{ top: number; left?: number; right?: number } | null>(null);
+  const side = align ?? (button ? 'left' : 'right');
+  useLayoutEffect(() => {
+    if (!open || !wrap.current) return;
+    const r = wrap.current.getBoundingClientRect();
+    // 오른쪽 기준은 스크롤바를 뺀 너비로(innerWidth는 스크롤바를 포함해 목록이 왼쪽으로 밀렸다, 2026-12-29)
+    const vw = document.documentElement.clientWidth;
+    setAt(
+      side === 'left' ? { top: r.bottom, left: r.left } : { top: r.bottom, right: vw - r.right },
+    );
+  }, [open, side]);
+  useEffect(() => {
+    if (!open) return;
+    const off = () => {
+      setOwn(false);
+      change.current?.(false);
+    };
+    window.addEventListener('scroll', off, true);
+    window.addEventListener('resize', off);
+    return () => {
+      window.removeEventListener('scroll', off, true);
+      window.removeEventListener('resize', off);
+    };
+  }, [open]);
   // 가장자리 보정(2026-11-23): 펼친 목록이 화면 왼쪽·오른쪽 밖으로 나가면 안쪽 8px에 맞춰 옮김
   useLayoutEffect(() => {
     const el = pop.current;
@@ -55,8 +88,13 @@ export function Menu({
     let dx = 0;
     if (r.left < min) dx = min - r.left;
     else if (r.right > max) dx = max - r.right;
-    if (dx) el.style.translate = `${Math.round(dx)}px 0`;
-  }, [open]);
+    // 위로 뒤집기(2026-12-29): 부르는 쪽이 dropUp을 주면 늘(시트 맨 아래 줄), 아니면 화면 바닥을 넘을 때만
+    let dy = 0;
+    const btn = wrap.current?.getBoundingClientRect();
+    const vh = document.documentElement.clientHeight;
+    if (btn && (dropUp || r.bottom > vh - edge)) dy = -(r.height + btn.height + 8);
+    if (dx || dy) el.style.translate = `${Math.round(dx)}px ${Math.round(dy)}px`;
+  }, [open, at, dropUp]);
   const plain = actions.filter((a) => !a.danger);
   const danger = actions.filter((a) => a.danger);
   const all = [...plain, ...danger];
@@ -65,7 +103,7 @@ export function Menu({
     if (!open) return;
     items.current[0]?.focus();
     const off = (e: MouseEvent) => {
-      if (wrap.current?.contains(e.target as Node)) return;
+      if (wrap.current?.contains(e.target as Node) || pop.current?.contains(e.target as Node)) return;
       setOwn(false);
       change.current?.(false);
     };
@@ -131,29 +169,33 @@ export function Menu({
           onClick={() => setOpen((o) => !o)}
         />
       )}
-      {open && (
-        <div
-          ref={pop}
-          className="hg-menu hg-menu--actions"
-          role="menu"
-          aria-label={label}
-          onKeyDown={onKey}
-          style={{
-            position: 'absolute',
-            top: '100%',
-            // 글자 버튼(‘추가’)은 버튼 왼쪽 끝에 맞춤(화면 왼쪽에 있어서 오른쪽 맞춤이면 밖으로 나감, 2026-11-03). ⋯은 오른쪽 맞춤
-            ...((align ?? (button ? 'left' : 'right')) === 'left' ? { left: 0 } : { right: 0 }),
-            marginTop: 'var(--space-1)',
-            zIndex: 'var(--z-dropdown)',
-          }}
-        >
-          {plain.map((a, i) => item(a, i))}
-          {danger.length > 0 && plain.length > 0 && (
-            <div className="hg-menu__sep" role="separator" />
-          )}
-          {danger.map((a, i) => item(a, plain.length + i))}
-        </div>
-      )}
+      {open &&
+        at &&
+        createPortal(
+          <div
+            ref={pop}
+            className="hg-menu hg-menu--actions"
+            role="menu"
+            aria-label={label}
+            onKeyDown={onKey}
+            style={{
+              position: 'fixed',
+              top: at.top,
+              // 글자 버튼(‘추가’)은 버튼 왼쪽 끝에 맞춤(화면 왼쪽에 있어서 오른쪽 맞춤이면 밖으로 나감, 2026-11-03). ⋯은 오른쪽 맞춤
+              ...(at.left !== undefined ? { left: at.left } : { right: at.right }),
+              marginTop: 'var(--space-1)',
+              // 바텀 시트 막(60) 위, 확인창 막(70) 아래
+              zIndex: 65,
+            }}
+          >
+            {plain.map((a, i) => item(a, i))}
+            {danger.length > 0 && plain.length > 0 && (
+              <div className="hg-menu__sep" role="separator" />
+            )}
+            {danger.map((a, i) => item(a, plain.length + i))}
+          </div>,
+          document.body,
+        )}
     </span>
   );
 }

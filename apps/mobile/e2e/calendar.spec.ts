@@ -287,9 +287,14 @@ test('날짜 시트: 일정이 있는 날은 그 날 목록, 줄을 누르면 �
   await edit.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.name).toBe('엄마 생신');
   await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.carer).toBe('together');
-  // 지우기: 줄 오른쪽 휴지통 버튼 → 확인창(2026-12-28)
+  // 지우기: 줄 오른쪽 ⋯ 메뉴 → ‘지우기’ → 확인창(2026-12-29 ‘⋯ 메뉴로 바꾸기’, 예전엔 늘 보이는 ✕)
   await day(page, /^10월 20일/).click();
-  await page.getByRole('dialog').getByRole('button', { name: '엄마 생신 지우기' }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: '엄마 생신 지우기' })).toHaveCount(0);
+  await page.getByRole('dialog').getByRole('button', { name: '엄마 생신 메뉴' }).click();
+  // 다른 ⋯ 메뉴와 같은 모양: ‘고치기’ / ‘지우기’ 글자만(아이콘 없음), 시트 본문이 스크롤되지 않는다(목록은 portal)
+  await expect(page.getByRole('menuitem', { name: '고치기' })).toBeVisible();
+  await expect(page.getByRole('menu').locator('.hg-ico')).toHaveCount(0);
+  await page.getByRole('menuitem', { name: '지우기' }).click();
   await page
     .getByRole('alertdialog', { name: '엄마 생신을 지울까요?' })
     .getByRole('button', { name: '지울게요' })

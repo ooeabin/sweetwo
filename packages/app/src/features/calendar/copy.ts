@@ -182,6 +182,9 @@ export const copy = {
   remove: '지우기',
   removed: '휴지통으로 옮겼어요',
   removeOne: (name: string) => `${name} 지우기`,
+  /** 날짜 시트 줄 오른쪽 ⋯의 화면 읽기 이름(2026-12-29) */
+  menuOf: (name: string) => `${name} 메뉴`,
+  menuEdit: '고치기', // ⋯ 메뉴 첫 줄(2026-12-29 ‘수정하기도 메뉴 안에’)
   repeat: '반복',
   repeatYearly: '매년',
   repeatOnce: '한 번',
