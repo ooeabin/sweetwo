@@ -459,7 +459,14 @@ export function F02Items() {
       {fileSheet && openGrp && (
         <BottomSheet
           // 한 시트 안에서 종류 → (직접 입력이면 이름) → 금액 순서로 받는다(2026-12-22 ‘화면 넘기지 말고’)
-          title={pick ? copy.formAsk : nameDraft === null ? copy.fileQ : copy.nameTitle}
+          // 2026-12-29 사용자 결정: 금액 단계 제목은 “{고른 칩 이름 또는 입력한 이름} 금액”(“여행 준비 펀드 금액”)
+          title={
+            pick
+              ? copy.fileAmountTitle(pick.name.trim())
+              : nameDraft === null
+                ? copy.fileQ
+                : copy.nameTitle
+          }
           closeLabel={copy.close}
           onClose={() => setFileSheet(false)}
           // 2026-12-22 사용자 결정 “얼마 입력할까요? 타이틀이 스페이스 비트윈된 위치에 숨기기 토글”:
@@ -476,8 +483,10 @@ export function F02Items() {
                 <Button
                   variant="secondary"
                   onClick={() => {
+                    // 2026-12-29 사용자 결정: 직접 입력이면 이름 단계로 돌아가 이름만 고쳐도 금액은 그대로 둔다.
+                    // 칩으로 고른 종류는 종류 고르기로 돌아가니 금액을 비운다(다른 종류로 새지 않게)
+                    if (pick.kind !== 'other') setAmountDraft(null);
                     setPick(null);
-                    setAmountDraft(null);
                   }}
                 >
                   {copy.prev}
@@ -494,7 +503,14 @@ export function F02Items() {
               </div>
             ) : nameDraft !== null ? (
               <div className="hg-sheet__pair">
-                <Button variant="secondary" onClick={() => setNameDraft(null)}>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    // 종류 고르기로 돌아가면 직접 입력 때 넣어 둔 금액도 버린다
+                    setNameDraft(null);
+                    setAmountDraft(null);
+                  }}
+                >
                   {copy.prev}
                 </Button>
                 <Button
@@ -535,9 +551,12 @@ export function F02Items() {
                 <Chip
                   key={k.id ?? k.key}
                   small
-                  onClick={() =>
-                    k.key === 'other' ? setNameDraft('') : setPick({ kind: k.key, name: k.name })
-                  }
+                  onClick={() => {
+                    // 종류를 새로 고르면 늘 빈 금액에서 시작한다
+                    setAmountDraft(null);
+                    if (k.key === 'other') setNameDraft('');
+                    else setPick({ kind: k.key, name: k.name });
+                  }}
                 >
                   {k.name}
                 </Chip>
