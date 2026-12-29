@@ -281,6 +281,10 @@ export function Y04Calendar() {
           setDayOpen(true);
         }}
         // 2026-12-28 사용자 결정 ‘여기도 이번 달으로 통일하자 문구’(금융 일정 목록과 같은 말)
+        onPrevMonth={() => goMonth(m === 1 ? y - 1 : y, m === 1 ? 12 : m - 1)}
+        onNextMonth={() => goMonth(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1)}
+        prevMonthLabel={copy.prevMonth}
+        nextMonthLabel={copy.nextMonth}
         todayLabel={y !== ty || m !== tm ? copy.thisMonth : undefined}
         todayMark={copy.todayMark}
         onToday={() => {

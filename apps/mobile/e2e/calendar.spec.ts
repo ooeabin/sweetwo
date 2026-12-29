@@ -384,12 +384,17 @@ test('공휴일: 빨간 숫자와 이름, 월 수입날이 쉬는 날이면 직�
   await expect(page.getByRole('button', { name: '10월 8일, 일정 1개' })).toBeVisible();
 });
 
-test('달 이동: 머리 “10월 ⌄”로 연·월 고르기, 다른 달이면 ‘이번 달’ 알약', async ({ page }) => {
+test('달 이동: 머리 ‹ 10월 ›로 한 달씩, 달 이름으로 연·월 고르기, 다른 달이면 ‘이번 달’ 알약', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   await page.goto('/calendar');
   await expect(page.getByRole('button', { name: '이번 달' })).toHaveCount(0);
+  // 2026-12-29 사용자 결정 ‘12월 양옆으로 ‹ ›’: 한 달씩 넘기고 ‘이번 달’로 돌아온다
+  await page.getByRole('button', { name: '다음 달' }).first().click();
+  await expect(page.getByRole('region', { name: '2026년 11월' })).toBeVisible();
+  await page.getByRole('button', { name: '이전 달' }).first().click();
+  await expect(page.getByRole('region', { name: '2026년 10월' })).toBeVisible();
   await goCalMonth(page, 2027, 2);
   await expect(page.getByRole('region', { name: '2027년 2월' })).toBeVisible();
   // 2026-12-28 사용자 결정 ‘이번 달으로 통일’(예전 ‘오늘’)

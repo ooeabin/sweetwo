@@ -42,6 +42,10 @@ export function Calendar({
   todayLabel,
   todayMark,
   onToday,
+  onPrevMonth,
+  onNextMonth,
+  prevMonthLabel,
+  nextMonthLabel,
   filter,
   children,
 }: {
@@ -63,6 +67,11 @@ export function Calendar({
   /** 일정이 없는 오늘 칸에 보일 짧은 말(“오늘”, 2026-12-28) */
   todayMark?: string;
   onToday?: () => void;
+  /** 머리 ‹ ›로 달 넘기기(2026-12-29 사용자 결정 “< >가 없어서 불편하긴 한 듯”) */
+  onPrevMonth?: () => void;
+  onNextMonth?: () => void;
+  prevMonthLabel?: string;
+  nextMonthLabel?: string;
   /** 한 주로 접음(고른 날이 든 주만) */
   /** 맨 위 보기 필터 */
   filter?: ReactNode;
@@ -76,16 +85,39 @@ export function Calendar({
     <section className={'hg-cal'} aria-label={`${year}년 ${month}월`}>
       {filter}
       <div className="hg-cal__head">
-        <button
-          type="button"
-          className="hg-cal__month"
-          aria-label={monthMenuLabel}
-          aria-haspopup="dialog"
-          onClick={onMonthMenu}
-        >
-          <b aria-hidden="true">{monthText}</b>
-          <Icon name="chevron-down" size={16} />
-        </button>
+        <div className="hg-cal__nav">
+          {/* 2026-12-29 사용자 결정 ‘12월 양옆으로 ‹ ›’ */}
+          {onPrevMonth && (
+            <button
+              type="button"
+              className="hg-cal__arrow"
+              aria-label={prevMonthLabel}
+              onClick={onPrevMonth}
+            >
+              <Icon name="chevron-left" size={16} />
+            </button>
+          )}
+          <button
+            type="button"
+            className="hg-cal__month"
+            aria-label={monthMenuLabel}
+            aria-haspopup="dialog"
+            onClick={onMonthMenu}
+          >
+            {/* 2026-12-29 사용자 결정 ‘아래 꺾쇠는 제거’: 달 이름만, 누르면 연·월 시트 */}
+            <b aria-hidden="true">{monthText}</b>
+          </button>
+          {onNextMonth && (
+            <button
+              type="button"
+              className="hg-cal__arrow"
+              aria-label={nextMonthLabel}
+              onClick={onNextMonth}
+            >
+              <Icon name="chevron-right" size={16} />
+            </button>
+          )}
+        </div>
         {todayLabel && onToday && (
           <Button size="sm" className="hg-cal__today" onClick={onToday}>
             {todayLabel}

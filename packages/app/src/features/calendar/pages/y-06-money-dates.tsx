@@ -59,20 +59,35 @@ export function Y06MoneyDates() {
       columns={[
         <div key="c" className="hg-stack">
           <PageHeader title={copy.moneyTitle} backLabel={copy.back} onBack={back} />
-          {/* 달력과 같은 달 머리: 누르면 연·월 칸 시트(2026-12-28 ‘달 별로 다 볼 수 있게’) */}
+          {/* 캘린더와 같은 달 머리 ‹ 12월 ›(2026-12-29 사용자 결정 ‘금융 일정에서도 같은 걸로’) */}
           <div className="hg-cal__head">
-            <button
-              type="button"
-              className="hg-cal__month"
-              aria-label={copy.monthMenu(y, m)}
-              aria-haspopup="dialog"
-              onClick={() => setSheet(true)}
-            >
-              <b aria-hidden="true">
-                {y !== ty ? copy.monthTextYear(y, m) : copy.monthLabel(m)}
-              </b>
-              <Icon name="chevron-down" size={16} />
-            </button>
+            <div className="hg-cal__nav">
+              <button
+                type="button"
+                className="hg-cal__arrow"
+                aria-label={copy.prevMonth}
+                onClick={() => setYm(m === 1 ? [y - 1, 12] : [y, m - 1])}
+              >
+                <Icon name="chevron-left" size={16} />
+              </button>
+              <button
+                type="button"
+                className="hg-cal__month"
+                aria-label={copy.monthMenu(y, m)}
+                aria-haspopup="dialog"
+                onClick={() => setSheet(true)}
+              >
+                <b aria-hidden="true">{y !== ty ? copy.monthTextYear(y, m) : copy.monthLabel(m)}</b>
+              </button>
+              <button
+                type="button"
+                className="hg-cal__arrow"
+                aria-label={copy.nextMonth}
+                onClick={() => setYm(m === 12 ? [y + 1, 1] : [y, m + 1])}
+              >
+                <Icon name="chevron-right" size={16} />
+              </button>
+            </div>
             {/* 2026-12-28 사용자 결정 ‘다른 달로 가면 이번 달로 돌아갈 수 있는 버튼’(달력 ‘오늘’ 알약과 같은 자리) */}
             {(y !== ty || m !== tm) && (
               <Button size="sm" className="hg-cal__today" onClick={() => setYm(null)}>

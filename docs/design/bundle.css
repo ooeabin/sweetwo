@@ -836,6 +836,11 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
    고른 날 칸 전체(숫자 + 그림 칸)를 덮는 회색 둥근 판(surface-alt, radius 14), 공휴일 holiday-ink. 숫자 15px, “+1” 13px 700 stone. 칸 안 짧은 이름·확인 목록 띠는 없앰. */
 .hg-cal { box-sizing: border-box; display: flex; flex-direction: column; gap: 0; width: 100%; max-width: 520px; }
 .hg-cal__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 44px; }
+/* ‹ 12월 ⌄ ›(2026-12-29 사용자 결정 ‘12월 양옆으로 ‹ ›’): 달 이름을 누르면 연·월 시트, 화살표로 한 달씩 */
+.hg-cal__nav { display: flex; align-items: center; gap: var(--space-1); margin-left: -8px; }  /* 2026-12-29: 왼쪽 화살표의 누름칸이 만든 빈 자리를 당겨 화면 옆 여백과 맞춤 */
+/* 2026-12-29 사용자 결정 ‘동그라미 ‹ › 버튼’: 보이는 원 32, 누르는 칸 44(안쪽 여백 + background-clip) */
+.hg-cal__arrow { display: inline-grid; place-items: center; box-sizing: content-box; width: 28px; height: 28px; padding: 8px; border: 0; border-radius: 999px; background: var(--surface-alt); background-clip: content-box; color: var(--ink-2); cursor: pointer; }
+.hg-cal__arrow:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -4px; border-radius: var(--radius-md); }
 .hg-cal__month { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
 .hg-cal__month b { font: var(--text-amount); }
 .hg-cal__month .hg-ico { color: var(--stone); }
