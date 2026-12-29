@@ -14,7 +14,7 @@ import { secondsSinceStart, useStep } from '../step';
 const STARTER_KINDS = ['care', 'payday', 'shared_change', 'progress_news'];
 
 // O-55 알림 허용(17 v2.2, 2026-11-13 새). 96px 그림 자리 + 날짜 있음 “11월 25일 월급날 아침에 알려 드릴까요?”
-// (+ 보조 “경조사 일주일 전에도 알려 드려요”) / 날짜 없음·월급 없음 “경조사와 금융 일정 일주일 전에 알려 드릴까요?”.
+// 날짜 없음·월급 없음 “파트너 소식과 금융 일정을 알려 드릴까요?”(2026-12-29 경조사 알림 없앰, 보조 줄도 뺌) / 예전: “경조사와 금융 일정 일주일 전에 알려 드릴까요?”.
 // 2026-12-10 사용자 결정으로 O-60 준비 끝을 없애 **여기가 온보딩의 마지막 화면**이다: ‘알림 받기’(OS 허용 창, 결과와
 // 상관없이)도 ‘나중에 할게요’(홈 띠 10번으로 1회 다시 물음)도 온보딩을 마치고 A-06(권장, 건너뛸 수 있음) →
 // 합류 대기 O-70으로 간다. 완료 분석 이벤트(onboarding_completed)도 여기서 보낸다
@@ -68,7 +68,6 @@ export function O55Push() {
       onBack={s.onBack}
       hero={<Illustration name="status-push" className="hg-auth__art" />}
       title={title}
-      help={date ? copy.pushPaydayHelp : undefined}
       center
       primary={{ label: copy.pushAllow, loading: s.saving || busy }}
       onSubmit={allow}
