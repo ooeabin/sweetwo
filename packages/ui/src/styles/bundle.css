@@ -4491,7 +4491,9 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-plansum__lright { display: flex; flex: 1; flex-direction: column; align-items: flex-end; gap: var(--space-1); min-width: 0; margin-left: var(--space-3); }
 .hg-plansum__ltotal { font: var(--text-value); font-weight: 700; color: var(--ink); }
 .hg-plansum__chart .hg-plansum__legend li.is-short .hg-plansum__ltotal { color: var(--danger); }
-.hg-plansum__chart .hg-plansum__legend li.hg-plansum__legend--free { min-height: 0; margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--hairline); align-items: baseline; }
+/* 미계획 줄: 2026-12-29 사용자 결정 ‘디바이더가 거슬린다’ → ‘없어진 만큼 간격 조정’.
+   선(위 8 + 1px + 안 8 = 17)을 빼고 줄 사이 기본 간격 12에 8만 더해(=20) 묶음이 나뉜 느낌만 남긴다 */
+.hg-plansum__chart .hg-plansum__legend li.hg-plansum__legend--free { min-height: 0; margin-top: var(--space-2); align-items: baseline; }
 .hg-plansum__lpeople { flex: none; flex-direction: column; align-items: flex-end; gap: var(--space-1); margin-left: 0; }
 .hg-plansum__lpeople > span { display: flex; align-items: baseline; gap: var(--space-3); }
 .hg-plansum__perval { font: var(--text-value); font-weight: 700; }
