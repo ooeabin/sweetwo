@@ -130,7 +130,7 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
   // 2026-12-29 ‘W-01 요약 A안’: 범례 줄 = ● + 이름 + 바로 옆 작은 회색 비율 + 오른쪽 끝 묶음 합계(원 단위 전체)
   const legend = sum.locator('.hg-plansum__legend li');
   await expect(sum.getByRole('list')).toHaveCount(1);
-  // 2026-11-26: 미계획이 0원이면 범례 줄 없음(구분선 줄도 없음)
+  // 2026-11-26: 미계획이 0원이면 범례 줄 없음
   await expect(legend).toHaveText(['저축·투자40%1,390,000원', '지출60%2,110,000원']);
   await expect(legend.locator('.hg-plansum__lpct')).toHaveText(['40%', '60%']);
   await expect(legend.locator('.hg-plansum__ltotal')).toHaveText(['1,390,000원', '2,110,000원']);
@@ -366,7 +366,7 @@ test('도넛 범례(2026-12-29 요약 A안): 320·375 모두 도넛 64는 월 �
     const rows = await sum
       .locator('.hg-plansum__legend li')
       .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
-    expect(rows).toHaveLength(3); // 저축·투자, 지출 + 구분선 아래 미계획(남은 금액 7,370,000원)
+    expect(rows).toHaveLength(3); // 저축·투자, 지출 + 여백 아래 미계획(남은 금액 7,370,000원)
     for (const h of rows.slice(0, 2)) expect(Math.round(h)).toBe(32); // 줄 최소 높이 32
     await expect(sum.locator('.hg-plansum__legend li').nth(1)).toHaveText(
       '지출100%99,991,230,000원',
@@ -777,7 +777,7 @@ test('합쳐서: 두 사람 Avatar 겹침, 입금 합, 월 수입날 둘, 지출
   await axe(page);
 });
 
-test('모자람: 도넛은 저축·투자·지출로 꽉, 구분선 아래 줄은 점 없이 “월 수입 초과 320,000원”(금액만 danger) 한 번, 경고 문장 없음', async ({
+test('모자람: 도넛은 저축·투자·지출로 꽉, 여백 아래 줄은 점 없이 “월 수입 초과 320,000원”(금액만 danger) 한 번, 경고 문장 없음', async ({
   page,
 }) => {
   const { db, go } = await open(page);
@@ -800,7 +800,7 @@ test('모자람: 도넛은 저축·투자·지출로 꽉, 구분선 아래 줄�
     '2,430,000원',
     '320,000원',
   ]);
-  // 2026-12-29 ‘W-01 요약 A안’: 넘친 줄은 구분선 아래, 점 없이 “월 수입 초과” + 양수 금액(예전 “미계획 −320,000원”)
+  // 2026-12-29 ‘W-01 요약 A안’: 넘친 줄은 여백 아래, 점 없이 “월 수입 초과” + 양수 금액(예전 “미계획 −320,000원”)
   const short = page.locator('.hg-plansum__legend li.is-short');
   await expect(short).toHaveText('월 수입 초과320,000원');
   await expect(short).toHaveClass(/hg-plansum__legend--free/);
