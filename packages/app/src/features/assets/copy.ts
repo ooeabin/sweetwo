@@ -170,6 +170,7 @@ export const copy = {
   contractEnd: '계약 만기일은요?',
   paidCount: '지금까지 몇 번 넣었어요?',
   paidCountUnit: '회', // [확인 필요]
+  rateUnit: '%', // F-04 금리 시트 칸 오른쪽 단위(2026-12-29)
   payment: '매달 얼마씩 넣어요?',
   repayment: '매달 얼마씩 갚아요?',
   rate: '금리는 몇 %예요?',
