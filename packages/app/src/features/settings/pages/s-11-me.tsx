@@ -149,9 +149,8 @@ export function S11Me() {
         {sp.marriage_status && (
           <ListRow
             label={copy.datingStart}
-            value={
-              sp.dating_start_date ? formatDateFull(sp.dating_start_date) : copy.weddingDateNone
-            }
+            // 2026-12-29: 값이 없으면 빈 값 칸을 두지 않고 ›만(설정 기준, 2026-12-03). ‘날짜 정하기’는 값이 아니라 행동 문구였다
+            value={sp.dating_start_date ? formatDateFull(sp.dating_start_date) : undefined}
             soft
             onClick={() => nav('/settings/me/wedding?ask=dating')}
           />
