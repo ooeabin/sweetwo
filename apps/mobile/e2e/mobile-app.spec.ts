@@ -290,7 +290,8 @@ test('S-14 휴대폰 알림이 꺼져 있으면 “휴대폰 설정에서 알림
   await page.goto('/settings/notifications');
   await expect(page.getByText('휴대폰 설정에서 알림을 켜 주세요')).toBeVisible();
   await expect(page.getByRole('switch', { name: /^푸시 알림/ }).first()).not.toBeChecked();
-  await expect(page.getByRole('switch', { name: /^경조사가 다가올 때/ })).not.toBeChecked();
+  // 2026-12-29 경조사 알림은 없앰: 남아 있는 종류 줄로 확인한다
+  await expect(page.getByRole('switch', { name: /^진행 소식/ })).not.toBeChecked();
   await axe(page);
   await page.locator('main').getByRole('button', { name: '설정 열기' }).click();
   await expect.poll(async () => (await fake(page)).opened).toContain('os-settings');

@@ -8,7 +8,6 @@ export const sharedCopy = {
    * 알림 종류 이름(P-11 알림 종류 골라 켜기, S-14 알림 설정이 같이 씀, 18 P-11 표, 2026-11-29 두 벌을 하나로) [확인 필요]
    */
   notifKinds: {
-    care: '경조사가 다가올 때', // 2026-11-13 UX B(예전 ‘경조사 일주일 전’은 D-30 알림과 안 맞음)
     payday: '월 수입날 확인할 게 있을 때',
     shared_change: (name: string) => `${name ? `${name}님이` : '파트너가'} 같이 쓰는 걸 바꿨을 때`,
     my_allowance: '내 용돈이 바뀌었을 때',
@@ -17,7 +16,6 @@ export const sharedCopy = {
   },
   /** 알림 종류 보조 줄(2026-11-13 UX B, 18 P-11 표) [확인 필요] */
   notifKindsHelp: {
-    care: '한 달 전, 일주일 전에 알려 드려요',
     progress_news: (paydayNone: boolean) =>
       paydayNone
         ? '매달 1일, 저축·투자가 얼마나 모였는지 알려 드려요'

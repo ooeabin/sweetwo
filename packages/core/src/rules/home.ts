@@ -242,7 +242,7 @@ export function homeTodo(i: HomeInput): HomeTodo | null {
       name: care.c.name,
       date: care.d,
       key: `care:${care.c.id}:${care.d}`,
-      to: `/calendar/day/${care.c.id}`,
+      to: '/calendar',  // 2026-12-29 Y-05를 없애 달력으로
     };
   // 파트너 초대(2026-11-11 맨 끝): 다른 할 일이 없을 때만, 파트너가 합류할 때까지
   // 2026-11-11 D6: S-12에서 코드를 바로 만들어 보여 줌(?invite=1)
@@ -273,7 +273,7 @@ export function homeUpcoming(i: HomeInput, days = 30): HomeUpcoming[] {
         kind: 'care',
         date: d,
         name: c.name,
-        to: `/calendar/day/${c.id}`,
+        to: '/calendar',  // 2026-12-29 Y-05를 없애 달력으로
       });
   }
   // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 목표 기한 일정은 없앴다(기한이 없음)
@@ -582,7 +582,7 @@ function datedTask(i: TopTaskInput): TopTask | null {
           name: c.name,
           date: d,
           key: `care:${c.id}:${d}`,
-          to: `/calendar/day/${c.id}`,
+          to: '/calendar',  // 2026-12-29 Y-05를 없애 달력으로
         },
       });
   }
