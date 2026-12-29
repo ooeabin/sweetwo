@@ -202,27 +202,31 @@ export function AssetAmountSheet({
         </div>
       ) : (
         <div
-          className="hg-stack"
+          className="hg-filesheet__amount"
           onKeyDown={(e) => {
             if (e.key === 'Enter') save();
           }}
         >
-          <div className="hg-amountin">
-            <AmountInput
-              label={step === 'add' ? copy.addAsk : copy.subAsk}
-              value={amount}
-              onChange={setAmount}
-              quick={quick}
-              error={tooMuch ? copy.subTooMuch : undefined}
-              autoFocus
-            />
-          </div>
-          {/* 바뀐 뒤 금액을 미리 보여 준다(“2,000,000원 → 2,500,000원”) */}
-          {ready && (
-            <p className="hg-help" style={{ margin: 0 }}>
-              {copy.afterAmount(m(asset.amount), m(next))}
-            </p>
-          )}
+          <AmountInput
+            label={step === 'add' ? copy.addAsk : copy.subAsk}
+            value={amount}
+            onChange={setAmount}
+            quick={quick}
+            error={tooMuch ? copy.subTooMuch : undefined}
+            autoFocus
+            // 바뀐 뒤 금액 미리 보기(2026-12-29 사용자 결정 ‘변경 후 잔액 줄’): 키패드 아래 회색
+            // “2,000,000원 → 2,500,000원” 대신 빠른 금액 칩 아래·키패드 바로 위에 얇은 선 + 한 줄
+            // (왼쪽 ‘변경 후 잔액’ 13 slate, 오른쪽 바뀐 뒤 금액 17/700 ink 원 단위). 금액 묶음 안
+            // 키패드 위 자리라 `extra`로 넣는다. 넣은 금액이 없거나 지금 금액보다 많으면 줄 없음
+            extra={
+              ready ? (
+                <div className="hg-filesheet__next">
+                  <span className="hg-filesheet__nextlabel">{copy.nextLabel}</span>
+                  <span className="hg-filesheet__nextvalue">{m(next)}</span>
+                </div>
+              ) : undefined
+            }
+          />
         </div>
       )}
       {removeAsk.modal}
