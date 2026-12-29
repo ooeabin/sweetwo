@@ -19,9 +19,9 @@ import type { ReactNode } from 'react';
 import { useCarerDot } from './carer-dot';
 import { moneyLine, type useCalendarData } from './data';
 
-// Y-04 달력 아래 ‘다가오는 일정’ 묶음(24 Y-04 11~14번, 2026-11-17): 예전 Y-01 일정 목록 본문을 달력으로 옮김.
-// 기록할 날 띠(→ Y-08), 다음 경조사 카드(D-day, 준비하기 → Y-05), “다가오는 일정” 한 목록(60일 안 경조사 + 금융 일정, 날짜순,
-// 오른쪽 D-day, 경조사는 영역 색, 금융 일정은 종류 아이콘), 선물 기록(→ Y-09). 보기 필터가 “금융 일정”이면 경조사 쪽은 숨김.
+// Y-04 달력 아래 ‘다가오는 일정’ 묶음(24 Y-04 5번, 2026-11-17): 예전 Y-01 일정 목록 본문을 달력으로 옮김.
+// 60일 안 경조사 + 금융 일정을 날짜순 가까운 다섯 줄로. 2026-12-29부터 달 머리 대신 날짜별 묶음:
+// 머리 왼쪽 날짜·요일 + 오른쪽 D-day 한 번, 줄은 그림 + 이름 + 금액(있을 때만) + 주인 사진. 읽기만 한다.
 type CalData = ReturnType<typeof useCalendarData>;
 
 export function UpcomingSection({ d }: { d: CalData }) {
@@ -45,6 +45,7 @@ export function UpcomingSection({ d }: { d: CalData }) {
     key: string;
     date: string;
     label: string;
+    /** 줄 아래 금액(금액을 메모한 경조사만). 날짜는 묶음 머리가 말한다(2026-12-29) */
     sub?: string;
     /** 줄 앞 그림 키(core calendar-view 표, 2026-11-24 K안). 그림 파일이 없으면 앞 칸을 그리지 않음 */
     art: string | null;
@@ -57,15 +58,8 @@ export function UpcomingSection({ d }: { d: CalData }) {
           key: `c-${x.care.id}`,
           date: x.date,
           label: x.care.name,
-          // 2026-12-28 사용자 결정 ‘오늘이면 세부 날짜 빼자’: 오른쪽 ‘오늘’이 날짜를 말해 준다
-          sub:
-            x.date === d.today
-              ? x.care.budget > 0
-                ? m(x.care.budget)
-                : undefined
-              : x.care.budget > 0
-                ? `${formatDateWeekday(x.date)}, ${m(x.care.budget)}`
-                : formatDateWeekday(x.date),
+          // 2026-12-29 사용자 결정 ‘날짜별 묶음’: 날짜는 묶음 머리로 올리고 줄 아래는 금액만(있을 때만)
+          sub: x.care.budget > 0 ? m(x.care.budget) : undefined,
           art: careArtKey(x.care),
           who: carerDot(x.care),
         })),
@@ -76,7 +70,6 @@ export function UpcomingSection({ d }: { d: CalData }) {
             date: x.date,
             label: l.label,
             // 2026-12-28 사용자 결정 ‘이런 쓸데없는 문구는 다 빼 줘’: 앞당긴 까닭 같은 설명은 두지 않는다
-            sub: x.date === d.today ? undefined : formatDateWeekday(x.date),
             art: moneyArtKey(x.kind),
       };
     }),
@@ -84,6 +77,13 @@ export function UpcomingSection({ d }: { d: CalData }) {
     .sort((a, b) => a.date.localeCompare(b.date))
     // 2026-12-28 사용자 결정 ‘두 개 리스트만’ → 같은 날 ‘좀 더 보여 줄까’: 가까운 다섯 줄
     .slice(0, 5);
+  // 2026-12-29 사용자 결정(달 머리 대신 날짜별 묶음): 같은 날 일정을 한 묶음으로, 순서는 그대로
+  const groups = rows.reduce<{ date: string; list: Row[] }[]>((acc, r) => {
+    const last = acc[acc.length - 1];
+    if (last?.date === r.date) last.list.push(r);
+    else acc.push({ date: r.date, list: [r] });
+    return acc;
+  }, []);
 
   return (
     <>
@@ -98,44 +98,39 @@ export function UpcomingSection({ d }: { d: CalData }) {
             {copy.none60}
           </p>
         ) : (
-          // 2026-11-04 달 머리로 묶음(월급 줄이 되풀이돼도 어디까지가 이번 달인지 보이게)
-          Object.entries(
-            rows.reduce<Record<string, Row[]>>((acc, r) => {
-              (acc[r.date.slice(0, 7)] ??= []).push(r);
-              return acc;
-            }, {}),
-          ).map(([ym, list]) => (
-            <div key={ym} className="hg-stack" style={{ gap: 'var(--space-2)' }}>
-              <h3 className="hg-cal__monthhead">{copy.monthHead(Number(ym.slice(5, 7)))}</h3>
-              <div className="hg-list">
-                {list.map((r) => {
-                  const n = dday(d.today, r.date);
-                  return (
-                    <ListRow
-                      key={r.key}
-                      lead={
-                        r.art && hasIllustration(r.art) ? (
-                          <Lead art={<Illustration name={r.art} className="hg-cal__img" />} />
-                        ) : undefined
-                      }
-                      label={r.label}
-                      sub={r.sub}
-                      value={
-                        <span className="hg-cal__who">
-                          {r.who}
-                          <span className={n <= 7 ? 'hg-cal__dday is-near' : 'hg-cal__dday'}>
-                            {copy.dday(n)}
-                          </span>
-                        </span>
-                      }
-                      // 2026-12-28 사용자 결정 ‘다가오는 일정에서 경로 없애기’: 보여 주기만 한다
-                      chevron={false}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          ))
+          // 2026-12-29: 묶음 머리 왼쪽 날짜·요일, 오른쪽 D-day(7일 안은 진하게) 한 번. 묶음 사이 얇은 선
+          <div className="hg-cal__groups">
+            {groups.map((g) => {
+              const n = dday(d.today, g.date);
+              return (
+                <div key={g.date} className="hg-cal__group">
+                  <h3 className="hg-cal__when">
+                    <span>{formatDateWeekday(g.date)}</span>
+                    <span className={n <= 7 ? 'hg-cal__dday is-near' : 'hg-cal__dday'}>
+                      {copy.dday(n)}
+                    </span>
+                  </h3>
+                  <div className="hg-list">
+                    {g.list.map((r) => (
+                      <ListRow
+                        key={r.key}
+                        lead={
+                          r.art && hasIllustration(r.art) ? (
+                            <Lead art={<Illustration name={r.art} className="hg-cal__img" />} />
+                          ) : undefined
+                        }
+                        label={r.label}
+                        sub={r.sub}
+                        value={r.who ? <span className="hg-cal__who">{r.who}</span> : undefined}
+                        // 2026-12-28 사용자 결정 ‘다가오는 일정에서 경로 없애기’: 보여 주기만 한다
+                        chevron={false}
+                      />
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         )}
       </section>
     </>

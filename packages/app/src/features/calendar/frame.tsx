@@ -40,19 +40,21 @@ export function useCalFilter() {
 // 예전 이번 주 띠(WeekStrip)와 ‘달력 ›’ 링크는 없앰(달력이 첫 화면이라 겹침)
 export function CalendarFrame({ children }: { children: ReactNode }) {
   const nav = useNavigate();
-  const money = (
+  const money = (withText: boolean) => (
     /* 2026-12-28 사용자 결정 ‘w 동전 라인 아이콘으로’: 한 색 선으로 그린 ₩ 동전(테두리 없는 버튼) */
     <button
       type="button"
-      className="hg-cal__moneybtn"
+      className={withText ? 'hg-cal__moneybtn hg-cal__moneybtn--text' : 'hg-cal__moneybtn'}
       aria-label={copy.moneyList}
       onClick={() => nav('/calendar/money')}
     >
       <Illustration name="coin-won" />
+      {/* 2026-12-29 사용자 결정: 좁은 창 머리 오른쪽은 동전 옆에 “금융 일정” 글자(가운데 제목·누름칸 44 그대로) */}
+      {withText && copy.moneyTitle}
     </button>
   );
   // 좁은 창은 머리 오른쪽(narrowAction), 넓은 창은 제목 줄 — 둘이 같이 보이지 않게 한쪽만
-  const wideMoney = <span className="hg-wide-only">{money}</span>;
+  const wideMoney = <span className="hg-wide-only">{money(false)}</span>;
   return (
     <MainFrame
       current="calendar"
@@ -62,7 +64,7 @@ export function CalendarFrame({ children }: { children: ReactNode }) {
         // 거르는 탭을 없애고(달력은 모든 일정을 보여 준다) 금융 일정은 따로 목록 화면에서 본다
         actions: wideMoney,
       }}
-      narrowAction={money}
+      narrowAction={money(true)}
       columns={[<div key="c" className="hg-stack">{children}</div>]}
     />
   );
