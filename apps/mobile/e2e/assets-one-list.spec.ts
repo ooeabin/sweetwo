@@ -636,6 +636,42 @@ test('누구 것 칩: 사람 칩 둘(전체 탭은 2026-12-22에 없애고 목�
   await expect(chips.getByRole('button', { name: '찬우' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('목록 보기 개선안(2026-12-29): 하나뿐인 묶음은 소계 없이, 보이는 줄만 세고 옛 ‘총액만’ 합계는 넣지 않음', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  await page.goto('/assets?view=list');
+  const assets = page.getByRole('region', { name: '자산', exact: true });
+  const grp = (name: string) => assets.locator('.hg-asetgrp').filter({ hasText: name });
+  // 내 것: 공동 + 내 명의, 내 ‘숨기기’(비상금)도 나에게는 줄·개수·합계에 든다
+  await expect(assets.locator('.hg-sechead__count')).toHaveText('204,800,000원');
+  await expect(assets.locator('.hg-sechead__count')).toHaveCSS('font-size', '13px');
+  // 여러 개 묶음은 소계 그대로
+  await expect(grp('현금성').locator('.hg-asetgrp__n')).toHaveText('2개');
+  await expect(grp('현금성').locator('.hg-asetgrp__sum')).toHaveText('3,000,000원');
+  await expect(grp('현금성').getByRole('button', { name: /비상금/ })).toBeVisible();
+  // 하나뿐인 묶음은 이름·개수는 두고 소계만 뺀다
+  await expect(grp('예금').locator('.hg-asetgrp__n')).toHaveText('1개');
+  await expect(grp('예금').locator('.hg-asetgrp__sum')).toHaveCount(0);
+  // 줄 금액 15 고정폭, 줄 높이 52 이상
+  const row = grp('예금').locator('.hg-listrow').first();
+  await expect(row.locator('.hg-listrow__value')).toHaveCSS('font-size', '15px');
+  await expect(row.locator('.hg-listrow__value')).toHaveCSS('font-variant-numeric', 'tabular-nums');
+  expect((await row.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(52);
+  // 파트너 칩: 공동 명의만 보이고, 줄 없이 금액만 있는 옛 ‘총액만’ 투자 묶음(0개 + 4,000,000원)은 그리지 않는다
+  await page
+    .getByRole('group', { name: '누구 것을 볼까요?' })
+    .getByRole('button', { name: '예빈' })
+    .click();
+  await expect(assets.locator('.hg-sechead__count')).toHaveText('180,000,000원');
+  await expect(grp('투자')).toHaveCount(0);
+  await expect(assets.getByRole('button', { name: /전세 보증금/ })).toBeVisible();
+  await expect(assets.getByRole('button', { name: /비상금/ })).toHaveCount(0);
+  await axe(page);
+});
+
 test('파트너 자산은 보기만(2026-12-21 사용자 결정): 파트너 칩에는 추가 칸이 없고, 상세도 고칠 수 없음', async ({
   page,
 }) => {
