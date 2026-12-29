@@ -150,7 +150,7 @@ export const copy = {
     'pick-shopping': '장바구니',
     'spend-exercise': '아령',
     'spend-cafe': '커피', // 2026-12-29 사용자 결정 ‘반창고 말고 다른 거’
-    'spend-pet': '발바닥',
+    'paw-cat': '냥이 발자국',
     baby: '아기 신발',
     'graduation-cap': '꽃다발',
   } as Record<string, string>,

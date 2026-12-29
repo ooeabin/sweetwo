@@ -10,7 +10,7 @@ export const CARE_ART_KEYS = [
   'heart',
   // 2026-12-29 사용자 결정 ‘밥상·카네이션·청사초롱 같은 것 대신 여행 등 좀 더 일상적인 걸로’:
   // 제사·명절 느낌의 그림(users-three 밥상, flower-tulip 카네이션, moon-stars 청사초롱, house 리스)을 빼고
-  // 이미 있는 일상 그림(여행·밥 약속·카페·데이트·모임·취미·장보기·운동·반려동물·캠핑)으로 채웠다
+  // 이미 있는 일상 그림(여행·밥 약속·카페·데이트·모임·취미·장보기·운동·반려동물(냥이 발자국)·캠핑)으로 채웠다
   'cake',
   'gift',
   'diamond',
@@ -23,7 +23,7 @@ export const CARE_ART_KEYS = [
   'pick-shopping',
   'spend-exercise',
   'spend-cafe',
-  'spend-pet',
+  'paw-cat',  // 2026-12-29 사용자 결정 ‘강아지 발자국 대신 냥이 발자국으로’
   'baby',
   'graduation-cap',
 ] as const;
