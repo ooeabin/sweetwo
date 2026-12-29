@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (97918246). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (b4504449). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -2572,11 +2572,27 @@ button.hg-rankrow:focus-visible { outline: 2px solid var(--focus-ring); outline-
 
 /* Distribution 히어로(2026-11-04 F-08 대형 금융 앱형): 카드 없이 가운데, 두 줄 문장 + 변화 한 줄 + 곡선 + 기준 */
 .hg-dist--hero { align-items: center; text-align: center; gap: var(--space-2); padding-top: var(--space-3); }
-.hg-dist--hero .hg-dist__title { font: var(--text-title-1); letter-spacing: -0.3px; text-wrap: balance; word-break: keep-all; }
-.hg-dist--hero svg { margin-top: var(--space-6); max-width: 420px; }  /* 넓은 창에서 축 글자가 커지지 않게 */
+.hg-dist--hero .hg-dist__title { font: var(--text-name); color: var(--slate); text-wrap: balance; word-break: keep-all; }  /* 2026-12-29 시안: 이름표 17/400 slate, 큰 값은 아래 <b> */
+.hg-dist--hero svg { margin-top: var(--space-4); max-width: 420px; }  /* 넓은 창에서 축 글자가 커지지 않게. 2026-12-29 시안 위 24 → 16 */
 .hg-dist__note { font: var(--text-body); color: var(--slate); }
 .hg-dist__note b { font-weight: var(--weight-semibold); color: var(--invest-ink); }  /* 좋아진 숫자(H-04 지난달보다와 같은 규칙) */
 .hg-dist__note.is-down b { color: var(--goal-ink); }
+/* F-08 자산 순위 다듬기(2026-12-29 사용자 승인 시안, 23 F-08 v2.2, Distribution.md ‘히어로’):
+   순위는 작은 이름표(17/400 slate “전체 가구 가운데”) 위 + 큰 값(28/700 ink “상위 38%예요”) 아래 — 눈이 갈 곳은 퍼센트 하나.
+   그래프 위 16, 출처 한 줄(통계 이름) 옆에 밑줄 글자 버튼 ‘자세히’(누르는 칸 44).
+   그 아래 굵은 띠 없이: 우리 순자산(15 + 17/700) / 전체 가구 중앙값(15 slate) → 구분선 + 다음 구간 남은 금액 한 줄 → ‘홈에 순위 표시’ */
+.hg-dist--hero .hg-dist__title b { display: block; margin-top: var(--space-1); font: var(--text-amount-xl); letter-spacing: -0.4px; color: var(--ink); }
+.hg-dist--hero .hg-dist__sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); min-height: 44px; }
+.hg-dist--hero .hg-dist__sub .hg-btn--link { min-height: 44px; margin: 0; padding: 0 var(--space-1); font: var(--text-caption); text-decoration: underline; }
+.hg-detail--rank > .hg-rankvals { margin-top: var(--space-2); }
+.hg-rankvals .hg-listrow__label { font: var(--text-body); }
+.hg-rankvals .hg-listrow__value { font: var(--text-title-3); }
+.hg-rankvals .hg-listrow:nth-child(2) :is(.hg-listrow__label, .hg-listrow__value) { font: var(--text-body); color: var(--slate); }
+.hg-ranknext { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-3); padding: var(--space-5) 0; border-top: 1px solid var(--hairline-soft); font: var(--text-body); color: var(--ink-2); }
+.hg-ranknext b { font: var(--text-title-3); color: var(--ink); }
+.hg-detail--rank > .hg-card { margin-top: var(--space-4); }
+.hg-rankmore .hg-help { word-break: keep-all; }
+.hg-sheet__actions > .hg-btn--link.hg-rankmore__close { align-self: center; min-height: 44px; margin: 0; padding: 0 var(--space-4); font: var(--text-body); }  /* 시트 맨 아래 가운데 ‘닫기’(slate, 음수 margin은 시트에서 스크롤을 만들어 뺀다) */
 
 /* Band(2026-11-04): 구역을 나누는 굵은 회색 띠. 좁은 창은 화면 끝까지, 넓은 창은 둥근 띠 */
 .hg-band { display: block; height: 10px; background: var(--surface-alt); border: 0; margin: var(--space-2) calc(-1 * var(--space-4)); }
@@ -2957,15 +2973,14 @@ html:has(.hg-frame--alt), body:has(.hg-frame--alt) { background: var(--surface-a
 .hg-hubup__dday { flex: none; font: var(--weight-semibold) 15px/22px var(--font-sans); color: var(--ink-2); }
 /* 자산 순위 티저(HubRank, H-17, 2026-12-15 사용자 결정 “그래프가 블러 처리된 영역이 있어서 클릭을 유도하면 좋을듯”
    + 같은 날 “그래프는 막대그래프로 하고 배경은 흰색이 좋을듯, 너무 큼”·“이 영역 연한 보더 주자”):
-   흰 넓은 상자(연한 테두리 + 옅은 그림자) 전체가 버튼. 왼쪽 글자 두 줄(제목 15/700 + 흐린 맛보기 “상위 10%”, 꺾쇠 없음)
-   + 오른쪽 108×48 막대 열. 맛보기 숫자와 막대는 가려 둔 결과라 흐리게 하고 화면 읽기에서는 숨긴다 */
+   흰 넓은 상자(연한 테두리 + 옅은 그림자) 전체가 버튼. 왼쪽 글자 두 줄(제목 15/700 “우리 자산 비교하기” + 비교 기준 15 slate
+   “전체 가구 기준”, 꺾쇠 없음, 2026-12-29 시안으로 흐린 가짜 퍼센트는 없앰) + 오른쪽 108×48 막대 열(흐린 장식, 화면 읽기에서 숨김) */
 .hg-hubrank { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); width: 100%; min-width: 0; padding: var(--space-4) var(--space-6); border: 1px solid var(--hairline-soft); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-1); color: var(--ink); text-align: left; overflow: hidden; }
 .hg-hubrank__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .hg-hubrank__title { text-wrap: balance; min-width: 0; font: var(--text-value); font-weight: 700; word-break: keep-all; }
 .hg-hubrank__action { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--text-value); color: var(--slate); }
 .hg-hubrank__ad { display: inline-flex; align-items: center; height: 20px; padding: 0 var(--space-2); border-radius: var(--radius-sm); background: var(--surface-alt); color: var(--slate); font: var(--text-note); }
-.hg-hubrank__peek { display: inline-block; }  /* inline-flex면 ‘상위 ’ 뒤 띄어쓰기가 사라진다(2026-12-15) */
-.hg-hubrank__peek b { display: inline-block; margin: 0 2px; font-weight: 700; color: var(--ink); filter: blur(3px); }  /* 가려 둔 숫자(진짜 값 아님) */
+.hg-hubrank__sub { display: inline-block; }  /* 비교 기준 한 줄 “전체 가구 기준”(2026-12-29 시안, 예전 흐린 가짜 퍼센트 ‘상위 10%’ 자리) */
 .hg-hubrank__bars { flex: none; display: flex; align-items: flex-end; gap: 3px; width: 108px; height: 48px; filter: blur(2.5px); }
 .hg-hubrank__bar { flex: 1; min-width: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: var(--hub-rank-bar); opacity: 0.5; }
 .hg-hubrank__bar.is-mine { opacity: 1; }
@@ -4093,7 +4108,7 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 
 /* ── 강약 기준 적용 2차 ‘화면별’(2026-11-27 사용자 결정, DESIGN.md ‘강약 기준 2026-11-26’ 적용 범위) ──
    F-01·F-02·F-08·N-02·Y-04·W-10·W-21 화면 전용. 공통 묶음 머리(hg-sechead)·설정 값·서랍은 따로(공통 PR). */
-/* RankRow 제목만 있는 줄(“또래 가구와 자산 비교해 보기”, 빈 상태 “자산 입력하고 순위 보기”) = 이동만 하는 줄 15/400 ink-2 + ›, 높이 56.
+/* RankRow 제목만 있는 줄(“우리 자산 비교하기”, 빈 상태 “자산 입력하고 순위 보기”) = 이동만 하는 줄 15/400 ink-2 + ›, 높이 56.
    보조 줄이 있는 줄(“상위 38%예요” + “10월 기준, 자세히 보기”)은 값이 주인공이라 17/700 그대로 */
 .hg-rankrow--link { min-height: 56px; }
 .hg-rankrow--link .hg-rankrow__title { font: var(--text-value); color: var(--ink-2); }

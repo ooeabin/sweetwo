@@ -145,7 +145,7 @@ test('F-08 (나) 순위 없음: 또래 가구 중간값 한 줄(광고 없음) �
   const db = await start(page);
   await page.goto('/assets');
   // 2026-12-21 사용자 결정 “또래 가구와 자산 비교해 보기는 이 페이지에서 제거”: F-01에는 순위 줄이 없다(홈 티저로만)
-  await expect(page.getByRole('button', { name: /또래 가구와 자산 비교해 보기/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /우리 자산 비교하기/ })).toHaveCount(0);
   // 2026-12-22 ‘순자산 영역 없앰’: F-01에는 순자산 묶음도 없다
   await expect(page.locator('.hg-networth')).toHaveCount(0);
   await page.goto('/assets/rank');
@@ -238,18 +238,18 @@ test('F-08c 받는 쪽(예빈 요청) ‘좋아요’ → (가) 첫 결과는 �
   await expect(page).toHaveURL(/\/assets\/rank$/);
   await expect(page.getByText('상위 62%예요')).toBeVisible();
   await expect(page.getByText('전체 가구 가운데')).toBeVisible();
-  // 2026-11-24 그래프 아래 작은 글은 한 줄 + ‘자세히’ 시트로
-  await expect(page.getByText(/둘의 자산을 합쳐 비교했어요/)).toHaveCount(0);
+  // 2026-11-24 그래프 아래 작은 글은 한 줄 + ‘자세히’ 시트로(2026-12-29 시안 시트 문구)
+  await expect(page.getByText(/부채를 뺀 순자산을 전체 가구와 비교했어요/)).toHaveCount(0);
   await page.getByRole('button', { name: '자세히' }).click();
-  await expect(page.getByText(/둘의 자산을 합쳐 비교했어요/)).toBeVisible();
-  await expect(page.getByText(/전체 가구 기준이에요/)).toBeVisible();
+  await expect(page.getByText(/부채를 뺀 순자산을 전체 가구와 비교했어요/)).toBeVisible();
+  await expect(page.getByText(/같은 연령대만 비교한 결과는 아니에요/)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText(/30대 가구/)).toHaveCount(0); // 연령대 분포가 아직 없어 연령대라고 하지 않음
   expect(db.rank?.views).toEqual([{ paid_by_ad: false }]);
   expect((await fb(page)).ads).toBe(0);
-  // 홈에 보여 주기: 기본 끔 → 켜면 저장
-  const sw = page.getByRole('switch', { name: '홈에 보여 주기' });
+  // 홈에 순위 표시(2026-12-29 예전 ‘홈에 보여 주기’): 기본 끔 → 켜면 저장
+  const sw = page.getByRole('switch', { name: '홈에 순위 표시' });
   await expect(sw).toHaveAttribute('aria-checked', 'false');
   await axe(page);
   await sw.click();
@@ -318,7 +318,7 @@ test('새로 확인하기: 브리지가 없으면(개발 브라우저) 광고 �
   expect(db.rank?.views).toHaveLength(1);
 });
 
-test('홈 H-04 배지: (가)라도 ‘홈에 보여 주기’를 켜야 “상위 n%”', async ({ page }) => {
+test('홈 H-04 배지: (가)라도 ‘홈에 순위 표시’를 켜야 “상위 n%”', async ({ page }) => {
   const db = await start(page);
   db.rank = { pair: true, topPct: 38, views: [{ paid_by_ad: false }], requests: [] };
   Object.assign(db.me, { rank_month: '2026-10-01', rank_pct: 38, rank_net: 12_000_000 });
@@ -539,21 +539,32 @@ test('H-04 내 자산이 생기면 지금처럼 순자산 금액', async ({ page
   await expect(tile(page)).not.toContainText('어디쯤');
 });
 
-test('F-08 (가): 그래프 아래는 한 줄 + ‘자세히’ 시트(‘중간’ 설명, 합쳐 비교, 기준)', async ({
+test('F-08 (가): 순위 위계, 출처 + ‘자세히’, 우리 값 → 다음 구간 → 시트(비교 대상, 중간값, 구간 기준)', async ({
   page,
 }) => {
   const db = await start(page);
   db.rank = { pair: true, topPct: 38, views: [{ paid_by_ad: false }], requests: [] };
   Object.assign(db.me, { rank_month: '2026-10-01', rank_pct: 38, rank_net: 12_000_000 });
   await page.goto('/assets/rank');
-  await expect(page.getByText('2025년 가계금융복지조사 기준', { exact: true })).toBeVisible();
-  await expect(page.getByText('‘중간’은 전체 가구를 줄 세웠을 때 한가운데예요')).toHaveCount(0);
+  // 2026-12-29 시안: 작은 이름표 + 큰 값, 그래프 아래 통계 이름 옆 ‘자세히’, 굵은 띠 없이 다음 구간 한 줄
+  await expect(page.locator('.hg-dist__title b')).toHaveText('상위 38%예요');
+  await expect(page.getByText('2025년 가계금융복지조사', { exact: true })).toBeVisible();
+  await expect(page.locator('.hg-dist__sub').getByRole('button', { name: '자세히' })).toBeVisible();
+  await expect(page.locator('.hg-detail--rank > .hg-band')).toHaveCount(0);
+  // 순자산 12,000,000원(상위 91%) → 상위 90%(P10 12,100,000원)까지 100,000원
+  const next = page.locator('.hg-ranknext');
+  await expect(next).toContainText('상위 90%까지');
+  await expect(next).toContainText('100,000원 남았어요');
+  await expect(page.getByText(/순자산이 .*이 되면/)).toHaveCount(0);
   await page.getByRole('button', { name: '자세히' }).click();
   const sheet = page.getByRole('dialog', { name: '순위는 이렇게 봐요' });
-  await expect(sheet).toContainText('‘중간’은 전체 가구를 줄 세웠을 때 한가운데예요');
-  await expect(sheet).toContainText('둘의 자산을 합쳐 비교했어요');
-  await expect(sheet).toContainText('전체 가구 기준이에요');
+  await expect(sheet).toContainText('둘의 자산에서 부채를 뺀 순자산을 전체 가구와 비교했어요');
+  await expect(sheet).toContainText('가운데 가구의 순자산은 238,600,000원이에요');
+  await expect(sheet).toContainText('상위 90%의 기준은 12,100,000원이에요');
+  await expect(sheet).toContainText('2025년 가계금융복지조사, 2025년 3월 말 기준');
   await axe(page);
+  await sheet.getByRole('button', { name: '닫기' }).last().click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('F-08 직접 열기: 자산이 하나도 없으면 순위 없이 “아직 입력한 자산이 없어요” + 자산 입력하고 순위 보기', async ({
