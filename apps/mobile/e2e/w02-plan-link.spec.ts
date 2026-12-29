@@ -204,7 +204,9 @@ test('누구 몫 칩과 종류별 포스트잇: 사람 칩에는 제 몫 + 같�
   await expect(owners.getByRole('button')).toHaveText(['냥', '댕', '두 사람']);
   await expect(owners.getByRole('button', { name: '댕' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.hg-w02paper').getByRole('heading')).toHaveText(['저축·투자', '지출']);
-  await expect(page.getByText('댕의 월 수입')).toBeVisible();
+  const amountRow = page.locator('.hg-w02hero__amtrow');
+  await expect(amountRow.locator('.hg-sr')).toHaveText('댕의 월 수입');
+  await expect(page.locator('.hg-w02hero__caption')).toHaveCount(0);
   const remaining = page.locator('.hg-w02paper__left');
   await expect(remaining).toHaveText(['2개 남음', '2개 남음']);
   // 2026-12-18 사용자 결정 “각각 프로필에서도 같이 항목 중 해당하는 금액이 있어야 함”:
@@ -217,14 +219,16 @@ test('누구 몫 칩과 종류별 포스트잇: 사람 칩에는 제 몫 + 같�
   await owners.getByRole('button', { name: '냥' }).focus();
   await owners.getByRole('button', { name: '냥' }).press('Enter');
   await expect(page.locator('.hg-w02paper').getByRole('heading')).toHaveText(['지출']);
-  await expect(page.getByText('보기 전용')).toBeVisible();
+  await expect(amountRow.locator('.hg-sr')).toHaveText('냥의 월 수입');
+  await expect(amountRow.getByText('보기 전용')).toBeVisible();
   await expect(remaining).toHaveText(['2개 남음']);
   // 상대 칩: 상대 몫 줄 + ‘같이’ 줄의 상대 몫(내가 체크할 수 없어 체크 칸 없음)
   await expect(page.getByRole('tab', { name: '전체 2' })).toBeVisible();
   await expect(page.getByRole('checkbox')).toHaveCount(0);
 
   await owners.getByRole('button', { name: '두 사람' }).click();
-  await expect(page.getByText('두 사람의 월 수입')).toBeVisible();
+  await expect(amountRow.locator('.hg-sr')).toHaveText('두 사람의 월 수입');
+  await expect(amountRow.getByText('보기 전용')).toHaveCount(0);
   await expect(remaining).toHaveText(['2개 남음', '4개 남음']);
   // ‘두 사람’ 칩: 두 사람 월 수입 합 + 두 사람의 모든 확인 줄(2026-12-18 사용자 결정
   // “우리 둘 칩 내용에는 ‘같이’에 해당하는 내용 외에도 모든 항목들 다 보여야 함”)

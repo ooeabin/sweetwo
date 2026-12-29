@@ -197,16 +197,10 @@ export function W02PaydayConfirm() {
     </div>
   );
   const selectedName = selectedOwner === 'me' ? myName : partnerName;
-  const incomeCaption = (
-    <div className="hg-w02hero__caption">
-      <span>
-        {hasPartner
-          ? copy.checkIncome(selectedOwner === 'together' ? copy.ownerBothChip : selectedName)
-          : copy.myCheckIncome}
-      </span>
-      {hasPartner && selectedOwner === 'partner' && <span>{copy.checkReadOnly}</span>}
-    </div>
-  );
+  const incomeLabel = hasPartner
+    ? copy.checkIncome(selectedOwner === 'together' ? copy.ownerBothChip : selectedName)
+    : copy.myCheckIncome;
+  const readOnlyLabel = hasPartner && selectedOwner === 'partner' ? copy.checkReadOnly : undefined;
   const personName = (id: string | null) =>
     id === meId ? (me.data?.nickname ?? '') : (partner.data?.nickname ?? null);
   const goalName = goalLineName(goals.data);
@@ -386,7 +380,8 @@ export function W02PaydayConfirm() {
         <div className="hg-w02summary">
           {ownerChips}
           <MonthHero
-            caption={incomeCaption}
+            amountLabel={incomeLabel}
+            readOnlyLabel={readOnlyLabel}
             // 2026-12-18 사용자 결정: 달 이름은 머리 제목이 말한다(알약·앞 글씨 모두 없앰).
             // 월 수입날이 아직 없으면 그 안내만 큰 금액 위에 둔다
             pill={
@@ -703,7 +698,8 @@ export function W02PaydayConfirm() {
           {/* 2026-12-18 사용자 결정 “모두 체크된 경우 텍스트가 너무 많음 → 한 문장만, 공유하기 제거” +
               “‘12월 정산 완료!’ 해서 금액 바로 밑에 붙이자” */}
           <MonthHero
-            caption={incomeCaption}
+            amountLabel={incomeLabel}
+            readOnlyLabel={readOnlyLabel}
             amount={planned}
             action={cyclePick}
             meta={

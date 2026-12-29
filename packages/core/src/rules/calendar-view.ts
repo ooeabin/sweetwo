@@ -108,7 +108,9 @@ export function weekIndexOf(dates: readonly string[], selected: string): number 
 const HOLIDAY_ART: readonly (readonly [string, string])[] = [
   ['성탄', 'holiday-christmas'],
   ['크리스마스', 'holiday-christmas'],
-  ['어린이', 'holiday-children'],
+  ['어린이', 'holiday-children'], // 색종이 바람개비(2026-12-29: 풍선이 잘 안 보여 바꿈)
+  ['근로자', 'holiday-labor'], // 노란 작업 장갑
+  ['노동절', 'holiday-labor'],
   ['부처님', 'holiday-buddha'],
   ['석가', 'holiday-buddha'],
   // 2026-12-28 사용자 결정 ‘공휴일마다 이모지 다 다르게(대체공휴일만 같게), 공휴일 특성 반영’
