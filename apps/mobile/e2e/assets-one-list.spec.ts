@@ -233,7 +233,14 @@ test('F-01 폴더 홈: 자산·부채 머리글과 묶음 폴더 타일, 하위 
   await expect(realEstate).toHaveCSS('padding', '8px 0px');
   const addTile = assetBlock.getByRole('button', { name: '자산 추가' });
   await expect(addTile).toHaveCSS('padding', '8px 0px');
-  await expect(addTile).toHaveCSS('justify-content', 'flex-start');
+  // 위 맞춤은 계산값(Chrome은 justify-content를 flow-start로 돌려줌) 대신 실제 위치로: 추가 타일 그림과 같은 행 직전 폴더 그림의 y가 같다
+  const addArt = await addTile.locator('.hg-addrow__art').boundingBox();
+  const prevArt = await assetBlock
+    .locator('.hg-folder:has(+ .hg-folderadd) .hg-folder__art')
+    .boundingBox();
+  expect(addArt).not.toBeNull();
+  expect(prevArt).not.toBeNull();
+  expect(Math.abs((addArt?.y ?? 0) - (prevArt?.y ?? 0))).toBeLessThan(1);
   await expect(addTile.locator('span').last()).toHaveCSS('font-size', '15px');
   await expect(realEstate.locator('.hg-folder__text')).toHaveCSS('row-gap', '4px');
   const valueFits = await realEstate
