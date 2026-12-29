@@ -124,7 +124,8 @@ export function PlanLeftHint({
  * W-01 금액 시트(20 W-01 7번): 이름(직접 추가 줄만) + 금액(1만 원 단위, 0원 가능, 좁은 창 키패드)
  * + 바뀐 뒤 여유 자금. 주 버튼(확인/추가하기), 저금 줄은 회색 글자 버튼 ‘저금 보기’, 지울 수 있으면 danger 글자 ‘지우기’.
  * left0 = 이 줄을 뺀 여유 자금(수입 − 다른 줄 합). masked면 바뀐 뒤 여유 자금도 “•••”(금액 칸은 그대로, 11 8장)
- * 2026-11-26: 늘려서 월급을 넘으면 주 버튼을 막고 “월급보다 n 많아요” + ‘월급 고치기’(onFixIncome, core planInputCheck)
+ * 2026-11-26: 늘려서 월급을 넘으면 주 버튼을 막고 “월급보다 n 많아요”(core planInputCheck).
+ * 2026-12-29 사용자 결정: 이 시트에는 ‘월 수입 고치기’ 버튼이 없다(문구와 막기만, 버튼은 W-01e·W-11·W-10 추가·수정 길에만)
  */
 export function PlanSheet({
   title,
@@ -142,7 +143,6 @@ export function PlanSheet({
   onRemove,
   ownerName,
   masked,
-  onFixIncome,
   owner,
   shares,
 }: {
@@ -172,8 +172,6 @@ export function PlanSheet({
   /** 한 사람 몫 줄이면 금액 칸 위에 그 사람 이름(2026-12-17 “같이가 아닌 항목에도 누구 몫인지 이름”) */
   ownerName?: string;
   masked?: boolean;
-  /** 월급을 넘을 때 ‘월급 고치기’(W-01 3b 월급 금액 시트). 없으면 문구만 */
-  onFixIncome?: () => void;
   /** ‘누구 몫이에요?’(줄 주인 1·7번, 바꿀 수 있는 줄만). 없으면 섹션 없음 */
   owner?: { value: LineOwnerSide; partnerName: string; myName: string };
   /**
@@ -285,7 +283,7 @@ export function PlanSheet({
           // 좁은 창 키패드는 늘 본문 맨 아래: 본문이 넘치면 금액 칸과 키패드는 붙어 있고 그 사이만 스크롤(2026-11-29)
           extra={
             <>
-              <PlanLeftHint left={check.left} text={won} onFixIncome={onFixIncome} />
+              <PlanLeftHint left={check.left} text={won} />
               {owner && who && (
                 <OwnerChoice
                   value={who}
