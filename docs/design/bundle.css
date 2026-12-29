@@ -935,6 +935,11 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 /* Y-04 ‘다가오는 일정’ 날짜별 묶음(2026-12-29 사용자 결정, 예전 달 머리 `hg-cal__monthhead`):
    머리 왼쪽 날짜·요일 13 `slate` + 오른쪽 D-day 한 번, 묶음 사이 얇은 선, 줄은 그림 24 + 이름 15 + 금액(있을 때만) */
 .hg-cal__when { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0; padding-bottom: var(--space-1); font: var(--text-caption); color: var(--slate); }
+/* 2026-12-29 사용자 제보 ‘다가오는 일정 제목과 아래 날짜 영역이 붙어 보인다’ → ‘좀 더 늘려 봐’:
+   묶음 머리 다음 간격 공통값(--gap-sechead 16)보다 한 단계 넓게 24. 공통 규칙보다 뒤에, 같은 꼴로 덮는다 */
+.hg-frame:not(.hg-frame--alt) .hg-sechead:not(.hg-sechead--group) + .hg-cal__groups {
+  margin-top: calc(var(--space-6) - var(--pg, 0px));
+}
 .hg-cal__group + .hg-cal__group { margin-top: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--hairline-soft); }
 .hg-cal__group .hg-listrow { min-height: 44px; height: auto; padding-block: var(--space-1); }
 .hg-cal__group .hg-listrow__text { min-width: 0; }
