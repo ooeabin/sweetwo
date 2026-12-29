@@ -109,7 +109,7 @@ const HOLIDAY_ART: readonly (readonly [string, string])[] = [
   ['성탄', 'holiday-christmas'],
   ['크리스마스', 'holiday-christmas'],
   ['어린이', 'holiday-children'], // 색종이 바람개비(2026-12-29: 풍선이 잘 안 보여 바꿈)
-  ['근로자', 'holiday-labor'], // 노란 작업 장갑
+  ['근로자', 'holiday-labor'], // 노란 안전모
   ['노동절', 'holiday-labor'],
   ['부처님', 'holiday-buddha'],
   ['석가', 'holiday-buddha'],
@@ -120,7 +120,7 @@ const HOLIDAY_ART: readonly (readonly [string, string])[] = [
   ['광복', 'holiday-liberation'], // 무궁화
   ['개천', 'holiday-gaecheon'], // 돌 제단
   ['한글', 'holiday-hangeul'], // 훈민정음 책
-  ['현충', 'holiday-memorial'], // 흰 국화
+  ['현충', 'holiday-memorial'], // 추모 초
   ['신정', 'holiday-newyear'], // 해돋이
   ['새해', 'holiday-newyear'],
   ['1월 1일', 'holiday-newyear'],
