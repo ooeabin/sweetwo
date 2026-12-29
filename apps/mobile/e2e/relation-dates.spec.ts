@@ -124,7 +124,9 @@ test('S-11: 연애를 시작한 날 줄은 늘 보이고(결혼했어요도), S-
   const wedding = page.getByRole('button', { name: /^결혼한 날/ });
   await expect(wedding).toContainText('2025년 5월 17일');
   const row = page.getByRole('button', { name: /^연애를 시작한 날/ });
-  await expect(row).toContainText('날짜 정하기');
+  // 2026-12-29: 값이 없으면 ‘날짜 정하기’ 같은 행동 문구를 값 자리에 두지 않고 ›만(설정 기준)
+  await expect(row).not.toContainText('날짜 정하기');
+  await expect(row.locator('.hg-listrow__value')).toHaveCount(0);
   await expect(wedding.or(row).locator('.hg-lead, img')).toHaveCount(0);
   await row.click();
   await expect(page).toHaveURL(/\/settings\/me\/wedding\?ask=dating$/);
