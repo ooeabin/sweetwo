@@ -63,7 +63,6 @@ export const copy = {
     note: '사용할 곳 메모 보기', // [확인 필요] 2026-11-13
     auto: '월 수입 계획 보기', // [확인 필요] 2026-11-14 R6
   },
-  monthHead: (m: number) => `${m}월`,
   // 2026-12-29 사용자 결정 ‘일정에 어버이날 등은 왜 없지’: 쉬지 않는 기념일 줄 보조
   anniversary: '기념일',
   holiday: '공휴일',
@@ -183,6 +182,9 @@ export const copy = {
   remove: '지우기',
   removed: '휴지통으로 옮겼어요',
   removeOne: (name: string) => `${name} 지우기`,
+  /** 날짜 시트 줄 오른쪽 ⋯의 화면 읽기 이름(2026-12-29) */
+  menuOf: (name: string) => `${name} 메뉴`,
+  menuEdit: '고치기', // ⋯ 메뉴 첫 줄(2026-12-29 ‘수정하기도 메뉴 안에’)
   repeat: '반복',
   repeatYearly: '매년',
   repeatOnce: '한 번',

@@ -3,7 +3,7 @@ import {
   activePlanTemplate,
   addDays,
   daysBetween,
-  formatDateWeekday,
+  formatSlashDow,
   formatMonthDay,
   homeUpcoming,
   leftover,
@@ -608,7 +608,7 @@ export function H01Home() {
       tone="alt"
       today={{
         plain: true,
-        date: formatDateWeekday(today),
+        date: formatSlashDow(today),
         title: copy.homeTitle,
         actions: (
           <span className="hg-wide-only">
