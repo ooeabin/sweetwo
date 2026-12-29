@@ -220,6 +220,26 @@ test('F-01 폴더 홈: 자산·부채 머리글과 묶음 폴더 타일, 하위 
   await expect(realEstate.locator('.hg-folder__title')).toHaveText('부동산');
   await expect(realEstate.locator('.hg-folder__title')).toHaveCSS('font-size', '15px');
   await expect(realEstate.locator('.hg-folder__value')).toHaveCSS('font-size', '13px');
+  // 2026-12-29 사용자 확정 ‘폴더 간격 및 추가 버튼 정렬’(폴더 보기만): 쪽 묶음 안쪽 여백 0, 머리글 높이 32(글자 15·13 그대로),
+  // 그리드 행 12·열 4, 타일 위아래 8·좌우 0, 추가 타일도 같은 안쪽 여백·위 맞춤, 이름 → 합계 4, 긴 금액은 칸 안에
+  await expect(assetBlock).toHaveCSS('padding', '0px');
+  const assetHead = assetBlock.locator('.hg-sechead');
+  await expect(assetHead).toHaveCSS('min-height', '32px');
+  await expect(assetHead.locator('.hg-sechead__title')).toHaveCSS('font-size', '15px');
+  await expect(assetHead.locator('.hg-sechead__count')).toHaveCSS('font-size', '13px');
+  const folders = assetBlock.locator('.hg-folders');
+  await expect(folders).toHaveCSS('row-gap', '12px');
+  await expect(folders).toHaveCSS('column-gap', '4px');
+  await expect(realEstate).toHaveCSS('padding', '8px 0px');
+  const addTile = assetBlock.getByRole('button', { name: '자산 추가' });
+  await expect(addTile).toHaveCSS('padding', '8px 0px');
+  await expect(addTile).toHaveCSS('justify-content', 'flex-start');
+  await expect(addTile.locator('span').last()).toHaveCSS('font-size', '15px');
+  await expect(realEstate.locator('.hg-folder__text')).toHaveCSS('row-gap', '4px');
+  const valueFits = await realEstate
+    .locator('.hg-folder__value')
+    .evaluate((el) => el.scrollWidth <= (el.closest('.hg-folder') as HTMLElement).clientWidth);
+  expect(valueFits).toBe(true);
   await expect(page.locator('.hg-nwsplit')).toHaveCount(0);
   // 맨 아래는 띠 + 또래 가구 중간값 한 줄, 스위치 없음
   await expect(page.getByRole('switch')).toHaveCount(0);
