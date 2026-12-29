@@ -64,6 +64,8 @@ export const copy = {
     auto: '월 수입 계획 보기', // [확인 필요] 2026-11-14 R6
   },
   monthHead: (m: number) => `${m}월`,
+  // 2026-12-29 사용자 결정 ‘일정에 어버이날 등은 왜 없지’: 쉬지 않는 기념일 줄 보조
+  anniversary: '기념일',
   holiday: '공휴일',
   // 연휴에 든 공휴일 줄 보조(2026-11-26) [확인 필요]
   holidayStreak: (span: string) => `공휴일, ${span} 연휴`,

@@ -156,7 +156,8 @@ export function Y04Calendar() {
       tone: dayTone(c.date, d.today, cs.length + ms.length),
       art: art ? artOf(art.first) : undefined,
       more: art?.more,
-      holiday: !!hol,
+      // 2026-12-29: 기념일(어버이날 등)은 쉬는 날이 아니라 빨간 숫자로 칠하지 않는다
+      holiday: !!hol && hol.kind !== 'anniversary',
       label: copy.dayLabel(cm, cd, moneyOf(c.date).length + cs.length, hol?.name),
     };
   });
@@ -182,7 +183,13 @@ export function Y04Calendar() {
           // 2026-12-28 사용자 지적 ‘바텀 모달에서 이모지 안 보이는 경우가 있음’: 공휴일 줄에도 그 공휴일 그림
           lead={leadOfKey(st ? holidayStreakArtKey(st.kind) : holidayArtKey(hol.name))}
           label={hol.name}
-          sub={st ? copy.holidayStreak(streakSpan(st)) : copy.holiday}
+          sub={
+            hol.kind === 'anniversary'
+              ? copy.anniversary
+              : st
+                ? copy.holidayStreak(streakSpan(st))
+                : copy.holiday
+          }
           chevron={false}
         />,
       );

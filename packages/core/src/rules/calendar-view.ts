@@ -132,6 +132,11 @@ const HOLIDAY_ART: readonly (readonly [string, string])[] = [
   ['신정', 'holiday-newyear'], // 해돋이
   ['새해', 'holiday-newyear'],
   ['1월 1일', 'holiday-newyear'],
+  // 기념일(2026-12-29, 쉬지 않는 날): 어버이날은 카네이션 — 일정 고르기 목록에서는 뺐지만 그림 파일은 그대로 쓴다
+  ['어버이', 'flower-tulip'],
+  ['스승', 'graduation-cap'],
+  ['부부의', 'heart'],
+  ['성년', 'cake'],
   ['설', 'holiday-seol'],
   ['추석', 'holiday-chuseok'],
 ];
