@@ -1,3 +1,5 @@
+import { inviteCopy } from './invite-copy';
+
 // 웹사이트 주소와 문구(docs/spec/28-website.md). 기획서 “ ” 안 문장을 그대로, 해요체.
 // [확인 필요] 표시는 기획서에 문구가 없어 임시로 둔 것.
 export const URLS = {
@@ -95,7 +97,8 @@ export const t = {
   // 초대 링크
   openApp: '앱으로 열기',
   // [확인 필요] 초대 페이지(28 공통 ‘초대 링크’)
-  invited: 'sweeTwo에 초대받았어요',
+  // 초대 미리보기 제목은 Worker도 쓰므로 환경 변수를 읽지 않는 `invite-copy.ts`에 둔다(2026-12-29)
+  invited: inviteCopy.invited,
   invitedSub: '앱을 설치한 뒤 이 코드를 입력해 주세요',
   // [확인 필요] 코드 없이 /i/로 들어옴(2026-11-12)
   invitedNoCode: '앱을 설치한 뒤 받은 초대 코드를 입력해 주세요',
