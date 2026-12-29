@@ -618,8 +618,9 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
   const legend = [
     { kind: 'saving' as const, text: copy.legendSaving(ratio.saving) },
     { kind: 'spend' as const, text: copy.legendSpend(ratio.spend) },
+    // 2026-12-29 ‘W-01 요약 A안’: 넘치면 화면 읽기도 범례 줄과 같은 “월 수입 초과 320,000원”(양수)
     ratio.free === null
-      ? { kind: 'free' as const, text: copy.legendShort(won(left)), short: true }
+      ? { kind: 'free' as const, text: copy.legendShort(won(-left)), short: true }
       : { kind: 'free' as const, text: copy.legendFree(ratio.free) },
   ];
   // 공유 이미지(2026-11-19, 2026-11-26 화면과 같은 가운데 도넛 + 아래 세로 목록): W-01 요약 카드 모양(월급, 한 문장, 도넛 + ● 범례) + 저축·투자·지출 줄 목록 + 워드마크.
@@ -938,6 +939,23 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     short: x.value < 0,
   }));
   const showChart = summary.chart;
+  // 2026-12-29 사용자 결정 ‘W-01 월 수입 계획 상세 A안’: 범례 미계획 줄.
+  // 혼자: 남은 금액 하나(넘치면 점 없이 “월 수입 초과” + 넘친 금액 양수 빨강 — 예전 경고 문장과 “−n”이 같은 말을 두 번 하던 것을 하나로).
+  // 두 사람: 사람별 남은 금액 두 줄(음수만 빨강)만, 둘의 합까지 넘쳤으면 그 위에 전체 넘친 금액도 함께.
+  // 합이 0원이고 사람별 값도 모두 0이면 줄 없음
+  const freeLegend =
+    left !== 0 || remainValues?.some((x) => x.value !== 0)
+      ? [
+          {
+            kind: 'free' as const,
+            name: summary.over ? copy.legendOverName : copy.legendFreeName,
+            amount:
+              !remains || summary.over ? shown(won(summary.over ? -left : left)) : undefined,
+            short: summary.over,
+            people: remains,
+          },
+        ]
+      : [];
   const remaining = { key: 'free', name: copy.legendFreeName, value: left, short: summary.over };
   // 빈 지출 카드: 고정지출·생활비·직접 추가 줄이 하나도 없을 때(용돈·보내기 줄은 셈하지 않음). ‘+ 지출 추가’가 W-01e를 첫 달 칩(월세 …)으로 엶(spendAsk)
   const spendEmpty = !edit && canEdit && !spendLines.some((l) => l.kind === 'custom');
@@ -1048,21 +1066,10 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
                   }
                 : undefined
             }
-            // 계획이 월급보다 많으면(입력 없이 넘은 상태: 월급이 줄었거나 상대 월급 변화·해제) “계획이 월급보다 250,000원 많아요”,
-            // 2026-11-26 사용자 결정: 빨강은 금액만(.hg-over), 나머지는 평소 굵은 문장 색. 줄이 하나도 없으면 도넛·범례 없이 문장만
-            title={
-              // 2026-11-26 사용자 결정: 저축·투자가 0원일 때 “월급을 어떻게 나눌지 정해 보세요”는 없앰(막대·범례만).
-              // 2026-12-04 사용자 결정 “블러 다 빼고”: 줄이 없을 때 흐린 임의 값 미리보기도 없앰
-              showChart && !summary.empty && summary.over ? (
-                <>
-                  {copy.overPlan[0]}
-                  <span className="hg-over">{shown(won(-summary.left))}</span>
-                  {copy.overPlan[1]}
-                </>
-              ) : undefined
-              // 2026-12-16 사용자 결정으로 “월 수입의 17%를 모으고 있어요” 문장은 없앴다.
-              // 월 수입을 넘겼을 때의 경고 문장만 남는다(공유 이미지 문장은 그대로)
-            }
+            // 2026-11-26 사용자 결정: 저축·투자가 0원일 때 “월급을 어떻게 나눌지 정해 보세요”는 없앰.
+            // 2026-12-16 사용자 결정으로 “월 수입의 17%를 모으고 있어요” 문장도 없앰.
+            // 2026-12-29 사용자 결정 ‘W-01 요약 A안’: 넘쳤을 때의 경고 문장 “계획이 월 수입보다 n 많아요”도 없앰 —
+            // 범례 미계획 줄이 “월 수입 초과 + 넘친 금액(빨강)”으로 한 번만 말한다(공유 이미지 문장은 그대로, copy.overPlan)
             bar={
               showChart
                   ? [
@@ -1075,27 +1082,24 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
             barLabel={spoken(copy.ratioLabel(ratio.saving, ratio.spend, legend[2]?.text ?? ''))}
             legend={
               showChart
-                  ? [
-                      // 2026-11-26 ‘W-01 정리 A안’: 범례는 금액 없이 이름 + 회색 퍼센트(금액 가리기에도 그대로).
-                      // 미계획만 퍼센트 대신 금액(“0원”, 모자라면 “−300,000원” 빨강)
-                      { kind: 'saving', name: copy.savingGroup, percent: ratio.saving },
-                      { kind: 'spend', name: copy.spendGroup, percent: ratio.spend },
-                      // 2026-11-26 사용자 결정: 미계획이 0원이면 범례 줄 없음(넘치거나 남을 때만)
-                      // 2026-12-18 사용자 결정: 미계획 줄은 사람별 남은 금액을 오른쪽에 나눠 보여 준다.
-                      // 사람별 값이 하나라도 0이 아니면 합이 0원이어도 줄을 둔다(한쪽이 넘고 한쪽이 남는 경우)
-                      ...(left !== 0 || remainValues?.some((x) => x.value !== 0)
-                        ? [
-                            {
-                              kind: 'free' as const,
-                              name: copy.legendFreeName,
-                              amount: shown(won(left)),
-                              short: summary.over,
-                              people: remains,
-                            },
-                          ]
-                        : []),
-                    ]
-                  : undefined
+                ? [
+                    // 2026-12-29 ‘W-01 요약 A안’: 이름 + 작은 회색 비율(금액 가리기에도 그대로) + 오른쪽 끝 묶음 합계(원 단위, 가리면 •••)
+                    {
+                      kind: 'saving',
+                      name: copy.savingGroup,
+                      percent: ratio.saving,
+                      amount: shown(won(savingSum)),
+                    },
+                    {
+                      kind: 'spend',
+                      name: copy.spendGroup,
+                      percent: ratio.spend,
+                      amount: shown(won(spendSum)),
+                    },
+                    // 미계획 줄(구분선 아래): 2026-11-26 0원이면 없음, 2026-12-18 두 사람은 사람별, 2026-12-29 넘치면 ‘월 수입 초과’(위 freeLegend)
+                    ...freeLegend,
+                  ]
+                : undefined
             }
             table={showChart ? undefined : [{ ...remaining, amount: shown(won(remaining.value)) }]}
           />

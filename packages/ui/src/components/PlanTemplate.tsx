@@ -22,7 +22,7 @@ export type PlanPartKind = 'saving' | 'spend' | 'free';
  * 요약 도넛(2026-11-26 사용자 결정 ‘W-01 도넛 그린 L1 + 세로 목록’): 굵은 파이형 고리(구멍 지름 약 30%), 가운데 글자 없음,
  * 12시부터 시계 방향으로 받은 순서(저축·투자 → 지출 → 미계획), 조각 사이 틈 없음, 0%는 그리지 않음.
  * 조각 하나 = 열린 호 하나(2026-12-03, 예전 dasharray 방식은 12시 자리에 쐐기가 겹쳐 보였음).
- * 크기는 CSS(.hg-plansum__donut, 가운데 지름 140px). 그래픽이라 뜻은 화면 읽기 이름과 범례 글자로 전함
+ * 크기는 CSS(.hg-plansum__donut: 요약은 월 수입 오른쪽 지름 64(2026-12-29 A안, 예전 가운데 140), W-01t 축소판 26). 그래픽이라 뜻은 화면 읽기 이름과 범례 글자로 전함
  */
 export function PlanDonut({
   parts,
@@ -81,7 +81,9 @@ export interface PlanSummaryPerson {
 }
 
 /**
- * 요약 카드: 이름표(누를 수 있으면 “월급 ›”) + 큰 금액 + 굵은 한 문장 + 한 줄(왼쪽 도넛 + 오른쪽 ● 범례 세 줄, 2026-11-26 도넛 + 범례).
+ * 요약 카드(2026-12-29 사용자 결정 ‘W-01 월 수입 계획 상세 A안’): 왼쪽 이름표 “월 수입” + 큰 금액(밑줄), 그 오른쪽에 지름 64 도넛,
+ * (두 사람이면 그 아래 사람 줄,) 16 아래 범례 표 — 저축·투자·지출 줄은 ● + 이름 + 작은 회색 비율 + 오른쪽 끝 묶음 합계(원 단위),
+ * 구분선 아래 미계획 줄(0원이면 없음). 넘치면 그 줄이 점 없이 “월 수입 초과” + 양수 빨강 금액 하나(경고 문장 없음).
  * empty면 도넛·범례 없이 굵은 문장 + 옅은 오렌지 블록 버튼(월급 0원, “월급 입력하기”).
  * people을 주면 큰 금액 아래에 겹친 아바타와 사람별 금액을 한 줄로 표시한다.
  */
@@ -117,8 +119,9 @@ export function PlanSummary({
   /** 도넛 화면 읽기 이름(“저축·투자 40%, 지출 52%, 미계획 8%”) */
   barLabel?: string;
   /**
-   * 범례 줄(2026-11-26 ‘W-01 도넛 그린 L1 + 세로 목록’: 도넛 아래 전체 폭 세로 목록, 줄 높이 40). 이름 15/400 왼쪽 + 오른쪽 값 15/700:
-   * percent(저축·투자·지출, 금액 가리기에도 그대로) 또는 amount(미계획: 퍼센트 대신 금액 “0원”, short면 “−300,000원” danger)
+   * 범례 줄(2026-12-29 ‘W-01 요약 A안’: 도넛 아래 전체 폭 표, 줄 최소 높이 32). ● + 이름 15/400 `ink-2` + 바로 옆 percent 13/400 `slate`
+   * + 오른쪽 끝 amount 15/700 `ink`(저축·투자·지출은 묶음 합계, 금액 가리기면 •••).
+   * 미계획 줄(kind free)은 구분선 아래: percent 없이 amount(남은 금액) 또는 people. short(넘침)면 점 없이 이름 “월 수입 초과”를 받고 amount(양수)만 danger
    */
   legend?: {
     kind: PlanPartKind;
@@ -127,9 +130,9 @@ export function PlanSummary({
     amount?: ReactNode;
     short?: boolean;
     /**
-     * 사람마다 나눠 보여 줄 금액(2026-12-18 사용자 결정 “미계획 자리에 냥·댕처럼 각각 나눠진 걸로”):
-     * 미계획 줄에만 준다. 주면 amount 대신 “{이름} {금액}”을 사람 수만큼 오른쪽에 둔다(금액만 700,
-     * 그 사람 몫이 제 월 수입을 넘으면 short로 금액만 danger). 예전 따로 두던 ‘남은 금액’ 묶음을 대신한다
+     * 사람마다 나눠 보여 줄 금액(2026-12-18 사용자 결정 “미계획 자리에 냥·댕처럼 각각 나눠진 걸로”, 2026-12-29 A안: 사람마다 한 줄씩 세로):
+     * 미계획 줄에만 준다. 오른쪽에 “{이름} {금액}”을 사람 수만큼 줄 바꿔 둔다(이름 13 slate + 금액 15/700 ink,
+     * 그 사람 몫이 제 월 수입을 넘으면 short로 금액만 danger). amount와 함께 주면(둘의 합이 넘침) amount가 첫 줄, 사람 줄은 그 아래
      */
     people?: { id: string; name: string; amount: ReactNode; short?: boolean }[];
   }[];
@@ -149,9 +152,11 @@ export function PlanSummary({
    * 월급 금액과 아래 행동 버튼은 그대로 선명하고 누를 수 있다
    */
 }) {
+  // 2026-12-29 ‘W-01 요약 A안’: 도넛은 월 수입 이름표·큰 금액 오른쪽(지름 64, 세로 가운데). table(줄 없음)이면 없음
+  const donut = !table && bar ? <PlanDonut parts={bar} label={barLabel} /> : null;
   const body = (
     <>
-      <div className="hg-plansum__sal">
+      <div className={cx('hg-plansum__sal', donut && 'hg-plansum__sal--donut')}>
         <div className="hg-plansum__head">
           <p className="hg-plansum__label">{label}</p>
         </div>
@@ -169,6 +174,7 @@ export function PlanSummary({
             amount
           )}
         </p>
+        {donut}
       </div>
       {people && people.length > 0 && (
         <div className="hg-plansum__people">
@@ -233,33 +239,53 @@ export function PlanSummary({
       )}
       {/* 2026-12-02 사용자 결정: 저축·투자 0원일 때 도넛 자리에 두던 행동 줄은 없앰
               (바로 아래 저축·투자 묶음의 ‘+ 저축·투자 추가’와 같은 곳으로 가는 버튼이 한 화면에 둘이었음) */}
-      {!table && (bar || legend) && (
+      {/* 2026-12-29 ‘W-01 요약 A안’: 도넛은 위 월 수입 오른쪽으로 갔고 여기는 범례 표만.
+          저축·투자·지출 줄 = ● + 이름 + 작은 회색 비율 + 오른쪽 끝 묶음 합계, 미계획 줄 = 구분선 아래(넘치면 점 없이 ‘월 수입 초과’ + 양수 빨강) */}
+      {!table && legend && legend.length > 0 && (
         <div className="hg-plansum__chart">
-          {bar && <PlanDonut parts={bar} label={barLabel} />}
-          {legend && legend.length > 0 && (
-            <ul className="hg-plansum__legend" role="list">
-              {legend.map((l) => (
-                <li key={l.kind} className={cx(l.short && 'is-short')}>
-                  <i className={`hg-plansum__dot hg-plansum__seg--${l.kind}`} aria-hidden="true" />
+          <ul className="hg-plansum__legend" role="list">
+            {legend.map((l) => {
+              const people = l.people && l.people.length > 0 ? l.people : undefined;
+              return (
+                <li
+                  key={l.kind}
+                  className={cx(
+                    l.kind === 'free' && 'hg-plansum__legend--free',
+                    l.short && 'is-short',
+                  )}
+                >
+                  {/* 넘친 줄은 도넛에 조각이 없으니 점도 없음 */}
+                  {!l.short && (
+                    <i
+                      className={`hg-plansum__dot hg-plansum__seg--${l.kind}`}
+                      aria-hidden="true"
+                    />
+                  )}
                   <span className="hg-plansum__lname">{l.name}</span>
-                  {l.people && l.people.length > 0 ? (
-                    <span className="hg-plansum__lpeople">
-                      {l.people.map((x) => (
-                        <span key={x.id} className={cx(x.short && 'is-short')}>
-                          <span className="hg-plansum__pername">{x.name}</span>{' '}
-                          <span className="hg-plansum__perval">{x.amount}</span>
+                  {l.percent !== undefined && (
+                    <span className="hg-plansum__lpct">{`${l.percent}%`}</span>
+                  )}
+                  {(l.amount !== undefined || people) && (
+                    <span className="hg-plansum__lright">
+                      {l.amount !== undefined && (
+                        <span className="hg-plansum__ltotal">{l.amount}</span>
+                      )}
+                      {people && (
+                        <span className="hg-plansum__lpeople">
+                          {people.map((x) => (
+                            <span key={x.id} className={cx(x.short && 'is-short')}>
+                              <span className="hg-plansum__pername">{x.name}</span>{' '}
+                              <span className="hg-plansum__perval">{x.amount}</span>
+                            </span>
+                          ))}
                         </span>
-                      ))}
-                    </span>
-                  ) : (
-                    <span className="hg-plansum__lpct">
-                      {l.percent !== undefined ? `${l.percent}%` : l.amount}
+                      )}
                     </span>
                   )}
                 </li>
-              ))}
-            </ul>
-          )}
+              );
+            })}
+          </ul>
         </div>
       )}
     </>
