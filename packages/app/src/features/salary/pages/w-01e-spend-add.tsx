@@ -9,6 +9,7 @@ import {
   Illustration,
   FormScreen,
   FormSection,
+  FormStep,
   IconButton,
 } from '@sweetwo/ui';
 import { useState } from 'react';
@@ -184,8 +185,9 @@ export function W01eSpendAdd({
       }
       // 2026-12-16 사용자 결정 “이 영역도 제거하자”: 1단계에서 답한 줄은 두지 않는다
       // (고른 이름은 바로 아래 질문 문장에 그대로 나오고, 바꾸려면 ‹로 1단계로 간다).
-      // 큰 히어로 문장도 없애고 같은 글을 질문 줄로 내렸다(아래 FormSection title)
-      step={{ index: atPick ? 1 : 2, total: 2 }}
+      // 큰 히어로 문장도 없애고 같은 글을 질문 줄로 내렸다(아래 FormSection title).
+      // 2026-12-29 사용자 결정 ‘추가 화면 단계 표시’: 머리 아래 ‘1/2’ 줄(FormScreen step)도 없애고
+      // 단계 글자는 질문 줄 오른쪽(FormSection aside, FormStep)에 둔다
       primary={atPick ? undefined : { label: copy.addDone, disabled: !ready, loading: busy }}
       onSubmit={() => {
         if (!ready) return;
@@ -205,6 +207,8 @@ export function W01eSpendAdd({
         // 고르면 바로 2단계(한 개 고르기라 확정 버튼 없음)
         <FormSection
           title={copy.formSpendNameQ}
+          /* 질문 줄 오른쪽 단계 글자 ‘1/2’(2026-12-29) */
+          aside={<FormStep index={1} total={2} />}
         >
           <NameChipGroups
             tabs
@@ -235,9 +239,13 @@ export function W01eSpendAdd({
           <FormSection
             // 2026-12-16 사용자 결정 “매달 얼마씩? 제거하고 그 자리에 ~을 매달 얼마씩 쓸까요?
             // 들어가게 하자 지금 말이 겹침”: 큰 히어로 문장을 없애고 같은 글을 질문 줄로 내렸다.
-            // 이름 앞에는 W-01 줄과 같은 칩 그림
+            // 이름 앞에는 W-01 줄과 같은 칩 그림.
+            // 2026-12-29 사용자 결정 ‘추가 화면 2단계’: 첫 줄(고른 이름)은 작게 회색(lead), 오른쪽 ‘2/2’,
+            // 그 아래 묻는 말만 크게. 이름이 문장이 아니라 이름표가 되어 뒤 조사 ‘에’도 붙이지 않는다
+            aside={<FormStep index={2} total={2} />}
             title={
               <FormQuestion
+                lead
                 art={(() => {
                   const key = spendLineArtOf(name, art);
                   return key ? <Illustration name={key} className="hg-form__qart" /> : undefined;
@@ -249,6 +257,7 @@ export function W01eSpendAdd({
                   verb: copy.formVerbSpend,
                   what: copy.formWhat,
                   money: shown,
+                  objectJosa: true,
                 })}
               />
             }

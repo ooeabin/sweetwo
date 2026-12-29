@@ -435,13 +435,13 @@ test('지출 추가: 이름 칩 → 금액 → 추가하기, 직접 추가 줄�
   for (const n of ['식비', '공과금'])
     await expect(chips.getByRole('button', { name: n, exact: true })).toHaveCount(0);
   await chips.getByRole('button', { name: '관리비' }).click();
-  await expect(formQuestion(page)).toHaveText('관리비에 매달 얼마씩 쓸까요?');
+  await expect(formQuestion(page)).toHaveText('관리비 매달 얼마씩 쓸까요?');
   // 2026-12-03 줄 설정 없앰: ‘어떻게 챙겨요?’ 고르기가 없고(미합류라 누구 몫도 없음) 금액만 남음
   await expect(page.getByRole('radio')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '추가하기' })).toBeDisabled();
   await fillAmount(page, '매달 얼마씩?', 100000);
   // 2026-12-16 사용자 결정: 문장에 금액을 넣지 않는 고정 문구
-  await expect(formQuestion(page)).toHaveText('관리비에 매달 얼마씩 쓸까요?');
+  await expect(formQuestion(page)).toHaveText('관리비 매달 얼마씩 쓸까요?');
   await page.getByRole('button', { name: '추가하기' }).click();
   // 2026-12-16 ‘템플릿 저장 로직’: 추가도 초안까지만 — 화면에는 바로 보이고 서버는 ‘저장하기’에서
   // 2026-11-27 ‘관리비’ 칩은 주거 묶음(시드 공과금 다음)
@@ -501,7 +501,7 @@ test('지출 추가 ‘같이’면 금액이 내 몫·상대 몫 두 칸(2026-1
   await go();
   await addSpend(page);
   await page.getByRole('group', { name: '지출 이름' }).getByRole('button', { name: '관리비' }).click();
-  await expect(formQuestion(page)).toHaveText('관리비에 매달 얼마씩 쓸까요?');
+  await expect(formQuestion(page)).toHaveText('관리비 매달 얼마씩 쓸까요?');
   // ‘같이’를 고르면 금액이 내 몫·상대 몫 두 칸으로 갈린다. 두 칸이 생겼는지는 내 몫(찬우) 칸에
   // 사람 이름으로 금액을 넣어 증명한다(단일 칸이면 ‘찬우’ 칸이 없어 실패). 상대 몫(예빈) 칸은
   // 터치에서 같은 시트의 토글이라 따로 못 채우므로 0원으로 두고, 총액(=내 몫)만 확인한다
@@ -982,7 +982,7 @@ test('빈 지출 카드(2026-11-27 A안): 칩 없이 ‘+ 지출 추가’ 한 �
   await topics.getByRole('tab', { name: '주거' }).click();
   await chips.getByRole('button', { name: '전세 대출 이자', exact: true }).click();
   await expect(formQuestion(page)).toHaveText(
-    '전세 대출 이자에 매달 얼마씩 쓸까요?',
+    '전세 대출 이자 매달 얼마씩 쓸까요?',
   );
   await fillAmount(page, '매달 얼마씩?', 300000);
   await page.getByRole('button', { name: '추가하기' }).click();

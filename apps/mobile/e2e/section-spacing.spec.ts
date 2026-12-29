@@ -252,8 +252,8 @@ const HEAD_CASES: [string, string][] = [
   ['/salary/items/goal-h', '.hg-form--inline'],
   ['/calendar/gifts', '.hg-linetabs'],
   ['/calendar/add', '.hg-form__sec'],
-  // 2026-12-02 스테퍼 1단계는 요약 문장 없이 “1/2”부터
-  ['/salary/items/new', '.hg-form__stephead'],
+  // 2026-12-02 스테퍼 1단계는 요약 문장 없이 질문부터(2026-12-29 ‘1/2’는 머리 아래 줄이 아니라 질문 줄 오른쪽)
+  ['/salary/items/new', '.hg-form__sec'],
 ];
 for (const [path, first] of HEAD_CASES) {
   test(`머리 하나(${path}): 맨 위 0, 높이 56, ‹ 칸 왼쪽 8, 머리 아래 첫 상자 24`, async ({

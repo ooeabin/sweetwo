@@ -192,6 +192,65 @@ test('머리 ✕·‹ 그만두기: 2/2에서 입력한 게 있으면 묻고, �
   await expect(page.getByText('1/2')).toBeVisible();
 });
 
+// 2026-12-29 사용자 결정 ‘추가 화면 단계 표시’(W-11·W-01e 공통, FormScreen.md ‘스테퍼’):
+// ① 머리 아래 따로 있던 ‘1/2’ 줄을 없애고 단계 글자를 첫 질문 줄 오른쪽에 둔다
+// ② 2단계는 위에 고른 항목 이름만 작게 회색(15 slate) + 오른쪽 ‘2/2’, 그 아래 묻는 말만 크게(22)
+test('단계 글자는 질문 줄 오른쪽, 2단계는 고른 이름 작게 + 묻는 말 크게(2026-12-29)', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  await page.goto('/salary/items/new');
+  const q1 = page.locator('.hg-form__sec').first().locator('.hg-form__q');
+  await expect(q1).toBeVisible();
+  // ① 머리 아래 단계 줄 없음, ‘1/2’는 질문 줄 안 오른쪽 보조 자리
+  await expect(page.locator('.hg-form__stephead')).toHaveCount(0);
+  const step1 = q1.locator('.hg-form__aside .hg-form__step');
+  await expect(step1).toHaveText('1/2');
+  await expect(step1).toHaveAttribute('aria-label', '2단계 중 1단계');
+  // 질문과 단계 글자가 한 줄(세로로 겹침), 질문은 17
+  const sameRow = async (a: ReturnType<typeof page.locator>, b: ReturnType<typeof page.locator>) => {
+    const [ra, rb] = await Promise.all([a.boundingBox(), b.boundingBox()]);
+    if (!ra || !rb) return false;
+    return ra.y < rb.y + rb.height && rb.y < ra.y + ra.height;
+  };
+  expect(await sameRow(q1.locator('.hg-form__qtitle'), step1)).toBe(true);
+  await expect(q1.locator('.hg-form__qtitle')).toHaveCSS('font-size', '17px');
+  await page.getByRole('button', { name: '적금', exact: true }).click();
+  // ② 2단계: 머리 아래 단계 줄 없음, 첫 줄 = 고른 이름(작게 회색) + 같은 줄 오른쪽 ‘2/2’, 아래 큰 질문
+  await expect(page.locator('.hg-form__stephead')).toHaveCount(0);
+  const q2 = page.locator('.hg-form__sec').first().locator('.hg-form__q');
+  const step2 = q2.locator('.hg-form__aside .hg-form__step');
+  await expect(step2).toHaveText('2/2');
+  const lead = q2.locator('.hg-form__qlead');
+  await expect(lead).toHaveText('적금');
+  await expect(lead).toHaveCSS('font-size', '15px');
+  const slate = await page.evaluate(() => {
+    const el = document.createElement('span');
+    el.style.color = 'var(--slate)';
+    document.body.append(el);
+    const c = getComputedStyle(el).color;
+    el.remove();
+    return c;
+  });
+  await expect(lead).toHaveCSS('color', slate);
+  expect(await sameRow(lead, step2)).toBe(true);
+  const ask = q2.locator('.hg-form__qline').last();
+  await expect(ask).toHaveText('매달 얼마씩 모을까요?');
+  await expect(ask).toHaveCSS('font-size', '22px');
+  // 문장 전체는 그대로(이름 + 묻는 말), 머리 아래 첫 내용은 24
+  await expect(formQuestion(page)).toHaveText('적금 매달 얼마씩 모을까요?');
+  expect(
+    await page.evaluate(() => {
+      const head = document.querySelector('.hg-pagehead') as HTMLElement;
+      const sec = document.querySelector('.hg-form__sec') as HTMLElement;
+      return Math.round(sec.getBoundingClientRect().top - head.getBoundingClientRect().bottom);
+    }),
+  ).toBe(24);
+  await axe(page);
+});
+
 test('종류를 모두 넣었으면 칩 자리에 안내 한 줄(2026-12-17 사용자 결정)', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });

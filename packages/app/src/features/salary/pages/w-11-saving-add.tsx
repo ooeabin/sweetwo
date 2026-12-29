@@ -30,6 +30,7 @@ import {
   FormQuestion,
   FormScreen,
   FormSection,
+  FormStep,
   IconButton,
   Illustration,
   QuestionSkeleton,
@@ -385,8 +386,9 @@ export function W11SavingAdd() {
           />
         }
         // 2026-12-16 사용자 결정 “이 영역도 제거하자”: 1단계에서 답한 줄은 두지 않는다
-        // (고른 이름은 바로 아래 질문 문장에 그대로 나오고, 바꾸려면 ‹로 1단계로 간다)
-        step={{ index: atPick ? 1 : 2, total: 2 }}
+        // (고른 이름은 바로 아래 질문 문장에 그대로 나오고, 바꾸려면 ‹로 1단계로 간다).
+        // 2026-12-29 사용자 결정 ‘추가 화면 단계 표시’: 머리 아래 ‘1/2’ 줄(FormScreen step)도 없애고
+        // 단계 글자는 질문 줄 오른쪽(FormSection aside, FormStep)에 둔다
         primary={atPick ? undefined : { label: copy.addDone, disabled: !ready, loading: saving }}
         onSubmit={() => void save(draft)}
       >
@@ -396,7 +398,9 @@ export function W11SavingAdd() {
           <FormSection
             title={copy.formNameQ}
             /* 2026-12-28 사용자 결정 “직접 정하기도 맨 마지막에 칩으로 보이게 하자, 아이콘은 없이 + 직접 정하기”:
-               2026-12-02에 질문 줄 오른쪽으로 뺐던 작은 테두리 버튼을 칩 줄 맨 끝 칩으로 되돌렸다 */
+               2026-12-02에 질문 줄 오른쪽으로 뺐던 작은 테두리 버튼을 칩 줄 맨 끝 칩으로 되돌렸다.
+               그 자리에 2026-12-29부터 단계 글자 ‘1/2’ */
+            aside={<FormStep index={1} total={2} />}
           >
             {/* 2026-12-17 사용자 결정 “항목을 모두 템플릿에 사용해서 직접 추가하는 것밖에 없을 때 문구” */}
             {chips.length === 0 && (
@@ -433,9 +437,13 @@ export function W11SavingAdd() {
             <FormSection
               // 2026-12-16 사용자 결정 “매달 얼마씩? 제거하고 그 자리에 ~을 매달 얼마씩 모을까요?
               // 들어가게 하자 지금 말이 겹침” + “연금 앞에 해당하는 이모지”: 큰 히어로 문장을 없애고
-              // 같은 글을 질문 줄로 내렸다. 이름 앞에는 W-01 줄과 같은 칩 그림
+              // 같은 글을 질문 줄로 내렸다. 이름 앞에는 W-01 줄과 같은 칩 그림.
+              // 2026-12-29 사용자 결정 ‘추가 화면 2단계’: 첫 줄(고른 이름)은 작게 회색(lead), 오른쪽 ‘2/2’,
+              // 그 아래 묻는 말만 크게
+              aside={<FormStep index={2} total={2} />}
               title={
                 <FormQuestion
+                  lead
                   art={(() => {
                     const key = savingLineArt(name, pickedArt);
                     return key ? <Illustration name={key} className="hg-form__qart" /> : undefined;
