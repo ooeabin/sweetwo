@@ -303,7 +303,11 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
   await pick.getByRole('button', { name: '늘었어요' }).click();
   const addStep = page.getByRole('dialog', { name: '얼마나 늘었어요?' });
   await addStep.getByRole('textbox', { name: '얼마나 늘었어요?' }).fill('500000');
-  await expect(addStep).toContainText('6,000,000원 → 6,500,000원');
+  // 2026-12-29 사용자 결정 ‘변경 후 잔액 줄’: 키패드 아래 “6,000,000원 → 6,500,000원” 대신 칩 아래 한 줄(이름표 + 바뀐 뒤 금액)
+  await expect(addStep.getByText('6,000,000원 → 6,500,000원')).toHaveCount(0);
+  const next = addStep.locator('.hg-filesheet__next');
+  await expect(next.locator('.hg-filesheet__nextlabel')).toHaveText('변경 후 잔액');
+  await expect(next.locator('.hg-filesheet__nextvalue')).toHaveText('6,500,000원');
   await addStep.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.assets.find((a) => a.id === 'i1')?.amount).toBe(6_500_000);
   await expect(page).toHaveURL(/\/assets\/items\?grp=invest$/);
