@@ -108,7 +108,9 @@ export function TransferRow({
     const paper = status.paper;
     const dot = !paper && tone === 'go' && !viewOnly;
     const trail =
-      (paper || tone === 'go') && onOpen && !viewOnly ? (
+      // 2026-12-29 사용자 결정 ‘이 목록들에서 › 제거해도 되지 않을까’: 종이 체크 줄(W-02)은 ›를 두지 않는다
+      // (줄 전체가 체크 시트를 여는 버튼이라 꺾쇠가 없어도 누를 수 있다)
+      !paper && tone === 'go' && onOpen && !viewOnly ? (
         <Icon name="chevron-right" size={20} />
       ) : !paper && tone === 'done' ? (
         <Icon name="check" size={20} />
