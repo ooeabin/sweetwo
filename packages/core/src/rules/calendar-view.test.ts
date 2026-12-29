@@ -22,8 +22,8 @@ import {
 
 describe('경조사 그림 키', () => {
   it('Illustrations 10번의 12개', () => {
-    expect(CARE_ART_KEYS).toHaveLength(12);
-    expect(new Set(CARE_ART_KEYS).size).toBe(12);
+    expect(CARE_ART_KEYS).toHaveLength(16);
+    expect(new Set(CARE_ART_KEYS).size).toBe(16);
   });
   it('이름 칩마다 기본값(Illustrations 10번 쓰는 곳)', () => {
     expect(careArtDefault('birthday')).toBe('cake');
@@ -31,9 +31,9 @@ describe('경조사 그림 키', () => {
     expect(careArtDefault('anniversary')).toBe('diamond');
     expect(careArtDefault('event')).toBe('gift');
     expect(careArtDefault('custom')).toBe('gift');
-    expect(careArtDefault('parents_day')).toBe('flower-tulip');
-    expect(careArtDefault('seollal')).toBe('moon-stars');
-    expect(careArtDefault('chuseok')).toBe('moon-stars');
+    expect(careArtDefault('parents_day')).toBe('gift');
+    expect(careArtDefault('seollal')).toBe('gift');
+    expect(careArtDefault('chuseok')).toBe('gift');
   });
   it('모르는 종류는 gift, 기본값은 모두 12개 안', () => {
     expect(careArtDefault('something_new')).toBe('gift');

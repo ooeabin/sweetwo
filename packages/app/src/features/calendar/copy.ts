@@ -134,18 +134,23 @@ export const copy = {
   /** 그림 이름(화면 읽기용, Illustrations 10번) */
   // 그림 고르기 격자 화면 읽기 이름 = 그림에 보이는 물건(2026-12-18 그림 들어옴, 키 이름과 다른 물건은 Illustrations.md 10번)
   artNames: {
-    cake: '케이크',
     heart: '하트',
-    diamond: '반지',
+    cake: '케이크',
     gift: '보자기 선물',
-    'flower-tulip': '카네이션',
-    confetti: '파티 고깔',
-    'users-three': '밥상',
-    house: '리스',
+    diamond: '반지',
+    // 2026-12-29 사용자 결정 ‘좀 더 일상적인 걸로’
+    'pick-travel': '여행 가방',
+    'pick-camping': '텐트',
+    'spend-eat-out': '밥 약속',
+    'spend-date': '팝콘',
+    'pick-gathering': '피크닉 바구니',
+    'pick-hobby': '카메라',
+    'pick-shopping': '장바구니',
+    'spend-exercise': '아령',
+    'spend-hospital': '반창고',
+    'spend-pet': '발바닥',
     baby: '아기 신발',
     'graduation-cap': '꽃다발',
-    'airplane-tilt': '비행기',
-    'moon-stars': '청사초롱',
   } as Record<string, string>,
   dateQ: '언제예요?', // [확인 필요]
   solar: '양력',
