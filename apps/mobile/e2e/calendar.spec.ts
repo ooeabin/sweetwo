@@ -233,7 +233,7 @@ test('날짜 시트: 빈 날은 바로 넣기, 그림·이름·금액 메모, �
   });
 });
 
-test('날짜 시트: 그림·금액은 같은 모양 작은 버튼 둘, 금액을 정하면 그 버튼이 금액을 보여 줌', async ({ page }) => {
+test('날짜 시트: 금액은 제목 줄 오른쪽 아이콘, 소제목과 그림 버튼', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
@@ -241,12 +241,13 @@ test('날짜 시트: 그림·금액은 같은 모양 작은 버튼 둘, 금액�
   await day(page, /^10월 14일/).click();
   const sheet = page.getByRole('dialog');
   await sheet.getByLabel('어떤 날이에요?').fill('어머니 생신');
-  // 2026-12-28 사용자 결정 ‘그림 바꾸기랑 금액 메모하기를 다르게 디자인’: 같은 모양 작은 테두리 버튼 둘
+  // 2026-12-28 사용자 결정 ‘금액 메모하기는 제목 줄 오른쪽 금액 아이콘으로’, ‘각 항목마다 소제목’
   await expect(sheet.getByRole('button', { name: '그림 바꾸기' })).toBeVisible();
+  await expect(sheet.locator('.hg-form__qtitle', { hasText: '어떤 날이에요?' })).toBeVisible();
   await sheet.getByRole('button', { name: '금액 메모하기' }).click();
   await fillAmountSheet(page, 300_000);
-  // 금액을 정하면 그 버튼 글자가 금액이 된다
-  await expect(sheet.getByRole('button', { name: '300,000원' })).toBeVisible();
+  // 금액을 정하면 그 버튼에 금액이 보인다
+  await expect(sheet.getByRole('button', { name: /금액 메모하기/ })).toContainText('300,000원');
   await sheet.getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(db.cares.at(-1)).toMatchObject({

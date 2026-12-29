@@ -57,9 +57,7 @@ export function CareAddSheet({
   /** 이모지 고르는 둘째 시트(2026-12-28 사용자 결정 ‘이모지 변경 버튼을 두어서 전체 이모지 따로’) */
   const [artOpen, setArtOpen] = useState(false);
   const [name, setName] = useState(care?.name ?? '');
-  const [amount, setAmount] = useState<number | null>(
-    care && care.budget > 0 ? care.budget : null,
-  );
+  const [amount, setAmount] = useState<number | null>(care && care.budget > 0 ? care.budget : null);
   /** 금액은 글자 버튼을 눌렀을 때만 받는 둘째 시트 */
   const [amountOpen, setAmountOpen] = useState(false);
   /**
@@ -190,6 +188,18 @@ export function CareAddSheet({
       title={title}
       closeLabel={copy.back}
       onClose={onClose}
+      // 2026-12-28 사용자 결정 ‘금액 메모하기는 바텀 시트 제목 줄 오른쪽에 금액 아이콘으로’
+      headAction={
+        <button
+          type="button"
+          className="hg-careamount__btn"
+          aria-label={copy.amountLink}
+          onClick={() => setAmountOpen(true)}
+        >
+          {amount !== null && <b>{money(amount, masked)}</b>}
+          <Illustration name="coin-won" />
+        </button>
+      }
       actions={
         // 2026-12-28 사용자 결정 ‘시트 안에서 들어온 자리에는 이전 버튼’(앱 공통): 확인 버튼 옆에 둔다
         onBack ? (
@@ -208,68 +218,69 @@ export function CareAddSheet({
         )
       }
     >
-      <div className="hg-stack" style={{ gap: 'var(--space-4)' }}>
-        {/* 2026-12-28 사용자 결정 ‘그림·금액 입력만 다시 디자인’: 그림은 이름 칸 앞에 붙인 네모 버튼
-            (따로 떠 있던 ‘그림 바꾸기’ 버튼 대신), 금액은 칸 아래 작은 테두리 버튼 하나 */}
-        <div className="hg-careart">
-          <button
-            type="button"
-            className="hg-careart__btn"
-            aria-label={copy.artChange}
-            onClick={() => setArtOpen(true)}
-          >
-            <Illustration name={art} />
-          </button>
-          <ShortText
-            label={copy.nameQ}
-            placeholder={copy.namePlaceholder}
-            value={name}
-            onChange={setName}
-            max={NAME_MAX}
-          />
+      {/* 2026-12-28 사용자 결정 ‘각 항목마다 소제목’ + ‘영역 간 거리 다른 곳이랑 맞춰 줘’:
+          시트 영역 사이 24, 소제목과 내용 사이 12(바탕 기준·FormScreen과 같게) */}
+      <div className="hg-stack" style={{ gap: 'var(--space-6)' }}>
+        <div className="hg-stack" style={{ gap: 'var(--space-3)' }}>
+          <p className="hg-form__qtitle">{copy.nameQ}</p>
+          {/* 그림은 이름 칸 앞에 붙인 네모 버튼(따로 떠 있던 ‘그림 바꾸기’ 버튼 대신) */}
+          <div className="hg-careart">
+            <button
+              type="button"
+              className="hg-careart__btn"
+              aria-label={copy.artChange}
+              onClick={() => setArtOpen(true)}
+            >
+              <Illustration name={art} />
+            </button>
+            <ShortText
+              label={copy.nameQ}
+              placeholder={copy.namePlaceholder}
+              value={name}
+              onChange={setName}
+              max={NAME_MAX}
+            />
+          </div>
         </div>
         {/* 누구 일정인지(2026-12-28). 합류한 두 사람일 때만 고른다 */}
         {space.data?.couple_state === 'connected' && (
-          <SegChoice
-            label={copy.carerQ}
-            variant="buttons"
-            items={[
-              {
-                value: mySide,
-                label: me.data?.nickname || copy.carerMeFallback,
-                art: (
-                  <PersonDot
-                    name={me.data?.nickname || copy.carerMeFallback}
-                    starter={!!me.data?.id && space.data?.created_by === me.data.id}
-                    userId={me.data?.id}
-                    size="sm"
-                  />
-                ),
-              },
-              {
-                value: theirSide,
-                label: partner.data?.nickname || copy.carerPartnerFallback,
-                art: (
-                  <PersonDot
-                    name={partner.data?.nickname || copy.carerPartnerFallback}
-                    starter={!!partner.data?.id && space.data?.created_by === partner.data.id}
-                    userId={partner.data?.id}
-                    size="sm"
-                  />
-                ),
-              },
-              { value: 'together' as const, label: copy.carerTogether },
-            ]}
-            value={carer}
-            onChange={(v) => setCarer(v)}
-          />
+          <div className="hg-stack" style={{ gap: 'var(--space-3)' }}>
+            <p className="hg-form__qtitle">{copy.carerQ}</p>
+            <SegChoice
+              label={copy.carerQ}
+              variant="buttons"
+              items={[
+                {
+                  value: mySide,
+                  label: me.data?.nickname || copy.carerMeFallback,
+                  art: (
+                    <PersonDot
+                      name={me.data?.nickname || copy.carerMeFallback}
+                      starter={!!me.data?.id && space.data?.created_by === me.data.id}
+                      userId={me.data?.id}
+                      size="sm"
+                    />
+                  ),
+                },
+                {
+                  value: theirSide,
+                  label: partner.data?.nickname || copy.carerPartnerFallback,
+                  art: (
+                    <PersonDot
+                      name={partner.data?.nickname || copy.carerPartnerFallback}
+                      starter={!!partner.data?.id && space.data?.created_by === partner.data.id}
+                      userId={partner.data?.id}
+                      size="sm"
+                    />
+                  ),
+                },
+                { value: 'together' as const, label: copy.carerTogether },
+              ]}
+              value={carer}
+              onChange={(v) => setCarer(v)}
+            />
+          </div>
         )}
-        {/* 2026-12-28 사용자 결정 ‘금액 메모하기는 텍스트 버튼으로’ */}
-        <div className="hg-row hg-careamount">
-          <Button variant="link" size="sm" onClick={() => setAmountOpen(true)}>
-            {amount !== null ? money(amount, masked) : copy.amountLink}
-          </Button>
-        </div>
       </div>
     </BottomSheet>
   );
