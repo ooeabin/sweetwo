@@ -176,7 +176,8 @@ function shapeBody(s: SkelShape) {
       );
     case 'files':
       // F-02 폴더 열기(23 F-02, 2026-12-22): 합계 한 줄(왼쪽) + 정렬 글자 버튼(오른쪽) → 파일 타일 그리드(3열) +
-      // ‘+ 파일 추가’ 칸. 실제 화면과 같은 클래스(hg-files·hg-file·hg-folderadd)라 자리가 튀지 않는다
+      // ‘+ 파일 추가’ 칸. 실제 화면과 같은 클래스(hg-files·hg-file·hg-folderadd)라 자리가 튀지 않는다.
+      // 2026-12-29 ‘파일 간격’: 바깥 스택이 실제 화면처럼 hg-detail이라(SkelBody) 행 12·열 4 간격과 그림 60이 같이 적용된다
       return (
         <>
           {/* 머리(‹ + 폴더 이름 + ⋯)도 실제 화면과 같은 자리에 둔다(본문 스택의 첫 자식이라 화면 맨 위 0) */}
@@ -199,7 +200,7 @@ function shapeBody(s: SkelShape) {
             {['a', 'b'].map((k) => (
               <span key={k} className="hg-file">
                 <span className="hg-file__art">
-                  <Skel w={56} h={56} />
+                  <Skel w={60} h={60} />
                 </span>
                 <span className="hg-file__name">
                   <Skel w={56} h={20} />
@@ -285,11 +286,13 @@ function shapeBody(s: SkelShape) {
  * 빈 틀 → 뼈대 → 내용으로 상태가 세 번 바뀌어 화면 이동이 어색했다. 들어올 자리를 처음부터 잡아 준다
  */
 export function SkelBody({ shape }: { shape: SkelShape }) {
-  // form 모양은 이 스택이 실제 화면의 바깥 스택(hg-goaldetail) 자리라 머리가 첫 자식이 된다(화면 맨 위 0)
+  // form 모양은 이 스택이 실제 화면의 바깥 스택(hg-goaldetail) 자리라 머리가 첫 자식이 된다(화면 맨 위 0).
+  // files 모양도 실제 F-02의 바깥 스택(hg-detail) 자리 — 파일 그리드 간격·그림 60이 hg-detail 안에서만 적용된다(2026-12-29)
+  const outer = shape === 'form' ? 'hg-goaldetail' : shape === 'files' ? 'hg-detail' : null;
   return (
     // hg-skelpart: 뼈대는 누를 수 없다(실제 화면과 같은 클래스를 써서 줄·‘+ 추가’처럼 보이지만 자리표시다, 2026-12-09)
     <div
-      className={shape === 'form' ? 'hg-stack hg-goaldetail hg-skelpart' : 'hg-stack hg-skelpart'}
+      className={outer ? `hg-stack ${outer} hg-skelpart` : 'hg-stack hg-skelpart'}
       aria-busy="true"
     >
       {shapeBody(shape)}
