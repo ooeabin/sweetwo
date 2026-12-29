@@ -182,10 +182,19 @@ export function F01Summary() {
                 count: 0,
               }));
       const groups = [...real, ...blanks];
-      const total = real.reduce((t, g) => t + g.total, 0);
+      /**
+       * 목록 보기(2026-12-29 사용자 승인 ‘목록 보기 개선안’)는 서버가 준 **실제로 보이는 줄**만 센다:
+       * 내 ‘숨기기’는 나에게만 들어 있고, 파트너가 보여 주지 않은 것은 줄·개수·합계 어디에도 없다.
+       * 옛 ‘총액만’ 합계(sums)는 목록에 넣지 않는다 — 0개인데 금액만 보이는 묶음이 생기지 않게
+       */
+      const rowsOnly = list ? assetGroupSummaries(items, [], s) : real;
+      const total = rowsOnly.reduce((t, g) => t + g.total, 0);
       const title = s === 'asset' ? copy.assetsLabel : copy.debtsLabel;
       return (
-        <section className="hg-stack hg-side" aria-label={title}>
+        <section
+          className={list ? 'hg-stack hg-side hg-side--list' : 'hg-stack hg-side'}
+          aria-label={title}
+        >
           {/* 2026-12-21 사용자 결정 “한 줄로”: 쪽 이름 왼쪽 + 합계 오른쪽 한 줄 */}
           {/* 쪽 이름 왼쪽 + 합계 오른쪽 끝 한 줄(2026-12-21) */}
           <SectionHeader title={title} count={m(total)} />
@@ -206,14 +215,18 @@ export function F01Summary() {
                목록 보기에는 ‘+ 추가’ 칸이 없고 줄을 눌러도 금액 시트가 뜨지 않는다 — 그 파일 상세로만 간다
                (고치는 길은 폴더 → 파일 시트·상세 하나로 둔다) */
             <>
-              {real.map((g) => (
+              {rowsOnly.map((g) => (
                 <div key={g.key} className="hg-asetgrp">
                   <div className="hg-asetgrp__head">
                     <span className="hg-asetgrp__name">
                       {g.name}
                       <span className="hg-asetgrp__n">{copy.folderCount(g.rows.length)}</span>
                     </span>
-                    <span className="hg-asetgrp__sum">{m(g.total)}</span>
+                    {/* 2026-12-29 ‘목록 보기 개선안’: 줄이 하나뿐이면 소계가 그 줄 금액과 같아 되풀이하지 않는다
+                        (묶음 이름·개수는 그대로). 여러 줄이면 소계를 둔다 */}
+                    {g.rows.length > 1 && (
+                      <span className="hg-asetgrp__sum">{m(g.total)}</span>
+                    )}
                   </div>
                   <div className="hg-list hg-list--plain">
                     {g.rows.map((a) => (

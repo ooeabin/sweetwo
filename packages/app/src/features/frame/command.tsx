@@ -212,7 +212,8 @@ function Palette({
             key: c.id,
             icon: 'calendar' as const,
             label: c.name,
-            onRun: () => nav(`/calendar/day/${c.id}`),
+            // 2026-12-29 Y-05를 없애 달력으로(그 날 일정은 날짜를 눌러 본다)
+            onRun: () => nav('/calendar'),
           })),
       },
     );

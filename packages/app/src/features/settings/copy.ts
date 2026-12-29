@@ -16,7 +16,8 @@ export const copy = {
   },
   rows: {
     couple: '우리 둘', // [확인 필요] 2026-11-16 서랍 ‘우리 둘’을 설정 홈으로
-    visibility: '공개 범위',
+    // 2026-12-29: ‘공개 범위’에 남은 것은 자산 순위 같이 보기 하나뿐이라 줄 이름도 그것으로
+    rank: '자산 순위 같이 보기',
     noti: '알림',
     security: '보안',
     lockOn: '앱 잠금 켜짐',
@@ -199,7 +200,8 @@ export const copy = {
   sent: (name: string) => `${name}님에게 연결 해제를 요청했어요`, // [확인 필요]
 
   // S-13 공개 범위
-  visTitle: '공개 범위',
+  visTitle: '자산 순위 같이 보기',
+  rankState: (on: boolean) => (on ? '켜짐' : '꺼짐'),
   vis: { all: '모두 보여 주기', sum: '총액만 보여 주기', private: '숨기기' } as Record<
     string,
     string
@@ -470,8 +472,6 @@ export const copy = {
     invite: '파트너 초대', // [확인 필요]
   },
   partnerChangeSub: '월 수입 계획, 저축·투자 변경은 바로, 나머지는 월요일에 모아서 알려요', // [확인 필요] 2026-11-30 ‘관리 방식’ 없앰(25 S-14 v3)
-  carePoints: { care_30: '30일 전', care_14: '14일 전', care_7: '7일 전', care_0: '당일' },
-  careAlerts: '경조사·기념일 미리 알림',
   cancel: '취소',
   quiet: '방해 금지 시간',
   quietValue: (a: string, b: string) => `${a} ~ ${b}`,

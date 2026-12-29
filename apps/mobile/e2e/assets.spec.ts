@@ -727,13 +727,25 @@ test('금리는 0~30% 소수 1자리(D5, F-03g와 F-04 같음), 보증금은 팔
   await page.getByRole('button', { name: /금리/ }).click();
   const dlg = page.getByRole('dialog');
   const rate = dlg.getByLabel('금리', { exact: true });
+  // 2026-12-29: 제목은 시트 머리 한 번만(칸 이름표는 hg-sr), 월 납입액과 같은 밑줄 칸 + 오른쪽 단위 %
+  await expect(dlg.locator('label.hg-sr', { hasText: '금리' })).toHaveCount(1);
+  await expect(dlg.locator('.hg-field__label')).toHaveCount(0);
+  await expect(rate).toHaveClass(/hg-amount__value/);
+  await expect(dlg.locator('.hg-amount .hg-amount__unit')).toHaveText('%');
   await rate.fill('30.5');
   await expect(dlg.getByText('0~30% 사이로 입력해 주세요')).toBeVisible();
+  await expect(rate).toHaveAttribute('aria-invalid', 'true');
+  await expect(rate).toHaveAccessibleDescription('0~30% 사이로 입력해 주세요');
+  await expect(dlg.locator('.hg-amount')).toHaveClass(/is-error/);
   await expect(dlg.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await rate.fill('4.25');
   await expect(dlg.getByText('0~30% 사이로 입력해 주세요')).toBeVisible();
   await rate.fill('4.5');
   await expect(dlg.getByText('0~30% 사이로 입력해 주세요')).toHaveCount(0);
+  await expect(rate).not.toHaveAttribute('aria-invalid', 'true');
+  // Enter로 저장
+  await rate.press('Enter');
+  await expect.poll(() => db.assets.find((x) => x.name === '카드 대출')?.interest_rate).toBe(4.5);
 });
 
 test('F-04 맨 위는 W-10 모양(오렌지 채움 버튼 없음), 값 고치기는 시트, 만기일은 달력 시트(type=date 없음)', async ({
@@ -752,6 +764,7 @@ test('F-04 맨 위는 W-10 모양(오렌지 채움 버튼 없음), 값 고치기
       name: '여행 적금',
       amount: 12_000_000,
       maturity_date: '2027-05-20',
+      paid_count: 24,
       owner_user_id: me,
       created_by: me,
     }),
@@ -773,6 +786,20 @@ test('F-04 맨 위는 W-10 모양(오렌지 채움 버튼 없음), 값 고치기
   await sheet.getByRole('gridcell', { name: /^2027년 5월 21일/ }).click();
   await sheet.getByRole('button', { name: /선택$/ }).click();
   await expect(page.getByText('저장했어요')).toBeVisible();
+  // 2026-12-29 납입 회차 시트: 월 납입액과 같은 밑줄 칸 + 오른쪽 단위 ‘회’, 이름표는 hg-sr, 범위 밖은 오류 연결
+  await page.getByRole('button', { name: /납입 회차/ }).click();
+  const countSheet = page.getByRole('dialog', { name: '납입 회차' });
+  const count = countSheet.getByLabel('납입 회차', { exact: true });
+  await expect(count).toHaveValue('24');
+  await expect(count).toHaveClass(/hg-amount__value/);
+  await expect(countSheet.locator('.hg-amount .hg-amount__unit')).toHaveText('회');
+  await expect(countSheet.locator('.hg-field__label')).toHaveCount(0);
+  await count.fill('1000');
+  await expect(count).toHaveAttribute('aria-invalid', 'true');
+  await expect(countSheet.getByRole('button', { name: '저장하기' })).toBeDisabled();
+  await count.fill('25');
+  await countSheet.getByRole('button', { name: '저장하기' }).click();
+  await expect.poll(() => db.assets.find((a) => a.id === 'sv1')?.paid_count).toBe(25);
   // 금액은 ‘늘었어요’ 시트로 더한다(1,200만 + 100만)
   await page.getByRole('button', { name: '늘었어요' }).click();
   await page.getByRole('textbox', { name: '얼마나 늘었어요?' }).fill('1000000');

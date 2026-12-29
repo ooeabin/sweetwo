@@ -44,7 +44,6 @@ const KIND_TOPIC: Partial<Record<PushKind, NotiTopic>> = {
   payday: 'plan',
   shared_change: 'partner_change',
 };
-const CARE: NotiTopic[] = ['care_30', 'care_14', 'care_7', 'care_0'];
 
 export function S14Notifications() {
   const nav = useNavigate();
@@ -176,7 +175,6 @@ export function S14Notifications() {
         <h2 className="hg-sechead__title" style={{ marginBottom: 'var(--space-3)' }}>
           {copy.notiTopics}
         </h2>
-        {kindRow('care', copy.kinds.care, copy.kindsHelp.care)}
         {manual && kindRow('payday', copy.kinds.payday)}
         {c.joined && kindRow('shared_change', copy.kinds.shared_change(c.partnerName))}
         {kindRow(
@@ -186,7 +184,8 @@ export function S14Notifications() {
         )}
         {c.joined &&
           kindRow('month_us', copy.kinds.month_us, copy.kindsHelp.month_us(!!me?.payday_none))}
-        <p className="hg-help" style={{ margin: 0 }}>
+        {/* 2026-12-29: 바로 위 줄(‘매달 우리 둘 소식’)의 보조처럼 보여, 묶음 전체 설명임을 알 수 있게 위 여백을 둔다 */}
+        <p className="hg-help" style={{ margin: 'var(--space-2) 0 0' }}>
           {copy.lockScreenNote}
         </p>
         <h2
@@ -197,38 +196,7 @@ export function S14Notifications() {
         </h2>
         {topicRow('money', copy.groups.money)}
         {topicRow('invite', copy.groups.invite)}
-        <h2
-          className="hg-sechead__title"
-          style={{ marginTop: 'var(--space-4)', marginBottom: 'var(--space-3)' }}
-        >
-          {copy.careAlerts}
-        </h2>
-        {/* 경조사는 시점 체크 목록(Y-05 미리 알림과 같은 모양) */}
-        <div className="hg-list hg-list--plain" role="group" aria-label={copy.careAlerts}>
-          {CARE.map((t) => {
-            const on = pushOn && prefs.topics[t].push;
-            return (
-              <button
-                key={t}
-                type="button"
-                role="checkbox"
-                aria-checked={on}
-                disabled={!pushOn}
-                className="hg-listrow"
-                onClick={() => setTopic(t, !on)}
-              >
-                <span />
-                <span className="hg-listrow__text">
-                  <span className="hg-listrow__label">
-                    {copy.carePoints[t as keyof typeof copy.carePoints]}
-                  </span>
-                </span>
-                <span className={on ? 'hg-check is-on' : 'hg-check'} aria-hidden="true" />
-                <span />
-              </button>
-            );
-          })}
-        </div>
+        {/* 2026-12-29 사용자 결정 ‘경조사 상세 화면과 미리 알림 없애기’: 미리 알림 시점 고르기는 없앴다 */}
       </section>
       <div className="hg-list">
         <ListRow

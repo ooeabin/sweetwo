@@ -247,8 +247,8 @@ export const ReconnectRequestRowSchema = z.object({
 
 /** 알림 종류 켜기(app_user.push_kinds, 없는 키 = 켬) */
 // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 달성 알림(achieved)은 없앰
+// 2026-12-29 사용자 결정 ‘경조사 상세 화면과 미리 알림 없애기’: 경조사 알림(care)은 없앰
 export const PUSH_KINDS = [
-  'care',
   'payday',
   'shared_change',
   'my_allowance',
