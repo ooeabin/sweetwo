@@ -138,7 +138,8 @@ test('S-11 월 수입 관리 방식 줄 없음, 체크리스트 만드는 날은
   await connected(page);
   await page.goto('/settings/me');
   await expect(page.getByText('월 수입 관리 방식')).toHaveCount(0);
-  await expect(page.getByText('월 수입날 확인 목록 만드는 날')).toBeVisible();
+  // 2026-12-28 사용자 결정 ‘이 기능 이제 필요 없잖아’: 확인 목록 일정과 함께 이 줄도 없앴다
+  await expect(page.getByText('월 수입날 확인 목록 만드는 날')).toHaveCount(0);
 });
 
 test('빠른 금액 칩(S-11c): 3,500,000에서 +100만은 4,500,000(지금 값에 더함, 2026-11-24)', async ({

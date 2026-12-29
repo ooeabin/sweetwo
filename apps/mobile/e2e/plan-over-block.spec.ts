@@ -73,10 +73,9 @@ test('W-01 금액 시트: 늘려서 넘으면 ‘확인’ 막힘 + 금액만 �
   await expect(income.getByRole('button', { name: '확인' })).toBeEnabled();
   await income.getByRole('button', { name: '확인' }).click();
   await expect(page.getByText('월 수입을 바꿨어요')).toBeVisible();
-  // 입력 없이 넘은 상태: 요약 문장은 그대로, 빨강은 금액만
-  const title = page.locator('.hg-plansum__title');
-  await expect(title).toHaveText('계획이 월 수입보다 500,000원 많아요');
-  await expect(title.locator('.hg-over')).toHaveText('500,000원');
+  // 입력 없이 넘은 상태: 요약 범례 미계획 줄이 “월 수입 초과 500,000원”(2026-12-29 A안, 경고 문장 없음)
+  await expect(page.locator('.hg-plansum__legend li.is-short')).toHaveText('월 수입 초과500,000원');
+  await expect(page.locator('.hg-plansum__title')).toHaveCount(0);
   // 이미 넘친 상태에서 줄이는 변경은 아직 넘어도 막지 않음
   await page.getByRole('button', { name: '식비 880,000원' }).click();
   await sheet.getByRole('textbox', { name: '식비 금액' }).fill('680000');

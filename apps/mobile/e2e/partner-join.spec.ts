@@ -32,6 +32,7 @@ test('로그인 전: 초대한 사람을 보여 주고, 수락 → 로그인 뒤
   await page.goto('/i/K7M2QX');
   await heading(page, '우리 이제 미래를 좀 도모해 볼까 해…');
   await expect(page.getByText('찬우님이 보낸 초대예요')).toBeVisible();
+  await expect(page.getByText('자산과 부채는 숨긴 항목을 제외하고 공유해요.')).toBeVisible();
   await axe(page);
   await page.getByRole('button', { name: '좋아, 함께 해보자' }).click();
   await heading(page, '찬우님 공간에 합류할 계정을 골라요');

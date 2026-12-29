@@ -1,9 +1,6 @@
 import {
-  fetchAssets,
-  fetchChecklistsEnsured,
   fetchCareDays,
   fetchCareRecords,
-  fetchUpcomingNotes,
   fetchHolidays,
   fetchMe,
   fetchPartner,
@@ -13,14 +10,11 @@ import {
   type CareDay,
 } from '@sweetwo/api';
 import {
-  addDays,
   careDatesInMonth,
   coupleOf,
-  formatDayWeekday,
   moneyDates,
   nextCareDate,
   overdueDate,
-  pickMyChecklist,
   recordDate,
   todayKst,
   type BaseDay,
@@ -57,32 +51,21 @@ export const calendarData = (qc: QueryClient) => [
   qc.ensureQueryData({ queryKey: qk.me, queryFn: fetchMe }),
   qc.ensureQueryData({ queryKey: qk.space, queryFn: fetchSpace }),
   qc.ensureQueryData({ queryKey: qk.partner, queryFn: fetchPartner }),
-  qc.ensureQueryData({ queryKey: qk.assets, queryFn: fetchAssets }),
   qc.ensureQueryData({ queryKey: qk.careDays, queryFn: fetchCareDays }),
   qc.ensureQueryData({ queryKey: qk.careRecords, queryFn: fetchCareRecords }),
   qc.ensureQueryData({ queryKey: qk.holidays, queryFn: fetchHolidays, staleTime: 24 * 3_600_000 }),
-  qc.ensureQueryData({
-    queryKey: qk.checklists(todayKst()),
-    queryFn: () => fetchChecklistsEnsured(todayKst()),
-  }),
 ];
 
-/** 쓸 곳 메모 날짜를 읽는 범위(앞뒤로 넉넉히, KST 날짜) */
-const NOTE_FROM = '2000-01-01';
-const NOTE_TO = '2099-12-31';
+/** 일정 주인 고르기에서 쓰는 사람 정보(2026-12-28) */
+export const useMe = () => useQuery({ queryKey: qk.me, queryFn: fetchMe });
+export const usePartner = () => useQuery({ queryKey: qk.partner, queryFn: fetchPartner });
+export const useSpace = () => useQuery({ queryKey: qk.space, queryFn: fetchSpace });
 
-// 캘린더 재료(24, 재기획): 경조사와 기록, 공휴일, 금융 일정(월급날, 월급날 확인 목록 안내 띠, 저금 항목 기한, 자산·대출 만기).
-// 금융 일정 계산은 core rules/calendar `moneyDates`.
+// 금융 일정은 날짜만 읽는다. 달력을 여는 동작으로 월 수입 확인 목록을 만들지 않는다.
 export function useCalendarData() {
   const me = useQuery({ queryKey: qk.me, queryFn: fetchMe });
   const space = useQuery({ queryKey: qk.space, queryFn: fetchSpace });
   const partner = useQuery({ queryKey: qk.partner, queryFn: fetchPartner });
-  const assets = useQuery({ queryKey: qk.assets, queryFn: fetchAssets });
-  // 안 낸 쓸 곳 메모 날짜(W-14, 24 v2.2). 날짜가 있는 것 모두(달력은 앞뒤 달로 넘겨 봄). 못 읽어도 캘린더는 그대로
-  const notes = useQuery({
-    queryKey: qk.upcomingNotes(NOTE_FROM, NOTE_TO),
-    queryFn: () => fetchUpcomingNotes(NOTE_FROM, NOTE_TO),
-  });
   const cares = useQuery({ queryKey: qk.careDays, queryFn: fetchCareDays });
   const records = useQuery({ queryKey: qk.careRecords, queryFn: fetchCareRecords });
   const holidays = useQuery({
@@ -90,51 +73,49 @@ export function useCalendarData() {
     queryFn: fetchHolidays,
     staleTime: 24 * 3_600_000,
   });
-  // 월급날 확인 목록 안내(2026-11-15 W-05 없앰)는 손 줄이 남았을 때만. 못 읽으면 안내 없음(홈 H-11과 같은 재료)
   const today = todayKst();
-  const lists = useQuery({
-    queryKey: qk.checklists(today),
-    queryFn: () => fetchChecklistsEnsured(today),
-    enabled: !!me.data?.onboarding_done_at,
-  });
-  const all = [me, space, partner, assets, cares, records, holidays];
+  const all = [me, space, partner, cares, records, holidays];
   // 뼈대는 한 번 그리면 0.4초 유지(2026-12-08 사용자 결정, ui useSkeletonHold)
-  const loading = useSkeletonHold(
-    all.some((q) => q.isLoading) || (!!me.data?.onboarding_done_at && lists.isPending),
-  );
+  const loading = useSkeletonHold(all.some((q) => q.isLoading));
   // 못 불러옴(13 공통 상태 7번, 2026-11-12 QA 9구간 S9-02): 빈 상태·목록으로 튕기기 대신 오류 카드 + ‘다시 시도’
   const failed = all.some((q) => q.isError);
   const retry = () => all.forEach((q) => void q.refetch());
   useCareRealtime(space.data?.id);
   const sp = space.data;
   const c = me.data && sp ? coupleOf(me.data, sp, partner.data ?? null) : null;
-  // 월급날·확인 목록 안내: 공동 확인 목록을 만드는 날 하나(2026-11-30 늘 공동, ADR 0011, 월급 탭과 같은 baseDayOf)
+  /**
+   * 월 수입날(2026-12-28 사용자 결정 ‘파트너 월 수입날도 보이게, 둘 다 이름을 붙여’):
+   * 두 사람의 월 수입날을 각각 이름과 함께 보여 준다(“찬우 월 수입날”). 같은 날이면 이름 없이 한 줄.
+   * 예전에는 월 수입 계획의 공동 기준일 하나만 보여 줬다
+   */
   const baseDay: BaseDay | null = c && me.data && sp ? baseDayOf(me.data, sp) : null;
-  const paydays: { name: string; day: BaseDay | null }[] = !c ? [] : [{ name: '', day: baseDay }];
-  const reviewDay: BaseDay | null = baseDay;
-  const mine = pickMyChecklist(lists.data ?? [], me.data?.id ?? '');
-  const reviewFor =
-    mine && mine.pay_check_line.some((l) => l.state === 'wait') ? addDays(mine.cycle_end, 1) : null;
-
+  const paydays: { name: string; day: BaseDay | null }[] = !c
+    ? []
+    : !c.joined || c.myPayday === c.partnerPayday || c.partnerPayday === null
+      ? [{ name: '', day: c.myPayday ?? baseDay }]
+      : [
+          { name: c.myName, day: c.myPayday },
+          { name: c.partnerName, day: c.partnerPayday },
+        ];
   const holidayList = holidays.data ?? [];
   const holidaySet = new Set(holidayList.map((h) => h.date));
   /** 그 날 공휴일 */
   const holidayOf = (date: string) => holidayList.find((h) => h.date === date) ?? null;
-  // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 저축·투자 기한 일정은 없앴다
+  /**
+   * 2026-12-28 사용자 결정 “월 수입·자산 관리·캘린더의 기능을 모두 분리할 거임”:
+   * 캘린더는 다른 탭의 날짜를 더 이상 읽지 않는다 — 자산·부채 만기, 사용할 곳 메모(W-14),
+   * 저축·투자 기한(2026-12-17에 이미 없앰)은 달력·다가오는 일정·금융 일정 어디에도 보이지 않는다.
+   * 남는 금융 일정은 월 수입날 하나뿐이고, 돈 이야기는 캘린더에 직접 적은 금액 메모로만 한다
+   */
   const monthOf = (y: number, m: number) =>
     moneyDates(y, m, {
       holidays: holidaySet,
       shift: sp?.holiday_shift ?? true,
       paydays,
-      reviewDay,
-      reviewFor,
-      maturities: (assets.data ?? [])
-        .filter((a) => a.maturity_date)
-        .map((a) => ({ id: a.id, name: a.name, date: a.maturity_date ?? '' })),
+      reviewDay: null,
+      maturities: [],
       yearlyGoals: [],
-      notes: (notes.data ?? [])
-        .filter((n) => n.due_on)
-        .map((n) => ({ name: n.name, date: n.due_on ?? '', goal: n.goal_id })),
+      notes: [],
     });
   const careList = cares.data ?? [];
   /** 그 달 경조사(날짜, 경조사) */
@@ -178,9 +159,8 @@ export function useCalendarData() {
   };
 }
 
-/** 금융 일정 한 줄: 라벨, 갈 곳 이름, 경로(24 ‘캘린더 범위’ 표) */
-/** withWeekday: 다가오는 일정 목록은 날짜 자리를 까닭이 대신해 요일까지(“25일이 공휴일이라 24일 목요일로 앞당겼어요”) */
-export function moneyLine(d: MoneyDate, withWeekday = false) {
+/** 금융 일정은 읽기 전용이다. 다른 기능의 편집 경로나 이동 버튼을 만들지 않는다. */
+export function moneyLine(d: MoneyDate) {
   const label =
     d.kind === 'payday'
       ? copy.money.payday(d.name)
@@ -191,25 +171,7 @@ export function moneyLine(d: MoneyDate, withWeekday = false) {
           : d.kind === 'note'
             ? copy.money.note(d.name)
             : copy.money.maturity(d.name);
-  const to =
-    d.kind === 'payday'
-      ? '/salary'
-      : d.kind === 'review'
-        ? '/salary'
-        : d.kind === 'maturity'
-          ? `/assets/${d.ref ?? ''}`
-          : d.kind === 'note'
-              ? `/salary/items/${d.ref ?? ''}/notes`
-              : `/salary/items/${d.ref ?? ''}`;
-  // 주말·공휴일이라 앞당긴 월급날은 까닭 한마디(“25일이 토요일이라 24일로 앞당겼어요”, 2026-11-16 R4-9)
-  const why = d.moved
-    ? copy.money.moved(
-        Number(d.moved.from.slice(8, 10)),
-        d.moved.why,
-        withWeekday ? formatDayWeekday(d.date) : `${Number(d.date.slice(8, 10))}일`,
-      )
-    : undefined;
-  return { label, go: copy.go[d.kind], to, why };
+  return { label };
 }
 
 /**
@@ -222,15 +184,9 @@ export function careEventType(kind: string) {
   if (kind === 'event') return 'family_event' as const;
   return 'etc' as const;
 }
-/** 쓴 돈과 금액 메모 비교(금액 메모가 없으면 null) */
+/** 사용한 돈과 금액 메모 비교(금액 메모가 없으면 null) */
 export const vsBudget = (amount: number, budget: number) =>
   budget <= 0 ? null : amount < budget ? 'under' : amount === budget ? 'on' : 'over';
-
-/** 확인 목록 안내 띠가 보는 월급(띠 끝 다음 날 = 다음 월급날, 보는 체크리스트는 그 전 달 월급) */
-export const reviewMonth = (bandEnd: string) => {
-  const m = Number(addDays(bandEnd, 1).slice(5, 7));
-  return m === 1 ? 12 : m - 1;
-};
 
 // 2026-12-04 사용자 결정 ‘확인창 기준’: 경조사 고치기 Toast ‘되돌리기’(careUndo)는 없앰.
 // 값 수정은 되돌리기 없이 그냥 저장하고, 지우기만 확인창으로 묻는다(shared/confirm.tsx)

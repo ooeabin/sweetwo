@@ -118,7 +118,7 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
   // 2026-12-16 사용자 결정으로 “월 수입의 40%를 모으고 있어요” 문장은 없앴다(월 수입을 넘겼을 때 경고만 남음)
   await expect(sum.locator('.hg-plansum__title')).toHaveCount(0);
   // 06 3-5: 139만 / 211만 / 0 → 40% / 60% / 0%
-  // 2026-11-26 사용자 결정: 알약 막대 대신 왼쪽 도넛 + 오른쪽 범례
+  // 2026-11-26 사용자 결정: 알약 막대 대신 도넛 + 범례. 2026-12-29 ‘W-01 요약 A안’: 도넛(64)은 월 수입 오른쪽, 범례는 비율 + 묶음 합계 표
   const donut = sum.locator('svg.hg-plansum__donut');
   await expect(page.getByRole('img', { name: '저축·투자 40%, 지출 60%, 미계획 0%' })).toBeVisible();
   await expect(donut).toHaveAttribute('role', 'img');
@@ -127,27 +127,48 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
   await expect(donut.locator('path')).toHaveCount(2);
   await expect(donut.locator('path').first()).toHaveClass(/hg-plansum__slice--saving/);
   await expect(donut.locator('path').first()).toHaveAttribute('d', /^M 21 8 A 13 13 0 0 1 /); // 12시에서 시작
-  // 2026-11-26 ‘W-01 도넛 그린 L1 + 세로 목록’: 범례는 이름 왼쪽 + 값 오른쪽(퍼센트, 미계획만 금액), 금액 열 없음
+  // 2026-12-29 ‘W-01 요약 A안’: 범례 줄 = ● + 이름 + 바로 옆 작은 회색 비율 + 오른쪽 끝 묶음 합계(원 단위 전체)
   const legend = sum.locator('.hg-plansum__legend li');
   await expect(sum.getByRole('list')).toHaveCount(1);
-  // 2026-11-26: 미계획이 0원이면 범례 줄 없음
-  await expect(legend).toHaveText(['저축·투자40%', '지출60%']);
+  // 2026-11-26: 미계획이 0원이면 범례 줄 없음(구분선 줄도 없음)
+  await expect(legend).toHaveText(['저축·투자40%1,390,000원', '지출60%2,110,000원']);
   await expect(legend.locator('.hg-plansum__lpct')).toHaveText(['40%', '60%']);
+  await expect(legend.locator('.hg-plansum__ltotal')).toHaveText(['1,390,000원', '2,110,000원']);
   await expect(sum.locator('.hg-plansum__lamt')).toHaveCount(0);
-  // 도넛 가운데(지름 140) + 그 아래 범례 전체 폭 세로 목록(줄 높이 40)
+  await expect(sum.locator('.hg-plansum__legend--free')).toHaveCount(0);
+  // 도넛 지름 64, 오른쪽 끝 = 본문 끝, 이름표 + 큰 금액 묶음과 세로 가운데. 그 아래 16에 범례 전체 폭
   const db0 = await donut.boundingBox();
   const lb0 = await sum.locator('.hg-plansum__legend').boundingBox();
   const sb0 = await sum.boundingBox();
-  if (!db0 || !lb0 || !sb0) throw new Error('no box');
-  expect(Math.round(db0.width)).toBe(140);
-  expect(Math.abs(db0.x + db0.width / 2 - (sb0.x + sb0.width / 2))).toBeLessThanOrEqual(1);
-  expect(Math.round(lb0.y - (db0.y + db0.height))).toBe(16);
+  const salb = await sum.locator('.hg-plansum__sal').boundingBox();
+  if (!db0 || !lb0 || !sb0 || !salb) throw new Error('no box');
+  expect(Math.round(db0.width)).toBe(64);
+  expect(Math.round(db0.x + db0.width)).toBe(Math.round(sb0.x + sb0.width));
+  expect(Math.abs(db0.y + db0.height / 2 - (salb.y + salb.height / 2))).toBeLessThanOrEqual(1);
+  expect(db0.x).toBeGreaterThan(
+    ((await sum.locator('.hg-plansum__amt').boundingBox())?.x ?? 0) +
+      ((await sum.locator('.hg-plansum__amt').boundingBox())?.width ?? 0),
+  );
+  expect(Math.round(lb0.y - (salb.y + salb.height))).toBe(16);
   expect(Math.round(lb0.width)).toBe(Math.round(sb0.width));
-  // 2026-12-16 사용자 결정 “그래프 아래 세 리스트 사이도 넘 멀다”: 범례 줄 높이 40 → 28
+  // 저축·투자·지출 줄은 각각 최소 높이 32(2026-12-29 A안, 예전 28)
   for (const h of await legend.evaluateAll((els) =>
     els.map((e) => e.getBoundingClientRect().height),
   ))
-    expect(Math.round(h)).toBe(28);
+    expect(Math.round(h)).toBe(32);
+  // 비율 13/400 slate는 이름 바로 옆, 합계 15/700은 오른쪽 끝
+  const pct0 = legend.first().locator('.hg-plansum__lpct');
+  await expect(pct0).toHaveCSS('font-size', '13px');
+  await expect(pct0).toHaveCSS('font-weight', '400');
+  const total0 = legend.first().locator('.hg-plansum__ltotal');
+  await expect(total0).toHaveCSS('font-size', '15px');
+  await expect(total0).toHaveCSS('font-weight', '700');
+  const name0 = await legend.first().locator('.hg-plansum__lname').boundingBox();
+  const pb0 = await pct0.boundingBox();
+  const tb0 = await total0.boundingBox();
+  if (!name0 || !pb0 || !tb0) throw new Error('no box');
+  expect(Math.round(pb0.x - (name0.x + name0.width))).toBe(8);
+  expect(Math.round(tb0.x + tb0.width)).toBe(Math.round(sb0.x + sb0.width));
   // 그래프 전용 초록 한 계단(2026-11-26 + 2026-12-03): 저축·투자 chart-save, 지출 chart-spend, 미계획 chart-free
   const colors = await donut.locator('path').evaluateAll((els) => {
     const probe = document.createElement('i');
@@ -319,11 +340,14 @@ test('보기: 머리 제목 ‘월 수입 계획 템플릿’, 요약 카드(문
   await expect(page.getByRole('button', { name: '저축·투자 목록 보기' })).toHaveCount(0);
 });
 
-test('도넛 범례(2026-11-26 그린 L1 + 세로 목록): 320·375 모두 도넛 가운데(140) + 아래 전체 폭 목록, 이름 15/400 값 15/700', async ({
+test('도넛 범례(2026-12-29 요약 A안): 320·375 모두 도넛 64는 월 수입 오른쪽 + 아래 전체 폭 표, 이름 15/400 비율 13/400 합계 15/700, 긴 금액도 한 줄', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'narrow', '좁은 창 너비만');
-  const { go } = await open(page);
+  const { db, go } = await open(page);
+  // 긴 금액(상한 999억 안): 월 수입 99,999,990,000원, 지출 식비 99,990,000,000원 → 320에서도 줄이 꺾이지 않고 오른쪽 끝 맞춤
+  Object.assign(db.me, { monthly_income: 99_999_990_000 });
+  Object.assign(lineOf(db, 'living') ?? {}, { amount: 99_990_000_000 });
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: 800 });
     await go();
@@ -334,25 +358,37 @@ test('도넛 범례(2026-11-26 그린 L1 + 세로 목록): 320·375 모두 도�
     await expect(name).toHaveCSS('font-size', '15px');
     await expect(name).toHaveCSS('font-weight', '400');
     const pct = sum.locator('.hg-plansum__lpct').first();
-    await expect(pct).toHaveCSS('font-size', '15px');
-    await expect(pct).toHaveCSS('font-weight', '700');
+    await expect(pct).toHaveCSS('font-size', '13px');
+    await expect(pct).toHaveCSS('font-weight', '400');
+    const total = sum.locator('.hg-plansum__ltotal').first();
+    await expect(total).toHaveCSS('font-size', '15px');
+    await expect(total).toHaveCSS('font-weight', '700');
     const rows = await sum
       .locator('.hg-plansum__legend li')
       .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
-    expect(rows).toHaveLength(2); // 2026-11-26 미계획 0원이면 줄 없음
-    // 2026-12-16 사용자 결정 “그래프 아래 세 리스트 사이도 넘 멀다”: 범례 줄 높이 40 → 28
-    for (const h of rows) expect(Math.round(h)).toBe(28);
+    expect(rows).toHaveLength(3); // 저축·투자, 지출 + 구분선 아래 미계획(남은 금액 7,370,000원)
+    for (const h of rows.slice(0, 2)) expect(Math.round(h)).toBe(32); // 줄 최소 높이 32
+    await expect(sum.locator('.hg-plansum__legend li').nth(1)).toHaveText(
+      '지출100%99,991,230,000원',
+    );
     const d = await donut.boundingBox();
     const l = await sum.locator('.hg-plansum__legend').boundingBox();
     const s = await sum.boundingBox();
-    if (!d || !l || !s) throw new Error('no box');
-    expect(Math.round(d.width)).toBe(140);
-    expect(Math.abs(d.x + d.width / 2 - (s.x + s.width / 2))).toBeLessThanOrEqual(1); // 가운데
+    const amt = await sum.locator('.hg-plansum__amt').boundingBox();
+    if (!d || !l || !s || !amt) throw new Error('no box');
+    expect(Math.round(d.width)).toBe(64);
+    expect(Math.round(d.x + d.width)).toBe(Math.round(s.x + s.width)); // 오른쪽 끝
+    expect(d.x).toBeGreaterThanOrEqual(amt.x + amt.width); // 긴 금액 오른쪽에
     expect(l.y).toBeGreaterThan(d.y + d.height); // 범례는 도넛 아래
     expect(Math.round(l.width)).toBe(Math.round(s.width)); // 전체 폭
-    // 값은 오른쪽 끝(본문 끝)
-    const pb = await pct.boundingBox();
-    expect(pb && Math.round(pb.x + pb.width)).toBe(Math.round(s.x + s.width));
+    // 합계는 오른쪽 끝(본문 끝), 모든 줄의 끝선이 한 줄
+    const rights = await sum
+      .locator('.hg-plansum__ltotal')
+      .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().right)));
+    expect(new Set(rights).size).toBe(1);
+    expect(rights[0]).toBe(Math.round(s.x + s.width));
+    // 넘치지 않음(가로 스크롤 없음)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
   await axe(page);
 });
@@ -741,30 +777,35 @@ test('합쳐서: 두 사람 Avatar 겹침, 입금 합, 월 수입날 둘, 지출
   await axe(page);
 });
 
-test('모자람: 도넛은 저축·투자·지출로 꽉, 범례 “미계획 −320,000원”(금액만 danger)', async ({
+test('모자람: 도넛은 저축·투자·지출로 꽉, 구분선 아래 줄은 점 없이 “월 수입 초과 320,000원”(금액만 danger) 한 번, 경고 문장 없음', async ({
   page,
 }) => {
   const { db, go } = await open(page);
   Object.assign(lineOf(db, 'living') ?? {}, { amount: 1_200_000 });
   await go();
-  // 139만 / 243만(기준 382만) → 36.39 / 63.61 → 36 / 64
+  // 139만 / 243만(기준 382만) → 36.39 / 63.61 → 36 / 64. 화면 읽기도 범례 줄과 같은 말(2026-12-29 A안, 예전 “미계획 −320,000원”)
   await expect(
-    page.getByRole('img', { name: '저축·투자 36%, 지출 64%, 미계획 −320,000원' }),
+    page.getByRole('img', { name: '저축·투자 36%, 지출 64%, 월 수입 초과 320,000원' }),
   ).toBeVisible();
-  // 도넛은 저축·투자·지출로 꽉(미계획 조각 없음), 범례 셋째 줄은 퍼센트 없이 금액만 −와 빨강
+  // 도넛은 저축·투자·지출로 꽉(미계획 조각 없음)
   await expect(page.locator('.hg-plansum__donut path')).toHaveCount(2);
   // 둘째 조각(지출 64%)은 36% 자리에서 시작해 큰 호(> 50%)로 그림
   await expect(page.locator('.hg-plansum__donut path').nth(1)).toHaveAttribute(
     'd',
     /A 13 13 0 1 1 /,
   );
-  await expect(page.locator('.hg-plansum__legend .hg-plansum__lpct')).toHaveText([
-    '36%',
-    '64%',
-    '−320,000원',
+  await expect(page.locator('.hg-plansum__legend .hg-plansum__lpct')).toHaveText(['36%', '64%']);
+  await expect(page.locator('.hg-plansum__legend .hg-plansum__ltotal')).toHaveText([
+    '1,390,000원',
+    '2,430,000원',
+    '320,000원',
   ]);
+  // 2026-12-29 ‘W-01 요약 A안’: 넘친 줄은 구분선 아래, 점 없이 “월 수입 초과” + 양수 금액(예전 “미계획 −320,000원”)
   const short = page.locator('.hg-plansum__legend li.is-short');
-  await expect(short).toHaveText('미계획−320,000원');
+  await expect(short).toHaveText('월 수입 초과320,000원');
+  await expect(short).toHaveClass(/hg-plansum__legend--free/);
+  await expect(short.locator('.hg-plansum__dot')).toHaveCount(0);
+  await expect(short).toHaveCSS('border-top-width', '1px');
   // 금액만 danger 토큰(라이트·다크 값이 달라 토큰으로 비교), 이름은 ink-2
   const colors = await short.evaluate((li) => {
     const probe = document.createElement('i');
@@ -774,14 +815,118 @@ test('모자람: 도넛은 저축·투자·지출로 꽉, 범례 “미계획 �
     probe.remove();
     return {
       danger,
-      amt: getComputedStyle(li.querySelector('.hg-plansum__lpct') as Element).color,
+      amt: getComputedStyle(li.querySelector('.hg-plansum__ltotal') as Element).color,
       name: getComputedStyle(li.querySelector('.hg-plansum__lname') as Element).color,
+      save: getComputedStyle(
+        document.querySelector('.hg-plansum__legend li .hg-plansum__ltotal') as Element,
+      ).color,
     };
   });
   expect(colors.amt).toBe(colors.danger);
   expect(colors.name).not.toBe(colors.danger);
-  // 계획이 월급보다 많으면 굵은 문장이 바뀜(2026-11-19)
-  await expect(page.locator('.hg-plansum__title')).toHaveText('계획이 월 수입보다 320,000원 많아요');
+  expect(colors.save).not.toBe(colors.danger);
+  // 2026-12-29: 같은 말을 두 번 하던 굵은 경고 문장 “계획이 월 수입보다 n 많아요”는 없음(공유 이미지 문장만 남음)
+  await expect(page.locator('.hg-plansum__title')).toHaveCount(0);
+  await expect(page.getByText('계획이 월 수입보다')).toHaveCount(0);
+  await axe(page);
+});
+
+test('두 사람(2026-12-29 요약 A안): 미계획 줄 오른쪽에 사람별 두 줄(음수만 빨강), 합이 0원이어도 줄 있음, 합까지 넘치면 ‘월 수입 초과’ 전체 금액도', async ({
+  page,
+}) => {
+  const { db, go } = await open(page);
+  joinYebin(db); // 찬우 350만 + 예빈 270만 = 620만
+  const meId = String(db.me.id);
+  const row = (id: string, user_id: string, name: string | null, amount: number, i: number) => ({
+    id,
+    split_id: 'split-j',
+    kind: name ? 'custom' : 'saving',
+    goal_id: name ? null : 'goal-h',
+    user_id,
+    name,
+    amount,
+    sort: i,
+  });
+  // 찬우 몫 340만(남음 +10만), 예빈 몫 280만(넘침 −10만) → 합은 딱 620만(미계획 0원)
+  db.splits = [
+    {
+      id: 'split-j',
+      owner_user_id: null,
+      split_line: [
+        row('j0', meId, null, 1_000_000, 0),
+        row('j1', meId, '월세', 2_400_000, 1),
+        row('j2', 'yebin', '식비', 2_800_000, 2),
+      ],
+    },
+  ];
+  db.checklists = [];
+  await go();
+  const sum = page.locator('.hg-plansum');
+  await expect(sum.locator('.hg-plansum__amt')).toHaveText('6,200,000원');
+  // 사람 줄은 그대로 큰 금액 아래, 도넛은 큰 금액 오른쪽
+  await expect(sum.locator('.hg-plansum__people')).toContainText('찬우 3,500,000원');
+  await expect(sum.locator('.hg-plansum__sal .hg-plansum__donut')).toBeVisible();
+  const legend = sum.locator('.hg-plansum__legend li');
+  await expect(legend.locator('.hg-plansum__lpct')).toHaveText(['16%', '84%']);
+  await expect(legend.nth(0).locator('.hg-plansum__ltotal')).toHaveText('1,000,000원');
+  await expect(legend.nth(1).locator('.hg-plansum__ltotal')).toHaveText('5,200,000원');
+  // 합이 0원이어도 사람별 값이 있으니 미계획 줄을 둔다: 합계 금액 없이 사람별 두 줄만
+  const free = legend.nth(2);
+  await expect(free).toHaveClass(/hg-plansum__legend--free/);
+  await expect(free).not.toHaveClass(/is-short/);
+  await expect(free.locator('.hg-plansum__dot')).toHaveCount(1);
+  await expect(free.locator('.hg-plansum__lname')).toHaveText('미계획');
+  await expect(free.locator('.hg-plansum__ltotal')).toHaveCount(0);
+  const people = free.locator('.hg-plansum__lpeople > span');
+  await expect(people).toHaveText(['찬우 100,000원', '예빈 −100,000원']);
+  await expect(people.nth(1)).toHaveClass(/is-short/);
+  // 세로 두 줄(둘째 줄이 아래), 오른쪽 끝 맞춤, 첫 줄은 ‘미계획’과 기준선
+  const p0 = await people.nth(0).boundingBox();
+  const p1 = await people.nth(1).boundingBox();
+  const sb = await sum.boundingBox();
+  const nameBox = await free.locator('.hg-plansum__lname').boundingBox();
+  if (!p0 || !p1 || !sb || !nameBox) throw new Error('no box');
+  expect(p1.y).toBeGreaterThanOrEqual(p0.y + p0.height);
+  expect(Math.round(p1.x + p1.width)).toBe(Math.round(sb.x + sb.width));
+  expect(Math.abs(p0.y + p0.height - (nameBox.y + nameBox.height))).toBeLessThanOrEqual(2);
+  const colors = await free.evaluate((li) => {
+    const probe = document.createElement('i');
+    probe.style.color = 'var(--danger)';
+    document.body.append(probe);
+    const danger = getComputedStyle(probe).color;
+    probe.remove();
+    const vals = [...li.querySelectorAll('.hg-plansum__perval')].map(
+      (e) => getComputedStyle(e).color,
+    );
+    return { danger, vals };
+  });
+  expect(colors.vals[0]).not.toBe(colors.danger);
+  expect(colors.vals[1]).toBe(colors.danger);
+  // 사람별 금액은 15/700, 이름은 13 slate
+  await expect(people.nth(0).locator('.hg-plansum__perval')).toHaveCSS('font-size', '15px');
+  await expect(people.nth(0).locator('.hg-plansum__pername')).toHaveCSS('font-size', '13px');
+  await axe(page);
+
+  // 예빈 식비 330만 → 합 670만 > 620만: 전체 넘침 50만도 함께(점 없이 ‘월 수입 초과’ + 양수 빨강 첫 줄), 그 아래 사람별
+  const food = db.splits[0]?.split_line.find((l) => l.id === 'j2');
+  if (food) food.amount = 3_300_000;
+  await page.reload();
+  await expect(
+    page.getByRole('img', { name: '저축·투자 15%, 지출 85%, 월 수입 초과 500,000원' }),
+  ).toBeVisible();
+  const over = sum.locator('.hg-plansum__legend li.is-short');
+  await expect(over.locator('.hg-plansum__lname')).toHaveText('월 수입 초과');
+  await expect(over.locator('.hg-plansum__dot')).toHaveCount(0);
+  await expect(over.locator('.hg-plansum__ltotal')).toHaveText('500,000원');
+  await expect(over.locator('.hg-plansum__lpeople > span')).toHaveText([
+    '찬우 100,000원',
+    '예빈 −600,000원',
+  ]);
+  const ob = await over.locator('.hg-plansum__ltotal').boundingBox();
+  const op = await over.locator('.hg-plansum__lpeople > span').first().boundingBox();
+  if (!ob || !op) throw new Error('no box');
+  expect(op.y).toBeGreaterThanOrEqual(ob.y + ob.height);
+  await expect(page.locator('.hg-plansum__title')).toHaveCount(0);
   await axe(page);
 });
 

@@ -62,7 +62,7 @@ export interface WidgetData {
     amount?: string | null;
     to: string;
   } | null;
-  /** WG-04 다가오는 날: 가장 가까운 경조사 또는 쓸 곳 메모(금액 없음). 없으면 null */
+  /** WG-04 다가오는 날: 가장 가까운 경조사 또는 사용할 곳 메모(금액 없음). 없으면 null */
   next: { name: string; date: string; to: string } | null;
 }
 /** 위젯 설정(S-22, 기기마다). 기본 끔 */

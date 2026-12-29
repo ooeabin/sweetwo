@@ -85,6 +85,8 @@ export function ShareLink({
 /** 날짜, 월급 금액, 첫 월급날 안내 또는 날짜 없는 사람의 기간 수입 막대. */
 export function MonthHero({
   pill,
+  amountLabel,
+  readOnlyLabel,
   month,
   amount,
   action,
@@ -92,6 +94,8 @@ export function MonthHero({
   bar,
 }: {
   pill?: ReactNode;
+  amountLabel?: string;
+  readOnlyLabel?: string;
   /**
    * 큰 금액 앞 작은 달 이름(2026-12-18 사용자 결정 “날짜 알약 제거하고 금액 앞에 작은 글씨로 12월만 적자”).
    * 지난 사이클이 더 있으면 ⌄가 달린 버튼으로 준다
@@ -110,7 +114,9 @@ export function MonthHero({
       {(month || amount || action) && (
         <div className="hg-w02hero__amtrow">
           {month}
+          {amount && amountLabel && <span className="hg-sr">{amountLabel}</span>}
           {amount && <p className="hg-w02hero__amt">{amount}</p>}
+          {amount && readOnlyLabel && <span className="hg-w02hero__readonly">{readOnlyLabel}</span>}
           {action}
         </div>
       )}

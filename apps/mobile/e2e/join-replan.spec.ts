@@ -300,6 +300,7 @@ test('P-02a 혼자 쓰던 기록 옮기기: 이미 시작한 기록 → 합류�
     visibility: 'all',
     deleted_at: null,
   });
+  db.assets.push({ ...db.assets.at(-1), id: 'a-hidden', name: '개인 적금', visibility: 'private' });
   await page.goto('/i/K7M2QX');
   await page.getByRole('button', { name: '좋아, 함께 해보자' }).click();
   await expect(page.getByRole('heading', { name: '이미 시작한 기록이 있어요' })).toBeVisible();
@@ -310,6 +311,7 @@ test('P-02a 혼자 쓰던 기록 옮기기: 이미 시작한 기록 → 합류�
   // 공개 범위: 줄 오른쪽 ‘총액만 보여 주기’ → 시트에서 고름(2026-11-03)
   const row = page.getByRole('button', { name: /예빈 적금 5,000,000원/ });
   await expect(row).toContainText('총액만 보여 주기');
+  await expect(page.getByRole('button', { name: /개인 적금/ })).toContainText('숨기기');
   await expect(page.getByText(/30일 동안 보관한 뒤 지워요/)).toBeVisible();
   // 테두리 카드 없이 흰 바탕 줄 + 묶음 사이 8px 띠(2026-11-25 구역 6)
   const lists = page.locator('.hg-q .hg-list');
@@ -327,6 +329,7 @@ test('P-02a 혼자 쓰던 기록 옮기기: 이미 시작한 기록 → 합류�
   await expect(row).toContainText('모두 보여 주기');
   await page.getByRole('button', { name: '다음' }).click();
   await expect(page).toHaveURL(/\/join\/p-03$/);
+  expect(db.assets.find((a) => a.id === 'a-hidden')?.visibility).toBe('private');
   expect(db.assets.find((a) => a.id === 'a-y')).toMatchObject({
     space_id: 'space-1',
     visibility: 'all',

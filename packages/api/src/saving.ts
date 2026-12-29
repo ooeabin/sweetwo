@@ -86,7 +86,7 @@ export async function reopenSavingItem(id: string) {
   fail(error);
 }
 
-// ─────────────────────────── v2.2 바로잡기·잔액 맞추기·쓸 곳 메모(06 4-2, 서버 20261203090000_v22_saving_together) ───────────────────────────
+// ─────────────────────────── v2.2 바로잡기·잔액 맞추기·사용할 곳 메모(06 4-2, 서버 20261203090000_v22_saving_together) ───────────────────────────
 
 export type SavingReasonCode = 'fix' | 'used' | 'interest' | 'reconcile' | 'note_paid' | 'custom';
 
@@ -122,7 +122,7 @@ const failAdjust = (e: { message?: string } | null) => {
 // 2026-12-17 사용자 결정 ‘모은 금액 개념 자체 없애기’: 바로잡기(W-10b)·잔액 맞추기(W-10c)·돈 움직임(goal_move)
 // 읽기는 모두 없앴다. 저축·투자에 쌓인 금액이라는 것이 없다.
 
-/** 쓸 곳 메모(W-14). 저금 하나의 메모, 기한 순 */
+/** 사용할 곳 메모(W-14). 저금 하나의 메모, 기한 순 */
 export async function fetchSavingNotes(o: { goalId: string }): Promise<SavingNoteRow[]> {
   const { data, error } = await supabase()
     .from('saving_note')
@@ -207,7 +207,7 @@ export async function unpaySavingNote(id: string) {
   failAdjust(error);
 }
 
-/** 쓸 곳 메모 신호(Realtime saving_note, 서버 발행이 있어야 옴) */
+/** 사용할 곳 메모 신호(Realtime saving_note, 서버 발행이 있어야 옴) */
 export function subscribeSavingNotes(spaceId: string, on: () => void) {
   const ch = supabase()
     .channel(`saving_note:${spaceId}`)

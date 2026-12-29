@@ -4596,7 +4596,7 @@ export type Database = {
       goal_owner: "together" | "me" | "partner"
       goal_status: "active" | "delayed" | "achieved" | "used" | "paused" | "wrapping_up"
       goal_use_source: "care" | "wedding" | "yearly" | "close" | "achieved" | "move"
-      holiday_kind: "holiday" | "substitute" | "temporary"
+      holiday_kind: "holiday" | "substitute" | "temporary" | "anniversary"
       holiday_source: "api" | "admin"
       housing: "jeonse" | "monthly_rent" | "own" | "parents" | "none"
       income_kind: "side_job" | "rent" | "support"
@@ -4778,7 +4778,7 @@ export const Constants = {
       goal_owner: ["together", "me", "partner"],
       goal_status: ["active", "delayed", "achieved", "used", "paused", "wrapping_up"],
       goal_use_source: ["care", "wedding", "yearly", "close", "achieved", "move"],
-      holiday_kind: ["holiday", "substitute", "temporary"],
+      holiday_kind: ["holiday", "substitute", "temporary", "anniversary"],
       holiday_source: ["api", "admin"],
       housing: ["jeonse", "monthly_rent", "own", "parents", "none"],
       income_kind: ["side_job", "rent", "support"],

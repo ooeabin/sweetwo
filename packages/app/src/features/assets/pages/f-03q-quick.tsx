@@ -1,6 +1,6 @@
 import { insertAsset } from '@sweetwo/api';
 import { amountBand, MAX_WON, readWon, type AssetSide } from '@sweetwo/core';
-import { Field, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
+import { Field, QuestionLayout, QuestionSkeleton, Toggle } from '@sweetwo/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
@@ -22,7 +22,7 @@ const QUICK: { key: QuickKey; side: AssetSide; grp: string; kind: string }[] = [
 
 /**
  * F-03q 빠르게 입력하기(2026-11-13): “큰 항목만 빠르게 입력해 볼까요?” + 5칸 금액. 빈 칸은 저장하지 않음, 명의 ‘나’.
- * 처음 자산을 입력하는 사람(asset_share_default null, 혼자 쓰기 아님)은 저장 전에 F-03e를 한 번, 아니면 내 기본값.
+ * 입력한 칸마다 숨김 여부를 따로 저장한다.
  * 주 버튼 “저장하기” → F-01. 분석 quick_assets_saved.
  * 빠르게 입력하기 표시 asset.quick = true(서버 20261208090000)
  */
@@ -33,6 +33,7 @@ export function F03qQuick() {
   const d = useAssetsData();
   const refresh = useRefreshAssets();
   const [vals, setVals] = useState<Partial<Record<QuickKey, number>>>({});
+  const [hidden, setHidden] = useState<Partial<Record<QuickKey, boolean>>>({});
   const [saving, setSaving] = useState(false);
 
   if (d.loading || !d.space || !d.me) return <QuestionSkeleton />;
@@ -42,7 +43,6 @@ export function F03qQuick() {
     if (saving || !filled.length || !d.me) return;
     setSaving(true);
     try {
-      // 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 자산은 늘 둘 다 본다
       for (const q of filled) {
         await insertAsset({
           side: q.side,
@@ -53,7 +53,7 @@ export function F03qQuick() {
           estimated: false,
           owner: 'person',
           owner_user_id: d.me.id,
-          visibility: 'all',
+          visibility: hidden[q.key] ? 'private' : 'all',
           quick: true,
         });
       }
@@ -91,21 +91,30 @@ export function F03qQuick() {
         {QUICK.map((q) => {
           const v = vals[q.key];
           return (
-            <Field
-              key={q.key}
-              label={copy.quickFields[q.key]}
-              inputMode="numeric"
-              placeholder={copy.quickPlaceholder}
-              value={v === undefined ? '' : v.toLocaleString('ko-KR')}
-              help={v ? readWon(v) : q.key === 'cash' ? copy.quickCashHelp : undefined}
-              onChange={(e) => {
-                const t = e.target.value.replace(/\D/g, '');
-                setVals((o) => ({
-                  ...o,
-                  [q.key]: t === '' ? undefined : Math.min(Number(t), MAX_WON),
-                }));
-              }}
-            />
+            <div key={q.key}>
+              <Field
+                label={copy.quickFields[q.key]}
+                inputMode="numeric"
+                placeholder={copy.quickPlaceholder}
+                value={v === undefined ? '' : v.toLocaleString('ko-KR')}
+                help={v ? readWon(v) : q.key === 'cash' ? copy.quickCashHelp : undefined}
+                onChange={(e) => {
+                  const t = e.target.value.replace(/\D/g, '');
+                  setVals((o) => ({
+                    ...o,
+                    [q.key]: t === '' ? undefined : Math.min(Number(t), MAX_WON),
+                  }));
+                }}
+              />
+              {!!v && (
+                <Toggle
+                  label={copy.quickHide(copy.quickFields[q.key])}
+                  checked={!!hidden[q.key]}
+                  disabled={saving}
+                  onChange={(on) => setHidden((prev) => ({ ...prev, [q.key]: on }))}
+                />
+              )}
+            </div>
           );
         })}
         <p className="hg-help" style={{ margin: 0 }}>

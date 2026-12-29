@@ -419,7 +419,7 @@ test('H-04 빈 타일(둘): “자산을 입력해 볼까요?” → F-01 빈 �
   expect(saved[0]?.owner_user_id).toBe(db.me.id);
 });
 
-test('F-03 추가 화면: 대출 칩은 부채로 저장(공개 범위는 2026-12-22 결정으로 묻지 않음)', async ({
+test('F-03 추가 화면: 신용대출을 처음부터 파트너에게 숨겨 저장', async ({
   page,
 }) => {
   const db = await start(page, { withAssets: false });
@@ -433,14 +433,16 @@ test('F-03 추가 화면: 대출 칩은 부채로 저장(공개 범위는 2026-1
     .getByRole('button', { name: '신용대출', exact: true })
     .click();
   await heading(page, '부채 추가');
-  // 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 공개 범위 질문이 없고 늘 ‘모두 보여 주기’로 저장한다
+  const hide = page.getByRole('switch', { name: '파트너에게 숨기기' });
+  await expect(hide).not.toBeChecked();
+  await hide.click();
   await expect(page.getByRole('radiogroup', { name: '파트너에게 어떻게 보여 줄까요?' })).toHaveCount(
     0,
   );
   await page.getByRole('button', { name: '추가하기', exact: true }).click();
   await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
   expect(db.assets.map((a) => [a.name, a.side, a.grp, a.amount, a.visibility])).toEqual([
-    ['신용대출', 'debt', 'credit', 0, 'all'],
+    ['신용대출', 'debt', 'credit', 0, 'private'],
   ]);
 });
 
@@ -579,4 +581,17 @@ test('F-08 다시 동의한 뒤(저장 순위 없음): 줄 글자는 F-01과 같
   const b = page.getByRole('button', { name: /아직 확인하지 않았어요/ });
   await expect(b).toContainText('확인하기');
   await expect(b).not.toContainText('새로 확인하기');
+});
+
+test('F-03q 빠른 입력에서 숨긴 항목만 비공개로 저장한다', async ({ page }) => {
+  const db = await start(page, { withAssets: false });
+  await page.goto('/assets/quick');
+  await page.getByRole('textbox', { name: '현금성' }).fill('10000');
+  await page.getByRole('textbox', { name: '대출' }).fill('20000');
+  await page.getByRole('switch', { name: '대출 파트너에게 숨기기' }).click();
+  await page.getByRole('button', { name: '저장하기' }).click();
+  await expect.poll(() => db.assets.map((a) => [a.name, a.visibility])).toEqual([
+    ['현금성', 'all'],
+    ['대출', 'private'],
+  ]);
 });
