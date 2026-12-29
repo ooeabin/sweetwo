@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding } from './mocks';
 
@@ -237,9 +237,7 @@ test('F-01 폴더 홈: 자산·부채 머리글과 묶음 폴더 타일, 하위 
   );
 });
 
-test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 파일들, ‹ = F-01)', async ({
-  page,
-}) => {
+test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 파일들, ‹ = F-01)', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
@@ -314,9 +312,7 @@ test('옛 F-01b 주소(/assets/trend)는 F-01로', async ({ page }) => {
   await expect(page.getByText('원금은 처음 넣은 금액이에요')).toHaveCount(0);
 });
 
-test('주소: ?grp=는 그 묶음 폴더, ?side=는 그 쪽 전체, 없거나 모르면 F-01로', async ({
-  page,
-}) => {
+test('주소: ?grp=는 그 묶음 폴더, ?side=는 그 쪽 전체, 없거나 모르면 F-01로', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
@@ -399,10 +395,7 @@ test('빈 상태도 폴더 홈(2026-12-21 사용자 결정 “폴더 화면이 �
   });
 });
 
-
-test('한쪽만 입력하면 빈 쪽(부채)은 폴더 없이 ‘+ 파일 추가’ 한 줄', async ({
-  page,
-}) => {
+test('한쪽만 입력하면 빈 쪽(부채)은 폴더 없이 ‘+ 파일 추가’ 한 줄', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db, false);
@@ -430,9 +423,7 @@ const shotBoth = async (page: Page, name: string) => {
   await page.emulateMedia({ colorScheme: 'light' });
 };
 
-test('대분류 그림: F-01 폴더 카드 그림, F-02 묶음 머리 제목 앞 20px', async ({
-  page,
-}) => {
+test('대분류 그림: F-01 폴더 카드 그림, F-02 묶음 머리 제목 앞 20px', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
@@ -441,7 +432,10 @@ test('대분류 그림: F-01 폴더 카드 그림, F-02 묶음 머리 제목 앞
   await expect(page.locator('.hg-listrow .hg-lead')).toHaveCount(0);
   const cash = page.getByRole('button', { name: '현금성 폴더 열기, 파일 2개' });
   const debt = page.getByRole('button', { name: '주택 폴더 열기, 파일 1개' });
-  await expect(cash.locator('.hg-folder__art img')).toHaveAttribute('src', /hub-assets-folder-full/);
+  await expect(cash.locator('.hg-folder__art img')).toHaveAttribute(
+    'src',
+    /hub-assets-folder-full/,
+  );
   await expect(debt.locator('.hg-folder__art img')).toHaveAttribute('src', /hub-debts-folder-full/);
   await expect(cash.locator('.hg-folder__n')).toHaveText('2');
   await expect(debt.locator('.hg-folder__n')).toHaveText('1');
@@ -478,7 +472,106 @@ test('폴더 지우기(2026-12-21 사용자 결정): 폴더 안 내 파일을 �
   await expect(page.getByRole('button', { name: '현금성 폴더 열기' })).toHaveCount(0);
 });
 
-test('누구 것 칩: 사람 칩 둘(전체 탭은 2026-12-22에 없애고 목록 보기 버튼으로)', async ({ page }) => {
+test('F-02 파일 그리드 간격(2026-12-29 승인 시안): 행 12 열 4, 위 정렬, 그림 60, 긴 이름 줄바꿈, F-01은 그대로', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  const base = db.assets.find((a) => a.id === 'c1');
+  if (!base) throw new Error('seed에 c1이 없다');
+  db.assets.push(
+    { ...base, id: 'c3', name: '우리 월급통장', amount: 4_800_000 },
+    // 한 줄에 안 들어가는 긴 이름 + 긴 금액(말줄임 없이 줄바꿈되어야 한다)
+    { ...base, id: 'c4', name: '주택 잔금 통장 아주 긴 이름을 붙인 파일', amount: 120_000_000 },
+  );
+  await page.goto('/assets/items?grp=cash&who=me');
+  const files = page.locator('.hg-detail .hg-files');
+  const tiles = files.locator(':scope > :is(.hg-file, .hg-folderadd)');
+  // 내 파일 4(생활비 통장, 비상금, 우리 월급통장, 긴 이름) + ‘+ 파일 추가’ 1 → 한 줄에 셋이라 두 줄
+  await expect(tiles).toHaveCount(5);
+  await page.evaluate(() => document.fonts.ready);
+  // 실제 그려진 자리로 검사한다(계산된 CSS 문자열 비교가 아니라 boundingBox)
+  const box = async (l: Locator) => {
+    const b = await l.boundingBox();
+    if (!b) throw new Error('보이지 않는 요소');
+    return b;
+  };
+  const r0 = await box(tiles.nth(0));
+  const r1 = await box(tiles.nth(1));
+  const r2 = await box(tiles.nth(2));
+  const r3 = await box(tiles.nth(3));
+  const r4 = await box(tiles.nth(4));
+  const row1 = [r0, r1, r2];
+  // 열 간격 4: 같은 줄 옆 타일 사이
+  expect(r1.x - (r0.x + r0.width)).toBeCloseTo(4, 0);
+  expect(r2.x - (r1.x + r1.width)).toBeCloseTo(4, 0);
+  // 옆 여백 0: 그리드 왼쪽 끝에서 첫 타일이 바로 시작
+  expect(r0.x).toBeCloseTo((await box(files)).x, 0);
+  // 위 정렬: 첫 줄(금액순 — 긴 이름 파일이 맨 앞)의 세 타일 위가 같다
+  expect(r1.y).toBeCloseTo(r0.y, 0);
+  expect(r2.y).toBeCloseTo(r0.y, 0);
+  // 행 간격 12: 첫 줄에서 가장 긴 타일 아래 → 둘째 줄 위
+  const row1Bottom = Math.max(...row1.map((r) => r.y + r.height));
+  expect(r3.y - row1Bottom).toBeCloseTo(12, 0);
+  // 타일 안: 위 여백 8 → 그림 60 → (아래 4 + 간격 4) → 이름. 그림은 가운데
+  for (const [i, rect] of row1.entries()) {
+    const tile = tiles.nth(i);
+    const art = await box(tile.locator('.hg-file__art'));
+    const name = await box(tile.locator('.hg-file__name'));
+    expect(art.width).toBe(60);
+    expect(art.height).toBe(60);
+    expect(art.y - rect.y).toBeCloseTo(8, 0);
+    expect(name.y - (art.y + art.height)).toBeCloseTo(8, 0);
+    expect(art.x + art.width / 2).toBeCloseTo(rect.x + rect.width / 2, 0);
+  }
+  // 긴 이름은 말줄임 없이 두 줄 이상으로, 이름·금액 모두 타일 밖으로 넘치지 않는다
+  const long = tiles.filter({ hasText: '아주 긴 이름' });
+  const longName = long.locator('.hg-file__name');
+  expect((await box(longName)).height).toBeGreaterThan(22);
+  await expect(longName).toHaveText('주택 잔금 통장 아주 긴 이름을 붙인 파일');
+  for (const l of [longName, long.locator('.hg-file__value')]) {
+    const b = await box(l);
+    const t = await box(long);
+    expect(b.x).toBeGreaterThanOrEqual(t.x - 0.5);
+    expect(b.x + b.width).toBeLessThanOrEqual(t.x + t.width + 0.5);
+    expect(await l.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  }
+  // 둘째 줄 짧은 타일은 한 줄 이름(두 줄로 늘어나지 않음)
+  const short = tiles.filter({ hasText: '생활비 통장' });
+  expect((await box(short.locator('.hg-file__name'))).height).toBeLessThanOrEqual(23);
+  // ‘+ 파일 추가’ 타일: 같은 위 여백 8, 그림 60 + 아래 4, 글자 15
+  const add = files.locator('.hg-folderadd');
+  const addArt = await box(add.locator('.hg-addrow__art'));
+  const addLabel = add.locator(':scope > span').last();
+  expect(addArt.width).toBe(60);
+  expect(addArt.height).toBe(60);
+  expect(addArt.y - r4.y).toBeCloseTo(8, 0);
+  expect((await box(addLabel)).y - (addArt.y + addArt.height)).toBeCloseTo(8, 0);
+  await expect(addLabel).toHaveCSS('font-size', '15px');
+  // 합계 13 slate, 정렬 버튼, 숨김 표시는 그대로
+  await expect(page.locator('.hg-sechead__count')).toHaveCSS('font-size', '13px');
+  await expect(page.getByRole('button', { name: /^금액/ })).toBeVisible();
+  await expect(files.locator('.hg-file.is-hidden .hg-file__hide')).toHaveCount(1);
+  await axe(page);
+
+  // F-01 폴더 타일은 그대로: 열 간격 8, 안쪽 여백 12, 그림 60
+  await page.goto('/assets');
+  const folders = page
+    .locator('.hg-folders')
+    .first()
+    .locator(':scope > :is(.hg-folder, .hg-folderadd)');
+  const f0 = await box(folders.nth(0));
+  const f1 = await box(folders.nth(1));
+  expect(f1.x - (f0.x + f0.width)).toBeCloseTo(8, 0);
+  const fArt = await box(folders.nth(0).locator('.hg-folder__art'));
+  expect(fArt.width).toBe(60);
+  expect(fArt.y - f0.y).toBeCloseTo(12, 0);
+});
+
+test('누구 것 칩: 사람 칩 둘(전체 탭은 2026-12-22에 없애고 목록 보기 버튼으로)', async ({
+  page,
+}) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
@@ -496,7 +589,10 @@ test('누구 것 칩: 사람 칩 둘(전체 탭은 2026-12-22에 없애고 목�
   // 2026-12-23 사용자 결정 ‘폴더 파일 구조만 추가·수정·삭제’: 목록은 보기 전용 —
   // 추가 칸이 없고, 줄을 누르면 금액 시트가 아니라 그 파일 상세로 간다
   await expect(page.getByRole('button', { name: '자산 추가' })).toHaveCount(0);
-  await page.getByRole('button', { name: /생활비 통장/ }).first().click();
+  await page
+    .getByRole('button', { name: /생활비 통장/ })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/assets\/[^/]+$/);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.goBack();
@@ -515,10 +611,7 @@ test('누구 것 칩: 사람 칩 둘(전체 탭은 2026-12-22에 없애고 목�
   await expect(page).toHaveURL(/\/assets\/items\?grp=cash&who=me$/);
   await page.getByRole('button', { name: '뒤로' }).locator('visible=true').first().click();
   await expect(page).toHaveURL(/\/assets$/);
-  await expect(chips.getByRole('button', { name: '찬우' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(chips.getByRole('button', { name: '찬우' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('파트너 자산은 보기만(2026-12-21 사용자 결정): 파트너 칩에는 추가 칸이 없고, 상세도 고칠 수 없음', async ({
@@ -566,7 +659,10 @@ test('파일 시트 ‘파트너에게 숨기기’: 누르면 바로 켜지고 
   seed(db);
   await page.goto('/assets');
   await page.getByRole('button', { name: /현금성 폴더 열기/ }).click();
-  await page.getByRole('button', { name: /생활비 통장/ }).first().click();
+  await page
+    .getByRole('button', { name: /생활비 통장/ })
+    .first()
+    .click();
   const sw = page.getByRole('switch', { name: '파트너에게 숨기기' });
   await expect(sw).toHaveAttribute('aria-checked', 'false');
   await sw.click();
