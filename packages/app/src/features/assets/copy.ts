@@ -113,6 +113,8 @@ export const copy = {
   formTitle: { asset: '자산 추가', debt: '부채 추가' },
   formWhat: '무엇을',
   formAsk: '얼마 입력할까요?',
+  // 2026-12-29 사용자 결정: F-02 ‘+ 파일 추가’ 시트의 금액 단계 제목은 고른 칩 이름(직접 입력은 입력한 이름) + ‘ 금액’
+  fileAmountTitle: (name: string) => `${name} 금액`,
   // 2026-12-22 사용자 결정 ‘추가·빼기 로직’: 파일을 누르면 더할지 뺄지 먼저 묻는다(수정은 상세에서만)
   // 2026-12-22 사용자 결정 ‘늘었어요 / 줄었어요’: 자산은 저절로 변하는 것이라 사용자의 대답처럼 적는다
   addMoney: '늘었어요',
@@ -168,6 +170,7 @@ export const copy = {
   contractEnd: '계약 만기일은요?',
   paidCount: '지금까지 몇 번 넣었어요?',
   paidCountUnit: '회', // [확인 필요]
+  rateUnit: '%', // F-04 금리 시트 칸 오른쪽 단위(2026-12-29)
   payment: '매달 얼마씩 넣어요?',
   repayment: '매달 얼마씩 갚아요?',
   rate: '금리는 몇 %예요?',

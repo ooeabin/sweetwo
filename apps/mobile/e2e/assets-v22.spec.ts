@@ -379,7 +379,7 @@ test('H-04 빈 타일(둘): “자산을 입력해 볼까요?” → F-01 빈 �
     .getByRole('button', { name: '입출금 통장', exact: true })
     .click();
   // 2026-12-22 ‘화면 넘기지 말고’: 같은 시트에서 금액까지 받고 그 자리에서 파일이 생긴다
-  const amountStep = page.getByRole('dialog', { name: '얼마 입력할까요?' });
+  const amountStep = page.getByRole('dialog', { name: '입출금 통장 금액' });
   await amountStep.getByRole('textbox', { name: '금액' }).fill('23000000');
   await amountStep.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.assets.at(-1)?.amount).toBe(23_000_000);

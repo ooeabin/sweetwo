@@ -22,7 +22,7 @@
   - 생김새나 컴포넌트가 바뀜 → `docs/design/components/<이름>.md`, `docs/design/bundle.css`나 `tokens.css`, 필요하면 `docs/DESIGN.md`
   - 개발 규칙이 바뀜 → `docs/DEV_GUIDE.md`와 이 파일
 - 한 곳을 고치면 같은 내용을 말하는 다른 문서도 찾아서 맞춘다(화면 ID, 컴포넌트 이름으로 검색).
-- 디자인 CSS를 고쳤으면 `pnpm ds:sync`로 `packages/ui/src/styles/`에 복사한다. 복사본은 손으로 고치지 않는다.
+- 디자인 CSS를 고쳤으면 `pnpm ds:sync`로 `packages/ui/src/styles/`에 복사한다. 복사본은 손으로 고치지 않는다. 복사본은 머지 드라이버(`.gitattributes` `dssync`)가 원본에서 다시 만들어 충돌하지 않는다(2026-12-29, 등록은 `pnpm install`의 `prepare` → `pnpm git:setup`).
 - 커밋 메시지에 문서도 바꿨다는 걸 적는다: `feat(w-04j): 큰 지출 칩에 자동차세 추가 + spec, design 갱신`
 
 ## 스택 (확정, 바꾸려면 docs/adr에 ADR)

@@ -14,6 +14,8 @@
     "test": "turbo run test",
     "format": "prettier --write .",
     "ds:sync": "node scripts/ds-sync.mjs",
+    "git:setup": "node scripts/git-setup.mjs",
+    "prepare": "node scripts/git-setup.mjs",
     "content:sync": "node scripts/content-sync.mjs",
     "db:start": "supabase start",
     "db:stop": "supabase stop",

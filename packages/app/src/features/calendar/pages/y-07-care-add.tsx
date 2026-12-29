@@ -208,7 +208,7 @@ export function Y07CareAdd() {
       (rule?.once_on ?? null) !== editing.once_on
     : name !== '' || !!d.chip;
 
-  const save = async (amount: number, record = false) => {
+  const save = async (amount: number) => {
     if (saving || !rule) return;
     setSaving(true);
     try {
@@ -217,10 +217,11 @@ export function Y07CareAdd() {
         await qc.invalidateQueries({ queryKey: qk.careDays });
         // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장
         toast(copy.edited);
-        nav(`/calendar/day/${editing.id}`, { replace: true });
+        // 2026-12-29 Y-05(경조사 상세)를 없애 달력으로 돌아온다
+        nav('/calendar', { replace: true });
         return;
       }
-      const [id] = await insertCareDays([
+      await insertCareDays([
         {
           category: 'couple',
           kind: KIND[d.chip ?? 'custom'],
@@ -234,12 +235,8 @@ export function Y07CareAdd() {
       await qc.invalidateQueries({ queryKey: qk.careDays });
       trackCareShared(!!c.couple?.joined); // 상대 알림이 감(32 4-6, S9-05)
       // 초안은 다음 시작(startCareAdd)에서 비움(여기서 비우면 a로 되돌아감)
-      if (record && id && rule.once_on)
-        nav(`/calendar/day/${id}/record/a?on=${rule.once_on}`, { replace: true });
-      else {
-        toast(copy.saved);
-        nav('/calendar', { replace: true });
-      }
+      toast(copy.saved);
+      nav('/calendar', { replace: true });
     } catch {
       toast(copy.loadFailed);
     } finally {
@@ -252,7 +249,8 @@ export function Y07CareAdd() {
   const ok = !!name && (fixed ? true : !!rule && !!solar && (!past || recordMode));
   const submit = () => {
     if (!ok) return;
-    if (recordMode) return void save(0, true);
+    // 2026-12-28에 기록(Y-08)을 없애 지난 날도 그냥 저장한다(2026-12-29 Y-05까지 없앰)
+    if (recordMode) return void save(0);
     if (dup && !asked) return setAsked(true);
     void save(editing ? 0 : (d.amount ?? 0));
   };

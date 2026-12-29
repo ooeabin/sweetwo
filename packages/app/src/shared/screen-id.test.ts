@@ -18,6 +18,9 @@ const REDIRECTS = new Set([
   // 2026-12-28 없앤 Y-08 기록·Y-09 선물 기록 옛 주소(사용자 결정 ‘경조사와 선물 기록 개념 다 없애기’)
   '/calendar/day/:id/record/:step?',
   '/calendar/gifts',
+  // 2026-12-29 없앤 Y-05 경조사 상세·사용할 금액(사용자 결정 ‘이 화면 이제 없어져야 하지 않니, 알림도’)
+  '/calendar/day/:id',
+  '/calendar/day/:id/budget',
   // 2026-11-30 없앤 S-11f·S-11j·S-13p(ADR 0011) 옛 주소
   '/settings/couple/style',
   '/settings/couple/style/request/:id',
