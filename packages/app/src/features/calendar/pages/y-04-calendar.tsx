@@ -143,11 +143,10 @@ export function Y04Calendar() {
     );
     // 공휴일 이름에 맞는 그림(성탄절 트리, 어린이날 풍선 …). 그 날 다른 일정이 있으면 그 그림이 먼저다
     const holArt = hol ? holidayArtKey(hol.name) : null;
-    const holKey = holArt && !own.length && hasIllustration(holArt) ? [holArt] : [];
-    const keys = withStreakArt(
-      own.length ? own : holKey,
-      streakKey && hasIllustration(streakKey) ? streakKey : null,
-    );
+    const streakArt = streakKey && hasIllustration(streakKey) ? streakKey : null;
+    // 연휴 그림이 그 날 공휴일 그림을 대신한다(2026-12-29 2차 점검: 설날 칸에 떡국 + “+1”이 뜨던 것 — 같은 공휴일을 두 번 세지 않는다)
+    const holKey = holArt && !own.length && !streakArt && hasIllustration(holArt) ? [holArt] : [];
+    const keys = withStreakArt(own.length ? own : holKey, streakArt);
     const art = c.muted ? null : dayArt(keys);
     return {
       date: c.date,

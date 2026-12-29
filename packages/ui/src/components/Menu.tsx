@@ -50,32 +50,33 @@ export function Menu({
   /**
    * 2026-12-29: 펼친 목록은 문서 맨 위에 fixed로 띄운다(portal). 바텀 시트 본문처럼 스크롤되는 상자 안에서
    * 열면 absolute 목록이 상자에 갇혀 잘리고 상자가 스크롤됐다(캘린더 날짜 시트 ⋯, 사용자 제보 ‘지우기가 이상하게 보임’).
-   * 자리는 여는 버튼의 화면 좌표로 잡고, 스크롤·창 크기가 바뀌면 닫는다
+   * 자리는 여는 버튼의 화면 좌표로 잡고, 스크롤·창 크기가 바뀌면 버튼을 따라 다시 잡는다
    */
   const [at, setAt] = useState<{ top: number; left?: number; right?: number } | null>(null);
   const side = align ?? (button ? 'left' : 'right');
   useLayoutEffect(() => {
-    if (!open || !wrap.current) return;
-    const r = wrap.current.getBoundingClientRect();
-    // 오른쪽 기준은 스크롤바를 뺀 너비로(innerWidth는 스크롤바를 포함해 목록이 왼쪽으로 밀렸다, 2026-12-29)
-    const vw = document.documentElement.clientWidth;
-    setAt(
-      side === 'left' ? { top: r.bottom, left: r.left } : { top: r.bottom, right: vw - r.right },
-    );
-  }, [open, side]);
-  useEffect(() => {
-    if (!open) return;
-    const off = () => {
-      setOwn(false);
-      change.current?.(false);
+    if (!open || !wrap.current) {
+      setAt(null);
+      return;
+    }
+    const place = () => {
+      const r = wrap.current?.getBoundingClientRect();
+      if (!r) return;
+      // 오른쪽 기준은 스크롤바를 뺀 너비로(innerWidth는 스크롤바를 포함해 목록이 왼쪽으로 밀렸다, 2026-12-29)
+      const vw = document.documentElement.clientWidth;
+      setAt(
+        side === 'left' ? { top: r.bottom, left: r.left } : { top: r.bottom, right: vw - r.right },
+      );
     };
-    window.addEventListener('scroll', off, true);
-    window.addEventListener('resize', off);
+    place();
+    // 스크롤·창 크기가 바뀌면 여는 버튼을 따라 자리를 다시 잡는다(닫지 않는다 — 막 열릴 때 생기는 스크롤 이벤트에 바로 닫혀 버렸다, 2026-12-29)
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
     return () => {
-      window.removeEventListener('scroll', off, true);
-      window.removeEventListener('resize', off);
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
     };
-  }, [open]);
+  }, [open, side]);
   // 가장자리 보정(2026-11-23): 펼친 목록이 화면 왼쪽·오른쪽 밖으로 나가면 안쪽 8px에 맞춰 옮김
   useLayoutEffect(() => {
     const el = pop.current;
@@ -100,8 +101,9 @@ export function Menu({
   const all = [...plain, ...danger];
 
   useEffect(() => {
-    if (!open) return;
-    items.current[0]?.focus();
+    // 목록은 자리(at)를 잡은 뒤에야 그려지므로 그때 첫 줄에 초점(2026-12-29: 그 전에 초점을 주면 Esc가 목록에 닿지 않았다)
+    if (!open || !at) return;
+    items.current[0]?.focus({ preventScroll: true });
     const off = (e: MouseEvent) => {
       if (wrap.current?.contains(e.target as Node) || pop.current?.contains(e.target as Node)) return;
       setOwn(false);
@@ -109,7 +111,7 @@ export function Menu({
     };
     document.addEventListener('mousedown', off);
     return () => document.removeEventListener('mousedown', off);
-  }, [open]);
+  }, [open, at]);
 
   const close = () => {
     setOpen(false);

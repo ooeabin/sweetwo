@@ -363,7 +363,7 @@ test('금융 일정: 캘린더에 금액을 메모한 일정만, 달마다 넘�
   // 그 달에 금액을 메모한 일정만, 달 머리 “10월 ⌄”로 달을 옮긴다(요일은 빼고 날짜 + 금액)
   await expect(page.getByRole('button', { name: /2026년 10월, 달 고르기/ })).toBeVisible();
   await expect(page.locator('.hg-listrow', { hasText: '어머니 생신' })).toContainText(
-    '10월 20일, 300,000원',
+    '10/20(화), 300,000원',
   );
   // 다른 달로 가면 ‘이번 달’ 버튼으로 돌아온다
   await goCalMonth(page, 2026, 11);
