@@ -320,8 +320,9 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
   await expect(add.getByRole('button', { name: '직접 입력', exact: true })).toBeVisible();
   await add.getByRole('button', { name: '펀드', exact: true }).click();
   // 2026-12-22 사용자 결정 ‘화면 넘기지 말고’: 같은 시트에서 금액까지 받고 그 자리에서 파일이 생긴다
-  // 금액 단계에서는 시트 제목이 ‘얼마 입력할까요?’로 바뀐다
-  const amountStep = page.getByRole('dialog', { name: '얼마 입력할까요?' });
+  // 2026-12-29 사용자 결정: 금액 단계 시트 제목은 고른 칩 이름 + ‘ 금액’
+  const amountStep = page.getByRole('dialog', { name: '펀드 금액' });
+  await expect(page.getByRole('dialog', { name: '얼마 입력할까요?' })).toHaveCount(0);
   await amountStep.getByRole('textbox', { name: '금액' }).fill('2500000');
   await amountStep.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/assets\/items\?grp=invest(&who=me)?$/);
@@ -332,6 +333,35 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
     name: '펀드',
     amount: 2_500_000,
   });
+
+  // 2026-12-29 사용자 결정: 직접 입력은 입력한 이름(앞뒤 공백 뺀)이 제목이 되고,
+  // 금액 단계에서 ‘이전’으로 이름만 고쳐 다시 ‘다음’하면 금액은 그대로 남는다
+  await invest.locator('.hg-addrow').click();
+  const add2 = page.getByRole('dialog', { name: '어떤 파일을 추가할까요?' });
+  await add2.getByRole('button', { name: '직접 입력', exact: true }).click();
+  const nameStep = page.getByRole('dialog', { name: '이름을 정해주세요' });
+  await nameStep.getByRole('textbox', { name: '이름' }).fill('  여행 펀드 ');
+  await nameStep.getByRole('button', { name: '다음' }).click();
+  const customAmount = page.getByRole('dialog', { name: '여행 펀드 금액' });
+  await customAmount.getByRole('textbox', { name: '금액' }).fill('700000');
+  await customAmount.getByRole('button', { name: '이전' }).click();
+  await nameStep.getByRole('textbox', { name: '이름' }).fill('여행 준비 펀드');
+  // Enter로 넘어가도 같은 결과
+  await nameStep.getByRole('textbox', { name: '이름' }).press('Enter');
+  const renamedAmount = page.getByRole('dialog', { name: '여행 준비 펀드 금액' });
+  await expect(renamedAmount.getByRole('textbox', { name: '금액' })).toHaveValue(/700,?000/);
+  // 종류 고르기까지 돌아가 다른 종류를 고르면 앞 금액이 새지 않는다
+  await renamedAmount.getByRole('button', { name: '이전' }).click();
+  await nameStep.getByRole('button', { name: '이전' }).click();
+  await add2.getByRole('button', { name: '직접 입력', exact: true }).click();
+  await expect(nameStep.getByRole('textbox', { name: '이름' })).toHaveValue('');
+  await nameStep.getByRole('textbox', { name: '이름' }).fill('여행 준비 펀드');
+  await nameStep.getByRole('button', { name: '다음' }).click();
+  await expect(renamedAmount.getByRole('textbox', { name: '금액' })).toHaveValue('');
+  await renamedAmount.getByRole('textbox', { name: '금액' }).fill('700000');
+  await renamedAmount.getByRole('button', { name: '저장하기' }).click();
+  await expect.poll(() => db.assets.at(-1)?.name).toBe('여행 준비 펀드');
+  expect(db.assets.at(-1)).toMatchObject({ grp: 'invest', kind: 'other', amount: 700_000 });
 });
 
 test('옛 F-01b 주소(/assets/trend)는 F-01로', async ({ page }) => {
@@ -413,7 +443,7 @@ test('빈 상태도 폴더 홈(2026-12-21 사용자 결정 “폴더 화면이 �
   await page.getByRole('button', { name: '파일 추가' }).click();
   const fileAdd = page.getByRole('dialog', { name: '어떤 파일을 추가할까요?' });
   await fileAdd.getByRole('button', { name: '입출금 통장', exact: true }).click();
-  const amountStep2 = page.getByRole('dialog', { name: '얼마 입력할까요?' });
+  const amountStep2 = page.getByRole('dialog', { name: '입출금 통장 금액' });
   await amountStep2.getByRole('textbox', { name: '금액' }).fill('1000000');
   await amountStep2.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.assets.length).toBe(1);
