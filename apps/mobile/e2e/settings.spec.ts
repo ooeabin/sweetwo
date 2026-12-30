@@ -557,9 +557,9 @@ test('연결 해제 요청(S-12a·c): 지워지는 것, “연결 해제” 입�
   await expect(page.getByText('예빈님이 확인하거나 14일이 지나면 해제돼요')).toBeVisible();
   await expect(page.getByText(/30일 안에는 다시 연결/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: '데이터 내보내기' })).toBeVisible();
-  // 데이터 내보내기 → S-18, 뒤로 = 이 화면(S3-07)
+  // 데이터 내보내기 → S-18a(2026-12-30 S-18에서 떼어 냄), 뒤로 = 이 화면(S3-07)
   await page.getByRole('button', { name: '데이터 내보내기' }).click();
-  await expect(page).toHaveURL(/\/settings\/data$/);
+  await expect(page).toHaveURL(/\/settings\/data\/export$/);
   await page
     .getByRole('button', { name: /연결 해제|뒤로/ })
     .first()
@@ -877,7 +877,11 @@ test('데이터(S-18): 내보내기 zip, 사용 기록 보내기, 휴지통 개�
   myStock(db, { visibility: 'all' });
   await page.goto('/settings/data');
   await expect(page.getByRole('button', { name: /휴지통/ })).toContainText('0개');
-  await expect(page.getByText(/사진은 내보내기에 들어가지 않아요/)).toBeVisible();
+  // 2026-12-30 승인 시안: S-18은 목록(내보내기 › / 휴지통 / 사용 기록 / 계정 삭제), 보조 문구 없음
+  await expect(page.getByRole('button', { name: '데이터 내보내기' })).toBeVisible();
+  await expect(page.getByText('사진은 내보내기에 들어가지 않아요')).toHaveCount(0);
+  await expect(page.getByText('앱을 고치는 데만 써요')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '내보내기', exact: true })).toHaveCount(0);
   await axe(page);
   const toggle = page.getByRole('switch', { name: '사용 기록 보내기' });
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
@@ -902,7 +906,8 @@ test('데이터(S-18): PDF 요약(자산 요약 + 연간 요약)', async ({ page
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   myStock(db, { visibility: 'all' });
-  await page.goto('/settings/data');
+  await page.goto('/settings/data/export');
+  await expect(page.getByRole('heading', { name: '데이터 내보내기' })).toBeVisible();
   await page.getByRole('radio', { name: 'PDF 요약' }).click();
   await expect(page.getByRole('radio', { name: 'PDF 요약' })).toBeChecked();
   await axe(page);
@@ -1217,8 +1222,8 @@ test('계정 삭제(S-18b) ‘데이터 내보내기’ → 내보내면 S-18b�
   seed(db);
   await page.goto('/settings/data/delete');
   await page.getByRole('button', { name: '데이터 내보내기' }).click();
-  await expect(page).toHaveURL(/\/settings\/data\?from=delete$/);
-  await expect(page.getByRole('button', { name: '계정 삭제', exact: true }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/settings\/data\/export\?from=delete$/);
+  await expect(page.getByRole('button', { name: '내보내기', exact: true })).toBeVisible();
   // 웹 본인 확인(다시 로그인) 뒤 돌아온 것처럼
   const dl = page.waitForEvent('download');
   await page.goto('/settings/data?export=joint&format=csv&from=delete');

@@ -97,7 +97,7 @@ export function S18bDelete() {
     >
       <div className="hg-row">
         {/* 내보내고 나면 이 화면으로 돌아옴(25 S-18 5번, 2026-11-12 QA 11구간 D3). 다시 로그인을 거쳐도 남게 주소에 */}
-        <Button variant="secondary" onClick={() => nav('/settings/data?from=delete')}>
+        <Button variant="secondary" onClick={() => nav('/settings/data/export?from=delete')}>
           {copy.exportFirst}
         </Button>
       </div>
