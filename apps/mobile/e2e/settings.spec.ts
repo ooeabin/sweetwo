@@ -157,18 +157,14 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   // 알림 이메일(S-11b, 2026-11-04 줄 → 화면): 형식 오류면 저장 안 됨
   await page.getByRole('button', { name: /알림 이메일/ }).click();
   await expect(page).toHaveURL(/\/settings\/me\/email$/);
-  // 2026-12-30 승인 시안: S-11c와 같은 한 화면 입력(머리 제목 + 보이는 이름표 + 늘 보이는 도움말)
-  await expect(page.getByRole('heading', { name: '알림 이메일 수정' })).toBeVisible();
+  // 2026-12-30 승인 시안: S-11c와 같은 한 화면 입력(머리 제목 + 보이는 이름표. 늘 보이던 도움말은 같은 날 없앰)
+  await expect(page.getByRole('heading', { name: '알림 이메일' })).toBeVisible();
   const email = page.getByRole('textbox', { name: '알림 받을 이메일' });
-  await expect(email).toHaveAccessibleDescription('로그인 이메일은 바뀌지 않아요');
-  await expect(page.getByText('로그인 이메일은 바뀌지 않아요')).toBeVisible();
+  await expect(page.getByText('로그인 이메일은 바뀌지 않아요')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await email.fill('chanwoo@');
   await expect(page.getByText('이메일 주소를 다시 확인해 주세요')).toBeVisible();
-  await expect(page.getByText('로그인 이메일은 바뀌지 않아요')).toBeVisible();
-  await expect(email).toHaveAccessibleDescription(
-    '이메일 주소를 다시 확인해 주세요 로그인 이메일은 바뀌지 않아요',
-  );
+  await expect(email).toHaveAccessibleDescription('이메일 주소를 다시 확인해 주세요');
   await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await axe(page);
   // 입력하다 ‹로 나가면 확인(확인창 기준 ②), 이어서 쓰면 그대로
@@ -196,7 +192,7 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
 
   // 이름(S-11a)
   await page.getByRole('button', { name: /이름/ }).click();
-  await expect(page.getByRole('heading', { name: '이름 수정' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '이름' })).toBeVisible();
   await expect(page.getByText('이름 또는 애칭', { exact: true })).toBeVisible();
   const nickname = page.getByRole('textbox', { name: '이름 또는 애칭', exact: true });
   await expect(nickname).toHaveValue('찬우');
@@ -380,7 +376,6 @@ test('출생연도(S-11i): 처음 입력은 고른 해 없이, 기존 값은 바
   await expect(page.getByRole('heading', { name: '출생연도', exact: true })).toBeVisible();
   const line = page.getByRole('button', { name: '출생연도, 연도 선택' });
   await expect(line).toBeVisible();
-  await expect(page.getByText('또래 가구와 자산을 비교할 때 사용해요.')).toBeVisible();
   const saveBtn = page.getByRole('button', { name: '저장하기' });
   await expect(saveBtn).toBeDisabled();
   await axe(page);
@@ -408,7 +403,7 @@ test('출생연도(S-11i): 처음 입력은 고른 해 없이, 기존 값은 바
 
   // 기존 값: 제목 “출생연도 수정”, 값이 보이고 시트도 그 해가 골라진 채, 같은 해면 저장 꺼짐
   await page.goto('/settings/me/birth-year');
-  await expect(page.getByRole('heading', { name: '출생연도 수정' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: '출생연도' })).toBeVisible();
   await expect(page.getByRole('button', { name: '출생연도, 1994년' })).toBeVisible();
   await expect(saveBtn).toBeDisabled();
   await page.getByRole('button', { name: '출생연도, 1994년' }).click();
@@ -438,7 +433,8 @@ test('우리 둘 정보(S-12): 연결됨 예비부부 결혼 예정일 D-day', a
   await expect(page.getByText('찬우 예빈')).toBeVisible();
   await expect(page.getByText('연결됨', { exact: true })).toBeVisible();
   await expect(page.getByText('결혼 예정일')).toBeVisible();
-  await expect(page.getByText('2027년 1월 9일')).toBeVisible();
+  // 2026-12-30 앱 공통 날짜 꼴(core formatSlashDowYear)
+  await expect(page.getByText('2027. 1/9(토)')).toBeVisible();
   await expect(page.getByText('D-94')).toBeVisible();
   await expect(page.getByText('초대 코드')).toHaveCount(0);
   await axe(page);

@@ -62,7 +62,6 @@ export function S11bNotifyEmail() {
             value={v}
             onChange={(e) => setValue(e.target.value)}
             error={error}
-            note={copy.notifyEmailHelp}
           />
         </FormSection>
       </FormScreen>

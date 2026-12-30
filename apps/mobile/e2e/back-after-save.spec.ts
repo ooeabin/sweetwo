@@ -51,7 +51,7 @@ test('내 이름 고치고 저장하면, 뒤로는 같은 화면이 아니라 �
   await page.getByRole('button', { name: /^내 정보/ }).click();
   await expect(headTitle(page)).toHaveText('내 정보');
   await page.getByRole('button', { name: /^이름/ }).click();
-  await expect(page.getByRole('heading', { name: '이름 수정' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '이름' })).toBeVisible();
   await page.getByLabel('이름 또는 애칭', { exact: true }).fill('찬우2');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(headTitle(page)).toHaveText('내 정보');
