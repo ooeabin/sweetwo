@@ -9,7 +9,7 @@ import {
   ListRow,
   SectionHeader,
 } from '@sweetwo/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PersonDot } from '../../../shared/person';
 import { track } from '../../../shared/analytics';
@@ -62,6 +62,16 @@ export function F01Summary() {
    * 바로 폴더만 추가되게 하자”): 어떤 쪽 시트를 열었는지
    */
   const [addSide, setAddSide] = useState<AssetSide | null>(null);
+  // 2026-12-30 사용자 결정 ‘안 쓰이는 화면 정리’: 전체 화면 F-03(/assets/new)을 없애고, 밖에서 들어오던 입구
+  // (자산 순위·홈 티저 ‘자산 입력하기’, 넓은 창 ‘+ 추가’, 검색 명령)는 `?add=asset|debt`로 이 시트를 바로 연다
+  const addParam = params.get('add');
+  useEffect(() => {
+    if (addParam !== 'asset' && addParam !== 'debt') return;
+    setAddSide(addParam);
+    const next = new URLSearchParams(params);
+    next.delete('add');
+    setParams(next, { replace: true });
+  }, [addParam]); // eslint-disable-line react-hooks/exhaustive-deps
   // 고른 폴더(확인을 눌러야 만들어진다, 2026-12-22)
   const [pickedGrp, setPickedGrp] = useState<string | null>(null);
   // 2026-12-22 ‘전체 탭은 목록’: 줄을 누르면 화면을 넘기지 않고 금액 시트

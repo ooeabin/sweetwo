@@ -26,13 +26,7 @@ const CASES: [string, string, (p: Page) => ReturnType<Page['getByText']>, RegExp
     (p) => p.getByRole('button', { name: '자산 입력하고 순위 보기' }),
     /\/assets$/,
   ],
-  [
-    '빠르게 입력하기',
-    '/assets/quick',
-    (p) => p.getByRole('heading', { name: '빠르게 입력하기' }),
-    /\/assets$/,
-  ],
-  ['자산 추가', '/assets/new', (p) => p.getByRole('heading', { name: '자산 추가' }), /\/assets$/],
+  // 2026-12-30 F-03 자산 추가·F-03q 빠르게 입력하기 화면은 없앰(폴더 홈의 시트로)
   ['알림', '/notifications', (p) => p.getByText('새 알림이 없어요'), /\/$/],
 ];
 
