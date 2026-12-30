@@ -79,8 +79,11 @@ test('사진 주소가 안 열리면 깨진 그림 대신 기본 고양이: 설�
   await expect(profile.locator('img')).toHaveAttribute('src', /avatar-cat-yellow/);
 
   await page.goto('/settings/me');
-  // 2026-12-28 사용자 결정 ‘프로필 사진 직접 등록 제거, 지정된 사진으로 고정’: 큰 고양이 그림만 보인다
-  const big = page.locator('.hg-avatar--xl').first();
+  // 2026-12-28 사용자 결정 ‘프로필 사진 직접 등록 제거, 지정된 사진으로 고정’: 고양이 그림만 보인다.
+  // 2026-12-30 사용자 승인 ‘S-11 내 정보 개선’: 가운데 큰 원 대신 이름 줄 왼쪽 40
+  await expect(page.locator('.hg-avatar--xl')).toHaveCount(0);
+  const big = page.getByRole('button', { name: /^이름/ }).locator('.hg-avatar--lg');
+  await expect(big).toHaveCSS('width', '40px');
   await expect(big.locator('img')).toHaveAttribute('src', /avatar-cat-yellow/);
   await expect
     .poll(() => big.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
