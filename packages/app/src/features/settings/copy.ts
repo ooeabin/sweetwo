@@ -113,6 +113,29 @@ export const copy = {
     wedding_planned: '결혼식은 언제예요?',
     dating_start: '연애를 시작한 날은 언제예요?',
   },
+  // 2026-12-30 사용자 승인 시안 ‘두 사람 사이 FormScreen’: 머리 제목 = 화면 이름(줄 이름 ‘두 사람 사이’), 질문은 섹션 제목
+  marriageNowQ: '현재 두 사람은 어떤 사이예요?',
+  // 연애 중으로 바꿀 때, 저장된 결혼 날짜가 있을 때만(지워지는 정보 안내)
+  marriageClearNote: {
+    married: '저장하면 결혼한 날이 지워져요. 연애를 시작한 날은 그대로예요.',
+    engaged: '저장하면 결혼식 날짜가 지워져요. 연애를 시작한 날은 그대로예요.',
+  },
+  // 결혼했어요·결혼 준비 중으로 바꿀 때, 저장된 결혼 날짜가 있을 때만(다음 화면에서 바뀜)
+  marriageReplaceNote: {
+    married: '다음 화면에서 결혼한 날을 저장하면 기존 결혼 날짜가 바뀌어요.',
+    engaged: '다음 화면에서 결혼 예정일을 저장하면 기존 결혼 날짜가 바뀌어요.',
+  },
+  // S-11h 머리 제목과 섹션 제목(같은 시안). 시트 제목·화면 읽기 이름은 위 relationDateQ 질문 그대로
+  relationDateTitle: {
+    wedding_done: '결혼한 날 수정',
+    wedding_planned: '결혼 예정일',
+    dating_start: '연애 시작일 수정',
+  },
+  relationDateSection: {
+    wedding_done: '결혼한 날',
+    wedding_planned: '결혼식 날짜',
+    dating_start: '연애를 시작한 날',
+  },
   weddingUndecided: '아직 안 정했어요',
   relationDateLater: '나중에 입력할게요',
   pastOnly: '오늘까지의 날짜를 넣어 주세요', // [확인 필요] O-12와 같음

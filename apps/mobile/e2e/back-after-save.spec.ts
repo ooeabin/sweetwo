@@ -29,17 +29,18 @@ test('두 사람 사이 → 결혼한 날(2단계)을 저장하면, 뒤로는 �
   await expect(headTitle(page)).toHaveText('내 정보');
 
   await page.getByRole('button', { name: /^두 사람 사이/ }).click();
-  await expect(page.getByRole('heading', { name: '두 사람은 어떤 사이예요?' })).toBeVisible();
-  // 지금 값(결혼했어요)과 다른 사이를 고르면 날짜 단계로 간다
+  await expect(page.getByRole('heading', { name: '현재 두 사람은 어떤 사이예요?' })).toBeVisible();
+  // 지금 값(결혼했어요)과 다른 사이를 고르고 ‘다음’을 누르면 날짜 단계로 간다(2026-12-30 고르기만으로는 안 넘어감)
   await page.getByRole('radio', { name: '결혼 준비 중이에요' }).click();
-  await expect(page.getByRole('heading', { name: /언제예요\?$/ })).toBeVisible();
+  await page.getByRole('button', { name: '다음' }).click();
+  await expect(headTitle(page)).toHaveText('결혼 예정일');
   await page.getByRole('button', { name: /^(아직 안 정했어요|나중에 입력할게요)$/ }).click();
 
   // 저장하고 내 정보로 돌아옴
   await expect(headTitle(page)).toHaveText('내 정보');
   // 뒤로: 고르는 화면(두 사람 사이)이 아니라 설정으로 — 흐름은 기록에 남지 않는다
   await page.goBack();
-  await expect(page.getByRole('heading', { name: '두 사람은 어떤 사이예요?' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '현재 두 사람은 어떤 사이예요?' })).toHaveCount(0);
   await expect(headTitle(page)).toHaveText('설정');
 });
 

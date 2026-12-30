@@ -130,7 +130,7 @@ test('S-11: 연애를 시작한 날 줄은 늘 보이고(결혼했어요도), S-
   await expect(wedding.or(row).locator('.hg-lead, img')).toHaveCount(0);
   await row.click();
   await expect(page).toHaveURL(/\/settings\/me\/wedding\?ask=dating$/);
-  await heading(page, '연애를 시작한 날은 언제예요?');
+  await heading(page, '연애 시작일 수정');
   await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await expect(page.getByRole('button', { name: '나중에 입력할게요' })).toHaveCount(0);
   await axe(page);
@@ -143,6 +143,114 @@ test('S-11: 연애를 시작한 날 줄은 늘 보이고(결혼했어요도), S-
     dating_start_date: '2022-01-15',
   });
   await expect(row).toContainText('2022년 1월 15일');
+});
+
+// 2026-12-30 사용자 승인 시안 ‘두 사람 사이 FormScreen’: 고르기만으로는 저장·이동하지 않고 아래 주 버튼으로 확정
+test('S-11g: 지금 값이면 저장 꺼짐, 연애 중은 결혼 날짜가 있을 때만 안내 + 저장하기로 반영', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seedSettings(db);
+  await mockV22Settings(page, db, NOW);
+  await page.goto('/settings/me');
+  await page.getByRole('button', { name: /^두 사람 사이/ }).click();
+  await expect(page).toHaveURL(/\/settings\/me\/marriage$/);
+  await heading(page, '현재 두 사람은 어떤 사이예요?');
+  const save = page.getByRole('button', { name: '저장하기' });
+  await expect(save).toBeDisabled();
+  await page.getByRole('radio', { name: '연애 중이에요' }).click();
+  // 고르기만으로는 저장·이동하지 않는다
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/\/settings\/me\/marriage$/);
+  expect(db.space?.marriage_status).toBe('married');
+  await expect(
+    page.getByRole('status').filter({ hasText: '저장하면 결혼한 날이 지워져요' }),
+  ).toBeVisible();
+  await axe(page);
+  // 지금 값으로 되돌리면 다시 꺼짐, 안내도 사라짐
+  await page.getByRole('radio', { name: '결혼했어요' }).click();
+  await expect(save).toBeDisabled();
+  await expect(page.getByText('저장하면 결혼한 날이 지워져요')).toHaveCount(0);
+  await page.getByRole('radio', { name: '연애 중이에요' }).click();
+  await save.click();
+  await expect(page).toHaveURL(/\/settings\/me$/);
+  expect(db.space).toMatchObject({ marriage_status: 'dating', wedding_date: null });
+});
+
+test('S-11g: 결혼 날짜가 없으면 연애 중으로 바꿔도 지워지는 정보 안내 없음', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seedSettings(db);
+  Object.assign(db.space ?? {}, { wedding_date: null });
+  await mockV22Settings(page, db, NOW);
+  await page.goto('/settings/me/marriage');
+  await page.getByRole('radio', { name: '연애 중이에요' }).click();
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeEnabled();
+  await expect(page.getByText(/지워져요/)).toHaveCount(0);
+  // 결혼 준비 중도 기존 날짜가 없으면 바뀐다는 안내 없이 ‘다음’
+  await page.getByRole('radio', { name: '결혼 준비 중이에요' }).click();
+  await expect(page.getByRole('button', { name: '다음' })).toBeEnabled();
+  await expect(page.getByText(/기존 결혼 날짜/)).toHaveCount(0);
+});
+
+test('S-11g → S-11h: ‘다음’으로 날짜 단계, 뒤로 와도 선택 유지, 고른 채 떠나면 확인창', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seedSettings(db);
+  await mockV22Settings(page, db, NOW);
+  await page.goto('/settings/me');
+  await page.getByRole('button', { name: /^두 사람 사이/ }).click();
+  await page.getByRole('radio', { name: '결혼 준비 중이에요' }).click();
+  await expect(
+    page.getByText('다음 화면에서 결혼 예정일을 저장하면 기존 결혼 날짜가 바뀌어요.'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: '다음' }).click();
+  await heading(page, '결혼 예정일');
+  await heading(page, '결혼식 날짜');
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
+  await axe(page);
+  // 날짜를 안 골랐으면 ‹는 묻지 않고 두 사람 사이로, 고른 것은 그대로
+  await page.getByRole('button', { name: /뒤로/ }).first().click();
+  await heading(page, '현재 두 사람은 어떤 사이예요?');
+  await expect(page.getByRole('radio', { name: '결혼 준비 중이에요' })).toBeChecked();
+  await expect(page.getByRole('button', { name: '다음' })).toBeEnabled();
+  expect(db.space?.marriage_status).toBe('married');
+  // 고른 채 ‹ → 확인창
+  await page.getByRole('button', { name: /뒤로/ }).first().click();
+  await expect(page.getByRole('alertdialog', { name: '그만둘까요?' })).toBeVisible();
+  await page.getByRole('button', { name: '이어서 쓸게요' }).click();
+  // 다시 다음 → 날짜 고르고 저장 → 내 정보
+  await page.getByRole('button', { name: '다음' }).click();
+  await pickDate(page, '결혼식은 언제예요?', '2027-05-15');
+  await page.getByRole('button', { name: '저장하기' }).click();
+  await expect(page).toHaveURL(/\/settings\/me$/);
+  expect(db.space).toMatchObject({ marriage_status: 'engaged', wedding_date: '2027-05-15' });
+});
+
+test('S-11h 직접 수정: 날짜를 바꾸기 전에는 저장 꺼짐, 바꾼 채 떠나면 확인창', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seedSettings(db);
+  await mockV22Settings(page, db, NOW);
+  await page.goto('/settings/me');
+  await page.getByRole('button', { name: /^결혼한 날/ }).click();
+  await heading(page, '결혼한 날 수정');
+  const save = page.getByRole('button', { name: '저장하기' });
+  await expect(save).toBeDisabled();
+  await pickDate(page, '결혼한 날은 언제예요?', '2026-10-20');
+  await expect(page.getByRole('alert')).toHaveText('오늘까지의 날짜를 넣어 주세요');
+  await expect(save).toBeDisabled();
+  await pickDate(page, '결혼한 날은 언제예요?', '2025-06-01');
+  await expect(save).toBeEnabled();
+  await page.getByRole('button', { name: /뒤로/ }).first().click();
+  await expect(page.getByRole('alertdialog', { name: '그만둘까요?' })).toBeVisible();
+  await page.getByRole('button', { name: '이어서 쓸게요' }).click();
+  await save.click();
+  await expect(page).toHaveURL(/\/settings\/me$/);
+  expect(db.space).toMatchObject({ marriage_status: 'married', wedding_date: '2025-06-01' });
 });
 
 test('홈 머리는 늘 워드마크 하나(2026-12-10 사용자 결정 “그냥 영어 로고 항상 고정”)', async ({
