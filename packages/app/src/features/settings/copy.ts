@@ -284,12 +284,12 @@ export const copy = {
   // S-18 데이터
   data: '데이터',
   exportTitle: '내보내기',
+  exportScreen: '데이터 내보내기', // S-18 줄 이름 = S-18a 머리 제목(2026-12-30)
   scope: { mine: '내 데이터', joint: '공동 데이터' } as Record<string, string>,
   scopeLabel: '범위', // [확인 필요]
   formatCsv: '엑셀(CSV)',
   formatPdf: 'PDF 요약',
   formatLabel: '형식', // [확인 필요]
-  noPhotos: '사진은 내보내기에 들어가지 않아요',
   doExport: '내보내기',
   exporting: '파일을 만들고 있어요',
   exportingBar: '파일 만드는 중', // 2026-12-14 S-18 처리 중 막대(BusyBar)의 화면 읽기 이름, 제목과 같은 뜻
@@ -297,12 +297,10 @@ export const copy = {
   exportFailed: '파일을 만들지 못했어요. 잠시 뒤 다시 해 주세요',
   retry: '다시 시도',
   exported: '파일을 저장했어요', // [확인 필요]
-  pinQ: 'PIN을 입력해 주세요', // [확인 필요] 내보내기 본인 확인
   pinWrong: 'PIN이 맞지 않아요', // [확인 필요]
   confirmMe: '확인', // [확인 필요]
   trashCount: (n: number) => `${n}개`,
   analytics: '사용 기록 보내기',
-  analyticsSub: '앱을 고치는 데만 써요',
   deleteAccount: '계정 삭제',
   // 파일에 생성일. 이름은 영문(일부 브라우저가 한글·띄어쓰기 이름을 버림)
   fileName: (scope: string, date: string) => `sweetwo-${scope}-${date}.zip`,
@@ -372,6 +370,7 @@ export const copy = {
   deleteRestore: '30일 안에 다시 로그인하면 복구돼요',
   deleteWith: (p: string) => `${p}로 확인하고 삭제`,
   deleteQ: '계정을 삭제할까요?', // [확인 필요] 확인 Modal 제목
+  deleteSection: '계정을 삭제하면', // 2026-12-30 승인 시안: 한 화면 입력 묶음 제목
   deleteConfirm: '계정을 삭제할게요', // 13 15번, 2026-11-12 QA 11구간 D3
   deletedNotice: (md: string) =>
     `계정 삭제 요청을 받았어요. ${md}까지 다시 로그인하면 취소할 수 있어요`,
@@ -398,7 +397,7 @@ export const copy = {
     etc: '기타',
   } as Record<string, string>,
   bodyLabel: '내용',
-  bodyHelp: '금액이나 계좌번호는 입력하지 않아도 돼요', // [확인 필요]
+  bodyPlaceholder: '어떤 점이 불편했는지 알려 주세요', // [확인 필요] 2026-12-30 승인 시안(예전 보조 “금액이나 계좌번호는 입력하지 않아도 돼요”는 없앰)
   attachApp: '앱 정보 함께 보내기',
   attachAppSub: '앱 버전, OS, 우리 둘 상태. 금액과 메모는 보내지 않아요', // [확인 필요]
   sendInquiry: '보내기',
@@ -452,7 +451,7 @@ export const copy = {
   widgetAmountsHelp: '이 기기에만 적용돼요. 금액 가리기 중에는 가려요',
   widgetGoal: '위젯에 보일 저축·투자',
   widgetGoalDefault: '대표 저축·투자',
-  widgetGoalDefaultSub: '홈 같이 모으기의 첫 칸을 보여 줘요',
+  widgetGoalDefaultSub: '월 수입 계획의 첫 저축·투자예요', // 2026-12-30: 홈 같이 모으기(H-10)는 없음
   // 2026-12-17 사용자 결정(모은 금액까지 없앰): 고를 때 보조 줄은 매달 모을 금액
   widgetGoalSub: (won: string) => `매달 ${won}`,
   widgetGoalNone: '모으는 중인 저축·투자가 없어요',
@@ -475,7 +474,8 @@ export const copy = {
     kind === 'fingerprint' ? '지문으로 풀기' : `${kind === 'face' ? 'Face ID' : 'Touch ID'}로 풀기`, // [확인 필요]
   autoLock: '자동 잠금',
   autoLockOptions: { 1: '1분', 5: '5분', 15: '15분', 0: '사용 안 함' } as Record<number, string>,
-  currentPin: '지금 PIN을 입력해 주세요', // [확인 필요]
+  currentPin: '지금 PIN을 입력해 주세요', // [확인 필요] 2026-12-30 승인 시안: 바텀 시트 제목
+  pinDigits: 'PIN 6자리', // 시트 안 칸 이름표
   devices: '로그인된 기기',
   thisDevice: '지금 이 기기',
   lastUsed: (md: string) => `${md}에 마지막으로 썼어요`, // [확인 필요]

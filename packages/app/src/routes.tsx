@@ -46,6 +46,7 @@ import {
   S12gReconnect,
   S15Security,
   S18Data,
+  S18aExport,
   S18bDelete,
   S19About,
   S19aInquiry,
@@ -417,6 +418,16 @@ export const routes: RouteObject[] = [
           </RequireAccount>
         ),
       }, // S-18 데이터
+      {
+        path: '/settings/data/export',
+        element: (
+          <RequireAccount>
+            <OnboardingGate>
+              <S18aExport />
+            </OnboardingGate>
+          </RequireAccount>
+        ),
+      }, // S-18a 데이터 내보내기(2026-12-30 S-18에서 떼어 냄)
       {
         path: paths.reconsent,
         element: (

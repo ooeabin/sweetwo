@@ -40,7 +40,7 @@ test('W-20 수입 추가하기: 저장하면 수입 기록으로 바로 돌아�
   // 2026-12-18: W-02 수입 줄을 없애 W-20b로 바로 간다
   await page.goto('/salary/money-in/list');
   await page.getByRole('button', { name: /수입 추가하기/ }).click();
-  await expect(page.getByRole('heading', { name: '추가 수입이 있나요?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '수입 추가' })).toBeVisible();
   // 칩은 미리 고른 값 없음, 받은 날은 오늘
   await expect(page.getByRole('button', { name: '상여' })).toHaveAttribute('aria-pressed', 'false');
   await expect(
@@ -91,7 +91,7 @@ test('템플릿에서 수입 추가 후 저장하면 입력한 사람의 수입�
   const recordsUrl = /\/salary\/money-in\/list$/;
   await expect(page).toHaveURL(recordsUrl);
   await page.getByRole('button', { name: '수입 추가하기' }).click();
-  await expect(page.getByRole('heading', { name: '추가 수입이 있나요?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '수입 추가' })).toBeVisible();
   await page.getByLabel('얼마를 받았어요?').fill('1000000');
   await page.getByRole('button', { name: '상여' }).click();
   await page.getByRole('button', { name: '저장하기' }).click();

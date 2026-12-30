@@ -54,6 +54,7 @@ const TABLE: [RegExp, string][] = [
   [/^\/settings\/notifications\/quiet$/, 'S-14a'],
   [/^\/settings\/security$/, 'S-15'],
   [/^\/settings\/data$/, 'S-18'],
+  [/^\/settings\/data\/export$/, 'S-18a'],
   [/^\/settings\/data\/delete$/, 'S-18b'],
   [/^\/settings\/about$/, 'S-19'],
   [/^\/settings\/help$/, 'S-20'],
