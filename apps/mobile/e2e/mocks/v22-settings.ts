@@ -30,7 +30,6 @@ export async function mockV22Settings(page: Page, db: MemDb, now: Date): Promise
   const meRow = db.me as Record<string, unknown>;
   if (meRow.push_kinds === undefined) meRow.push_kinds = {};
   if (meRow.rank_consent === undefined) meRow.rank_consent = false;
-  if (meRow.asset_share_default === undefined) meRow.asset_share_default = null;
 
   await page.route(`${SB}/**`, async (route) => {
     const req = route.request();
@@ -110,11 +109,7 @@ export async function mockV22Settings(page: Page, db: MemDb, now: Date): Promise
         Object.assign(r, { status: 'accepted', invite_code: 'K7M2QX' });
         return json(route, 'K7M2QX');
       }
-      // ── 자산 공개·순위 ──
-      if (fn === 'set_asset_share_default') {
-        meRow.asset_share_default = b.p_vis;
-        return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
-      }
+      // ── 순위 ──
       // 순위 본인 동의(2026-12-30, 서버 20270224090000): 켜기·끄기 모두 나에게만. 요청·수락(request_rank_consent)은 없앰
       if (fn === 'set_rank_consent') {
         v.calls.push({ fn, body: b });

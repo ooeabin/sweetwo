@@ -116,12 +116,11 @@ describe('순위 v2.2(06 7-8, 서버 networth_rank_pair)', () => {
     expect(pairRankBand([], 2026)).toBeNull();
     expect(rankBandOf(1966, 2026)).toBe('60s');
   });
-  it('공통 공개 항목만 넣음(20270224090000): 숨기기·총액만·공개 대기·휴지통·판 것은 내 것도 상대 것도 뺌', () => {
+  it('공통 공개 항목만 넣음(20270224090000): 숨기기·총액만·휴지통·판 것은 내 것도 상대 것도 뺌', () => {
     const rows = [
       { side: 'asset' as const, amount: 300_000_000 },
       { side: 'asset' as const, amount: 50_000_000, visibility: 'private' },
       { side: 'asset' as const, amount: 7_000_000, visibility: 'sum' },
-      { side: 'asset' as const, amount: 4_000_000, share_pending: true },
       { side: 'asset' as const, amount: 9_000_000, deleted_at: '2026-12-01T00:00:00Z' },
       { side: 'asset' as const, amount: 2_000_000, status: 'matured' },
       { side: 'debt' as const, amount: 61_400_000, visibility: 'all' },

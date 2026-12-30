@@ -28,7 +28,6 @@ function seed(db: MemDb) {
     onboarding_step: 'O-67',
     onboarding_done_at: '2026-08-20T01:00:00Z',
     space_id: 'space-1',
-    asset_share_default: 'all',
   });
   db.space = {
     id: 'space-1',

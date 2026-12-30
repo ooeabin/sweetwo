@@ -371,7 +371,6 @@ export type Database = {
           allowance: number | null
           analytics_off: boolean
           app_seen_at: string | null
-          asset_share_default: Database["public"]["Enums"]["asset_visibility"] | null
           avatar_path: string | null
           avatar_social_checked_at: string | null
           avatar_updated_at: string | null
@@ -421,7 +420,6 @@ export type Database = {
           allowance?: number | null
           analytics_off?: boolean
           app_seen_at?: string | null
-          asset_share_default?: Database["public"]["Enums"]["asset_visibility"] | null
           avatar_path?: string | null
           avatar_social_checked_at?: string | null
           avatar_updated_at?: string | null
@@ -470,7 +468,6 @@ export type Database = {
           allowance?: number | null
           analytics_off?: boolean
           app_seen_at?: string | null
-          asset_share_default?: Database["public"]["Enums"]["asset_visibility"] | null
           avatar_path?: string | null
           avatar_social_checked_at?: string | null
           avatar_updated_at?: string | null
@@ -555,7 +552,6 @@ export type Database = {
           quick: boolean
           rate_estimated: boolean
           realized_gain: number | null
-          share_pending: boolean
           side: Database["public"]["Enums"]["asset_side"]
           sold_at: string | null
           space_id: string
@@ -592,7 +588,6 @@ export type Database = {
           quick?: boolean
           rate_estimated?: boolean
           realized_gain?: number | null
-          share_pending?: boolean
           side: Database["public"]["Enums"]["asset_side"]
           sold_at?: string | null
           space_id: string
@@ -625,7 +620,6 @@ export type Database = {
           quick?: boolean
           rate_estimated?: boolean
           realized_gain?: number | null
-          share_pending?: boolean
           side?: Database["public"]["Enums"]["asset_side"]
           sold_at?: string | null
           space_id?: string
@@ -2528,45 +2522,6 @@ export type Database = {
         }
         Relationships: []
       }
-      rank_consent_request: {
-        Row: {
-          answered_at: string | null
-          created_at: string
-          expires_at: string
-          from_user: string
-          id: string
-          space_id: string
-          status: string
-        }
-        ComputedFields: never
-        Insert: {
-          answered_at?: string | null
-          created_at?: string
-          expires_at?: string
-          from_user: string
-          id?: string
-          space_id: string
-          status?: string
-        }
-        Update: {
-          answered_at?: string | null
-          created_at?: string
-          expires_at?: string
-          from_user?: string
-          id?: string
-          space_id?: string
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "rank_consent_request_space_id_fkey"
-            columns: ["space_id"]
-            isOneToOne: false
-            referencedRelation: "couple_space"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       rank_view: {
         Row: {
           id: string
@@ -3409,11 +3364,6 @@ export type Database = {
       allowance_editable: { Args: { p_owner: string; p_space: string }; Returns: boolean }
       amount_band: { Args: { v: number }; Returns: string }
       answer_access_request: { Args: { p_accept: boolean; p_id: string }; Returns: undefined }
-      answer_asset_share: {
-        Args: { p_vis: Database["public"]["Enums"]["asset_visibility"] }
-        Returns: number
-      }
-      answer_rank_consent: { Args: { p_accept: boolean; p_request: string }; Returns: string }
       answer_reconnect: { Args: { p_accept: boolean; p_block?: boolean }; Returns: string }
       apply_salary_change_row: { Args: { p_id: string }; Returns: boolean }
       apply_salary_changes: { Args: { p_today?: string; p_user?: string }; Returns: number }
@@ -3546,7 +3496,6 @@ export type Database = {
           allowance: number | null
           analytics_off: boolean
           app_seen_at: string | null
-          asset_share_default: Database["public"]["Enums"]["asset_visibility"] | null
           avatar_path: string | null
           avatar_social_checked_at: string | null
           avatar_updated_at: string | null
@@ -3609,7 +3558,6 @@ export type Database = {
           allowance: number | null
           analytics_off: boolean
           app_seen_at: string | null
-          asset_share_default: Database["public"]["Enums"]["asset_visibility"] | null
           avatar_path: string | null
           avatar_social_checked_at: string | null
           avatar_updated_at: string | null
@@ -4152,7 +4100,6 @@ export type Database = {
       push_kind_on: { Args: { p_kind: string; p_kinds: Json }; Returns: boolean }
       push_wanted: { Args: { p_prefs: Json; p_topic: string }; Returns: boolean }
       rank_age_band: { Args: { p_birth_year: number; p_year: number }; Returns: string }
-      rank_pair_consented: { Args: { p_space: string }; Returns: boolean }
       rank_self_consented: { Args: { p_user: string }; Returns: boolean }
       rank_shared_items: {
         Args: { p_space: string }
@@ -4200,7 +4147,6 @@ export type Database = {
         }[]
       }
       request_account_deletion: { Args: Record<PropertyKey, never>; Returns: string }
-      request_rank_consent: { Args: Record<PropertyKey, never>; Returns: string }
       request_reconnect: { Args: Record<PropertyKey, never>; Returns: undefined }
       request_unlink: { Args: { p_confirm: string }; Returns: string }
       restore_trash: { Args: { p_id: string; p_kind: string }; Returns: string }
@@ -4244,10 +4190,6 @@ export type Database = {
       send_weekly_summary: { Args: { p_today?: string }; Returns: number }
       server_track: {
         Args: { p_name: string; p_props: Json; p_space: string; p_user: string }
-        Returns: undefined
-      }
-      set_asset_share_default: {
-        Args: { p_vis: Database["public"]["Enums"]["asset_visibility"] }
         Returns: undefined
       }
       set_avatar: { Args: { p_path?: string }; Returns: undefined }
