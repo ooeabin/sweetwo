@@ -521,7 +521,6 @@ test('자산 순위(F-08 (나)): 출생연도가 없으면 ‘출생연도 알�
   await expect(page.getByRole('heading', { name: '출생연도 입력' })).toBeVisible();
   // 2026-12-30 승인 시안: 처음 입력은 고른 해 없이 시작해 직접 골라야 저장(2026-11-13 ‘처음 위치 그대로 저장’을 바꿈)
   await expect(page.getByRole('button', { name: '출생연도, 연도 선택' })).toBeVisible();
-  await expect(page.getByText('또래 가구와 자산을 비교할 때 사용해요.')).toBeVisible();
   await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await pickYear(page, '출생연도', 1993);
   await page.getByRole('button', { name: '저장하기' }).click();

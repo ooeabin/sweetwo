@@ -17,8 +17,9 @@ const axe = async (page: Page) => {
     r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
   ).toEqual([]);
 };
+// 2026-12-30 S-11h 머리 제목과 질문 섹션 제목이 같은 말(“결혼한 날”)일 수 있어 앞의 것(머리)만 본다
 const heading = (page: Page, name: string) =>
-  expect(page.getByRole('heading', { name })).toBeVisible();
+  expect(page.getByRole('heading', { name }).first()).toBeVisible();
 const next = (page: Page) => page.getByRole('button', { name: '다음' }).click();
 const shot = async (page: Page, name: string) => {
   const dir = process.env.SHOTS;
@@ -132,7 +133,7 @@ test('S-11: 연애를 시작한 날 줄은 늘 보이고(결혼했어요도), S-
   await expect(wedding.or(row).locator('.hg-lead, img')).toHaveCount(0);
   await row.click();
   await expect(page).toHaveURL(/\/settings\/me\/wedding\?ask=dating$/);
-  await heading(page, '연애 시작일 수정');
+  await heading(page, '연애를 시작한 날');
   await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await expect(page.getByRole('button', { name: '나중에 입력할게요' })).toHaveCount(0);
   await axe(page);
@@ -240,7 +241,7 @@ test('S-11h 직접 수정: 날짜를 바꾸기 전에는 저장 꺼짐, 바꾼 �
   await mockV22Settings(page, db, NOW);
   await page.goto('/settings/me');
   await page.getByRole('button', { name: /^결혼한 날/ }).click();
-  await heading(page, '결혼한 날 수정');
+  await heading(page, '결혼한 날');
   const save = page.getByRole('button', { name: '저장하기' });
   await expect(save).toBeDisabled();
   await pickDate(page, '결혼한 날은 언제예요?', '2026-10-20');

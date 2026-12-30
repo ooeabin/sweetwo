@@ -13,7 +13,7 @@ import {
   qk,
   renewInvite,
 } from '@sweetwo/api';
-import { daysBetween, formatDateFull, formatMonthDay, todayKst } from '@sweetwo/core';
+import { daysBetween, formatMonthDay, formatSlashDowYear, todayKst } from '@sweetwo/core';
 import { Badge, Button, ListRow, Modal, PageHeader, StickyBar } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -359,7 +359,7 @@ export function S12Couple() {
               label={engaged ? copy.weddingPlanned : copy.weddingDone}
               value={
                 <>
-                  {formatDateFull(wedding)}
+                  {formatSlashDowYear(wedding)}
                   {engaged && (
                     <>
                       {' '}
