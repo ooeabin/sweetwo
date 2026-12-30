@@ -5,6 +5,7 @@ import {
   updateMe,
 } from '@sweetwo/api';
 import {
+  formatYm,
   quickChips,
   salaryChangeImmediate,
   salaryChangeInput,
@@ -20,6 +21,7 @@ import {
   QuestionSkeleton,
   Toggle,
   YearMonthField,
+  YearMonthSheet,
 } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -42,10 +44,11 @@ const nextMonth = (ym: string) => {
 const ymOf = (ym: string) => ({ y: Number(ym.slice(0, 4)), m: Number(ym.slice(5, 7)) });
 
 // S-11c 내 월급(O-31과 같음, 25 ‘S-11c 날짜를 정한 월급 변경’ v2.2). 본인만.
-// 1단계: 금액 + 매달 달라요 + 월급날, 공개 고지 한 줄 + ‘바꾸기’(→ S-13 ① 시트), 관리하지 않는 쪽이면 “보내기도 같이 다시 계산해요”.
-// 금액이 바뀌면 2단계 “언제부터 이 금액이에요?”(연·월 휠, 처음 값 이번 달, 칩 ‘이번 달부터’ ‘다음 달부터’) + 선택 “언제까지예요?”
+// 한 화면: ‘월 실수령액’(금액 + 매달 달라요) + ‘월 수입일’. 저장된 값과 같으면 ‘저장하기’ 꺼짐(2026-12-30).
+// 금액이 바뀌면 “이 금액을 언제부터 적용할까요?”(칩 ‘이번 달(n월)’ ‘다음 달(n월)’ ‘직접 선택’ → 연·월 시트)
+// + 토글 ‘종료월 지정’ → 끝 달 한 줄
 // → schedule_salary_change(이번 사이클이면 서버가 바로 적용, 미래면 예약. 예약은 S-11 월급 줄 아래 회색 + ‘취소’).
-// 월급날·매달 달라요만 바뀌면 바로 저장. 저장 → Toast ‘되돌리기’(바로 적용 = 옛 금액으로 다시, 예약 = 예약 취소).
+// 월급날·매달 달라요만 바뀌면 바로 저장. 되돌리기 Toast는 없음(2026-12-04).
 export function S11cSalary() {
   // 저장하고 나갈 때는 되돌아간다(흐름을 기록에 남기지 않음, shared/flow-exit.ts)
   const exit = useFlowExit('/settings/me');
@@ -59,6 +62,8 @@ export function S11cSalary() {
   const [from, setFrom] = useState(thisMonth);
   const [hasUntil, setHasUntil] = useState(false);
   const [until, setUntil] = useState<string | null>(null);
+  // ‘직접 선택’ 칩이 여는 연·월 시트(앱 공통 YearMonthSheet)
+  const [pickFrom, setPickFrom] = useState(false);
   const [saving, setSaving] = useState(false);
   // 2026-12-04 사용자 결정 ‘확인창 기준’: 입력하다 ‹로 나가면 확인
   const leaveAsk = useLeaveConfirm();
@@ -70,6 +75,11 @@ export function S11cSalary() {
   const payday = day === undefined ? savedDay : day;
   const valid = value !== null && value >= 0 && (value === 0 || payday !== null);
   const amountChanged = value !== null && value !== (me.monthly_income ?? 0);
+  // 2026-12-30 사용자 승인: 저장된 값과 같으면 ‘저장하기’ 꺼짐(입력했다가 되돌려도 꺼짐)
+  const dirty = amountChanged || isVariable !== !!me.income_variable || payday !== savedDay;
+  const nextM = nextMonth(thisMonth);
+  const fromCustom = from !== thisMonth && from !== nextM;
+  const thisYear = Number(thisMonth.slice(0, 4));
   const refresh = () =>
     Promise.all(salaryChangeKeys.map((k) => qc.invalidateQueries({ queryKey: k })));
 
@@ -120,7 +130,7 @@ export function S11cSalary() {
   };
 
   const save = async () => {
-    if (saving || !valid || value === null) return;
+    if (saving || !valid || !dirty || value === null) return;
     if (amountChanged && !checked.success) return;
     setSaving(true);
     try {
@@ -178,13 +188,13 @@ export function S11cSalary() {
         }
         primary={{
           label: copy.save,
-          disabled: !valid || (amountChanged && !checked.success),
+          disabled: !valid || !dirty || (amountChanged && !checked.success),
           loading: saving,
         }}
         onSubmit={() => void save()}
       >
         {/* 2026-12-08 사용자 결정: ‘지금은 월급이 없어요’ 글자 버튼은 없앰 — 0원을 바로 입력하면 된다 */}
-        <FormSection title={copy.salaryQ}>
+        <FormSection title={copy.salaryTitle}>
           <FormAmount
             label={copy.salaryQ}
             sheetTitle={copy.salaryQ}
@@ -203,7 +213,7 @@ export function S11cSalary() {
             <span className="hg-consent__label">{copy.variable}</span>
           </button>
         </FormSection>
-        <FormSection title={copy.payday}>
+        <FormSection title={copy.paydayTitle}>
           <PaydayPicker
             label={copy.payday}
             value={payday}
@@ -214,30 +224,41 @@ export function S11cSalary() {
             hint={copy.paydayShortMonth}
           />
         </FormSection>
-        {/* 금액을 바꿨을 때만: 언제부터(2026-11-24 한 화면, 예전 두 번째 질문) */}
+        {/* 금액을 바꿨을 때만: 언제부터(2026-11-24 한 화면, 예전 두 번째 질문).
+            2026-12-30 사용자 승인: 칩 셋(이번 달·다음 달은 KST 오늘 기준 달 이름, ‘직접 선택’은 연·월 시트를 열고
+            고른 달이 그 뒤면 칩에 “2027년 1월”), 칩과 겹치던 연·월 한 줄은 없앰 */}
         {amountChanged && (
           <FormSection title={copy.fromQ}>
             <div className="hg-form__chips" role="group" aria-label={copy.fromLabel}>
               <Chip small selected={from === thisMonth} onClick={() => setFrom(thisMonth)}>
-                {copy.fromThis}
+                {copy.fromThis(ymOf(thisMonth).m)}
               </Chip>
-              <Chip
-                small
-                selected={from === nextMonth(thisMonth)}
-                onClick={() => setFrom(nextMonth(thisMonth))}
-              >
-                {copy.fromNext}
+              <Chip small selected={from === nextM} onClick={() => setFrom(nextM)}>
+                {copy.fromNext(ymOf(nextM).m)}
+              </Chip>
+              <Chip small selected={fromCustom} onClick={() => setPickFrom(true)}>
+                {fromCustom ? formatYm(from) : copy.fromCustom}
               </Chip>
             </div>
-            {/* key를 두지 않음: 값이 바뀔 때마다 휠을 새로 만들어 키보드 포커스를 잃었음(2026-11-14 R7). 칩으로 바꾼 값은 휠이 그 칸으로 굴림 */}
-            <YearMonthField
-              label={copy.fromLabel}
-              value={from}
-              onChange={(v) => v && setFrom(v)}
-              minYear={Number(thisMonth.slice(0, 4))}
-              maxYear={Number(thisMonth.slice(0, 4)) + 5}
-              error={fromErr}
-            />
+            {fromErr && (
+              <span className="hg-help is-error" role="alert">
+                {fromErr}
+              </span>
+            )}
+            {pickFrom && (
+              <YearMonthSheet
+                title={copy.fromLabel}
+                y={ymOf(from).y}
+                m={ymOf(from).m}
+                minYear={thisYear}
+                maxYear={thisYear + 5}
+                onClose={() => setPickFrom(false)}
+                onDone={(y, m) => {
+                  setFrom(`${y}-${String(m).padStart(2, '0')}`);
+                  setPickFrom(false);
+                }}
+              />
+            )}
             <Toggle
               label={copy.untilQ}
               checked={hasUntil}
@@ -251,8 +272,8 @@ export function S11cSalary() {
                 label={copy.untilLabel}
                 value={until ?? from}
                 onChange={setUntil}
-                minYear={Number(thisMonth.slice(0, 4))}
-                maxYear={Number(thisMonth.slice(0, 4)) + 5}
+                minYear={thisYear}
+                maxYear={thisYear + 5}
                 error={untilErr}
               />
             )}
