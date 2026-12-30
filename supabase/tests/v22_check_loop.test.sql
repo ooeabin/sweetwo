@@ -3,7 +3,7 @@
 -- 미래 날짜(2027)는 make_checklist(p_today)로, 늦은 확인은 실제 오늘 기준 지난 달·지지난 달로
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(38);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -52,8 +52,8 @@ select public.save_split(jsonb_build_array(
 ));
 
 -- ① 새 줄 기본값(2026-12-03 ‘어떻게 챙겨요?’를 없애 in_checklist 입력을 무시하고 늘 켬, 자동 줄도 없음)
-select is((select string_agg(kind::text || ':' || in_checklist || ':' || auto_pay, ',' order by sort) from public.split_line),
-  'saving:true:false,saving:true:false,custom:true:false,custom:true:false,custom:true:false', '① 줄 기본값(모든 줄이 확인 목록에, 자동 줄 없음)');
+select is((select string_agg(kind::text || ':' || in_checklist, ',' order by sort) from public.split_line),
+  'saving:true,saving:true,custom:true,custom:true,custom:true', '① 줄 기본값(모든 줄이 확인 목록에)');
 
 -- ⑧ 첫 사이클은 소급하지 않는다(D1). 2026-12-14 ADR 0014(‘체크는 언제든’)부터는 아무것도 만들지 않는 대신
 -- **다가오는 사이클** 목록을 미리 만든다 — 그래서 null이 아니고, 시작일이 이미 지난 사이클이 아니다
@@ -62,13 +62,7 @@ select ok((select min(cycle_start) from public.pay_checklist) >= public.kst_toda
   '⑧ 미리 만든 목록의 시작일은 오늘이거나 뒤(소급 없음)');
 select is((select checklist_from from public.salary_split), public.kst_today(), '⑧ 월급 계획 시작일 = 만든 날');
 
--- 줄 설정: 2026-12-02 자동 줄을 없애 auto_pay·auto_day는 보내와도 무시(bad_day 검사도 없앰)
-select lives_ok(format($$ select public.split_lines_configure(jsonb_build_array(
-    jsonb_build_object('id', %L, 'auto_pay', true, 'auto_day', 26),
-    jsonb_build_object('id', %L, 'auto_pay', true))) $$,
-  pg_temp.sl(auth.uid(), 'fixed'), pg_temp.sl(auth.uid(), 'saving', '여행')), '줄 설정 저장(자동 키는 무시)');
-select is((select auto_pay::text || ':' || coalesce(auto_day::text, '-') from public.split_line where id = pg_temp.sl(auth.uid(), 'fixed')),
-  'false:-', '자동 키를 보내도 손 줄 그대로');
+-- (줄 설정 자동 키 검사는 2026-12-30 auto_pay·auto_day 열을 지우며 뺌)
 -- save_split으로 금액을 바꿔도 설정은 같은 줄에서 이어받음
 select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'saving', 'goal_id', (select id from public.goal where template = 'home'), 'amount', 950000),
@@ -77,37 +71,28 @@ select public.save_split(jsonb_build_array(
   jsonb_build_object('kind', 'custom', 'name', '식비', 'category', 'living', 'in_checklist', false, 'amount', 880000),
   jsonb_build_object('kind', 'custom', 'name', '용돈', 'user_id', auth.uid(), 'in_checklist', false, 'amount', 350000)
 ));
-select is((select auto_pay from public.split_line where id = pg_temp.sl(auth.uid(), 'fixed')), false,
-  'save_split 뒤에도 손 줄(자동 줄 없앰)');
 reset role;
 
 -- ① 생성(2027년 3월 1일): 0원이 아닌 모든 줄(2026-12-03 목록에서 빼는 고르기를 없앰). 자동 줄도 없어 모두 손 줄(wait)
 select isnt(public.make_checklist((select space_id from public.app_user where id = '11111111-1111-1111-1111-111111111111'), null, '2027-03-01'), null, '① 3월 목록');
 select set_config('test.mar', pg_temp.cl('11111111-1111-1111-1111-111111111111', '2027-03-01')::text, true);
 select results_eq(
-  $$ select l.kind::text, l.auto, l.auto_due, l.state from public.pay_check_line l
+  $$ select l.kind::text, l.state from public.pay_check_line l
      where l.checklist_id = current_setting('test.mar')::uuid order by l.sort $$,
-  $$ values ('saving', false, null::date, 'wait'), ('saving', false, null::date, 'wait'),
-            ('custom', false, null::date, 'wait'), ('custom', false, null::date, 'wait'),
-            ('custom', false, null::date, 'wait') $$,
+  $$ values ('saving', 'wait'), ('saving', 'wait'), ('custom', 'wait'), ('custom', 'wait'), ('custom', 'wait') $$,
   '① 0원이 아닌 모든 줄, 자동 확인 없이 모두 사람이 확인');
 
 -- ② 2026-12-02 자동 줄 없앰: 자동으로 확인되는 줄이 없고(2026-12-17 모은 금액 개념도 없앰),
--- 달성·달성 알림도 없고 auto_confirm_due_lines는 늘 0
+-- 달성·달성 알림도 없다(auto_confirm_due_lines·auto_due_date는 2026-12-30 지움)
 select is((select count(*)::int from public.pay_check_line l
   where l.goal_id = (select id from public.goal where template = 'trip') and l.state = 'checked'), 0,
   '② 여행 줄은 자동으로 확인되지 않음');
 select is((select status::text from public.goal where template = 'trip'), 'active', '② 자동 달성 없음');
 select is((select count(*)::int from public.notification where kind = 'goal_achieved'), 0, '② 달성 알림 없음');
-select is(public.auto_confirm_due_lines('2027-03-26'), 0, '② 자동 확인은 늘 0');
 select is((select state from public.pay_check_line
   where id = pg_temp.line(current_setting('test.mar')::uuid, 'fixed')), 'wait', '② 사람이 확인할 줄로 남음');
 
--- ③ 나가는 날 계산(말일, 짧은 달, 사이클 끝)
-select is(public.auto_due_date('2027-02-25', '2027-03-24', 31::smallint), '2027-02-28'::date, '③ 말일(31) 2월은 28일');
-select is(public.auto_due_date('2027-02-25', '2027-03-24', 3::smallint), '2027-03-03'::date, '③ 월급날보다 앞이면 다음 달');
-select is(public.auto_due_date('2027-01-31', '2027-02-27', 30::smallint), '2027-02-27'::date, '③ 사이클 끝을 넘으면 끝 날');
-select is(public.auto_due_date('2027-01-25', '2027-02-24', null), '2027-01-25'::date, '③ null = 월급날');
+-- (③ 나가는 날 계산 auto_due_date는 2026-12-30 함수를 지움)
 
 -- ⑥ 알림: 손 줄(내 집 마련)이 있으면 월급날 알림 + 진행 소식 없음
 select is(public.send_morning_notifications('2027-03-01'), 1, '⑥ 확인할 줄 있음 → 월급날');
@@ -202,7 +187,6 @@ reset role;
 select is(public.cycle_day((select space_id from public.app_user where id = '33333333-3333-3333-3333-333333333333'),
   '33333333-3333-3333-3333-333333333333'), null, '⑦ 기준일 없음');
 -- 2026-12-02 자동 줄 없앰: 날짜 없는 사람의 자동 저금 넣기도 없다(사람이 수입 입력하기·바로잡기로 넣음)
-select is(public.auto_confirm_due_lines('2027-05-01'), 0, '⑦ 자동 넣기 없음');
 select is((select count(*)::int from public.goal_move), 0, '⑦ goal_move 없음(2026-12-17 더 쌓지 않음)');
 delete from public.notification;
 select is(public.send_progress_news('2027-05-01'), 1, '⑦ 날짜 없는 사람은 1일에 진행 소식');

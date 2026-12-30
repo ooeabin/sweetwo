@@ -568,9 +568,6 @@ export const copy = {
   cycleOf: (start: string) => `${formatMonthDay(start)} 월 수입`, // 07 1장 확인 목록 이름
   // 2026-12-18 사용자 결정 “날짜 알약 제거하고 금액 앞에 작은 글씨로 12월만 적자”: W-02 큰 금액 앞 달 이름
   cycleMonth: (start: string) => formatMonth(start),
-  autoPayday: '월 수입날',
-  autoNote: '월 수입날 자동', // [확인 필요] 2026-11-19 W-01 줄 보조 줄(2026-11-19 짧게: 예전 “자동으로 나가요”)
-  autoNoteOn: (day: string) => `${day} 자동`, // [확인 필요] 2026-11-19 W-01 줄 보조 줄(“25일 자동”, 예전 “25일에 자동으로 나가요”)
   autoWait: (day: string) => `자동 ${day}`, // W-02 2번 “자동 26일”(W-01과 같은 순서, 2026-11-16)
   autoDone: '자동 확인',
   autoLabel: (name: string, day: string) => `${name}, 자동, ${day}에 나가요`, // 화면 읽기

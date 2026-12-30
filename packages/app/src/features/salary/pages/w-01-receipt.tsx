@@ -214,8 +214,6 @@ export function W01Receipt({ templateId }: { templateId?: string }) {
     // 직접 정하기 아이콘(2026-12-18): 지출 줄은 줄 것, 아직 저장하지 않은 저축·투자 줄은 새 항목 것
     art: d.art ?? d.newGoal?.art ?? null,
     in_checklist: true,
-    auto_pay: false,
-    auto_day: null,
     created_at: null,
     created_by: null,
     draft: d,

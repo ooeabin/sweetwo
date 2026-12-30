@@ -12,7 +12,6 @@ import {
 const L = (state: string, sort: number, o: object = {}) => ({
   state,
   sort,
-  auto: false,
   planned: 100,
   actual: null,
   kind: 'living',
@@ -37,7 +36,7 @@ describe('W-02 큰 금액과 칩 숫자', () => {
 describe('W-02 한 목록 정렬과 칩 필터', () => {
   const lines = [
     { id: 'a', ...L('checked', 1) },
-    { id: 'b', ...L('wait', 2, { auto: true }) },
+    { id: 'b', ...L('wait', 2) },
     { id: 'c', ...L('skipped', 3) },
     { id: 'd', ...L('wait', 4) },
     { id: 'e', ...L('wait', 0) },
@@ -98,8 +97,8 @@ describe('W-02 개수 글자(2026-11-19: 확인 개수에 건너뜀을 넣지 �
     const five = [1, 2, 3, 4, 5].map((n) => L('checked', n));
     expect(foldText(five)).toBe('5개 모두 확인했어요');
     expect(foldText([...five, L('skipped', 6)])).toBe('5개 확인, 1개 건너뜀');
-    // 자동 줄이 아직 대기면 “모두”를 쓰지 않음
-    expect(foldText([L('checked', 1), L('wait', 2, { auto: true })])).toBe('1개 확인했어요');
+    // 대기 줄이 남아 있으면 “모두”를 쓰지 않음
+    expect(foldText([L('checked', 1), L('wait', 2)])).toBe('1개 확인했어요');
   });
   it('칩 숫자: 완료 칩은 건너뜀 포함, checked·skipped는 따로', () => {
     expect(chipCounts(mixed)).toEqual({ all: 5, left: 1, done: 4, skipped: 1, checked: 3 });

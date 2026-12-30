@@ -8,15 +8,14 @@ const line = (
   state: string,
   planned: number,
   actual: number | null = null,
-  auto = false,
-) => ({ kind, state, planned: planned * MAN, actual: actual === null ? null : actual * MAN, auto });
+) => ({ kind, state, planned: planned * MAN, actual: actual === null ? null : actual * MAN });
 
 it('모두 체크: 계획대로, 모은 금액 = 체크한 저금 줄 합, 수입 그대로', () => {
   const r = archiveRow({
     lines: [
       line('saving', 'checked', 100),
       line('living', 'checked', 150),
-      line('fixed', 'checked', 60, null, true),
+      line('fixed', 'checked', 60),
     ],
     lateCount: 0,
   });
@@ -54,9 +53,9 @@ it('계획한 월급 = 그 달 줄 계획 합(달마다 다름)', () => {
   expect(r2.planned).toBe(80 * MAN);
 });
 
-it('자동 줄뿐이면 모두 체크일 때 계획대로', () => {
+it('한 줄뿐이어도 모두 체크면 계획대로', () => {
   const r = archiveRow({
-    lines: [line('fixed', 'checked', 60, null, true)],
+    lines: [line('fixed', 'checked', 60)],
     lateCount: 0,
   });
   expect(r.result).toBe('all');

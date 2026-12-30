@@ -578,8 +578,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
             amount: l.amount,
             sort: i,
             in_checklist: l.in_checklist ?? true,
-            auto_pay: l.auto_pay ?? false,
-            auto_day: l.auto_day ?? null,
             // 지출 묶음(2026-11-27 서버 흉내): 넘긴 값, 없으면 같은 줄의 옛 값, 생활비 기본 줄은 늘 living
             category:
               l.kind === 'living'
@@ -1329,8 +1327,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
                 amount: l.amount,
                 sort: cur.length,
                 in_checklist: l.in_checklist ?? true,
-                auto_pay: l.auto_pay ?? false,
-                auto_day: l.auto_day ?? null,
               });
           }
         }
