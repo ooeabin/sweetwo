@@ -548,7 +548,11 @@ export const copy = {
   memoPlaceholder: '예: 관리비 포함', // [확인 필요]
   memoClear: '메모 지우기', // [확인 필요]
   memoChanged: '메모를 바꿨어요', // [확인 필요]
-  memoQ: '메모를 남길까요?', // [확인 필요] W-10a 메모 고치기 제목
+  memoQ: '메모를 남길까요?', // [확인 필요] W-10a 메모 묶음 제목
+  // W-10a 머리 제목(2026-12-30 승인 시안: 한 화면 입력, 질문은 묶음 제목으로)
+  editMonthlyTitle: '매달 모을 금액',
+  editNameTitle: '이름',
+  editMemoTitle: '메모',
   foldPick: '정하기',
   // 2026-12-04 사용자 결정 “메모 칸은 정하기가 아니라 입력하기로(전체 공통)”: 고르는 게 아니라 쓰는 칸은 ‘입력하기’
   foldWrite: '입력하기',
