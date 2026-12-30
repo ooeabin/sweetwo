@@ -130,7 +130,8 @@ test('F-04a 옮길 통장이 없으면 “옮길 통장이 없어요” + 회색
   expect(w).toBeLessThan(col);
   await axe(page);
   await add.click();
-  await expect(page).toHaveURL(/\/assets\/new\?chip=bank$/);
+  // 2026-12-30 F-03 화면 없앰: 현금성 폴더를 열어 ‘+ 파일 추가’로 잇는다
+  await expect(page).toHaveURL(/\/assets\/items\?grp=cash$/);
 });
 
 test('F-04 투자: 시세 바꾸기, 팔았어요(일부) → 받은 통장 → 실현 손익, 수정 내역에 고친 사람', async ({

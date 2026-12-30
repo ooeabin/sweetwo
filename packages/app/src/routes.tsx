@@ -20,10 +20,8 @@ import {
 import {
   assetsData,
   rankData,
-  F03AssetAdd,
   F01Summary,
   F02Items,
-  F03qQuick,
   F04Item,
   F08Rank,
   F04aMatured,
@@ -591,16 +589,9 @@ export const routes: RouteObject[] = [
           </RequireAccount>
         ),
       }, // Y-07 경조사 추가
-      {
-        path: '/assets/new',
-        element: (
-          <RequireAccount>
-            <OnboardingGate>
-              <F03AssetAdd />
-            </OnboardingGate>
-          </RequireAccount>
-        ),
-      }, // F-03 항목 추가
+      // 2026-12-30 사용자 결정 ‘안 쓰이는 화면 정리’: 전체 화면 F-03(자산 추가)은 없앰 — 평소 길은 폴더 홈의
+      // 폴더 고르기 시트 → 폴더 안 ‘+ 파일 추가’ 시트(2026-12-22)뿐이라 옛 주소는 그 시트를 연 폴더 홈으로
+      { path: '/assets/new', element: <Navigate to="/assets?add=asset" replace /> },
       {
         path: '/assets/rank',
         element: (
@@ -614,16 +605,8 @@ export const routes: RouteObject[] = [
       // F-08c 순위 같이 보기 동의(요청·답하기)는 2026-12-30 ‘순위 개인 동의’로 없앰. 옛 알림 링크
       // /assets/rank/consent/:id는 F-08으로(동의 전이면 F-08이 첫 비교 확인창으로 본인 동의를 받음)
       { path: '/assets/rank/consent/:id?', element: <Navigate to="/assets/rank" replace /> },
-      {
-        path: '/assets/quick',
-        element: (
-          <RequireAccount>
-            <OnboardingGate>
-              <F03qQuick />
-            </OnboardingGate>
-          </RequireAccount>
-        ),
-      }, // F-03q 빠르게 입력하기(2026-11-13)
+      // 2026-12-30: F-03q 빠르게 입력하기는 앱 안 입구가 없어 없앰(옛 주소는 폴더 홈으로)
+      { path: '/assets/quick', element: <Navigate to="/assets" replace /> },
       // 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: F-03e 자산 공개 고르기 화면(/assets/share)은 없앴다
       { path: '/assets/share', element: <Navigate to="/assets" replace /> },
       {
