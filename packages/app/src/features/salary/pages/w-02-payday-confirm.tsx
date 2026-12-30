@@ -13,7 +13,6 @@ import {
   lineOwnerSide,
   doneState,
   heroMeta,
-  joinLineNote,
   periodFillPct,
   periodNeeded,
   checkLinesFor,
@@ -52,7 +51,6 @@ import {
   baseDayOf,
   cycleName,
   firstPaydayOf,
-  receiptAutoNote,
   useShownPayday,
 } from '../cycle';
 import {
@@ -285,7 +283,6 @@ export function W02PaydayConfirm() {
               name: si.goal.name,
               amount: won(l.amount),
               label: spoken(copy.rowLabel(si.goal.name, won(l.amount))),
-              note: joinLineNote(receiptAutoNote(l, null, true), []),
               onOpen: () => nav(savingPaths.item(si.goal.id)),
             },
           ];

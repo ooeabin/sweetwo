@@ -38,7 +38,6 @@ export const PartnerPlanViewSchema = z
         user_id: nullableText,
         amount: nullableWon,
         in_checklist: z.boolean(),
-        auto_pay: z.boolean(),
         state: nullableText,
       }),
     ),

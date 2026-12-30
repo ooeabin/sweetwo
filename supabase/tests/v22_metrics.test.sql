@@ -5,7 +5,7 @@
 -- 찬우(시작, 25일), 예빈(합류, 10일, P-04 보내요), 혼자 쓰는 사람(3333, 날짜 없음)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(20);
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
   ('22222222-2222-2222-2222-222222222222', 'yebin@example.com'),
@@ -66,15 +66,14 @@ insert into public.pay_checklist (id, space_id, split_id, owner_user_id, cycle_s
    (select id from public.salary_split where owner_user_id is null),
    null, current_setting('test.m0')::date,
    (current_setting('test.m0')::date + interval '1 month' - interval '1 day')::date, '이번 달 월급');
-insert into public.pay_check_line (id, checklist_id, space_id, kind, goal_id, planned, sort, auto, auto_due, state, user_id) values
+insert into public.pay_check_line (id, checklist_id, space_id, kind, goal_id, planned, sort, state, user_id) values
   ('d0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', current_setting('test.sp')::uuid,
-   'saving', (select id from public.goal where template = 'home'), 950000, 0, false, null, 'wait', null),
+   'saving', (select id from public.goal where template = 'home'), 950000, 0, 'wait', null),
   ('d0000000-0000-0000-0000-000000000002', 'c0000000-0000-0000-0000-000000000001', current_setting('test.sp')::uuid,
-   'custom', null, 680000, 1, false, null, 'wait', null),
+   'custom', null, 680000, 1, 'wait', null),
   ('d0000000-0000-0000-0000-000000000003', 'c0000000-0000-0000-0000-000000000001', current_setting('test.sp')::uuid,
-   'custom', null, 100000, 2, false, null, 'wait', '22222222-2222-2222-2222-222222222222');
+   'custom', null, 100000, 2, 'wait', '22222222-2222-2222-2222-222222222222');
 -- 2026-12-02 자동 줄 없앰: 자동 확인도 auto_line_confirmed 이벤트도 없다
-select is(public.auto_confirm_due_lines(public.kst_today()), 0, '자동 확인 없음');
 update public.pay_check_line set state = 'checked', checked_by = '11111111-1111-1111-1111-111111111111', actual = 700000
   where id = 'd0000000-0000-0000-0000-000000000002';
 select is(pg_temp.ev('auto_line_confirmed'), 0::bigint, '사람이 확인해도 auto_line_confirmed 없음');
@@ -120,9 +119,7 @@ select is(pg_temp.ns(current_setting('test.sp')), 'false:true:true', '저금 확
 update public.pay_check_line set state = 'skipped', checked_by = '22222222-2222-2222-2222-222222222222', checked_at = now()
   where id = 'd0000000-0000-0000-0000-000000000003';
 select is(pg_temp.ns(current_setting('test.sp')), 'true:true:true', '둘 다 끝(건너뜀 포함) + 모음 = 같이 모은 커플');
--- 손 줄이 없는 사람은 자동으로 만족: 예빈 목록에 자동 줄만 있으면
-update public.pay_check_line set auto = true, state = 'wait', checked_by = null where id = 'd0000000-0000-0000-0000-000000000003';
-select is(split_part(pg_temp.ns(current_setting('test.sp')), ':', 1), 'true', '손 줄 없는 목록은 확인 끝');
+-- (자동 줄만 있는 목록 검사는 2026-12-30 auto 열을 지우며 뺌)
 -- 저금 체크를 풀면 모음 아님. 바로잡기(+)는 셈에서 뺌
 update public.pay_check_line set state = 'wait', checked_by = null, checked_at = null where id = 'd0000000-0000-0000-0000-000000000001';
 -- 2026-12-17 ‘모은 금액 없애기’: goal_move는 더 쌓이지 않는다(바로잡기 자체가 없음)

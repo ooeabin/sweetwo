@@ -47,15 +47,11 @@ function normalize(db: Db) {
   for (const s of db.splits)
     for (const l of s.split_line) {
       l.in_checklist ??= true;
-      l.auto_pay ??= false;
-      l.auto_day ??= null;
     }
   for (const c of db.checklists) {
     c.confirmed_at ??= null;
     c.confirmed_by ??= null;
     for (const l of c.pay_check_line as Record<string, unknown>[]) {
-      l.auto ??= false;
-      l.auto_due ??= null;
       l.late ??= false;
       l.split_line_id ??= String(l.id).replace(/-c$/, '');
     }
@@ -234,8 +230,6 @@ export async function handleV22Pay(
       p_items: {
         id: string;
         in_checklist?: boolean;
-        auto_pay?: boolean;
-        auto_day?: number | null;
       }[];
     };
     v.calls.push({ fn, body: b });
@@ -244,15 +238,6 @@ export async function handleV22Pay(
         const l = s.split_line.find((x) => x.id === it.id);
         if (!l) continue;
         if (it.in_checklist !== undefined) l.in_checklist = it.in_checklist;
-        if (it.auto_pay !== undefined) l.auto_pay = it.auto_pay;
-        if (it.auto_day !== undefined) l.auto_day = it.auto_day;
-        // 이번 사이클 체크 안 한 줄도 따라 바뀜(sync_checklist)
-        for (const c of db.checklists)
-          for (const cl of c.pay_check_line as Record<string, unknown>[])
-            if (cl.split_line_id === it.id && cl.state === 'wait') {
-              cl.auto = !!l.auto_pay;
-              cl.auto_due = l.auto_pay ? c.cycle_start : null;
-            }
       }
     await ok(route);
     return true;
@@ -268,7 +253,7 @@ export async function handleV22Pay(
     const b = body() as { p_line: string; p_state: string; p_actual?: number };
     const f = findLine(b.p_line);
     // 예전 흉내가 맡는 것: 지금 사이클의 손 줄
-    if (!f || (!f.l.auto && String(f.c.cycle_end) >= today)) return false;
+    if (!f || String(f.c.cycle_end) >= today) return false;
     const late = String(f.c.cycle_end) < today;
     if (late && today > lateUntil(String(f.c.cycle_end))) {
       await json(route, { message: 'closed', code: '22023' }, 400);
@@ -303,7 +288,6 @@ export async function handleV22Pay(
     const late = String(c.cycle_end) < today;
     let n = 0;
     for (const l of c.pay_check_line as Record<string, unknown>[]) {
-      if (l.auto) continue;
       if (!(l.state === 'wait' || (late && l.state === 'skipped' && !l.checked_by))) continue;
       // 남의 몫 줄은 건너뜀(서버 pay_line_mine, 2026-11-30 ADR 0011)
       if (l.user_id && l.user_id !== meId) continue;

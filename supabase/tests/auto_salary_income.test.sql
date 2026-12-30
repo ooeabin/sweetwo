@@ -2,7 +2,7 @@
 -- 혼자 쓰는 사람(4444, 월급날 1일, 350만 원)의 지난 달·이번 달 목록, 찬우·예빈(합쳐서)의 공동 목록. 날짜는 실제 오늘 기준 이번 달·지난 달
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(29);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -111,7 +111,6 @@ reset role;
 
 -- 2026-12-02 자동 줄 없앰: 자동 확인이 없으니 그걸로 수입 기록이 들어갈 일도 없음(2027년 목록)
 select public.make_checklist((select space_id from public.app_user where id = '44444444-4444-4444-4444-444444444444'), null, '2027-03-01');
-select is(public.auto_confirm_due_lines('2027-03-26'), 0, '자동 확인 없음');
 select is((select auto_income_at from public.pay_checklist where id = pg_temp.cl('44444444-4444-4444-4444-444444444444', '2027-03-01')), null,
   '자동 확인만으로는 수입 기록 안 넣음');
 

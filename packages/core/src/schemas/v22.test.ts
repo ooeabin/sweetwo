@@ -91,7 +91,6 @@ it('bundle_view·rank·partner_plan_view·networth_summary', () => {
           user_id: null,
           amount: null,
           in_checklist: true,
-          auto_pay: false,
           state: null,
         },
       ],

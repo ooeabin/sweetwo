@@ -191,8 +191,6 @@ test('저축·투자 추가 2단계: 변동 ‘미계획 금액’ 보조 없이
         amount,
         sort,
         in_checklist: true,
-        auto_pay: false,
-        auto_day: null,
       });
       for (const sp of d.splits)
         sp.split_line = [

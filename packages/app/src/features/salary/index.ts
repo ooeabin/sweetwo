@@ -38,7 +38,7 @@ export { FirstSavingRow, SavingGoalRow } from './saving-parts';
 export { planPath, salaryPaths, savingListPath, savingPaths } from './paths';
 export { EMPTY_DRAFT, writeDraft } from './saving-draft';
 export { PeriodLine } from './period-line';
-export { autoDayText, baseDayOf, firstPaydayOf, salaryChangedDay, useShownPayday } from './cycle';
+export { baseDayOf, firstPaydayOf, salaryChangedDay, useShownPayday } from './cycle';
 // v2.2 같이 모으기와 돈 기록(PR 10)
 export { W20MoneyIn } from './pages/w-20-money-in';
 export { W20bMoneyInList } from './pages/w-20b-money-in-list';

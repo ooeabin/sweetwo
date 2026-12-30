@@ -44,8 +44,6 @@ function seed(db: MemDb) {
         amount: 880_000,
         sort: 0,
         in_checklist: true,
-        auto_pay: false,
-        auto_day: null,
       },
     ],
   } as unknown as MemDb['splits'][number]);

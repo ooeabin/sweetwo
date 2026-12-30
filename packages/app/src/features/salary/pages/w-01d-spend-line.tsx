@@ -119,8 +119,6 @@ export function W01dSpendLine() {
           category: dl.category ?? null,
           art: dl.art ?? null,
           in_checklist: true,
-          auto_pay: false,
-          auto_day: null,
           created_at: null,
           created_by: null,
         }

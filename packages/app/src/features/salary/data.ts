@@ -206,9 +206,9 @@ export function useCheck(entry: CheckEntry = 'w02') {
             : null,
           entry: via,
         });
-      if (list && !line.auto) {
-        // 확인 끝은 손 줄만(07 7장, 2026-11-13): 자동 줄은 나가는 날 앱이 확인
-        const before = withLocal(list.pay_check_line).filter((l) => !l.auto);
+      if (list) {
+        // 확인 끝은 사람이 확인한 줄로 셈(2026-12-02 자동 줄 없앰, 2026-12-30 열 삭제)
+        const before = withLocal(list.pay_check_line);
         const kind = finishAfter(before, line.id, state, actual);
         if (kind) {
           finish = { kind, start: list.cycle_start };
@@ -235,9 +235,7 @@ export function useCheck(entry: CheckEntry = 'w02') {
 export function finishOfMany(list: PayChecklist | undefined, ids: string[]) {
   if (!list) return null;
   // 이번에 체크한 줄은 ‘전’에는 체크 안 한 줄, 다른 줄은 이 기기가 방금 저장한 상태를 덧씌움
-  const before = withLocal(list.pay_check_line)
-    .filter((l) => !l.auto)
-    .map((l) => (ids.includes(l.id) ? { ...l, state: 'wait' } : l));
+  const before = withLocal(list.pay_check_line).map((l) => (ids.includes(l.id) ? { ...l, state: 'wait' } : l));
   if (checklistFinish(before)) return null;
   const lines = before.map((l) => (ids.includes(l.id) ? { ...l, state: 'checked' } : l));
   const kind = checklistFinish(lines);

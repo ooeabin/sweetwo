@@ -82,7 +82,7 @@ export function S14Notifications() {
   const manual = (splits.data ?? []).some(
     (sp) =>
       (sp.owner_user_id === me.id || sp.owner_user_id === null) &&
-      sp.split_line.some((l) => l.in_checklist && !l.auto_pay && l.amount > 0),
+      sp.split_line.some((l) => l.in_checklist && l.amount > 0),
   );
   const setKind = async (k: PushKind, on: boolean) => {
     qc.setQueryData<Me | null>(qk.me, (m) =>

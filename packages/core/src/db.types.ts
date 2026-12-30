@@ -1454,8 +1454,6 @@ export type Database = {
       goal_move: {
         Row: {
           amount: number
-          auto_line_id: string | null
-          auto_on: string | null
           created_at: string
           created_by: string | null
           deleted_at: string | null
@@ -1471,8 +1469,6 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount: number
-          auto_line_id?: string | null
-          auto_on?: string | null
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
@@ -1487,8 +1483,6 @@ export type Database = {
         }
         Update: {
           amount?: number
-          auto_line_id?: string | null
-          auto_on?: string | null
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
@@ -1502,13 +1496,6 @@ export type Database = {
           space_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "goal_move_auto_line_id_fkey"
-            columns: ["auto_line_id"]
-            isOneToOne: false
-            referencedRelation: "split_line"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "goal_move_goal_id_fkey"
             columns: ["goal_id"]
@@ -2300,8 +2287,6 @@ export type Database = {
       pay_check_line: {
         Row: {
           actual: number | null
-          auto: boolean
-          auto_due: string | null
           checked_at: string | null
           checked_by: string | null
           checklist_id: string
@@ -2322,8 +2307,6 @@ export type Database = {
         ComputedFields: never
         Insert: {
           actual?: number | null
-          auto?: boolean
-          auto_due?: string | null
           checked_at?: string | null
           checked_by?: string | null
           checklist_id: string
@@ -2343,8 +2326,6 @@ export type Database = {
         }
         Update: {
           actual?: number | null
-          auto?: boolean
-          auto_due?: string | null
           checked_at?: string | null
           checked_by?: string | null
           checklist_id?: string
@@ -2796,8 +2777,6 @@ export type Database = {
         Row: {
           amount: number
           art: string | null
-          auto_day: number | null
-          auto_pay: boolean
           category: string | null
           created_at: string | null
           created_by: string | null
@@ -2817,8 +2796,6 @@ export type Database = {
         Insert: {
           amount: number
           art?: string | null
-          auto_day?: number | null
-          auto_pay: boolean
           category?: string | null
           created_at?: string | null
           created_by?: string | null
@@ -2837,8 +2814,6 @@ export type Database = {
         Update: {
           amount?: number
           art?: string | null
-          auto_day?: number | null
-          auto_pay?: boolean
           category?: string | null
           created_at?: string | null
           created_by?: string | null
@@ -3469,8 +3444,6 @@ export type Database = {
         }
         Returns: boolean
       }
-      auto_confirm_due_lines: { Args: { p_today?: string }; Returns: number }
-      auto_due_date: { Args: { p_day: number; p_end: string; p_start: string }; Returns: string }
       base_day_ok: { Args: { p: Json; sid: string }; Returns: boolean }
       business_day_on_or_before: { Args: { d: string }; Returns: string }
       can_read_photo: { Args: { p_name: string }; Returns: boolean }
@@ -3687,7 +3660,6 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      confirm_auto_lines: { Args: { p_checklist: string; p_today: string }; Returns: number }
       confirm_payday: { Args: { p_checklist: string }; Returns: number }
       create_inquiry: {
         Args: {

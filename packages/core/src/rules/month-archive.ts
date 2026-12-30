@@ -13,8 +13,6 @@ export interface ArchiveLine {
   state: string;
   planned: Won;
   actual: Won | null;
-  /** 손 줄이면 false(자동 줄은 true). confirmFinish가 보는 값 */
-  auto?: boolean | null;
 }
 
 export type ArchiveResult = 'all' | 'mixed' | 'late';
@@ -33,7 +31,7 @@ export interface ArchiveRow {
  * 한 달 줄. lateCount = 지금 늦게 확인할 수 있는 손 줄 수(W-02 lateLines, 있으면 “확인을 마쳤어요”를 띄우지 않음)
  */
 export function archiveRow(o: { lines: readonly ArchiveLine[]; lateCount: number }): ArchiveRow {
-  const lines = o.lines.map((l) => ({ ...l, auto: l.auto ?? false }));
+  const lines = [...o.lines];
   const p = monthProgress({ income: 0, lines: [...lines] });
   const finish =
     o.lateCount > 0 ? null : manualCount(lines) > 0 ? confirmFinish(lines) : checklistFinish(lines);

@@ -221,13 +221,9 @@ export function H01Home() {
 
   // ── 이번 달 월급 체크 값(core pickMonthLine, H-15 첫 줄) ──
   const firstPayday = list ? null : firstPaydayOf(mySplit ?? undefined, base, today, shownPayday);
-  // 내가 확인할 수 있는 손 줄만 셈(‘같이’ 줄 + 내 몫 줄, core lineIsMine = 서버 pay_line_mine)
-  const mineOnly = <
-    T extends { state: string; auto: boolean; kind: string; user_id: string | null },
-  >(
-    ls: T[],
-  ) =>
-    ls.filter((l) => l.auto || lineIsMine(l, { ownerId: list?.owner_user_id ?? null, meId: myId }));
+  // 내가 확인할 수 있는 줄만 셈(‘같이’ 줄 + 내 몫 줄, core lineIsMine = 서버 pay_line_mine)
+  const mineOnly = <T extends { state: string; kind: string; user_id: string | null }>(ls: T[]) =>
+    ls.filter((l) => lineIsMine(l, { ownerId: list?.owner_user_id ?? null, meId: myId }));
   const myLines = list ? mineOnly(list.pay_check_line) : [];
   const monthLine = pickMonthLine({
     today,
