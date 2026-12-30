@@ -41,9 +41,8 @@ export const copy = {
   nickname: '이름',
   notifyEmail: '알림 이메일',
   // S-11b 알림 이메일 수정(2026-12-30 승인 시안: S-11c와 같은 한 화면 입력, 예전 질문 “알림 받을 이메일을 알려 주세요”는 가입 A-04에만)
-  notifyEmailTitle: '알림 이메일 수정',
+  notifyEmailTitle: '알림 이메일', // 2026-12-30 ‘… 수정’ 없앰(줄 이름 그대로, W-10a와 같음)
   notifyEmailLabel: '알림 받을 이메일',
-  notifyEmailHelp: '로그인 이메일은 바뀌지 않아요',
   emailError: '이메일 주소를 다시 확인해 주세요',
   save: '저장하기', // 2026-11-29 맨 아래 저장 주 버튼은 ‘저장하기’ 하나
   saved: '저장했어요', // [확인 필요]
@@ -88,7 +87,7 @@ export const copy = {
   unlinkPendingLocked: '연결 해제 대기 중에는 바꿀 수 없어요', // [확인 필요]
 
   // S-11a 이름 수정(2026-12-30 승인 시안: S-11c와 같은 한 화면 입력, 예전 질문 “내 이름이나 애칭을 알려 주세요”는 온보딩 O-03에만)
-  nicknameTitle: '이름 수정',
+  nicknameTitle: '이름', // 2026-12-30 ‘… 수정’ 없앰
   nicknameLabel: '이름 또는 애칭',
   /** 2026-12-11: 둘이 같은 이름이면 누가 누구인지 구분할 수 없다(P-03과 같은 규칙, core sameNickname) */
   nicknameTaken: (partner: string) => `${partner}님과 같은 이름이에요. 다른 이름으로 알려 주세요`,
@@ -127,9 +126,9 @@ export const copy = {
   },
   // S-11h 머리 제목과 섹션 제목(같은 시안). 시트 제목·화면 읽기 이름은 위 relationDateQ 질문 그대로
   relationDateTitle: {
-    wedding_done: '결혼한 날 수정',
+    wedding_done: '결혼한 날', // 2026-12-30 ‘… 수정’ 없앰
     wedding_planned: '결혼 예정일',
-    dating_start: '연애 시작일 수정',
+    dating_start: '연애를 시작한 날',
   },
   relationDateSection: {
     wedding_done: '결혼한 날',
@@ -142,9 +141,8 @@ export const copy = {
   futureOnly: '내일부터의 날짜를 넣어 주세요', // [확인 필요] O-12와 같음
   // S-11i 출생연도(2026-12-30 승인 시안: S-11c와 같은 한 화면 입력, 예전 질문 “{나}님은 몇 년생이에요?”는 없앰)
   birthYearTitleNew: '출생연도 입력',
-  birthYearTitleEdit: '출생연도 수정',
+  birthYearTitleEdit: '출생연도', // 2026-12-30 ‘… 수정’ 없앰
   birthYearPick: '연도 선택', // 비어 있는 한 줄 자리표시 + 시트에서 아직 안 골랐을 때 주 버튼(꺼짐)
-  birthYearHelp: '또래 가구와 자산을 비교할 때 사용해요.',
 
   // S-12 우리 둘 정보
   coupleTitle: '우리 둘 정보', // [확인 필요]

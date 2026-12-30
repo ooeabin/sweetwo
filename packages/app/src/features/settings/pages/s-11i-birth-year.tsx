@@ -74,7 +74,6 @@ export function S11iBirthYear() {
             maxYear={range.max}
             initial={saved ?? range.max - 12}
             labels={yearLabels}
-            help={copy.birthYearHelp}
           />
         </FormSection>
       </FormScreen>
