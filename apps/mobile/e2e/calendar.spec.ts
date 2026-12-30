@@ -351,7 +351,13 @@ test('금융 일정: 캘린더에 금액을 메모한 일정만, 달마다 넘�
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  db.cares.push(care({ id: 'c-mom' }));
+  // 같은 날(10월 20일) 금액 메모 일정 둘 + 다른 날(10월 25일) 하나 + 금액 없는 일정(목록에 안 나옴)
+  db.cares.push(
+    care({ id: 'c-mom' }),
+    care({ id: 'c-dad', name: '아버지 생신', budget: 1_200_000 }),
+    care({ id: 'c-gift', name: '집들이 선물', day: 25, budget: 50_000 }),
+    care({ id: 'c-free', name: '영화 보기', day: 20, budget: 0 }),
+  );
   const checklistRequests: string[] = [];
   page.on('request', (req) => {
     const path = new URL(req.url()).pathname;
@@ -368,9 +374,28 @@ test('금융 일정: 캘린더에 금액을 메모한 일정만, 달마다 넘�
   // 2026-12-28 사용자 결정 ‘기능 분리 / 금융 일정에는 캘린더에 적히는 금액만’ + ‘달 별로 다 볼 수 있게’:
   // 그 달에 금액을 메모한 일정만, 달 머리 “10월 ⌄”로 달을 옮긴다(요일은 빼고 날짜 + 금액)
   await expect(page.getByRole('button', { name: /2026년 10월, 달 고르기/ })).toBeVisible();
-  await expect(page.locator('.hg-listrow', { hasText: '어머니 생신' })).toContainText(
-    '10/20(화), 300,000원',
-  );
+  // 2026-12-30 승인 시안: ‘다가오는 일정’과 같은 날짜별 묶음(머리 날짜 + D-day 한 번), 줄 오른쪽은 금액
+  const groups = page.locator('.hg-cal__groups--money .hg-cal__group');
+  await expect(groups).toHaveCount(2);
+  const same = groups.filter({ has: page.getByRole('heading', { name: /^10\/20\(화\)/ }) });
+  await expect(same.locator('.hg-cal__when')).toHaveText(/^10\/20\(화\)\s*D-13$/);
+  await expect(same.locator('.hg-cal__dday')).toHaveCount(1);
+  // 같은 날 두 건은 한 묶음 안 두 줄, 순서 그대로, 금액 없는 일정은 빠짐
+  await expect(same.locator('.hg-listrow')).toHaveCount(2);
+  await expect(same.locator('.hg-listrow', { hasText: '영화 보기' })).toHaveCount(0);
+  const mom = same.locator('.hg-listrow', { hasText: '어머니 생신' });
+  const dad = same.locator('.hg-listrow', { hasText: '아버지 생신' });
+  await expect(mom.locator('.hg-listrow__value')).toHaveText('300,000원');
+  await expect(dad.locator('.hg-listrow__value')).toHaveText('1,200,000원');
+  // 줄에는 날짜·D-day·보조 줄을 다시 쓰지 않고, 주인 사진은 이름 옆(값 칸이 아님)
+  await expect(mom).not.toContainText('10/20');
+  await expect(mom).not.toContainText('D-13');
+  await expect(same.locator('.hg-listrow__sub')).toHaveCount(0);
+  await expect(same.locator('.hg-listrow__value .hg-cal__who')).toHaveCount(0);
+  await expect(mom.locator('.hg-listrow__label .hg-cal__name')).toHaveText('어머니 생신');
+  const other = groups.nth(1);
+  await expect(other.locator('.hg-cal__when')).toHaveText(/^10\/25\(일\)\s*D-18$/);
+  await expect(other.locator('.hg-listrow__value')).toHaveText('50,000원');
   // 다른 달로 가면 ‘이번 달’ 버튼으로 돌아온다
   await goCalMonth(page, 2026, 11);
   await expect(page.locator('.hg-listrow')).toHaveCount(0);
