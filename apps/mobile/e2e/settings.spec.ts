@@ -308,13 +308,13 @@ test('월 수입(S-11c 언제부터), 옛 관리 형태 주소는 S-11로, 결�
 
   // 내 월급
   await page.getByRole('button', { name: /내 월 수입/ }).click();
-  await expect(page.getByRole('heading', { name: '한 달 실수령액은 얼마예요?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '월 실수령액' })).toBeVisible();
   await fillAmount(page, '한 달 실수령액은 얼마예요?', 3_800_000);
   await axe(page);
-  // 금액이 바뀌면 “언제부터 이 금액이에요?”(v2.2 S-11c). 이번 달(10월)부터면 월급날(25일) 전이어도 바로 적용
+  // 금액이 바뀌면 “이 금액을 언제부터 적용할까요?”(2026-12-30 S-11c 개선안). 이번 달(10월)부터면 월급날(25일) 전이어도 바로 적용
   // (2026-11-13 P2 = A, 07 5장)
   // 한 화면(2026-11-24): 금액을 바꾸면 같은 화면에 “언제부터” 섹션이 붙음
-  await expect(page.getByRole('heading', { name: '언제부터 이 금액이에요?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '이 금액을 언제부터 적용할까요?' })).toBeVisible();
   await axe(page);
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('월 수입을 바꿨어요')).toBeVisible();

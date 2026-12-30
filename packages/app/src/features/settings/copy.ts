@@ -562,12 +562,16 @@ export const copy = {
   salaryScheduledUntil: (y: number, m: number) => `${y}년 ${m}월까지`,
   cancelChange: '취소',
   salaryChangeCancelled: '월 수입 변경을 취소했어요', // [확인 필요]
-  // S-11c 2·3·5 [확인 필요]
-  fromQ: '언제부터 이 금액이에요?',
-  fromThis: '이번 달부터',
-  fromNext: '다음 달부터',
+  // S-11c 섹션 제목(2026-12-30 사용자 승인 ‘S-11c 개선안’: 질문 대신 짧은 이름)
+  salaryTitle: '월 실수령액',
+  paydayTitle: '월 수입일',
+  // S-11c 2·3(2026-12-30 사용자 승인: 시작 달은 칩 셋, 연·월 한 줄은 없앰, ‘종료월 지정’ 토글)
+  fromQ: '이 금액을 언제부터 적용할까요?',
+  fromThis: (m: number) => `이번 달(${m}월)`,
+  fromNext: (m: number) => `다음 달(${m}월)`,
+  fromCustom: '직접 선택',
   fromLabel: '언제부터',
-  untilQ: '언제까지예요?',
+  untilQ: '종료월 지정',
   untilLabel: '언제까지',
   fromPast: '이번 달부터 고를 수 있어요', // [확인 필요]
   untilBefore: '시작하는 달부터 고를 수 있어요', // [확인 필요]

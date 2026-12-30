@@ -3,6 +3,7 @@ import { axe as runAxe } from './axe';
 import { fakeBridge } from './fake-bridge';
 import { mockOnboarding, mockV22Settings, seed, YEBIN } from './mocks';
 import { fillAmount } from './form';
+import { setYearMonth } from './wheel';
 
 // v2.2 PR 11 공개·관계·설정(25 ‘설정 v2.2’, 20 W-01b·W-01c, 08 2·4·6장). 찬우(시작한 사람, 이 기기)와 합류한 예빈.
 // 예빈이 보낸 요청·제안은 흉내 서버에 넣어 두고 찬우가 답함.
@@ -49,8 +50,8 @@ test('내 월 수입(S-11c): 다음 달부터 + 언제까지 → 예약 표시(S
   await expect(page.getByText('월 수입은 파트너와 같이 봐요')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '바꾸기' })).toHaveCount(0);
   await fillAmount(page, '한 달 실수령액은 얼마예요?', 1_600_000);
-  await page.getByRole('button', { name: '다음 달부터' }).click();
-  await page.getByRole('switch', { name: '언제까지예요?' }).click();
+  await page.getByRole('button', { name: '다음 달(11월)' }).click();
+  await page.getByRole('switch', { name: '종료월 지정' }).click();
   await axe(page);
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('2026년 11월부터 바꿀게요')).toBeVisible();
@@ -68,13 +69,65 @@ test('내 월 수입(S-11c): 이번 달부터면 월 수입날(25일) 전이어�
   const { db, v } = await connected(page);
   await page.goto('/settings/me/salary');
   await fillAmount(page, '한 달 실수령액은 얼마예요?', 3_000_000);
-  await page.getByRole('button', { name: '이번 달부터' }).click();
+  await page.getByRole('button', { name: '이번 달(10월)' }).click();
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page.getByText('월 수입을 바꿨어요')).toBeVisible();
   expect(v.salaryChanges[0]).toMatchObject({ effective_from: '2026-10-01', amount: 3_000_000 });
   expect(v.salaryChanges[0]?.applied_at).toBeTruthy();
   expect(db.me.monthly_income).toBe(3_000_000);
   await expect(page.getByText(/2026년 10월부터/)).toHaveCount(0);
+});
+
+test('내 월 수입(S-11c) 개선안: 바뀐 게 없으면 저장 꺼짐, 시작 달 칩 셋(직접 선택 → 연·월 시트 → 칩에 “2027년 1월”, 다시 고르기), 시작 달 한 줄 없음', async ({
+  page,
+}) => {
+  const { v } = await connected(page);
+  await page.goto('/settings/me/salary');
+  await expect(page.getByRole('heading', { name: '월 실수령액' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '월 수입일' })).toBeVisible();
+  const save = page.getByRole('button', { name: '저장하기' });
+  await expect(save).toBeDisabled();
+  // 매달 달라요를 켰다 끄면 다시 저장된 값과 같아 꺼짐
+  const variable = page.getByRole('checkbox', { name: '매달 달라요' });
+  await variable.click();
+  await expect(save).toBeEnabled();
+  await variable.click();
+  await expect(save).toBeDisabled();
+
+  await fillAmount(page, '한 달 실수령액은 얼마예요?', 4_000_000);
+  await expect(page.getByRole('heading', { name: '이 금액을 언제부터 적용할까요?' })).toBeVisible();
+  const chips = page.getByRole('group', { name: '언제부터' });
+  await expect(chips.getByRole('button', { name: '이번 달(10월)' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  // 칩과 겹치던 시작 달 연·월 한 줄은 없음
+  await expect(page.getByRole('button', { name: /^언제부터, / })).toHaveCount(0);
+  await chips.getByRole('button', { name: '직접 선택' }).click();
+  await setYearMonth(page, 2027, 1);
+  await page.getByRole('dialog').getByRole('button', { name: '2027년 1월 선택' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const custom = chips.getByRole('button', { name: '2027년 1월' });
+  await expect(custom).toHaveAttribute('aria-pressed', 'true');
+  await expect(chips.getByRole('button', { name: '이번 달(10월)' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  // 다시 눌러 다른 달로
+  await custom.click();
+  await setYearMonth(page, 2027, 3);
+  await page.getByRole('dialog').getByRole('button', { name: '2027년 3월 선택' }).click();
+  await expect(chips.getByRole('button', { name: '2027년 3월' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  // 종료월 지정: 끝 달 한 줄과 오류 검사는 그대로
+  await page.getByRole('switch', { name: '종료월 지정' }).click();
+  await expect(page.getByRole('button', { name: /^언제까지, / })).toBeVisible();
+  await axe(page);
+  await save.click();
+  await expect(page.getByText('2027년 3월부터 바꿀게요')).toBeVisible();
+  expect(v.salaryChanges[0]).toMatchObject({ effective_from: '2027-03-01', amount: 4_000_000 });
 });
 
 test('내 월 수입(S-11c) 월 수입날 고르기(A안): 저장된 25일은 칩, 직접 입력한 날은 저장되고 다시 열면 직접 입력하기 칸, 말일 칩, 범위 오류는 저장 막음', async ({
