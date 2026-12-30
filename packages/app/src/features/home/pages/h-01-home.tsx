@@ -68,7 +68,6 @@ import {
   usePreviousChecklist,
   useSalaryChanges,
   useSpace,
-  useUpcomingNotes,
 } from '../data';
 import { useWidgetSettings, widgetSettingsAvailable } from '../../../shared/widget-settings';
 import { useWidgetSync, widgetHero, widgetNext, widgetSave } from '../widget-sync';
@@ -107,7 +106,6 @@ export function H01Home() {
   const changes = useSalaryChanges();
   // 월급날 앞당기기(07 1장): 첫 월급날·늦은 확인 마지막 날도 W-02와 같은 날(2026-11-14 R3)
   const shownPayday = useShownPayday();
-  const notes = useUpcomingNotes(today, addDays(today, 365));
   const cal = useCalendarData();
   const exName = useQuery({
     queryKey: qk.unlinkPartner,
@@ -164,7 +162,6 @@ export function H01Home() {
     !!meId &&
       !!sp &&
       saving.ready &&
-      !!notes.data &&
       !!h.input &&
       (widgetSettings.value !== null || !widgetSettingsAvailable()),
     {
@@ -176,7 +173,6 @@ export function H01Home() {
       next: widgetNext({
         today,
         care: (h.input ? homeUpcoming(h.input, 365) : []).find((u) => u.kind === 'care'),
-        note: (notes.data ?? []).find((n) => !n.paid && n.due_on),
       }),
     },
   );
@@ -311,7 +307,6 @@ export function H01Home() {
         assets: h.input.assets,
         // 타일에 나온 경조사만 빼고 남은 일정 중에서 할 일을 고른다.
         cares: h.input.cares.filter((care) => care.id !== upNext?.careId),
-        notes: notes.data ?? [],
       })
     : [];
   // 해제 대기 띠가 있으면 같은 할 일(1번)은 빼고 맨 위 띠만. 띠는 두 칸까지(core pickTopTasks)
@@ -349,7 +344,6 @@ export function H01Home() {
       case 'matured':
         return homeText.todoMatured(x.asset);
       case 'care':
-      case 'note':
         return homeText.todoCare(formatMonthDay(x.date), x.name);
       case 'invite':
         return copy.taskInvite;

@@ -161,7 +161,7 @@
 
 - 경조사: DB `care_day.art_key`(글자, 비어 있을 수 있음). Y-07에서 이름 칩을 고르면 칩 기본 그림을 저장하고, 12개 중 다른 것을 고르면 그것. 비어 있거나 12개 밖 값이면 앱이 kind 기본값을 씀. 마이그레이션 `20261229090000_care_art_key`가 기존 행을 kind 기준으로 채움.
 - 일정 그림 **16개**(2026-12-29 사용자 결정 ‘밥상·카네이션·청사초롱 같은 것 대신 여행 등 좀 더 일상적인 걸로’): `heart`(기본) `cake` `gift` `diamond` `pick-travel`(여행 가방) `pick-camping`(텐트) `spend-eat-out`(밥 약속) `spend-date`(팝콘) `pick-gathering`(피크닉 바구니) `pick-hobby`(카메라) `pick-shopping`(장바구니) `spend-exercise`(아령) `spend-cafe`(커피) `paw-cat`(냥이 발자국, 2026-12-29) `baby` `graduation-cap`(꽃다발). 제사·명절 느낌이던 `users-three`(밥상)·`flower-tulip`(카네이션)·`moon-stars`(청사초롱)·`house`(리스)·`confetti`·`airplane-tilt`는 뺐다(그림 파일은 다른 곳에서 쓰므로 남아 있다). 기본값은 생일 `cake`, 결혼기념일 `diamond`, 연애를 시작한 날 `heart`, 그 밖 `gift`
-- 금융 일정 그림은 월 수입날 `wallet` 하나다(2026-12-28 ‘기능 분리’로 만기 `vault`·저축·투자 기한 `flag-pennant`·사용할 곳 메모 `receipt` 일정 자체가 캘린더에서 사라졌다. 그림 키 표는 core에 남겨 둔다). 월급날 확인 목록 안내와 공휴일은 그림 없음(2026-12-02 ‘자동으로 나가는 날’ 일정은 자동 줄과 함께 없앰).
+- 금융 일정 그림은 월 수입날 `wallet` 하나다(2026-12-28 ‘기능 분리’로 만기 `vault`·저축·투자 기한 `flag-pennant`·사용할 곳 메모 `receipt` 일정 자체가 캘린더에서 사라졌다. 그림 키 표는 core에 남겨 두되 `note`(receipt)는 2026-12-30 W-14를 없애며 표에서도 뺌 — `receipt` 그림 파일은 고정지출 줄 앞 칸이 그대로 씀). 월급날 확인 목록 안내와 공휴일은 그림 없음(2026-12-02 ‘자동으로 나가는 날’ 일정은 자동 줄과 함께 없앰).
 
 ### 자동으로 만드는 결혼기념일 [확인 필요]
 

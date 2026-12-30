@@ -92,24 +92,6 @@ it('월급날 확인 목록 안내: reviewFor가 있으면 그 월급날 앞만,
   expect(off.dates.map((d) => d.kind)).toEqual(['payday']);
 });
 
-it('사용할 곳 메모 날짜(W-14, v2.2): 그 달 것만, 저금 메모는 ref', () => {
-  const r = moneyDates(2026, 12, {
-    paydays: [],
-    reviewDay: null,
-    maturities: [],
-    yearlyGoals: [],
-    notes: [
-      { name: '예식장 잔금', date: '2026-12-03', goal: 'g1' },
-      { name: '신혼여행 항공', date: '2026-12-20', goal: 'g2' },
-      { name: '다음 달', date: '2027-01-02', goal: 'g1' },
-    ],
-  });
-  expect(r.dates).toEqual([
-    { date: '2026-12-03', kind: 'note', name: '예식장 잔금', ref: 'g1' },
-    { date: '2026-12-20', kind: 'note', name: '신혼여행 항공', ref: 'g2' },
-  ]);
-});
-
 it('공휴일이면 직전 영업일(주말 넘어서까지)', () => {
   // 2026-10-05 대체공휴일(월) → 10-03 토, 10-04 일 지나 10-02 금
   expect(businessDayOnOrBefore('2026-10-05', new Set(['2026-10-03', '2026-10-05']))).toBe(
