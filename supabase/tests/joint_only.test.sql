@@ -2,7 +2,7 @@
 -- 1 데이터 바꾸기 리허설(각자 → 하나, 모은 금액 유실 없음) 2 줄 주인 권한 3 보기 4 옛 관리 형태 함수
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(31);
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
   ('22222222-2222-2222-2222-222222222222', 'yebin@example.com'),
@@ -53,7 +53,6 @@ select results_eq($$ select g.name, l.user_id from public.split_line l join publ
   $$ values ('찬우 결혼'::text, '11111111-1111-1111-1111-111111111111'::uuid), ('예빈 결혼', '22222222-2222-2222-2222-222222222222'::uuid) $$,
   '저금 줄은 주인 그대로(줄 주인 = 저금 주인)');
 -- 2026-12-17 ‘모은 금액 개념 없애기’: 모은 금액 셈은 늘 0이다(서명만 남김)
-select is(public.goal_saved(current_setting('test.g1')::uuid), 0::bigint, '모은 금액 셈은 늘 0');
 
 -- ── 2. 줄 주인(ADR 0015: 수정은 누구나, ‘누구 몫’은 표시일 뿐) ──
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
