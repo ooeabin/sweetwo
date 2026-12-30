@@ -12,8 +12,14 @@ export function BottomSheet({
   children,
   actions,
   headAction,
+  titleLabel,
 }: {
   title: string;
+  /**
+   * 화면 읽기 이름이 보이는 제목과 다를 때(2026-12-30 Y-04 날짜 시트: 보이는 제목은 짧은 “10/20(화)”,
+   * 읽기 이름은 긴 “10월 20일 화요일” — CLAUDE.md 날짜 표기, aria는 긴 꼴)
+   */
+  titleLabel?: string;
   /**
    * 제목 글자 앞 작은 그림(2026-12-16 사용자 결정 “바텀모달에 항목 이름 앞에도 항목 이모지”,
    * “냥 월 수입 금액같이 이름 나오는 곳에도 동일하게”). 그래픽이라 화면 읽기 이름은 제목 글자 그대로
@@ -89,7 +95,14 @@ export function BottomSheet({
                 {titleArt}
               </span>
             )}
-            {title}
+            {titleLabel ? (
+              <>
+                <span aria-hidden="true">{title}</span>
+                <span className="hg-sr">{titleLabel}</span>
+              </>
+            ) : (
+              title
+            )}
           </h2>
           {headAction && <span className="hg-sheet__headaction">{headAction}</span>}
           <button
