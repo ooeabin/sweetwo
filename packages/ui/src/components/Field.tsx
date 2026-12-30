@@ -16,15 +16,23 @@ export interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: ReactNode;
   help?: ReactNode;
   error?: ReactNode;
+  /**
+   * 오류가 있어도 늘 보이는 도움말(오류 줄 아래, 13 `stone`). help는 오류가 나면 오류로 바뀌지만 이것은 그대로
+   * (S-11b “로그인 이메일은 바뀌지 않아요”, 2026-12-30)
+   */
+  note?: ReactNode;
 }
 
 export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
-  { label, help, error, className, id, ...rest },
+  { label, help, error, note, className, id, ...rest },
   ref,
 ) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const helpId = `${inputId}-help`;
+  const noteId = `${inputId}-note`;
+  const describedBy =
+    [help || error ? helpId : null, note ? noteId : null].filter(Boolean).join(' ') || undefined;
   return (
     <div className="hg-field">
       <label className="hg-field__label" htmlFor={inputId}>
@@ -35,12 +43,17 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
         id={inputId}
         className={cx('hg-input', Boolean(error) && 'is-error', className)}
         aria-invalid={Boolean(error) || undefined}
-        aria-describedby={help || error ? helpId : undefined}
+        aria-describedby={describedBy}
         {...rest}
       />
       {(error || help) && (
         <span id={helpId} className={cx('hg-help', Boolean(error) && 'is-error')}>
           {error ?? help}
+        </span>
+      )}
+      {note && (
+        <span id={noteId} className="hg-help">
+          {note}
         </span>
       )}
     </div>

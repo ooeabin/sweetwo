@@ -31,6 +31,7 @@ export function ShortText({
   placeholder,
   error,
   autoFocus = true,
+  showLabel = false,
 }: {
   label: string;
   value: string;
@@ -43,6 +44,11 @@ export function ShortText({
   error?: string;
   /** 처음 보일 때 칸에 커서(질문 화면 기본). 한 화면 입력(FormScreen)처럼 칸이 여럿이면 끔 */
   autoFocus?: boolean;
+  /**
+   * 칸 위에 이름표를 보임(`hg-field__label` 13 `slate`). 기본은 화면 읽기 전용(질문 제목이 이름 역할).
+   * 질문 제목 없이 칸 하나만 고치는 한 화면 입력(S-11a 이름 수정, 2026-12-30)에서 켬
+   */
+  showLabel?: boolean;
 }) {
   const id = useId();
   const ref = useRef<HTMLInputElement>(null);
@@ -53,7 +59,7 @@ export function ShortText({
   const chars = graphemes(value);
   return (
     <div className="hg-field">
-      <label htmlFor={id} className="hg-sr">
+      <label htmlFor={id} className={showLabel ? 'hg-field__label' : 'hg-sr'}>
         {label}
       </label>
       <div style={{ position: 'relative' }}>
