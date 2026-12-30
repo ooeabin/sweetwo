@@ -16,9 +16,22 @@ test('첫 방문: O-01 → A-02', async ({ page }) => {
   await mockSupabase(page);
   await page.goto('/');
   await expect(page.getByRole('heading', { name: '둘이서 만드는 달콤한 자산파이' })).toBeVisible();
+  // 2026-12-30 사용자 확정 시안: O-01 도움말은 정확히 두 줄
+  await expect(page.getByRole('img', { name: 'sweeTwo' })).toBeVisible();
+  const o01Help = page.locator('.hg-auth__help');
+  // 문구의 줄바꿈(\n)을 core splitSentences가 줄마다 hg-sent로 나눈다
+  await expect(o01Help.locator('.hg-sent')).toHaveText([
+    '매달 수입을 어떻게 쓸지 함께 정하고',
+    '두 사람의 자산을 한눈에 확인해요',
+  ]);
   await noA11yViolations(page);
   await page.getByRole('button', { name: '시작하기' }).click();
-  await expect(page.getByRole('heading', { name: '둘이서 만드는 달콤한 자산파이' })).toBeVisible();
+  // A-02(초대 없이): 캐치프레이즈 대신 할 일 제목 + 도움말 한 줄(2026-12-30)
+  await expect(page.getByRole('heading', { name: '로그인할 계정을 골라 주세요' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '둘이서 만드는 달콤한 자산파이' })).toHaveCount(0);
+  const a02Help = page.locator('.hg-auth__help');
+  await expect(a02Help).toHaveText('처음이라면 회원가입으로 이어져요');
+  await expect(a02Help.locator('.hg-sent')).toHaveCount(0); // 한 줄
   // 제공자 공식 문구 그대로(2026-11-10). ‘최근 사용’ 말풍선은 이름에 붙지 않음
   for (const name of ['카카오로 3초 만에 로그인', 'Google로 계속하기', 'Apple로 계속하기']) {
     await expect(page.getByRole('button', { name, exact: true })).toBeEnabled();
@@ -81,6 +94,11 @@ test('신규 가입: 카카오 이메일 거부 → A-04 → A-05 → 온보딩 
   await next.click();
 
   await expect(page.getByRole('checkbox', { name: '모두 동의해요(선택 포함)' })).toBeVisible();
+  // 2026-12-30 사용자 확정 시안: 제목 아래 도움말 한 줄
+  await expect(page.getByRole('heading', { name: '약관에 동의해 주세요' })).toBeVisible();
+  await expect(page.locator('.hg-q__help')).toHaveText(
+    '파트너가 합류하면 월 수입과 월 수입 계획을 함께 봐요',
+  );
   const agree = page.getByRole('button', { name: '동의하고 계속하기' });
   await expect(agree).toBeDisabled();
   await page.getByRole('checkbox', { name: '[필수] 이용약관' }).click();
