@@ -173,8 +173,10 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   await axe(page);
   // 입력하다 ‹로 나가면 확인(확인창 기준 ②), 이어서 쓰면 그대로
   await page.getByRole('button', { name: '뒤로' }).first().click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await page.getByRole('dialog').getByRole('button', { name: '이어서 쓸게요' }).click();
+  const leave = page.getByRole('alertdialog', { name: '그만둘까요?' });
+  await expect(leave).toBeVisible();
+  await leave.getByRole('button', { name: '이어서 쓸게요' }).click();
+  await expect(leave).toHaveCount(0);
   await expect(email).toHaveValue('chanwoo@');
   await email.fill(' New@Example.com ');
   await page.getByRole('button', { name: '저장하기' }).click();
