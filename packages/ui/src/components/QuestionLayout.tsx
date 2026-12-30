@@ -255,6 +255,16 @@ export function QuestionLayout({
     return () => window.removeEventListener('keydown', onKey);
   }, [!!primary]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const laterBtn = later && (
+    <button
+      type="button"
+      className={`hg-btn hg-btn--link hg-btn--quiet${laterShown ? ' is-loading' : ''}${secondary ? ' hg-q__later' : ''}`}
+      aria-busy={later.loading || undefined}
+      onClick={() => !busy && later.onClick()}
+    >
+      {later.label}
+    </button>
+  );
   const backOnly = !primary && !later && !secondary;
   // 아래 고정 바(주 버튼 + 안내 한 줄) 높이를 --hg-bottom-bar-h로 알려 Toast가 안내 줄까지 피해 그 위로 뜸(StickyBar와 같은 방식, 2026-11-25)
   const footRef = useRef<HTMLDivElement>(null);
@@ -313,7 +323,7 @@ export function QuestionLayout({
         {(primary || later || secondary || onBack) && (
           <div
             ref={footRef}
-            className={`hg-q__foot${backOnly ? ' is-backonly' : ''}${summary ? ' has-sum' : ''}${note ? ' has-note' : ''}`}
+            className={`hg-q__foot${backOnly ? ' is-backonly' : ''}${summary ? ' has-sum' : ''}${note ? ' has-note' : ''}${later && secondary ? ' has-later' : ''}`}
           >
             {note && <p className="hg-q__note">{note}</p>}
             {summary && (
@@ -327,16 +337,9 @@ export function QuestionLayout({
                 이전
               </button>
             )}
-            {later && (
-              <button
-                type="button"
-                className={`hg-btn hg-btn--link hg-btn--quiet${laterShown ? ' is-loading' : ''}`}
-                aria-busy={later.loading || undefined}
-                onClick={() => !busy && later.onClick()}
-              >
-                {later.label}
-              </button>
-            )}
+            {/* 2026-12-30 승인 시안 ‘상태 화면’: 보조 버튼도 있으면(S-12g) 글자 버튼은 한 줄에 끼지 않고
+                버튼 둘 아래 가운데 한 줄(O-70 ‘설정 보기’와 같은 자리, has-later) */}
+            {later && !secondary && laterBtn}
             {primary && <span className="hg-q__hint">Enter 키를 눌러도 돼요</span>}
             {secondary && (
               <button
@@ -359,6 +362,7 @@ export function QuestionLayout({
                 {primary.label}
               </button>
             )}
+            {later && secondary && laterBtn}
           </div>
         )}
       </form>

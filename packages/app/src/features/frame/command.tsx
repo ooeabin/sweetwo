@@ -20,7 +20,7 @@ import { copy } from './copy';
 
 export const ADD_TO = {
   saving: '/salary/items/new',
-  asset: '/assets/new',
+  asset: '/assets?add=asset', // 2026-12-30 F-03 화면 없앰: 폴더 홈의 폴더 고르기 시트를 바로 연다
   care: '/calendar/add',
 } as const;
 const TABS = ['/', '/salary', '/assets', '/calendar'] as const;

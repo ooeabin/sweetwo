@@ -2,7 +2,6 @@ import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding, mockRealtime } from './mocks';
 import { pickYear } from './wheel';
-import { fillAssetName, pickAssetKind } from './form';
 
 /** 추가 입구: 넓은 창은 제목 줄 버튼, 좁은 창은 화면 안 회색 ‘+ … 추가’ 줄(AddRow, 2026-11-09 + 버튼 대신) */
 // ‘+ … 추가’ 줄. 뼈대(hg-skelpart)의 자리표시 줄은 빼고 본다(2026-12-09 뼈대 모양 2차)
@@ -348,38 +347,35 @@ test('추가: 종류 → 이름으로 파일을 만들고, 파일을 눌러 상�
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
 
-  // 2026-12-21 사용자 결정 ‘파일 먼저 만들기’: F-03은 종류와 이름만 받는다(금액·명의·만기는 상세에서)
-  await page.goto('/assets/new');
-  await heading(page, '자산 추가');
-  await pickAssetKind(page, '예금·적금', '적금');
-  await expect(page.getByLabel('이름', { exact: true })).toHaveValue('적금');
-  await fillAssetName(page, '여행 적금');
-  // 금액·명의·접힌 보조 칸은 이 화면에 없다
-  await expect(page.getByRole('button', { name: /지금 금액/ })).toHaveCount(0);
-  await expect(page.getByRole('radio', { name: /^찬우/ })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /만기일/ })).toHaveCount(0);
+  // 2026-12-30 사용자 결정 ‘안 쓰이는 화면 정리’: 전체 화면 F-03은 없앰. 추가는 폴더 홈의 폴더 고르기 시트
+  // → 폴더 안 ‘+ 파일 추가’ 시트(종류 → 금액, 2026-12-22)뿐이다. 밖에서 오는 입구는 `?add=`로 그 시트를 바로 연다
+  // (시드에 예금·적금 파일이 이미 있어 폴더 고르기 시트에는 그 폴더가 없다 — 폴더를 열어 ‘+ 파일 추가’)
+  await page.goto('/assets/items?grp=deposit');
+  await page.getByRole('button', { name: '파일 추가' }).click();
+  await page
+    .getByRole('dialog', { name: '어떤 파일을 추가할까요?' })
+    .getByRole('button', { name: '정기예금', exact: true })
+    .click();
+  const amountStep = page.getByRole('dialog', { name: '정기예금 금액' });
+  await expect(amountStep.getByRole('button', { name: '잘 모르겠어요' })).toHaveCount(0);
   await axe(page);
-  await page.getByRole('button', { name: '추가하기' }).click();
-
-  // 2026-12-22 사용자 결정: 만들면 바로 그 파일 상세(F-04)가 금액 넣는 시트와 함께 뜬다
-  await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
-  await expect(page.getByRole('textbox', { name: '얼마나 늘었어요?' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '잘 모르겠어요' })).toHaveCount(0);
+  await amountStep.getByRole('textbox', { name: '금액' }).fill('1200000');
+  await amountStep.getByRole('button', { name: '저장하기' }).click();
+  await expect.poll(() => db.assets.at(-1)?.amount).toBe(1_200_000);
   expect(db.assets.at(-1)).toMatchObject({
     side: 'asset',
     grp: 'deposit',
-    kind: 'saving',
-    name: '여행 적금',
-    amount: 0,
+    kind: 'term_deposit',
+    name: '정기예금',
     owner: 'person',
     owner_user_id: db.me.id,
     visibility: 'all',
   });
-
-  // 그 자리에서 금액을 넣으면 끝난다(예전에는 폴더로 돌아가 파일을 다시 눌러야 했다)
-  await page.getByRole('textbox', { name: '얼마나 늘었어요?' }).fill('1200000');
-  await page.getByRole('button', { name: '저장하기' }).click();
-  await expect.poll(() => db.assets.at(-1)?.amount).toBe(1_200_000);
+  // 만든 파일을 누르면 금액 시트, ‘상세 보기’로 상세(F-04)에서 만기·월 납입액
+  await page.getByRole('button', { name: /^정기예금/ }).first().click();
+  await page.getByRole('button', { name: '상세 보기' }).click();
+  await expect(page).toHaveURL(/\/assets\/[^/]+$/);
+  await heading(page, '정기예금');
 });
 
 test('추가: 어드민 항목 이름 목록(AD-19)을 칩에 입힘(숨긴 기본 항목은 빠지고, 새 칩은 따르는 항목 질문)', async ({
@@ -406,21 +402,16 @@ test('추가: 어드민 항목 이름 목록(AD-19)을 칩에 입힘(숨긴 기�
       hidden: false,
     },
   ];
-  // 2026-12-20 ‘폴더 재구성’: F-01에는 ‘+ 추가’가 없다(폴더 안 ‘+ 파일 추가’). 추가 화면으로 바로 간다
-  await page.goto('/assets/new');
-  await page
-    .getByRole('group', { name: '묶음', exact: true })
-    .getByRole('button', { name: '예금·적금' })
-    .click();
-  const chips = page.getByRole('group', { name: '예금·적금', exact: true });
-  await expect(chips.getByRole('button')).toHaveText([
-    '적금',
-    '정책형 적금',
-    '청년도약계좌',
-    '직접 입력',
-  ]);
+  // 2026-12-30 F-03 화면 없앰: 폴더 고르기 시트 → 폴더 안 ‘+ 파일 추가’ 시트의 종류 칩에서 본다
+  await page.goto('/assets/items?grp=deposit');
+  await page.getByRole('button', { name: '파일 추가' }).click();
+  const chips = page.getByRole('dialog', { name: '어떤 파일을 추가할까요?' });
+  // 시드에 이미 있는 ‘적금’은 빠진다(이미 고른 항목은 직접 입력 빼고 없어짐, 2026-12-22)
+  await expect(
+    chips.getByRole('button', { name: /^(적금|정책형 적금|청년도약계좌|직접 입력)$/ }),
+  ).toHaveText(['정책형 적금', '청년도약계좌', '직접 입력']);
   await chips.getByRole('button', { name: '청년도약계좌' }).click();
-  await expect(page.getByLabel('이름', { exact: true })).toHaveValue('청년도약계좌');
+  await expect(page.getByRole('dialog', { name: '청년도약계좌 금액' })).toBeVisible();
 });
 
 
@@ -431,14 +422,21 @@ test('주택 대출: 파일을 만들고 상세에서 월 상환액을 넣으면
   const db = await mockOnboarding(page, { now: NOW });
   seed(db); // 2026-12-07 ADR 0013: 앱은 둘이어야 시작한다
 
-  await page.goto('/assets/new?side=debt');
-  await pickAssetKind(page, '주택', '주택담보대출');
-  await page.getByRole('button', { name: '추가하기' }).click();
-  // 2026-12-22: 만들면 바로 상세 + 금액 시트
-  await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
-  await page.getByRole('textbox', { name: '얼마나 늘었어요?' }).fill('200000000');
-  await page.getByRole('button', { name: '저장하기' }).click();
+  // 2026-12-30 F-03 화면 없앰: 폴더 고르기 시트 → 파일 추가 시트(종류 → 금액)
+  await page.goto('/assets?add=debt');
+  const folderSheet = page.getByRole('dialog', { name: '어떤 폴더를 추가할까요?' });
+  await folderSheet.getByRole('button', { name: '주택', exact: true }).click();
+  await folderSheet.getByRole('button', { name: '확인' }).click();
+  await page.getByRole('button', { name: '파일 추가' }).click();
+  await page
+    .getByRole('dialog', { name: '어떤 파일을 추가할까요?' })
+    .getByRole('button', { name: '주택담보대출', exact: true })
+    .click();
+  const amountStep = page.getByRole('dialog', { name: '주택담보대출 금액' });
+  await amountStep.getByRole('textbox', { name: '금액' }).fill('200000000');
+  await amountStep.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.assets.at(-1)?.amount).toBe(200_000_000);
+  await page.goto(`/assets/${db.assets.at(-1)?.id ?? ''}`);
   await page.getByRole('button', { name: /월 상환액/ }).click();
   await page.getByRole('textbox', { name: '월 상환액' }).fill('1200000');
   await page.getByRole('button', { name: '저장하기' }).click();
@@ -491,11 +489,10 @@ test('자산 관리 빈 상태(F-01, 2026-12-03 안내 판): 주 버튼 → F-03
   await expect(page.locator('.hg-folder')).toHaveCount(0);
   await expect(page.getByRole('region', { name: '자산', exact: true })).toBeVisible();
   await axe(page);
-  // 2026-12-21 ‘대분류 = 폴더’: 폴더 칩 → 파일 칩 두 단계
+  // 2026-12-30 F-03 화면 없앰: 옛 주소 /assets/new는 폴더 고르기 시트를 연 폴더 홈으로
   await page.goto('/assets/new');
-  await heading(page, '자산 추가');
-  await pickAssetKind(page, '예금·적금', '적금');
-  await expect(page.getByLabel('이름', { exact: true })).toHaveValue('적금');
+  await expect(page).toHaveURL(/\/assets$/);
+  await expect(page.getByRole('dialog', { name: '어떤 폴더를 추가할까요?' })).toBeVisible();
 });
 
 test('자산 순위(F-08 (나)): 출생연도가 없으면 ‘출생연도 알려 주기’ → S-11i(직접 골라야 저장) → 또래 가구 중간값(2026-11-13 v2.2)', async ({
@@ -726,14 +723,18 @@ test('금리는 0~30% 소수 1자리(D5, F-03g와 F-04 같음), 보증금은 팔
   await page.goto('/assets/dep/sold');
   await expect(page).toHaveURL(/\/assets$/);
 
-  // 2026-12-21 ‘파일 먼저 만들기’: 금리도 파일을 만든 뒤 상세(F-04)에서 넣는다
-  await page.goto('/assets/new?side=debt');
-  await pickAssetKind(page, '신용', '신용대출');
-  await fillAssetName(page, '카드 대출');
-  await page.getByRole('button', { name: '추가하기', exact: true }).click();
-  // 2026-12-22: 만들면 상세 + 금액 시트 — 금액은 건너뛰고(Esc) 금리를 본다
-  await expect(page).toHaveURL(/\/assets\/[^/]+\?new=1$/);
-  await page.keyboard.press('Escape');
+  // 2026-12-30 F-03 화면 없앰: 파일 추가 시트로 만들고, 금리는 상세(F-04)에서 넣는다
+  await page.goto('/assets/items?grp=credit');
+  await page.getByRole('button', { name: '파일 추가' }).click();
+  await page
+    .getByRole('dialog', { name: '어떤 파일을 추가할까요?' })
+    .getByRole('button', { name: '마이너스통장', exact: true })
+    .click();
+  const amountStep = page.getByRole('dialog', { name: '마이너스통장 금액' });
+  await amountStep.getByRole('textbox', { name: '금액' }).fill('5000000');
+  await amountStep.getByRole('button', { name: '저장하기' }).click();
+  await expect.poll(() => db.assets.find((x) => x.name === '마이너스통장')?.amount).toBe(5_000_000);
+  await page.goto(`/assets/${db.assets.find((x) => x.name === '마이너스통장')?.id ?? ''}`);
   await page.getByRole('button', { name: /금리/ }).click();
   const dlg = page.getByRole('dialog');
   const rate = dlg.getByLabel('금리', { exact: true });
@@ -755,7 +756,7 @@ test('금리는 0~30% 소수 1자리(D5, F-03g와 F-04 같음), 보증금은 팔
   await expect(rate).not.toHaveAttribute('aria-invalid', 'true');
   // Enter로 저장
   await rate.press('Enter');
-  await expect.poll(() => db.assets.find((x) => x.name === '카드 대출')?.interest_rate).toBe(4.5);
+  await expect.poll(() => db.assets.find((x) => x.name === '마이너스통장')?.interest_rate).toBe(4.5);
 });
 
 test('F-04 맨 위는 W-10 모양(오렌지 채움 버튼 없음), 값 고치기는 시트, 만기일은 달력 시트(type=date 없음)', async ({

@@ -536,6 +536,8 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-q__sum { flex-basis: 100%; display: flex; flex-direction: column; gap: var(--space-1); font: var(--text-body-strong); color: var(--ink); }
 .hg-q__sum .hg-help { font-weight: 400; }
 .hg-q__foot.has-note { flex-wrap: wrap; row-gap: var(--space-3); }
+.hg-q__foot.has-later { flex-wrap: wrap; row-gap: var(--space-2); }  /* 2026-12-30 승인 시안: 보조 버튼도 있으면 글자 버튼(later)은 버튼 둘 아래 가운데 한 줄(S-12g, O-70 ‘설정 보기’와 같은 자리) */
+.hg-q__foot .hg-q__later { flex: 0 0 100%; order: 9; text-align: center; }
 .hg-q__note { flex-basis: 100%; margin: 0; text-align: center; font: var(--text-caption); color: var(--slate); }  /* 버튼 위 가운데 안내 한 줄(2026-11-03) */
 /* 좁은 창: 요약이 있는 아래 고정 영역은 위에 옅은 선을 둬 목록이 그 밑으로 지나가는 게 보이게 */
 @media (max-width: 767px), (hover: none), (pointer: coarse) { .hg-q__foot.has-sum { border-top: 1px solid var(--hairline-soft); padding-top: var(--space-3); } }
