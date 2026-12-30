@@ -270,7 +270,7 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
   await expect(page.locator('.hg-detail .hg-sechead__title')).toHaveCount(0);
   const invest = page.getByRole('region', { name: '투자', exact: true });
   // 폴더 합계는 타일 위 한 줄(2026-12-21)
-  await expect(page.locator('.hg-sechead__count')).toHaveText('10,000,000원');
+  await expect(page.locator('.hg-sechead__count')).toHaveText('6,000,000원');
   await expect(invest.getByRole('button', { name: /내 주식/ })).toContainText('6,000,000원');
   // 2026-12-30 ‘없앤 개념 정리’: 파트너 ‘총액만’ 합계 줄은 없다(공개 범위 기능을 없앤 뒤 남아 있던 잔재)
   await expect(invest.locator('.hg-listrow', { hasText: '예빈님 자산' })).toHaveCount(0);
