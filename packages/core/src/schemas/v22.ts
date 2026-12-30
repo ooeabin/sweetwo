@@ -136,23 +136,6 @@ export const MoneyInPeriodSchema = z
     gapDays: v.gap_days,
   }));
 
-/** saving_note 행 */
-export const SavingNoteRowSchema = z.object({
-  id: z.string(),
-  space_id: z.string(),
-  goal_id: nullableText,
-  name: z.string(),
-  amount: nullableWon,
-  due_on: nullableText,
-  paid: z.boolean(),
-  paid_at: nullableText,
-  paid_move_id: nullableText,
-  created_by: nullableText,
-  created_at: ts,
-  deleted_at: nullableText,
-});
-export type SavingNoteRow = z.infer<typeof SavingNoteRowSchema>;
-
 /** shared_account 행(분담) */
 export const SharedAccountRowSchema = z.object({
   id: z.string(),
@@ -188,7 +171,6 @@ export const GoalMovePublicSchema = z.object({
     .default(null),
   hide_from_summary: z.boolean().default(false),
   money_in_id: nullableText,
-  note_id: nullableText,
 });
 export type GoalMovePublic = z.infer<typeof GoalMovePublicSchema>;
 

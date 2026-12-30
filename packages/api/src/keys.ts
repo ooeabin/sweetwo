@@ -95,7 +95,7 @@ export const splitKeys = [qk.splits, ['pay_checklist'], qk.goals] as const;
 /** 월급 변경이 바뀌면 다시 읽을 것(schedule/cancel_salary_change 뒤, Realtime salary_change): 변경 목록, 나, 상대, 월급 계획 쪽 */
 export const salaryChangeKeys = [qk.salaryChanges, qk.me, qk.partner, ...splitKeys] as const;
 /** 저축·투자 쪽이 바뀌면 다시 읽을 것(2026-12-17 ‘모은 금액’을 없애 저금과 사용할 곳 메모만) */
-export const savingKeys = [qk.goals, ['saving_note']] as const;
+export const savingKeys = [qk.goals] as const; // 2026-12-30 saving_note 표 지움(2단계)
 /** 수입 적기가 바뀌면(기록·고치기·지우기·나눠 넣기 뒤, Realtime money_in) */
 export const moneyInKeys = [qk.moneyIns, ...savingKeys] as const;
 /** 순위·동의가 바뀌면(turnOnRankConsent, record_rank_view). 자산이 바뀌면 순위 미리 보기도(공개 항목 합) */
