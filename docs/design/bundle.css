@@ -3905,10 +3905,9 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-dline__text.is-empty { color: var(--stone); }
 .hg-dline__sub { font: var(--text-note); color: var(--stone); }  /* 2026-11-27 결정 1: 꼬리표(‘양력’)는 stone(Y-04 ‘음력 …’과 같게) */
 .hg-calsheet { display: flex; flex-direction: column; gap: var(--space-2); }
-.hg-calsheet__head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
-.hg-calsheet__month { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
-.hg-calsheet__month { gap: var(--space-1); min-height: 44px; padding: 0 var(--space-2); font: var(--text-amount); }
-.hg-calsheet__month:focus-visible, .hg-calsheet__day:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hg-calsheet__head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }  /* 2026-12-30 승인 시안: 머리는 캘린더 화면과 같은 ‹ 10월 ›(.hg-cal__nav·.hg-cal__arrow·.hg-cal__month) + 오른쪽 ‘이번 달’(.hg-cal__today). 예전 가운데 “2026년 10월 ⌄” + 양 끝 .hg-chevnav는 없앰 */
+.hg-calsheet__head .hg-cal__arrow.is-hidden { visibility: hidden; }  /* 연·월 칸을 펼치면 달 ‹ ›는 자리만(2026-12-08) */
+.hg-calsheet__day:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-calsheet__body { display: flex; flex-direction: column; gap: var(--space-2); min-height: 308px; }
 /* 연·월 고르기(칸 12개)는 날짜 격자(6주)만큼 자리를 잡지 않는다(2026-12-28 사용자 제보 ‘바텀 시트 내부 여백이 이상’) */
 .hg-calsheet__body:has(> .hg-picksheet__ym) { min-height: 0; }
@@ -3967,7 +3966,7 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 :is(.hg-mhead__title, .hg-pagehead__title, .hg-noti--page .hg-noti__title):not(.hg-admin *, .hg-adminauth *, .hg-site *) { font: var(--text-nav-title); letter-spacing: 0; }
 /* ── 넘기기 꺾쇠(2026-11-27 사용자 결정 ‘달 넘기기 C안’): 달·연도를 넘기는 ‹ › 쌍은 모두 이 버튼 하나.
    회색 원 없는 선 꺾쇠(머리 ‹ 뒤로와 같은 Phosphor Regular 선), ink-2, 보이는 크기 24, 누르는 칸 44. 넘길 수 없는 끝은 stone + disabled.
-   쓰는 곳: PickSheet 연도(hg-picksheet__yearhead), DateSheet 달(hg-calsheet__head), DatePicker 달(hg-datepick__head). 배치는 각 자리 그대로.
+   쓰는 곳: PickSheet 연도(hg-picksheet__yearhead), DatePicker 달(hg-datepick__head). DateSheet 달 머리는 2026-12-30부터 .hg-cal__arrow. 배치는 각 자리 그대로.
    달력 Y-04 머리는 같은 날 사용자 결정으로 ‹ ›를 없앰(달 이름 ⌄ + 연·월 칸 시트만) */
 .hg-chevnav { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-full); background: none; color: var(--ink-2); cursor: pointer; }
 /* 2026-12-08 사용자 결정 “이중으로 ‹ ›가 생기는 유아이가 별로다”: 안에 또 ‹ ›가 있는 칸을 펼치면 바깥 ‹ ›는 숨긴다(자리는 그대로) */

@@ -34,6 +34,8 @@ export interface DateCal {
 export interface DateSheetLabels {
   prevMonth: string;
   nextMonth: string;
+  /** 다른 달로 넘겼을 때 오른쪽 알약(2026-12-30, 캘린더 화면과 같음) */
+  thisMonth: string;
   /** 월 머리(연·월 칸 열고 닫기) */
   pickMonth: string;
   /** 고른 날이 없을 때 주 버튼 */
@@ -52,6 +54,7 @@ export interface DateSheetLabels {
 export const dateSheetLabels: DateSheetLabels = {
   prevMonth: '이전 달',
   nextMonth: '다음 달',
+  thisMonth: '이번 달',
   pickMonth: '연·월 고르기',
   none: '날짜를 골라 주세요',
   confirm: (day) => `${day} 선택`,
@@ -122,6 +125,8 @@ export function DateSheet({
   const hi = maxYear ?? (max ? Number(max.slice(0, 4)) : Number(today.slice(0, 4)) + 50);
   const [cal, setCal] = useState<DateCal | undefined>(calendar);
   const [sel, setSel] = useState<string | null>(value);
+  const todayY = Number(today.slice(0, 4));
+  const todayM = Number(today.slice(5, 7));
   const base = value ?? initial ?? today;
   const [view, setView] = useState(() => {
     const y = Math.min(Math.max(Number(base.slice(0, 4)), lo), hi);
@@ -277,39 +282,50 @@ export function DateSheet({
             ]}
           />
         )}
-        {/* 2026-12-08 사용자 결정 “이중으로 ‹ ›가 생기는 유아이가 별로다”: 연·월 칸을 펼치면
-            달 넘기는 ‹ ›를 숨긴다(칸 안에 연도 ‹ ›가 따로 있다). 자리는 그대로 둬서 제목이 안 움직인다 */}
+        {/* 2026-12-30 승인 시안: 달 머리를 캘린더 화면(Y-04)과 같은 꼴로 — 왼쪽 정렬 ‹ 10월 ›(동그라미 28, `hg-cal__nav`),
+            올해면 “10월”, 다른 해면 “2027년 2월”, 다른 달이면 오른쪽 ‘이번 달’ 알약. 달 이름을 누르면 연·월 칸.
+            2026-12-08 사용자 결정 “이중으로 ‹ ›가 생기는 유아이가 별로다”: 연·월 칸을 펼치면 달 ‹ ›는 자리만 남기고 숨긴다 */}
         <div className="hg-calsheet__head">
-          <button
-            type="button"
-            className={ymOpen ? 'hg-chevnav is-hidden' : 'hg-chevnav'}
-            aria-label={labels.prevMonth}
-            disabled={!canPrev || ymOpen}
-            onClick={() => go(-1)}
-          >
-            <Icon name="chevron-left" size={24} />
-          </button>
-          <button
-            type="button"
-            className="hg-calsheet__month"
-            aria-label={`${view.y}년 ${view.m}월, ${labels.pickMonth}`}
-            aria-expanded={ymOpen}
-            onClick={() => setYmOpen((w) => !w)}
-          >
-            <span aria-hidden="true">
-              {view.y}년 {view.m}월
-            </span>
-            <Icon name={ymOpen ? 'chevron-up' : 'chevron-down'} size={16} />
-          </button>
-          <button
-            type="button"
-            className={ymOpen ? 'hg-chevnav is-hidden' : 'hg-chevnav'}
-            aria-label={labels.nextMonth}
-            disabled={!canNext || ymOpen}
-            onClick={() => go(1)}
-          >
-            <Icon name="chevron-right" size={24} />
-          </button>
+          <div className="hg-cal__nav">
+            <button
+              type="button"
+              className={ymOpen ? 'hg-cal__arrow is-hidden' : 'hg-cal__arrow'}
+              aria-label={labels.prevMonth}
+              disabled={!canPrev || ymOpen}
+              onClick={() => go(-1)}
+            >
+              <Icon name="chevron-left" size={16} />
+            </button>
+            <button
+              type="button"
+              className="hg-cal__month"
+              aria-label={`${view.y}년 ${view.m}월, ${labels.pickMonth}`}
+              aria-expanded={ymOpen}
+              onClick={() => setYmOpen((w) => !w)}
+            >
+              <b aria-hidden="true">
+                {view.y === todayY ? `${view.m}월` : `${view.y}년 ${view.m}월`}
+              </b>
+            </button>
+            <button
+              type="button"
+              className={ymOpen ? 'hg-cal__arrow is-hidden' : 'hg-cal__arrow'}
+              aria-label={labels.nextMonth}
+              disabled={!canNext || ymOpen}
+              onClick={() => go(1)}
+            >
+              <Icon name="chevron-right" size={16} />
+            </button>
+          </div>
+          {!ymOpen && (view.y !== todayY || view.m !== todayM) && (
+            <Button
+              size="sm"
+              className="hg-cal__today"
+              onClick={() => setView({ y: todayY, m: todayM })}
+            >
+              {labels.thisMonth}
+            </Button>
+          )}
         </div>
         {ymOpen ? (
           <div className="hg-calsheet__body">
