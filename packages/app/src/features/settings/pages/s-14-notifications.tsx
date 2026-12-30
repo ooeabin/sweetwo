@@ -12,6 +12,7 @@ import {
   pushKindOn,
   type PushKind,
   formatDateFull,
+  formatSlashDowYear,
   notiPrefs,
   CONSENT_VERSIONS,
   todayKst,
@@ -30,7 +31,7 @@ import { usePushPermission } from '../push-status';
 import { useSettingsData } from '../data';
 
 // S-14 알림(docs/spec/25-settings.md). 2026-11-04 이메일은 자동 예비로만이라 이메일 설정 없음.
-// 카드 ‘푸시 알림’(켜고 끄기) + 묶음 줄마다 토글 + 경조사·기념일 미리 알림 체크 목록, 방해 금지 시간(→ S-14a). 바뀌면 바로 저장.
+// 카드 ‘푸시 알림’(켜고 끄기) + ‘알림 종류’ 카드 한 묶음(줄마다 토글), 방해 금지 시간(→ S-14a). 바뀌면 바로 저장.
 // 센터 기록은 설정과 상관없이 남음. 끌 수 없는 종류(보안·결정 기한)는 목록에 없음.
 // 마케팅 정보 받기(기본 꺼짐): 켜고 끌 때마다 동의 기록(consent, 추가만), 켜면 “{날짜} 동의”.
 // 모바일 앱에서 휴대폰 알림 권한이 꺼져 있으면(브리지 push.status) “휴대폰 설정에서 알림을 켜 주세요” + ‘설정 열기’, 푸시 토글은 꺼짐으로.
@@ -184,19 +185,11 @@ export function S14Notifications() {
         )}
         {c.joined &&
           kindRow('month_us', copy.kinds.month_us, copy.kindsHelp.month_us(!!me?.payday_none))}
-        {/* 2026-12-29: 바로 위 줄(‘매달 우리 둘 소식’)의 보조처럼 보여, 묶음 전체 설명임을 알 수 있게 위 여백을 둔다 */}
-        <p className="hg-help" style={{ margin: 'var(--space-2) 0 0' }}>
-          {copy.lockScreenNote}
-        </p>
-        <h2
-          className="hg-sechead__title"
-          style={{ marginTop: 'var(--space-4)', marginBottom: 'var(--space-3)' }}
-        >
-          {copy.otherAlerts}
-        </h2>
+        {/* 2026-12-30 승인 시안: ‘그 밖의 알림’ 소제목 없이 한 묶음, 금융 일정은 맨 아래.
+            ‘파트너 초대’(리마인드·코드 만료·합류)는 합류 전에만 뜻이 있어 연결된 뒤에는 숨긴다.
+            ‘잠금 화면에서는 금액을 늘 가려요’·메일 안내 보조 문구는 같은 날 사용자 결정으로 없앰 */}
         {topicRow('money', copy.groups.money)}
-        {topicRow('invite', copy.groups.invite)}
-        {/* 2026-12-29 사용자 결정 ‘경조사 상세 화면과 미리 알림 없애기’: 미리 알림 시점 고르기는 없앴다 */}
+        {!c.joined && topicRow('invite', copy.groups.invite)}
       </section>
       <div className="hg-list">
         <ListRow
@@ -213,7 +206,7 @@ export function S14Notifications() {
           checked={!!marketing.data?.agreed}
           help={
             marketing.data?.agreed
-              ? copy.marketingAt(formatDateFull(todayKst(new Date(marketing.data.at))))
+              ? copy.marketingAt(formatSlashDowYear(todayKst(new Date(marketing.data.at))))
               : undefined
           }
           onChange={(on) =>
@@ -227,9 +220,6 @@ export function S14Notifications() {
           }
         />
       </div>
-      <p className="hg-help" style={{ margin: 0 }}>
-        {copy.mailNote}
-      </p>
     </div>
   );
   return <MainFrame sub="settings" current={null} columns={[body]} />;
