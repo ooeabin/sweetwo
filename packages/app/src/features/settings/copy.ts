@@ -284,12 +284,12 @@ export const copy = {
   // S-18 데이터
   data: '데이터',
   exportTitle: '내보내기',
+  exportScreen: '데이터 내보내기', // S-18 줄 이름 = S-18a 머리 제목(2026-12-30)
   scope: { mine: '내 데이터', joint: '공동 데이터' } as Record<string, string>,
   scopeLabel: '범위', // [확인 필요]
   formatCsv: '엑셀(CSV)',
   formatPdf: 'PDF 요약',
   formatLabel: '형식', // [확인 필요]
-  noPhotos: '사진은 내보내기에 들어가지 않아요',
   doExport: '내보내기',
   exporting: '파일을 만들고 있어요',
   exportingBar: '파일 만드는 중', // 2026-12-14 S-18 처리 중 막대(BusyBar)의 화면 읽기 이름, 제목과 같은 뜻
@@ -297,12 +297,10 @@ export const copy = {
   exportFailed: '파일을 만들지 못했어요. 잠시 뒤 다시 해 주세요',
   retry: '다시 시도',
   exported: '파일을 저장했어요', // [확인 필요]
-  pinQ: 'PIN을 입력해 주세요', // [확인 필요] 내보내기 본인 확인
   pinWrong: 'PIN이 맞지 않아요', // [확인 필요]
   confirmMe: '확인', // [확인 필요]
   trashCount: (n: number) => `${n}개`,
   analytics: '사용 기록 보내기',
-  analyticsSub: '앱을 고치는 데만 써요',
   deleteAccount: '계정 삭제',
   // 파일에 생성일. 이름은 영문(일부 브라우저가 한글·띄어쓰기 이름을 버림)
   fileName: (scope: string, date: string) => `sweetwo-${scope}-${date}.zip`,
@@ -475,7 +473,8 @@ export const copy = {
     kind === 'fingerprint' ? '지문으로 풀기' : `${kind === 'face' ? 'Face ID' : 'Touch ID'}로 풀기`, // [확인 필요]
   autoLock: '자동 잠금',
   autoLockOptions: { 1: '1분', 5: '5분', 15: '15분', 0: '사용 안 함' } as Record<number, string>,
-  currentPin: '지금 PIN을 입력해 주세요', // [확인 필요]
+  currentPin: '지금 PIN을 입력해 주세요', // [확인 필요] 2026-12-30 승인 시안: 바텀 시트 제목
+  pinDigits: 'PIN 6자리', // 시트 안 칸 이름표
   devices: '로그인된 기기',
   thisDevice: '지금 이 기기',
   lastUsed: (md: string) => `${md}에 마지막으로 썼어요`, // [확인 필요]
