@@ -217,12 +217,8 @@ export type AnalyticsEvent =
         mode: 'pair' | 'peer_median';
       };
     }
-  | {
-      // F-08c(32 0-4, 2026-11-13). requested: sent / failed, answered: accepted / declined / expired
-      name: 'rank_consent_requested';
-      props: { result: 'sent' | 'failed' };
-    }
-  | { name: 'rank_consent_answered'; props: { result: 'accepted' | 'declined' | 'expired' } }
+  // 첫 비교 확인창에서 본인 동의(32 0-4, 2026-12-30 ‘순위 개인 동의’. 예전 F-08c 요청·답 이벤트는 없앰)
+  | { name: 'rank_consent_given'; props: Record<string, never> }
   | { name: 'rank_badge_toggled'; props: { on: boolean } }
   | {
       // F-03q 빠르게 입력하기(32 0-4, 2026-11-13)
@@ -502,7 +498,6 @@ export type AnalyticsEvent =
       name: 'salary_change_scheduled' | 'salary_change_cancelled';
       props: { months_ahead: number; has_until: boolean };
     }
-  | { name: 'rank_consent_turned_off'; props: Record<string, never> }
   | {
       name: 'unlink_resolved';
       // 상대 확인(S-12d) acknowledged, 요청자 취소 canceled(32 4-7, 2026-11-12 S11-06 ‘agreed’에서 맞춤).

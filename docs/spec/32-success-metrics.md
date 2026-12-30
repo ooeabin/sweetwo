@@ -95,7 +95,7 @@
 | `mode_change_requested` / `_answered` / `_cancelled` | phrase(`p04_send` / `s11f_combine` / `s11f_manager`), to_mode(`separate` / `combined`), result(requested: `applied` / `requested`, answered: `accepted` / `declined` / `expired`, cancelled는 없음) |
 | `app_lock_answered` | result(on/later) |
 | `rank_viewed` | first_free, ad_result(`rewarded` / `closed` / `failed` / `none`), mode(pair/peer_median) |
-| `rank_consent_requested` / `_answered` / `_turned_off` | result(requested: `sent` / `failed`, answered: `accepted` / `declined` / `expired`, turned_off는 속성 없음) |
+| `rank_consent_given` | 속성 없음. 첫 비교 확인창(H-17·F-08)에서 본인 동의(2026-12-30 ‘순위 개인 동의’. 예전 `rank_consent_requested` / `_answered` / `_turned_off`는 요청·수락·S-13 스위치와 함께 없앰) |
 | `rank_badge_toggled` | on(F-08 ‘홈에 순위 표시’) |
 | `quick_assets_saved` | count(채운 칸 수), has_debt, total_band, share(`all` / `sum` / `private`) |
 | `asset_share_answered` | share(`all` / `sum` / `private`), count(바꾼 자산 수). F-03e 연결할 때(2026-11-16 5차 검토 B5) |
@@ -133,7 +133,7 @@
 | `split_proposed` / `_answered` | W-01b, W-01c | 됨(만료는 연 사람이 볼 때 expired) |
 | `mode_change_requested` / `_answered` / `_cancelled` | P-04, S-11f, S-11j | 됨. to_mode `combined`로 맞춤(PR 14) |
 | `app_lock_answered` | A-06 | 됨 |
-| `rank_viewed`, `rank_consent_*`, `rank_badge_toggled` | F-08, F-08c, S-13 | 됨. turned_off 속성 없앰(PR 14) |
+| `rank_viewed`, `rank_consent_given`, `rank_badge_toggled` | F-08, H-17 | 됨. 2026-12-30 F-08c·S-13 없애며 요청·답·끄기 이벤트를 `rank_consent_given` 하나로 |
 | `quick_assets_saved` | F-03q | 됨 |
 | `asset_share_answered` | F-03e 연결할 때 | 됨 |
 | `next_saving_prompt_viewed` / `_chosen` | W-12b | 됨 |

@@ -257,8 +257,10 @@ test('파트너 저금 항목도 누구나 고침(ADR 0015), S-13에는 저금�
   await expect(page.locator('.hg-form__fold', { hasText: '메모' })).toBeEnabled();
   await expect(page.getByRole('button', { name: /항목 지우기$/ })).toBeVisible();
 
-  // 저금마다 공개는 없앰(2026-11-13), S-13 ① 내 월급 계획 공개도 없앰(2026-11-30 ADR 0011)
+  // 저금마다 공개는 없앰(2026-11-13), S-13 ① 내 월급 계획 공개도 없앰(2026-11-30 ADR 0011).
+  // S-13 화면은 2026-12-30 ‘순위 개인 동의’로 없어 옛 주소는 설정 홈으로
   await page.goto('/settings/visibility');
+  await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByRole('button', { name: /^보이는 범위/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /찬우 자전거/ })).toHaveCount(0);
   await axe(page);

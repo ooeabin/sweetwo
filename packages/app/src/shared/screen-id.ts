@@ -26,7 +26,6 @@ const TABLE: [RegExp, string][] = [
   [/^\/assets\/items$/, 'F-02'], // 2026-12-20 폴더 열기(?side=), 옛 ?grp=는 그 side로 되돌림
   [/^\/assets\/new(\/[^/]+)?$/, 'F-03'],
   [/^\/assets\/rank$/, 'F-08'],
-  [/^\/assets\/rank\/consent(\/[^/]+)?$/, 'F-08c'],
   [/^\/assets\/quick$/, 'F-03q'],
   [/^\/assets\/share$/, 'F-03e'],
   [new RegExp(`^/assets/${ID}/matured(/${ID})?$`), 'F-04a'],
@@ -53,7 +52,6 @@ const TABLE: [RegExp, string][] = [
   [/^\/settings\/couple\/unlink\/review$/, 'S-12d'],
   [/^\/settings\/couple\/reconnect$/, 'S-12g'],
   [/^\/settings\/couple\/unlinked$/, 'S-12h'],
-  [/^\/settings\/visibility$/, 'S-13'],
   [/^\/settings\/notifications$/, 'S-14'],
   [/^\/settings\/notifications\/quiet$/, 'S-14a'],
   [/^\/settings\/security$/, 'S-15'],

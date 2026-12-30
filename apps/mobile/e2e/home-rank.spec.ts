@@ -40,7 +40,7 @@ async function open(page: Page, prep?: (db: MemDb) => void) {
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   seedAssets(db);
-  db.rank = { pair: true, topPct: 38, views: [], requests: [] };
+  db.rank = { pair: true, topPct: 38, views: [] };
   prep?.(db);
   await page.goto('/');
   return db;
@@ -81,16 +81,46 @@ test('첫 결과는 광고 없이, 순자산 확인창 하나를 거쳐 F-08', a
   await card.click();
   const ask = page.getByRole('alertdialog', { name: '전체 가구와 비교할까요?' });
   await expect(ask).toBeVisible();
-  await expect(ask).toContainText(/둘의 순자산 [\d,]+원을 기준으로 비교해요/);
+  // 2026-12-30: 금액은 서버가 둘에게 공개된 항목만 합친 값
+  await expect(ask).toContainText('둘이 공유한 순자산 13,000,000원을 기준으로 비교해요');
   await ask.getByRole('button', { name: '비교해 볼게요' }).click();
   await expect(page).toHaveURL(/\/assets\/rank$/);
+});
+
+test('동의 전이면 첫 비교 확인창이 본인 동의(금액 없음) → 동의하면 F-08 첫 결과(2026-12-30)', async ({
+  page,
+}) => {
+  const db = await open(page, (db) => {
+    db.rank = { pair: false, topPct: 38, views: [] };
+    db.me.rank_consent = false;
+  });
+  const card = teaser(page);
+  await expect(card.getByText('광고', { exact: true })).toHaveCount(0);
+  await card.click();
+  const ask = page.getByRole('alertdialog', { name: '전체 가구와 비교할까요?' });
+  await expect(ask).toContainText(
+    '둘이 공유한 자산과 부채만 합쳐 비교해요. 숨긴 항목은 내 것도 예빈님 것도 빼요',
+  );
+  // 동의 전에는 서버가 계산하지 않아 금액이 없다
+  await expect(ask).not.toContainText('원을 기준으로');
+  await axe(page);
+  // ‘다음에 볼게요’면 동의도 이동도 없음
+  await ask.getByRole('button', { name: '다음에 볼게요' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  expect(db.rpc).not.toContain('set_rank_consent');
+  await card.click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '비교해 볼게요' }).click();
+  await expect(page).toHaveURL(/\/assets\/rank$/);
+  await expect(page.getByText('상위 38%예요')).toBeVisible();
+  expect(db.me.rank_consent).toBe(true);
+  expect(db.rank?.views).toEqual([{ paid_by_ad: false }]);
 });
 
 test('지난번 값이면 ‘광고’ 표시 + 확인창 → 광고 → F-08', async ({ page }) => {
   await fakeBridge(page, { signedIn: true, pin: null, ad: 'rewarded' });
   await page.addInitScript(() => localStorage.setItem('sweetwo.pin-asked', '1'));
   await open(page, (db) => {
-    db.rank = { pair: true, topPct: 38, views: [{ id: 'v1' }], requests: [] } as never;
+    db.rank = { pair: true, topPct: 38, views: [{ id: 'v1' }] } as never;
     Object.assign(db.me, { rank_month: '2026-09-01', rank_pct: 41, rank_net: 13_000_000 });
   });
   const card = teaser(page);

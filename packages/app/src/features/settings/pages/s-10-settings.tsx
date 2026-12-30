@@ -72,17 +72,8 @@ export function S10Settings() {
         />
       </div>
       <div className="hg-list">
-        {/* 2026-12-29 사용자 결정 ‘공개 범위 화면이 껍데기만 남았다’: 자산 공개 범위(2026-12-22)와
-            월 수입 계획 공개 단계(ADR 0011)를 없앤 뒤 남은 것은 ‘자산 순위 같이 보기’ 하나뿐이라
-            화면으로 들어가지 않고 여기서 바로 켜고 끈다(‘금액 가리기’와 같은 모양) */}
-        {c.joined && (
-          <ListRow
-            label={copy.rows.rank}
-            value={copy.rankState(d.me.rank_consent)}
-            soft
-            onClick={() => nav('/settings/visibility')}
-          />
-        )}
+        {/* ‘자산 순위 같이 보기’ 줄(S-13)은 2026-12-30 사용자 승인 ‘순위 개인 동의’로 없앰:
+            순위 동의는 첫 비교 확인창(H-17·F-08)에서 각자 받는다 */}
         <ListRow
           label={copy.rows.noti}
           value={copy.pushState(prefs.push && pushPerm === 'granted')}

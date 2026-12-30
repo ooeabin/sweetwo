@@ -216,20 +216,26 @@ export type RankPair =
       /** 연령대별 분위 표가 아직 없어 전체 가구 표로 계산('all', 06 7-8 “전체 가구 기준이에요”) */
       basis: 'all' | 'age';
     }
-  | { mode: 'peer'; band: RankAgeBand | null; median: Won | null };
+  | { mode: 'peer'; band: RankAgeBand | null; median: Won | null; shared_empty: boolean };
 
 /**
- * 순위 결과(서버 networth_rank_pair): 연결 + 두 사람 모두 동의면 둘의 합(숨기기 제외, 평가금액) 순위,
- * 그 밖(혼자, 미합류, 한 사람만 동의, 해제 대기)은 내 연령대 중간값 한 줄
+ * 순위 결과(서버 networth_rank_pair, 20270224090000 개인 동의): 연결 + **본인** 동의면 둘이 공유한 순자산
+ * (rankPairNet, 평가금액) 순위 — 상대 동의는 보지 않는다. 동의했어도 공유한 항목이 하나도 없으면(shared = 0)
+ * 0원 순위를 만들지 않고 또래 중간값 + shared_empty. 그 밖(동의 전, 혼자, 미합류, 해제 대기)은 내 연령대 중간값 한 줄
  */
 export function rankPair(o: {
   consented: boolean;
   net: Won;
+  /** 공유한 항목 수(rankSharedItems 길이). 0이면 순위 없음 */
+  shared: number;
   birthYears: readonly (number | null | undefined)[];
   myBirthYear: number | null | undefined;
   year: number;
 }): RankPair {
-  if (!o.consented) return { mode: 'peer', ...peerMedian(o.myBirthYear, o.year) };
+  if (!o.consented)
+    return { mode: 'peer', ...peerMedian(o.myBirthYear, o.year), shared_empty: false };
+  if (o.shared === 0)
+    return { mode: 'peer', ...peerMedian(o.myBirthYear, o.year), shared_empty: true };
   return {
     mode: 'pair',
     net: o.net,
@@ -240,25 +246,29 @@ export function rankPair(o: {
   };
 }
 
+type RankItem = {
+  side: AssetSide;
+  amount: Won;
+  visibility?: string;
+  share_pending?: boolean;
+  status?: string;
+  deleted_at?: string | null;
+};
+
 /**
- * 순위에 넣는 둘의 합(서버 networth_rank_pair): 보유 중, 평가금액 자산 − 부채.
- * ‘숨기기’(private)는 파트너에게만 안 보임(2026-11-13 H3): 보는 사람(viewer) 것이면 넣고, 상대 것은 뺀다.
- * 그래서 두 사람이 보는 값이 다를 수 있다. viewer를 안 주면 숨기기는 모두 뺌
+ * 순위에 넣는 항목(서버 rank_shared_items, 20270224090000): 두 사람에게 **공통으로 공개된** 보유 중 항목만 —
+ * 모두 보여 주기(visibility 'all'), 공개 대기(share_pending) 아님, 휴지통 아님, 보유 중(판 것·만기 정리 제외).
+ * 숨기기(private)·총액만(sum)은 내 것도 상대 것도 뺀다. 그래서 두 사람이 보는 값이 같다(예전 H3 ‘보는 사람 숨기기 포함’은 없앰)
  */
-export const rankPairNet = (
-  items: readonly {
-    side: AssetSide;
-    amount: Won;
-    visibility?: string;
-    status?: string;
-    owner_user_id?: string | null;
-  }[],
-  viewer?: string,
-): Won =>
-  items
-    .filter(
-      (i) =>
-        (i.visibility !== 'private' || (viewer !== undefined && i.owner_user_id === viewer)) &&
-        (i.status ?? 'held') === 'held',
-    )
-    .reduce((t, i) => t + (i.side === 'asset' ? i.amount : -i.amount), 0);
+export const rankSharedItems = <T extends RankItem>(items: readonly T[]): T[] =>
+  items.filter(
+    (i) =>
+      (i.visibility ?? 'all') === 'all' &&
+      !i.share_pending &&
+      !i.deleted_at &&
+      (i.status ?? 'held') === 'held',
+  );
+
+/** 순위에 넣는 둘의 합(서버 networth_rank_pair): rankSharedItems의 평가금액 자산 − 부채 */
+export const rankPairNet = (items: readonly RankItem[]): Won =>
+  rankSharedItems(items).reduce((t, i) => t + (i.side === 'asset' ? i.amount : -i.amount), 0);

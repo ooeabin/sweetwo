@@ -113,15 +113,15 @@ export interface MemDb {
   nudges: number;
   rpc: string[];
   /**
-   * 자산 순위 v2.2(F-08, F-08c): pair = 두 사람 모두 동의(서버 networth_rank_pair가 pair), pairNet·topPct는 그 결과
-   * (없으면 보이는 행 합, 상위 50%). views = record_rank_view 기록(paid_by_ad), requests = rank_consent_request 행
+   * 자산 순위(F-08, 2026-12-30 ‘순위 개인 동의’, 서버 20270224090000): pair = **본인** 동의(me.rank_consent도 켬).
+   * 동의했고 공유 항목(모두 보여 주기·공개 대기 아님·보유 중)이 있으면 서버 networth_rank_pair가 pair, pairNet·topPct는
+   * 그 결과(없으면 공유 행 합, 상위 50%). 공유 항목이 없으면 peer + shared_empty. views = record_rank_view 기록(paid_by_ad)
    */
   rank?: {
     pair: boolean;
     pairNet?: number;
     topPct?: number;
     views: { paid_by_ad: boolean }[];
-    requests: Record<string, unknown>[];
   };
   /** v2.2 새 표·RPC(v22-pay.ts) */
   v22?: V22PayDb;
@@ -1185,9 +1185,10 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         return json(route, 'joined');
       }
       if (fn === 'partner_profile') return json(route, db.partner ? [db.partner] : []);
-      // 자산 순위 v2.2(20261204090000_v22_unlink_rank 계약 6·7, 23 F-08·F-08c·F-03e)
+      // 자산 순위(20270224090000_rank_personal_consent, 23 F-08 ‘본인 동의’)
       if (fn === 'networth_rank_pair' || fn === 'record_rank_view') {
-        const rk = (db.rank ??= { pair: false, views: [], requests: [] });
+        const rk = (db.rank ??= { pair: false, views: [] });
+        const consented = rk.pair || !!db.me.rank_consent;
         const by = db.me.birth_year as number | null;
         const age = by ? 2026 - by : null;
         const band =
@@ -1209,58 +1210,54 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           '50s': 316_850_000,
           '60s': 250_000_000,
         };
+        // 두 사람에게 공통 공개된 보유 중 항목만(숨기기·총액만·공개 대기·휴지통·판 것은 내 것도 상대 것도 뺌)
+        const shared = db.assets.filter(
+          (a) =>
+            !a.deleted_at &&
+            (a.visibility ?? 'all') === 'all' &&
+            !a.share_pending &&
+            (a.status ?? 'held') === 'held',
+        );
         const net =
           rk.pairNet ??
-          db.assets
-            .filter(
-              (a) => !a.deleted_at && a.visibility !== 'private' && (a.status ?? 'held') === 'held',
-            )
-            .reduce((t, a) => t + (a.side === 'asset' ? 1 : -1) * Number(a.amount), 0);
-        const r = rk.pair
-          ? { mode: 'pair', net, top_pct: rk.topPct ?? 50, top_open: false, band, basis: 'all' }
-          : { mode: 'peer', band, median: band ? medians[band] : null };
-        if (fn === 'record_rank_view') {
+          shared.reduce((t, a) => t + (a.side === 'asset' ? 1 : -1) * Number(a.amount), 0);
+        const hasShared = rk.pairNet !== undefined || shared.length > 0;
+        const peer = { mode: 'peer', band, median: band ? medians[band] : null };
+        const r = !consented
+          ? peer
+          : hasShared
+            ? { mode: 'pair', net, top_pct: rk.topPct ?? 50, top_open: false, band, basis: 'all' }
+            : { ...peer, shared_empty: true };
+        if (fn === 'record_rank_view' && r.mode === 'pair') {
           const paid = !!body().p_paid_by_ad;
           if (rk.views.length && !paid)
             return json(route, { message: 'ad_required', code: '22023' }, 400);
           rk.views.push({ paid_by_ad: paid });
-          if (rk.pair)
-            Object.assign(db.me, {
-              rank_month: '2026-10-01',
-              rank_pct: rk.topPct ?? 50,
-              rank_net: net,
-            });
+          Object.assign(db.me, {
+            rank_month: '2026-10-01',
+            rank_pct: rk.topPct ?? 50,
+            rank_net: net,
+          });
         }
         return json(route, r);
       }
-      if (fn === 'request_rank_consent') {
-        const rk = (db.rank ??= { pair: false, views: [], requests: [] });
-        for (const q of rk.requests) if (q.status === 'open') q.status = 'cancelled';
-        const id = `rank-req-${rk.requests.length + 1}`;
-        rk.requests.push({
-          id,
-          space_id: 'space-1',
-          from_user: db.me.id,
-          status: 'open',
-          created_at: '2026-10-07T01:00:00Z',
-          expires_at: '2026-10-14T01:00:00Z',
-          answered_at: null,
-        });
-        db.me.rank_consent = true;
-        return json(route, id);
-      }
-      if (fn === 'answer_rank_consent') {
-        const rk = (db.rank ??= { pair: false, views: [], requests: [] });
-        const b = body();
-        const q = rk.requests.find((x) => x.id === b.p_request);
-        if (!q || q.status !== 'open')
-          return json(route, { message: 'not_open', code: '22023' }, 400);
-        q.status = b.p_accept ? 'accepted' : 'declined';
-        if (b.p_accept) {
+      // 본인 동의(첫 비교 확인창): 켜기는 나에게만, 연결일 때만. 끄기는 내 동의·배지·저장 순위만
+      if (fn === 'set_rank_consent') {
+        const rk = (db.rank ??= { pair: false, views: [] });
+        if (body().p_on) {
           db.me.rank_consent = true;
           rk.pair = true;
+        } else {
+          rk.pair = false;
+          Object.assign(db.me, {
+            rank_consent: false,
+            rank_badge_home: false,
+            rank_month: null,
+            rank_pct: null,
+            rank_net: null,
+          });
         }
-        return json(route, b.p_accept ? 'accepted' : 'declined');
+        return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
       }
       if (fn === 'set_asset_share_default') {
         db.me.asset_share_default = body().p_vis;
@@ -2564,8 +2561,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         route,
         (db.rank?.views ?? []).map((_, i) => ({ id: `view-${i + 1}` })).slice(0, 1),
       );
-    if (path === '/rest/v1/rank_consent_request' && method === 'GET')
-      return json(route, (db.rank?.requests ?? []).filter((q) => q.status === 'open').slice(-1));
     if (path === '/rest/v1/app_user') {
       if (method === 'GET') return json(route, db.me);
       if (method === 'PATCH') Object.assign(db.me, body());

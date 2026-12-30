@@ -507,6 +507,11 @@ test('자산 순위(F-08 (나)): 출생연도가 없으면 ‘출생연도 알�
   seed(db);
   db.me.birth_year = null;
   await page.goto('/assets/rank');
+  // 직접 들어오면 동의창이 먼저 뜬다 — 미루고 또래 흐름을 본다
+  const consent = page.getByRole('alertdialog');
+  await expect(consent).toBeVisible();
+  await consent.getByRole('button', { name: '다음에 볼게요' }).click();
+  await expect(consent).toHaveCount(0);
   await expect(page.getByText(/상위 \d+%/)).toHaveCount(0);
   const ask = page.getByRole('button', { name: /출생연도 알려 주기/ });
   await expect(ask).toContainText('또래와 비교해 드려요');
@@ -520,6 +525,11 @@ test('자산 순위(F-08 (나)): 출생연도가 없으면 ‘출생연도 알�
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/assets\/rank$/);
   expect(db.me.birth_year).toBe(1993);
+  const again = page.getByRole('alertdialog');
+  if (await again.isVisible().catch(() => false)) {
+    await again.getByRole('button', { name: '다음에 볼게요' }).click();
+    await expect(again).toHaveCount(0);
+  }
   await expect(page.getByText('또래 가구 중간값은 155,850,000원이에요')).toBeVisible();
   await expect(page.getByRole('button', { name: /출생연도 알려 주기/ })).toHaveCount(0);
 });

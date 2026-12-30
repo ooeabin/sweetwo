@@ -56,7 +56,12 @@ it('bundle_view·rank·partner_plan_view·networth_summary', () => {
     mode: 'peer',
     band: '30s',
     median: 155_850_000,
+    shared_empty: false,
   });
+  // 동의했는데 두 사람에게 공개된 항목이 없음(20270224090000): 0원 순위 없이 또래 중간값
+  expect(
+    RankPairSchema.parse({ mode: 'peer', band: '30s', median: 155_850_000, shared_empty: true }),
+  ).toMatchObject({ mode: 'peer', shared_empty: true });
   expect(
     RankPairSchema.parse({
       mode: 'pair',

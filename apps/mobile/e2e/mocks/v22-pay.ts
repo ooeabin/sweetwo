@@ -12,7 +12,6 @@ export interface V22PayDb {
   period: Record<string, unknown> | null;
   moneyIns: Record<string, unknown>[];
   notes: Record<string, unknown>[];
-  rankRequests: Record<string, unknown>[];
   salaryChanges: Record<string, unknown>[];
   moves: Record<string, unknown>[];
   /** confirm_payday·split_lines_configure·dismiss_home_task 호출 기록 */
@@ -30,7 +29,6 @@ export const emptyV22 = (): V22PayDb => ({
   period: null,
   moneyIns: [],
   notes: [],
-  rankRequests: [],
   salaryChanges: [],
   moves: [],
   calls: [],

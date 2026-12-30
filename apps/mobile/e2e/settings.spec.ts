@@ -681,41 +681,25 @@ const myStock = (db: MemDb, extra: Record<string, unknown> = {}) =>
     ...extra,
   });
 
-test('자산 순위 같이 보기(S-13): 설정 홈 줄은 켜짐·꺼짐 값, 화면에는 스위치 하나(2026-12-29)', async ({
+test('S-13 없음(2026-12-30 ‘순위 개인 동의’): 설정 홈에 순위 줄 없음, 옛 주소는 설정 홈으로', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   myStock(db);
+  (db.me as Record<string, unknown>).rank_consent = true;
   const v = await mockV22Settings(page, db, NOW);
   await open(page, info.project.name === 'narrow');
-  // 2026-12-29 사용자 결정: 설정 홈 줄 이름이 ‘공개 범위’ → ‘자산 순위 같이 보기’(값은 켜짐·꺼짐)
-  const row = page.getByRole('button', { name: /자산 순위 같이 보기/ });
-  await expect(row).toContainText(/켜짐|꺼짐/);
-  await row.click();
-  await expect(page).toHaveURL(/\/settings\/visibility$/);
-  // 0번 보이는 모습 보기·① 내 월급 계획·② 같이 모으기 묶음 공개는 없음
-  await expect(page.getByRole('button', { name: '예빈님에게 보이는 모습 보기' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^보이는 범위/ })).toHaveCount(0);
-  await expect(page.getByText('개인 저축·투자')).toHaveCount(0);
-  // 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 자산·부채 묶음(새 항목 기본값·항목별)은 없앴다
-  await expect(page.getByRole('button', { name: /^새 항목 기본값/ })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /찬우 주식/ })).toHaveCount(0);
-  await expect(
-    page.getByText('월 수입, 월 수입 계획, 저축·투자, 경조사, 공동 명의는 늘 같이 봐요'),
-  ).toBeVisible();
-  await page.goto('/settings/visibility/preview');
-  await expect(page).toHaveURL(/\/settings\/visibility$/);
+  // 순위 동의는 첫 비교 확인창(H-17·F-08)에서 각자 받는다. 설정에는 줄도 스위치도 없다
+  await expect(page.getByRole('button', { name: /자산 순위 같이 보기/ })).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: '같이 보기' })).toHaveCount(0);
   await axe(page);
-
-  // ④ 자산 순위 같이 보기: 켜져 있으면 끄기는 바로, 켜기는 F-08c(동의 보내기)로
-  (db.me as Record<string, unknown>).rank_consent = true;
-  await page.reload();
-  await page.getByRole('switch', { name: '같이 보기' }).click();
-  await expect.poll(() => v.calls.some((c) => c.fn === 'set_rank_consent')).toBe(true);
-  await page.getByRole('switch', { name: '같이 보기' }).click();
-  await expect(page).toHaveURL(/\/assets\/rank\/consent$/);
+  for (const old of ['/settings/visibility', '/settings/visibility/preview']) {
+    await page.goto(old);
+    await expect(page).toHaveURL(/\/settings$/);
+  }
+  expect(v.calls.some((c) => c.fn === 'set_rank_consent')).toBe(false);
 });
 
 test('휴지통(S-21): 되살리기(연결된 두 사람 저금 항목도 바로), 영구 삭제', async ({

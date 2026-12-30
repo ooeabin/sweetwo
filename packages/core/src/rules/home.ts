@@ -486,13 +486,6 @@ export const REQUEST_TASK_DAYS = 7;
 
 /** 홈 할 일 띠 키(home_task_state.task_key) */
 
-interface OpenRequest {
-  id: string;
-  from: string;
-  status: string;
-  expires_at: string;
-}
-
 export interface TopTaskInput {
   today: string;
   /** 지금 시각 ISO(요청 만료 비교). 없으면 만료일(KST 날짜)만 비교 */
@@ -501,8 +494,6 @@ export interface TopTaskInput {
   coupleState: string;
   unlinkRequestedBy: string | null;
   reconnectFrom: string | null;
-  /** 순위 같이 보기 요청(rank_consent_request) */
-  rankRequest?: OpenRequest | null;
   /** 월급날 확인할 것(monthCheck, 2026-11-17 H-11을 맨 위로 올리던 규칙을 띠 5b로 바꿈) */
   monthCheck?: MonthCheck | null;
   /** 그만 모은 저금이 있음(‘그만할게요’를 고른 적 있음) — 띠 11a 재료 */
@@ -534,7 +525,6 @@ export interface TopTaskInput {
 export type TopTask =
   | { kind: 'unlink'; key: string; to: string }
   | { kind: 'reconnect'; key: string; to: string }
-  | { kind: 'rank_request'; id: string; key: string; to: string }
   | { kind: 'month_check'; check: MonthCheck; key: string; to: string }
   | { kind: 'salary_changed'; key: string; to: string }
   | { kind: 'first_saving'; key: string; to: string }
@@ -544,12 +534,6 @@ export type TopTask =
   | { kind: 'care'; name: string; date: string; key: string; to: string }
   | { kind: 'note'; name: string; date: string; key: string; to: string }
   | { kind: 'invite'; key: string; to: string };
-
-const openReq = (r: OpenRequest | null | undefined, i: TopTaskInput): r is OpenRequest => {
-  if (!r || r.status !== 'open' || r.from === i.meId) return false;
-  if (i.now) return Date.parse(r.expires_at) > Date.parse(i.now);
-  return r.expires_at.slice(0, 10) >= i.today;
-};
 
 /** 할 일 띠에서 고를 수 있는 날짜 할 일(14번): 만기(만기일부터 30일, 예전 규칙) → 경조사·사용할 곳 메모(7일 안, 이른 순) */
 function datedTask(i: TopTaskInput): TopTask | null {
@@ -626,16 +610,7 @@ function openTopTasks(i: TopTaskInput): TopTask[] {
         ? { kind: 'reconnect', key: 'reconnect', to: '/settings/couple/reconnect' }
         : null,
     // 3·4번(관리 형태 요청, 분담 제안)은 2026-11-30 없앰(ADR 0011), 번호는 다시 쓰지 않음
-    // 5 순위 같이 보기 요청 받음(7일)
-    () =>
-      openReq(i.rankRequest, i) && i.rankRequest
-        ? {
-            kind: 'rank_request',
-            id: i.rankRequest.id,
-            key: `rank_request:${i.rankRequest.id}`,
-            to: `/assets/rank/consent/${i.rankRequest.id}`,
-          }
-        : null,
+    // 5 순위 같이 보기 요청 받음은 2026-12-30 사용자 승인 ‘순위 개인 동의’로 없앰(각자 첫 비교 확인창에서 동의)
     // 5a 연결할 때 자산 공개 한 번 고르기(2026-11-16 5차 검토 B5)는 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’로 없앰
     // 5b 월급날 확인할 게 있음(2026-11-17, 예전 H-11이 맨 위로 올라가던 규칙. 끝낼 때까지, 닫기 없음)
     () =>
@@ -701,7 +676,7 @@ export function pickTopTask(i: TopTaskInput): TopTask | null {
 }
 
 /** 사람이 보낸 요청·초대(19 ‘띠 두 칸’): 다른 할 일에 가려지면 안 되는 것 */
-const PERSON_TASKS: readonly TopTask['kind'][] = ['reconnect', 'rank_request', 'invite'];
+const PERSON_TASKS: readonly TopTask['kind'][] = ['reconnect', 'invite'];
 /** 홈 할 일 띠 최대 칸 수(2026-11-13 UX B M5) */
 export const TOP_TASK_MAX = 2;
 
