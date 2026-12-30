@@ -297,7 +297,7 @@ test('달력 시트: 연·월 칸을 펼치면 달 ‹ ›는 숨음(‹ ›가 
   await head.click();
   await expect(back).toHaveCount(1);
   await expect(back).toHaveAccessibleName('이전 해');
-  await expect(dlg.locator('.hg-calsheet__head .hg-chevnav.is-hidden')).toHaveCount(2);
+  await expect(dlg.locator('.hg-calsheet__head .hg-cal__arrow.is-hidden')).toHaveCount(2);
   expect((await head.boundingBox())?.x).toBe(headX); // 자리는 그대로라 제목이 안 움직임
 
   // 다시 접으면 달 ‹ ›가 돌아온다

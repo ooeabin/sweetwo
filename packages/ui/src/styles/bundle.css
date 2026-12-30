@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (f2bb08f3). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (ac1d8709). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -952,6 +952,16 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-cal__group .hg-listrow__sub { margin-top: 0; }
 .hg-cal__group .hg-lead { width: 24px; }
 .hg-cal__group .hg-cal__img { width: 24px; height: 24px; }
+/* Y-06 금융 일정 목록(2026-12-30 승인 시안): 같은 날짜별 묶음 + 줄은 그림 24 | 이름 바로 옆 사진 20(같이면 두 장 겹침) | 오른쪽 금액 15/700 고정폭.
+   그림이 없어도 이름 줄은 같은 자리에서 시작(앞 칸 24 고정), 긴 이름은 이름만 줄바꿈하고 사진·금액은 한 덩어리로 둔다 */
+.hg-cal__groups--money .hg-listrow { grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: var(--space-2); }
+.hg-cal__groups--money .hg-listrow > .hg-lead { margin-right: 0; }
+.hg-cal__groups--money .hg-listrow > span:last-child:empty { display: none; }
+.hg-cal__groups--money .hg-listrow__label { display: flex; align-items: center; gap: var(--space-1); line-height: 1.4; }
+.hg-cal__groups--money .hg-cal__name { min-width: 0; overflow-wrap: anywhere; }
+.hg-cal__groups--money .hg-cal__who { flex-shrink: 0; }
+.hg-cal__groups--money .hg-avatar { --avatar: 20px; }
+.hg-cal__groups--money .hg-listrow__value { font: var(--text-body-strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hg-recband { display: flex; align-items: center; gap: var(--space-3); width: 100%; margin: 0; padding: var(--space-4); border: 0; border-radius: var(--radius-xl); background: var(--surface-alt); color: var(--ink); text-align: left; cursor: pointer; }
 .hg-recband:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-recband__icon { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-full); background: var(--surface); }
@@ -3897,10 +3907,9 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-dline__text.is-empty { color: var(--stone); }
 .hg-dline__sub { font: var(--text-note); color: var(--stone); }  /* 2026-11-27 결정 1: 꼬리표(‘양력’)는 stone(Y-04 ‘음력 …’과 같게) */
 .hg-calsheet { display: flex; flex-direction: column; gap: var(--space-2); }
-.hg-calsheet__head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
-.hg-calsheet__month { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
-.hg-calsheet__month { gap: var(--space-1); min-height: 44px; padding: 0 var(--space-2); font: var(--text-amount); }
-.hg-calsheet__month:focus-visible, .hg-calsheet__day:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hg-calsheet__head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }  /* 2026-12-30 승인 시안: 머리는 캘린더 화면과 같은 ‹ 10월 ›(.hg-cal__nav·.hg-cal__arrow·.hg-cal__month) + 오른쪽 ‘이번 달’(.hg-cal__today). 예전 가운데 “2026년 10월 ⌄” + 양 끝 .hg-chevnav는 없앰 */
+.hg-calsheet__head .hg-cal__arrow.is-hidden { visibility: hidden; }  /* 연·월 칸을 펼치면 달 ‹ ›는 자리만(2026-12-08) */
+.hg-calsheet__day:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-calsheet__body { display: flex; flex-direction: column; gap: var(--space-2); min-height: 308px; }
 /* 연·월 고르기(칸 12개)는 날짜 격자(6주)만큼 자리를 잡지 않는다(2026-12-28 사용자 제보 ‘바텀 시트 내부 여백이 이상’) */
 .hg-calsheet__body:has(> .hg-picksheet__ym) { min-height: 0; }
@@ -3959,7 +3968,7 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 :is(.hg-mhead__title, .hg-pagehead__title, .hg-noti--page .hg-noti__title):not(.hg-admin *, .hg-adminauth *, .hg-site *) { font: var(--text-nav-title); letter-spacing: 0; }
 /* ── 넘기기 꺾쇠(2026-11-27 사용자 결정 ‘달 넘기기 C안’): 달·연도를 넘기는 ‹ › 쌍은 모두 이 버튼 하나.
    회색 원 없는 선 꺾쇠(머리 ‹ 뒤로와 같은 Phosphor Regular 선), ink-2, 보이는 크기 24, 누르는 칸 44. 넘길 수 없는 끝은 stone + disabled.
-   쓰는 곳: PickSheet 연도(hg-picksheet__yearhead), DateSheet 달(hg-calsheet__head), DatePicker 달(hg-datepick__head). 배치는 각 자리 그대로.
+   쓰는 곳: PickSheet 연도(hg-picksheet__yearhead), DatePicker 달(hg-datepick__head). DateSheet 달 머리는 2026-12-30부터 .hg-cal__arrow. 배치는 각 자리 그대로.
    달력 Y-04 머리는 같은 날 사용자 결정으로 ‹ ›를 없앰(달 이름 ⌄ + 연·월 칸 시트만) */
 .hg-chevnav { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-full); background: none; color: var(--ink-2); cursor: pointer; }
 /* 2026-12-08 사용자 결정 “이중으로 ‹ ›가 생기는 유아이가 별로다”: 안에 또 ‹ ›가 있는 칸을 펼치면 바깥 ‹ ›는 숨긴다(자리는 그대로) */
