@@ -255,7 +255,6 @@ export const copy = {
 
   // F-08 자산 순위(23 F-08, 2026-11-04 카드 없이 문장 + 곡선 + 굵은 띠 + 이름·값 줄)
   rankTitle: '자산 순위', // [확인 필요]
-  rankOpen: '자산 순위 보기', // F-08c 지난 요청 화면 주 버튼(2026-11-16 문구 리뷰)
   rankHero1: '우리 자산은 전체 가구 중', // [확인 필요]
   rankHero2: (pct: number, open = false) => (open ? `상위 ${pct}% 안이에요` : `상위 ${pct}%예요`), // [확인 필요] open = P90 이상
   rankAxis: { low: '하위', mid: '중간', high: '상위' },
@@ -327,10 +326,11 @@ export const copy = {
   rankMoreTitle: '순위는 이렇게 봐요', // [확인 필요]
   // 2026-12-29 사용자 승인 시안 ‘자산 순위 다듬기’: 시트는 무엇을 무엇과 비교했는지 → 중간값의 뜻과 값 → 다음 구간 기준 → 출처.
   // 그래프 아래 출처 한 줄은 통계 이름만(RANK_BASIS.label) + ‘자세히’
+  // 2026-12-30 ‘순위 개인 동의’: 둘이 공유한 항목만 합친다(숨긴 항목은 내 것도 상대 것도 뺌)
   rankMoreCompare: (band: string | null) =>
     band
-      ? `둘의 자산에서 부채를 뺀 순자산을 ${band} 가구와 비교했어요`
-      : '둘의 자산에서 부채를 뺀 순자산을 전체 가구와 비교했어요. 같은 연령대만 비교한 결과는 아니에요', // [확인 필요]
+      ? `둘이 공유한 자산에서 부채를 뺀 순자산을 ${band} 가구와 비교했어요. 숨긴 항목은 넣지 않아요`
+      : '둘이 공유한 자산에서 부채를 뺀 순자산을 전체 가구와 비교했어요. 숨긴 항목은 넣지 않고, 같은 연령대만 비교한 결과는 아니에요', // [확인 필요]
   rankMoreMedian: (amount: string) =>
     `전체 가구를 순자산 순으로 세웠을 때 가운데 가구의 순자산은 ${amount}이에요`, // [확인 필요]
   rankMoreNext: (top: number, target: string) => `상위 ${top}%의 기준은 ${target}이에요`, // [확인 필요]
@@ -340,20 +340,12 @@ export const copy = {
   rankPeerLine: (amount: string) => `또래 가구 중간값은 ${amount}이에요`, // [확인 필요]
   /** (나) 보조 “2025년 가계금융복지조사(2025년 3월 말), 30대 가구 기준”(23 F-08 v2.2) */
   rankPeerSub: (label: string, ym: string, band: string) => `${label}(${ym} 말), ${band} 가구 기준`,
-  rankAskPair: (name: string) => `${name}님과 같이 순위 보기`, // [확인 필요]
-  rankAskWaiting: (name: string) => `${name}님 답을 기다리고 있어요`, // [확인 필요]
-  rankAskAnswer: (name: string) => `${name}님이 같이 보자고 해요`, // [확인 필요]
-  // F-08c 순위 같이 보기 동의
-  consentSendTitle: '둘의 자산을 합쳐 전체 가구와 비교해요', // [확인 필요] 06 7-8 연령대 분포가 들어오면 ‘또래 가구와’
-  consentSendHelp: (name: string) => `${name}님도 좋다고 하면 보여요`, // [확인 필요]
-  consentSend: '같이 보자고 하기', // [확인 필요]
-  consentSent: (name: string) => `${name}님에게 물어봤어요`, // [확인 필요]
-  // 2026-12-10 사용자 결정 ‘긴 제목 줄이기’: 제목은 짧은 질문, 누가 청했는지는 보조 줄
-  consentAskTitle: '자산 순위를 같이 볼까요?',
-  consentAskHelp: (name: string) => `${name}님이 같이 보자고 했어요. 숨긴 자산은 빼고 합쳐요`, // [확인 필요]
-  consentYes: '좋아요', // [확인 필요]
-  consentNo: '괜찮아요', // [확인 필요]
-  consentAccepted: '이제 자산 순위를 같이 봐요', // [확인 필요] 서버 알림 문구와 같음
-  consentGone: '이미 답했거나 기한이 지난 요청이에요', // [확인 필요]
+  // 2026-12-30 사용자 승인 ‘순위 개인 동의’: 같이 보자고 요청·답하기(F-08c)는 없애고 첫 비교 확인창이 본인 동의.
+  // (나)에서 동의 전이면 아래 고정 주 버튼으로 확인창을 다시 엶
+  rankConsentCta: '전체 가구와 비교하기', // [확인 필요]
+  // 동의했지만 둘에게 공개된 항목이 없을 때(0원 순위 없음) → 자산 관리
+  rankSharedEmptyLine: '공유한 자산이 없어요', // [확인 필요]
+  rankSharedEmptyCta: '자산 관리로 가기', // [확인 필요]
+  // 첫 결과 기록 실패(F-08c 요청·답하기 문구는 2026-12-30 화면과 함께 없앰)
   consentFailed: '잠시 문제가 생겼어요. 다시 시도해 주세요',
 };

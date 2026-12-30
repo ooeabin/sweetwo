@@ -8,10 +8,6 @@ const nullableWon = won.nullable().default(null);
 const nullableText = z.string().nullable().default(null);
 const ts = z.string();
 
-/** answer_rank_consent 응답 */
-export const AnswerResult = z.enum(['accepted', 'declined', 'expired']);
-export type AnswerResult = z.infer<typeof AnswerResult>;
-
 // ───────── 공개 단계(PR 3) ─────────
 export const PlanShareSchema = z.enum(['all', 'saving_only', 'done_only']);
 const lineKind = z.enum([
@@ -198,7 +194,10 @@ export type GoalMovePublic = z.infer<typeof GoalMovePublicSchema>;
 
 // ───────── 순위·자산(PR 5) ─────────
 const band = z.enum(['20s', '30s', '40s', '50s', '60s']).nullable().default(null);
-/** networth_rank_pair()·record_rank_view() 응답 */
+/**
+ * networth_rank_pair()·record_rank_view() 응답(20270224090000 개인 동의): 본인이 동의하고 연결돼 있으면 pair(두 사람에게
+ * 공통 공개된 보유 중 항목만), 아니면 peer. 동의했는데 공개 항목이 하나도 없으면 peer + shared_empty(0원 순위 없음)
+ */
 export const RankPairSchema = z.discriminatedUnion('mode', [
   z.object({
     mode: z.literal('pair'),
@@ -208,20 +207,14 @@ export const RankPairSchema = z.discriminatedUnion('mode', [
     band,
     basis: z.enum(['all', 'age']),
   }),
-  z.object({ mode: z.literal('peer'), band, median: nullableWon }),
+  z.object({
+    mode: z.literal('peer'),
+    band,
+    median: nullableWon,
+    shared_empty: z.boolean().default(false),
+  }),
 ]);
 export type RankPairResponse = z.infer<typeof RankPairSchema>;
-
-export const RankConsentRequestRowSchema = z.object({
-  id: z.string(),
-  space_id: z.string(),
-  from_user: z.string(),
-  status: z.enum(['open', 'accepted', 'declined', 'expired', 'cancelled']),
-  created_at: ts,
-  expires_at: ts,
-  answered_at: nullableText,
-});
-export type RankConsentRequestRow = z.infer<typeof RankConsentRequestRowSchema>;
 
 /** networth_summary() 응답 */
 export const NetworthSummarySchema = z

@@ -26,7 +26,6 @@ import {
   F03qQuick,
   F04Item,
   F08Rank,
-  F08cRankConsent,
   F04aMatured,
   F04bSold,
 } from './features/assets';
@@ -45,7 +44,6 @@ import {
   S12cUnlinkConfirm,
   S12dUnlinkReview,
   S12gReconnect,
-  S13Sharing,
   S15Security,
   S18Data,
   S18bDelete,
@@ -329,21 +327,10 @@ export const routes: RouteObject[] = [
           </RequireAccount>
         ),
       }, // S-12g 다시 연결 수락
-      {
-        path: '/settings/visibility',
-        element: (
-          <RequireAccount>
-            <OnboardingGate>
-              <S13Sharing />
-            </OnboardingGate>
-          </RequireAccount>
-        ),
-      }, // S-13 공개 범위(v2.2 한 목록)
-      // S-13p 상대에게 보이는 모습은 2026-11-30 없앰(ADR 0011) → S-13
-      {
-        path: '/settings/visibility/preview',
-        element: <Navigate to="/settings/visibility" replace />,
-      },
+      // S-13 공개 범위(마지막으로 남았던 ④ 순위 같이 보기)는 2026-12-30 사용자 승인 ‘순위 개인 동의’로 없앰.
+      // 옛 주소(알림·저장한 링크, S-13p 미리 보기)는 설정 홈으로
+      { path: '/settings/visibility', element: <Navigate to="/settings" replace /> },
+      { path: '/settings/visibility/preview', element: <Navigate to="/settings" replace /> },
       {
         path: '/settings/trash',
         element: (
@@ -628,16 +615,9 @@ export const routes: RouteObject[] = [
           </RequireAccount>
         ),
       }, // F-08 자산 순위(2026-11-04, 2026-11-13 v2.2 두 상태)
-      {
-        path: '/assets/rank/consent/:id?',
-        element: (
-          <RequireAccount>
-            <OnboardingGate>
-              <F08cRankConsent />
-            </OnboardingGate>
-          </RequireAccount>
-        ),
-      }, // F-08c 순위 같이 보기 동의(보내기, 알림 링크 /assets/rank/consent/:id = 받기)
+      // F-08c 순위 같이 보기 동의(요청·답하기)는 2026-12-30 ‘순위 개인 동의’로 없앰. 옛 알림 링크
+      // /assets/rank/consent/:id는 F-08으로(동의 전이면 F-08이 첫 비교 확인창으로 본인 동의를 받음)
+      { path: '/assets/rank/consent/:id?', element: <Navigate to="/assets/rank" replace /> },
       {
         path: '/assets/quick',
         element: (

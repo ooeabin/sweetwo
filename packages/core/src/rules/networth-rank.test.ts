@@ -8,6 +8,7 @@ import {
   rankBandOf,
   rankPair,
   rankPairNet,
+  rankSharedItems,
   rankBracket,
   rankChange,
   rankNextStep,
@@ -115,34 +116,36 @@ describe('순위 v2.2(06 7-8, 서버 networth_rank_pair)', () => {
     expect(pairRankBand([], 2026)).toBeNull();
     expect(rankBandOf(1966, 2026)).toBe('60s');
   });
-  it('숨기기는 보는 사람 것만 넣음(H3): 찬우가 보면 찬우 숨기기 포함, 예빈 숨기기 제외', () => {
+  it('공통 공개 항목만 넣음(20270224090000): 숨기기·총액만·공개 대기·휴지통·판 것은 내 것도 상대 것도 뺌', () => {
     const rows = [
       { side: 'asset' as const, amount: 300_000_000 },
-      {
-        side: 'asset' as const,
-        amount: 50_000_000,
-        visibility: 'private',
-        owner_user_id: 'chanwoo',
-      },
-      { side: 'asset' as const, amount: 7_000_000, visibility: 'private', owner_user_id: 'yebin' },
+      { side: 'asset' as const, amount: 50_000_000, visibility: 'private' },
+      { side: 'asset' as const, amount: 7_000_000, visibility: 'sum' },
+      { side: 'asset' as const, amount: 4_000_000, share_pending: true },
+      { side: 'asset' as const, amount: 9_000_000, deleted_at: '2026-12-01T00:00:00Z' },
+      { side: 'asset' as const, amount: 2_000_000, status: 'matured' },
+      { side: 'debt' as const, amount: 61_400_000, visibility: 'all' },
     ];
-    expect(rankPairNet(rows, 'chanwoo')).toBe(350_000_000);
-    expect(rankPairNet(rows, 'yebin')).toBe(307_000_000);
-    expect(rankPairNet(rows)).toBe(300_000_000);
+    expect(rankSharedItems(rows)).toHaveLength(2);
+    expect(rankPairNet(rows)).toBe(238_600_000);
   });
-  it('두 사람 모두 동의면 둘의 합 순위(상대 숨기기 빼고), 아니면 또래 중간값', () => {
-    const net = rankPairNet(
-      [
-        { side: 'asset', amount: 300_000_000 },
-        { side: 'asset', amount: 50_000_000, visibility: 'private', owner_user_id: 'yebin' },
-        { side: 'asset', amount: 10_000_000, status: 'sold' },
-        { side: 'debt', amount: 61_400_000 },
-      ],
-      'chanwoo',
-    );
+  it('본인 동의면 공유한 순자산 순위, 공유 항목이 없으면 순위 없음, 동의 전이면 또래 중간값', () => {
+    const net = rankPairNet([
+      { side: 'asset', amount: 300_000_000 },
+      { side: 'asset', amount: 50_000_000, visibility: 'private' },
+      { side: 'asset', amount: 10_000_000, status: 'sold' },
+      { side: 'debt', amount: 61_400_000 },
+    ]);
     expect(net).toBe(238_600_000);
     expect(
-      rankPair({ consented: true, net, birthYears: [1993, 1995], myBirthYear: 1995, year: 2026 }),
+      rankPair({
+        consented: true,
+        net,
+        shared: 2,
+        birthYears: [1993, 1995],
+        myBirthYear: 1995,
+        year: 2026,
+      }),
     ).toEqual({
       mode: 'pair',
       net,
@@ -152,12 +155,31 @@ describe('순위 v2.2(06 7-8, 서버 networth_rank_pair)', () => {
       basis: 'all',
     });
     expect(
-      rankPair({ consented: false, net, birthYears: [1993, 1995], myBirthYear: 1995, year: 2026 }),
+      rankPair({
+        consented: false,
+        net,
+        shared: 2,
+        birthYears: [1993, 1995],
+        myBirthYear: 1995,
+        year: 2026,
+      }),
     ).toEqual({
       mode: 'peer',
       band: '30s',
       median: 155_850_000,
+      shared_empty: false,
     });
+    // 공유 항목이 없으면 0원 순위를 만들지 않음
+    expect(
+      rankPair({
+        consented: true,
+        net: 0,
+        shared: 0,
+        birthYears: [1993, 1995],
+        myBirthYear: 1995,
+        year: 2026,
+      }),
+    ).toEqual({ mode: 'peer', band: '30s', median: 155_850_000, shared_empty: true });
     expect(peerMedian(null, 2026)).toEqual({ band: null, median: null });
   });
 });

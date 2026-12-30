@@ -80,10 +80,9 @@ export const qk = {
   /** 사용할 곳 메모(저금 하나, 다가오는 것) */
   savingNotes: (o: { goalId: string }) => ['saving_note', o.goalId] as const,
   upcomingNotes: (from: string, to: string) => ['saving_note', 'upcoming', from, to] as const,
-  /** 순자산 요약(networth_summary), 순위 미리 보기(networth_rank_pair), 열린 순위 요청 */
+  /** 순자산 요약(networth_summary), 순위 미리 보기(networth_rank_pair) */
   networthSummary: ['asset', 'summary'] as const,
   rankPair: ['asset', 'rank_pair'] as const,
-  rankRequest: ['rank_consent_request'] as const,
   /** 내가 순위를 본 적이 있나(rank_view, 첫 조회 무료 판단) */
   rankViewed: ['rank_view'] as const,
   /** 다시 연결 요청(reconnect_request, 보낸 것·받은 것). 해제 기록 키 아래라 해제가 바뀌면 같이 */
@@ -101,5 +100,5 @@ export const salaryChangeKeys = [qk.salaryChanges, qk.me, qk.partner, ...splitKe
 export const savingKeys = [qk.goals, ['saving_note']] as const;
 /** 수입 적기가 바뀌면(기록·고치기·지우기·나눠 넣기 뒤, Realtime money_in) */
 export const moneyInKeys = [qk.moneyIns, ...savingKeys] as const;
-/** 순위·동의가 바뀌면(request/answer/turnOff, record_rank_view, Realtime rank_consent_request) */
-export const rankKeys = [qk.rankRequest, qk.rankPair, qk.rankViewed, qk.me, qk.partner] as const;
+/** 순위·동의가 바뀌면(turnOnRankConsent, record_rank_view). 자산이 바뀌면 순위 미리 보기도(공개 항목 합) */
+export const rankKeys = [qk.rankPair, qk.rankViewed, qk.me] as const;

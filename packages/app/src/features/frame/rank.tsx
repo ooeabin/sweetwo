@@ -1,11 +1,14 @@
 import {
   fetchMe,
+  fetchPartner,
   fetchRankPair,
   fetchRankViewed,
+  fetchSpace,
   qk,
   rankKeys,
   recordRankView,
   RankAdRequired,
+  turnOnRankConsent,
   type Me,
 } from '@sweetwo/api';
 import {
@@ -46,10 +49,12 @@ export interface RankNavState {
 export type AdResult = 'rewarded' | 'closed' | 'failed' | 'none';
 
 /**
- * 자산 순위 v2.2(06 7-8, 23 F-01 0번·F-08, ADR 0009 결정 11):
- * pair = 연결 + 두 사람 모두 동의 → 둘의 합 순위. 아니면 peer(또래 가구 중간값 한 줄, 광고 없음).
- * pair 배너 상태: empty / unseen(본 적 없으면 첫 결과 무료) / seen(이번 달, 둘의 합 그대로) / stale(‘새로 확인하기’ = 광고).
- * 저장 순위(rank_month·pct·net)는 서버 record_rank_view가 pair일 때만 씀. 동의를 끄면 서버가 지움
+ * 자산 순위(06 7-8, 23 F-01 0번·F-08, 2026-12-30 사용자 승인 ‘순위 개인 동의’, 서버 20270224090000):
+ * pair = 연결 + **본인** 동의 → 둘이 공유한(두 사람에게 공개된 보유 중) 항목만 합친 순위. 상대 동의는 보지 않는다.
+ * 아니면 peer(또래 가구 중간값 한 줄, 광고 없음). 동의했어도 공유한 항목이 없으면 peer + shared_empty(0원 순위 없음).
+ * 연결돼 있는데 아직 동의하지 않았으면 needConsent — 첫 비교 확인창(RankConsentModal)이 동의를 받는다.
+ * pair 배너 상태: empty / unseen(본 적 없으면 첫 결과 무료) / seen(이번 달, 공유 순자산 그대로) / stale(‘새로 확인하기’ = 광고).
+ * 저장 순위(rank_month·pct·net)는 서버 record_rank_view가 pair일 때만 씀. 숨김으로 바뀌거나 동의를 끄면 서버가 지움
  */
 export function useRank(): {
   state: RankState;
@@ -59,18 +64,34 @@ export function useRank(): {
   /** 본 적이 있나(rank_view). 없으면 첫 결과 무료 */
   viewed: boolean;
   me: Me;
+  /** 연결 상태(동의 전·공유 없음이어도 비교 기준은 전체 가구) */
+  connected: boolean;
+  /** 연결돼 있고 아직 본인 동의 전(첫 비교 확인창에서 동의를 받음) */
+  needConsent: boolean;
+  /** 동의했고 입력한 항목도 있지만 둘에게 공개된 항목이 하나도 없음(“공유한 자산이 없어요”) */
+  sharedEmpty: boolean;
+  /** 확인창 문구의 파트너 애칭(없으면 빈 글자) */
+  partnerName: string;
   /** 홈 H-04 배지 “상위 n%”: (가) + ‘홈에 순위 표시’를 켰을 때만(기본 끔) */
   homeBadge: number | null;
 } | null {
   const me = useQuery({ queryKey: qk.me, queryFn: fetchMe });
+  const space = useQuery({ queryKey: qk.space, queryFn: fetchSpace });
+  const partner = useQuery({ queryKey: qk.partner, queryFn: fetchPartner });
   const nw = useNetWorth(true);
   const pair = useQuery({ queryKey: qk.rankPair, queryFn: fetchRankPair });
   const viewed = useQuery({ queryKey: qk.rankViewed, queryFn: fetchRankViewed });
-  if (!me.data || !nw || !pair.data || viewed.data === undefined) return null;
+  if (!me.data || !space.data || !nw || !pair.data || viewed.data === undefined) return null;
   const p = pair.data;
+  const connected = space.data.couple_state === 'connected';
+  const needConsent = connected && !me.data.rank_consent && p.mode === 'peer';
+  const noShared = p.mode === 'peer' && p.shared_empty;
+  // 문구 고르기용: 입력한 항목은 있는데 둘에게 공개된 것이 없음(아무것도 없으면 예전 ‘아직 입력한 자산이 없어요’)
+  const sharedEmpty = noShared && !nw.empty;
   const net = p.mode === 'pair' ? p.net : nw.nw.net;
   const state = rankState({
-    hasItems: !nw.empty,
+    // 순위가 있으면 서버가 공유 항목이 있다고 확인한 것. 공유 항목이 없으면 빈 상태(0원 순위 없음)
+    hasItems: p.mode === 'pair' || (!noShared && !nw.empty),
     net,
     thisMonth: `${todayKst().slice(0, 7)}-01`,
     seen:
@@ -86,8 +107,52 @@ export function useRank(): {
     pair: p,
     viewed: viewed.data,
     me: me.data,
+    connected,
+    needConsent,
+    sharedEmpty,
+    partnerName: partner.data?.nickname ?? space.data.partner_nickname ?? '',
     homeBadge: p.mode === 'pair' && me.data.rank_badge_home ? stored : null,
   };
+}
+
+/**
+ * 첫 비교 확인창 = 본인 동의(2026-12-30 사용자 승인, 23 F-08 ‘본인 동의’): 홈 H-17과 F-08 직접 진입이 같은 창을 쓴다.
+ * “전체 가구와 비교할까요?” + 공유한 자산·부채만 합치고 숨긴 항목은 내 것도 상대 것도 뺀다는 안내 → ‘비교해 볼게요’ =
+ * set_rank_consent(true)(나에게만). 동의 전에는 서버가 계산하지 않아 금액을 보이지 않는다. 동의하면 onDone(이동 등)
+ */
+export function RankConsentModal(props: {
+  partnerName: string;
+  onDone: () => void;
+  onCancel: () => void;
+}) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const agree = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await turnOnRankConsent();
+      track('rank_consent_given', {});
+      await Promise.all(rankKeys.map((k) => qc.invalidateQueries({ queryKey: k })));
+      props.onDone();
+    } catch {
+      toast(copy.rankFailed);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal
+      title={copy.rankSumTitle(false)}
+      body={copy.rankConsentBody(props.partnerName)}
+      confirmLabel={copy.rankSumYes}
+      cancelLabel={copy.rankAskNo}
+      tone="primary"
+      busy={busy}
+      onConfirm={() => void agree()}
+      onCancel={props.onCancel}
+    />
+  );
 }
 
 // 모바일 앱이면 보상형 광고(ADR 0006·0009, 비맞춤형). 브라우저(브리지 없음, 개발·e2e)는 'none', 못 불러오면 'failed'
@@ -135,7 +200,9 @@ export { RankAdRequired };
  * + 비교 기준 한 줄(둘의 합 순위면 “전체 가구 기준”, 또래 가구 중간값만 보는 상태면 “또래 가구 기준”).
  *
  * - 자산이 하나도 없으면 → 자산 입력 F-03(`/assets/new`), 광고 없음
- * - (나) 순위 없음(동의 전·혼자 쓰기) → F-08 또래 중간값, 광고 없음
+ * - 연결 + 본인 동의 전 → **첫 비교 확인창 = 본인 동의**(RankConsentModal, 2026-12-30) → F-08
+ * - 동의했지만 공유한 항목 없음 → “공유한 자산이 없어요” 알림창 → 자산 관리
+ * - (나) 순위 없음(혼자 쓰기·미합류·해제 대기) → F-08 또래 중간값, 광고 없음
  * - 첫 결과(본 적 없음)와 이번 달에 이미 본 순위 → F-08, 광고 없음(첫 결과 무료는 ADR 0009 결정 11 그대로)
  * - 그 밖(지난번 값·다시 동의한 뒤) → **확인창** → 광고 → F-08
  *
@@ -149,13 +216,15 @@ export function HomeRankTeaser() {
   const { masked } = useMask();
   // 2026-12-21 사용자 결정: 누르면 먼저 확인창 하나 — 입력한 게 없으면 ‘자산 관리로 가기’,
   // 있으면 비교에 쓸 순자산을 보여 주고(광고가 나오는 길이면 같은 창에서 광고도 알림) 확인하면 이동
-  const [ask, setAsk] = useState<null | 'empty' | 'go' | 'ad'>(null);
+  const [ask, setAsk] = useState<null | 'empty' | 'go' | 'ad' | 'consent'>(null);
   const [busy, setBusy] = useState(false);
   if (!r) return null;
   const s = r.state;
   const title = rankTitle;
-  // 무엇과 비교하는지: 둘의 합 순위(전체 가구 분포)와 또래 가구 중간값 안내를 섞지 않는다
-  const peer = r.pair.mode === 'peer' || r.pair.basis === 'age';
+  // 무엇과 비교하는지: 둘의 합 순위(전체 가구 분포)와 또래 가구 중간값 안내를 섞지 않는다.
+  // 연결돼 있으면 동의 전·공유 없음(peer 응답)이어도 누르면 전체 가구 순위로 가므로 “전체 가구 기준”.
+  // 또래는 미연결(혼자 쓰기·해제 대기) peer와 연령대 분포(basis age)일 때만
+  const peer = r.pair.mode === 'peer' ? !r.connected : r.pair.basis === 'age';
   const sub = peer ? copy.rankBasisPeer : copy.rankBasisAll;
   const tap = (kind: 'empty' | 'unseen' | 'seen' | 'stale') =>
     track('rank_banner_tapped', { state: kind, entry: 'home' });
@@ -174,14 +243,39 @@ export function HomeRankTeaser() {
         />
         {ask === 'empty' && (
           <Modal
-            title={copy.rankEmptyTitle}
-            body={copy.rankEmptyBody}
+            title={r.sharedEmpty ? copy.rankSharedEmptyTitle : copy.rankEmptyTitle}
+            body={r.sharedEmpty ? copy.rankSharedEmptyBody : copy.rankEmptyBody}
             confirmLabel={copy.rankEmptyYes}
             cancelLabel={copy.rankAskNo}
             tone="primary"
             onConfirm={() => {
               setAsk(null);
               nav('/assets');
+            }}
+            onCancel={() => setAsk(null)}
+          />
+        )}
+      </>
+    );
+  // 연결돼 있고 아직 동의 전: 첫 비교 확인창이 본인 동의(2026-12-30). 동의하면 F-08(첫 결과 무료는 그대로)
+  if (r.needConsent)
+    return (
+      <>
+        <HubRank
+          title={title}
+          sub={sub}
+          label={title}
+          onClick={() => {
+            tap('unseen');
+            setAsk('consent');
+          }}
+        />
+        {ask === 'consent' && (
+          <RankConsentModal
+            partnerName={r.partnerName}
+            onDone={() => {
+              setAsk(null);
+              nav(RANK_PATH);
             }}
             onCancel={() => setAsk(null)}
           />

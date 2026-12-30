@@ -3,7 +3,6 @@ import {
   fetchHomeTasks,
   fetchMe,
   fetchMoneyInPeriod,
-  fetchOpenRankRequest,
   fetchPartner,
   fetchPastChecklists,
   fetchSalaryChanges,
@@ -12,8 +11,6 @@ import {
   moneyInKeys,
   qk,
   savingKeys,
-  subscribeRankRequests,
-  rankKeys,
   subscribeMoneyIns,
   subscribeSalaryChanges,
   subscribeSavingNotes,
@@ -39,10 +36,6 @@ export const useMoneyInPeriod = (today: string, on: boolean) =>
     enabled: on,
   });
 
-/** 열린 순위 같이 보기 요청(띠 5번) */
-export const useRankRequest = (on: boolean) =>
-  useQuery({ queryKey: qk.rankRequest, queryFn: fetchOpenRankRequest, enabled: on });
-
 /** 날짜를 정한 월급 변경(띠 6번) */
 export const useSalaryChanges = () =>
   useQuery({ queryKey: qk.salaryChanges, queryFn: fetchSalaryChanges });
@@ -61,7 +54,8 @@ export const usePreviousChecklist = (owner: string | null | undefined, before: s
   });
 
 /**
- * 홈 Realtime(19 ‘갱신’): 수입 입력하기, 사용할 곳 메모, 월급 변경, 순위 요청이 바뀌면 같은 키를 다시 읽음.
+ * 홈 Realtime(19 ‘갱신’): 수입 입력하기, 사용할 곳 메모, 월급 변경이 바뀌면 같은 키를 다시 읽음
+ * (순위 요청 띠 5번은 2026-12-30 ‘순위 개인 동의’로 없앰).
  * 확인 목록·월급 계획·저금은 salary의 useCheckRealtime·useSplitRealtime·useGoalRealtime
  */
 export function useHomeRealtime(spaceId: string | null | undefined) {
@@ -75,7 +69,6 @@ export function useHomeRealtime(spaceId: string | null | undefined) {
       subscribeMoneyIns(spaceId, again(moneyInKeys)),
       subscribeSavingNotes(spaceId, again(savingKeys)),
       subscribeSalaryChanges(spaceId, again(salaryChangeKeys)),
-      subscribeRankRequests(spaceId, again(rankKeys)),
     ];
     return () => offs.forEach((off) => off());
   }, [spaceId, qc]);

@@ -25,6 +25,9 @@ const REDIRECTS = new Set([
   '/settings/couple/style',
   '/settings/couple/style/request/:id',
   '/settings/visibility/preview',
+  // 2026-12-30 없앤 S-13·F-08c(‘순위 개인 동의’) 옛 주소
+  '/settings/visibility',
+  '/assets/rank/consent/:id?',
   '/assets/trend', // 옛 F-01b(2026-11-30 없앰) → F-01
   '/salary/money-in/:id', // 옛 W-20a 저금에 나눠 넣기(없앰) → W-20b 수입 기록
   '/auth/callback',

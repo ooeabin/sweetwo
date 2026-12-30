@@ -19,7 +19,13 @@ async function open(page: Page, path: string) {
 const CASES: [string, string, (p: Page) => ReturnType<Page['getByText']>, RegExp][] = [
   // 2026-12-28 ‘일정 추가’로 이름이 바뀜(달력에서는 날짜 시트로 넣지만 이 주소는 고치기 길로 남아 있다)
   ['일정 추가', '/calendar/add/a', (p) => p.getByRole('heading', { name: '일정 추가' }), /\/calendar$/],
-  ['자산 순위', '/assets/rank', (p) => p.getByText(/또래|상위/).first(), /\/assets$/],
+  // 기본 시드는 자산이 비어 있어 ‘자산 입력하고 순위 보기’가 보이면 다 그려진 것
+  [
+    '자산 순위',
+    '/assets/rank',
+    (p) => p.getByRole('button', { name: '자산 입력하고 순위 보기' }),
+    /\/assets$/,
+  ],
   [
     '빠르게 입력하기',
     '/assets/quick',
