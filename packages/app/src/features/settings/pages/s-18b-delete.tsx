@@ -1,6 +1,6 @@
 import { fetchAssets, qk, requestAccountDeletion } from '@sweetwo/api';
 import { formatMonthDay } from '@sweetwo/core';
-import { Button, Modal, QuestionLayout } from '@sweetwo/ui';
+import { FormScreen, FormSection, Modal } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -86,26 +86,29 @@ export function S18bDelete() {
   ];
   const provider = me.provider ? providerName[me.provider] : '';
 
-  // 2026-11-04 ‘데이터 내보내기’는 위 보조 버튼, 빨간 삭제는 화면 아래 꽉 찬 버튼
+  // 2026-12-30 승인 시안: 한 화면 입력(FormScreen 머리 ‹ + “계정 삭제”, 묶음 “계정을 삭제하면” + 목록),
+  // 아래 버튼 둘은 연결 해제 안내(S-12a)와 같게 ‘데이터 내보내기’(보조) + 빨간 삭제(예전엔 보조 버튼이 목록 위에 혼자 떠 있었음)
   return (
-    <QuestionLayout
+    <FormScreen
       title={copy.deleteAccount}
-      // 확인 대화상자가 열려 있으면 Esc는 대화상자만 닫음(QuestionLayout이 aria-modal을 보고 거름)
+      // 확인 대화상자가 열려 있으면 Esc는 대화상자만 닫음(FormScreen이 aria-modal을 보고 거름)
       onBack={goBack}
       primary={{ label: copy.deleteWith(provider), variant: 'danger', disabled: busy }}
+      // 내보내고 나면 이 화면으로 돌아옴(25 S-18 5번, 2026-11-12 QA 11구간 D3). 다시 로그인을 거쳐도 남게 주소에
+      later={{
+        secondary: true,
+        label: copy.exportFirst,
+        onClick: () => nav('/settings/data/export?from=delete'),
+      }}
       onSubmit={() => setAsk(true)}
     >
-      <div className="hg-row">
-        {/* 내보내고 나면 이 화면으로 돌아옴(25 S-18 5번, 2026-11-12 QA 11구간 D3). 다시 로그인을 거쳐도 남게 주소에 */}
-        <Button variant="secondary" onClick={() => nav('/settings/data/export?from=delete')}>
-          {copy.exportFirst}
-        </Button>
-      </div>
-      <ul className="hg-bullets hg-bullets--body">
-        {lines.map((l) => (
-          <li key={l}>{l}</li>
-        ))}
-      </ul>
+      <FormSection title={copy.deleteSection}>
+        <ul className="hg-bullets hg-bullets--body">
+          {lines.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      </FormSection>
       {ask && (
         <Modal
           title={copy.deleteQ}
@@ -117,6 +120,6 @@ export function S18bDelete() {
           onCancel={() => setAsk(false)}
         />
       )}
-    </QuestionLayout>
+    </FormScreen>
   );
 }

@@ -65,9 +65,20 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label: ReactNode;
   help?: ReactNode;
+  /** 이름표를 화면 읽기에만(묶음 제목이 이미 이름일 때, S-19a 2026-12-30) */
+  labelHidden?: boolean;
 }
 
-export function Textarea({ label, help, className, id, onInput, value, ...rest }: TextareaProps) {
+export function Textarea({
+  label,
+  help,
+  labelHidden,
+  className,
+  id,
+  onInput,
+  value,
+  ...rest
+}: TextareaProps) {
   const autoId = useId();
   const tid = id ?? autoId;
   const el = useRef<HTMLTextAreaElement>(null);
@@ -86,7 +97,7 @@ export function Textarea({ label, help, className, id, onInput, value, ...rest }
   }, [fit]);
   return (
     <div className="hg-field">
-      <label className="hg-field__label" htmlFor={tid}>
+      <label className={labelHidden ? 'hg-sr' : 'hg-field__label'} htmlFor={tid}>
         {label}
       </label>
       <textarea
