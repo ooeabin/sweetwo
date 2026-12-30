@@ -540,8 +540,9 @@ test('연결 해제 요청(S-12a·c): 지워지는 것, “연결 해제” 입�
   seed(db);
   await open(page, info.project.name === 'narrow');
   await page.getByRole('button', { name: /^우리 둘/ }).click();
-  // 2026-11-15 3차 검토 U10: 연결 상태 S-12에 활동 기록 줄(→ 알림 화면)
-  await expect(page.getByRole('button', { name: '활동 기록' })).toBeVisible();
+  // 2026-11-15 3차 검토 U10: 연결 상태 S-12에 알림 화면 줄(2026-12-30 UX 검수로 ‘활동 기록’ → ‘알림 보기’)
+  await expect(page.getByRole('button', { name: '활동 기록' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '알림 보기' })).toBeVisible();
   await page.getByRole('button', { name: '연결 해제' }).click();
 
   // S-12a 안내(v2.2): 남는 것 / 지워지는 것, 30일 복구 안내 없음

@@ -10,6 +10,9 @@ export const salaryPaths = {
   line: (id: string) => `/salary/lines/${id}`, // W-01d 지출 줄 상세(2026-12-04)
 };
 
+/** 홈 H-15 ‘수입 체크’ 카드로 W-02에 들어온 표시(router state from). W-02가 첫 칩을 한 번 고를 때만 씀(2026-12-30) */
+export const HOME_CHECK_ENTRY = 'home-check';
+
 /** W-01 주소: 사람 탭(각자, who), 처음에 열 저금 줄 금액 시트(line = 저금 항목 id) */
 export const planPath = (o: { who?: string | null; line?: string | null } = {}) => {
   const q = new URLSearchParams();

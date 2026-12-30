@@ -60,8 +60,8 @@ export function Tabs<T extends string>({
 export interface ChoiceItem<T extends string> {
   value: T;
   label: string;
-  /** 설명(보조 줄). 있으면 라디오 줄 */
-  sub?: string;
+  /** 설명(보조 줄). 있으면 라디오 줄. 가린 금액(••• + 화면 읽기 글자)을 넣을 수 있게 노드도 받음(S-22, 2026-12-30) */
+  sub?: ReactNode;
   /** 이름 앞 작은 그림(‘누구 몫이에요?’ 사람 사진, 2026-12-16) */
   art?: ReactNode;
   /** 흐린 선택지(이유 문구 없이, 못 고름) */

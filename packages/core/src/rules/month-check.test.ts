@@ -7,7 +7,34 @@ import {
   plannedSum,
   savedSum,
   checkLinesFor,
+  homeEntryOwner,
 } from './month-check';
+
+describe('homeEntryOwner(홈 수입 체크로 들어온 첫 칩, 20 W-02 2026-12-30)', () => {
+  const me = 'chanwoo';
+  const partner = 'yebin';
+  const line = (state: string, user_id: string | null) => ({ state, user_id });
+  it('내 몫은 다 끝나고 파트너 몫만 남으면 두 사람', () => {
+    expect(
+      homeEntryOwner([line('checked', me), line('skipped', me), line('wait', partner)], me),
+    ).toBe('together');
+  });
+  it('내 몫이 남아 있으면 내 칩', () => {
+    expect(homeEntryOwner([line('wait', me), line('wait', partner)], me)).toBe('me');
+  });
+  it('둘 다 끝났거나 줄이 없으면 내 칩', () => {
+    expect(homeEntryOwner([line('checked', me), line('checked', partner)], me)).toBe('me');
+    expect(homeEntryOwner([], me)).toBe('me');
+  });
+  it('주인 없는 옛 ‘같이’ 줄은 내 칩에 안 보여서 그것만 남거나 파트너 몫과 섞여도 두 사람', () => {
+    expect(homeEntryOwner([line('checked', me), line('wait', null)], me)).toBe('together');
+    expect(homeEntryOwner([line('wait', null)], me)).toBe('together');
+    expect(homeEntryOwner([line('wait', null), line('wait', partner)], me)).toBe('together');
+  });
+  it('내 칩에 보이는 내 남은 줄이 있으면 주인 없는 줄이 섞여도 내 칩', () => {
+    expect(homeEntryOwner([line('wait', me), line('wait', null)], me)).toBe('me');
+  });
+});
 
 const L = (state: string, sort: number, o: object = {}) => ({
   state,
