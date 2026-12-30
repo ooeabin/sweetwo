@@ -3494,6 +3494,8 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-listrow { min-height: 56px; padding: var(--space-3) 0; column-gap: 0; }
 .hg-listrow__label { font: var(--text-name); }
 .hg-listrow__sub { font: var(--text-note); color: var(--stone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 보조 줄 줄바꿈(ListRow `subWrap`, 2026-12-30 사용자 승인 ‘S-11 내 정보 개선’): 긴 이메일 주소를 자르지 않고 아무 곳에서나 다음 줄로 */
+.hg-listrow__sub--wrap { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; word-break: normal; }
 .hg-listrow__value { padding-left: var(--space-3); font: var(--text-amount); }
 .hg-listrow__value.is-soft { font: var(--text-value); color: var(--slate); }
 /* 이동만 하는 줄(2026-11-27 강약 기준 적용 1차 ‘공통’, 사용자 결정, ListRow `nav`): 값 없이 › 하나인 줄은 이름 15/400 ink-2(줄 높이 56 그대로). 첫 적용 설정(S-10·S-11·S-12) */

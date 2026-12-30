@@ -122,7 +122,9 @@ test('S-11: 연애를 시작한 날 줄은 늘 보이고(결혼했어요도), S-
   await mockV22Settings(page, db, NOW);
   await page.goto('/settings/me');
   const wedding = page.getByRole('button', { name: /^결혼한 날/ });
-  await expect(wedding).toContainText('2025년 5월 17일');
+  // 2026-12-30: 보이는 날짜는 “2025. 5/17(토)”, 화면 읽기 이름은 긴 꼴 그대로
+  await expect(wedding).toContainText('2025. 5/17(토)');
+  await expect(wedding).toHaveAccessibleName(/2025년 5월 17일/);
   const row = page.getByRole('button', { name: /^연애를 시작한 날/ });
   // 2026-12-29: 값이 없으면 ‘날짜 정하기’ 같은 행동 문구를 값 자리에 두지 않고 ›만(설정 기준)
   await expect(row).not.toContainText('날짜 정하기');
@@ -142,7 +144,8 @@ test('S-11: 연애를 시작한 날 줄은 늘 보이고(결혼했어요도), S-
     wedding_date: '2025-05-17',
     dating_start_date: '2022-01-15',
   });
-  await expect(row).toContainText('2022년 1월 15일');
+  await expect(row).toContainText('2022. 1/15(토)');
+  await expect(row).toHaveAccessibleName(/2022년 1월 15일/);
 });
 
 // 2026-12-30 사용자 승인 시안 ‘두 사람 사이 FormScreen’: 고르기만으로는 저장·이동하지 않고 아래 주 버튼으로 확정

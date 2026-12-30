@@ -347,7 +347,10 @@ test('월 수입(S-11c 언제부터), 옛 관리 형태 주소는 S-11로, 결�
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/settings\/me$/);
   expect(db.space).toMatchObject({ marriage_status: 'engaged', wedding_date: '2027-05-15' });
-  await expect(page.getByRole('button', { name: /^결혼식/ })).toContainText('2027년 5월 15일');
+  // 2026-12-30: 보이는 날짜는 앱 공통 꼴, 화면 읽기 이름은 긴 꼴 그대로
+  const weddingRow = page.getByRole('button', { name: /^결혼식/ });
+  await expect(weddingRow).toContainText('2027. 5/15(토)');
+  await expect(weddingRow).toHaveAccessibleName(/2027년 5월 15일/);
 
   // 출생연도
   await page.getByRole('button', { name: /출생연도/ }).click();
@@ -1173,5 +1176,72 @@ test('내 정보(S-11): 로그인 줄은 이름 ‘로그인’ + 값 제공자 
   // 2026-12-28 사용자 결정 ‘프로필 사진 직접 등록 제거, 지정된 사진으로 고정’
   await expect(page.getByRole('button', { name: '사진 고르기' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '사진 지우기' })).toHaveCount(0);
+  await axe(page);
+});
+
+test('내 정보(S-11) 개선(2026-12-30): 고양이는 이름 줄 왼쪽, 알림 이메일은 보조 줄 줄바꿈, 출생연도, 월 수입이 두 사람 사이보다 먼저', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  const long = 'chanwoo.family.notifications.for.our.money@example.com';
+  db.me.notify_email = long;
+  Object.assign(db.space ?? {}, { wedding_date: '2026-05-23', dating_start_date: '2023-03-12' });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/settings/me');
+
+  // 고정 고양이 40은 이름 줄 앞 칸(꾸밈이라 화면 읽기 이름에 안 들어감)
+  const name = page.getByRole('button', { name: /^이름/ });
+  await expect(name.locator('.hg-avatar--lg')).toHaveCSS('width', '40px');
+  await expect(name.locator('.hg-avatar')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('.hg-avatar--xl')).toHaveCount(0);
+
+  // 알림 이메일: 값 자리가 아니라 이름 아래 보조 줄, 길면 자르지 않고 줄바꿈
+  const email = page.getByRole('button', { name: /^알림 이메일/ });
+  await expect(email.locator('.hg-listrow__value')).toHaveCount(0);
+  const sub = email.locator('.hg-listrow__sub');
+  await expect(sub).toHaveText(long);
+  await expect(sub).toHaveClass(/hg-listrow__sub--wrap/);
+  expect(await sub.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect((await sub.boundingBox())?.height ?? 0).toBeGreaterThan(20);
+
+  // 순서: 이름 → 로그인 → 알림 이메일 → 출생연도 → 내 월 수입 → … → 두 사람 사이 → 결혼한 날 → 연애를 시작한 날 → 로그아웃
+  const labels = await page.locator('main .hg-listrow__label').allInnerTexts();
+  const at = (re: RegExp) => labels.findIndex((t) => re.test(t));
+  const order = [
+    /^이름$/,
+    /^로그인$/,
+    /^알림 이메일$/,
+    /^출생연도$/,
+    /^내 월 수입/,
+    /^두 사람 사이$/,
+    /^결혼한 날$/,
+    /^연애를 시작한 날$/,
+    /^로그아웃$/,
+  ].map(at);
+  expect(order.every((i) => i >= 0)).toBe(true);
+  expect([...order].sort((a, b) => a - b)).toEqual(order);
+  const salaryHead = page.getByRole('heading', { name: '월 수입', exact: true });
+  const pair = page.getByRole('button', { name: /^두 사람 사이/ });
+  const headY = (await salaryHead.boundingBox())?.y ?? Infinity;
+  const pairY = (await pair.boundingBox())?.y ?? -Infinity;
+  expect(headY).toBeLessThan(pairY);
+
+  // 날짜: 보이는 꼴은 앱 공통, 화면 읽기 이름은 긴 꼴
+  const wedding = page.getByRole('button', { name: /^결혼한 날/ });
+  await expect(wedding).toContainText('2026. 5/23(토)');
+  await expect(wedding).toHaveAccessibleName(/2026년 5월 23일/);
+  const dating = page.getByRole('button', { name: /^연애를 시작한 날/ });
+  await expect(dating).toContainText('2023. 3/12(일)');
+  await expect(dating).toHaveAccessibleName(/2023년 3월 12일/);
+
+  // 가는 곳은 그대로
+  await email.click();
+  await expect(page).toHaveURL(/\/settings\/me\/email$/);
+  await page.goto('/settings/me');
+  await page.getByRole('button', { name: /^출생연도/ }).click();
+  await expect(page).toHaveURL(/\/settings\/me\/birth-year$/);
+  await page.goto('/settings/me');
   await axe(page);
 });

@@ -948,16 +948,6 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-cal__group .hg-listrow__sub { margin-top: 0; }
 .hg-cal__group .hg-lead { width: 24px; }
 .hg-cal__group .hg-cal__img { width: 24px; height: 24px; }
-/* Y-06 금융 일정 목록(2026-12-30 승인 시안): 같은 날짜별 묶음 + 줄은 그림 24 | 이름 바로 옆 사진 20(같이면 두 장 겹침) | 오른쪽 금액 15/700 고정폭.
-   그림이 없어도 이름 줄은 같은 자리에서 시작(앞 칸 24 고정), 긴 이름은 이름만 줄바꿈하고 사진·금액은 한 덩어리로 둔다 */
-.hg-cal__groups--money .hg-listrow { grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: var(--space-2); }
-.hg-cal__groups--money .hg-listrow > .hg-lead { margin-right: 0; }
-.hg-cal__groups--money .hg-listrow > span:last-child:empty { display: none; }
-.hg-cal__groups--money .hg-listrow__label { display: flex; align-items: center; gap: var(--space-1); line-height: 1.4; }
-.hg-cal__groups--money .hg-cal__name { min-width: 0; overflow-wrap: anywhere; }
-.hg-cal__groups--money .hg-cal__who { flex-shrink: 0; }
-.hg-cal__groups--money .hg-avatar { --avatar: 20px; }
-.hg-cal__groups--money .hg-listrow__value { font: var(--text-body-strong); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hg-recband { display: flex; align-items: center; gap: var(--space-3); width: 100%; margin: 0; padding: var(--space-4); border: 0; border-radius: var(--radius-xl); background: var(--surface-alt); color: var(--ink); text-align: left; cursor: pointer; }
 .hg-recband:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-recband__icon { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-full); background: var(--surface); }
@@ -3491,6 +3481,8 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-listrow { min-height: 56px; padding: var(--space-3) 0; column-gap: 0; }
 .hg-listrow__label { font: var(--text-name); }
 .hg-listrow__sub { font: var(--text-note); color: var(--stone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 보조 줄 줄바꿈(ListRow `subWrap`, 2026-12-30 사용자 승인 ‘S-11 내 정보 개선’): 긴 이메일 주소를 자르지 않고 아무 곳에서나 다음 줄로 */
+.hg-listrow__sub--wrap { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; word-break: normal; }
 .hg-listrow__value { padding-left: var(--space-3); font: var(--text-amount); }
 .hg-listrow__value.is-soft { font: var(--text-value); color: var(--slate); }
 /* 이동만 하는 줄(2026-11-27 강약 기준 적용 1차 ‘공통’, 사용자 결정, ListRow `nav`): 값 없이 › 하나인 줄은 이름 15/400 ink-2(줄 높이 56 그대로). 첫 적용 설정(S-10·S-11·S-12) */

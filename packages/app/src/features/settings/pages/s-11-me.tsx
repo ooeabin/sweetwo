@@ -10,21 +10,14 @@ import {
 } from '@sweetwo/api';
 import {
   formatDateFull,
+  formatSlashDowYear,
   formatWon,
   normalizeMarriage,
   salaryChangeMonthsAhead,
   salaryChangeState,
   todayKst,
 } from '@sweetwo/core';
-import {
-  Avatar,
-  Badge,
-  Button,
-  ListRow,
-  PageHeader,
-  SectionHeader,
-  Toggle,
-} from '@sweetwo/ui';
+import { Avatar, Badge, Button, ListRow, PageHeader, SectionHeader, Toggle } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
@@ -35,10 +28,11 @@ import { LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { useSettingsData } from '../data';
 
-// S-11 내 정보와 월급(25, 재기획): 프로필 사진(이 화면에서 저장), 이름(→ S-11a), 로그인, 알림 이메일(→ S-11b),
-// 두 사람 사이(→ S-11g), 결혼한 날·예정일(→ S-11h), 출생연도(→ S-11i).
-// 월급: 내 월급(→ S-11c, 합류 뒤 파트너 값 보기만), 체크리스트 만드는 날(→ S-11d, 파트너 합류),
-// 주말·공휴일 앞당기기(두 사람 공통, 바로), 로그아웃(맨 아래 목록 줄). 해제 대기 중엔 만드는 날 비활성.
+// S-11 내 정보와 월급(25, 재기획). 2026-12-30 사용자 승인 ‘S-11 내 정보 개선’으로 순서는
+// ① 내 정보: 이름(왼쪽 고정 고양이 40, → S-11a), 로그인, 알림 이메일(주소는 보조 줄, → S-11b), 출생연도(→ S-11i)
+// ② 월 수입: 내 월급(→ S-11c, 합류 뒤 파트너 값 보기만), 주말·공휴일 앞당기기(두 사람 공통, 바로)
+// ③ 두 사람 사이(→ S-11g), 결혼한 날·결혼식(→ S-11h), 연애를 시작한 날(→ S-11h ?ask=dating)
+// ④ 로그아웃(맨 아래 목록 줄).
 // ‘월급 계획 열기’ 줄은 2026-12-09 사용자 결정으로 없앰: 월급 계획은 메뉴 서랍·홈 월급 상자로 가는 곳이고, 설정은 값을 고치는 곳이다.
 // 관리 방식 줄(예전 7번)은 2026-11-30 없앰(ADR 0011). 예약한 월급 변경은 월급 줄 아래 회색 “2027년 3월부터 160만 원” + ‘취소’(S-11c 4번).
 export function S11Me() {
@@ -57,8 +51,16 @@ export function S11Me() {
   const married = sp.marriage_status === 'married';
   // 옛 ‘같이 살아요’(living_together)는 ‘연애 중이에요’로 보임(2026-11-30 3지선다)
   const relation = normalizeMarriage(sp.marriage_status);
+  // 보이는 날짜는 앱 공통 “2026. 5/23(토)”(2026-12-29 ‘날짜 형식 다 이걸로 공통 통일’, core formatSlashDowYear),
+  // 화면 읽기 이름은 긴 꼴 “2026년 5월 23일” 그대로
+  const dateValue = (s: string) => (
+    <>
+      <span aria-hidden="true">{formatSlashDowYear(s)}</span>
+      <span className="hg-sr">{formatDateFull(s)}</span>
+    </>
+  );
   const weddingText = sp.wedding_date
-    ? formatDateFull(sp.wedding_date)
+    ? dateValue(sp.wedding_date)
     : sp.wedding_month
       ? copy.weddingPlannedMonth(
           Number(sp.wedding_month.slice(0, 4)),
@@ -92,19 +94,12 @@ export function S11Me() {
 
   const body = (
     <div className="hg-stack">
-      <PageHeader
-        title={copy.me}
-        backLabel={copy.back}
-        backTo={copy.title}
-        onBack={goBack}
-      />
-      {/* 2026-12-28 사용자 결정 ‘프로필 사진 직접 등록 그냥 안 되게 제거, 지정된 프로필 사진으로 항상 고정’:
-          사진 올리기·바꾸기는 없애고 정해진 고양이 아바타만 보여 준다 */}
-      <div className="hg-row" style={{ justifyContent: 'center' }}>
-        <Avatar name={c.myName} no={c.starter ? 1 : 2} size="xl" />
-      </div>
+      <PageHeader title={copy.me} backLabel={copy.back} backTo={copy.title} onBack={goBack} />
       <div className="hg-list">
+        {/* 1·2번 프로필 + 이름: 2026-12-28 사용자 결정 ‘프로필 사진 직접 등록 그냥 안 되게 제거, 지정된 프로필 사진으로 항상 고정’.
+            2026-12-30 사용자 승인 ‘S-11 내 정보 개선’: 가운데 큰 원(72) 대신 이름 줄 왼쪽 고양이 40(lg), 꾸밈이라 화면 읽기에서 숨김 */}
         <ListRow
+          lead={<Avatar name={c.myName} no={c.starter ? 1 : 2} size="lg" />}
           label={copy.nickname}
           value={c.myName}
           soft
@@ -118,43 +113,16 @@ export function S11Me() {
           value={<Badge kind="temp">{copy.providers[me.provider ?? ''] ?? ''}</Badge>}
           chevron={false}
         />
-        {/* 4번 알림 이메일: 2026-11-04 그 자리 입력칸 대신 줄 → S-11b */}
+        {/* 4번 알림 이메일: 2026-11-04 그 자리 입력칸 대신 줄 → S-11b.
+            2026-12-30 사용자 승인 ‘S-11 내 정보 개선’: 주소는 로그인 줄처럼 이름 아래 보조 줄, 길면 자르지 않고 줄바꿈.
+            주소가 없으면 보조 줄 없이 ›만(2026-12-03 ‘설정 기준’) */}
         <ListRow
           label={copy.notifyEmail}
-          // 값이 없으면 빈 값 칸을 두지 않고 ›만(2026-12-03 ‘설정 기준’)
-          value={me.notify_email || undefined}
-          soft
+          sub={me.notify_email || undefined}
+          subWrap
           onClick={() => nav('/settings/me/email')}
         />
-      </div>
-      <div className="hg-list">
-        {sp.marriage_status && (
-          <ListRow
-            label={copy.marriage}
-            // 예전 값 ‘아직 안 정했어요’는 옮기지 않고 비워 보여 S-11g에서 다시 고르게 함(2026-11-16 문구 리뷰)
-            value={relation && relation !== 'undecided' ? copy.marriageValue[relation] : ''}
-            soft
-            onClick={() => nav('/settings/me/marriage')}
-          />
-        )}
-        {(sp.marriage_status === 'married' || sp.marriage_status === 'engaged') && (
-          <ListRow
-            label={copy.weddingDay[married ? 'married' : 'engaged']}
-            value={weddingText}
-            soft
-            onClick={() => nav('/settings/me/wedding')}
-          />
-        )}
-        {/* 2026-11-30 사용자 수정: 연애를 시작한 날 줄은 모든 사이에서 늘 보임(S-11h ?ask=dating) */}
-        {sp.marriage_status && (
-          <ListRow
-            label={copy.datingStart}
-            // 2026-12-29: 값이 없으면 빈 값 칸을 두지 않고 ›만(설정 기준, 2026-12-03). ‘날짜 정하기’는 값이 아니라 행동 문구였다
-            value={sp.dating_start_date ? formatDateFull(sp.dating_start_date) : undefined}
-            soft
-            onClick={() => nav('/settings/me/wedding?ask=dating')}
-          />
-        )}
+        {/* 5b 출생연도: 2026-12-30 내 정보 묶음(알림 이메일 아래)으로 옮김 */}
         <ListRow
           label={copy.birthYearRow}
           value={me.birth_year ? copy.birthYearValue(me.birth_year) : ''}
@@ -162,6 +130,7 @@ export function S11Me() {
           onClick={() => nav('/settings/me/birth-year')}
         />
       </div>
+      {/* 월 수입 묶음: 2026-12-30 사용자 승인 ‘S-11 내 정보 개선’으로 두 사람 사이 묶음보다 먼저 */}
       <section className="hg-stack" aria-label={copy.salaryGroup}>
         <SectionHeader title={copy.salaryGroup} />
         <div className="hg-list">
@@ -183,9 +152,7 @@ export function S11Me() {
               label={copy.partnerSalaryRow(c.partnerName)}
               value={man(c.partnerIncome)}
               sub={
-                dayText(c.partnerPayday)
-                  ? copy.salaryDayEvery(dayText(c.partnerPayday))
-                  : undefined
+                dayText(c.partnerPayday) ? copy.salaryDayEvery(dayText(c.partnerPayday)) : undefined
               }
             />
           )}
@@ -217,7 +184,6 @@ export function S11Me() {
           )}
           {/* 2026-12-28 사용자 결정 ‘이 기능 이제 필요 없잖아’: 확인 목록 일정을 없애며
               ‘월 수입날 확인 목록 만드는 날’ 줄도 뺐다(S-11d 화면은 남겨 두되 길을 없앰) */}
-
         </div>
         <Toggle
           label={copy.holidayShift}
@@ -233,6 +199,33 @@ export function S11Me() {
           }}
         />
       </section>
+      {sp.marriage_status && (
+        <div className="hg-list">
+          <ListRow
+            label={copy.marriage}
+            // 예전 값 ‘아직 안 정했어요’는 옮기지 않고 비워 보여 S-11g에서 다시 고르게 함(2026-11-16 문구 리뷰)
+            value={relation && relation !== 'undecided' ? copy.marriageValue[relation] : ''}
+            soft
+            onClick={() => nav('/settings/me/marriage')}
+          />
+          {(sp.marriage_status === 'married' || sp.marriage_status === 'engaged') && (
+            <ListRow
+              label={copy.weddingDay[married ? 'married' : 'engaged']}
+              value={weddingText}
+              soft
+              onClick={() => nav('/settings/me/wedding')}
+            />
+          )}
+          {/* 2026-11-30 사용자 수정: 연애를 시작한 날 줄은 모든 사이에서 늘 보임(S-11h ?ask=dating) */}
+          <ListRow
+            label={copy.datingStart}
+            // 2026-12-29: 값이 없으면 빈 값 칸을 두지 않고 ›만(설정 기준, 2026-12-03). ‘날짜 정하기’는 값이 아니라 행동 문구였다
+            value={sp.dating_start_date ? dateValue(sp.dating_start_date) : undefined}
+            soft
+            onClick={() => nav('/settings/me/wedding?ask=dating')}
+          />
+        </div>
+      )}
       {/* 11번 로그아웃: 2026-11-04 맨 아래 목록 줄 */}
       <div className="hg-list">
         <ListRow

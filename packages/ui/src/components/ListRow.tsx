@@ -16,6 +16,7 @@ export function ListRow({
   locked = false,
   soft = false,
   nav = false,
+  subWrap = false,
 }: {
   icon?: IconName;
   lead?: ReactNode;
@@ -31,13 +32,17 @@ export function ListRow({
   soft?: boolean;
   /** 이동만 하는 줄(값 없이 ›, 강약 기준 2번, 2026-11-27): 이름 15px 400 ink-2 */
   nav?: boolean;
+  /** 보조 줄을 자르지 않고 줄바꿈(긴 이메일 주소, 2026-12-30 S-11 알림 이메일) */
+  subWrap?: boolean;
 }) {
   const inner = (
     <>
       {icon ? <Icon name={icon} /> : (shownLead(lead) ?? <span />)}
       <span className="hg-listrow__text">
         <span className="hg-listrow__label">{label}</span>
-        {sub && <span className="hg-listrow__sub">{sub}</span>}
+        {sub && (
+          <span className={cx('hg-listrow__sub', subWrap && 'hg-listrow__sub--wrap')}>{sub}</span>
+        )}
       </span>
       {value !== undefined ? (
         <span className={cx('hg-listrow__value', soft && 'is-soft')}>
