@@ -5,7 +5,7 @@
 -- 찬우(시작, 25일), 예빈(합류, 10일, P-04 보내요), 혼자 쓰는 사람(3333, 날짜 없음)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(20);
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
   ('22222222-2222-2222-2222-222222222222', 'yebin@example.com'),
@@ -119,9 +119,7 @@ select is(pg_temp.ns(current_setting('test.sp')), 'false:true:true', '저금 확
 update public.pay_check_line set state = 'skipped', checked_by = '22222222-2222-2222-2222-222222222222', checked_at = now()
   where id = 'd0000000-0000-0000-0000-000000000003';
 select is(pg_temp.ns(current_setting('test.sp')), 'true:true:true', '둘 다 끝(건너뜀 포함) + 모음 = 같이 모은 커플');
--- 손 줄이 없는 사람은 자동으로 만족: 예빈 목록에 자동 줄만 있으면
-update public.pay_check_line set auto = true, state = 'wait', checked_by = null where id = 'd0000000-0000-0000-0000-000000000003';
-select is(split_part(pg_temp.ns(current_setting('test.sp')), ':', 1), 'true', '손 줄 없는 목록은 확인 끝');
+-- (자동 줄만 있는 목록 검사는 2026-12-30 auto 열을 지우며 뺌)
 -- 저금 체크를 풀면 모음 아님. 바로잡기(+)는 셈에서 뺌
 update public.pay_check_line set state = 'wait', checked_by = null, checked_at = null where id = 'd0000000-0000-0000-0000-000000000001';
 -- 2026-12-17 ‘모은 금액 없애기’: goal_move는 더 쌓이지 않는다(바로잡기 자체가 없음)

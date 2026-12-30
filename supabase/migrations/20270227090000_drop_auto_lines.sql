@@ -3,7 +3,8 @@
 -- 1) 분석 트리거(pay_check_line_auto_event·goal_move_auto_event)와 metric_auto_line_event·metric_auto_move_event
 -- 2) auto_confirm_due_lines(늘 0이던 것)·confirm_auto_lines·auto_due_date
 -- 3) 열을 읽던 함수 다시 쓰기: admin_metrics(auto_line·auto_line_changed는 0/0, 응답 모양 그대로), complete_join,
---    make_checklist, save_split, split_line_defaults, sync_checklist, move_owned_rows
+--    make_checklist, save_split, split_line_defaults, sync_checklist, move_owned_rows, 그리고 pay_check_line.auto를
+--    읽던 confirm_payday·metric_couple_month·send_evening/morning_notifications·send_progress_news
 -- 4) 열 삭제: split_line.auto_pay·auto_day, pay_check_line.auto·auto_due, goal_move.auto_line_id·auto_on.
 --    goal_move_reason 값 'auto'와 pay_checklist.auto_income_at(월 수입날 자동 입금 기록, 다른 기능)은 그대로.
 
@@ -551,6 +552,358 @@ $function$;
 
 drop function if exists public.confirm_auto_lines(uuid, date);
 drop function if exists public.auto_due_date(date, date, smallint);
+
+
+-- ── 5. pay_check_line.auto를 읽던 알림·지표 함수(2026-12-30 열을 지우며 조건만 뺌) ──
+
+-- confirm_payday
+CREATE OR REPLACE FUNCTION public.confirm_payday(p_checklist uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  uid uuid := auth.uid();
+  sid uuid := (select space_id from public.app_user where id = auth.uid());
+  today date := public.kst_today();
+  c public.pay_checklist;
+  late_ boolean;
+  n integer;
+  manual_before integer;
+  manual_after integer;
+  who text := (select nickname from public.app_user where id = auth.uid());
+  other uuid;
+  mixed boolean;
+begin
+  select * into c from public.pay_checklist where id = p_checklist for update;
+  if c.id is null or c.space_id is distinct from sid then
+    raise exception 'no_checklist' using errcode = '42501';
+  end if;
+  if c.owner_user_id is not null and c.owner_user_id <> uid then
+    raise exception 'not_owner' using errcode = '42501';
+  end if;
+  if (select couple_state from public.couple_space where id = sid) = 'unlink_pending' and c.owner_user_id is null then
+    raise exception 'unlink_pending' using errcode = '42501';
+  end if;
+  late_ := c.cycle_end < today;
+  if (late_ and today > public.late_check_until(c.id)) or (not late_ and c.state = 'closed') then
+    raise exception 'closed' using errcode = '22023';
+  end if;
+  select count(*) filter (where state = 'wait') into manual_before
+    from public.pay_check_line where checklist_id = c.id;
+  -- 남은 손 줄: 지금 사이클은 wait, 지난 사이클은 닫을 때 서버가 건너뜀으로 바꾼 줄(checked_by 없음)도
+  update public.pay_check_line set state = 'checked', actual = null, checked_by = uid, checked_at = now(),
+      on_behalf = false, late = late_
+    where checklist_id = c.id
+      and (state = 'wait' or (late_ and state = 'skipped' and checked_by is null))
+      and public.pay_line_mine(kind::text, user_id, c.owner_user_id, c.space_id, uid);
+  get diagnostics n = row_count;
+  update public.pay_checklist set confirmed_at = now(), confirmed_by = uid where id = c.id;
+  perform public.checklist_restate(c.id);
+  -- 2026-11-20: 사람이 확인한 순간 그 사이클 월급을 수입 기록으로 한 번 넣음(자동 확인은 이 함수를 안 지남)
+  perform public.pay_auto_income(c.id);
+  select count(*) filter (where state = 'wait') into manual_after
+    from public.pay_check_line where checklist_id = c.id;
+  if not late_ and manual_before > 0 and manual_after = 0 and c.owner_user_id = uid then
+    select id into other from public.app_user
+      where space_id = c.space_id and status = 'active' and id <> uid limit 1;
+    if other is not null then
+      mixed := exists (select 1 from public.pay_check_line where checklist_id = c.id and state = 'skipped');
+      perform public.notify(other, c.space_id, 'partner_done',
+        coalesce(who || '님이', '파트너가') || ' ' || public.md_label(c.cycle_start) || ' 월 수입 확인을 마쳤어요', -- [확인 필요] 14 v2.2 표(2026-11-13 UX B ‘체크’ 말 없앰)
+        null, '/salary?who=' || uid, null, uid, 'done:' || c.id);
+    end if;
+  end if;
+  return n;
+end;
+$function$;
+
+-- metric_couple_month
+create or replace function public.metric_couple_month(p_space uuid, p_month date)
+ RETURNS TABLE(confirmed boolean, saved boolean, manual boolean)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  sp public.couple_space;
+  m0 date := date_trunc('month', p_month)::date;
+  m1 date := (date_trunc('month', p_month) + interval '1 month')::date;
+  rep public.pay_checklist;
+  ws timestamptz;
+  we timestamptz;
+  lists uuid[];
+  owners uuid[];
+  ok_lists boolean;
+  ok_none boolean;
+begin
+  select * into sp from public.couple_space where id = p_space;
+  select array_agg(c.id), array_agg(c.owner_user_id) into lists, owners
+    from public.pay_checklist c
+    where c.space_id = p_space and c.cycle_start >= m0 and c.cycle_start < m1
+      and (case when true then c.owner_user_id is null else c.owner_user_id is not null end);
+  select c.* into rep from public.pay_checklist c where c.id = any (coalesce(lists, '{}'))
+    order by (c.owner_user_id is distinct from sp.created_by), c.cycle_start limit 1;
+  if rep.id is not null then
+    ws := rep.cycle_start::timestamp at time zone 'Asia/Seoul';
+    we := (rep.cycle_end + 1)::timestamp at time zone 'Asia/Seoul';
+  else
+    ws := m0::timestamp at time zone 'Asia/Seoul';
+    we := m1::timestamp at time zone 'Asia/Seoul';
+  end if;
+
+  ok_lists := not exists (
+    select 1 from public.pay_check_line l
+    where l.checklist_id = any (coalesce(lists, '{}')) and l.state = 'wait');
+  -- 확인 목록이 없는 날짜 없는 사람(같이 계열에 공동 목록이 있으면 그것만 봄)
+  ok_none := not exists (
+    select 1 from public.app_user u
+    where u.space_id = p_space and u.status = 'active' and u.payday_none
+      and not (true and lists is not null)
+      and not (u.id = any (coalesce(owners, '{}')))
+      and not exists (
+        select 1 from public.money_in mi
+        where mi.owner_user_id = u.id and mi.deleted_at is null
+          and mi.received_on >= m0 - 29 and mi.received_on < m1));
+
+  return query select
+    ok_lists and ok_none,
+    exists (
+      select 1 from public.pay_check_line l
+      where l.space_id = p_space and l.kind = 'saving' and l.state = 'checked'
+        and coalesce(l.actual, l.planned) > 0 and l.checked_at >= ws and l.checked_at < we)
+    or exists (
+      select 1 from public.goal_move g
+      where g.space_id = p_space and g.deleted_at is null and g.kind = 'in' and g.amount > 0
+        and (g.reason_code = 'auto' or g.money_in_id is not null)
+        and g.created_at >= ws and g.created_at < we),
+    exists (
+      select 1 from public.pay_check_line l
+      where l.checklist_id = any (coalesce(lists, '{}'))
+        and (l.checked_by is not null or l.state = 'skipped'));
+end;
+$function$;
+
+-- send_evening_notifications
+CREATE OR REPLACE FUNCTION public.send_evening_notifications(p_today date DEFAULT NULL::date)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  today date := coalesce(p_today, public.kst_today());
+  cl public.pay_checklist;
+  u public.app_user;
+  left_n integer;
+  cnt integer := 0;
+begin
+  for cl in
+    select x.* from public.pay_checklist x
+    join public.couple_space s on s.id = x.space_id and s.deleted_at is null
+    where x.cycle_end - 2 = today and x.state = 'open'
+  loop
+    for u in
+      select x.* from public.app_user x
+      where x.space_id = cl.space_id and x.status = 'active' and (cl.owner_user_id is null or x.id = cl.owner_user_id)
+    loop
+      -- 그 사람이 확인을 맡은 손 줄만(pay_line_mine: 합쳐서 남의 용돈 줄 빼고, 한 사람 관리형 관리하지 않는 쪽은 자기 줄만)
+      select count(*) into left_n from public.pay_check_line l
+        where l.checklist_id = cl.id and l.state = 'wait'
+          and public.pay_line_mine(l.kind::text, l.user_id, cl.owner_user_id, cl.space_id, u.id);
+      continue when left_n = 0;
+      -- 2026-11-12 D3: 알림이 가리킨 체크리스트만 W-05에(기간이 지났거나 끝난 사이클이면 앱이 W-02로)
+      perform public.notify(u.id, cl.space_id, 'review_due',
+        public.md_label(cl.cycle_start) || ' 월 수입에서 확인할 게 ' || left_n || '개 남았어요', null, -- [확인 필요] v2.2 7-2
+        '/salary/review?checklist=' || cl.id, 'clipboard-text', null, 'review:' || cl.id || ':' || u.id);
+      cnt := cnt + 1;
+    end loop;
+  end loop;
+  return cnt;
+end;
+$function$;
+
+-- send_morning_notifications
+CREATE OR REPLACE FUNCTION public.send_morning_notifications(p_today date DEFAULT NULL::date)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  today date := coalesce(p_today, public.kst_today());
+  cl public.pay_checklist;
+  a public.asset;
+  iv public.invite;
+  sp public.couple_space;
+  u public.app_user;
+  d date;
+  n integer;
+  title text;
+  cnt integer := 0;
+begin
+  -- 월급날: 오늘 시작한 체크리스트의 주인(합쳐서 = 둘 다). v2.2: 그 사람이 확인을 맡은 손 줄(pay_line_mine)이 1개 이상일 때만(F8).
+  -- 한 사람 관리형 관리하지 않는 쪽은 관리하는 사람 줄로는 받지 않음(2026-11-13 UX B H2). 없으면 진행 소식(send_progress_news)
+  for cl in
+    select x.* from public.pay_checklist x
+    join public.couple_space s on s.id = x.space_id and s.deleted_at is null
+    where x.cycle_start = today and x.state <> 'closed'
+      and exists (select 1 from public.pay_check_line l where l.checklist_id = x.id)
+  loop
+    for u in
+      select x.* from public.app_user x
+      where x.space_id = cl.space_id and x.status = 'active' and (cl.owner_user_id is null or x.id = cl.owner_user_id)
+    loop
+      continue when not exists (select 1 from public.pay_check_line l
+        where l.checklist_id = cl.id and public.pay_line_mine(l.kind::text, l.user_id, cl.owner_user_id, cl.space_id, u.id));
+      perform public.notify(u.id, cl.space_id, 'payday', '오늘은 월 수입날이에요',
+        '계획대로 됐는지 한 번만 확인해 주세요', -- [확인 필요] v2.2 7-2
+        '/salary', 'calendar-check', null, 'payday:' || cl.id || ':' || u.id);
+      cnt := cnt + 1;
+    end loop;
+  end loop;
+
+  -- 만기 D-60(명의자, 공동 명의면 둘 다) / 전세 계약 만기 6개월 전(공동·전체 공개만 둘 다)
+  for a in
+    select x.* from public.asset x
+    join public.couple_space s on s.id = x.space_id and s.deleted_at is null
+    where x.deleted_at is null and x.status = 'held' and x.side = 'asset' and x.maturity_date is not null
+      and ((x.kind = 'deposit_money' and x.maturity_date = (today + interval '6 months')::date)
+        or (x.kind <> 'deposit_money' and x.maturity_date = today + 60))
+  loop
+    for u in
+      select x.* from public.app_user x
+      where x.space_id = a.space_id and x.status = 'active'
+        and (a.owner <> 'person' or x.id = a.owner_user_id
+          or (a.kind = 'deposit_money' and a.visibility = 'all'))
+    loop
+      if a.kind = 'deposit_money' then
+        perform public.notify(u.id, a.space_id, 'jeonse_end', '전세 계약이 6개월 뒤 끝나요',
+          '연장할지, 이사나 매수할지 정해 볼까요?', '/assets/' || a.id, 'house', null,
+          'jeonse:' || a.id || ':' || a.maturity_date || ':' || u.id);
+      else
+        perform public.notify(u.id, a.space_id, 'maturity', public.ko_subj(a.name) || ' 두 달 뒤 만기예요', null,
+          '/assets/' || a.id, 'piggy-bank', null, 'maturity:' || a.id || ':' || a.maturity_date || ':' || u.id);
+      end if;
+      cnt := cnt + 1;
+    end loop;
+  end loop;
+
+  -- 만기일 당일: 만기된 돈 정리(F-04a) → 명의자(공동 명의면 둘 다). 전세 보증금은 빼고
+  for a in
+    select x.* from public.asset x
+    join public.couple_space s on s.id = x.space_id and s.deleted_at is null
+    where x.deleted_at is null and x.status = 'held' and x.side = 'asset'
+      and x.kind <> 'deposit_money' and x.maturity_date = today
+  loop
+    for u in
+      select x.* from public.app_user x
+      where x.space_id = a.space_id and x.status = 'active' and (a.owner <> 'person' or x.id = a.owner_user_id)
+    loop
+      perform public.notify(u.id, a.space_id, 'matured', public.ko_subj(a.name) || ' 만기됐어요',
+        '어디로 옮겼는지 알려 주세요', '/assets/' || a.id || '/matured', 'piggy-bank', null,
+        'matured:' || a.id || ':' || a.maturity_date || ':' || u.id);
+      cnt := cnt + 1;
+    end loop;
+  end loop;
+
+  -- 연말정산 준비: 1월 둘째 주 월요일(8~14일 월요일), 결혼한 부부 두 사람 → 체크리스트 ‘연말정산’ 항목
+  if extract(month from today) = 1 and extract(isodow from today) = 1 and extract(day from today) between 8 and 14 then
+    for u in
+      select x.* from public.app_user x
+      join public.couple_space s on s.id = x.space_id and s.deleted_at is null and s.marriage_status = 'married'
+      where x.status = 'active'
+    loop
+      perform public.notify(u.id, u.space_id, 'year_end_tax', '연말정산을 준비할 때예요',
+        '공제를 누구에게 모을지 정해 볼까요?', '/settings/guides/check/year-end-tax', 'receipt', null,
+        'tax:' || u.space_id || ':' || extract(year from today)::int || ':' || u.id);
+      cnt := cnt + 1;
+    end loop;
+  end if;
+
+  -- 초대 코드: 만료 3일·1일 전 리마인드, 만료 다음 날(아직 합류 전일 때만, 가장 최근 코드만)
+  for iv in
+    select distinct on (x.space_id) x.* from public.invite x
+    join public.couple_space s on s.id = x.space_id and s.deleted_at is null and s.couple_state = 'not_joined'
+    where x.used_at is null and x.created_by is not null
+    order by x.space_id, x.created_at desc
+  loop
+    -- 누군가 합류하는 중(코드를 잡아 둠)이면 보내지 않음(D1)
+    continue when iv.used_by is not null or (iv.reserved_by is not null and iv.reserved_until > now());
+    select * into sp from public.couple_space where id = iv.space_id;
+    n := (iv.expires_at at time zone 'Asia/Seoul')::date - today;
+    if n in (3, 1) then
+      perform public.notify(iv.created_by, iv.space_id, 'invite_remind', '초대 코드가 ' || n || '일 뒤 만료돼요',
+        coalesce(sp.partner_nickname || '님에게', '파트너에게') || ' 다시 보내 볼까요?',
+        '/settings/couple', 'user-plus', null, 'invite:' || iv.id || ':remind:' || n);
+      cnt := cnt + 1;
+    elsif n = -1 then
+      perform public.notify(iv.created_by, iv.space_id, 'invite_expired', '초대 코드가 만료됐어요',
+        '새 코드를 만들어 다시 보낼까요?', '/settings/couple', 'user-plus', null, 'invite:' || iv.id || ':expired');
+      cnt := cnt + 1;
+    end if;
+  end loop;
+  return cnt;
+end;
+$function$;
+
+-- send_progress_news
+create or replace function public.send_progress_news(p_today date DEFAULT NULL::date)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  today date := coalesce(p_today, public.kst_today());
+  cl public.pay_checklist;
+  u public.app_user;
+  h record;
+  cnt integer := 0;
+begin
+  for cl in
+    select x.* from public.pay_checklist x
+    join public.couple_space s on s.id = x.space_id and s.deleted_at is null
+    where x.cycle_start = today and x.state <> 'closed'
+  loop
+    for u in
+      select x.* from public.app_user x
+      where x.space_id = cl.space_id and x.status = 'active' and (cl.owner_user_id is null or x.id = cl.owner_user_id)
+        and public.push_kind_on(x.push_kinds, 'progress_news')
+    loop
+      -- 그 사람이 확인을 맡은 손 줄이 없을 때만(월급날 알림 대신, 2026-11-13 UX B H2: 관리하지 않는 쪽 포함)
+      continue when exists (select 1 from public.pay_check_line l
+        where l.checklist_id = cl.id and public.pay_line_mine(l.kind::text, l.user_id, cl.owner_user_id, cl.space_id, u.id));
+      select * into h from public.progress_hero(u.id);
+      continue when h.goal_id is null;
+      perform public.notify(u.id, cl.space_id, 'progress_news', '월 수입날이에요', -- [확인 필요] v2.2 7-2
+        h.name || ', 이번 달 저축·투자를 확인해 보세요', '/', 'piggy-bank', null,
+        'progress:' || cl.id || ':' || u.id);
+      cnt := cnt + 1;
+      h := null;
+    end loop;
+  end loop;
+  -- 날짜 없는 사람(확인 목록 없음): 매달 1일
+  if extract(day from today) = 1 then
+    for u in
+      select x.* from public.app_user x
+      join public.couple_space s on s.id = x.space_id and s.deleted_at is null
+      where x.status = 'active' and x.payday_none and public.push_kind_on(x.push_kinds, 'progress_news')
+        and public.cycle_day(x.space_id, case when true then null else x.id end) is null
+    loop
+      select * into h from public.progress_hero(u.id);
+      continue when h.goal_id is null;
+      perform public.notify(u.id, u.space_id, 'progress_news', '이번 달 진행 소식이에요', -- [확인 필요]
+        h.name || ', 이번 달 저축·투자를 확인해 보세요', '/', 'piggy-bank', null,
+        'progress:none:' || u.id || ':' || to_char(today, 'YYYY-MM'));
+      cnt := cnt + 1;
+      h := null;
+    end loop;
+  end if;
+  return cnt;
+end;
+$function$;
 
 -- ── 4. 열 ──
 alter table public.split_line drop column if exists auto_pay, drop column if exists auto_day;
