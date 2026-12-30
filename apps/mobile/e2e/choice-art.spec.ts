@@ -106,7 +106,7 @@ test('S-11g 두 사람 사이(설정): O-11과 같은 그림, 고른 카드도 �
   seed(db);
   await mockV22Settings(page, db, NOW);
   await page.goto('/settings/me/marriage');
-  await expect(page.getByRole('heading', { name: '두 사람은 어떤 사이예요?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '현재 두 사람은 어떤 사이예요?' })).toBeVisible();
   await expect(page.getByRole('radio', { name: '결혼했어요' })).toBeChecked();
   await expectArt(page);
   await axe(page);
@@ -124,7 +124,7 @@ test('S-11g 옛 값 ‘같이 살아요’(living_together)는 ‘연애 중이�
   await page.goto('/settings/me');
   await expect(page.getByText('연애 중이에요')).toBeVisible();
   await page.goto('/settings/me/marriage');
-  await expect(page.getByRole('heading', { name: '두 사람은 어떤 사이예요?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '현재 두 사람은 어떤 사이예요?' })).toBeVisible();
   await expect(page.getByRole('radio', { name: '연애 중이에요' })).toBeChecked();
   await expectArt(page);
 });

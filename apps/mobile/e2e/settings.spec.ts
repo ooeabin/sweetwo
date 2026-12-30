@@ -341,7 +341,8 @@ test('월 수입(S-11c 언제부터), 옛 관리 형태 주소는 S-11로, 결�
   // 결혼 상태 준비 중 → 결혼식(2026-11-30 ‘결혼 예정일’에서)
   await page.getByRole('button', { name: /두 사람 사이/ }).click();
   await page.getByRole('radio', { name: '결혼 준비 중이에요' }).click();
-  await expect(page.getByRole('heading', { name: '결혼식은 언제예요?' })).toBeVisible();
+  await page.getByRole('button', { name: '다음' }).click();
+  await expect(page.getByRole('heading', { name: '결혼식 날짜' })).toBeVisible();
   await pickDate(page, '결혼식은 언제예요?', '2027-05-15');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/settings\/me$/);
