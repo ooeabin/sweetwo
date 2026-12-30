@@ -1,5 +1,5 @@
 import type { PayCheckLine } from '@sweetwo/api';
-import { formatDot2, kstDateOf, todayKst } from '@sweetwo/core';
+import { formatSlashDow, kstDateOf, todayKst } from '@sweetwo/core';
 import { BottomSheet, Button, Field, TransferRow } from '@sweetwo/ui';
 import { MoneyField } from './money-field';
 import { useState, type ReactNode } from 'react';
@@ -175,7 +175,7 @@ export function CheckLine({
   };
   const shownDone = pending ? pending === 'checked' : done;
 
-  const when = line.checked_at ? formatDot2(kstDateOf(line.checked_at)) : null;
+  const when = line.checked_at ? formatSlashDow(kstDateOf(line.checked_at)) : null;
   const checkMeta = skipped ? (
     copy.skipped
   ) : done && when ? (

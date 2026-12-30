@@ -3786,7 +3786,6 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-form.hg-form--inline { padding-inline: 0; }
 .hg-form__hero { margin-block: var(--space-2) 0; }
 .hg-form__sec { gap: var(--gap-title); }
-.hg-money-in__fields { display: flex; flex-direction: column; gap: var(--gap-area); }
 .hg-form__folds { margin-top: 0; padding-top: calc(var(--space-2) + var(--gap-title)); }
 .hg-form__folds::before { height: var(--space-2); }
 .hg-form > .hg-pagehead { margin-bottom: calc(var(--gap-head) - var(--gap-area) - var(--space-2)); }
