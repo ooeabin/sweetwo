@@ -314,6 +314,10 @@ test('L-05(S12-04·07): 시행일 YYYY-MM-DD, ?v= 이전 판, 개인정보처리
   // 예전 링크 형식(ISO 시각)도 그 날짜 판
   await page.goto('/terms?v=2026-11-01T00:00:00.000Z');
   await expect(page.getByText('시행일 2026년 11월 1일')).toBeVisible();
+  // 2026-12-30 약관 v3 초안(terms/draft-v3.md)은 시행일이 없어 빌드에 들어가지 않는다(시행 전)
+  await page.goto('/terms');
+  await expect(page.locator('article[data-version]')).toHaveCount(2);
+  await expect(page.getByText('이용자가 되살릴 수 없어요', { exact: false })).toHaveCount(0);
   await axe(page);
 });
 
