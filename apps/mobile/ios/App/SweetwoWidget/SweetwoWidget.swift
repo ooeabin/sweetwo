@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-// 홈 화면 위젯(기획서 26 ‘위젯 v2.2’, DEV_GUIDE ‘위젯’). WG-01 같이 모으기(소·중), WG-04 다가오는 날(소).
+// 홈 화면 위젯(기획서 26 ‘위젯 v2.2’, DEV_GUIDE ‘위젯’). WG-01 저축·투자(소·중, 2026-12-30 ‘같이 모으기’에서), WG-04 다가오는 날(소).
 // 값은 앱(HomeWidgetPlugin, SceneDelegate.swift)이 App Group(group.kr.sweetwo.app) UserDefaults에 쓴 글(JSON)만 읽음.
 // 서버를 부르지 않고 토큰도 없음. 금액은 없음(기본 가림, 라벨 옆 눈 끔). 잠금 시각(lockAt) 뒤에는 값 없이 “잠겨 있어요”.
 // 아이콘은 Phosphor(lock, eye-slash, docs/design 아이콘과 같은 모양, 이 폴더 Assets.xcassets). 문구는 Android res/values/widget_strings.xml과 같게. 색은 docs/design/tokens.css 값 그대로(라이트/다크).
@@ -13,14 +13,14 @@ private let kst = TimeZone(identifier: "Asia/Seoul")!
 
 // MARK: 문구(26)
 private enum T {
-    static let saveName = "같이 모으기"
-    static let saveDesc = "같이 모으는 저축·투자가 얼마나 모였는지 봐요" // [확인 필요]
+    static let saveName = "저축·투자" // 2026-12-30: 홈 같이 모으기(H-10)가 없어져 위젯 이름도 저축·투자로
+    static let saveDesc = "모으고 있는 저축·투자를 봐요" // [확인 필요] 2026-12-30 ‘얼마나 모였는지’(모은 금액) 뺌
     static let nextName = "다가오는 날"
-    static let nextDesc = "가장 가까운 경조사나 쓸 곳 메모 날짜를 봐요" // [확인 필요]
+    static let nextDesc = "가장 가까운 경조사 날짜를 봐요" // [확인 필요] 2026-12-30 사용할 곳 메모 없앰
     static let login = "sweeTwo를 열어 로그인해 주세요"
     static let locked = "잠겨 있어요"
     static let open = "앱 열기"
-    static let saveEmpty = "무엇을 같이 모을까요?" // [확인 필요] H-10 빈 상태 질문
+    static let saveEmpty = "모으는 저축·투자가 없어요" // [확인 필요] 2026-12-30
     static let nextEmpty = "다가오는 날이 없어요"
     static let amountHidden = "금액 가림"
     static func dday(_ n: Int) -> String { n == 0 ? "D-day" : "D-\(n)" }

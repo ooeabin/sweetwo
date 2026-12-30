@@ -451,7 +451,7 @@ export const copy = {
   widgetAmountsHelp: '이 기기에만 적용돼요. 금액 가리기 중에는 가려요',
   widgetGoal: '위젯에 보일 저축·투자',
   widgetGoalDefault: '대표 저축·투자',
-  widgetGoalDefaultSub: '홈 같이 모으기의 첫 칸을 보여 줘요',
+  widgetGoalDefaultSub: '월 수입 계획의 첫 저축·투자예요', // 2026-12-30: 홈 같이 모으기(H-10)는 없음
   // 2026-12-17 사용자 결정(모은 금액까지 없앰): 고를 때 보조 줄은 매달 모을 금액
   widgetGoalSub: (won: string) => `매달 ${won}`,
   widgetGoalNone: '모으는 중인 저축·투자가 없어요',

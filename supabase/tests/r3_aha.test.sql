@@ -53,7 +53,7 @@ select is(public.send_month_us('2026-11-26'), 2, '기준일 다음 날 두 사�
 select is((select saved_total from public.month_us where user_id = '22222222-2222-2222-2222-222222222222'),
   0::bigint, '모은 금액 합은 0');
 select is((select title || '/' || body from public.notification where kind = 'month_us' limit 1),
-  '이번 달 우리 둘/모은 금액과 다가올 일정을 확인해 보세요', '알림 문구(금액 없음)');
+  '이번 달 우리 둘/이번 달 수입 체크와 다가올 일정을 확인해 보세요', '알림 문구(금액 없음, 2026-12-30 모은 금액 뺌)');
 select is(public.send_month_us('2026-11-26'), 0, '같은 달 두 번 없음');
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
 set local role authenticated;
