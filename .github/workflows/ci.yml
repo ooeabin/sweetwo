@@ -17,6 +17,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+      - name: 디자인 CSS 복사본이 원본과 같은지
+        run: pnpm ds:check
       - run: pnpm test
       - run: pnpm build
       - name: 그림과 영상 크기 상한
