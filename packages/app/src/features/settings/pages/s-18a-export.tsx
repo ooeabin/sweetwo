@@ -1,4 +1,4 @@
-import { fetchExportData, fetchNetWorthHistory, fetchPartnerAssetSums } from '@sweetwo/api';
+import { fetchExportData, fetchNetWorthHistory } from '@sweetwo/api';
 import { makeZip, partnerLabel, todayKst } from '@sweetwo/core';
 import {
   BottomSheet,
@@ -77,11 +77,8 @@ export function S18aExport() {
       const data = await fetchExportData();
       let r: 'saved' | 'cancelled';
       if (f === 'pdf') {
-        const [history, partnerSums] = await Promise.all([
-          fetchNetWorthHistory(12),
-          fetchPartnerAssetSums(),
-        ]);
-        const pdf = await renderPdf(buildPdfModel(data, { history, partnerSums }, s, names, today));
+        const history = await fetchNetWorthHistory(12);
+        const pdf = await renderPdf(buildPdfModel(data, { history }, s, names, today));
         r = await saveFile(copy.pdfName(s, date), pdf, 'application/pdf');
       } else {
         const zip = makeZip(buildExport(data, s, names));

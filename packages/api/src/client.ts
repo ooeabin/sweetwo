@@ -71,7 +71,6 @@ const READ_RPC = new Set([
   'my_sessions',
   'my_unlink',
   'net_worth_history',
-  'partner_asset_sums',
   'partner_birth_year',
   'partner_profile',
   'pending_terms',

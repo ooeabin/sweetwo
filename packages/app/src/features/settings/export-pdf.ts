@@ -1,4 +1,4 @@
-import type { ExportData, PartnerAssetSum } from '@sweetwo/api';
+import type { ExportData } from '@sweetwo/api';
 import {
   formatDateFull,
   formatManWon,
@@ -31,7 +31,7 @@ export interface PdfModel {
 
 export function buildPdfModel(
   d: ExportData,
-  extra: { history: { month: string; net: Won; expected: Won }[]; partnerSums: PartnerAssetSum[] },
+  extra: { history: { month: string; net: Won; expected: Won }[] },
   scope: Scope,
   n: Names,
   today: string,
@@ -40,10 +40,7 @@ export function buildPdfModel(
   const items = joint
     ? d.assets
     : d.assets.filter((a) => a.owner === 'person' && a.owner_user_id === n.myId);
-  const nw = netWorth(
-    items.map((a) => ({ ...a, side: a.side as 'asset' | 'debt' })),
-    joint ? extra.partnerSums : [],
-  );
+  const nw = netWorth(items.map((a) => ({ ...a, side: a.side as 'asset' | 'debt' })));
   const trend = joint
     ? netWorthSeries(extra.history, nw, `${today.slice(0, 7)}-01`)
         .slice(-12)

@@ -1,14 +1,12 @@
-import type { Asset, PartnerAssetSum } from '@sweetwo/api';
+import type { Asset } from '@sweetwo/api';
 import { assetGroupsOf, type AssetSide } from '@sweetwo/core';
 
-/** 종류(묶음) 하나의 줄(23 F-01 한 장 목록, 2026-11-30): 합계 = 내가 볼 수 있는 항목 + 파트너 ‘총액만’ 합계 */
+/** 종류(묶음) 하나의 줄(23 F-01 한 장 목록, 2026-11-30): 합계 = 내가 볼 수 있는 항목(파트너 ‘총액만’ 합계는 2026-12-30 없앰) */
 export interface AssetGroupSummary {
   key: string;
   name: string;
   /** 내가 볼 수 있는 항목(내 ‘숨기기’ 포함, 2026-11-13 H3) */
   rows: Asset[];
-  /** 파트너 ‘총액만 보여 주기’ 묶음 합계 줄(서버가 거른 값, 파트너 ‘숨기기’는 없음) */
-  partner: PartnerAssetSum | undefined;
   total: number;
   count: number;
 }
@@ -17,25 +15,19 @@ export interface AssetGroupSummary {
  * 한 쪽(자산/부채)의 종류별 합계. 순서는 F-03a 묶음 순서 그대로, 항목도 파트너 합계도 없는 종류는 뺌.
  * F-02 종류 목록(`/assets/items?grp=`)도 같은 값을 써서 F-01 줄 금액과 목록 합계가 늘 같음
  */
-export function assetGroupSummaries(
-  items: readonly Asset[],
-  sums: readonly PartnerAssetSum[],
-  side: AssetSide,
-): AssetGroupSummary[] {
+export function assetGroupSummaries(items: readonly Asset[], side: AssetSide): AssetGroupSummary[] {
   return assetGroupsOf(side)
     .map((g) => {
       const rows = items.filter((a) => a.side === side && a.grp === g.key);
-      const partner = sums.find((s) => s.side === side && s.grp === g.key);
       return {
         key: g.key,
         name: g.name,
         rows,
-        partner,
-        total: rows.reduce((t, a) => t + a.amount, 0) + (partner?.total ?? 0),
-        count: rows.length + (partner?.n ?? 0),
+        total: rows.reduce((t, a) => t + a.amount, 0),
+        count: rows.length,
       };
     })
-    .filter((x) => x.rows.length > 0 || x.partner !== undefined);
+    .filter((x) => x.rows.length > 0);
 }
 
 /** 폴더(side) 열기 주소(F-02 폴더 열기, 2026-12-20 ‘폴더’ 재구성): F-01 폴더 카드를 누르면 그 side 전체 */

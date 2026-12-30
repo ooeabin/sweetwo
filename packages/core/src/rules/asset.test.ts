@@ -31,14 +31,13 @@ it('순자산 = 원금 기준, 예상 = 평가금액 기준, 판 항목·만기 
       { side: 'asset', amount: 5_000_000, status: 'matured' },
       { side: 'debt', amount: 1_000_000 },
     ],
-    [{ side: 'asset', total: 4_400_000, principal_total: 4_000_000 }],
   );
   expect(n).toEqual({
-    assets: 17_900_000,
+    assets: 13_500_000,
     debts: 1_000_000,
-    net: 14_500_000,
-    expected: 16_900_000,
-    gain: 2_400_000,
+    net: 10_500_000,
+    expected: 12_500_000,
+    gain: 2_000_000,
   });
 });
 
@@ -78,10 +77,9 @@ it('투자 묶음 줄: 비중은 총자산(평가금액) 대비, 손익은 원�
       { side: 'asset', grp: 'invest', amount: 5_000_000, visibility: 'private' },
       { side: 'debt', grp: 'credit', amount: 9_000_000 },
     ],
-    [{ side: 'asset', grp: 'invest', total: 2_000_000 }],
   );
-  // 내 숨기기 500만도 넣음(H3): (1,120 + 80 + 500 + 200) ÷ (600 + 1,120 + 80 + 500 + 200) = 76%
-  expect(r).toEqual({ sharePct: 76, gain: 1_200_000, gainPct: 12 });
+  // 내 숨기기 500만도 넣음(H3): (1,120 + 80 + 500) ÷ (600 + 1,120 + 80 + 500) = 74%
+  expect(r).toEqual({ sharePct: 74, gain: 1_200_000, gainPct: 12 });
   expect(investSummary([{ side: 'asset', grp: 'invest', amount: 1 }]).gain).toBeNull();
 });
 

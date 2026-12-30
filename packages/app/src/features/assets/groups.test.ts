@@ -1,4 +1,4 @@
-import { AssetRowSchema, PartnerAssetSumSchema } from '@sweetwo/core';
+import { AssetRowSchema } from '@sweetwo/core';
 import { describe, expect, it } from 'vitest';
 import {
   assetGroupOf,
@@ -28,39 +28,21 @@ describe('자산 관리 한 장 목록 종류별 합계(23 F-01, 2026-11-30)', (
     row('집', 'asset', 'real_estate', 180_000_000),
     row('전세 대출', 'debt', 'housing_loan', 120_000_000),
   ];
-  const sums = [
-    PartnerAssetSumSchema.parse({
-      side: 'asset',
-      grp: 'invest',
-      n: 2,
-      total: 4_400_000,
-      principal_total: 4_000_000,
-    }),
-    PartnerAssetSumSchema.parse({
-      side: 'asset',
-      grp: 'cash',
-      n: 1,
-      total: 500_000,
-      principal_total: 500_000,
-    }),
-  ];
-
-  it('묶음 순서 그대로, 빈 종류는 빼고 파트너 ‘총액만’ 합계를 더함', () => {
-    const g = assetGroupSummaries(items, sums, 'asset');
+  it('묶음 순서 그대로, 빈 종류는 뺌', () => {
+    const g = assetGroupSummaries(items, 'asset');
     expect(g.map((x) => [x.key, x.total, x.count])).toEqual([
-      ['cash', 4_500_000, 3],
-      ['invest', 4_400_000, 2],
+      ['cash', 4_000_000, 2],
       ['real_estate', 180_000_000, 1],
     ]);
   });
 
   it('부채 쪽은 부채만', () => {
-    const g = assetGroupSummaries(items, sums, 'debt');
+    const g = assetGroupSummaries(items, 'debt');
     expect(g.map((x) => [x.key, x.total, x.count])).toEqual([['housing_loan', 120_000_000, 1]]);
   });
 
   it('아무것도 없으면 빈 목록', () => {
-    expect(assetGroupSummaries([], [], 'debt')).toEqual([]);
+    expect(assetGroupSummaries([], 'debt')).toEqual([]);
   });
 
   it('종류 주소: 모르는 값이면 null(F-01로 넘김)', () => {

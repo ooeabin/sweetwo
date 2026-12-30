@@ -55,16 +55,6 @@ export const AssetHistorySchema = z.object({
 });
 export type AssetHistoryRow = z.output<typeof AssetHistorySchema>;
 
-/** partner_asset_sums(): 파트너 ‘금액만’ 묶음별 개수와 합계 */
-export const PartnerAssetSumSchema = z.object({
-  side: z.enum(['asset', 'debt']),
-  grp: z.string(),
-  n: z.number().int(),
-  total: won,
-  principal_total: won,
-});
-export type PartnerAssetSumRow = z.output<typeof PartnerAssetSumSchema>;
-
 /** net_worth_history(): 월말 순자산 */
 export const NetWorthMonthSchema = z.object({ month: z.string(), net: won, expected: won });
 

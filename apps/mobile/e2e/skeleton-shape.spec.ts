@@ -17,7 +17,7 @@ const slowOf = (re: RegExp) => async (route: Route) => {
 const slowPlan = slowOf(/pay_checklist|salary_split|checklist/);
 
 /** F-01이 기다리는 것만 늦춘다(자산 행·파트너 합계·순자산 기록) */
-const slowAssets = slowOf(/\/rest\/v1\/asset\b|partner_asset_sums|net_worth_history/);
+const slowAssets = slowOf(/\/rest\/v1\/asset\b|net_worth_history/);
 
 /** W-10이 기다리는 것만 늦춘다(저금 항목) */
 const slowGoals = slowOf(/\/rest\/v1\/goal\b|space_goals/);

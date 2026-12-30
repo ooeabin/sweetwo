@@ -7,29 +7,18 @@ export interface AssetCountItem {
   owner_user_id: string | null;
   created_by: string | null;
 }
-export interface AssetCountSum {
-  side: 'asset' | 'debt';
-  n: number;
-}
-
 /**
  * 내 것(내 명의, 공동, 합류 전 내가 대신 입력한 것. 자산·부채 모두)과 파트너가 입력한 자산 개수.
- * 파트너 개수는 서버가 공개 단계로 거른 행(‘모두’)과 묶음 합계(‘총액만’)만 센다. ‘숨기기’는 애초에 오지 않는다. 부채는 세지 않는다
+ * 파트너 개수는 서버가 거른 행(‘모두’)만 센다(‘총액만’ 합계는 2026-12-30 없앰). ‘숨기기’는 애초에 오지 않는다. 부채는 세지 않는다
  */
-export function assetOwnership(
-  items: readonly AssetCountItem[],
-  sums: readonly AssetCountSum[],
-  myId: string | null | undefined,
-) {
+export function assetOwnership(items: readonly AssetCountItem[], myId: string | null | undefined) {
   const mine = (a: AssetCountItem) =>
     a.owner === 'joint' ||
     a.owner_user_id === myId ||
     (a.owner_user_id === null && a.created_by === myId);
   return {
     mine: items.filter(mine).length,
-    partner:
-      items.filter((a) => !mine(a) && a.side === 'asset').length +
-      sums.filter((s) => s.side === 'asset').reduce((t, s) => t + s.n, 0),
+    partner: items.filter((a) => !mine(a) && a.side === 'asset').length,
   };
 }
 
