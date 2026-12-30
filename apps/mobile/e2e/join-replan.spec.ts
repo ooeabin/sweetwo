@@ -280,7 +280,7 @@ test('시작한 사람이 아직 온보딩 중이어도 합류를 마치면 바�
   await expect(page.getByRole('region', { name: '한눈에 보기' })).toBeVisible();
 });
 
-test('P-02a 혼자 쓰던 기록 옮기기: 이미 시작한 기록 → 합류하기 → 내 정보만(자산 공개 범위) → 다음 → P-03', async ({
+test('P-02a 혼자 쓰던 기록 옮기기: 이미 시작한 기록 → 합류하기 → 내 정보만(숨긴 항목은 숨긴 채) → 다음 → P-03', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -314,10 +314,12 @@ test('P-02a 혼자 쓰던 기록 옮기기: 이미 시작한 기록 → 합류�
   await expect(page.getByRole('heading', { name: '내 정보만 옮겨요' })).toBeVisible();
   await expect(page.getByText('월 수입날 10일')).toBeVisible();
   await expect(page.getByText('2,700,000원', { exact: true })).toBeVisible();
-  // 공개 범위: 줄 오른쪽 ‘총액만 보여 주기’ → 시트에서 고름(2026-11-03)
+  // 2026-12-30 ‘없앤 개념 정리’: 공개 범위 고르기는 없앰 — 숨긴 항목만 ‘파트너에게 숨김’ 표시, 누를 수 없음
   const row = page.getByRole('button', { name: /예빈 적금 5,000,000원/ });
-  await expect(row).toContainText('총액만 보여 주기');
-  await expect(page.getByRole('button', { name: /개인 적금/ })).toContainText('숨기기');
+  await expect(row).toHaveCount(0);
+  await expect(page.getByText('예빈 적금')).toBeVisible();
+  await expect(page.locator('.hg-listrow', { hasText: '개인 적금' })).toContainText('파트너에게 숨김');
+  await expect(page.getByText('총액만 보여 주기')).toHaveCount(0);
   await expect(page.getByText(/30일 동안 보관한 뒤 지워요/)).toBeVisible();
   // 테두리 카드 없이 흰 바탕 줄 + 묶음 사이 8px 띠(2026-11-25 구역 6)
   const lists = page.locator('.hg-q .hg-list');
@@ -328,11 +330,6 @@ test('P-02a 혼자 쓰던 기록 옮기기: 이미 시작한 기록 → 합류�
     .evaluate((el) => getComputedStyle(el, '::before').height);
   expect(bandH).toBe('8px');
   await axe(page);
-  await row.click();
-  const sheet = page.getByRole('dialog', { name: '예빈 적금 공개 범위' });
-  await sheet.getByRole('radio', { name: '모두 보여 주기' }).click();
-  await expect(sheet).toHaveCount(0);
-  await expect(row).toContainText('모두 보여 주기');
   await page.getByRole('button', { name: '다음' }).click();
   await expect(page).toHaveURL(/\/join\/p-03$/);
   expect(db.assets.find((a) => a.id === 'a-hidden')?.visibility).toBe('private');

@@ -3,14 +3,12 @@ import { daysBetween, investSummary, partnerLabel, quickChips, todayKst } from '
 import {
   AddRow,
   AmountInput,
-  Badge,
   BottomSheet,
   Button,
   Chip,
   ChoiceCards,
   Icon,
   Illustration,
-  ListRow,
   Menu,
   PageHeader,
   SectionHeader,
@@ -69,7 +67,7 @@ const saveSort = (s: Sort) => {
 
 // F-02 폴더 열기(23 F-02, 2026-12-20 ‘폴더 재구성’, 예전 2026-11-30 ‘종류 목록’): F-01 폴더 카드를 누르면 그 side(자산/부채) 전체.
 // 머리 ‹ + side 이름(“자산”/“부채”). side 안 모든 묶음(grp)을 섹션으로(묶음 머리 + 항목 줄 + ‘+ 파일 추가’).
-// 줄 = 이름(+ 공개 범위, 대신 입력, 추정) / 명의, 수정일 / 금액 → F-04. 파트너 ‘총액만’은 한 줄(누를 수 없음).
+// 줄 = 이름(+ 대신 입력, 추정) / 명의, 수정일 / 금액 → F-04. 파트너 ‘총액만’ 합계 줄은 2026-12-30 없앰(공개 범위 기능 없앰 뒤 잔재).
 // 정렬(이름, 명의, 금액, 수정일)은 기기에 기억(섹션 안에서만). 투자 묶음 맨 위 “안 판 수익”.
 // `?grp=`는 그 묶음 폴더 하나(머리 제목 = 묶음 이름), `?side=`는 그 쪽 전체. 둘 다 없거나 모르면 F-01로
 export function F02Items() {
@@ -152,7 +150,7 @@ export function F02Items() {
   const groups = openGrp ? all.filter((g) => g.key === openGrp.key) : all;
   const rowCount = groups.reduce((t, x) => t + x.rows.length, 0);
   const inv = investSummary(d.items, d.sums);
-  // 이 폴더에서 내가 지울 수 있는 파일(파트너 ‘총액만’ 줄은 지울 수 없다)
+  // 이 폴더에서 내가 지울 수 있는 파일
   const mineInFolder = openGrp
     ? groups.flatMap((g) => g.rows).filter((a) => canEdit(a, d.me?.id))
     : [];
@@ -311,17 +309,6 @@ export function F02Items() {
                 )}
               </span>
             </div>
-          )}
-          {g.partner && (
-            <ListRow
-              label={
-                <span className="hg-row" style={{ gap: 'var(--space-2)' }}>
-                  {copy.partnerSum(partnerLabel(d.couple?.partnerName), sideWord, g.partner.n)}
-                  <Badge kind="temp">{copy.partnerPill}</Badge>
-                </span>
-              }
-              value={m(g.partner.total)}
-            />
           )}
         </div>
       </section>

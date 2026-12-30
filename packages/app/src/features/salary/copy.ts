@@ -483,7 +483,6 @@ export const copy = {
   // W-10 저금 항목 상세
   back: '뒤로',
   thisMonth: '이번 달', // [확인 필요] 매달 카드의 이번 달 줄
-  savedLabel: '모은 금액',
   edit: '고치기',
   until: (ym: string) => `${ym}까지`,
   monthlyOf: (amount: string) => `매달 ${amount}씩`,
@@ -541,7 +540,6 @@ export const copy = {
   formWhat: '무엇',
   formVerbSave: '모을까요?',
   formVerbSpend: '쓸까요?',
-  modeAuto: '자동으로 나가요',
   // 2026-12-03 사용자 결정: 지출 줄·저축·투자 항목마다 메모 한 줄
   foldMemo: '메모', // [확인 필요]
   memoLabel: '메모', // [확인 필요] 글자 칸 화면 읽기
@@ -584,7 +582,6 @@ export const copy = {
   firstWaitNoDate: '첫 월 수입날에 확인해요',
   // W-02 0a 첫 월급날 전 미리 보기(2026-11-15 3차 검토) [확인 필요]
   previewTitle: '월 수입날에 확인할 것',
-  previewAuto: '자동으로 나가요',
   previewWhen: '월 수입날에 확인해요', // 미리 보기 줄 화면 읽기 이름 끝(금액 뒤)
   previewCheck: (name: string) => `${name}, 월 수입날에 확인해요`, // 미리 보기 줄 체크 원의 화면 읽기 이름(누를 수 없음)
   moneyInGo: '수입 추가하기',
@@ -607,9 +604,7 @@ export const copy = {
   skippedRowLabel: (name: string, amount: string, fix: boolean) =>
     `${name} ${amount}, 건너뜀${fix ? ', 고치기' : ''}`,
   waitLabel: (name: string, amount: string, note: string) => `${name} ${amount}, ${note}`,
-  autoSent: '자동으로 나갔어요', // 자동 줄이 나가는 날 자동 확인된 보조 줄 [확인 필요]
   waitManual: (day: string) => `${day}에 확인해요`, // 월급날 전 미리 보기 손 줄 보조 줄 [확인 필요]
-  waitAuto: (day: string) => `${day} 자동으로 나가요`, // 나가는 날 전 자동 줄 보조 줄 [확인 필요]
   skippedMeta: '건너뜀', // 건너뜀 줄 보조 줄 [확인 필요]
   uncheck: '체크 해제하기', // 2026-12-18 사용자 결정(예전 ‘체크 풀기’)
   dayTag: (day: number) => `${day}일`, // 월급날 전 비활성 버튼
@@ -630,7 +625,6 @@ export const copy = {
   chipDone: '완료',
   dayLabel: (n: string) => `월 수입날까지 ${n}`,
   // W-01 줄 설정(7a), 보내기(5e), 관리하는 사람의 상대 용돈(5f), 같이 쓰는 통장(5d)
-  autoPay: '은행에서 자동으로 보내요',
   autoDay: '나가는 날',
   chipPayday: '월 수입날',
   chipNextDay: '다음 날',
