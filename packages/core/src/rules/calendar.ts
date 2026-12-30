@@ -8,11 +8,10 @@ import type { BaseDay } from '../onboarding/cycle';
 // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 저축·투자 목표 기한 일정(kind 'deadline')은 없앴다.
 
 /**
- * note = 사용할 곳 메모 날짜(W-14, 2026-11-13 v2.2, 24 ‘캘린더 v2.2’).
  * auto = 날짜 없는 사람의 자동 줄 나가는 날(07 6장, 2026-11-14 R6: 확인 목록이 없어 그날 보이는 곳이 없었음)
  */
 // 2026-12-02 자동 줄을 없애며 kind 'auto'(자동으로 나가는 날)도 없앰
-export type MoneyKind = 'payday' | 'review' | 'goal' | 'maturity' | 'note';
+export type MoneyKind = 'payday' | 'review' | 'goal' | 'maturity';
 export interface MoneyDate {
   date: string;
   kind: MoneyKind;
@@ -73,8 +72,6 @@ export interface MoneyInput {
   /** 저금 항목 기한(YYYY-MM-DD, 저장은 그 달 1일). 일정은 그 달 말일. 모으는 중인 것만 넘김 */
   /** 매년 목표 사용할 곳(기한의 달) */
   yearlyGoals: { id: string; name: string; month: number }[];
-  /** 안 낸 사용할 곳 메모 날짜(W-14, 2026-11-13). goal = 저금 id */
-  notes?: { name: string; date: string; goal: string | null }[];
 }
 
 /** 그 달(y, m)의 금융 일정과 월급날 확인 목록 안내 띠 */
@@ -124,14 +121,6 @@ export function moneyDates(y: number, m: number, o: MoneyInput) {
       out.push({ date: a.date, kind: 'maturity', name: a.name, ref: a.id });
   for (const g of o.yearlyGoals)
     if (g.month === m) out.push({ date: first, kind: 'goal', name: g.name, ref: g.id });
-  for (const n of o.notes ?? [])
-    if (n.date.slice(0, 7) === ym)
-      out.push({
-        date: n.date,
-        kind: 'note',
-        name: n.name,
-        ...(n.goal ? { ref: n.goal } : {}),
-      });
   out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   return { dates: out, bands };
 }

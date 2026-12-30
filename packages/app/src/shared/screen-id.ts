@@ -15,8 +15,6 @@ const TABLE: [RegExp, string][] = [
   [new RegExp(`^/salary/items/${ID}/after$`), 'W-12a'],
   [new RegExp(`^/salary/items/${ID}/adjust(/${ID})?$`), 'W-10b'],
   [new RegExp(`^/salary/items/${ID}/next$`), 'W-12b'],
-  [new RegExp(`^/salary/items/${ID}/notes$`), 'W-14'],
-  [new RegExp(`^/salary/items/${ID}/notes/${ID}$`), 'W-14a'],
   [new RegExp(`^/salary/items/${ID}$`), 'W-10'],
   [/^\/salary\/money-in$/, 'W-20'],
   [/^\/salary\/money-in\/list$/, 'W-20b'],

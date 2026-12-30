@@ -512,13 +512,6 @@ export interface TopTaskInput {
   /** 만기(예전 homeTodo와 같은 입력), 경조사, 사용할 곳 메모 */
   assets?: readonly HomeAsset[];
   cares?: readonly HomeCare[];
-  notes?: readonly {
-    id: string;
-    name: string;
-    due_on: string | null;
-    paid: boolean;
-    goal_id: string | null;
-  }[];
   /** 연결할 때 숨겨 둔 내 명의 자산이 있음(asset.share_pending, 서버 20261218090000 계약 4) */
 }
 
@@ -532,7 +525,6 @@ export type TopTask =
   | { kind: 'next_goal'; key: string; to: string }
   | { kind: 'matured'; asset: string; key: string; to: string }
   | { kind: 'care'; name: string; date: string; key: string; to: string }
-  | { kind: 'note'; name: string; date: string; key: string; to: string }
   | { kind: 'invite'; key: string; to: string };
 
 /** 할 일 띠에서 고를 수 있는 날짜 할 일(14번): 만기(만기일부터 30일, 예전 규칙) → 경조사·사용할 곳 메모(7일 안, 이른 순) */
@@ -569,14 +561,6 @@ function datedTask(i: TopTaskInput): TopTask | null {
           to: '/calendar',  // 2026-12-29 Y-05를 없애 달력으로
         },
       });
-  }
-  for (const n of i.notes ?? []) {
-    if (n.paid || !soon(n.due_on)) continue;
-    const to = `/salary/items/${n.goal_id ?? ''}/notes`;
-    dated.push({
-      date: n.due_on,
-      t: { kind: 'note', name: n.name, date: n.due_on, key: `note:${n.id}:${n.due_on}`, to },
-    });
   }
   // 같은 날이면 경조사 먼저(일정 규칙과 같음)
   dated.sort((a, b) =>

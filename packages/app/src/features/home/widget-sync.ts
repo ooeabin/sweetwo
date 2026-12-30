@@ -4,13 +4,12 @@ import {
   type HeroGoal,
   type HeroItem,
   type HomeUpcoming,
-  type SavingNoteRow,
 } from '@sweetwo/core';
 import { useEffect } from 'react';
 import type { NavigateFrom, WidgetData } from '../../platform';
 import { track } from '../../shared/analytics';
 import { onSessionReset } from '../../shared/session-reset';
-import { savingPaths, togetherPaths } from '../salary';
+import { savingPaths } from '../salary';
 import { copy } from './copy';
 
 // 홈 화면 위젯(26 ‘위젯 v2.2’ WG-01 같이 모으기, WG-04 다가오는 날). 홈이 받은 값으로 위젯 글을 만들어 브리지에 넘김.
@@ -22,7 +21,7 @@ type SaveIn = {
   /** S-22 ‘위젯에 금액 보이기’(기기마다)를 켰고 앱 금액 가리기가 꺼져 있을 때만 true */
   amounts?: boolean;
 };
-type NextIn = { today: string; care: HomeUpcoming | undefined; note: SavingNoteRow | undefined };
+type NextIn = { today: string; care: HomeUpcoming | undefined };
 
 /**
  * WG-01: 대표 저축·투자(H-10 첫 칸) → 이름 + “모으는 중”.
@@ -62,13 +61,9 @@ export function widgetHero({
   return ok ? { kind: 'goal', goal: g } : first;
 }
 
-/** WG-04: 가장 가까운 경조사 또는 사용할 곳 메모(H-08과 같은 고르기). 금액 없음. 경조사 → Y-05, 메모 → W-14 */
-export function widgetNext({ today, care, note }: NextIn): WidgetData['next'] {
+/** WG-04: 가장 가까운 경조사(H-08과 같은 고르기). 금액 없음. 경조사 → Y-05(2026-12-30 사용할 곳 메모 W-14 없앰) */
+export function widgetNext({ today, care }: NextIn): WidgetData['next'] {
   const careDate = care ? addDays(today, care.dday) : null;
-  if (note?.due_on && (!careDate || note.due_on < careDate)) {
-    const to = note.goal_id ? togetherPaths.notes(note.goal_id) : '/calendar';
-    return { name: note.name, date: note.due_on, to };
-  }
   return care && careDate ? { name: care.name, date: careDate, to: care.to } : null;
 }
 
@@ -98,7 +93,6 @@ export function useWidgetSync(ready: boolean, data: WidgetData) {
 export function widgetLanding(path: string): string {
   if (path === '/') return 'H-01';
   if (/^\/salary\/items\/[^/]+$/.test(path)) return 'W-10';
-  if (/^\/salary\/items\/[^/]+\/notes$/.test(path)) return 'W-14';
   if (path === '/calendar') return 'Y-04';
   if (/^\/calendar\/day\/[^/]+$/.test(path)) return 'Y-05';
   return 'other';

@@ -58,11 +58,10 @@ const MONEY_ART: Partial<Record<MoneyKind, string>> = {
   payday: 'wallet',
   maturity: 'vault',
   goal: 'flag-pennant',
-  note: 'receipt',
-};
+};  // note(사용할 곳 메모 receipt)는 2026-12-30 W-14와 함께 없앰
 export const moneyArtKey = (kind: MoneyKind): string | null => MONEY_ART[kind] ?? null;
-/** 고정 4개(Illustrations.md 10번 13~16) */
-export const MONEY_ART_KEYS = ['wallet', 'vault', 'flag-pennant', 'receipt'] as const;
+/** 고정 3개(Illustrations.md 10번 13~15, 2026-12-30 receipt 뺌) */
+export const MONEY_ART_KEYS = ['wallet', 'vault', 'flag-pennant'] as const;
 
 /** 달 머리 아래 요약 줄의 재료(“경조사 3개(85만 원 예상)”, “금융 일정 4개”) */
 export interface MonthSummary {

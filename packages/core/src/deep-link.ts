@@ -22,9 +22,9 @@ const OPEN: Record<string, string> = {
   'n/settings': '/settings/notifications',
 };
 
-/** 위젯이 여는 화면: 홈, W-10 저금, W-14 사용할 곳 메모, Y-04 캘린더(달력), Y-05 경조사(묶음 메모는 2026-11-30 없앰) */
+/** 위젯이 여는 화면: 홈, W-10 저금, Y-04 캘린더, Y-05 경조사(묶음 메모는 2026-11-30, 사용할 곳 메모 W-14는 2026-12-30 없앰) */
 const ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const WIDGET_TO = new RegExp(`^/(|salary/items/${ID}(/notes)?|calendar|calendar/day/${ID})$`);
+const WIDGET_TO = new RegExp(`^/(|salary/items/${ID}|calendar|calendar/day/${ID})$`);
 
 const TOKEN = /^[A-Za-z0-9._~-]{1,512}$/;
 const INVITE = /^[A-Za-z0-9]{4,32}$/;

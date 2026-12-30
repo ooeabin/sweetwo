@@ -231,23 +231,6 @@ describe('pickTopTask(H-06 16순서)', () => {
     }
     expect(order).toEqual(['push_reask', 'care', 'invite']);
   });
-  it('사용할 곳 메모 날짜(7일 안, 안 낸 것)', () => {
-    const notes = [
-      {
-        id: 'n',
-        name: '예식장 잔금',
-        due_on: '2026-11-20',
-        paid: false,
-        goal_id: 'g',
-      },
-      { id: 'm', name: '계약금', due_on: '2026-11-14', paid: true, goal_id: 'g' },
-    ];
-    expect(pickTopTask({ ...base, notes })).toMatchObject({
-      kind: 'note',
-      date: '2026-11-20',
-      to: '/salary/items/g/notes',
-    });
-  });
 });
 
 describe('pickTopTasks(띠 두 칸, 2026-11-13 UX B M5)', () => {

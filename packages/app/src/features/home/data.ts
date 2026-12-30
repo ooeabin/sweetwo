@@ -7,13 +7,10 @@ import {
   fetchPastChecklists,
   fetchSalaryChanges,
   fetchSpace,
-  fetchUpcomingNotes,
   moneyInKeys,
   qk,
-  savingKeys,
   subscribeMoneyIns,
   subscribeSalaryChanges,
-  subscribeSavingNotes,
   salaryChangeKeys,
 } from '@sweetwo/api';
 import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
@@ -40,10 +37,6 @@ export const useMoneyInPeriod = (today: string, on: boolean) =>
 export const useSalaryChanges = () =>
   useQuery({ queryKey: qk.salaryChanges, queryFn: fetchSalaryChanges });
 
-/** 다가오는 사용할 곳 메모(띠 14번, H-08 캘린더 타일): 오늘부터 7일 */
-export const useUpcomingNotes = (from: string, to: string) =>
-  useQuery({ queryKey: qk.upcomingNotes(from, to), queryFn: () => fetchUpcomingNotes(from, to) });
-
 /** 내 지난 사이클 확인 목록(늦은 확인, H-11). owner null = 공동 */
 export const usePreviousChecklist = (owner: string | null | undefined, before: string | null) =>
   useQuery({
@@ -67,7 +60,6 @@ export function useHomeRealtime(spaceId: string | null | undefined) {
     };
     const offs = [
       subscribeMoneyIns(spaceId, again(moneyInKeys)),
-      subscribeSavingNotes(spaceId, again(savingKeys)),
       subscribeSalaryChanges(spaceId, again(salaryChangeKeys)),
     ];
     return () => offs.forEach((off) => off());

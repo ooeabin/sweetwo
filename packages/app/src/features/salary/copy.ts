@@ -698,32 +698,6 @@ export const copy = {
     gold: '금',
     pension: '연금',
   },
-  // W-14 사용할 곳 메모, W-14a
-  notesTitle: (name: string) => `사용할 곳 메모 ${name}`, // [확인 필요] 제목 “사용할 곳 메모” + 저금 이름
-  notesEmpty: '아직 메모가 없어요', // [확인 필요]
-  noteAdd: '메모 추가', // [확인 필요] AddRow(+ 아이콘)
-  notePaid: '냈어요',
-  notePayMarkQ: (name: string) => `${name}, 냈다고 표시할까요?`, // [확인 필요] 2026-12-17
-  notePaidMark: '표시할게요', // [확인 필요] 2026-12-17
-  notePaidDone: '냈어요', // 줄 표시 [확인 필요]
-  notePaidLabel: (name: string) => `${name} 냈어요`, // 화면 읽기
-  notePayKeep: '그대로 둘게요', // [확인 필요]
-  notePaidToast: (name: string) => `${name}, 냈다고 표시했어요`, // [확인 필요] 2026-12-17
-  noteNameQ: '모은 금액을 어디에 사용할 거예요?', // W-14a 이름
-  noteNamePlaceholder: '예: 예식장 잔금', // [확인 필요]
-  noteAmountQ: '얼마쯤 들어요?', // [확인 필요] 예상 금액(선택)
-  noteNoAmount: '금액 없이 입력할게요', // [확인 필요]
-  noteTitleNew: '사용할 곳 메모 추가', // [확인 필요] 한 화면 머리 제목
-  noteTitleEdit: '사용할 곳 메모 고치기', // [확인 필요]
-  noteOptional: '입력하지 않아도 돼요', // [확인 필요]
-  noteDateQ: '언제 내요?', // [확인 필요]
-  noteNoDate: '날짜 없이 입력할게요', // [확인 필요]
-  noteSave: '저장하기', // 2026-11-29 맨 아래 저장 주 버튼은 ‘저장하기’ 하나
-  noteSaved: '메모를 저장했어요', // [확인 필요]
-  noteDeleted: '메모를 지웠어요', // [확인 필요]
-  noteDelete: '메모 지우기', // [확인 필요]
-  noteDue: (date: string) => date,
-  notBeforeToday: '오늘부터 고를 수 있어요', // [확인 필요]
   // W-20 수입 추가하기
   moneyInAddTitle: '추가 수입이 있나요?',
   moneyInQ: '얼마를 받았어요?',
@@ -765,7 +739,6 @@ export const copy = {
   moneyInDelete: '지우기',
   moneyInDeleted: '수입 기록을 지웠어요',
   moneyInEdited: '수입 기록을 고쳤어요',
-  noteOverdue: (date: string) => `${date}이 지났어요`, // W-14 안 낸 메모(날짜는 ‘…일’로 끝남)
   // ── W-21 지난 달 모아보기(20 W-21, 2026-11-17) [모두 확인 필요] ──
   archiveTitle: '지난 달 모아보기',
   archiveResult: {
