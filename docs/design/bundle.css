@@ -1196,6 +1196,8 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-acc__text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-2) 0; }  /* 2026-11-16 N-04 공지: 제목 + 날짜 줄 */
 .hg-acc__sub { font: var(--text-caption); font-weight: 400; color: var(--stone); }
 .hg-acc__dot, .hg-drawer__dot { display: inline-block; width: 8px; height: 8px; margin-left: var(--space-2); border-radius: var(--radius-full); background: var(--brand); vertical-align: middle; }  /* 새 알림 점(안 읽음, 뜻은 화면 읽기 글자로도) */
+.hg-acc__title { display: inline-flex; align-items: center; gap: var(--space-2); }  /* 2026-12-30 사용자 제보 ‘공지 점이 가운데가 아님’: vertical-align은 x높이 기준이라 낮게 보여 flex 가운데 정렬로 */
+.hg-acc__title .hg-acc__dot { margin-left: 0; vertical-align: initial; }
 .hg-acc__a { margin: 0; padding-bottom: var(--space-4); font: var(--text-body); color: var(--slate); }
 :where(.hg-admin, .hg-adminauth, .hg-site) .hg-acc__a { font: 400 15px/24px var(--font-sans); }  /* 어드민·웹사이트는 예전 글자 그대로(2026-11-09) */
 
