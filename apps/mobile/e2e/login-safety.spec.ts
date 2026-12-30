@@ -284,7 +284,11 @@ test('보기만 모드(S1-09): 업데이트 없이 보기만 하면 저장 요�
 test('A-05 약관 보기(S1-18·S1-19): 이용약관은 앱 안 브라우저, 동의 문서는 시트. 마케팅 동의 결과 알림', async ({
   page,
 }) => {
-  await mockSupabase(page, { loginState: { state: 'new', needs_email: false } });
+  let signup: Record<string, unknown> | null = null;
+  await mockSupabase(page, {
+    loginState: { state: 'new', needs_email: false },
+    signup: (body) => (signup = body),
+  });
   await fakeBridge(page);
   await page.goto('/login');
   await login(page);
@@ -293,6 +297,10 @@ test('A-05 약관 보기(S1-18·S1-19): 이용약관은 앱 안 브라우저, �
   await page.getByRole('button', { name: '[필수] 파트너와 우리 둘 공간 공유 보기' }).click();
   const share = page.getByRole('dialog', { name: '파트너와 우리 둘 공간 공유 동의' });
   await expect(share).toBeVisible();
+  // 2026-12-30 공간 공유 v2: 없앤 기능(공개 범위 ‘금액만’, 30일 재연결 복구)을 약속하지 않고, 해제 뒤 되살리기 없음·새 연결
+  await expect(share.getByText(/금액만 보여 주기|다시 연결하면 되살릴/)).toHaveCount(0);
+  await expect(share.getByText(/지워진 것은 되살릴 수 없어요/)).toBeVisible();
+  await expect(share.getByText(/휴지통의 30일은 이와 따로/)).toBeVisible();
   await share.getByRole('button', { name: '닫기' }).last().click();
   await expect(share).toBeHidden();
   await page.getByRole('button', { name: '[선택] 마케팅 정보 받기 보기' }).click();
@@ -311,6 +319,13 @@ test('A-05 약관 보기(S1-18·S1-19): 이용약관은 앱 안 브라우저, �
   await expect(page.locator('.hg-screen')).toHaveClass(/hg-screen--fwd/);
   await expect(page.locator('.hg-frame')).toHaveCount(0); // 홈 틀을 한 번도 그리지 않음
   await expect(page.getByText(/sweeTwo 마케팅 정보 받기에 동의했어요/)).toBeVisible();
+  // 보여 준 판으로 기록: 공간 공유 v2(시트가 보여 준 판), 이용약관은 사이트가 보여 주는 시행 판 v2(v3은 시행일 없는 초안)
+  expect((signup as { p_versions?: unknown } | null)?.p_versions).toEqual({
+    terms: 'v2',
+    privacy: 'v3',
+    space_sharing: 'v2',
+    marketing: 'v1',
+  });
 });
 
 test('약한 PIN(A-06): 9 다음 0으로 도는 연속, 두 개씩 3번, 두 숫자 번갈아도 안 됨', async ({

@@ -10,11 +10,17 @@ export type AuthProvider = z.infer<typeof AuthProvider>;
  * 가입 때 동의하는 문서 버전(앱이 보여 주는 원본과 같게). 웹사이트 L-05 약관(apps/site/src/content/terms·privacy)과
  * 동의 문서(apps/site/src/content/consents)의 frontmatter version과 맞춘다. 이용약관·개인정보는 서버가 AD-15에서 승인돼
  * 시행 중인 버전이 있으면 그것을 기록하고(S1-17), 없을 때만 이 값.
+ *
+ * - terms: 웹사이트가 지금 보여 주는(시행일이 있는) 가장 새 판. v3 초안(terms/draft-v3.md, 2026-12-30)은 시행일이
+ *   정해지지 않아 사이트에 안 보이므로 v2 그대로 — 보여 주지 않은 판에 동의했다고 기록하지 않는다. 시행일을 넣는 PR에서 v3으로.
+ * - space_sharing: 앱 시트가 바로 보여 주는 동의 문서라 문서를 고친 판과 같이 올린다(2026-12-30 v2, v1 원문은
+ *   consents/archive/space-sharing-v1.md). 이미 v1로 남은 동의 기록은 그대로 v1이다(고쳐 쓰지 않음).
+ * core `content-truth.test.ts`가 문서 frontmatter와 이 값이 같은지 확인한다.
  */
 export const CONSENT_VERSIONS = {
   terms: 'v2',
   privacy: 'v3',
-  space_sharing: 'v1',
+  space_sharing: 'v2',
   marketing: 'v1',
 } as const;
 /** 예전 이름(설정 S-14 마케팅 기록 등). 이용약관 버전과 같음 */

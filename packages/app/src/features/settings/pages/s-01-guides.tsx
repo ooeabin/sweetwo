@@ -47,7 +47,7 @@ export function S01Guides() {
       />
       <section className="hg-stack">
         <SectionHeader
-          title={ck.stage ? copy.checklistStage(ck.stage.name) : copy.noStage}
+          title={ck.stage ? copy.checklistStage(ck.stage.key, ck.stage.name) : copy.noStage}
           count={ck.stage ? copy.checklistCount(ck.count, ck.total) : undefined}
         />
         {ck.stage && (

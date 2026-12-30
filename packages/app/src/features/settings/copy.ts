@@ -481,7 +481,18 @@ export const copy = {
   // S-01~S-03 가이드
   guidesTitle: '가이드 모아보기',
   checklistCount: (done: number, total: number) => `${done}/${total}`, // 2026-11-04 S-01은 제목에 ‘체크리스트’가 있어 숫자만
-  checklistStage: (stage: string) => `${stage} 월 수입날 확인 목록`, // [확인 필요] 요소 이름
+  /**
+   * S-01 단계별 체크리스트 묶음 제목(2026-12-30 UX 검수): 예전 “{단계} 월 수입날 확인 목록”은 ‘월급’ 말 바꾸기 때
+   * 잘못 바뀐 것(월 수입날 확인 목록 W-02와 다른 기능). 단계 키에 맞는 이름, 모르는 키는 “{단계 이름} 체크리스트”
+   */
+  checklistStage: (key: string, name: string) =>
+    (
+      ({
+        engaged: '결혼 준비 체크리스트',
+        'first-year': '신혼 첫해 체크리스트',
+        'years-2-3': '신혼 2~3년차 체크리스트',
+      }) as Record<string, string | undefined>
+    )[key] ?? `${name} 체크리스트`,
   forUs: '맞춤 정보', // [확인 필요] 요소 이름
   topics: '주제별 가이드', // [확인 필요] 요소 이름
   steps: '해야 할 일', // [확인 필요] 요소 이름
@@ -491,7 +502,7 @@ export const copy = {
   markDone: '완료했어요',
   applyToUs: '우리에게 적용하기',
   notAdvice: '입력한 숫자로 계산한 참고 정보예요. 투자·금융 자문이 아니에요', // 31 5-3
-  noStage: '지금 단계의 월 수입날 확인 목록이 없어요', // [확인 필요]
+  noStage: '지금 단계에 맞는 체크리스트가 없어요', // [확인 필요] 2026-12-30 UX 검수(예전 ‘월 수입날 확인 목록’은 잘못 바뀐 말)
 
   goalsCount: (n: number) => `${n}개`,
   housingOptions: {

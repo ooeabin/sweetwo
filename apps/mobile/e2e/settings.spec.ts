@@ -247,7 +247,9 @@ test('알림 설정(S-14, S-14a): 푸시 하나, 묶음 토글, 푸시 끄면 �
   await expect(card.getByRole('switch', { name: '파트너 초대' })).toHaveCount(0);
   await expect(page.getByText('그 밖의 알림')).toHaveCount(0);
   await expect(page.getByText('잠금 화면에서는 금액을 늘 가려요')).toHaveCount(0);
-  await expect(page.getByText('계정 보안처럼 꼭 알아야 할 안내는 이메일로도 보내요')).toHaveCount(0);
+  await expect(page.getByText('계정 보안처럼 꼭 알아야 할 안내는 이메일로도 보내요')).toHaveCount(
+    0,
+  );
   await card.getByRole('switch', { name: '진행 소식' }).click();
   await expect
     .poll(() => (db.me.push_kinds as Record<string, boolean> | undefined)?.progress_news)
@@ -931,7 +933,9 @@ test('계정 삭제(S-18b) → 로그아웃, 다시 로그인하면 삭제 취�
   // 2026-12-30 승인 시안: 한 화면 입력(머리 제목 + 묶음 “계정을 삭제하면”), 아래 ‘데이터 내보내기’ 보조 + 빨간 삭제
   await expect(page.getByRole('heading', { name: '계정 삭제' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '계정을 삭제하면' })).toBeVisible();
-  await expect(page.locator('.hg-stickybar--pair .hg-btn--secondary')).toHaveText('데이터 내보내기');
+  await expect(page.locator('.hg-stickybar--pair .hg-btn--secondary')).toHaveText(
+    '데이터 내보내기',
+  );
   await expect(page.getByText('내 명의 항목 1개는 지워져요')).toBeVisible();
   await expect(page.getByText('같이 쓰던 데이터도 모두 지워져요')).toBeVisible();
   await expect(page.getByText('30일 안에 다시 로그인하면 복구돼요')).toBeVisible();
@@ -1208,6 +1212,11 @@ test('가이드(S-01·S-03): 대화 카드 줄 없음, 월 수입 합치기 적�
   });
   await expect(topic).toBeVisible();
   await expect(page.getByText('우리 둘 대화 카드 다시 보기')).toHaveCount(0);
+  // 2026-12-30 UX 검수: 단계별 체크리스트 묶음 제목은 ‘… 체크리스트’(W-02 ‘월 수입날 확인 목록’이라 부르지 않음)
+  await expect(
+    page.getByRole('heading', { name: /체크리스트(가 없어요)?$/ }).first(),
+  ).toBeVisible();
+  await expect(page.getByText(/월 수입날 확인 목록/)).toHaveCount(0);
   await axe(page);
   await topic.click();
   await expect(
