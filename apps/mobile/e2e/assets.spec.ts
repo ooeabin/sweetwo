@@ -518,10 +518,13 @@ test('자산 순위(F-08 (나)): 출생연도가 없으면 ‘출생연도 알�
   await axe(page);
   await ask.click();
   await expect(page).toHaveURL(/\/settings\/me\/birth-year\?from=rank$/);
-  await expect(page.getByRole('heading', { name: '찬우님은 몇 년생이에요?' })).toBeVisible();
-  // 처음 보이는 값(올해 − 30)으로 바로 저장할 수 있음(2026-11-13 실구동)
-  await expect(page.getByRole('button', { name: '저장하기' })).toBeEnabled();
+  await expect(page.getByRole('heading', { name: '출생연도 입력' })).toBeVisible();
+  // 2026-12-30 승인 시안: 처음엔 칸이 비어 있고 직접 골라야 저장이 켜진다
+  await expect(page.getByRole('button', { name: /^출생연도, 연도 고르기/ })).toBeVisible();
+  await expect(page.getByText('또래 가구와 자산을 비교할 때 사용해요')).toBeVisible();
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await pickYear(page, '출생연도', 1993);
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeEnabled();
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/assets\/rank$/);
   expect(db.me.birth_year).toBe(1993);
