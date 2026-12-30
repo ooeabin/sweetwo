@@ -1,7 +1,7 @@
 -- pgTAP: 자산·부채 명의, 공개 범위(서버에서 거름), 대신 입력과 합류 뒤 넘김, 이력, 순자산(23 F-01~F-04, 08 2·4장)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(12);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -40,8 +40,6 @@ select public.join_space(current_setting('test.code'));
 select public.finish_join();
 select results_eq($$ select name from public.asset order by name $$,
   $$ values ('생활비 통장'::text), ('예빈 적금'::text) $$, '파트너는 공동, 전체 공개만 행으로');
-select results_eq($$ select grp, n, total from public.partner_asset_sums() $$,
-  $$ values ('invest'::text, 1, 10000000::bigint) $$, '합계만은 묶음 합계로, 비공개는 없음');
 select is((select count(*)::int from public.asset_history), 2, '이력도 볼 수 있는 행만');
 select is((select owner_user_id from public.asset where name = '예빈 적금'), '22222222-2222-2222-2222-222222222222'::uuid, '대신 입력은 합류하면 넘어감');
 select is_empty($$ update public.asset set amount = 1 where name = '내 주식' returning id $$, '남의 명의는 못 고침');

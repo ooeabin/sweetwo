@@ -17,7 +17,6 @@ export const qk = {
   monthClose: (planId: string) => ['month_close', planId] as const,
   recentCloses: ['recent_closes'] as const,
   assets: ['asset'] as const,
-  partnerAssetSums: ['partner_asset_sums'] as const,
   netWorthHistory: ['net_worth_history'] as const,
   incomeItems: ['income_item'] as const,
   incomeEvents: ['income_event'] as const,

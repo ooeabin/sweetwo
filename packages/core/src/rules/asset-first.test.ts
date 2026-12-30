@@ -33,20 +33,16 @@ describe('내 것·파트너 개수', () => {
       row({ owner: 'joint', owner_user_id: null, created_by: 'p' }),
       row({ owner_user_id: null, created_by: 'me' }),
     ];
-    expect(assetOwnership(items, [], 'me')).toEqual({ mine: 3, partner: 0 });
+    expect(assetOwnership(items, 'me')).toEqual({ mine: 3, partner: 0 });
   });
-  it('파트너 ‘모두’ 행 + ‘총액만’ 묶음 개수를 더하고 부채는 세지 않음', () => {
+  it('파트너 ‘모두’ 행을 세고 부채는 세지 않음', () => {
     const items = [
       row({ owner_user_id: 'p', created_by: 'p' }),
       row({ owner_user_id: 'p', created_by: 'p', side: 'debt' }),
     ];
-    const sums = [
-      { side: 'asset' as const, n: 2 },
-      { side: 'debt' as const, n: 5 },
-    ];
-    expect(assetOwnership(items, sums, 'me')).toEqual({ mine: 0, partner: 3 });
+    expect(assetOwnership(items, 'me')).toEqual({ mine: 0, partner: 1 });
   });
   it('아무것도 없으면 0', () => {
-    expect(assetOwnership([], [], 'me')).toEqual({ mine: 0, partner: 0 });
+    expect(assetOwnership([], 'me')).toEqual({ mine: 0, partner: 0 });
   });
 });

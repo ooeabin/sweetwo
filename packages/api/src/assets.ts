@@ -5,10 +5,8 @@ import {
   NetworthSummarySchema,
   RankPairSchema,
   type RankPairResponse,
-  PartnerAssetSumSchema,
   type AssetHistoryRow,
   type AssetRow,
-  type PartnerAssetSumRow,
   type Tables,
   type TablesInsert,
   type TablesUpdate,
@@ -42,7 +40,6 @@ export async function fetchAssetKindNames(): Promise<Tables<'asset_kind_name'>[]
 }
 export type AssetInsert = Omit<TablesInsert<'asset'>, 'space_id'>;
 export type AssetHistory = AssetHistoryRow;
-export type PartnerAssetSum = PartnerAssetSumRow;
 
 /** 지금 가진 항목(판 것, 지운 것 빼고) */
 export async function fetchAssets(): Promise<Asset[]> {
@@ -54,12 +51,6 @@ export async function fetchAssets(): Promise<Asset[]> {
     .order('amount', { ascending: false });
   fail(error);
   return AssetRowSchema.array().parse(data ?? []);
-}
-
-export async function fetchPartnerAssetSums(): Promise<PartnerAssetSum[]> {
-  const { data, error } = await supabase().rpc('partner_asset_sums');
-  fail(error);
-  return PartnerAssetSumSchema.array().parse(data ?? []);
 }
 
 /** 월말 순자산(원금 기준, 평가금액 기준) */

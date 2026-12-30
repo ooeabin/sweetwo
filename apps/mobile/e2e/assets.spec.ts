@@ -129,13 +129,6 @@ function seed(db: MemDb, joined = true) {
         created_by: 'yebin',
       }),
     );
-    db.partnerSums.push({
-      side: 'asset',
-      grp: 'invest',
-      n: 2,
-      total: 4_400_000,
-      principal_total: 4_000_000,
-    });
   }
   db.assetHistory.push(
     {
@@ -187,7 +180,7 @@ test('요약: 자산·부채 쪽 합계(평가금액 기준, 재기획: 이번 �
     .first()
     .click();
   await expect(page).toHaveURL(/\/assets$/);
-  // 2026-12-22 사용자 결정 ‘순자산 영역 없앰’: 쪽 합계(머리글)로만 본다. 평가금액 기준 3 + 10 + 2 + 파트너 총액만 440 = 1,940만
+  // 2026-12-22 사용자 결정 ‘순자산 영역 없앰’: 쪽 합계(머리글)로만 본다. 평가금액 기준 3 + 10 + 2 = 1,500만(파트너 ‘총액만’ 합계는 2026-12-30 없앰)
   await expect(page.getByRole('region', { name: '순자산', exact: true })).toHaveCount(0);
   // 예전 ‘예상 순자산’ 줄은 한 숫자 + 전환으로
   await expect(page.locator('.hg-listrow', { hasText: '예상 순자산' })).toHaveCount(0);
@@ -196,7 +189,7 @@ test('요약: 자산·부채 쪽 합계(평가금액 기준, 재기획: 이번 �
   // 2026-12-21 ‘묶음 폴더 + 자산/부채 머리글’: 쪽 합계는 머리글, 폴더는 묶음마다
   const assetBlock = page.getByRole('region', { name: '자산', exact: true });
   const debtBlock = page.getByRole('region', { name: '부채', exact: true });
-  // 내 것 칩(기본): 내 명의 + 공동만. 파트너 ‘총액만’ 440만은 ‘전체’ 목록에서 본다
+  // 내 것 칩(기본): 내 명의 + 공동만
   await expect(assetBlock.locator('.hg-sechead__count')).toHaveText('13,000,000원');
   await expect(debtBlock.locator('.hg-sechead__count')).toHaveText('1,000,000원');
   await expect(page.getByRole('button', { name: /이번 달 계획/ })).toHaveCount(0);
@@ -480,7 +473,6 @@ test('자산 관리 빈 상태(F-01, 2026-12-03 안내 판): 주 버튼 → F-03
   const db = await mockOnboarding(page, { now: NOW });
   seed(db); // 2026-12-07 ADR 0013: 앱은 둘이어야 시작한다
   db.assets.length = 0;
-  db.partnerSums.length = 0;
   await page.goto('/assets');
   // 예전 회색 보조 버튼 ‘자산 입력하고 순위 보기’와 ‘무엇부터 입력해 볼까요?’ 칩 묶음은 없앰
   await expect(page.getByRole('button', { name: '자산 입력하고 순위 보기' })).toHaveCount(0);

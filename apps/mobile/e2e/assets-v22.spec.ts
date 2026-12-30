@@ -458,7 +458,7 @@ test('파일 추가 시트: 신용대출을 처음부터 파트너에게 숨겨 
 
 
 
-test('H-04 파트너 소식: 내 자산 0개 + 예빈님이 적음(모두 / 총액만) → 이름만 알림(금액 없음), F-01 맨 위 한 줄, 우선순위는 궁금함보다 위', async ({
+test('H-04 파트너 소식: 내 자산 0개 + 예빈님이 적음(모두) → 이름만 알림(금액 없음), F-01 맨 위 한 줄, 우선순위는 궁금함보다 위', async ({
   page,
 }) => {
   const db = await start(page, { withAssets: false });
@@ -486,18 +486,6 @@ test('H-04 파트너 소식: 내 자산 0개 + 예빈님이 적음(모두 / 총�
     page.getByText('예빈님이 자산을 입력했어요. 내 것도 입력하면 우리 둘 순자산이 보여요'),
   ).toBeVisible();
   await axe(page);
-  // ‘총액만’: 묶음 개수만 서버가 줌
-  db.assets.length = 0;
-  db.partnerSums.push({
-    side: 'asset',
-    grp: 'invest',
-    n: 2,
-    total: 4_400_000,
-    principal_total: 4_000_000,
-  });
-  await page.goto('/');
-  await expect(tile(page)).toContainText('예빈님이 자산을 입력했어요');
-  await expect(tile(page)).not.toContainText('440만');
 });
 
 test('H-04 파트너가 숨기기만 입력했으면(서버가 아무것도 안 줌) 알리지 않음, 혼자 쓰기·미합류는 “내 순자산, …”', async ({

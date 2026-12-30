@@ -3789,16 +3789,6 @@ export type Database = {
       }
       nudge_starter: { Args: Record<PropertyKey, never>; Returns: string }
       onboarding_reset_plan: { Args: Record<PropertyKey, never>; Returns: undefined }
-      partner_asset_sums: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          grp: string
-          n: number
-          principal_total: number
-          side: Database["public"]["Enums"]["asset_side"]
-          total: number
-        }[]
-      }
       partner_birth_year: { Args: Record<PropertyKey, never>; Returns: number }
       partner_birthday: {
         Args: Record<PropertyKey, never>

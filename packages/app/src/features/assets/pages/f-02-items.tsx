@@ -146,10 +146,10 @@ export function F02Items() {
             ? a.owner === 'joint' || a.owner_user_id === meId
             : a.owner === 'joint' || (a.owner_user_id !== null && a.owner_user_id !== meId),
         );
-  const all = assetGroupSummaries(seen, who === 'me' ? [] : d.sums, side);
+  const all = assetGroupSummaries(seen, side);
   const groups = openGrp ? all.filter((g) => g.key === openGrp.key) : all;
   const rowCount = groups.reduce((t, x) => t + x.rows.length, 0);
-  const inv = investSummary(d.items, d.sums);
+  const inv = investSummary(d.items);
   // 이 폴더에서 내가 지울 수 있는 파일
   const mineInFolder = openGrp
     ? groups.flatMap((g) => g.rows).filter((a) => canEdit(a, d.me?.id))

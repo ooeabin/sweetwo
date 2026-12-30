@@ -32,10 +32,9 @@ export interface MemDb {
   shares: Record<string, unknown> | null;
   /** 제안(08 6장) */
   proposals: Record<string, unknown>[];
-  /** 자산 관리: 내가 볼 수 있는 행, 이력, 파트너 합계만, 월말 순자산 */
+  /** 자산 관리: 내가 볼 수 있는 행, 이력, 월말 순자산 */
   assets: Record<string, unknown>[];
   assetHistory: Record<string, unknown>[];
-  partnerSums: Record<string, unknown>[];
   netWorth: Record<string, unknown>[];
   /** 파트너 활동(H-08) rpc 결과 */
   activity: Record<string, unknown>[];
@@ -211,7 +210,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
     proposals: [],
     assets: [],
     assetHistory: [],
-    partnerSums: [],
     netWorth: [],
     activity: [],
     goalStory: { months: 0, together: 0 },
@@ -1507,7 +1505,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
         return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
       }
       if (fn === 'apply_due_proposals') return json(route, 0);
-      if (fn === 'partner_asset_sums') return json(route, db.partnerSums);
       if (fn === 'net_worth_history') return json(route, db.netWorth);
       if (fn === 'partner_activity') return json(route, db.activity);
       // G-05 달성: 축하는 사람마다 한 번

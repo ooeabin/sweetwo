@@ -139,14 +139,6 @@ function seed(db: MemDb, withDebt = true) {
       ...mine,
     }),
   );
-  // 파트너 ‘총액만’ 투자 2개 4,000,000원(줄 개수·합계에 더함)
-  db.partnerSums.push({
-    side: 'asset',
-    grp: 'invest',
-    n: 2,
-    total: 4_000_000,
-    principal_total: 3_000_000,
-  });
   if (withDebt)
     db.assets.push(
       asset({
@@ -278,7 +270,7 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
   await expect(page.locator('.hg-detail .hg-sechead__title')).toHaveCount(0);
   const invest = page.getByRole('region', { name: '투자', exact: true });
   // 폴더 합계는 타일 위 한 줄(2026-12-21)
-  await expect(page.locator('.hg-sechead__count')).toHaveText('10,000,000원');
+  await expect(page.locator('.hg-sechead__count')).toHaveText('6,000,000원');
   await expect(invest.getByRole('button', { name: /내 주식/ })).toContainText('6,000,000원');
   // 2026-12-30 ‘없앤 개념 정리’: 파트너 ‘총액만’ 합계 줄은 없다(공개 범위 기능을 없앤 뒤 남아 있던 잔재)
   await expect(invest.locator('.hg-listrow', { hasText: '예빈님 자산' })).toHaveCount(0);
@@ -399,7 +391,6 @@ test('빈 상태도 폴더 홈(2026-12-21 사용자 결정 “폴더 화면이 �
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   db.assets.length = 0;
-  db.partnerSums.length = 0;
   await page.goto('/assets');
   // 안내 판(GuideEmpty)은 없애고 폴더 홈을 그대로 — 자산·부채 머리글(합계 0원) + 추가 칸
   await expect(page.getByRole('heading', { name: '우리 자산, 한 곳에서 보기' })).toHaveCount(0);
@@ -648,11 +639,11 @@ test('누구 것 칩: 사람 칩 둘(전체 탭은 2026-12-22에 없애고 목�
   await page.goBack();
   await page.getByRole('button', { name: '폴더로 보기' }).click();
   await expect(page).toHaveURL(/\/assets$/);
-  // 예빈 칩: 공동 + 예빈 명의 + 예빈이 ‘총액만’으로 보여 준 합계만
+  // 예빈 칩: 공동 + 예빈 명의만
   await chips.getByRole('button', { name: '예빈' }).click();
   await expect(assetSum()).not.toHaveText('208,800,000원');
   await axe(page);
-  // 찬우 칩: 파트너 ‘총액만’ 묶음은 빠진다
+  // 찬우 칩: 내 명의 + 공동만
   await chips.getByRole('button', { name: '찬우' }).click();
   await expect(page.getByRole('region', { name: '자산', exact: true })).toBeVisible();
   // 2026-12-21 제보 “폴더 들어갔다 나오면 전체 탭으로 옮겨져 있음”: 고른 칩은 주소에 남고 ‹로 돌아와도 그대로
@@ -688,7 +679,7 @@ test('목록 보기 개선안(2026-12-29): 하나뿐인 묶음은 소계 없이,
   await expect(row.locator('.hg-listrow__value')).toHaveCSS('font-size', '15px');
   await expect(row.locator('.hg-listrow__value')).toHaveCSS('font-variant-numeric', 'tabular-nums');
   expect((await row.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(52);
-  // 파트너 칩: 공동 명의만 보이고, 줄 없이 금액만 있는 옛 ‘총액만’ 투자 묶음(0개 + 4,000,000원)은 그리지 않는다
+  // 파트너 칩: 공동 명의만 보인다(옛 ‘총액만’ 투자 묶음은 2026-12-30 없앰)
   await page
     .getByRole('group', { name: '누구 것을 볼까요?' })
     .getByRole('button', { name: '예빈' })
@@ -707,7 +698,6 @@ test('파트너 자산은 보기만(2026-12-21 사용자 결정): 파트너 칩�
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   // 파트너가 ‘모두 보여 주기’로 입력한 항목(내가 고칠 수 없다)
-  db.partnerSums.length = 0;
   // 부채는 비워 두고(공동 부채도 빼서) 파트너 쪽 빈 문구를 본다
   db.assets = db.assets.filter((a) => a.side !== 'debt');
   db.assets.push(

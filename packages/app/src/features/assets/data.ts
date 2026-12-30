@@ -6,7 +6,6 @@ import {
   fetchMe,
   fetchNetWorthHistory,
   fetchPartner,
-  fetchPartnerAssetSums,
   fetchSpace,
   qk,
   type Asset,
@@ -33,7 +32,6 @@ export const assetsData = (qc: QueryClient) => [
   qc.ensureQueryData({ queryKey: qk.space, queryFn: fetchSpace }),
   qc.ensureQueryData({ queryKey: qk.partner, queryFn: fetchPartner }),
   qc.ensureQueryData({ queryKey: qk.assets, queryFn: fetchAssets }),
-  qc.ensureQueryData({ queryKey: qk.partnerAssetSums, queryFn: fetchPartnerAssetSums }),
   qc.ensureQueryData({ queryKey: qk.netWorthHistory, queryFn: () => fetchNetWorthHistory(120) }),
 ];
 
@@ -50,7 +48,6 @@ export function useAssetsData() {
   const space = useQuery({ queryKey: qk.space, queryFn: fetchSpace });
   const partner = useQuery({ queryKey: qk.partner, queryFn: fetchPartner });
   const assets = useQuery({ queryKey: qk.assets, queryFn: fetchAssets });
-  const sums = useQuery({ queryKey: qk.partnerAssetSums, queryFn: fetchPartnerAssetSums });
   const history = useQuery({
     queryKey: qk.netWorthHistory,
     queryFn: () => fetchNetWorthHistory(120),
@@ -68,23 +65,22 @@ export function useAssetsData() {
       for (const k of [qk.me, qk.rankPair]) void qc.invalidateQueries({ queryKey: k });
     seenAt.current = at;
   }, [assets.dataUpdatedAt, qc]);
-  const all = [me, space, partner, assets, sums, history];
+  const all = [me, space, partner, assets, history];
   const hold = useSkeletonHold(all.some((q) => q.isLoading));
   const c = me.data && space.data ? coupleOf(me.data, space.data, partner.data ?? null) : null;
   const items = assets.data ?? [];
   // 2026-11-13 v2.2 평가금액 기준(net). 2026-11-30 ‘원금으로 보기’ 전환은 없앰(늘 평가금액)
-  const nw = netWorthOf(items, sums.data ?? []);
+  const nw = netWorthOf(items);
   return {
     // 뼈대는 한 번 그리면 0.4초 유지(2026-12-08 사용자 결정, ui useSkeletonHold): 떴다 사라지는 깜빡임 없음
     loading: hold,
-    failed: [me, space, assets, sums].some((q) => q.isError),
+    failed: [me, space, assets].some((q) => q.isError),
     retry: () => all.forEach((q) => void q.refetch()),
     me: me.data ?? null,
     space: space.data ?? null,
     partnerProfile: partner.data ?? null,
     couple: c,
     items,
-    sums: sums.data ?? [],
     nw,
     history: history.data ?? [],
   };
@@ -106,7 +102,7 @@ export function useRefreshAssets() {
   return () =>
     Promise.all(
       // qk.me·순위: 숨김으로 바뀌면 서버가 저장 순위(rank_net·배지)를 지우므로 옛 값이 남지 않게
-      [qk.assets, qk.partnerAssetSums, qk.netWorthHistory, qk.me, qk.rankPair].map((k) =>
+      [qk.assets, qk.netWorthHistory, qk.me, qk.rankPair].map((k) =>
         qc.invalidateQueries({ queryKey: k }),
       ),
     );

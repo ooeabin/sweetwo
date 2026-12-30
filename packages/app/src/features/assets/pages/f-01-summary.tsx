@@ -78,9 +78,7 @@ export function F01Summary() {
   const assetGroups = useAssetGroups('asset');
   const debtGroups = useAssetGroups('debt');
   // 이미 파일이 있는 폴더(쪽:묶음)는 다시 만들 수 없다
-  const filledKeys = d.items
-    .map((a) => `${a.side}:${a.grp}`)
-    .concat(d.sums.map((x) => `${x.side}:${x.grp}`));
+  const filledKeys = d.items.map((a) => `${a.side}:${a.grp}`);
   const empty = useEmptyFolders(d.space?.id, filledKeys);
 
   let body;
@@ -108,8 +106,6 @@ export function F01Summary() {
     // 2026-12-23 사용자 결정 “리스트로 보여질 때도 프로필 별로 따로 보여져야 함”:
     // 목록 보기도 폴더 보기와 똑같이 **고른 사람 것만** 본다(보기 모양만 다르다)
     const items = d.items.filter(who === 'me' ? mineOf : partnersOf);
-    // 파트너가 ‘총액만’으로 준 합계는 파트너 칩에서만(내 것 칩에는 내 명의·공동만)
-    const sums = who === 'me' ? [] : d.sums;
     // 2026-12-21 사용자 결정 “자산 관리에서 항목이 하나도 없을 때도 폴더 화면이 제일 먼저 보이게 해”:
     // 예전 빈 상태(안내 판 GuideEmpty + 주 버튼 ‘자산 입력하기’, 2026-12-03)는 없앴다. 비어 있어도 폴더 홈을
     // 그대로 보여 주고(쪽 합계 0원, 폴더 없음), 추가는 ‘+ 자산 추가’·‘+ 부채 추가’로 한다
@@ -177,7 +173,7 @@ export function F01Summary() {
     );
     /** 한 쪽(자산/부채) 묶음: 머리글 + 폴더들 + ‘+ 파일 추가’ */
     const sideBlock = (s: AssetSide) => {
-      const real = assetGroupSummaries(items, sums, s);
+      const real = assetGroupSummaries(items, s);
       // 아직 파일이 없는 폴더(이 기기에 적어 둔 것)도 같이 보여 준다 — 0개, 0원
       const names = s === 'asset' ? assetGroups : debtGroups;
       const blanks =
@@ -195,9 +191,8 @@ export function F01Summary() {
       /**
        * 목록 보기(2026-12-29 사용자 승인 ‘목록 보기 개선안’)는 서버가 준 **실제로 보이는 줄**만 센다:
        * 내 ‘숨기기’는 나에게만 들어 있고, 파트너가 보여 주지 않은 것은 줄·개수·합계 어디에도 없다.
-       * 옛 ‘총액만’ 합계(sums)는 목록에 넣지 않는다 — 0개인데 금액만 보이는 묶음이 생기지 않게
        */
-      const rowsOnly = list ? assetGroupSummaries(items, [], s) : real;
+      const rowsOnly = real;
       const total = rowsOnly.reduce((t, g) => t + g.total, 0);
       const title = s === 'asset' ? copy.assetsLabel : copy.debtsLabel;
       return (
@@ -278,7 +273,7 @@ export function F01Summary() {
       );
     };
     // 2026-11-18 파트너 소식 줄: 내 것이 하나도 없고 파트너가 ‘모두’·‘총액만’으로 입력했으면 맨 위 회색 한 줄(금액은 말하지 않음)
-    const own = assetOwnership(d.items, d.sums, d.me?.id);
+    const own = assetOwnership(d.items, d.me?.id);
     const partnerNews = own.mine === 0 && !!d.couple?.joined && own.partner > 0;
     body = (
       <>

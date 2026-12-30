@@ -12,7 +12,7 @@ type Key = readonly unknown[];
 export function notiKeys(kind: string): readonly Key[] | 'all' {
   if (kind === 'unlink_confirmed' || kind === 'reconnected') return 'all';
   // 파트너 합류(시작한 사람에게): 우리 둘 상태·파트너·초대 코드·공동 데이터
-  if (kind === 'partner_joined') return [...COUPLE_KEYS, qk.latestInvite, qk.partnerAssetSums];
+  if (kind === 'partner_joined') return [...COUPLE_KEYS, qk.latestInvite];
   if (kind === 'reconnect_requested') return [qk.myUnlink, qk.reconnectRequests];
   // 월급이 바뀐 달(관리 형태 요청·분담 제안·내 용돈 알림은 2026-11-30 없앰, ADR 0011)
   if (kind === 'salary_changed') return salaryChangeKeys;

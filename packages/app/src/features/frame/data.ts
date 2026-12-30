@@ -3,7 +3,6 @@ import {
   fetchMe,
   fetchNetWorthHistory,
   fetchPartner,
-  fetchPartnerAssetSums,
   fetchSpace,
   qk,
   subscribeAssets,
@@ -15,7 +14,6 @@ import {
   assetOwnership,
   type NetWorthItem,
   type NetWorthPoint,
-  type PartnerAssetSumRow,
 } from '@sweetwo/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
@@ -30,14 +28,8 @@ export const usePartner = () => useQuery({ queryKey: qk.partner, queryFn: fetchP
  * core netWorthSummary에 내가 볼 수 있는 행 모두 + 파트너 ‘총액만’ 묶음 합계를 행처럼 더함(23 F-01 2번, 홈 H-04와 같은 값).
  * ‘숨기기’는 파트너에게만 안 보임(2026-11-13 H3): RLS로 받는 숨기기 행은 늘 내 것이라 내 합계에는 넣음
  */
-export function netWorthOf(
-  items: readonly (NetWorthItem & { visibility?: string })[],
-  sums: readonly PartnerAssetSumRow[],
-) {
-  return netWorthSummary([
-    ...items,
-    ...sums.map((p) => ({ side: p.side, amount: p.total, principal: p.principal_total })),
-  ]);
+export function netWorthOf(items: readonly (NetWorthItem & { visibility?: string })[]) {
+  return netWorthSummary([...items]);
 }
 export type NetWorthNow = ReturnType<typeof netWorthOf>;
 
@@ -66,26 +58,21 @@ export function netWorthTrend(history: readonly NetWorthPoint[], now: NetWorthNo
 /** 순자산(H-04): F-01과 같은 계산(평가금액 기준, 2026-11-13) + 최근 6개월 */
 export function useNetWorth(enabled: boolean) {
   const assets = useQuery({ queryKey: qk.assets, queryFn: fetchAssets, enabled });
-  const sums = useQuery({
-    queryKey: qk.partnerAssetSums,
-    queryFn: fetchPartnerAssetSums,
-    enabled,
-  });
   const history = useQuery({
     queryKey: qk.netWorthHistory,
     queryFn: () => fetchNetWorthHistory(120),
     enabled,
   });
   const me = useMe();
-  const ready = assets.isSuccess && sums.isSuccess && history.isSuccess && me.isSuccess;
+  const ready = assets.isSuccess && history.isSuccess && me.isSuccess;
   if (!ready) return null;
   const items = assets.data;
-  const nw = netWorthOf(items, sums.data);
+  const nw = netWorthOf(items);
   const t = netWorthTrend(history.data, nw);
   return {
-    empty: items.length === 0 && sums.data.length === 0,
+    empty: items.length === 0,
     /** 내 것·파트너가 입력한 자산 개수(공개 단계를 거친 것만, 2026-11-18 H-04 문구 고르기) */
-    own: assetOwnership(items, sums.data, me.data?.id),
+    own: assetOwnership(items, me.data?.id),
     nw,
     series: t.series.slice(-6),
     change: t.change,
@@ -103,7 +90,7 @@ export function useAssetRealtime(spaceId: string | null | undefined) {
   useEffect(() => {
     if (!spaceId) return;
     return subscribeAssets(spaceId, () => {
-      for (const k of [qk.assets, qk.partnerAssetSums, qk.netWorthHistory])
+      for (const k of [qk.assets, qk.netWorthHistory])
         void qc.invalidateQueries({ queryKey: k });
     });
   }, [spaceId, qc]);
