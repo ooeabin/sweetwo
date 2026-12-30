@@ -382,17 +382,17 @@ test('W-01 저장: 이번 달 체크 안 한 줄은 서버가 맞추고, 체크�
   expect(linesOf(db).find((l) => l.state === 'checked')?.planned).toBe(880_000);
 });
 
-test('종이 줄 상태: 확인 칸과 상세 열기를 따로 쓰고, 대기 중인 자동 줄은 직접 체크할 수 없음', async ({
+test('종이 줄 상태: 확인 칸과 상세 열기를 따로 쓰고, 모든 줄에 확인 칸이 있음', async ({
   page,
 }) => {
   const db = await open(page);
   const l = linesOf(db);
   mark(l[0], 'checked'); // 청약 완료
   mark(l[1], 'skipped'); // 내 집 마련 건너뜀
-  Object.assign(l[2] ?? {}, { auto: true, auto_due: '2026-10-20' }); // 고정지출: 나가는 날 전
+  // 2026-12-02 자동 줄은 없앰(#695에서 앱 잔재까지 정리): 확인 목록의 모든 줄을 사람이 확인한다
   await page.goto('/salary');
   const row = (n: string) => page.locator('.hg-transfer--act', { hasText: n });
-  await expect(page.getByRole('checkbox')).toHaveCount(4);
+  await expect(page.getByRole('checkbox')).toHaveCount(5);
   await expect(row('식비').getByRole('checkbox')).not.toBeChecked();
   // 2026-12-29 사용자 결정 ‘이 목록들에서 › 제거’: 종이 줄에는 꺾쇠가 없다(줄 전체가 시트를 연다)
   await expect(row('식비').locator('.hg-transfer__trail .hg-ico')).toHaveCount(0);
@@ -407,10 +407,8 @@ test('종이 줄 상태: 확인 칸과 상세 열기를 따로 쓰고, 대기 �
     'line-through',
   );
   await expect(row('내 집 마련').locator('.hg-transfer__meta')).toHaveText('건너뜀');
-  // 나가는 날 전 자동 줄: 점·› 없이 보통 글자 + 보조 줄에 날짜, 그래도 누르면 시트
-  await expect(row('공과금')).toHaveClass(/is-wait/);
-  await expect(row('공과금').getByRole('checkbox')).toHaveCount(0);
-  await expect(row('공과금').locator('.hg-transfer__meta')).toHaveText('20일 자동으로 나가요');
+  // 아직 확인 안 한 줄(공과금)도 다른 줄과 똑같이 확인 칸이 있다(자동 줄 없음)
+  await expect(row('공과금').getByRole('checkbox')).not.toBeChecked();
   // 체크와 시트 버튼 모두 누르는 칸 44px 이상
   expect(
     (await row('식비').getByRole('checkbox').boundingBox())?.width ?? 0,
