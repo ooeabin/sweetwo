@@ -11,9 +11,9 @@ import {
   AmountInput,
   Chip,
   DateField,
+  FormScreen,
   FormSection,
   Illustration,
-  QuestionLayout,
   QuestionSkeleton,
 } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -41,6 +41,8 @@ const backOf = (p: URLSearchParams) => {
  * W-20 수입 입력하기(20 v2.2, 모든 사람, N8·F1): 금액 + 받은 날(오늘, 미래 불가) + 칩(미리 고른 값 없음,
  * 날짜 없는 사람은 ‘프리랜스’ ‘부업’ 맨 앞, 2026-11-29 예전 ‘프리랜스·부업’ 한 칩을 둘로, 둘 다 work). ‘저장하기’ = log_money_in → 들어온 화면. H-10, H-11/H-13, W-10, W-13 “+ 수입 입력하기”에서 열림.
  * `?edit={기록}`(W-20b ‘고치기’, 2026-11-14 M6)이면 그 기록 값으로 채우고 ‘저장’ = money_in_set → 들어온 화면으로
+ * 2026-12-30 승인 시안: 질문 화면 대신 설정·저축·투자 추가와 같은 한 화면 입력(FormScreen 머리 ‹ + “수입 추가”/“수입 고치기”,
+ * 묶음 ‘얼마를 받았어요?’ ‘어떤 수입이에요?’ ‘받은 날’, 아래 고정 ‘저장하기’)
  */
 export function W20MoneyIn() {
   const nav = useNavigate();
@@ -75,8 +77,8 @@ export function W20MoneyIn() {
     setDate(rec.received_on);
   }, [rec?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const close = useBackOr(editId ? togetherPaths.moneyInList : backOf(params));
-  const title = editId ? copy.moneyInQ : copy.moneyInAddTitle;
-  if (me.isLoading || (editId && ins.isLoading)) return <QuestionSkeleton title={title} />;
+  const title = editId ? copy.moneyInEditTitle : copy.moneyInAddTitle;
+  if (me.isLoading || (editId && ins.isLoading)) return <QuestionSkeleton onBack={close} />;
   if (editId && !rec) return <Navigate to={togetherPaths.moneyInList} replace />;
   const none = !!me.data?.payday_none;
   const chips: readonly MoneyInChip[] = none
@@ -87,7 +89,9 @@ export function W20MoneyIn() {
     : copy.moneyInChips;
   const kind: MoneyInKind | null = copy.moneyInChips.find((c) => c.key === chip)?.kind ?? null;
   const dirty = rec
-    ? amount !== rec.amount || date !== rec.received_on || kind !== rec.kind ||
+    ? amount !== rec.amount ||
+      date !== rec.received_on ||
+      kind !== rec.kind ||
       name !== (rec.name ?? '')
     : amount !== null || chip !== null || date !== todayKst();
   // ‘직접 정하기’ 칩은 이름을 받아야 저장할 수 있다
@@ -129,32 +133,36 @@ export function W20MoneyIn() {
       else close();
     } catch (e) {
       toast(
-        e instanceof MoneyInBlocked && e.reason === 'future_date' ? copy.moneyInFuture : copy.failed,
+        e instanceof MoneyInBlocked && e.reason === 'future_date'
+          ? copy.moneyInFuture
+          : copy.failed,
       );
     } finally {
       setBusy(false);
     }
   };
   return (
-    <QuestionLayout
-      title={title}
-      onBack={() => leaveAsk.tryLeave(dirty, close)}
-      primary={{
-        label: copy.save,
-        disabled: !amount || !kind || !date || future || !nameReady,
-        loading: busy,
-      }}
-      onSubmit={() => void save()}
-    >
-      <div className="hg-money-in__fields">
-        <AmountInput
-          label={copy.moneyInQ}
-          value={amount}
-          onChange={setAmount}
-          quick={quickChips.small}
-          embedded
-          autoFocus
-        />
+    <>
+      <FormScreen
+        title={title}
+        onBack={() => leaveAsk.tryLeave(dirty, close)}
+        primary={{
+          label: copy.save,
+          disabled: !amount || !kind || !date || future || !nameReady,
+          loading: busy,
+        }}
+        onSubmit={() => void save()}
+      >
+        <FormSection title={copy.moneyInQ}>
+          <AmountInput
+            label={copy.moneyInQ}
+            value={amount}
+            onChange={setAmount}
+            quick={quickChips.small}
+            embedded
+            autoFocus
+          />
+        </FormSection>
         <FormSection title={copy.moneyInKindLabel}>
           <div className="hg-form__chips" role="group" aria-label={copy.moneyInKindLabel}>
             {chips.map((c) => {
@@ -196,7 +204,7 @@ export function W20MoneyIn() {
             }
           />
         </FormSection>
-      </div>
+      </FormScreen>
       {nameSheet && (
         <NameSheet
           title={copy.moneyInKindLabel}
@@ -211,6 +219,6 @@ export function W20MoneyIn() {
         />
       )}
       {leaveAsk.modal}
-    </QuestionLayout>
+    </>
   );
 }
