@@ -921,6 +921,10 @@ test('계정 삭제(S-18b) → 로그아웃, 다시 로그인하면 삭제 취�
   await page.goto('/settings/data');
   await page.getByRole('button', { name: /계정 삭제/ }).click();
   await expect(page).toHaveURL(/\/settings\/data\/delete$/);
+  // 2026-12-30 승인 시안: 한 화면 입력(머리 제목 + 묶음 “계정을 삭제하면”), 아래 ‘데이터 내보내기’ 보조 + 빨간 삭제
+  await expect(page.getByRole('heading', { name: '계정 삭제' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '계정을 삭제하면' })).toBeVisible();
+  await expect(page.locator('.hg-stickybar--pair .hg-btn--secondary')).toHaveText('데이터 내보내기');
   await expect(page.getByText('내 명의 항목 1개는 지워져요')).toBeVisible();
   await expect(page.getByText('같이 쓰던 데이터도 모두 지워져요')).toBeVisible();
   await expect(page.getByText('30일 안에 다시 로그인하면 복구돼요')).toBeVisible();
@@ -978,7 +982,10 @@ test('도움말(S-20) 검색 → 문의하기(S-19a) → 내 문의, 열람 동�
 
   // 문의하기
   await expect(page).toHaveURL(/\/settings\/help\/inquiry$/);
-  await page.getByRole('button', { name: /분류/ }).click();
+  // 2026-12-30 승인 시안: 한 화면 입력 — 묶음 ‘분류’(한 줄 + 시트) ‘내용’, 보조 문구 없음
+  await expect(page.getByRole('heading', { name: '문의하기' })).toBeVisible();
+  await expect(page.getByText('금액이나 계좌번호는 입력하지 않아도 돼요')).toHaveCount(0);
+  await page.getByRole('button', { name: /^분류,/ }).click();
   await page
     .getByRole('dialog', { name: '분류' })
     .getByRole('radio', { name: '우리 둘 연결' })

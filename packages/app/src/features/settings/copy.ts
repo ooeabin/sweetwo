@@ -372,6 +372,7 @@ export const copy = {
   deleteRestore: '30일 안에 다시 로그인하면 복구돼요',
   deleteWith: (p: string) => `${p}로 확인하고 삭제`,
   deleteQ: '계정을 삭제할까요?', // [확인 필요] 확인 Modal 제목
+  deleteSection: '계정을 삭제하면', // 2026-12-30 승인 시안: 한 화면 입력 묶음 제목
   deleteConfirm: '계정을 삭제할게요', // 13 15번, 2026-11-12 QA 11구간 D3
   deletedNotice: (md: string) =>
     `계정 삭제 요청을 받았어요. ${md}까지 다시 로그인하면 취소할 수 있어요`,
@@ -398,7 +399,7 @@ export const copy = {
     etc: '기타',
   } as Record<string, string>,
   bodyLabel: '내용',
-  bodyHelp: '금액이나 계좌번호는 입력하지 않아도 돼요', // [확인 필요]
+  bodyPlaceholder: '어떤 점이 불편했는지 알려 주세요', // [확인 필요] 2026-12-30 승인 시안(예전 보조 “금액이나 계좌번호는 입력하지 않아도 돼요”는 없앰)
   attachApp: '앱 정보 함께 보내기',
   attachAppSub: '앱 버전, OS, 우리 둘 상태. 금액과 메모는 보내지 않아요', // [확인 필요]
   sendInquiry: '보내기',

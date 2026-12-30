@@ -43,7 +43,13 @@ export function FormScreen({
    * 아래 고정 주 버튼. 2026-12-02부터 선택: 스테퍼 1단계처럼 고르면 바로 다음으로 넘어가는 단계는
    * 확정 버튼이 필요 없어 바를 아예 그리지 않는다(비활성 버튼이 떠 있지 않게)
    */
-  primary?: { label: string; disabled?: boolean; loading?: boolean };
+  primary?: {
+    label: string;
+    disabled?: boolean;
+    loading?: boolean;
+    /** 되돌릴 수 없는 일(계정 삭제)은 빨간 버튼(2026-12-30) */
+    variant?: 'primary' | 'danger';
+  };
   /** 머리 오른쪽 버튼(추가 화면의 ✕ 그만두기, 2026-12-02). PageHeader action 자리 */
   action?: ReactNode;
   onSubmit: () => void;
@@ -100,7 +106,7 @@ export function FormScreen({
             )}
             <Button
               type="submit"
-              variant="primary"
+              variant={primary.variant ?? 'primary'}
               block
               disabled={primary.disabled}
               loading={primary.loading}

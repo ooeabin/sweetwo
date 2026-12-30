@@ -1,6 +1,6 @@
 import { createInquiry, qk, type InquiryCategory } from '@sweetwo/api';
 import { isOnline } from '@sweetwo/api';
-import { QuestionLayout, Textarea, Toggle } from '@sweetwo/ui';
+import { FormScreen, FormSection, Textarea, Toggle } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -17,6 +17,8 @@ const CATS: InquiryCategory[] = ['account', 'couple', 'calc', 'sync', 'billing',
 // S-19a 문의하기: 분류 + 내용 + “앱 정보 함께 보내기”(기본 켜짐). 자동 첨부는 앱 버전·OS·우리 둘 상태·동기화 상태만
 // (금액·메모 없음, 서버도 키를 거름). 번호는 서버가 발급 → “문의 #A-10234를 받았어요” → 내 문의.
 // help@ 사본 메일은 메일 발송과 함께.
+// 2026-12-30 승인 시안: 질문 화면 대신 설정의 다른 입력과 같은 한 화면 입력(FormScreen) — 묶음 ‘분류’(한 줄 + 시트) ‘내용’,
+// 아래 스위치 ‘앱 정보 함께 보내기’, 고정 ‘보내기’. 내용 칸 아래 “금액이나 계좌번호는 입력하지 않아도 돼요”는 없앰
 export function S19aInquiry() {
   const nav = useNavigate();
   const goBack = useBackOr('/settings/help');
@@ -60,33 +62,38 @@ export function S19aInquiry() {
       setBusy(false);
     }
   };
-  // 2026-11-04 ‘보내기’는 화면 아래 꽉 찬 주 버튼(질문 화면과 같은 자리)
   return (
-    <QuestionLayout
-      title={copy.contact}
-      onBack={() => leaveAsk.tryLeave(text.trim() !== '', goBack)}
-      primary={{ label: copy.sendInquiry, disabled: !ok, loading: busy }}
-      onSubmit={() => void send()}
-    >
-      <div className="hg-list">
-        <SheetSelect<InquiryCategory>
-          label={copy.categoryLabel}
-          rowLabel={copy.categoryLabel}
-          value={cat}
-          options={CATS}
-          nameOf={(c) => copy.categories[c] ?? c}
-          onChange={setCat}
-        />
-      </div>
-      <InquiryText value={text} onChange={setText} />
-      <Toggle
-        label={copy.attachApp}
-        help={copy.attachAppSub}
-        checked={attach}
-        onChange={setAttach}
-      />
+    <>
+      <FormScreen
+        title={copy.contact}
+        onBack={() => leaveAsk.tryLeave(text.trim() !== '', goBack)}
+        primary={{ label: copy.sendInquiry, disabled: !ok, loading: busy }}
+        onSubmit={() => void send()}
+      >
+        <FormSection title={copy.categoryLabel}>
+          <SheetSelect<InquiryCategory>
+            line
+            label={copy.categoryLabel}
+            value={cat}
+            options={CATS}
+            nameOf={(c) => copy.categories[c] ?? c}
+            onChange={setCat}
+          />
+        </FormSection>
+        <FormSection title={copy.bodyLabel}>
+          <InquiryText value={text} onChange={setText} labelHidden />
+        </FormSection>
+        <FormSection title={null}>
+          <Toggle
+            label={copy.attachApp}
+            help={copy.attachAppSub}
+            checked={attach}
+            onChange={setAttach}
+          />
+        </FormSection>
+      </FormScreen>
       {leaveAsk.modal}
-    </QuestionLayout>
+    </>
   );
 }
 
@@ -95,15 +102,18 @@ export function InquiryText({
   value,
   onChange,
   label = copy.bodyLabel,
+  labelHidden,
 }: {
   value: string;
   onChange: (v: string) => void;
   label?: string;
+  labelHidden?: boolean;
 }) {
   return (
     <Textarea
       label={label}
-      help={copy.bodyHelp}
+      labelHidden={labelHidden}
+      placeholder={copy.bodyPlaceholder}
       maxLength={2000}
       value={value}
       onChange={(e) => onChange(e.target.value)}
