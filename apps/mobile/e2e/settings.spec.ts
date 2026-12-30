@@ -356,6 +356,67 @@ test('월 수입(S-11c 언제부터), 옛 관리 형태 주소는 S-11로, 결�
   expect(db.me.birth_year).toBe(1993);
 });
 
+// 2026-12-30 승인 시안: S-11i도 한 화면 입력(FormScreen). 처음 입력은 한 줄·시트 모두 고른 해 없이 시작하고
+// (시트는 올해 − 30 근처로 스크롤만) 직접 골라야 확정·저장, 기존 값은 보이고 바꿀 때만 저장
+test('출생연도(S-11i): 처음 입력은 고른 해 없이, 기존 값은 바꿀 때만 저장', async ({
+  page,
+}, info) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  db.me.birth_year = null;
+  await page.goto('/settings/me/birth-year');
+  await expect(page.getByRole('heading', { name: '출생연도 입력' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '출생연도', exact: true })).toBeVisible();
+  const line = page.getByRole('button', { name: '출생연도, 연도 선택' });
+  await expect(line).toBeVisible();
+  await expect(page.getByText('또래 가구와 자산을 비교할 때 사용해요.')).toBeVisible();
+  const saveBtn = page.getByRole('button', { name: '저장하기' });
+  await expect(saveBtn).toBeDisabled();
+  await axe(page);
+
+  // 시트: 고른 칸 없음, 주 버튼 “연도 선택” 꺼짐, 올해 − 30(1996) 근처가 보임
+  await line.click();
+  const dlg = page.getByRole('dialog', { name: '출생연도' });
+  await expect(dlg.getByRole('radio', { checked: true })).toHaveCount(0);
+  await expect(dlg.getByRole('button', { name: '연도 선택' })).toBeDisabled();
+  await expect(dlg.getByRole('radio', { name: '1996년', exact: true })).toBeInViewport();
+  // 고르지 않고 닫으면 그대로 비어 있음, 나가도 묻지 않음
+  await page.keyboard.press('Escape'); // 시트만 닫힘(화면은 그대로)
+  await expect(dlg).toBeHidden();
+  await expect(line).toBeVisible();
+  await expect(saveBtn).toBeDisabled();
+
+  // 고르면 저장 켜짐, 저장 → S-11
+  await pickYear(page, '출생연도', 1994);
+  await expect(page.getByRole('button', { name: '출생연도, 1994년' })).toBeVisible();
+  await expect(saveBtn).toBeEnabled();
+  if (info.project.name.includes('dark') || info.project.name.includes('narrow')) await axe(page);
+  await saveBtn.click();
+  await expect(page).toHaveURL(/\/settings\/me$/);
+  expect(db.me.birth_year).toBe(1994);
+
+  // 기존 값: 제목 “출생연도 수정”, 값이 보이고 시트도 그 해가 골라진 채, 같은 해면 저장 꺼짐
+  await page.goto('/settings/me/birth-year');
+  await expect(page.getByRole('heading', { name: '출생연도 수정' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '출생연도, 1994년' })).toBeVisible();
+  await expect(saveBtn).toBeDisabled();
+  await page.getByRole('button', { name: '출생연도, 1994년' }).click();
+  await expect(dlg.getByRole('radio', { name: '1994년', exact: true })).toBeChecked();
+  await expect(dlg.getByRole('button', { name: '1994년 선택' })).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await expect(dlg).toBeHidden();
+
+  // 바꾸고 ‹로 나가면 확인창(입력하다 떠나기)
+  await pickYear(page, '출생연도', 1990);
+  await expect(saveBtn).toBeEnabled();
+  await page.getByRole('button', { name: '뒤로' }).first().click();
+  await expect(page.getByText('그만둘까요?')).toBeVisible();
+  await page.getByRole('button', { name: '그만둘게요' }).click();
+  await expect(page).not.toHaveURL(/birth-year/);
+  expect(db.me.birth_year).toBe(1994);
+});
+
 test('우리 둘 정보(S-12): 연결됨 예비부부 결혼 예정일 D-day', async ({ page }, info) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });

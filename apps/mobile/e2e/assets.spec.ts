@@ -499,7 +499,7 @@ test('자산 관리 빈 상태(F-01, 2026-12-03 안내 판): 주 버튼 → F-03
   await expect(page.getByLabel('이름', { exact: true })).toHaveValue('적금');
 });
 
-test('자산 순위(F-08 (나)): 출생연도가 없으면 ‘출생연도 알려 주기’ → S-11i(휠을 움직여야 저장) → 또래 가구 중간값(2026-11-13 v2.2)', async ({
+test('자산 순위(F-08 (나)): 출생연도가 없으면 ‘출생연도 알려 주기’ → S-11i(직접 골라야 저장) → 또래 가구 중간값(2026-11-13 v2.2)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -518,9 +518,11 @@ test('자산 순위(F-08 (나)): 출생연도가 없으면 ‘출생연도 알�
   await axe(page);
   await ask.click();
   await expect(page).toHaveURL(/\/settings\/me\/birth-year\?from=rank$/);
-  await expect(page.getByRole('heading', { name: '찬우님은 몇 년생이에요?' })).toBeVisible();
-  // 처음 보이는 값(올해 − 30)으로 바로 저장할 수 있음(2026-11-13 실구동)
-  await expect(page.getByRole('button', { name: '저장하기' })).toBeEnabled();
+  await expect(page.getByRole('heading', { name: '출생연도 입력' })).toBeVisible();
+  // 2026-12-30 승인 시안: 처음 입력은 고른 해 없이 시작해 직접 골라야 저장(2026-11-13 ‘처음 위치 그대로 저장’을 바꿈)
+  await expect(page.getByRole('button', { name: '출생연도, 연도 선택' })).toBeVisible();
+  await expect(page.getByText('또래 가구와 자산을 비교할 때 사용해요.')).toBeVisible();
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await pickYear(page, '출생연도', 1993);
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/assets\/rank$/);
