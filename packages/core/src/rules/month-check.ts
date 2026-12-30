@@ -31,17 +31,17 @@ export type CheckChip = 'all' | 'left' | 'done';
 
 /**
  * 홈 H-15 ‘수입 체크’로 들어왔을 때 첫 누구 몫 칩(20 W-02 ‘포스트잇 체크리스트’, 2026-12-30 UX 검수):
- * 내 몫 남은 줄이 0개이고 파트너 몫 남은 줄이 있으면 'together'(두 사람), 아니면 'me'.
- * ‘내 몫’은 내가 확인할 수 있는 줄(lineIsMine = 서버 pay_line_mine: user_id가 나거나 없음)이다
+ * 내 이름 칩에 보이는 남은 줄(user_id === 나)이 0개이고 남은 줄이 하나라도 있으면 'together'(두 사람), 아니면 'me'.
+ * 주인 없는 예전 ‘같이’ 줄(user_id null)은 홈 H-15 ‘남음’에는 세지만(lineIsMine) W-02 내 이름 칩에는 안 보이고
+ * ‘두 사람’에만 보이므로(lineOwnerSide) 내 칩 판정에서 뺀다 — 안 그러면 빈 목록이 열린다(2026-12-30 실제 재현)
  */
 export function homeEntryOwner(
   lines: readonly { state: string; user_id?: string | null }[],
   meId: string,
 ): 'me' | 'together' {
   const waiting = lines.filter((l) => l.state === 'wait');
-  const mine = waiting.some((l) => l.user_id == null || l.user_id === meId);
-  const partner = waiting.some((l) => l.user_id != null && l.user_id !== meId);
-  return !mine && partner ? 'together' : 'me';
+  const mineShown = waiting.some((l) => l.user_id === meId);
+  return !mineShown && waiting.length > 0 ? 'together' : 'me';
 }
 
 /**

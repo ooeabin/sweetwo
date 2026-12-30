@@ -5,7 +5,7 @@ import { chanwoo, emptyV22, type MemDb, mockOnboarding, mockV22Settings, seed } 
 
 // 2026-12-30 사용자 승인 UX 검수 회귀:
 // ① S-11 내 정보·S-22 위젯 설정 금액도 금액 가리기(11 공통 8·9장)
-// ② 홈 H-15 ‘수입 체크’로 W-02에 들어오면 파트너 몫만 남았을 때 ‘두 사람’ 칩으로 시작(20 W-02)
+// ② 홈 H-15 ‘수입 체크’로 W-02에 들어오면 내 칩에 보이는 내 남은 줄이 없고 남은 줄(파트너 몫·주인 없는 줄)이 있을 때 ‘두 사람’ 칩으로 시작(20 W-02)
 // ③ S-12 ‘활동 기록’ → ‘알림 보기’(경로 /notifications 그대로, 25 S-12 2a)
 
 const axe = async (page: Page) => {
@@ -116,6 +116,33 @@ test.describe('② 홈 수입 체크 → W-02 첫 칩', () => {
     await page.goto('/');
     await homeCheck(page).click();
     await expect(chip(page, '두 사람')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('seed 기본 주인 없는(null) 예전 ‘같이’ 줄만 남으면 내 칩은 빈 목록이라 ‘두 사람’으로 시작', async ({
+    page,
+  }) => {
+    // connected()의 user_id 지정을 쓰지 않고 seed(db) 기본 null 줄 그대로(실제 재현)
+    await page.clock.setFixedTime(NOW);
+    const db = await mockOnboarding(page, { now: NOW });
+    seed(db);
+    db.v22 = emptyV22();
+    Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
+    db.partner = { ...PARTNER };
+    for (const sp of db.splits) sp.owner_user_id = null;
+    for (const ch of db.checklists) ch.owner_user_id = null;
+    const waiting = linesOf(db).filter((l) => l.state === 'wait');
+    expect(waiting.length).toBeGreaterThan(0);
+    expect(waiting.every((l) => l.user_id == null)).toBe(true);
+    await page.goto('/');
+    // 홈 ‘남음’은 주인 없는 줄도 센다(집계 그대로)
+    await expect(homeCheck(page)).toContainText(`${waiting.length}개 남음`);
+    await homeCheck(page).click();
+    await expect(page).toHaveURL(/\/salary$/);
+    await expect(chip(page, '두 사람')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('tab', { name: `남음 ${waiting.length}` })).toBeVisible();
+    // 같은 데이터라도 내 칩을 고르면 빈 목록(그래서 두 사람으로 연다)
+    await chip(page, '찬우').click();
+    await expect(page.getByText('체크할 항목이 없어요')).toBeVisible();
   });
 
   test('혼자 쓰기는 칩 없이 그대로', async ({ page }) => {
