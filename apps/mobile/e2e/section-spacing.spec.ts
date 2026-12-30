@@ -198,12 +198,9 @@ test('FormScreen 아래 고정 주 버튼: 윗변 위 32는 바탕으로 채우�
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 700 });
-  await open(page, '/assets/new?side=asset');
-  // 2026-12-21 ‘폴더 선택만’: 1단계에는 주 버튼이 없다(폴더를 고르면 2단계)
-  await page
-    .getByRole('group', { name: '묶음', exact: true })
-    .getByRole('button', { name: '현금성', exact: true })
-    .click();
+  // 2026-12-30 F-03 화면 없앰: 같은 FormScreen 2단계(저축·투자 추가)에서 잰다
+  await open(page, '/salary/items/new');
+  await page.getByRole('button', { name: '적금', exact: true }).click();
   const bar = page.locator('.hg-stickybar');
   await expect(bar).toBeVisible();
   const r = await page.evaluate(() => {
@@ -322,17 +319,6 @@ const BAR_CASES: [string, string, ((db: MemDb) => void) | undefined, ((p: Page) 
       (p) => p.getByRole('button', { name: '적금', exact: true }).click(),
     ],
     ['Y-07 폼', '/calendar/add', undefined],
-    // 2026-12-21 ‘폴더 선택만’: F-03 1단계(폴더 고르기)에는 주 버튼이 없어 폴더를 고른 2단계에서 잰다
-    [
-      'F-03 폼',
-      '/assets/new?side=asset',
-      undefined,
-      (p) =>
-        p
-          .getByRole('group', { name: '묶음', exact: true })
-          .getByRole('button', { name: '현금성', exact: true })
-          .click(),
-    ],
   ];
 test('상태 화면(CS-19) 아래 꽉 찬 주 버튼도 아래 끝 → 화면 아래 16', async ({ page }) => {
   await open(page, '/calendar/nowhere/really');

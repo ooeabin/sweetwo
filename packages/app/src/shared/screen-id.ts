@@ -22,9 +22,7 @@ const TABLE: [RegExp, string][] = [
   [/^\/salary\/lines\/[^/]+$/, 'W-01d'],
   [/^\/assets$/, 'F-01'],
   [/^\/assets\/items$/, 'F-02'], // 2026-12-20 폴더 열기(?side=), 옛 ?grp=는 그 side로 되돌림
-  [/^\/assets\/new(\/[^/]+)?$/, 'F-03'],
   [/^\/assets\/rank$/, 'F-08'],
-  [/^\/assets\/quick$/, 'F-03q'],
   [/^\/assets\/share$/, 'F-03e'],
   [new RegExp(`^/assets/${ID}/matured(/${ID})?$`), 'F-04a'],
   [new RegExp(`^/assets/${ID}/sold$`), 'F-04b'],

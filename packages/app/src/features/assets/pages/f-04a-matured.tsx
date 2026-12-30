@@ -1,5 +1,6 @@
 import { AssetForbiddenError, settleMatured } from '@sweetwo/api';
 import { todayKst } from '@sweetwo/core';
+import { assetGroupPath } from '../groups';
 import {
   Button,
   Chip,
@@ -132,7 +133,7 @@ export function F04aMatured() {
               <Button
                 variant="secondary"
                 className="hg-form__emptyact"
-                onClick={() => nav('/assets/new?chip=bank')}
+                onClick={() => nav(assetGroupPath('cash'))}
               >
                 {copy.maturedAddAccount}
               </Button>

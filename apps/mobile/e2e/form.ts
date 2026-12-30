@@ -49,22 +49,6 @@ export async function pickName(page: Page, name: string, chip = false) {
   await expect(dlg).toHaveCount(0);
 }
 
-/** F-03 자산·부채 추가 한 화면: 묶음 칩 → 종류 칩(2026-11-24). 이름은 종류 칩이 채움 */
-export async function pickAssetKind(page: Page, grp: string, kind: string) {
-  // 2026-12-21 사용자 결정 ‘대분류 = 폴더, 소분류 = 파일’: 폴더(묶음) 칩 → 파일(종류) 칩 두 단계
-  const groups = page.getByRole('group', { name: '묶음', exact: true });
-  await groups.getByRole('button', { name: grp, exact: true }).click();
-  await page
-    .getByRole('group', { name: grp, exact: true })
-    .getByRole('button', { name: kind, exact: true })
-    .click();
-}
-
-/** 이름 칸 */
-export async function fillAssetName(page: Page, name: string) {
-  await page.getByLabel('이름', { exact: true }).fill(name);
-}
-
 /** 접힌 줄 눌러 시트 열기 */
 export async function openFold(page: Page, label: string) {
   await page.getByRole('button', { name: new RegExp(`^${label}`) }).click();

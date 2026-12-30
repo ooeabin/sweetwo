@@ -152,7 +152,7 @@ export function F08Rank() {
               <Button
                 variant="primary"
                 block
-                onClick={() => nav(shared ? '/assets' : '/assets/new')}
+                onClick={() => nav(shared ? '/assets' : '/assets?add=asset')}
               >
                 {shared ? copy.rankSharedEmptyCta : copy.rankEmptyCta}
               </Button>

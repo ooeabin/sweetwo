@@ -169,9 +169,9 @@ export function F02Items() {
       )
     : [];
   const openAdd = () => {
-    // 묶음을 모아 보는 `?side=`에서는 폴더가 여럿이라 예전처럼 추가 화면(F-03)으로 간다
+    // 묶음을 모아 보는 `?side=`에서는 폴더가 여럿이라 폴더 홈의 폴더 고르기 시트로(2026-12-30 F-03 화면 없앰)
     if (!openGrp) {
-      nav(`/assets/new?side=${side}`);
+      nav(`/assets?add=${side}`);
       return;
     }
     setNameDraft(null);
@@ -290,13 +290,13 @@ export function F02Items() {
         <div className="hg-files">
           {sorted.map(file)}
           {/* 폴더 안 ‘+ 파일 추가’(2026-12-22 사용자 결정): 그 폴더의 종류를 바텀 시트로 고른다.
-              묶음을 모아 보는 `?side=`에서는 폴더가 여럿이라 예전처럼 추가 화면(F-03)으로 간다 */}
+              묶음을 모아 보는 `?side=`에서는 폴더가 여럿이라 폴더 홈의 폴더 고르기 시트로(2026-12-30 F-03 화면 없앰) */}
           <AddRow
             className="hg-folderadd"
             art="hub-file"
             label={copy.addFileRow}
             expanded={openGrp ? fileSheet : undefined}
-            onClick={openGrp ? openAdd : () => nav(`/assets/new?side=${side}&grp=${g.key}`)}
+            onClick={openGrp ? openAdd : () => nav(`/assets?add=${side}`)}
           />
         </div>
         <div className="hg-list">
