@@ -187,8 +187,9 @@ test('합류: 월 수입(공개 고지 고정 한 줄) → 월 수입날 → 공
   await expect(ask).toContainText('또래와 비교해 드려요');
   await ask.click();
   await expect(page).toHaveURL(/\/settings\/me\/birth-year\?from=rank$/);
-  await expect(page.getByRole('heading', { name: '예빈님은 몇 년생이에요?' })).toBeVisible();
-  await expect(page.getByRole('button', { name: '저장하기' })).toBeEnabled();
+  await expect(page.getByRole('heading', { name: '출생연도 입력' })).toBeVisible();
+  // 2026-12-30 승인 시안: 처음 입력은 직접 골라야 저장
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await pickYear(page, '출생연도', 1995);
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/assets\/rank$/);

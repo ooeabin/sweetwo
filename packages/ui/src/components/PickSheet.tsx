@@ -532,8 +532,9 @@ export function DaySheet({
 // ── 연도만 ───────────────────────────────────────────────
 
 /**
- * 연도 한 줄 + 시트(출생연도). 값이 없으면 자리표시, 시트는 initial(없으면 maxYear − 12) 근처로 스크롤해서 열림.
- * 고른 뒤 주 버튼 “1993년 선택”
+ * 연도 한 줄 + 시트(출생연도). 값이 없으면 자리표시, 시트도 고른 칸 없이 initial(없으면 maxYear − 12) 근처로
+ * 스크롤해서 열림(그 해가 골라지지는 않음, 2026-12-30 S-11i 승인 시안). 고른 뒤 주 버튼 “1993년 선택”.
+ * help = 한 줄 아래 늘 보이는 도움말(13 `stone`, 오류가 있으면 오류 아래)
  */
 export function YearField({
   label,
@@ -544,6 +545,7 @@ export function YearField({
   initial,
   labels = pickLabels,
   error,
+  help,
 }: {
   label: string;
   value: number | null;
@@ -553,6 +555,7 @@ export function YearField({
   initial?: number;
   labels?: PickLabels;
   error?: string;
+  help?: string;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -569,6 +572,7 @@ export function YearField({
           {error}
         </span>
       )}
+      {help && <span className="hg-help">{help}</span>}
       {open && (
         <YearSheet
           title={label}

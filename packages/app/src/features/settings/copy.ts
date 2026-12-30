@@ -140,7 +140,11 @@ export const copy = {
   relationDateLater: '나중에 입력할게요',
   pastOnly: '오늘까지의 날짜를 넣어 주세요', // [확인 필요] O-12와 같음
   futureOnly: '내일부터의 날짜를 넣어 주세요', // [확인 필요] O-12와 같음
-  birthYearQ: (me: string) => `${me}님은 몇 년생이에요?`, // [확인 필요]
+  // S-11i 출생연도(2026-12-30 승인 시안: S-11c와 같은 한 화면 입력, 예전 질문 “{나}님은 몇 년생이에요?”는 없앰)
+  birthYearTitleNew: '출생연도 입력',
+  birthYearTitleEdit: '출생연도 수정',
+  birthYearPick: '연도 선택', // 비어 있는 한 줄 자리표시 + 시트에서 아직 안 골랐을 때 주 버튼(꺼짐)
+  birthYearHelp: '또래 가구와 자산을 비교할 때 사용해요.',
 
   // S-12 우리 둘 정보
   coupleTitle: '우리 둘 정보', // [확인 필요]
