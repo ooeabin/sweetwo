@@ -9,6 +9,7 @@ export { S12dUnlinkReview } from './pages/s-12d-unlink-review';
 export { S12gReconnect } from './pages/s-12g-reconnect';
 export { S15Security } from './pages/s-15-security';
 export { S18Data } from './pages/s-18-data';
+export { S18aExport } from './pages/s-18a-export';
 export { S18bDelete } from './pages/s-18b-delete';
 export { S19About } from './pages/s-19-about';
 export { S19aInquiry } from './pages/s-19a-inquiry';

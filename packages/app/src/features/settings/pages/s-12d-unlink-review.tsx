@@ -71,7 +71,7 @@ export function S12dUnlinkReview() {
         onBack={goBack}
         primary={{ label: copy.exportFirst }}
         onSubmit={() =>
-          nav('/settings/data', {
+          nav('/settings/data/export', {
             state: {
               back: '/settings/couple/unlink/review',
               backLabel: copy.unlink,
