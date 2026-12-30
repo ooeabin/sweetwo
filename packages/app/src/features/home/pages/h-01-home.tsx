@@ -47,6 +47,7 @@ import {
 import {
   baseDayOf,
   firstPaydayOf,
+  HOME_CHECK_ENTRY,
   useShownPayday,
   myChecklist,
   salaryChangedDay,
@@ -207,7 +208,8 @@ export function H01Home() {
   const ms = (v: number) => moneyShort(v, masked);
   const go = (box: Box, to: string) => {
     track('home_box_tapped', { box });
-    nav(to);
+    // 수입 체크 카드로 들어가면 W-02가 첫 칩을 한 번 고른다(파트너 몫만 남았으면 ‘두 사람’, 20 W-02, 2026-12-30)
+    nav(to, box === 'salary_month' ? { state: { from: HOME_CHECK_ENTRY } } : undefined);
   };
   const partnerName = partner.data?.nickname ?? sp.partner_nickname ?? '';
   const base = baseDayOf(me.data, sp);

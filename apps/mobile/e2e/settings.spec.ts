@@ -247,7 +247,9 @@ test('알림 설정(S-14, S-14a): 푸시 하나, 묶음 토글, 푸시 끄면 �
   await expect(card.getByRole('switch', { name: '파트너 초대' })).toHaveCount(0);
   await expect(page.getByText('그 밖의 알림')).toHaveCount(0);
   await expect(page.getByText('잠금 화면에서는 금액을 늘 가려요')).toHaveCount(0);
-  await expect(page.getByText('계정 보안처럼 꼭 알아야 할 안내는 이메일로도 보내요')).toHaveCount(0);
+  await expect(page.getByText('계정 보안처럼 꼭 알아야 할 안내는 이메일로도 보내요')).toHaveCount(
+    0,
+  );
   await card.getByRole('switch', { name: '진행 소식' }).click();
   await expect
     .poll(() => (db.me.push_kinds as Record<string, boolean> | undefined)?.progress_news)
@@ -538,8 +540,9 @@ test('연결 해제 요청(S-12a·c): 지워지는 것, “연결 해제” 입�
   seed(db);
   await open(page, info.project.name === 'narrow');
   await page.getByRole('button', { name: /^우리 둘/ }).click();
-  // 2026-11-15 3차 검토 U10: 연결 상태 S-12에 활동 기록 줄(→ 알림 화면)
-  await expect(page.getByRole('button', { name: '활동 기록' })).toBeVisible();
+  // 2026-11-15 3차 검토 U10: 연결 상태 S-12에 알림 화면 줄(2026-12-30 UX 검수로 ‘활동 기록’ → ‘알림 보기’)
+  await expect(page.getByRole('button', { name: '활동 기록' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '알림 보기' })).toBeVisible();
   await page.getByRole('button', { name: '연결 해제' }).click();
 
   // S-12a 안내(v2.2): 남는 것 / 지워지는 것, 30일 복구 안내 없음
@@ -931,7 +934,9 @@ test('계정 삭제(S-18b) → 로그아웃, 다시 로그인하면 삭제 취�
   // 2026-12-30 승인 시안: 한 화면 입력(머리 제목 + 묶음 “계정을 삭제하면”), 아래 ‘데이터 내보내기’ 보조 + 빨간 삭제
   await expect(page.getByRole('heading', { name: '계정 삭제' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '계정을 삭제하면' })).toBeVisible();
-  await expect(page.locator('.hg-stickybar--pair .hg-btn--secondary')).toHaveText('데이터 내보내기');
+  await expect(page.locator('.hg-stickybar--pair .hg-btn--secondary')).toHaveText(
+    '데이터 내보내기',
+  );
   await expect(page.getByText('내 명의 항목 1개는 지워져요')).toBeVisible();
   await expect(page.getByText('같이 쓰던 데이터도 모두 지워져요')).toBeVisible();
   await expect(page.getByText('30일 안에 다시 로그인하면 복구돼요')).toBeVisible();

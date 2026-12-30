@@ -35,7 +35,7 @@ export { W10aSavingEdit } from './pages/w-10a-saving-edit';
 export { W11SavingAdd } from './pages/w-11-saving-add';
 export { useFirstSaving, useSavingItems, type SavingItem, type SavingModel } from './saving';
 export { FirstSavingRow, SavingGoalRow } from './saving-parts';
-export { planPath, salaryPaths, savingListPath, savingPaths } from './paths';
+export { HOME_CHECK_ENTRY, planPath, salaryPaths, savingListPath, savingPaths } from './paths';
 export { EMPTY_DRAFT, writeDraft } from './saving-draft';
 export { PeriodLine } from './period-line';
 export { baseDayOf, firstPaydayOf, salaryChangedDay, useShownPayday } from './cycle';

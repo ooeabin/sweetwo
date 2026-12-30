@@ -1,9 +1,10 @@
 import { qk, updateMe } from '@sweetwo/api';
-import { formatWon } from '@sweetwo/core';
 import { PageHeader, SegChoice, SectionHeader, Toggle } from '@sweetwo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Navigate } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { money, useMask } from '../../../shared/mask';
+import { speakMasked } from '../../../shared/masked-text';
 import { track } from '../../../shared/analytics';
 import { toast } from '../../../shared/toast';
 import { useWidgetSettings, widgetSettingsAvailable } from '../../../shared/widget-settings';
@@ -21,6 +22,7 @@ export function S22WidgetSettings() {
   const d = useSettingsData();
   const saving = useSavingItems();
   const widget = useWidgetSettings();
+  const { masked } = useMask();
   if (!widgetSettingsAvailable()) return <Navigate to="/settings" replace />;
   if (d.loading || !d.me || !saving.ready || widget.value === null)
     return <LoadingFrame sub="settings" current={null} />;
@@ -76,7 +78,8 @@ export function S22WidgetSettings() {
               ...choices.map((i) => ({
                 value: i.goal.id,
                 label: i.goal.name,
-                sub: copy.widgetGoalSub(formatWon(i.monthly)),
+                // 금액 가리기(11 8·9장, 2026-12-30 UX 검수): 보이는 글자 •••, 화면 읽기 “가려진 금액”
+                sub: speakMasked(copy.widgetGoalSub(money(i.monthly, masked))),
               })),
             ]}
           />
