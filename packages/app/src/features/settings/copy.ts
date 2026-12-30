@@ -41,7 +41,10 @@ export const copy = {
   me: '내 정보',
   nickname: '이름',
   notifyEmail: '알림 이메일',
-  notifyEmailQ: '알림 받을 이메일을 알려 주세요', // S-11b, 가입(A-04) 질문과 같음(2026-11-10 띄어쓰기)
+  // S-11b 알림 이메일 수정(2026-12-30 승인 시안: S-11c와 같은 한 화면 입력, 예전 질문 “알림 받을 이메일을 알려 주세요”는 가입 A-04에만)
+  notifyEmailTitle: '알림 이메일 수정',
+  notifyEmailLabel: '알림 받을 이메일',
+  notifyEmailHelp: '로그인 이메일은 바뀌지 않아요',
   emailError: '이메일 주소를 다시 확인해 주세요',
   save: '저장하기', // 2026-11-29 맨 아래 저장 주 버튼은 ‘저장하기’ 하나
   saved: '저장했어요', // [확인 필요]
@@ -85,8 +88,9 @@ export const copy = {
   saveFailed: '저장하지 못했어요', // 2026-11-29 저장 주 버튼 실패 Toast는 13 공통 상태 10번 하나
   unlinkPendingLocked: '연결 해제 대기 중에는 바꿀 수 없어요', // [확인 필요]
 
-  // S-11a
-  nicknameQ: '내 이름이나 애칭을 알려 주세요',
+  // S-11a 이름 수정(2026-12-30 승인 시안: S-11c와 같은 한 화면 입력, 예전 질문 “내 이름이나 애칭을 알려 주세요”는 온보딩 O-03에만)
+  nicknameTitle: '이름 수정',
+  nicknameLabel: '이름 또는 애칭',
   /** 2026-12-11: 둘이 같은 이름이면 누가 누구인지 구분할 수 없다(P-03과 같은 규칙, core sameNickname) */
   nicknameTaken: (partner: string) => `${partner}님과 같은 이름이에요. 다른 이름으로 알려 주세요`,
 

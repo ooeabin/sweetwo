@@ -157,11 +157,25 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   // 알림 이메일(S-11b, 2026-11-04 줄 → 화면): 형식 오류면 저장 안 됨
   await page.getByRole('button', { name: /알림 이메일/ }).click();
   await expect(page).toHaveURL(/\/settings\/me\/email$/);
-  await expect(page.getByRole('heading', { name: '알림 받을 이메일을 알려 주세요' })).toBeVisible();
-  const email = page.getByLabel('알림 이메일');
+  // 2026-12-30 승인 시안: S-11c와 같은 한 화면 입력(머리 제목 + 보이는 이름표 + 늘 보이는 도움말)
+  await expect(page.getByRole('heading', { name: '알림 이메일 수정' })).toBeVisible();
+  const email = page.getByRole('textbox', { name: '알림 받을 이메일' });
+  await expect(email).toHaveAccessibleDescription('로그인 이메일은 바뀌지 않아요');
+  await expect(page.getByText('로그인 이메일은 바뀌지 않아요')).toBeVisible();
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await email.fill('chanwoo@');
   await expect(page.getByText('이메일 주소를 다시 확인해 주세요')).toBeVisible();
+  await expect(page.getByText('로그인 이메일은 바뀌지 않아요')).toBeVisible();
+  await expect(email).toHaveAccessibleDescription(
+    '이메일 주소를 다시 확인해 주세요 로그인 이메일은 바뀌지 않아요',
+  );
   await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
+  await axe(page);
+  // 입력하다 ‹로 나가면 확인(확인창 기준 ②), 이어서 쓰면 그대로
+  await page.getByRole('button', { name: '뒤로' }).first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: '이어서 쓸게요' }).click();
+  await expect(email).toHaveValue('chanwoo@');
   await email.fill(' New@Example.com ');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.me.notify_email).toBe('new@example.com');
@@ -180,12 +194,23 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
 
   // 이름(S-11a)
   await page.getByRole('button', { name: /이름/ }).click();
-  await expect(page.getByRole('heading', { name: '내 이름이나 애칭을 알려 주세요' })).toBeVisible();
-  const nickname = page.getByRole('textbox', { name: '이름', exact: true });
+  await expect(page.getByRole('heading', { name: '이름 수정' })).toBeVisible();
+  await expect(page.getByText('이름 또는 애칭', { exact: true })).toBeVisible();
+  const nickname = page.getByRole('textbox', { name: '이름 또는 애칭', exact: true });
   await expect(nickname).toHaveValue('찬우');
   await expect(nickname).not.toBeFocused();
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await nickname.click();
   await expect(nickname).toBeFocused();
+  // 파트너와 같은 이름은 막는다(2026-12-11)
+  await nickname.fill('예빈');
+  await expect(page.getByText('예빈님과 같은 이름이에요. 다른 이름으로 알려 주세요')).toBeVisible();
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
+  // 지우기 버튼
+  await page.getByRole('button', { name: '지우기' }).click();
+  await expect(nickname).toHaveValue('');
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
+  await axe(page);
   await nickname.fill('찬우씨');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/settings\/me$/);
