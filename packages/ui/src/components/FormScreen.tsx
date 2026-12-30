@@ -263,22 +263,27 @@ export function FormHero({ lines }: { lines: HeroPart[][] }) {
   );
 }
 
-/** 질문 섹션: 질문 제목(15px 700) + 오른쪽 보조 글자(slate) + 칩 묶음이나 입력 */
+/**
+ * 질문 섹션: 질문 제목(15px 700) + 오른쪽 보조 글자(slate) + 칩 묶음이나 입력.
+ * 제목이 없으면 질문 줄 없이 입력만(칸 하나만 고치는 화면 S-11a·b, 칸 위 이름표가 이름 역할, 2026-12-30)
+ */
 export function FormSection({
   title,
   aside,
   children,
 }: {
-  title: ReactNode;
+  title?: ReactNode;
   aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section className="hg-form__sec">
-      <div className="hg-form__q">
-        <h3 className="hg-form__qtitle">{title}</h3>
-        {aside && <span className="hg-form__aside">{aside}</span>}
-      </div>
+      {(title || aside) && (
+        <div className="hg-form__q">
+          {title && <h3 className="hg-form__qtitle">{title}</h3>}
+          {aside && <span className="hg-form__aside">{aside}</span>}
+        </div>
+      )}
       {children}
     </section>
   );

@@ -178,6 +178,11 @@ test('합류: 월 수입(공개 고지 고정 한 줄) → 월 수입날 → 공
     deleted_at: null,
   });
   await page.goto('/assets/rank');
+  // 직접 들어오면 동의창이 먼저 뜬다 — 미루고 또래 흐름을 본다
+  const consent = page.getByRole('alertdialog');
+  await expect(consent).toBeVisible();
+  await consent.getByRole('button', { name: '다음에 볼게요' }).click();
+  await expect(consent).toHaveCount(0);
   const ask = page.getByRole('button', { name: /출생연도 알려 주기/ });
   await expect(ask).toContainText('또래와 비교해 드려요');
   await ask.click();

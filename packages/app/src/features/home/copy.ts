@@ -48,7 +48,6 @@ export const copy = {
 
   // H-06 할 일 띠 v2.2 [모두 확인 필요]
   taskReconnect: (name: string) => `${whoDid(name)} 다시 연결하자고 했어요`,
-  taskRank: (name: string) => `${whoDid(name)} 자산 순위를 같이 보자고 해요`,
   // [확인 필요] 19 띠 5a(2026-11-16 5차 검토 B5): 혼자 쓸 때 입력한 자산을 연결할 때 숨겨 두고 한 번 물음
   taskSalaryChanged: '월 수입이 바뀌었어요. 월 수입 계획을 다시 맞춰 볼까요?',
   // 2026-12-14 UX 라이팅 점검: ‘완성해 볼까요’는 무엇이 미완성인지 안 보여 아직 정하지 않은 금액을 넣는다.

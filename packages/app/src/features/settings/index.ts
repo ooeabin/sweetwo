@@ -7,7 +7,6 @@ export { S12aUnlinkIntro } from './pages/s-12a-unlink-intro';
 export { S12cUnlinkConfirm } from './pages/s-12c-unlink-confirm';
 export { S12dUnlinkReview } from './pages/s-12d-unlink-review';
 export { S12gReconnect } from './pages/s-12g-reconnect';
-export { S13Sharing } from './pages/s-13-sharing';
 export { S15Security } from './pages/s-15-security';
 export { S18Data } from './pages/s-18-data';
 export { S18bDelete } from './pages/s-18b-delete';

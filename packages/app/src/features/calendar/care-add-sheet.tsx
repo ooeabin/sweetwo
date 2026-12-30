@@ -4,6 +4,7 @@ import {
   AmountInput,
   BottomSheet,
   Button,
+  Icon,
   SegChoice,
   IconPick,
   Illustration,
@@ -34,6 +35,7 @@ const NAME_MAX = 20;
 export function CareAddSheet({
   date,
   title,
+  titleLabel,
   care,
   onClose,
   onBack,
@@ -41,8 +43,10 @@ export function CareAddSheet({
 }: {
   /** 넣을 날(YYYY-MM-DD, 누른 날짜) */
   date: string;
-  /** 시트 제목(“10월 20일 화요일”) */
+  /** 시트 보이는 제목(“10/20(화)”, core `formatSlashDow`, 2026-12-29 날짜 표기 통일) */
   title: string;
+  /** 시트 화면 읽기 이름(“10월 20일 화요일”, aria는 긴 꼴) */
+  titleLabel?: string;
   /** 주면 고치기 모드(그 일정) */
   care?: CareDay;
   onClose: () => void;
@@ -186,9 +190,11 @@ export function CareAddSheet({
   return (
     <BottomSheet
       title={title}
+      titleLabel={titleLabel}
       closeLabel={copy.back}
       onClose={onClose}
-      // 2026-12-28 사용자 결정 ‘금액 메모하기는 바텀 시트 제목 줄 오른쪽에 금액 아이콘으로’
+      // 2026-12-28 사용자 결정 ‘금액 메모하기는 바텀 시트 제목 줄 오른쪽에 금액 아이콘으로’.
+      // 2026-12-30 승인 시안: 동전 그림이 먼저, 비어 있으면 “금액 메모” 글자, 정했으면 금액(가림 그대로)
       headAction={
         <button
           type="button"
@@ -196,8 +202,8 @@ export function CareAddSheet({
           aria-label={copy.amountLink}
           onClick={() => setAmountOpen(true)}
         >
-          {amount !== null && <b>{money(amount, masked)}</b>}
           <Illustration name="coin-won" />
+          {amount !== null ? <b>{money(amount, masked)}</b> : <span>{copy.amountMemo}</span>}
         </button>
       }
       actions={
@@ -232,6 +238,10 @@ export function CareAddSheet({
               onClick={() => setArtOpen(true)}
             >
               <Illustration name={art} />
+              {/* 2026-12-30 승인 시안: 바꿀 수 있는 자리라는 표시 — 오른쪽 아래 작은 원 안 연필 */}
+              <span className="hg-careart__pencil" aria-hidden="true">
+                <Icon name="pencil" size={16} />
+              </span>
             </button>
             <ShortText
               label={copy.nameQ}

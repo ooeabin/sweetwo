@@ -26,6 +26,7 @@ export { backScreen, nextScreen, ScreenTransition, type ScreenEnter } from './sc
 export {
   RankAdRequired,
   RankBanner,
+  RankConsentModal,
   RANK_PATH,
   HomeRankTeaser,
   recordFirstRank,

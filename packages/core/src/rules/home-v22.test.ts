@@ -150,14 +150,13 @@ describe('pickTopTask(H-06 16순서)', () => {
     onboardedOn: '2026-11-01',
     savingCount: 1,
   };
-  const req = { id: 'r', from: 'y', status: 'open', expires_at: '2026-11-18T00:00:00Z' };
   it('없으면 null', () => expect(pickTopTask(base)).toBeNull());
-  it('순서: 해제 > 다시 연결 > 순위 > 월급 바뀜 > 첫 저금(3·4번 없앰, 2026-11-30)', () => {
+  // 5번 순위 같이 보기 요청은 2026-12-30 ‘순위 개인 동의’로 없앰
+  it('순서: 해제 > 다시 연결 > 월급 바뀜 > 첫 저금(3·4·5번 없앰)', () => {
     const all: TopTaskInput = {
       ...base,
       unlinkRequestedBy: 'y',
       reconnectFrom: 'y',
-      rankRequest: req,
       salaryChanged: { appliedDay: '2026-11-10', done: false },
       savingCount: 0,
     };
@@ -169,26 +168,9 @@ describe('pickTopTask(H-06 16순서)', () => {
       order.push(t.kind);
       i = { ...i, closedKeys: [...(i.closedKeys ?? []), t.key] };
     }
-    expect(order).toEqual([
-      'unlink',
-      'reconnect',
-      'rank_request',
-      'salary_changed',
-      'first_saving',
-    ]);
+    expect(order).toEqual(['unlink', 'reconnect', 'salary_changed', 'first_saving']);
   });
-  it('요청: 내가 보낸 것·만료·닫힌 상태는 없음', () => {
-    expect(pickTopTask({ ...base, rankRequest: { ...req, from: 'c' } })).toBeNull();
-    expect(
-      pickTopTask({ ...base, rankRequest: { ...req, expires_at: '2026-11-13T02:00:00Z' } }),
-    ).toBeNull();
-    expect(pickTopTask({ ...base, rankRequest: { ...req, status: 'accepted' } })).toBeNull();
-    expect(pickTopTask({ ...base, rankRequest: req })).toMatchObject({
-      kind: 'rank_request',
-      to: '/assets/rank/consent/r',
-    });
-  });
-  it('월급날 확인(5b, 2026-11-17): 요청·자산 공개 다음, 월급 바뀜 앞. 월급날 확인할 게 없으면 없음', () => {
+  it('월급날 확인(5b, 2026-11-17): 다시 연결 다음, 월급 바뀜 앞. 월급날 확인할 게 없으면 없음', () => {
     const monthCheck = {
       kind: 'payday' as const,
       left: 1,
@@ -210,7 +192,7 @@ describe('pickTopTask(H-06 16순서)', () => {
         salaryChanged: { appliedDay: '2026-11-10', done: false },
       })?.kind,
     ).toBe('month_check');
-    expect(pickTopTask({ ...base, monthCheck, rankRequest: req })?.kind).toBe('rank_request');
+    expect(pickTopTask({ ...base, monthCheck, reconnectFrom: 'y' })?.kind).toBe('reconnect');
     // 두 칸에 세지 않음: 월급날 확인 + 첫 저금 + 초대(2026-11-17)
     expect(
       pickTopTasks({ ...base, monthCheck, savingCount: 0, coupleState: 'not_joined' }).map(
@@ -279,16 +261,15 @@ describe('pickTopTasks(띠 두 칸, 2026-11-13 UX B M5)', () => {
     onboardedOn: '2026-11-01',
     savingCount: 0,
   };
-  it('첫 칸은 순서대로, 둘째 칸은 사람이 보낸 요청이 먼저(잔액 맞추기가 순위 요청을 가리지 않음)', () => {
-    const req = { id: 'r', from: 'y', status: 'open', expires_at: '2026-11-18T00:00:00Z' };
+  it('첫 칸은 순서대로, 둘째 칸은 사람이 보낸 요청이 먼저', () => {
     const t = pickTopTasks({
       ...base,
       savingCount: 1,
       monthCheck: null,
-      rankRequest: req,
+      reconnectFrom: 'y',
       coupleState: 'not_joined',
     });
-    expect(t.map((x) => x.kind)).toEqual(['rank_request', 'invite']);
+    expect(t.map((x) => x.kind)).toEqual(['reconnect', 'invite']);
     const u = pickTopTasks({ ...base, savingCount: 1, coupleState: 'not_joined' });
     expect(u.map((x) => x.kind)).toEqual(['invite']);
   });

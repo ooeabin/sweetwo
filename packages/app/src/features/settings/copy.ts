@@ -16,8 +16,7 @@ export const copy = {
   },
   rows: {
     couple: '우리 둘', // [확인 필요] 2026-11-16 서랍 ‘우리 둘’을 설정 홈으로
-    // 2026-12-29: ‘공개 범위’에 남은 것은 자산 순위 같이 보기 하나뿐이라 줄 이름도 그것으로
-    rank: '자산 순위 같이 보기',
+    // ‘자산 순위 같이 보기’ 줄은 2026-12-30 ‘순위 개인 동의’로 없앰
     noti: '알림',
     security: '보안',
     lockOn: '앱 잠금 켜짐',
@@ -41,7 +40,10 @@ export const copy = {
   me: '내 정보',
   nickname: '이름',
   notifyEmail: '알림 이메일',
-  notifyEmailQ: '알림 받을 이메일을 알려 주세요', // S-11b, 가입(A-04) 질문과 같음(2026-11-10 띄어쓰기)
+  // S-11b 알림 이메일 수정(2026-12-30 승인 시안: S-11c와 같은 한 화면 입력, 예전 질문 “알림 받을 이메일을 알려 주세요”는 가입 A-04에만)
+  notifyEmailTitle: '알림 이메일 수정',
+  notifyEmailLabel: '알림 받을 이메일',
+  notifyEmailHelp: '로그인 이메일은 바뀌지 않아요',
   emailError: '이메일 주소를 다시 확인해 주세요',
   save: '저장하기', // 2026-11-29 맨 아래 저장 주 버튼은 ‘저장하기’ 하나
   saved: '저장했어요', // [확인 필요]
@@ -85,8 +87,9 @@ export const copy = {
   saveFailed: '저장하지 못했어요', // 2026-11-29 저장 주 버튼 실패 Toast는 13 공통 상태 10번 하나
   unlinkPendingLocked: '연결 해제 대기 중에는 바꿀 수 없어요', // [확인 필요]
 
-  // S-11a
-  nicknameQ: '내 이름이나 애칭을 알려 주세요',
+  // S-11a 이름 수정(2026-12-30 승인 시안: S-11c와 같은 한 화면 입력, 예전 질문 “내 이름이나 애칭을 알려 주세요”는 온보딩 O-03에만)
+  nicknameTitle: '이름 수정',
+  nicknameLabel: '이름 또는 애칭',
   /** 2026-12-11: 둘이 같은 이름이면 누가 누구인지 구분할 수 없다(P-03과 같은 규칙, core sameNickname) */
   nicknameTaken: (partner: string) => `${partner}님과 같은 이름이에요. 다른 이름으로 알려 주세요`,
 
@@ -199,9 +202,7 @@ export const copy = {
   send: '연결 해제 요청하기', // [확인 필요]
   sent: (name: string) => `${name}님에게 연결 해제를 요청했어요`, // [확인 필요]
 
-  // S-13 공개 범위
-  visTitle: '자산 순위 같이 보기',
-  rankState: (on: boolean) => (on ? '켜짐' : '꺼짐'),
+  // 자산 공개 이름(내 정보 내보내기)
   vis: { all: '모두 보여 주기', sum: '총액만 보여 주기', private: '숨기기' } as Record<
     string,
     string
@@ -562,13 +563,7 @@ export const copy = {
     private: '파트너에게는 총액에도 안 더해요', // 2026-11-13 H3 [확인 필요]
   } as Record<string, string>,
   assetDefaultNone: '아직 안 골랐어요', // [확인 필요] 처음 자산을 입력하기 전
-  rankTitle: '자산 순위 같이 보기',
-  rankToggle: '같이 보기', // [확인 필요] 2026-11-24 구역 5: 섹션 제목과 같던 줄 이름을 줄임
-  rankHelp: '두 분 모두 켜면 둘의 합으로 순위를 봐요', // [확인 필요]
-  rankWaiting: (name: string) => `${name}님 답을 기다려요`, // [확인 필요]
-  alwaysShared: '월 수입, 월 수입 계획, 저축·투자, 경조사, 공동 명의는 늘 같이 봐요', // [확인 필요] 2026-11-30 v3(25 S-13)
-
-  previewNoPartner: '파트너가 합류하면 볼 수 있어요', // [확인 필요]
+  // S-13 ④ 자산 순위 같이 보기(스위치·요청 대기·늘 같이 보는 것 안내)는 2026-12-30 ‘순위 개인 동의’로 화면째 없앰
 
   // S-14 알림 종류(18 P-11 표와 같은 목록, 2026-11-29 P-11과 한 벌: shared/copy.ts notifKinds)
   kinds: sharedCopy.notifKinds,

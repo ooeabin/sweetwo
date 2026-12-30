@@ -3,7 +3,6 @@ import { setYearMonth } from './wheel';
 import { axe as runAxe } from './axe';
 import { type MemDb, mockOnboarding } from './mocks';
 
-
 /** 날짜 칸(2026-12-28: 누르면 그 날 시트 — 일정이 없으면 바로 ‘일정 넣기’ 시트) */
 const day = (page: Page, name: RegExp) =>
   page.getByRole('button', { name }).locator('visible=true').first();
@@ -171,7 +170,6 @@ const care = (o: Record<string, unknown>) => ({
   ...o,
 });
 
-
 /** 금액 시트(날짜 시트의 ‘금액’ 줄)에서 금액을 넣고 확인 */
 async function fillAmountSheet(page: Page, won: number) {
   const sheet = page.getByRole('dialog', { name: '사용할 금액을 메모해 둘까요?' });
@@ -213,8 +211,11 @@ test('날짜 시트: 빈 날은 바로 넣기, 그림·이름·금액 메모, �
   seed(db);
   await page.goto('/calendar');
   await day(page, /^10월 14일/).click();
-  const sheet = page.getByRole('dialog');
-  await expect(sheet).toContainText('10월 14일');
+  // 2026-12-30 승인 시안: 보이는 제목은 “10/14(수)”, 시트 읽기 이름은 긴 꼴 그대로
+  const sheet = page.getByRole('dialog', { name: '10월 14일 수요일' });
+  await expect(sheet.locator('.hg-sheet__title [aria-hidden="true"]')).toHaveText('10/14(수)');
+  // 금액이 비어 있으면 동전 그림 옆 “금액 메모”
+  await expect(sheet.getByRole('button', { name: '금액 메모하기' })).toHaveText('금액 메모');
   // 날짜는 묻지 않는다(누른 날로 들어온다)
   await expect(sheet.getByRole('button', { name: /^언제예요/ })).toHaveCount(0);
   // 2026-12-28 사용자 결정 ‘매년 돌아와요는 그냥 기능 자체를 없애자’
@@ -243,11 +244,14 @@ test('날짜 시트: 금액은 제목 줄 오른쪽 아이콘, 소제목과 그�
   await sheet.getByLabel('어떤 날이에요?').fill('어머니 생신');
   // 2026-12-28 사용자 결정 ‘금액 메모하기는 제목 줄 오른쪽 금액 아이콘으로’, ‘각 항목마다 소제목’
   await expect(sheet.getByRole('button', { name: '그림 바꾸기' })).toBeVisible();
+  // 2026-12-30 승인 시안: 그림 버튼 오른쪽 아래 작은 원 안 연필
+  await expect(sheet.locator('.hg-careart__btn .hg-careart__pencil')).toBeVisible();
   await expect(sheet.locator('.hg-form__qtitle', { hasText: '어떤 날이에요?' })).toBeVisible();
   await sheet.getByRole('button', { name: '금액 메모하기' }).click();
   await fillAmountSheet(page, 300_000);
   // 금액을 정하면 그 버튼에 금액이 보인다
   await expect(sheet.getByRole('button', { name: /금액 메모하기/ })).toContainText('300,000원');
+  await expect(sheet.getByRole('button', { name: /금액 메모하기/ })).not.toContainText('금액 메모');
   await sheet.getByRole('button', { name: '추가하기' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(db.cares.at(-1)).toMatchObject({
@@ -281,7 +285,7 @@ test('날짜 시트: 일정이 있는 날은 그 날 목록, 줄을 누르면 �
   await expect(edit.getByRole('button', { name: '일정 지우기' })).toHaveCount(0);
   // 2026-12-28 사용자 결정 ‘여기서도 이전 버튼’(앱 공통): 그 날 시트에서 들어왔으니 ‘이전’으로 돌아간다
   await edit.getByRole('button', { name: '이전' }).click();
-  await expect(page.getByRole('dialog')).toContainText('10월 20일');
+  await expect(page.getByRole('dialog', { name: '10월 20일 화요일' })).toContainText('10/20(화)');
   await page.getByRole('dialog').locator('.hg-listrow', { hasText: '어머니 생신' }).click();
   await edit.getByLabel('어떤 날이에요?').fill('엄마 생신');
   await edit.getByRole('button', { name: '저장하기' }).click();
@@ -289,7 +293,9 @@ test('날짜 시트: 일정이 있는 날은 그 날 목록, 줄을 누르면 �
   await expect.poll(() => db.cares.find((x) => x.id === 'c-mom')?.carer).toBe('together');
   // 지우기: 줄 오른쪽 ⋯ 메뉴 → ‘지우기’ → 확인창(2026-12-29 ‘⋯ 메뉴로 바꾸기’, 예전엔 늘 보이는 ✕)
   await day(page, /^10월 20일/).click();
-  await expect(page.getByRole('dialog').getByRole('button', { name: '엄마 생신 지우기' })).toHaveCount(0);
+  await expect(
+    page.getByRole('dialog').getByRole('button', { name: '엄마 생신 지우기' }),
+  ).toHaveCount(0);
   await page.getByRole('dialog').getByRole('button', { name: '엄마 생신 메뉴' }).click();
   // 다른 ⋯ 메뉴와 같은 모양: ‘고치기’ / ‘지우기’ 글자만(아이콘 없음), 시트 본문이 스크롤되지 않는다(목록은 portal)
   await expect(page.getByRole('menuitem', { name: '고치기' })).toBeVisible();
@@ -345,7 +351,13 @@ test('금융 일정: 캘린더에 금액을 메모한 일정만, 달마다 넘�
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
-  db.cares.push(care({ id: 'c-mom' }));
+  // 같은 날(10월 20일) 금액 메모 일정 둘 + 다른 날(10월 25일) 하나 + 금액 없는 일정(목록에 안 나옴)
+  db.cares.push(
+    care({ id: 'c-mom' }),
+    care({ id: 'c-dad', name: '아버지 생신', budget: 1_200_000 }),
+    care({ id: 'c-gift', name: '집들이 선물', day: 25, budget: 50_000 }),
+    care({ id: 'c-free', name: '영화 보기', day: 20, budget: 0 }),
+  );
   const checklistRequests: string[] = [];
   page.on('request', (req) => {
     const path = new URL(req.url()).pathname;
@@ -362,9 +374,28 @@ test('금융 일정: 캘린더에 금액을 메모한 일정만, 달마다 넘�
   // 2026-12-28 사용자 결정 ‘기능 분리 / 금융 일정에는 캘린더에 적히는 금액만’ + ‘달 별로 다 볼 수 있게’:
   // 그 달에 금액을 메모한 일정만, 달 머리 “10월 ⌄”로 달을 옮긴다(요일은 빼고 날짜 + 금액)
   await expect(page.getByRole('button', { name: /2026년 10월, 달 고르기/ })).toBeVisible();
-  await expect(page.locator('.hg-listrow', { hasText: '어머니 생신' })).toContainText(
-    '10/20(화), 300,000원',
-  );
+  // 2026-12-30 승인 시안: ‘다가오는 일정’과 같은 날짜별 묶음(머리 날짜 + D-day 한 번), 줄 오른쪽은 금액
+  const groups = page.locator('.hg-cal__groups--money .hg-cal__group');
+  await expect(groups).toHaveCount(2);
+  const same = groups.filter({ has: page.getByRole('heading', { name: /^10\/20\(화\)/ }) });
+  await expect(same.locator('.hg-cal__when')).toHaveText(/^10\/20\(화\)\s*D-13$/);
+  await expect(same.locator('.hg-cal__dday')).toHaveCount(1);
+  // 같은 날 두 건은 한 묶음 안 두 줄, 순서 그대로, 금액 없는 일정은 빠짐
+  await expect(same.locator('.hg-listrow')).toHaveCount(2);
+  await expect(same.locator('.hg-listrow', { hasText: '영화 보기' })).toHaveCount(0);
+  const mom = same.locator('.hg-listrow', { hasText: '어머니 생신' });
+  const dad = same.locator('.hg-listrow', { hasText: '아버지 생신' });
+  await expect(mom.locator('.hg-listrow__value')).toHaveText('300,000원');
+  await expect(dad.locator('.hg-listrow__value')).toHaveText('1,200,000원');
+  // 줄에는 날짜·D-day·보조 줄을 다시 쓰지 않고, 주인 사진은 이름 옆(값 칸이 아님)
+  await expect(mom).not.toContainText('10/20');
+  await expect(mom).not.toContainText('D-13');
+  await expect(same.locator('.hg-listrow__sub')).toHaveCount(0);
+  await expect(same.locator('.hg-listrow__value .hg-cal__who')).toHaveCount(0);
+  await expect(mom.locator('.hg-listrow__label .hg-cal__name')).toHaveText('어머니 생신');
+  const other = groups.nth(1);
+  await expect(other.locator('.hg-cal__when')).toHaveText(/^10\/25\(일\)\s*D-18$/);
+  await expect(other.locator('.hg-listrow__value')).toHaveText('50,000원');
   // 다른 달로 가면 ‘이번 달’ 버튼으로 돌아온다
   await goCalMonth(page, 2026, 11);
   await expect(page.locator('.hg-listrow')).toHaveCount(0);
@@ -412,7 +443,9 @@ test('공휴일: 빨간 숫자와 이름, 월 수입날이 쉬는 날이면 직�
   await expect(page.getByRole('button', { name: '10월 8일, 일정 1개' })).toBeVisible();
 });
 
-test('달 이동: 머리 ‹ 10월 ›로 한 달씩, 달 이름으로 연·월 고르기, 다른 달이면 ‘이번 달’ 알약', async ({ page }) => {
+test('달 이동: 머리 ‹ 10월 ›로 한 달씩, 달 이름으로 연·월 고르기, 다른 달이면 ‘이번 달’ 알약', async ({
+  page,
+}) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);

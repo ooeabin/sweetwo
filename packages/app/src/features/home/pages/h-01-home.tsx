@@ -63,7 +63,6 @@ import {
   useHomeRealtime,
   useHomeTasks,
   useMe,
-  useRankRequest,
   useMoneyInPeriod,
   usePartner,
   usePreviousChecklist,
@@ -105,7 +104,6 @@ export function H01Home() {
   const paydayNone = !!me.data?.payday_none;
   const tasks = useHomeTasks();
   const period = useMoneyInPeriod(today, paydayNone);
-  const rankReq = useRankRequest(joined);
   const changes = useSalaryChanges();
   // 월급날 앞당기기(07 1장): 첫 월급날·늦은 확인 마지막 날도 W-02와 같은 날(2026-11-14 R3)
   const shownPayday = useShownPayday();
@@ -296,14 +294,6 @@ export function H01Home() {
         reconnectFrom: h.input.reconnectFrom,
         monthCheck: null, // 수입 체크는 H-15에서 바로 열므로 띠에 반복하지 않는다.
         hasClosedSaving: saving.ready && saving.closed.some((i) => i.canEdit),
-        rankRequest: rankReq.data
-          ? {
-              id: rankReq.data.id,
-              from: rankReq.data.from_user,
-              status: rankReq.data.status,
-              expires_at: rankReq.data.expires_at,
-            }
-          : null,
         salaryChanged: { appliedDay: salaryChangedDay(changes.data, myId, base), done: false },
         onboardedOn: h.input.onboardedOn,
         savingCount: mine.length,
@@ -335,8 +325,6 @@ export function H01Home() {
         return homeText.todoUnlink(partnerName);
       case 'reconnect':
         return copy.taskReconnect(exName.data ?? '');
-      case 'rank_request':
-        return copy.taskRank(partnerName);
       case 'month_check': {
         // 2026-12-15 사용자 제보 “오늘 월 수입날 아님”: ADR 0014로 목록을 미리 만들어 월 수입날 **전**에도
         // 띠가 뜬다. 그때는 ‘월 수입날이에요’ 대신 그 날짜를 말한다

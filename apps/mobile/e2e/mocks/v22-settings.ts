@@ -12,7 +12,6 @@ import { SB, YEBIN } from './supabase';
 export interface V22SettingsDb {
   salaryChanges: Record<string, unknown>[];
   reconnects: Record<string, unknown>[];
-  rankRequests: Record<string, unknown>[];
   /** 다시 연결 ‘다시 받지 않기’를 고른 상대 */
   blocked: boolean;
   calls: { fn: string; body: Record<string, unknown> }[];
@@ -24,7 +23,6 @@ export async function mockV22Settings(page: Page, db: MemDb, now: Date): Promise
   const v: V22SettingsDb = {
     salaryChanges: [],
     reconnects: [],
-    rankRequests: [],
     blocked: false,
     calls: [],
   };
@@ -117,24 +115,13 @@ export async function mockV22Settings(page: Page, db: MemDb, now: Date): Promise
         meRow.asset_share_default = b.p_vis;
         return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
       }
-      if (fn === 'request_rank_consent') {
-        v.calls.push({ fn, body: b });
-        meRow.rank_consent = true;
-        const id = `rr-${v.rankRequests.length + 1}`;
-        v.rankRequests.push({
-          id,
-          space_id: db.space?.id,
-          from_user: db.me.id,
-          status: 'open',
-          created_at: now.toISOString(),
-          expires_at: new Date(now.getTime() + 7 * 86400_000).toISOString(),
-          answered_at: null,
-        });
-        return json(route, id);
-      }
+      // 순위 본인 동의(2026-12-30, 서버 20270224090000): 켜기·끄기 모두 나에게만. 요청·수락(request_rank_consent)은 없앰
       if (fn === 'set_rank_consent') {
         v.calls.push({ fn, body: b });
         meRow.rank_consent = b.p_on === true;
+        if (b.p_on !== true)
+          Object.assign(meRow, { rank_badge_home: false, rank_month: null, rank_pct: null, rank_net: null });
+        if (db.rank) db.rank.pair = b.p_on === true;
         return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
       }
       return route.fallback();
@@ -144,8 +131,6 @@ export async function mockV22Settings(page: Page, db: MemDb, now: Date): Promise
       return json(route, [...v.salaryChanges].reverse());
     if (path === '/rest/v1/reconnect_request' && method === 'GET')
       return json(route, v.reconnects.filter((x) => x.status !== 'silenced').reverse());
-    if (path === '/rest/v1/rank_consent_request' && method === 'GET')
-      return json(route, v.rankRequests.filter((x) => x.status === 'open').reverse());
     return route.fallback();
   });
   return v;

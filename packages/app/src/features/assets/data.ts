@@ -1,7 +1,6 @@
 import {
   fetchAssetKindNames,
   fetchAssets,
-  fetchOpenRankRequest,
   fetchRankPair,
   fetchRankViewed,
   fetchMe,
@@ -21,6 +20,7 @@ import {
 } from '@sweetwo/core';
 import { useSkeletonHold } from '@sweetwo/ui';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { netWorthOf, useAssetRealtime } from '../frame';
 import { copy } from './copy';
 
@@ -37,12 +37,11 @@ export const assetsData = (qc: QueryClient) => [
   qc.ensureQueryData({ queryKey: qk.netWorthHistory, queryFn: () => fetchNetWorthHistory(120) }),
 ];
 
-/** F-08 자산 순위가 처음 그릴 때 기다리는 것(순자산 + 순위 결과 + 같이 보기 요청) */
+/** F-08 자산 순위가 처음 그릴 때 기다리는 것(순자산 + 순위 결과 + 본 적 있나) */
 export const rankData = (qc: QueryClient) => [
   ...assetsData(qc),
   qc.ensureQueryData({ queryKey: qk.rankPair, queryFn: fetchRankPair }),
   qc.ensureQueryData({ queryKey: qk.rankViewed, queryFn: fetchRankViewed }),
-  qc.ensureQueryData({ queryKey: qk.rankRequest, queryFn: fetchOpenRankRequest }),
 ];
 
 // 자산 관리 데이터. 공개 범위는 서버가 거른 값만 온다(행 = 내가 볼 수 있는 것, 파트너 합계만 = 묶음 합계)
@@ -58,6 +57,17 @@ export function useAssetsData() {
   });
   // 2026-11-12 S8-19 안 쓰던 저금 항목·통장·투자 원칙 쿼리를 뺌(불러오기 기다림에서도). S8-06 상대가 고치면 바로 다시 읽음
   useAssetRealtime(space.data?.id);
+  // 자산이 바뀌어 다시 받으면(직접 고침·상대 Realtime) 서버가 숨김 뒤 지운 저장 순위(rank_net·배지)와
+  // 순위 결과도 다시 읽는다. 처음 받을 때는 건너뜀
+  const seenAt = useRef<number | null>(null);
+  const qc = useQueryClient();
+  useEffect(() => {
+    const at = assets.dataUpdatedAt;
+    if (!at) return;
+    if (seenAt.current !== null && seenAt.current !== at)
+      for (const k of [qk.me, qk.rankPair]) void qc.invalidateQueries({ queryKey: k });
+    seenAt.current = at;
+  }, [assets.dataUpdatedAt, qc]);
   const all = [me, space, partner, assets, sums, history];
   const hold = useSkeletonHold(all.some((q) => q.isLoading));
   const c = me.data && space.data ? coupleOf(me.data, space.data, partner.data ?? null) : null;
@@ -95,7 +105,8 @@ export function useRefreshAssets() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      [qk.assets, qk.partnerAssetSums, qk.netWorthHistory].map((k) =>
+      // qk.me·순위: 숨김으로 바뀌면 서버가 저장 순위(rank_net·배지)를 지우므로 옛 값이 남지 않게
+      [qk.assets, qk.partnerAssetSums, qk.netWorthHistory, qk.me, qk.rankPair].map((k) =>
         qc.invalidateQueries({ queryKey: k }),
       ),
     );

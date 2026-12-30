@@ -8,6 +8,7 @@ import {
   careArtKey,
   dayArt,
   dayTone,
+  formatSlashDow,
   holidayArtKey,
   holidayStreakArtKey,
   holidayStreaks,
@@ -103,11 +104,7 @@ export function Y04Calendar() {
   };
   const { masked } = useMask();
   const carerDot = useCarerDot();
-  const frame = (children: ReactNode) => (
-    <CalendarFrame>
-      {children}
-    </CalendarFrame>
-  );
+  const frame = (children: ReactNode) => <CalendarFrame>{children}</CalendarFrame>;
   if (d.failed) return frame(<CalendarLoadError onRetry={d.retry} />);
   if (d.loading) return frame(<SkelBody shape="calendar" />);
 
@@ -335,7 +332,9 @@ export function Y04Calendar() {
       {addOpen && (
         <CareAddSheet
           date={selected}
-          title={copy.agendaDay(sm, sd, dow)}
+          // 2026-12-30 승인 시안: 보이는 제목은 “10/20(화)”(core formatSlashDow), 읽기 이름은 긴 꼴
+          title={formatSlashDow(selected)}
+          titleLabel={copy.agendaDay(sm, sd, dow)}
           onClose={() => setAddOpen(false)}
           // 그 날 시트에서 들어왔을 때만 ‘이전’(빈 날을 눌러 바로 열린 시트는 돌아갈 곳이 없다)
           onBack={
@@ -352,7 +351,8 @@ export function Y04Calendar() {
         <CareAddSheet
           date={selected}
           // 2026-12-28 사용자 결정 ‘제목과 인풋 둘 중에 하나만’: 이름은 입력 칸에 있으니 제목은 그 날
-          title={copy.agendaDay(sm, sd, dow)}
+          title={formatSlashDow(selected)}
+          titleLabel={copy.agendaDay(sm, sd, dow)}
           care={editing}
           onClose={() => setEditing(null)}
           onBack={() => {
@@ -363,7 +363,8 @@ export function Y04Calendar() {
       )}
       {dayOpen && (
         <BottomSheet
-          title={copy.agendaDay(sm, sd, dow)}
+          title={formatSlashDow(selected)}
+          titleLabel={copy.agendaDay(sm, sd, dow)}
           closeLabel={copy.back}
           onClose={() => setDayOpen(false)}
           actions={

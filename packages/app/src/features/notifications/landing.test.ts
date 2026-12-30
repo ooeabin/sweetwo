@@ -34,7 +34,10 @@ describe('알림 → 화면 ID(notification_opened landing_screen)', () => {
     ['/salary/bundles/b-1/notes', 'W-01'],
     ['/settings/couple/style/request/r-1', 'H-01'],
     ['/settings/couple/style', 'S-11'],
-    ['/settings/visibility/preview', 'S-13'],
+    ['/settings/visibility/preview', 'S-10'],
+    ['/settings/visibility', 'S-10'],
+    ['/assets/rank', 'F-08'],
+    ['/assets/rank/consent/r-1', 'F-08'],
     ['/settings/couple/reconnect', 'S-12g'],
     ['/somewhere', 'other'],
   ])('%s → %s', (t, id) => expect(landingScreen(t)).toBe(id));

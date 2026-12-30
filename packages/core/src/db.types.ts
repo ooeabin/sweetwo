@@ -4277,6 +4277,14 @@ export type Database = {
       push_wanted: { Args: { p_prefs: Json; p_topic: string }; Returns: boolean }
       rank_age_band: { Args: { p_birth_year: number; p_year: number }; Returns: string }
       rank_pair_consented: { Args: { p_space: string }; Returns: boolean }
+      rank_self_consented: { Args: { p_user: string }; Returns: boolean }
+      rank_shared_items: {
+        Args: { p_space: string }
+        Returns: {
+          items: number
+          net: number
+        }[]
+      }
       rank_top_pct: { Args: { p_net: number }; Returns: number }
       raw_of: { Args: { v: unknown }; Returns: Json }
       read_won: { Args: { v: number }; Returns: string }

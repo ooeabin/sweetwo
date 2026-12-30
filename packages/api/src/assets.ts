@@ -1,13 +1,10 @@
 import {
   AssetHistorySchema,
-  AnswerResult,
   AssetRowSchema,
   AssetShareAnswerSchema,
   NetWorthMonthSchema,
   NetworthSummarySchema,
-  RankConsentRequestRowSchema,
   RankPairSchema,
-  type RankConsentRequestRow,
   type RankPairResponse,
   PartnerAssetSumSchema,
   type AssetHistoryRow,
@@ -176,7 +173,10 @@ export async function fetchNetworthSummary() {
   return NetworthSummarySchema.parse(data);
 }
 
-/** 순위 미리 보기(networth_rank_pair): 두 사람 모두 동의면 pair, 아니면 peer(또래 중간값). 기록하지 않음 */
+/**
+ * 순위 미리 보기(networth_rank_pair): 연결 + 본인 동의면 pair(두 사람에게 공통 공개된 보유 중 항목만),
+ * 아니면 peer(또래 중간값, 동의 전에는 계산하지 않음). 공개 항목이 없으면 peer + shared_empty. 기록하지 않음
+ */
 export async function fetchRankPair(): Promise<RankPairResponse> {
   const { data, error } = await supabase().rpc('networth_rank_pair');
   if (error) throw new AuthCallError(error.message.includes('fetch') ? 'network' : 'unknown');
@@ -208,61 +208,13 @@ export async function fetchRankViewed(): Promise<boolean> {
   return (data ?? []).length > 0;
 }
 
-/** 순위 같이 보기 요청(request_rank_consent, 내 동의 켬 + 상대에게 요청). 연결 전이면 'not_connected'. 요청 id */
-export async function requestRankConsent(): Promise<string> {
-  const { data, error } = await supabase().rpc('request_rank_consent');
+/**
+ * 순위 본인 동의 켜기(set_rank_consent(true), 서버 20270224090000): 첫 비교 확인창(H-17·F-08)에서 받는다.
+ * 나에게만 적용(상대 동의·배지·저장 순위는 그대로). 연결 전이면 'not_connected' → AssetForbiddenError.
+ * 예전 요청·수락(request_rank_consent·answer_rank_consent, F-08c)은 2026-12-30 없앰
+ */
+export async function turnOnRankConsent() {
+  const { error } = await supabase().rpc('set_rank_consent', { p_on: true });
   if (error?.message.includes('not_connected')) throw new AssetForbiddenError();
   if (error) throw new AuthCallError(error.message.includes('fetch') ? 'network' : 'unknown');
-  if (typeof data !== 'string') throw new AuthCallError('unknown');
-  return data;
-}
-
-/** F-08c 답(answer_rank_consent). 만료·이미 답함이면 'expired' */
-export async function answerRankConsent(id: string, accept: boolean): Promise<AnswerResult> {
-  const { data, error } = await supabase().rpc('answer_rank_consent', {
-    p_request: id,
-    p_accept: accept,
-  });
-  if (error?.message.includes('not_open')) return 'expired';
-  if (error) throw new AuthCallError(error.message.includes('fetch') ? 'network' : 'unknown');
-  return AnswerResult.parse(data);
-}
-
-/** 내 동의 끄기(set_rank_consent(false)): 두 사람 홈 배지·저장 순위를 지움. 켜기는 requestRankConsent */
-export async function turnOffRankConsent() {
-  const { error } = await supabase().rpc('set_rank_consent', { p_on: false });
-  if (error) throw new AuthCallError(error.message.includes('fetch') ? 'network' : 'unknown');
-}
-
-/** 우리 공간의 열린 순위 요청(없으면 null) */
-export async function fetchOpenRankRequest(): Promise<RankConsentRequestRow | null> {
-  const { data, error } = await supabase()
-    .from('rank_consent_request')
-    .select('*')
-    .eq('status', 'open')
-    .order('created_at', { ascending: false })
-    .limit(1);
-  if (error) throw new AuthCallError(error.message.includes('fetch') ? 'network' : 'unknown');
-  const row = (data ?? [])[0];
-  return row ? RankConsentRequestRowSchema.parse(row) : null;
-}
-
-/** 순위 요청 신호(Realtime rank_consent_request, 서버 발행이 있어야 옴) */
-export function subscribeRankRequests(spaceId: string, on: () => void) {
-  const ch = supabase()
-    .channel(`rank_consent_request:${spaceId}`)
-    .on(
-      'postgres_changes',
-      {
-        event: '*',
-        schema: 'public',
-        table: 'rank_consent_request',
-        filter: `space_id=eq.${spaceId}`,
-      },
-      () => on(),
-    )
-    .subscribe();
-  return () => {
-    void supabase().removeChannel(ch);
-  };
 }

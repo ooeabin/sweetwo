@@ -195,7 +195,7 @@
 | 다시 연결 요청 `reconnect_request` | id, from_user, to_user, created_at, status, blocked | 두 사람만 | S-12, S-12g |
 | 제휴 코드 `partner_code` | code, partner_name, active (+ `app_user.referral_code`) | 서버 함수만 | P-01 |
 | 월급 변경 `salary_change` | id, user_id, space_id, amount, effective_from(그 달 1일), until_month(선택), revert_amount, applied_at, cancelled_at | 본인 쓰기. 읽기는 본인 + 같이 계열 상대(금액은 공개 필터대로) | S-11c |
-| 순위 같이 보기 요청 `rank_consent_request` | id, space_id, from_user, status(open/accepted/declined/expired), expires_at | 두 사람 | F-08c |
+| 순위 같이 보기 요청 `rank_consent_request` | id, space_id, from_user, status(open/accepted/declined/expired), expires_at | 두 사람 | 2026-12-30부터 쓰지 않음(‘순위 개인 동의’: 새 요청 못 만듦, 열린 요청은 `cancelled`. 표는 기록으로 남김) |
 | 홈 할 일 상태 `home_task_state` | user_id, task_key(예: `split_suggest`, `reconcile_2027q1`), state(dismissed/done), at | 본인만 | H-06 |
 
 ### 7-2. 기존 엔티티에 더하는 필드
@@ -214,5 +214,5 @@
 | 자산 `asset` | `quick` bool(빠르게 입력하기, 기본 false, 2026-11-13 열 추가). 공개 enum 값은 그대로(화면 이름만 ‘총액만’) |
 | 경조사 `care_day` | kind 값 `dating_anniversary`(사귄 날). `art_key`(달력 그림 키, 글자, 비어 있을 수 있음, 2026-11-24 K안: 값은 `docs/spec/24` ‘경조사 그림 키’ 12개, 기존 행은 kind 기준으로 채움) |
 | 초대 `invite` | `autofill_source`(referrer/clipboard/manual) |
-| 순위 조회 `rank_view` | `paid_by_ad`(첫 조회 무료) |
+| 순위 조회 `rank_view` | `paid_by_ad`(첫 조회 무료). 2026-12-30: 본인 동의 + 공유한 항목이 있을 때만(mode `pair`) 기록, 옛 기록은 지우지 않되 금액 열(`net`·`top_pct`)은 앱 역할이 못 읽음(열 권한) |
 

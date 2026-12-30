@@ -14,6 +14,8 @@ const RULES: [RegExp, string][] = [
   [/^\/salary(?:\/split)?(?:\?|$)/, 'W-02'],
   [/^\/assets\/trend(?:\?|$)/, 'F-01'], // 옛 F-01b(2026-11-30 없앰) → F-01
   [/^\/assets\/items(?:\?|$)/, 'F-02'],
+  // 순위(옛 F-08c 동의 요청·결과 알림 /assets/rank/consent/:id도 2026-12-30부터 F-08으로 감)
+  [/^\/assets\/rank(?:\/consent(?:\/[^/?]+)?)?(?:\?|$)/, 'F-08'],
   [/^\/assets\/[^/?]+\/matured/, 'F-04a'],
   [/^\/assets\/[^/?]+/, 'F-04'],
   [/^\/assets(?:\?|$)/, 'F-01'],
@@ -22,7 +24,7 @@ const RULES: [RegExp, string][] = [
   [/^\/settings\/notifications/, 'S-14'],
   [/^\/settings\/me\/email/, 'S-11b'],
   [/^\/settings\/me\/salary/, 'S-11c'],
-  [/^\/settings\/visibility/, 'S-13'],
+  [/^\/settings\/visibility/, 'S-10'], // 옛 S-13(2026-12-30 없앰) → 설정 홈
   // 옛 관리 형태 링크(S-11f·S-11j, 2026-11-30 없앰): 요청 확인은 홈, 관리 형태는 S-11로 옮겨 감
   [/^\/settings\/couple\/style\/request\//, 'H-01'],
   [/^\/settings\/couple\/style/, 'S-11'],

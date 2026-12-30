@@ -157,11 +157,27 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   // 알림 이메일(S-11b, 2026-11-04 줄 → 화면): 형식 오류면 저장 안 됨
   await page.getByRole('button', { name: /알림 이메일/ }).click();
   await expect(page).toHaveURL(/\/settings\/me\/email$/);
-  await expect(page.getByRole('heading', { name: '알림 받을 이메일을 알려 주세요' })).toBeVisible();
-  const email = page.getByLabel('알림 이메일');
+  // 2026-12-30 승인 시안: S-11c와 같은 한 화면 입력(머리 제목 + 보이는 이름표 + 늘 보이는 도움말)
+  await expect(page.getByRole('heading', { name: '알림 이메일 수정' })).toBeVisible();
+  const email = page.getByRole('textbox', { name: '알림 받을 이메일' });
+  await expect(email).toHaveAccessibleDescription('로그인 이메일은 바뀌지 않아요');
+  await expect(page.getByText('로그인 이메일은 바뀌지 않아요')).toBeVisible();
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await email.fill('chanwoo@');
   await expect(page.getByText('이메일 주소를 다시 확인해 주세요')).toBeVisible();
+  await expect(page.getByText('로그인 이메일은 바뀌지 않아요')).toBeVisible();
+  await expect(email).toHaveAccessibleDescription(
+    '이메일 주소를 다시 확인해 주세요 로그인 이메일은 바뀌지 않아요',
+  );
   await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
+  await axe(page);
+  // 입력하다 ‹로 나가면 확인(확인창 기준 ②), 이어서 쓰면 그대로
+  await page.getByRole('button', { name: '뒤로' }).first().click();
+  const leave = page.getByRole('alertdialog', { name: '그만둘까요?' });
+  await expect(leave).toBeVisible();
+  await leave.getByRole('button', { name: '이어서 쓸게요' }).click();
+  await expect(leave).toHaveCount(0);
+  await expect(email).toHaveValue('chanwoo@');
   await email.fill(' New@Example.com ');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect.poll(() => db.me.notify_email).toBe('new@example.com');
@@ -180,12 +196,23 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
 
   // 이름(S-11a)
   await page.getByRole('button', { name: /이름/ }).click();
-  await expect(page.getByRole('heading', { name: '내 이름이나 애칭을 알려 주세요' })).toBeVisible();
-  const nickname = page.getByRole('textbox', { name: '이름', exact: true });
+  await expect(page.getByRole('heading', { name: '이름 수정' })).toBeVisible();
+  await expect(page.getByText('이름 또는 애칭', { exact: true })).toBeVisible();
+  const nickname = page.getByRole('textbox', { name: '이름 또는 애칭', exact: true });
   await expect(nickname).toHaveValue('찬우');
   await expect(nickname).not.toBeFocused();
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   await nickname.click();
   await expect(nickname).toBeFocused();
+  // 파트너와 같은 이름은 막는다(2026-12-11)
+  await nickname.fill('예빈');
+  await expect(page.getByText('예빈님과 같은 이름이에요. 다른 이름으로 알려 주세요')).toBeVisible();
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
+  // 지우기 버튼
+  await page.getByRole('button', { name: '지우기' }).click();
+  await expect(nickname).toHaveValue('');
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
+  await axe(page);
   await nickname.fill('찬우씨');
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/settings\/me$/);
@@ -684,41 +711,25 @@ const myStock = (db: MemDb, extra: Record<string, unknown> = {}) =>
     ...extra,
   });
 
-test('자산 순위 같이 보기(S-13): 설정 홈 줄은 켜짐·꺼짐 값, 화면에는 스위치 하나(2026-12-29)', async ({
+test('S-13 없음(2026-12-30 ‘순위 개인 동의’): 설정 홈에 순위 줄 없음, 옛 주소는 설정 홈으로', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   myStock(db);
+  (db.me as Record<string, unknown>).rank_consent = true;
   const v = await mockV22Settings(page, db, NOW);
   await open(page, info.project.name === 'narrow');
-  // 2026-12-29 사용자 결정: 설정 홈 줄 이름이 ‘공개 범위’ → ‘자산 순위 같이 보기’(값은 켜짐·꺼짐)
-  const row = page.getByRole('button', { name: /자산 순위 같이 보기/ });
-  await expect(row).toContainText(/켜짐|꺼짐/);
-  await row.click();
-  await expect(page).toHaveURL(/\/settings\/visibility$/);
-  // 0번 보이는 모습 보기·① 내 월급 계획·② 같이 모으기 묶음 공개는 없음
-  await expect(page.getByRole('button', { name: '예빈님에게 보이는 모습 보기' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^보이는 범위/ })).toHaveCount(0);
-  await expect(page.getByText('개인 저축·투자')).toHaveCount(0);
-  // 2026-12-22 사용자 결정 ‘공개 범위 기능 없애자’: 자산·부채 묶음(새 항목 기본값·항목별)은 없앴다
-  await expect(page.getByRole('button', { name: /^새 항목 기본값/ })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /찬우 주식/ })).toHaveCount(0);
-  await expect(
-    page.getByText('월 수입, 월 수입 계획, 저축·투자, 경조사, 공동 명의는 늘 같이 봐요'),
-  ).toBeVisible();
-  await page.goto('/settings/visibility/preview');
-  await expect(page).toHaveURL(/\/settings\/visibility$/);
+  // 순위 동의는 첫 비교 확인창(H-17·F-08)에서 각자 받는다. 설정에는 줄도 스위치도 없다
+  await expect(page.getByRole('button', { name: /자산 순위 같이 보기/ })).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: '같이 보기' })).toHaveCount(0);
   await axe(page);
-
-  // ④ 자산 순위 같이 보기: 켜져 있으면 끄기는 바로, 켜기는 F-08c(동의 보내기)로
-  (db.me as Record<string, unknown>).rank_consent = true;
-  await page.reload();
-  await page.getByRole('switch', { name: '같이 보기' }).click();
-  await expect.poll(() => v.calls.some((c) => c.fn === 'set_rank_consent')).toBe(true);
-  await page.getByRole('switch', { name: '같이 보기' }).click();
-  await expect(page).toHaveURL(/\/assets\/rank\/consent$/);
+  for (const old of ['/settings/visibility', '/settings/visibility/preview']) {
+    await page.goto(old);
+    await expect(page).toHaveURL(/\/settings$/);
+  }
+  expect(v.calls.some((c) => c.fn === 'set_rank_consent')).toBe(false);
 });
 
 test('휴지통(S-21): 되살리기(연결된 두 사람 저금 항목도 바로), 영구 삭제', async ({
