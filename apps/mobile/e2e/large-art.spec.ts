@@ -101,7 +101,7 @@ test('S-12h 연결이 해제됐어요: status-unlinked 96px + 한 줄 문구, ax
   await home(page);
   await page.goto('/settings/couple/unlinked');
   await expect(page.getByRole('heading', { name: '연결이 해제됐어요' })).toBeVisible();
-  await expect(page.getByText('내 월급 계획과 저축·투자, 자산은 그대로예요')).toBeVisible();
+  await expect(page.getByText('내 월 수입 계획과 저축·투자, 자산은 그대로예요')).toBeVisible();
   await expect(page.getByText(/같이 쓰던 것만|다시 연결할 수 있어요/)).toHaveCount(0);
   await expectArt(page.locator('img.hg-auth__art'), 'status-unlinked', 96);
   await axe(page);

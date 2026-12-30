@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (493bc83d). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (32c9bd57). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -537,6 +537,8 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-q__sum { flex-basis: 100%; display: flex; flex-direction: column; gap: var(--space-1); font: var(--text-body-strong); color: var(--ink); }
 .hg-q__sum .hg-help { font-weight: 400; }
 .hg-q__foot.has-note { flex-wrap: wrap; row-gap: var(--space-3); }
+.hg-q__foot.has-later { flex-wrap: wrap; row-gap: var(--space-2); }  /* 2026-12-30 승인 시안: 보조 버튼도 있으면 글자 버튼(later)은 버튼 둘 아래 가운데 한 줄(S-12g, O-70 ‘설정 보기’와 같은 자리) */
+.hg-q__foot .hg-q__later { flex: 0 0 100%; order: 9; text-align: center; }
 .hg-q__note { flex-basis: 100%; margin: 0; text-align: center; font: var(--text-caption); color: var(--slate); }  /* 버튼 위 가운데 안내 한 줄(2026-11-03) */
 /* 좁은 창: 요약이 있는 아래 고정 영역은 위에 옅은 선을 둬 목록이 그 밑으로 지나가는 게 보이게 */
 @media (max-width: 767px), (hover: none), (pointer: coarse) { .hg-q__foot.has-sum { border-top: 1px solid var(--hairline-soft); padding-top: var(--space-3); } }
