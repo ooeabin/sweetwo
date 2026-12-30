@@ -489,7 +489,6 @@ export const copy = {
   push: '푸시 알림',
   pushOffHelp: '알림 센터에서만 볼 수 있어요', // [확인 필요]
   notiTopics: '알림 종류', // [확인 필요]
-  mailNote: '계정 보안처럼 꼭 알아야 할 안내는 이메일로도 보내요', // [확인 필요]
   livingCheckSub: (partner: string) => `켜면 ${partner}님도 함께 받아요`,
   groups: {
     plan: '월 수입날 확인 목록',
@@ -506,7 +505,7 @@ export const copy = {
   pushState: (on: boolean) => (on ? '푸시 알림 켜짐' : '꺼짐'), // [확인 필요] S-10 요약
 
   // S-14a
-  quietQ: '알림을 받지 않을 시간을 정해 주세요',
+  quietSection: '알림을 받지 않을 시간', // 2026-12-30 승인 시안(한 화면 입력 묶음 제목, 예전 질문 “알림을 받지 않을 시간을 정해 주세요”)
   quietStart: '시작', // [확인 필요]
   quietEnd: '끝', // [확인 필요]
   // S-01~S-03 가이드
@@ -599,8 +598,6 @@ export const copy = {
   // S-14 알림 종류(18 P-11 표와 같은 목록, 2026-11-29 P-11과 한 벌: shared/copy.ts notifKinds)
   kinds: sharedCopy.notifKinds,
   kindsHelp: sharedCopy.notifKindsHelp,
-  lockScreenNote: '잠금 화면에서는 금액을 늘 가려요', // [확인 필요]
-  otherAlerts: '그 밖의 알림', // [확인 필요]
 
   // S-15 앱 잠금 권장 줄 [확인 필요]
   lockRecommend: '열 때 PIN 6자리를 물어요',

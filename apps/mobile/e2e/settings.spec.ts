@@ -246,12 +246,16 @@ test('알림 설정(S-14, S-14a): 푸시 하나, 묶음 토글, 푸시 끄면 �
   await expect(card.getByRole('switch', { name: '월 수입날 확인할 게 있을 때' })).toHaveCount(0);
   // 이번 달 우리 둘(3차 검토 D3): 연결되면 보임
   await expect(card.getByRole('switch', { name: '매달 우리 둘 소식' })).toBeVisible();
-  await expect(card).toContainText('잠금 화면에서는 금액을 늘 가려요');
+  // 2026-12-30 승인 시안: 한 묶음(‘그 밖의 알림’ 소제목 없음), 금융 일정은 같은 카드 맨 아래, 연결됐으면 ‘파트너 초대’ 줄 없음, 보조 문구 없음
+  await expect(card.getByRole('switch', { name: '금융 일정' })).toBeVisible();
+  await expect(card.getByRole('switch', { name: '파트너 초대' })).toHaveCount(0);
+  await expect(page.getByText('그 밖의 알림')).toHaveCount(0);
+  await expect(page.getByText('잠금 화면에서는 금액을 늘 가려요')).toHaveCount(0);
+  await expect(page.getByText('계정 보안처럼 꼭 알아야 할 안내는 이메일로도 보내요')).toHaveCount(0);
   await card.getByRole('switch', { name: '진행 소식' }).click();
   await expect
     .poll(() => (db.me.push_kinds as Record<string, boolean> | undefined)?.progress_news)
     .toBe(false);
-  await expect(page.getByText('계정 보안처럼 꼭 알아야 할 안내는 이메일로도 보내요')).toBeVisible();
   await expect(page.getByText('제안')).toHaveCount(0);
   await axe(page);
 
@@ -270,9 +274,10 @@ test('알림 설정(S-14, S-14a): 푸시 하나, 묶음 토글, 푸시 끄면 �
     '밤 10시 ~ 아침 8시',
   );
   await page.getByRole('button', { name: /방해 금지 시간/ }).click();
-  await expect(
-    page.getByRole('heading', { name: '알림을 받지 않을 시간을 정해 주세요' }),
-  ).toBeVisible();
+  // 2026-12-30 승인 시안: 한 화면 입력(머리 제목 + 묶음 제목), 바꾸기 전엔 저장 꺼짐
+  await expect(page.getByRole('heading', { name: '방해 금지 시간' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '알림을 받지 않을 시간' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeDisabled();
   // 시작·끝 한 줄 + 시(0~23) 칸 시트(2026-11-26 휠에서 바꿈)
   await expect(page.getByRole('button', { name: '시작, 밤 10시' })).toBeVisible();
   await page.getByRole('button', { name: '시작, 밤 10시' }).click();
@@ -283,6 +288,7 @@ test('알림 설정(S-14, S-14a): 푸시 하나, 묶음 토글, 푸시 끄면 �
   await axe(page);
   await hours.getByRole('button', { name: '밤 11시 선택' }).click();
   await expect(page.getByRole('button', { name: '시작, 밤 11시' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '저장하기' })).toBeEnabled();
   await axe(page);
   await page.getByRole('button', { name: '저장하기' }).click();
   await expect(page).toHaveURL(/\/settings\/notifications$/);
