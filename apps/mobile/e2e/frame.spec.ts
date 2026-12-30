@@ -321,12 +321,7 @@ test('메뉴 서랍(Drawer, 2026-11-09): 줄 묶음, 지금 화면 굵게, 줄 �
     await expect(page).toHaveURL(url);
     await expect(drawer).toHaveCount(0);
     // 화면 이름 = 서랍 줄 이름(2026-11-18): 서랍 하위 줄로 간 화면의 머리 제목이 줄 이름과 같음(탭 머리 줄은 탭 첫 화면 이름)
-    const same = [
-      '월 수입 계획 템플릿',
-      '지난 달 모아보기',
-      '자산 순위',
-      '도움말',
-    ];
+    const same = ['월 수입 계획 템플릿', '지난 달 모아보기', '자산 순위', '도움말'];
     if (same.includes(name))
       await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
     // 2026-12-18 사용자 결정: W-02 머리 제목만 보고 있는 달(“12월 수입 체크”)
@@ -555,7 +550,8 @@ test('+ 버튼(FAB) 없음, 화면 안 ‘+ … 추가’ 줄(2026-11-09): 월 �
   await expect(page.getByRole('button', { name: /일정 추가/ })).toHaveCount(0);
   await expect(page.locator('.hg-cal__agenda')).toHaveCount(0);
   await page.getByRole('button', { name: /^10월 14일/ }).click();
-  await expect(page.getByRole('dialog')).toContainText('10월 14일');
+  // 2026-12-30: 보이는 제목은 “10/14(수)”, 시트 읽기 이름은 긴 꼴
+  await expect(page.getByRole('dialog', { name: '10월 14일 수요일' })).toContainText('10/14(수)');
 });
 
 test('포커스 테두리(2026-11-11): 손가락·마우스로 서랍을 닫아 ☰로 포커스가 돌아와도 테두리 없음, 키보드(Tab)면 보임', async ({
