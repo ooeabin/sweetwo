@@ -2,7 +2,7 @@
 -- 혼자 쓰는 사람(4444, 월급날 1일, 350만 원)의 지난 달·이번 달 목록, 찬우·예빈(합쳐서)의 공동 목록. 날짜는 실제 오늘 기준 이번 달·지난 달
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(28);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -69,7 +69,6 @@ select is((select sum(coalesce(l.actual, l.planned))::bigint from public.pay_che
   '모은 금액은 저금 줄 50만 원만 늘고 자동 수입은 안 들어감');
 select pg_temp.login_as('44444444-4444-4444-4444-444444444444');
 set local role authenticated;
-select is((select count(*)::int from public.goal_move), 0, '자동 수입에 저축·투자 배정(goal_move) 없음');
 -- 멱등: 다른 줄 확인, 건너뜀, 한 번 확인, 다시 풀기·다시 확인
 select public.check_pay_line(pg_temp.line(current_setting('test.cur')::uuid, 'fixed'), 'checked', 650000);
 select public.check_pay_line(pg_temp.line(current_setting('test.cur')::uuid, 'custom'), 'skipped');

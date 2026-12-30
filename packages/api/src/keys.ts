@@ -42,7 +42,6 @@ export const qk = {
   sessions: ['sessions'] as const,
   lastPlanEnd: ['monthly_plan', 'last'] as const,
   livingCheck: (planId: string) => ['living_check', planId] as const,
-  closeBalances: ['close_balance'] as const,
   notices: ['notice'] as const,
   noticeHistory: ['notice', 'history'] as const,
   weddingItems: ['wedding_item'] as const,
@@ -74,9 +73,6 @@ export const qk = {
   moneyInPuts: ['money_in', 'puts'] as const,
   /** 날짜 없는 사람의 기간(money_in_period). 수입 적기 키 아래 */
   moneyInPeriod: (today: string) => ['money_in', 'period', today] as const,
-  /** 한 저금의 돈 움직임(goal_move_public)과 내 사유 글 */
-  goalMoves: (id: string) => ['goal_move', id] as const,
-  goalMoveReasons: (id: string) => ['goal_move', id, 'reasons'] as const,
   /** 사용할 곳 메모(저금 하나, 다가오는 것) */
   /** 순자산 요약(networth_summary), 순위 미리 보기(networth_rank_pair) */
   networthSummary: ['asset', 'summary'] as const,

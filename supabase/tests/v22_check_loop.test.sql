@@ -3,7 +3,7 @@
 -- 미래 날짜(2027)는 make_checklist(p_today)로, 늦은 확인은 실제 오늘 기준 지난 달·지지난 달로
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(38);
+select plan(37);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -187,7 +187,6 @@ reset role;
 select is(public.cycle_day((select space_id from public.app_user where id = '33333333-3333-3333-3333-333333333333'),
   '33333333-3333-3333-3333-333333333333'), null, '⑦ 기준일 없음');
 -- 2026-12-02 자동 줄 없앰: 날짜 없는 사람의 자동 저금 넣기도 없다(사람이 수입 입력하기·바로잡기로 넣음)
-select is((select count(*)::int from public.goal_move), 0, '⑦ goal_move 없음(2026-12-17 더 쌓지 않음)');
 delete from public.notification;
 select is(public.send_progress_news('2027-05-01'), 1, '⑦ 날짜 없는 사람은 1일에 진행 소식');
 

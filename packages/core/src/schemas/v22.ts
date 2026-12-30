@@ -155,24 +155,6 @@ export const SharedAccountRowSchema = z.object({
 });
 export type SharedAccountRow = z.infer<typeof SharedAccountRowSchema>;
 
-/** goal_move_public 뷰 행(사유 글 없음) */
-export const GoalMovePublicSchema = z.object({
-  id: z.string(),
-  space_id: z.string(),
-  goal_id: z.string(),
-  kind: z.enum(['in', 'out']),
-  amount: won,
-  created_by: nullableText,
-  created_at: ts,
-  reason_code: z
-    .enum(['fix', 'used', 'interest', 'reconcile', 'note_paid', 'custom', 'auto'])
-    .nullable()
-    .default(null),
-  hide_from_summary: z.boolean().default(false),
-  money_in_id: nullableText,
-});
-export type GoalMovePublic = z.infer<typeof GoalMovePublicSchema>;
-
 // ───────── 순위·자산(PR 5) ─────────
 const band = z.enum(['20s', '30s', '40s', '50s', '60s']).nullable().default(null);
 /**

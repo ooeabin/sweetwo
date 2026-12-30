@@ -43,7 +43,7 @@
 | 바로잡기 알림(saving_adjusted), 주간 ‘같이 모으기’ 요약(weekly_saving), 잔액 맞추기 띠 | 알림·띠에서 없앰 |
 
 - 서버 20270213090000: 모은 금액 RPC(adjust_saving·reconcile_savings·distribute_money_in·join_saving_*·goal_move_reasons)를 지우고,
-  `goal_saved`·`goal_saved_sums`는 **늘 0**으로 두며(아직 부르는 서버 함수가 있어 서명만 남김), `goal_move`에는 트리거로 새 줄을 막는다.
+  `goal_saved`·`goal_saved_sums`는 **늘 0**으로 두며(아직 부르는 서버 함수가 있어 서명만 남김 — 2026-12-30 2단계 20270301090000에서 표·함수를 모두 지움), `goal_move`에는 트리거로 새 줄을 막는다.
   `mark_note_paid`는 표시만, `money_in_set`의 ‘나눠 넣은 합’ 검사도 없앴다. 테이블·열은 2단계로 나중에 지운다.
 - 저축·투자에서 바뀌어 알리는 값은 **이름·메모**뿐이고, 월 수입날 확인은 그대로다(확인은 ‘했는지’만 남고 금액을 쌓지 않는다).
 
