@@ -475,7 +475,8 @@ export const copy = {
     kind === 'fingerprint' ? '지문으로 풀기' : `${kind === 'face' ? 'Face ID' : 'Touch ID'}로 풀기`, // [확인 필요]
   autoLock: '자동 잠금',
   autoLockOptions: { 1: '1분', 5: '5분', 15: '15분', 0: '사용 안 함' } as Record<number, string>,
-  currentPin: '지금 PIN을 입력해 주세요', // [확인 필요]
+  currentPin: '지금 PIN을 입력해 주세요', // [확인 필요] 2026-12-30 승인 시안: 바텀 시트 제목
+  pinDigits: 'PIN 6자리', // 시트 안 칸 이름표
   devices: '로그인된 기기',
   thisDevice: '지금 이 기기',
   lastUsed: (md: string) => `${md}에 마지막으로 썼어요`, // [확인 필요]
