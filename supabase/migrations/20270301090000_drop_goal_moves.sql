@@ -267,7 +267,7 @@ drop function if exists public.confirm_auto_lines(uuid, date);
 drop function if exists public.auto_due_date(date, date, smallint);
 
 -- money_in_delete
-create function public.money_in_delete(p_id uuid)
+create or replace function public.money_in_delete(p_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   update public.money_in set deleted_at = now() where id = p_id and owner_user_id = auth.uid() and deleted_at is null;
@@ -279,7 +279,7 @@ end;
 $$;
 
 -- money_in_restore
-create function public.money_in_restore(p_id uuid)
+create or replace function public.money_in_restore(p_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 declare
   m public.money_in;
