@@ -1464,7 +1464,6 @@ export type Database = {
           id: string
           kind: string
           money_in_id: string | null
-          note_id: string | null
           reason: string | null
           reason_code: Database["public"]["Enums"]["goal_move_reason"] | null
           space_id: string
@@ -1482,7 +1481,6 @@ export type Database = {
           id?: string
           kind: string
           money_in_id?: string | null
-          note_id?: string | null
           reason?: string | null
           reason_code?: Database["public"]["Enums"]["goal_move_reason"] | null
           space_id: string
@@ -1499,7 +1497,6 @@ export type Database = {
           id?: string
           kind?: string
           money_in_id?: string | null
-          note_id?: string | null
           reason?: string | null
           reason_code?: Database["public"]["Enums"]["goal_move_reason"] | null
           space_id?: string
@@ -1524,13 +1521,6 @@ export type Database = {
             columns: ["money_in_id"]
             isOneToOne: false
             referencedRelation: "money_in"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "goal_move_note_id_fkey"
-            columns: ["note_id"]
-            isOneToOne: false
-            referencedRelation: "saving_note"
             referencedColumns: ["id"]
           },
           {
@@ -2771,81 +2761,6 @@ export type Database = {
           },
         ]
       }
-      saving_note: {
-        Row: {
-          amount: number | null
-          created_at: string
-          created_by: string | null
-          deleted_at: string | null
-          due_on: string | null
-          goal_id: string
-          id: string
-          name: string
-          paid: boolean
-          paid_at: string | null
-          paid_move_id: string | null
-          space_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          amount?: number | null
-          created_at?: string
-          created_by?: string | null
-          deleted_at?: string | null
-          due_on?: string | null
-          goal_id: string
-          id?: string
-          name: string
-          paid?: boolean
-          paid_at?: string | null
-          paid_move_id?: string | null
-          space_id: string
-        }
-        Update: {
-          amount?: number | null
-          created_at?: string
-          created_by?: string | null
-          deleted_at?: string | null
-          due_on?: string | null
-          goal_id?: string
-          id?: string
-          name?: string
-          paid?: boolean
-          paid_at?: string | null
-          paid_move_id?: string | null
-          space_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "saving_note_goal_id_fkey"
-            columns: ["goal_id"]
-            isOneToOne: false
-            referencedRelation: "goal"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "saving_note_paid_move_id_fkey"
-            columns: ["paid_move_id"]
-            isOneToOne: false
-            referencedRelation: "goal_move"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "saving_note_paid_move_id_fkey"
-            columns: ["paid_move_id"]
-            isOneToOne: false
-            referencedRelation: "goal_move_public"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "saving_note_space_id_fkey"
-            columns: ["space_id"]
-            isOneToOne: false
-            referencedRelation: "couple_space"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       server_event: {
         Row: {
           created_at: string
@@ -3085,7 +3000,6 @@ export type Database = {
           id: string | null
           kind: string | null
           money_in_id: string | null
-          note_id: string | null
           reason_code: Database["public"]["Enums"]["goal_move_reason"] | null
           space_id: string | null
         }
@@ -3099,7 +3013,6 @@ export type Database = {
           id?: string | null
           kind?: string | null
           money_in_id?: string | null
-          note_id?: string | null
           reason_code?: Database["public"]["Enums"]["goal_move_reason"] | null
           space_id?: string | null
         }
@@ -3112,7 +3025,6 @@ export type Database = {
           id?: string | null
           kind?: string | null
           money_in_id?: string | null
-          note_id?: string | null
           reason_code?: Database["public"]["Enums"]["goal_move_reason"] | null
           space_id?: string | null
         }
@@ -3129,13 +3041,6 @@ export type Database = {
             columns: ["money_in_id"]
             isOneToOne: false
             referencedRelation: "money_in"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "goal_move_note_id_fkey"
-            columns: ["note_id"]
-            isOneToOne: false
-            referencedRelation: "saving_note"
             referencedColumns: ["id"]
           },
           {
@@ -3989,7 +3894,6 @@ export type Database = {
         Args: { p_owner: string; p_space: string; p_today?: string }
         Returns: string
       }
-      mark_note_paid: { Args: { p_note: string; p_subtract?: boolean }; Returns: string }
       mark_notifications_read: { Args: { p_ids?: string[] }; Returns: number }
       mark_social_avatar_checked: { Args: Record<PropertyKey, never>; Returns: undefined }
       mask_email: { Args: { e: string }; Returns: string }
@@ -4349,8 +4253,6 @@ export type Database = {
       saving_item_editable: { Args: { p_goal: string }; Returns: undefined }
       saving_item_reopen: { Args: { p_goal: string }; Returns: undefined }
       saving_item_stop: { Args: { p_goal: string }; Returns: undefined }
-      saving_note_editable: { Args: { p_goal: string }; Returns: boolean }
-      saving_note_visible: { Args: { p_goal: string }; Returns: boolean }
       saving_owner_hidden: { Args: { p_owner: string; p_space: string }; Returns: boolean }
       saving_unachieve: { Args: { p_goal: string }; Returns: undefined }
       schedule_salary_change: {
@@ -4365,7 +4267,6 @@ export type Database = {
       send_evening_notifications: { Args: { p_today?: string }; Returns: number }
       send_month_us: { Args: { p_today?: string }; Returns: number }
       send_morning_notifications: { Args: { p_today?: string }; Returns: number }
-      send_note_reminders: { Args: { p_today?: string }; Returns: number }
       send_notice_mails: { Args: { p_now?: string }; Returns: number }
       send_progress_news: { Args: { p_today?: string }; Returns: number }
       send_weekly_summary: { Args: { p_today?: string }; Returns: number }
@@ -4538,7 +4439,6 @@ export type Database = {
       }
       undo_goal_move: { Args: { p_id: string }; Returns: undefined }
       unlink_partner_name: { Args: Record<PropertyKey, never>; Returns: string }
-      unpay_saving_note: { Args: { p_note: string }; Returns: undefined }
       unregister_push_device: { Args: { p_token: string }; Returns: undefined }
       update_care_record: {
         Args: {

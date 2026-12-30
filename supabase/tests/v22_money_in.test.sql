@@ -109,7 +109,7 @@ reset role;
 
 select is((select string_agg(tablename::text collate "C", ',' order by tablename::text collate "C") from pg_publication_tables
     where pubname::text = 'supabase_realtime' and tablename::text in ('money_in', 'saving_note', 'goal_move')),
-  'money_in,saving_note', 'Realtime: money_in·saving_note(goal_move는 사유 열 때문에 뺌)');
+  'money_in', 'Realtime: money_in(goal_move는 사유 열 때문에 뺌, saving_note는 2026-12-30 표를 지움)');
 
 -- 2026-12-17 사용자 결정 ‘수입 직접 정하기’(20270211090000): 이름을 함께 저장하고, 지울 수도 있다
 select pg_temp.login_as('22222222-2222-2222-2222-222222222222');

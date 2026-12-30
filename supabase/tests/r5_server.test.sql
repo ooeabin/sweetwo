@@ -2,7 +2,7 @@
 -- B4 분담 ‘좋아요’ 뒤 줄어든 줄 알림, B5 혼자 쓰다 연결할 때 자산 공개 한 번 묻기
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(16);
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
   ('22222222-2222-2222-2222-222222222222', 'yebin@example.com');
@@ -81,26 +81,7 @@ select is(public.send_month_us('2026-12-26'), 2, '앞당기기를 끄면 원래 
 update public.couple_space set holiday_shift = true;
 -- (2026-11-30 ADR 0011: 사람마다 월급날로 보내던 각자 계열 검사는 공동 기준일 하나라 뺌)
 
--- ─── B3 쓸 곳 메모 D-7 ───
--- 2026-11-30: 새 저금은 같이라 찬우 몫으로 둠(주인 있는 저금 = 주인에게만)
-update public.goal set owner_user_id = '11111111-1111-1111-1111-111111111111' where id = current_setting('test.cg')::uuid;
-delete from public.notification;
-insert into public.saving_note (space_id, goal_id, name, amount, due_on)
-  select space_id, id, '예식장 잔금', 3000000, '2026-12-03' from public.goal where id = current_setting('test.cg')::uuid;
-insert into public.saving_note (space_id, goal_id, name, due_on, paid)
-  select space_id, id, '낸 메모', '2026-12-03', true from public.goal where id = current_setting('test.cg')::uuid;
-select is(public.send_note_reminders('2026-11-25'), 0, 'D-8은 없음');
-select is(public.send_note_reminders('2026-11-26'), 1, 'D-7 한 번(주인 있는 저금 = 주인, 낸 메모 뺌)');
-select results_eq($$ select user_id, title, body, target, kind from public.notification where kind = 'saving_note_due' $$,
-  $$ values ('11111111-1111-1111-1111-111111111111'::uuid, '12월 3일 예식장 잔금이에요'::text, null::text,
-             '/salary/items/' || current_setting('test.cg') || '/notes', 'saving_note_due'::text) $$,
-  '문구·이동(W-14)');
-select is(public.send_note_reminders('2026-11-26'), 1, '다시 불러도 알림은 하나(중복 키)');
-select is((select count(*)::int from public.notification where kind = 'saving_note_due'), 1, '알림 하나');
-select is(public.push_kind_key('saving_note_due'), 'care', '경조사와 같이 켬·끔');
-update public.goal set owner_user_id = null where id = current_setting('test.cg')::uuid;
-delete from public.notification;
-select is(public.send_note_reminders('2026-11-26'), 2, '주인 없는 저금은 두 사람');
+-- (B3 쓸 곳 메모 D-7은 2026-12-30 W-14를 없애며 표·함수를 지움, 20270226090000)
 
 -- (2026-11-30 ADR 0011: B4 분담 도우미를 없애 뺌)
 
