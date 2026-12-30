@@ -3,7 +3,7 @@
 -- 2) 파트너 것도 누구나 고침(ADR 0015): 월급 계획 줄, 저금(이름·그만 모음)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(12);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -42,8 +42,6 @@ select lives_ok($$ select public.add_saving_item('내 집 마련', 950000) $$, '
 select lives_ok($$ select public.add_saving_item('적금', 300000) $$, '저금 항목 하나 더');
 select is((select start_saved from public.goal where id = pg_temp.item('내 집 마련')), 0::bigint,
   '이미 모은 금액 열은 0(2026-12-17)');
-select is((select saved from public.goal_saved_sums() where goal_id = pg_temp.item('내 집 마련')), 0::bigint,
-  '모은 금액 합은 늘 0(2026-12-17)');
 select public.check_pay_line((select id from public.pay_check_line where goal_id = pg_temp.item('내 집 마련')), 'checked');
 select is((select count(*)::int from public.pay_check_line
   where goal_id = pg_temp.item('내 집 마련') and state = 'checked'), 1, '확인한 줄이 남음');

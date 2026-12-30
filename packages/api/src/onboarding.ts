@@ -38,7 +38,6 @@ export type Me = Pick<
   | 'push_kinds'
   | 'rank_consent'
   | 'rank_badge_home'
-  | 'last_reconciled_at'
 >;
 export type Space = Tables<'couple_space'>;
 export type Goal = Tables<'goal'>;
@@ -52,7 +51,7 @@ export async function fetchMe(): Promise<Me | null> {
   const { data, error } = await supabase()
     .from('app_user')
     .select(
-      'id, provider, nickname, side, birth_year, birth_month, birth_day, employment, space_id, onboarding_step, onboarding_done_at, monthly_income, income_variable, payday, payday_last, allowance, card_main, other_income, notify_email, noti_prefs, quiet_start, quiet_end, analytics_off, rank_month, rank_pct, rank_net, payday_none, push_kinds, rank_consent, rank_badge_home, last_reconciled_at, widget_goal_id, avatar_path',
+      'id, provider, nickname, side, birth_year, birth_month, birth_day, employment, space_id, onboarding_step, onboarding_done_at, monthly_income, income_variable, payday, payday_last, allowance, card_main, other_income, notify_email, noti_prefs, quiet_start, quiet_end, analytics_off, rank_month, rank_pct, rank_net, payday_none, push_kinds, rank_consent, rank_badge_home, widget_goal_id, avatar_path',
     )
     .maybeSingle();
   fail(error);

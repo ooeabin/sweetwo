@@ -386,7 +386,6 @@ export type Database = {
           invest_answer: Database["public"]["Enums"]["invest_answer"] | null
           invest_answered_at: string | null
           is_internal_tester: boolean
-          last_reconciled_at: string | null
           monthly_income: number | null
           nickname: string | null
           noti_prefs: NonNullable<Json>
@@ -435,7 +434,6 @@ export type Database = {
           invest_answer?: Database["public"]["Enums"]["invest_answer"] | null
           invest_answered_at?: string | null
           is_internal_tester?: boolean
-          last_reconciled_at?: string | null
           monthly_income?: number | null
           nickname?: string | null
           noti_prefs?: NonNullable<Json>
@@ -483,7 +481,6 @@ export type Database = {
           invest_answer?: Database["public"]["Enums"]["invest_answer"] | null
           invest_answered_at?: string | null
           is_internal_tester?: boolean
-          last_reconciled_at?: string | null
           monthly_income?: number | null
           nickname?: string | null
           noti_prefs?: NonNullable<Json>
@@ -1333,8 +1330,6 @@ export type Database = {
       }
       goal: {
         Row: {
-          achieved_at: string | null
-          achieved_seen: string[]
           after_marriage: boolean
           amount_estimated: boolean
           art: string | null
@@ -1368,8 +1363,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          achieved_at?: string | null
-          achieved_seen?: string[]
           after_marriage?: boolean
           amount_estimated?: boolean
           art?: string | null
@@ -1402,8 +1395,6 @@ export type Database = {
           version?: number
         }
         Update: {
-          achieved_at?: string | null
-          achieved_seen?: string[]
           after_marriage?: boolean
           amount_estimated?: boolean
           art?: string | null
@@ -1438,74 +1429,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "goal_space_id_fkey"
-            columns: ["space_id"]
-            isOneToOne: false
-            referencedRelation: "couple_space"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      goal_move: {
-        Row: {
-          amount: number
-          created_at: string
-          created_by: string | null
-          deleted_at: string | null
-          goal_id: string
-          hide_from_summary: boolean
-          id: string
-          kind: string
-          money_in_id: string | null
-          reason: string | null
-          reason_code: Database["public"]["Enums"]["goal_move_reason"] | null
-          space_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          amount: number
-          created_at?: string
-          created_by?: string | null
-          deleted_at?: string | null
-          goal_id: string
-          hide_from_summary?: boolean
-          id?: string
-          kind: string
-          money_in_id?: string | null
-          reason?: string | null
-          reason_code?: Database["public"]["Enums"]["goal_move_reason"] | null
-          space_id: string
-        }
-        Update: {
-          amount?: number
-          created_at?: string
-          created_by?: string | null
-          deleted_at?: string | null
-          goal_id?: string
-          hide_from_summary?: boolean
-          id?: string
-          kind?: string
-          money_in_id?: string | null
-          reason?: string | null
-          reason_code?: Database["public"]["Enums"]["goal_move_reason"] | null
-          space_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "goal_move_goal_id_fkey"
-            columns: ["goal_id"]
-            isOneToOne: false
-            referencedRelation: "goal"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "goal_move_money_in_id_fkey"
-            columns: ["money_in_id"]
-            isOneToOne: false
-            referencedRelation: "money_in"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "goal_move_space_id_fkey"
             columns: ["space_id"]
             isOneToOne: false
             referencedRelation: "couple_space"
@@ -2920,68 +2843,7 @@ export type Database = {
       }
     }
     Views: {
-      goal_move_public: {
-        Row: {
-          amount: number | null
-          created_at: string | null
-          created_by: string | null
-          goal_id: string | null
-          hide_from_summary: boolean | null
-          id: string | null
-          kind: string | null
-          money_in_id: string | null
-          reason_code: Database["public"]["Enums"]["goal_move_reason"] | null
-          space_id: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          amount?: number | null
-          created_at?: string | null
-          created_by?: string | null
-          goal_id?: string | null
-          hide_from_summary?: boolean | null
-          id?: string | null
-          kind?: string | null
-          money_in_id?: string | null
-          reason_code?: Database["public"]["Enums"]["goal_move_reason"] | null
-          space_id?: string | null
-        }
-        Update: {
-          amount?: number | null
-          created_at?: string | null
-          created_by?: string | null
-          goal_id?: string | null
-          hide_from_summary?: boolean | null
-          id?: string | null
-          kind?: string | null
-          money_in_id?: string | null
-          reason_code?: Database["public"]["Enums"]["goal_move_reason"] | null
-          space_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "goal_move_goal_id_fkey"
-            columns: ["goal_id"]
-            isOneToOne: false
-            referencedRelation: "goal"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "goal_move_money_in_id_fkey"
-            columns: ["money_in_id"]
-            isOneToOne: false
-            referencedRelation: "money_in"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "goal_move_space_id_fkey"
-            columns: ["space_id"]
-            isOneToOne: false
-            referencedRelation: "couple_space"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
+      [_ in never]: never
     }
     Functions: {
       _accept_join: { Args: { p_space: string }; Returns: undefined }
@@ -3016,18 +2878,6 @@ export type Database = {
           p_name: string
           p_owner?: string
           p_split?: string
-        }
-        Returns: string
-      }
-      adjust_saving: {
-        Args: {
-          p_delta: number
-          p_goal: string
-          p_hide_from_summary?: boolean
-          p_money_in?: string
-          p_note?: string
-          p_reason?: string
-          p_reason_code?: Database["public"]["Enums"]["goal_move_reason"]
         }
         Returns: string
       }
@@ -3511,7 +3361,6 @@ export type Database = {
           invest_answer: Database["public"]["Enums"]["invest_answer"] | null
           invest_answered_at: string | null
           is_internal_tester: boolean
-          last_reconciled_at: string | null
           monthly_income: number | null
           nickname: string | null
           noti_prefs: NonNullable<Json>
@@ -3573,7 +3422,6 @@ export type Database = {
           invest_answer: Database["public"]["Enums"]["invest_answer"] | null
           invest_answered_at: string | null
           is_internal_tester: boolean
-          last_reconciled_at: string | null
           monthly_income: number | null
           nickname: string | null
           noti_prefs: NonNullable<Json>
@@ -3634,7 +3482,6 @@ export type Database = {
       done_storage_purge: { Args: { p_ids: number[] }; Returns: undefined }
       drop_line_checks: { Args: { p_line: string }; Returns: undefined }
       drop_push_tokens: { Args: { p_tokens: string[] }; Returns: number }
-      emergency_asset_add: { Args: { d: number; p_space: string }; Returns: undefined }
       end_access: { Args: { p_id: string }; Returns: undefined }
       end_sessions: { Args: { p_id?: string }; Returns: number }
       enqueue_mail: {
@@ -3652,7 +3499,6 @@ export type Database = {
       }
       ensure_my_space: { Args: Record<PropertyKey, never>; Returns: string }
       family_budget_ok: { Args: { p: Json }; Returns: boolean }
-      finish_goal_use: { Args: { p_goal: string; p_spent: number }; Returns: number }
       finish_join: { Args: Record<PropertyKey, never>; Returns: undefined }
       finish_mail: {
         Args: { p_error?: string; p_id: string; p_message_id?: string }
@@ -3661,34 +3507,9 @@ export type Database = {
       finish_unlink: { Args: { p_how: string; p_id: string }; Returns: undefined }
       flush_partner_changes: { Args: { p_now?: string }; Returns: number }
       goal_amount_visible: { Args: { p_goal: string }; Returns: boolean }
-      goal_asset_sums: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          goal_id: string
-          n: number
-          total: number
-        }[]
-      }
-      goal_auto_achieve: { Args: { p_goal: string }; Returns: boolean }
-      goal_checked_sums: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          amount: number
-          goal_id: string
-        }[]
-      }
       goal_editable: { Args: { p_goal: string }; Returns: boolean }
       goal_is_together: { Args: { p_goal: string }; Returns: boolean }
       goal_lines_sync: { Args: { p_goal: string }; Returns: undefined }
-      goal_mark_achieved: { Args: { p_actor: string; p_goal: string }; Returns: undefined }
-      goal_saved: { Args: { p_goal: string }; Returns: number }
-      goal_saved_sums: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          goal_id: string
-          saved: number
-        }[]
-      }
       goal_visible: { Args: { p_goal: string }; Returns: boolean }
       html_esc: { Args: { t: string }; Returns: string }
       in_force_terms_version: { Args: { p_kind: string }; Returns: string }
@@ -3857,8 +3678,6 @@ export type Database = {
           total: number
         }[]
       }
-      move_goal: { Args: { p_amount: number; p_goal: string; p_kind: string }; Returns: string }
-      move_goal_saved: { Args: { p_goal: string; p_to: string }; Returns: number }
       move_owned_rows: {
         Args: { p_from: string; p_to: string; p_user: string }
         Returns: undefined
@@ -4163,16 +3982,10 @@ export type Database = {
         Args: { p_lines: Json; p_split: string; p_version: number }
         Returns: number
       }
-      saving_adjust_title: {
-        Args: { p_kind: string; p_reason: Database["public"]["Enums"]["goal_move_reason"] }
-        Returns: string
-      }
-      saving_after_change: { Args: { p_goal: string }; Returns: undefined }
       saving_item_editable: { Args: { p_goal: string }; Returns: undefined }
       saving_item_reopen: { Args: { p_goal: string }; Returns: undefined }
       saving_item_stop: { Args: { p_goal: string }; Returns: undefined }
       saving_owner_hidden: { Args: { p_owner: string; p_space: string }; Returns: boolean }
-      saving_unachieve: { Args: { p_goal: string }; Returns: undefined }
       schedule_salary_change: {
         Args: { p_amount: number; p_from: string; p_until?: string }
         Returns: string
@@ -4221,8 +4034,6 @@ export type Database = {
       space_goals: {
         Args: Record<PropertyKey, never>
         Returns: {
-          achieved_at: string | null
-          achieved_seen: string[]
           after_marriage: boolean
           amount_estimated: boolean
           art: string | null
@@ -4351,7 +4162,6 @@ export type Database = {
           sub: string
         }[]
       }
-      undo_goal_move: { Args: { p_id: string }; Returns: undefined }
       unlink_partner_name: { Args: Record<PropertyKey, never>; Returns: string }
       unregister_push_device: { Args: { p_token: string }; Returns: undefined }
       update_care_record: {
@@ -4414,7 +4224,6 @@ export type Database = {
       expense_burden: "shared" | "personal"
       family_relation: "parent" | "grandparent" | "sibling" | "sibling_spouse" | "nephew" | "other"
       goal_kind: "once" | "yearly" | "monthly"
-      goal_move_reason: "fix" | "used" | "interest" | "reconcile" | "note_paid" | "custom" | "auto"
       goal_owner: "together" | "me" | "partner"
       goal_status: "active" | "delayed" | "achieved" | "used" | "paused" | "wrapping_up"
       goal_use_source: "care" | "wedding" | "yearly" | "close" | "achieved" | "move"
@@ -4596,7 +4405,6 @@ export const Constants = {
       expense_burden: ["shared", "personal"],
       family_relation: ["parent", "grandparent", "sibling", "sibling_spouse", "nephew", "other"],
       goal_kind: ["once", "yearly", "monthly"],
-      goal_move_reason: ["fix", "used", "interest", "reconcile", "note_paid", "custom", "auto"],
       goal_owner: ["together", "me", "partner"],
       goal_status: ["active", "delayed", "achieved", "used", "paused", "wrapping_up"],
       goal_use_source: ["care", "wedding", "yearly", "close", "achieved", "move"],

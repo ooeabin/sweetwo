@@ -210,7 +210,7 @@
 | 체크리스트 줄 `pay_check_line` | `auto`, `auto_due`, `late` |
 | 월급 체크리스트 `pay_checklist` | `confirmed_at`, `confirmed_by`, `auto_income_at`(2026-11-20) |
 | 저금 항목 `goal` | `bundle_id`, **`memo` text(40자, 2026-12-03 저축·투자 메모 한 줄)**. 저금 공개 열은 앱이 읽지 않음(서버는 아직 읽음, 지울지는 결정 대기) |
-| 저금 움직임 `goal_move` | `reason` text(40자, 주인만 읽는 뷰. 상대용은 `goal_move_public`), `reason_code`(enum `goal_move_reason`: fix/used/interest/reconcile/note_paid/custom/auto), `hide_from_summary` bool, `money_in_id`, `note_id`. kind는 기존 in / out만 |
+| ~~저금 움직임 `goal_move`~~(2026-12-30 2단계 20270301090000에서 표·뷰·enum 지움) | `reason` text(40자, 주인만 읽는 뷰. 상대용은 `goal_move_public`), `reason_code`(enum `goal_move_reason`: fix/used/interest/reconcile/note_paid/custom/auto), `hide_from_summary` bool, `money_in_id`, `note_id`. kind는 기존 in / out만 |
 | 자산 `asset` | `quick` bool(빠르게 입력하기, 기본 false, 2026-11-13 열 추가). 공개 enum 값은 그대로(화면 이름만 ‘총액만’) |
 | 경조사 `care_day` | kind 값 `dating_anniversary`(사귄 날). `art_key`(달력 그림 키, 글자, 비어 있을 수 있음, 2026-11-24 K안: 값은 `docs/spec/24` ‘경조사 그림 키’ 12개, 기존 행은 kind 기준으로 채움) |
 | 초대 `invite` | `autofill_source`(referrer/clipboard/manual) |

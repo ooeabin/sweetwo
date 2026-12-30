@@ -1,7 +1,7 @@
 -- pgTAP: 월급 체크(W-02, W-02a, W-05), 모은 금액 합, 월급 계획을 고치면 체크 안 한 줄만 새 금액. 찬우(시작한 사람), 예빈(합류한 사람)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(11);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -39,7 +39,6 @@ select pg_temp.no_backdate();
 select public.start_checklist();
 
 select public.check_pay_line(pg_temp.line('home'), 'checked');
-select is((select amount from public.goal_checked_sums()), 950000::bigint, '저금 줄 체크 = 목표에 더함');
 select is((select state from public.pay_checklist), 'open', '남은 줄이 있으면 진행 중');
 
 -- 월급 계획을 고치면 체크 안 한 줄(생활비)만 새 금액, 체크한 줄은 그대로
@@ -72,7 +71,6 @@ select throws_ok(
 
 -- 체크 풀기 = 목표에서 다시 뺌
 select public.check_pay_line(pg_temp.line('home'), 'wait');
-select is((select count(*) from public.goal_checked_sums()), 0::bigint, '풀면 목표에서 뺌');
 select public.check_pay_line(pg_temp.line('home'), 'checked');
 reset role;
 
