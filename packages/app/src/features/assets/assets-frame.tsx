@@ -20,7 +20,7 @@ export function AssetsFrame({ children }: { children: ReactNode }) {
             variant="secondary"
             className="hg-wide-only"
             aria-label={copy.add}
-            onClick={() => nav('/assets/new')}
+            onClick={() => nav('/assets?add=asset')}
           >
             <AddText>{copy.add}</AddText>
           </Button>
