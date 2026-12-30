@@ -3,7 +3,7 @@
 -- 각자 모드는 주인 월급 계획에만, 합쳐서 → 각자는 만든 사람에게 통째로
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(23);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
@@ -60,8 +60,6 @@ select is((select state::text from public.pay_check_line where goal_id = pg_temp
 select public.check_pay_line((select id from public.pay_check_line where goal_id = pg_temp.item('적금')), 'skipped');
 select is((select state::text from public.pay_check_line where goal_id = pg_temp.item('적금')), 'skipped', '건너뜀');
 reset role;
-select is((select saved from public.goal_saved_sums() where goal_id = pg_temp.item('여행')), 0::bigint,
-  '모은 금액 합은 늘 0(2026-12-17)');
 
 -- 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 달성 축하(W-12)·달성 알림·계속 모을게요(W-12a)는 없앰
 select pg_temp.login_as('11111111-1111-1111-1111-111111111111');

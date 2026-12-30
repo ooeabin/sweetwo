@@ -6,7 +6,7 @@
 -- 2) 달성: goal.achieved_at·achieved_seen 열, goal_auto_achieve·goal_mark_achieved·saving_unachieve(늘 비어 있던 것)
 -- 3) 잔액 맞추기: app_user.last_reconciled_at
 -- 4) 읽던 함수 다시 쓰기: admin_metrics(reconcile_minus 0/0), metric_couple_month, move_owned_rows, money_in_delete·restore,
---    revert_partner_change, goal_no_target, join_context(items.saved = 0), month_us_saved(total = 0)
+--    revert_partner_change, goal_no_target, join_context(items.saved = 0), month_us_saved(total = 0), check_pay_line, log_money_in
 -- 남기는 것: notification.kind 값(goal_achieved 등 enum), month_us.saved_total(기록), goal.status 값 achieved(enum)
 
 -- ── 1. 트리거 ──
@@ -465,6 +465,139 @@ begin
     where g.space_id = sp.id and g.deleted_at is null and g.closed_at is null;
 end;
 $function$;
+
+-- check_pay_line(saving_unachieve 부르던 줄만 뺌)
+create or replace function public.check_pay_line(
+  p_line uuid,
+  p_state text,
+  p_actual bigint default null::bigint,
+  p_note text default null::text
+)
+returns void
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  uid uuid := auth.uid();
+  sid uuid := (select space_id from public.app_user where id = auth.uid());
+  today date := public.kst_today();
+  l public.pay_check_line;
+  c public.pay_checklist;
+  late_ boolean;
+  manual_before integer;
+  manual_after integer;
+  who text := (select nickname from public.app_user where id = auth.uid());
+  other uuid;
+  mixed boolean;
+  to_state text;
+  note_ text := nullif(btrim(coalesce(p_note, '')), '');
+begin
+  select * into l from public.pay_check_line where id = p_line for update;
+  if l.id is null or l.space_id is distinct from sid then
+    raise exception 'no_line' using errcode = '42501';
+  end if;
+  select * into c from public.pay_checklist where id = l.checklist_id;
+  if c.owner_user_id is not null and c.owner_user_id <> uid then
+    raise exception 'not_owner' using errcode = '42501';
+  end if;
+  if c.owner_user_id is null and not public.pay_line_mine(l.kind::text, l.user_id, null, c.space_id, uid) then
+    raise exception 'not_owner' using errcode = '42501';
+  end if;
+  late_ := c.cycle_end < today;
+  if (late_ and today > public.late_check_until(c.id)) or (not late_ and c.state = 'closed') then
+    raise exception 'closed' using errcode = '22023';
+  end if;
+  if p_state not in ('checked', 'wait', 'skipped') then
+    raise exception 'bad_state' using errcode = '22023';
+  end if;
+  if p_state = 'checked' and l.state = 'checked' and l.checked_by is not null and l.checked_by <> uid then
+    raise exception 'already_checked' using errcode = 'P0001';
+  end if;
+  if p_actual is not null and (p_actual < 0 or p_actual > 99999999999) then
+    raise exception 'bad_amount' using errcode = '22023';
+  end if;
+  if note_ is not null and length(note_) > 40 then
+    raise exception 'bad_note' using errcode = '22023';
+  end if;
+  select count(*) filter (where state = 'wait') into manual_before
+    from public.pay_check_line where checklist_id = c.id;
+  -- 2026-12-18 사용자 결정 “0원도 ‘확인’ 상태로 남기는 걸로”: 0원이어도 건너뜀으로 바꾸지 않는다
+  -- (‘이번 달은 건너뛸게요’ 기능을 없애 0원은 ‘그만큼만 했다’는 뜻이다)
+  to_state := case when p_state = 'wait' and (late_ or c.state = 'closed') then 'skipped'
+                   else p_state end;
+  update public.pay_check_line set
+    state = to_state,
+    -- 0원도 그대로 남긴다(2026-12-18): null = 계획대로, 0 = 0원으로 했음
+    actual = case when p_state = 'checked' and p_actual is not null then p_actual end,
+    -- 사유는 다른 금액으로 확인했을 때만 남긴다(체크를 풀면 비움)
+    note = case when p_state = 'checked' and p_actual is not null then note_ end,
+    checked_by = case when to_state = 'wait' or (p_state = 'wait' and late_) then null else uid end,
+    checked_at = case when to_state = 'wait' or (p_state = 'wait' and late_) then null else now() end,
+    on_behalf = false,
+    late = late_ and p_state <> 'wait'
+  where id = p_line
+  returning * into l;
+  perform public.checklist_restate(c.id);
+  if p_state <> 'wait' then
+    perform public.pay_auto_income(c.id);
+  end if;
+  select count(*) filter (where state = 'wait') into manual_after
+    from public.pay_check_line where checklist_id = c.id;
+  if not late_ and manual_before > 0 and manual_after = 0 and c.owner_user_id = uid then
+    select id into other from public.app_user
+      where space_id = c.space_id and status = 'active' and id <> uid limit 1;
+    if other is not null then
+      mixed := exists (select 1 from public.pay_check_line where checklist_id = c.id and state = 'skipped');
+      perform public.notify(other, c.space_id, 'partner_done',
+        coalesce(who || '님이', '파트너가') || ' ' || public.md_label(c.cycle_start) || ' 월 수입 확인을 마쳤어요',
+        null, '/salary?who=' || uid, null, uid, 'done:' || c.id);
+    end if;
+  end if;
+  if l.kind = 'saving' and l.goal_id is not null then
+  end if;
+end;
+$function$;
+
+-- log_money_in(goal_move 조건만 뺌)
+create or replace function public.log_money_in(p_amount bigint, p_received_on date default null,
+  p_kind public.money_in_kind default 'etc', p_name text default null)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  sid uuid := (select space_id from public.app_user where id = auth.uid());
+  rid uuid;
+  on_ date := coalesce(p_received_on, public.kst_today());
+  k public.money_in_kind := coalesce(p_kind, 'etc');
+  nm text := nullif(btrim(p_name), '');
+begin
+  if sid is null then
+    raise exception 'no_space' using errcode = '42501';
+  end if;
+  if p_amount is null or p_amount < 1 or p_amount > 99999999999 then
+    raise exception 'bad_amount' using errcode = '22023';
+  end if;
+  if nm is not null and char_length(nm) > 20 then
+    raise exception 'bad_name' using errcode = '22023';
+  end if;
+  if on_ > public.kst_today() then
+    raise exception 'future_date' using errcode = '22023';
+  end if;
+  select m.id into rid from public.money_in m
+    where m.owner_user_id = uid and m.deleted_at is null and m.source = 'manual'
+      and m.amount = p_amount and m.received_on = on_ and m.kind = k
+      and m.name is not distinct from nm
+      and m.created_at > now() - interval '1 hour'
+    order by m.created_at desc limit 1;
+  if rid is not null then
+    return rid;
+  end if;
+  insert into public.money_in (space_id, owner_user_id, amount, received_on, kind, name)
+    values (sid, uid, p_amount, on_, k, nm)
+    returning id into rid;
+  return rid;
+end;
+$$;
 
 -- ── 3. RPC·보조 함수 ──
 drop function if exists public.adjust_saving(uuid, bigint, public.goal_move_reason, text, boolean, uuid, uuid);
