@@ -7,9 +7,10 @@ import {
   type SplitLineDraft,
 } from '@sweetwo/core';
 import {
-  AmountInput,
   ConflictChoice,
-  QuestionLayout,
+  FormAmount,
+  FormScreen,
+  FormSection,
   QuestionSkeleton,
   ShortText,
 } from '@sweetwo/ui';
@@ -39,7 +40,9 @@ class ConflictFound extends Error {
   }
 }
 
-// W-10a 저금 항목 고치기(20): 이름 Q5, 매달 금액, 메모 한 줄. 저장 = 바로 반영 + Toast(값 수정은 묻지 않음).
+// W-10a 저금 항목 고치기(20): 이름, 매달 금액, 메모 한 줄. 저장 = 바로 반영 + Toast(값 수정은 묻지 않음).
+// 2026-12-30 승인 시안: 질문 화면 대신 설정 ‘내 월 수입’과 같은 한 화면 입력(FormScreen 머리 ‹ + “매달 모을 금액”/“이름”/“메모”,
+// 묶음 제목이 질문, 금액은 오른쪽 작은 글자로 미계획 금액, 바꾼 게 없으면 ‘저장하기’ 꺼짐)
 // 2026-12-17 사용자 결정 ‘목표 금액·이미 모은 금액 없애기’: 목표 금액·기한 칸과 ‘목표 금액을 새로 정할게요’(W-12a)는 없앴다.
 // 매달 금액(2026-11-09 round 3, W-10 ‘바꾸기’): 그 항목이 있는 월급 계획의 이 줄만 바꿔 save_split(W-01 저장과 같음).
 // 파트너가 1분 안에 같은 칸을 바꿨으면 충돌 선택(ConflictChoice, 30 동기화 2장). 비교 기준은 이 화면을 열 때 값
@@ -109,9 +112,7 @@ export function W10aSavingEdit() {
   }[f];
   const refresh = () =>
     Promise.all(
-      [qk.goals, qk.splits, ['pay_checklist']].map((k) =>
-        qc.invalidateQueries({ queryKey: k }),
-      ),
+      [qk.goals, qk.splits, ['pay_checklist']].map((k) => qc.invalidateQueries({ queryKey: k })),
     );
 
   /** 열 때 값이 그대로면 바꿈. force면 묻지 않고 덮음(‘내 값’ 고름) */
@@ -197,7 +198,12 @@ export function W10aSavingEdit() {
     if (await send({ name: curName.trim() }, copy.nameChanged)) back();
   };
   const title =
-    f === 'monthly' ? copy.addMonthlyQ : f === 'memo' ? copy.memoQ : copy.addNameQ;
+    f === 'monthly'
+      ? copy.editMonthlyTitle
+      : f === 'memo'
+        ? copy.editMemoTitle
+        : copy.editNameTitle;
+  const question = f === 'monthly' ? copy.addMonthlyQ : f === 'memo' ? copy.memoQ : copy.addNameQ;
   const help =
     f === 'monthly' ? (
       leftAfter >= 0 ? (
@@ -213,78 +219,84 @@ export function W10aSavingEdit() {
   const show = (x: Goal) => (f === 'memo' ? (x.memo ?? '-') : x.name);
   const partner = d.partnerName;
   const current = f === 'memo' ? { memo: curMemo.trim() || null } : { name: curName.trim() };
-  return (
-    <QuestionLayout
-      title={title}
-      help={help}
-      onBack={() => leaveAsk.tryLeave(dirty, back)}
-      primary={{
-        label: copy.saveEdit,
-        disabled:
-          (f === 'monthly' &&
-            (curMonthly === null || curMonthly % 10_000 !== 0 || !stored || over.blocked)) ||
-          (f === 'name' && !curName.trim()),
-        loading: busy,
+  const conflictModal = conflict ? (
+    <ConflictChoice
+      title={copy.conflictQ}
+      body={copy.conflictBody(partner)}
+      mine={{ label: copy.conflictMine, value: show({ ...g, ...current }) }}
+      theirs={{ label: copy.conflictTheirs(partner), value: show(conflict.current) }}
+      busy={busy}
+      onMine={() => void send(conflict.patch, conflict.text, true).then(() => back())}
+      onTheirs={() => {
+        setConflict(null);
+        void refresh().then(back);
       }}
-      onSubmit={() => void submit()}
-    >
-      {f === 'monthly' && (
-        <AmountInput
-          label={title}
-          value={curMonthly}
-          onChange={(v) => setMonthly(v)}
-          // 2026-12-07 사용자 결정: 매달 모을 금액 0원 불가
-          // 2026-12-03 ‘공통 인풋 규칙’: 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내
-          error={
-            curMonthly !== null && curMonthly % 10_000 !== 0 ? copy.tenThousandUnit : undefined
-          }
-        />
-      )}
-      {f === 'monthly' && leftAfter < 0 && (
-        // 월급을 넘으면 회색 글자 버튼 ‘월급 고치기’ → W-01 월급 금액 시트(3b)
-        <button
-          type="button"
-          className="hg-btn hg-btn--link"
-          style={{ alignSelf: 'flex-start' }}
-          onClick={() => nav(`${salaryPaths.plan}?income=1`)}
-        >
-          {copy.fixIncome}
-        </button>
-      )}
-      {f === 'name' && (
-        <ShortText
-          label={title}
-          value={curName}
-          onChange={setName}
-          max={20}
-          error={curName.trim() ? undefined : copy.nameRequired}
-        />
-      )}
-      {/* 2026-12-03 사용자 결정: 저축·투자에도 메모 한 줄(비우고 저장하면 지움) */}
-      {f === 'memo' && (
-        <ShortText
-          label={title}
-          value={curMemo}
-          onChange={setMemo}
-          max={MEMO_MAX}
-          placeholder={copy.memoPlaceholder}
-        />
-      )}
-      {conflict && (
-        <ConflictChoice
-          title={copy.conflictQ}
-          body={copy.conflictBody(partner)}
-          mine={{ label: copy.conflictMine, value: show({ ...g, ...current }) }}
-          theirs={{ label: copy.conflictTheirs(partner), value: show(conflict.current) }}
-          busy={busy}
-          onMine={() => void send(conflict.patch, conflict.text, true).then(() => back())}
-          onTheirs={() => {
-            setConflict(null);
-            void refresh().then(back);
-          }}
-        />
-      )}
+    />
+  ) : null;
+  return (
+    <>
+      <FormScreen
+        title={title}
+        onBack={() => leaveAsk.tryLeave(dirty, back)}
+        primary={{
+          label: copy.saveEdit,
+          disabled:
+            !changed ||
+            (f === 'monthly' &&
+              (curMonthly === null || curMonthly % 10_000 !== 0 || !stored || over.blocked)) ||
+            (f === 'name' && !curName.trim()),
+          loading: busy,
+        }}
+        onSubmit={() => void submit()}
+      >
+        <FormSection title={question} aside={help}>
+          {f === 'monthly' && (
+            <FormAmount
+              label={question}
+              sheetTitle={question}
+              value={curMonthly}
+              onChange={(v) => setMonthly(v)}
+              // 2026-12-07 사용자 결정: 매달 모을 금액 0원 불가
+              // 2026-12-03 ‘공통 인풋 규칙’: 1만 원 단위가 아니면 읽기 줄 자리에 빨간 안내
+              error={
+                curMonthly !== null && curMonthly % 10_000 !== 0 ? copy.tenThousandUnit : undefined
+              }
+            />
+          )}
+          {f === 'monthly' && leftAfter < 0 && (
+            // 월급을 넘으면 회색 글자 버튼 ‘월급 고치기’ → W-01 월급 금액 시트(3b)
+            <button
+              type="button"
+              className="hg-btn hg-btn--link"
+              style={{ alignSelf: 'flex-start' }}
+              onClick={() => nav(`${salaryPaths.plan}?income=1`)}
+            >
+              {copy.fixIncome}
+            </button>
+          )}
+          {f === 'name' && (
+            <ShortText
+              label={question}
+              value={curName}
+              onChange={setName}
+              max={20}
+              error={curName.trim() ? undefined : copy.nameRequired}
+            />
+          )}
+          {/* 2026-12-03 사용자 결정: 저축·투자에도 메모 한 줄(비우고 저장하면 지움) */}
+          {f === 'memo' && (
+            <ShortText
+              label={question}
+              value={curMemo}
+              onChange={setMemo}
+              max={MEMO_MAX}
+              placeholder={copy.memoPlaceholder}
+            />
+          )}
+        </FormSection>
+      </FormScreen>
+      {conflictModal}
       {leaveAsk.modal}
-    </QuestionLayout>
+    </>
   );
 }

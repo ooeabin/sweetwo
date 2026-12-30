@@ -278,7 +278,7 @@ test('자산·부채 목록: 통장 역할 배지 없음, 투자 묶음 줄, 정
   await expect(sortBtn('이름순, 내림차순')).toBeVisible();
 });
 
-test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 금액 수정, 삭제 확인창', async ({
+test('자산·부채 목록 → 상세: 묶음, 금액 수정, 삭제 확인창(파트너 합계만 줄은 2026-12-30 없앰)', async ({
   page,
 }) => {
   test.setTimeout(60_000); // 2026-11-30 종류 목록 셋(투자·현금성·예금·적금)을 오가서 길어짐
@@ -293,8 +293,8 @@ test('자산·부채 목록 → 상세: 묶음, 파트너 합계만, 금액 수�
   await page.getByRole('button', { name: /투자 폴더 열기/ }).click();
   await page.goto('/assets/items?grp=invest');
   const invest = page.getByRole('region', { name: '투자' });
-  await expect(invest).toContainText('예빈님 자산 2개');
-  await expect(invest).toContainText('4,400,000원');
+  // 2026-12-30: 파트너 ‘총액만’ 합계 줄(“예빈님 자산 2개”)은 없앰
+  await expect(invest).not.toContainText('예빈님 자산 2개');
   await axe(page);
   await page.goto('/assets/items?grp=cash');
   // 2026-12-21 사용자 결정 “파일 내에서 구분”: 공동 명의는 파일 그림 위 프로필 사진 둘로 보여 준다

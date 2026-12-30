@@ -190,13 +190,9 @@ export function CheckLine({
   ) : undefined;
   // 상태 줄(W-02, 2026-11-23 C안): 할 일은 이름 앞 점 + ›, 끝남은 slate + ✓, 건너뜀은 취소선 + –, 때가 아니면 보통 글자
   const button = sub !== undefined;
-  // 자동 줄이 나가는 날 전이면 아직 때가 아님(점 없음, 보조 줄에 날짜)
-  const early = !!line.auto && !!line.auto_due && line.auto_due > todayKst();
-  const waiting = !shownDone && !skipped && (readOnly || early);
+  // 2026-12-02 자동 줄을 없애 모든 줄을 사람이 확인한다(자동 줄 분기는 2026-12-30 ‘없앤 개념 정리’로 지움)
+  const waiting = !shownDone && !skipped && readOnly;
   const tone = skipped ? 'skipped' : shownDone ? 'done' : waiting ? 'wait' : 'go';
-  const autoNote = early
-    ? copy.waitAuto(copy.payday(Number((line.auto_due ?? '').slice(8, 10))))
-    : undefined;
   // 보기만 줄(남의 몫 손 줄, 줄 주인 4번): 끝난 줄만 “완료”
   // (2026-12-18 사용자 결정 “‘대기’ 문구는 빼자”: 아직 안 한 줄은 글자를 두지 않는다)
   const statusMeta = viewOnly
@@ -207,9 +203,7 @@ export function CheckLine({
         : undefined
     : skipped
       ? copy.skippedMeta
-      : shownDone && line.auto && !line.checked_by
-        ? copy.autoSent
-        : (autoNote ?? sub);
+      : sub;
   // 2026-12-18 사용자 결정 “금액이 바뀐 경우는 리스트에서 어떻게 표현해 주지”:
   // 금액 자리는 실제 금액 하나만 두고, 이름 아래 보조 줄에 계획 금액(사유를 적었으면 뒤에 이어서)
   const changedAmount =
@@ -217,8 +211,7 @@ export function CheckLine({
       ? copy.plannedWas(money(line.planned, masked), lineNote(line))
       : undefined;
   const meta = changedAmount ?? (button ? statusMeta : checkMeta);
-  // 자동 줄은 자동 확인된 뒤에도 시트에서 건너뜀·다른 금액으로 바꿈(20 W-02 5번, 2026-11-13)
-  const open = (!done || !!line.auto) && !readOnly && !viewOnly;
+  const open = !done && !readOnly && !viewOnly;
   // 상태 줄은 체크한 줄도 시트로 ‘체크 풀기’(2026-11-19)
   const unlockable = button && done && !readOnly && !viewOnly;
   const canSheet = !!((open && (onOtherAmount || button)) || unlockable);
@@ -228,8 +221,6 @@ export function CheckLine({
       ? copy.doneLabel(said, amount, canSheet)
       : tone === 'skipped'
         ? copy.skippedRowLabel(said, amount, canSheet)
-        : tone === 'wait' && autoNote
-          ? copy.waitLabel(said, amount, autoNote)
           : copy.goLabel(said, amount);
   const pick = (f: () => void) => () => {
     setSheet(false);
@@ -261,7 +252,7 @@ export function CheckLine({
         /* 2026-12-14 ADR 0014 결정 3(사용자 결정 ‘체크할 때마다 컨펌창’): 체크 칸을 눌러도 바로 저장하지 않고
            줄 시트(확인창)를 연다. 시트가 없는 자리(보기만·지난 사이클)에서만 예전처럼 바로 바뀐다 */
         onToggle={
-          readOnly || viewOnly || early
+          readOnly || viewOnly
             ? undefined
             : canSheet
               ? () => setSheet(true)

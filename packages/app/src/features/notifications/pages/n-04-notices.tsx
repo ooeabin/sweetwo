@@ -1,4 +1,4 @@
-import { formatDateFull, formatMonthDay, kstDateOf, todayKst } from '@sweetwo/core';
+import { formatSlashDow, formatSlashDowYear, kstDateOf, todayKst } from '@sweetwo/core';
 import { Accordion, Button, EmptyState, PageHeader, SkelRows, useDelayed } from '@sweetwo/ui';
 import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -13,7 +13,8 @@ import { copy } from '../copy';
 // 어떤 공지가 나에게 보이는지는 서버가 정함(대상 조건). 빈 상태는 문구만(할 일 버튼 없음).
 const dateOf = (iso: string): string => {
   const d = kstDateOf(iso);
-  return d.slice(0, 4) === todayKst().slice(0, 4) ? formatMonthDay(d) : formatDateFull(d);
+  // 공통 날짜 꼴(2026-12-29 ‘날짜 형식 다 통일’, 2026-12-30 적용): 올해 “10/5(월)”, 다른 해 “2025. 12/30(화)”
+  return d.slice(0, 4) === todayKst().slice(0, 4) ? formatSlashDow(d) : formatSlashDowYear(d);
 };
 
 export function N04Notices() {

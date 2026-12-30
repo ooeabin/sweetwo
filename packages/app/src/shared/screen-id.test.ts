@@ -30,6 +30,10 @@ const REDIRECTS = new Set([
   '/assets/rank/consent/:id?',
   '/assets/trend', // 옛 F-01b(2026-11-30 없앰) → F-01
   '/salary/money-in/:id', // 옛 W-20a 저금에 나눠 넣기(없앰) → W-20b 수입 기록
+  // 2026-12-17 없앤 W-12·W-12a·W-12b 달성 흐름 옛 주소 → W-10(2026-12-30 화면 ID 표에서도 뺌)
+  '/salary/items/:id/achieved',
+  '/salary/items/:id/after',
+  '/salary/items/:id/next',
   '/auth/callback',
   '*',
   '/dev/ui',

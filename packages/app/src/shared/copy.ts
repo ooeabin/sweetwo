@@ -10,7 +10,6 @@ export const sharedCopy = {
   notifKinds: {
     payday: '월 수입날 확인할 게 있을 때',
     shared_change: (name: string) => `${name ? `${name}님이` : '파트너가'} 같이 쓰는 걸 바꿨을 때`,
-    my_allowance: '내 용돈이 바뀌었을 때',
     progress_news: '진행 소식',
     month_us: '매달 우리 둘 소식', // [확인 필요] 3차 검토 D3
   },

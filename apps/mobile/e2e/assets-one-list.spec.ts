@@ -272,7 +272,7 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
   // 2026-12-21 사용자 결정 ‘묶음 폴더’: 폴더 하나 = 묶음 하나, 머리 제목도 묶음 이름
   await page.getByRole('button', { name: /투자 폴더 열기/ }).click();
   await expect(page).toHaveURL(/\/assets\/items\?grp=invest(&who=me)?$/);
-  // 파트너 ‘총액만’ 합계까지 보려면 사람 거르기 없이(내 것 칩으로 들어가면 내 파일만 보인다)
+  // 사람 거르기 없이 폴더 전체(내 것 칩으로 들어가면 내 파일만 보인다)
   await page.goto('/assets/items?grp=invest');
   await expect(page.getByRole('heading', { name: '투자', exact: true }).first()).toBeVisible();
   // 2026-12-21 사용자 결정 “제목이 헤더 제목과 반복됨”: 폴더 하나를 열면 묶음 머리를 두지 않는다
@@ -281,9 +281,8 @@ test('묶음 폴더 → F-02 폴더 열기(머리 = 묶음 이름, 그 묶음 �
   // 폴더 합계는 타일 위 한 줄(2026-12-21)
   await expect(page.locator('.hg-sechead__count')).toHaveText('10,000,000원');
   await expect(invest.getByRole('button', { name: /내 주식/ })).toContainText('6,000,000원');
-  await expect(invest.locator('.hg-listrow', { hasText: '예빈님 자산 2개' })).toContainText(
-    '4,000,000원',
-  );
+  // 2026-12-30 ‘없앤 개념 정리’: 파트너 ‘총액만’ 합계 줄은 없다(공개 범위 기능을 없앤 뒤 남아 있던 잔재)
+  await expect(invest.locator('.hg-listrow', { hasText: '예빈님 자산' })).toHaveCount(0);
   await expect(invest.locator('.hg-gainrow')).toContainText('안 판 수익');
   // 2026-12-21 사용자 결정 “파일 내에서 구분”: 파일 그림 위에 누구 것인지 작은 프로필 사진
   await expect(invest.locator('.hg-file__who img').first()).toBeVisible();

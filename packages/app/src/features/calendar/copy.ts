@@ -32,7 +32,6 @@ export const copy = {
     goal: (name: string) => `${name} 기한`, // 저금 기한의 달(2026-11-16: 사용할 곳 메모와 같은 ‘사용할 곳’으로 보여 ‘기한’으로)
     maturity: (name: string) => `${name} 만기`,
     // 날짜 없는 사람의 자동 줄(2026-11-14 R6). 지난 날은 자동 확인 [확인 필요]
-    auto: (name: string) => `${name} 자동으로 나가요`,
     autoDone: (name: string) => `${name} 자동으로 나갔어요`,
     /** 홈 ‘다가오는 날’ 상자 짧은 줄(“월세 1일”, 2026-11-20) [확인 필요] */
     autoShort: (name: string, day: number) => `${name} ${day}일`,
@@ -99,7 +98,6 @@ export const copy = {
   memoAmount: (amount: string) => amount,
   prepare: '준비하기',
   nextCare: '다음 경조사', // [확인 필요] 화면 읽기용
-  gifted: '선물 기록',
   overdue: '지남',
   recordNow: '기록하기',
 

@@ -56,10 +56,10 @@ test('공지 목록: 노출 중 + 지난 공지(최근 순), 줄 = 제목 + 날�
   const rows = page.locator('.hg-acc__q');
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText('10월 20일 새벽 점검');
-  await expect(rows.nth(0)).toContainText('10월 5일');
+  await expect(rows.nth(0)).toContainText('10/5(월)');
   await expect(rows.nth(0)).toContainText('새 공지'); // 안 읽음(화면 읽기 글자)
   await expect(rows.nth(1)).toContainText('새 기능 안내');
-  await expect(rows.nth(1)).toContainText('9월 1일 (끝난 공지)');
+  await expect(rows.nth(1)).toContainText('9/1(화) (끝난 공지)');
   await expect(rows.nth(1).locator('.hg-acc__dot')).toHaveCount(0); // 지난 공지는 점 없음
   // 펼치기 전 본문은 숨김, 누르면 보임(줄바꿈 그대로) + 읽음이라 점이 꺼짐
   await expect(page.getByText('오전 2시부터 4시까지')).toBeHidden();

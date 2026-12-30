@@ -69,7 +69,6 @@ export const copy = {
   // 파트너 월급 줄(내 월급 줄 아래 보기만, 2026-11-15 3차 검토: 내 것 먼저) [확인 필요]
   partnerSalaryRow: (name: string) => `${name}님 월 수입`,
   salaryModeValue: { separate: '월 수입은 각자 써요', joint: '월 수입을 합쳐서 써요' }, // [확인 필요]
-  planDay: '월 수입날 확인 목록 만드는 날',
   lastDay: '말일',
   paydayCustom: '다른 날 직접 입력하기', // 2026-11-25 A안(O-32와 같음)
   paydayRange: '1~31 사이로 입력해 주세요',
@@ -98,10 +97,7 @@ export const copy = {
   payday: '월 수입날',
   salarySaved: '월 수입을 바꿨어요', // [확인 필요]
 
-  // S-11d 월급날 확인 목록 만드는 날
-  planDayQ: '월 수입날 확인 목록을 언제 만들까요?', // [확인 필요]
   paydayOf: (name: string, d: string) => `${name} 월 수입날 ${d}`,
-  planDaySaved: '월 수입날 확인 목록 만드는 날을 바꿨어요', // [확인 필요]
 
   nextPayday: '다음 월 수입날',
 
@@ -229,30 +225,6 @@ export const copy = {
   send: '연결 해제 요청하기', // [확인 필요]
   sent: (name: string) => `${name}님에게 연결 해제를 요청했어요`, // [확인 필요]
 
-  // 자산 공개 이름(내 정보 내보내기)
-  vis: { all: '모두 보여 주기', sum: '총액만 보여 주기', private: '숨기기' } as Record<
-    string,
-    string
-  >,
-  visDefault: '새 항목 기본값',
-  visDefaultSub: '내 자산·내 부채', // [확인 필요]
-  visApplyAll: (n: number) => `이미 있는 항목 ${n}개도 바꿀까요?`,
-  visAll: '모두 바꾸기',
-  visNewOnly: '새 항목만',
-  visFixed: [
-    // 기획서 25 S-13 2번 “월급을 합쳐서 쓰면 월급 계획은 늘 같이 봐요” 등
-    '월 수입을 합쳐서 쓰면 월 수입 계획은 늘 같이 봐요',
-    '우리 둘 저축·투자와 공동 명의 항목은 늘 같이 봐요', // [확인 필요] 2026-11-08 ADR 0007
-    '경조사는 늘 같이 봐요',
-  ],
-  visFixedTitle: '항상 함께 보는 것', // [확인 필요]
-  visMine: '내 항목', // [확인 필요]
-  visNone: '내 명의 항목이 없어요',
-  visGoals: '내 저축·투자', // [확인 필요]
-  goalVis: { all: '모두 보여 주기', amount: '총액만 보여 주기' } as Record<string, string>,
-  visDebt: '부채', // [확인 필요] 항목 이름표
-  visLabel: (name: string) => `${name} 공개 범위`,
-
   // S-21 휴지통
   trash: '휴지통',
   trashNote: '지운 항목은 30일 뒤 완전히 지워져요',
@@ -334,7 +306,7 @@ export const copy = {
       care: '경조사.csv',
     },
     heads: {
-      assets: ['이름', '종류', '명의', '금액', '넣은 원금', '만기일', '공개 범위', '마지막 갱신일'],
+      assets: ['이름', '종류', '명의', '금액', '넣은 원금', '만기일', '마지막 갱신일'],
       debts: ['이름', '종류', '명의', '잔액', '금리', '월 상환액', '만기일'],
       goals: ['이름', '상태', '매달 모을 금액'],
       splits: ['사람', '항목 종류', '항목 이름', '금액'],
@@ -580,20 +552,7 @@ export const copy = {
   untilBefore: '시작하는 달부터 고를 수 있어요', // [확인 필요]
   salaryScheduledToast: (y: number, m: number) => `${y}년 ${m}월부터 바꿀게요`, // [확인 필요]
 
-  // S-13 공개 범위(③ 자산·부채, ④ 순위, 2026-11-30 ①·② 없앰) [확인 필요]
-  assetsTitle: '자산·부채',
-  assetVis: { all: '모두 보여 주기', sum: '총액만 보여 주기', private: '숨기기' } as Record<
-    string,
-    string
-  >,
-  /** 설정 홈(S-10) 공개 범위 줄 값(25 S-10 v3) [확인 필요] */
-  assetVisShort: { all: '모두', sum: '총액만', private: '숨기기' } as Record<string, string>,
-  assetVisHelp: {
-    sum: '항목은 안 보이고 총액에만 더해요',
-    private: '파트너에게는 총액에도 안 더해요', // 2026-11-13 H3 [확인 필요]
-  } as Record<string, string>,
-  assetDefaultNone: '아직 안 골랐어요', // [확인 필요] 처음 자산을 입력하기 전
-  // S-13 ④ 자산 순위 같이 보기(스위치·요청 대기·늘 같이 보는 것 안내)는 2026-12-30 ‘순위 개인 동의’로 화면째 없앰
+  // S-13 공개 범위 문구는 2026-12-22(자산 공개 범위)·2026-12-30(순위 개인 동의)으로 화면째 없앰
 
   // S-14 알림 종류(18 P-11 표와 같은 목록, 2026-11-29 P-11과 한 벌: shared/copy.ts notifKinds)
   kinds: sharedCopy.notifKinds,

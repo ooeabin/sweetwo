@@ -58,7 +58,6 @@ import {
   S01Guides,
   S02ChecklistItem,
   S03Guide,
-  S11dPlanDay,
   S11cSalary,
   S11gMarriage,
   S11hWeddingDate,
@@ -486,16 +485,6 @@ export const routes: RouteObject[] = [
         path: '/settings/me/photo',
         element: <Navigate to="/settings/me" replace />,
       }, // 이전 프로필 사진 주소
-      {
-        path: '/settings/me/plan-day',
-        element: (
-          <RequireAccount>
-            <OnboardingGate>
-              <S11dPlanDay />
-            </OnboardingGate>
-          </RequireAccount>
-        ),
-      }, // S-11d 월급날 확인 목록 만드는 날
       {
         path: '/settings/me/salary',
         element: (

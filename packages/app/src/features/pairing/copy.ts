@@ -80,11 +80,7 @@ export const copy = {
   // P-02a 혼자 쓰던 기록 옮기기
   moveTitle: '내 정보만 옮겨요',
   paydayDay: (d: number) => `${d}일`,
-  moveVisLabel: (name: string) => `${name} 공개 범위`,
-  moveVis: { all: '모두 보여 주기', sum: '총액만 보여 주기', private: '숨기기' } as Record<
-    string,
-    string
-  >, // 2026-11-09 3단계
+  moveHidden: '파트너에게 숨김', // 2026-12-30 ‘없앤 개념 정리’: 공개 범위 고르기 대신, 이미 숨긴 항목만 표시
   moveNone: '옮길 정보가 없어요',
   moveDo: '옮겨요', // [확인 필요] 옮길 항목 묶음 이름(2026-11-03)
   moveSalaryLabel: '월 수입',

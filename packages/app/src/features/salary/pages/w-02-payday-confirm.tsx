@@ -49,7 +49,6 @@ import { CheckLine, checkToast, goalLineName, isPast, lineName } from '../check-
 import { PersonDot } from '../../../shared/person';
 import { copy, savingLineArt, spendLineArtOf } from '../copy';
 import {
-  autoDayText,
   baseDayOf,
   cycleName,
   firstPaydayOf,
@@ -72,7 +71,6 @@ import { IncomeLine } from '../money-in-rows';
 import { SalaryLoadError, SalaryLoading, useSalaryTitle } from '../salary-tab';
 import { useSavingItems } from '../saving';
 import { LastMonthNote, lateLines, lateOpen } from './w-02-last-month';
-import { W02aOtherAmount } from './w-02a-other-amount';
 import { useBackOr } from '../../../shared/back-or';
 
 // W-02 월급날 확인(20 ‘월급 탭 v2.2’ W-02, ADR 0009 결정 2) = 월급 탭 첫 화면 ‘이번 달’.
@@ -205,23 +203,7 @@ export function W02PaydayConfirm() {
     id === meId ? (me.data?.nickname ?? '') : (partner.data?.nickname ?? null);
   const goalName = goalLineName(goals.data);
 
-  // W-02a 다른 금액(기록 상태 other). 체크 안 한 줄·건너뛴 줄, 자동 줄은 자동 확인 뒤에도(20 W-02 5번)
   const shownList = ago > 0 ? (past.data?.[ago - 1] ?? list) : list;
-  const otherId = (loc.state as { other?: string } | null)?.other;
-  const other = otherId
-    ? shownList?.pay_check_line.find((l) => l.id === otherId && (l.state !== 'checked' || l.auto))
-    : undefined;
-  if (other)
-    return (
-      <W02aOtherAmount
-        line={other}
-        name={lineName(other, goalName)}
-        goalName={other.kind === 'saving' ? goalName(other.goal_id) : undefined}
-        personName={personName}
-        entry="w02"
-        onClose={goBack}
-      />
-    );
 
   // 2026-12-18 사용자 결정 “가운데 정렬”: 비었을 때 한 줄은 종이 자리 가운데에
   const emptyNote = (text: string) => (
@@ -366,13 +348,9 @@ export function W02PaydayConfirm() {
     const visiblePreview = ordered.filter(
       (line) => selectedOwner === 'together' || line.user_id === null || showOwner(line.user_id),
     );
-    // 보조 줄 날짜 = 그 줄이 실제로 나가는 날(자동 줄은 나가는 날, 손 줄은 월급날, 2026-11-23 C안)
-    const noteOf = (l: (typeof preview)[number]) =>
-      l.auto_pay
-        ? l.auto_day !== null
-          ? copy.waitAuto(autoDayText(l.auto_day))
-          : copy.previewAuto
-        : firstDay
+    // 보조 줄 날짜 = 월급날(2026-11-23 C안. 자동 줄 분기는 2026-12-30 지움)
+    const noteOf = () =>
+      firstDay
           ? copy.waitManual(copy.payday(Number(firstDay.slice(8, 10))))
           : undefined;
     return frame(
@@ -424,7 +402,7 @@ export function W02PaydayConfirm() {
               <TransferRow
                 key={l.id}
                 label={previewName(l)}
-                meta={noteOf(l)}
+                meta={noteOf()}
                 amount={money(l.amount, masked)}
                 done={false}
                 checkLabel={copy.previewCheck(previewName(l))}
@@ -455,7 +433,7 @@ export function W02PaydayConfirm() {
   // 남의 몫 손 줄은 같은 목록에 보기만(20 ‘월급 탭 v3’ 줄 주인 4번). 칩 숫자·다 확인 상태는 내 줄만 셈
   const mineOpt = { ownerId: owner, meId: meId ?? '' };
   // 2026-12-02 자동 줄을 없애 모든 줄이 사람이 확인하는 줄
-  const mineLines = shown.pay_check_line.filter((l) => l.auto || lineIsMine(l, mineOpt));
+  const mineLines = shown.pay_check_line.filter((l) => lineIsMine(l, mineOpt));
   // 줄 주인 꼬리표: 저축·투자는 저금 항목 주인, 그 밖은 줄 주인. 용돈 줄은 이름에 사람이 있어 없음
   const ownerOf = (l: PayCheckLine) =>
     l.kind === 'saving'
@@ -472,7 +450,7 @@ export function W02PaydayConfirm() {
   const finished = late ? null : doneState(mineLines);
   // 2026-12-14 ADR 0014 결정 4(사용자 결정 “마지막 체크를 할 때는 이번 달 결산이 완료된다 안내 → 광고 → 결산표”):
   // 마지막 남은 줄을 확인하면 결산 안내를 띄우고, ‘결산표 보기’를 누르면 광고(건너뛸 수 있음) 뒤 W-21로 간다
-  const myWaiting = mineLines.filter((l) => l.state === 'wait' && !l.auto);
+  const myWaiting = mineLines.filter((l) => l.state === 'wait');
   const lastLineId = myWaiting.length === 1 ? myWaiting[0]?.id : undefined;
   const openClose = async () => {
     setClosed(false);
@@ -556,7 +534,7 @@ export function W02PaydayConfirm() {
   const row = (l: PayCheckLine, o?: { name?: string; noArt?: boolean; noOwner?: boolean }) => {
     const lineOpen = !readOnly && (!lateIds || lateIds.has(l.id));
     // 남의 몫 손 줄: 점 없이 상태 글자만(“대기” / “완료”), 시트 없음
-    const view = !l.auto && !lineIsMine(l, mineOpt);
+    const view = !lineIsMine(l, mineOpt);
     const showOwnerTag = !hasPartner || selectedOwner === 'together';
     return (
       <CheckLine
@@ -573,7 +551,7 @@ export function W02PaydayConfirm() {
         // 2026-12-18 사용자 결정 “전체 탭에서는 파트너도 체크박스 비활성화된 채로(정렬 때문에)”
         keepCheck={hasPartner && selectedOwner === 'together'}
         readOnly={!lineOpen}
-        sub={l.auto ? copy.previewAuto : ''}
+        sub=""
         // 2026-12-18 사용자 결정: 화면을 넘기지 않고 시트 안에서 금액·사유를 받아 바로 확인한다
         onOtherAmount={
           !lineOpen
