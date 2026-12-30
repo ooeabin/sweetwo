@@ -34,7 +34,6 @@ export const savingPaths = {
 
 // v2.2 같이 모으기와 돈 기록(20 ‘월급 탭 v2.2’, PR 10). 서버 알림 링크와 core pickTopTask가 같은 주소를 씀
 export const togetherPaths = {
-  adjust: (id: string) => `/salary/items/${id}/adjust`, // W-10b
   notes: (id: string) => `/salary/items/${id}/notes`, // W-14(저금)
   note: (id: string, note: string) => `/salary/items/${id}/notes/${note}`, // W-14a(note = 'new' 또는 메모 id)
   moneyIn: '/salary/money-in', // W-20

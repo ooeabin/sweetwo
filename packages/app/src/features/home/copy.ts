@@ -39,7 +39,6 @@ export const copy = {
   // ADR 0014로 다가오는 사이클 목록을 **미리** 만들어 월 수입날 전에도 이 띠가 뜬다. 그때는 월 수입날이라고
   // 하지 않고 날짜를 말한다. 개수는 ‘확인할 항목 n건’으로(2026-12-16 사용자 결정, 같은 날 ‘확인할 건 n개’에서 다시 다듬음)
   monthPayday: (n: number) => `월 수입날이에요. 확인할 항목 ${n}건`,
-  monthAutoOnly: '이번 달은 자동으로 나가는 것뿐이에요',
   autoNext: (day: number, n: number) => `${day}일에 ${n}개 나가요`,
   monthReview: (start: string, n: number) => `${formatMonthDay(start)} 월 수입, 확인할 항목 ${n}건`,
   lateLeft: (n: number) => `지난달 확인할 항목 ${n}건`,
@@ -61,10 +60,8 @@ export const copy = {
   // 띠 5c(2026-11-20): 홈을 열면 W-12로 넘어가던 것을 대신함 [확인 필요]
   // 띠 11a(2026-11-20): 모으는 저금이 하나도 없는데 그만 모은 것이 있을 때 [확인 필요]
   taskNextGoal: '다음엔 뭘 모을까요?', // [확인 필요]
-  taskAutoPick: '자동으로 나가는 걸 골라 주세요',
   taskPush: '월 수입날 아침에 알려 드릴까요?',
   taskPushNoDate: '경조사 일주일 전에 알려 드릴까요?',
-  taskReconcile: '통장 잔액과 모은 금액을 맞춰 볼까요?',
   taskInvite: '같이 모을 사람을 초대해 보세요',
   inviteNow: '초대하기',
   // 띠 5b 월급날 확인(2026-11-17): 문장은 위 monthPayday·monthReview·lateLeft, 이동 글자는 goCheck
@@ -125,7 +122,6 @@ export const copy = {
   // 2026-12-14 사용자 결정 “월 수입 체크는 건수만, 계획 없을 때는 -”: 확인 목록에 줄이 0개(계획 없음)일 때
   // 긴 행동 문구 대신 ‘-’. 누르면 그대로 W-02(계획 없으면 빈 상태 안내)로 간다
   emptyShort: '아직 확인할 항목이 없어요',
-  autoShort: '자동으로 나가요',
   firstShort: (date: string | null) => (date ? `${formatMonthDay(date)}부터` : '첫 월 수입날부터'),
   // 날짜 없는 사람(H-13 기간)을 이 줄에 담음
   periodNoneShort: '수입 추가하기',

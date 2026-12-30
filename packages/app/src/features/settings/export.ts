@@ -3,7 +3,7 @@ import { assetGroup, formatDot, savingState, toCsv, todayKst } from '@sweetwo/co
 import { copy } from './copy';
 
 // S-18 내보내기(엑셀 CSV, zip 하나에 시트별, 25 S-18). 범위: 내 데이터(내 명의 항목, 내 월급 계획·체크리스트, 내가 쓴 기록)
-// / 공동 데이터(공동 항목·저금 항목·월급 계획·체크리스트·경조사 + 파트너 항목은 공개 범위대로: 전체 공개는 행, 합계만은 합계 한 줄).
+// / 공동 데이터(공동 항목·저금 항목·월급 계획·체크리스트·경조사 + 파트너 항목 중 보이는 것. 2026-12-30 ‘총액만’ 합계 줄·공개 범위 열은 없앰).
 // 서프라이즈·비공개는 서버(RLS)가 이미 거름. 사진은 빠짐.
 
 export type Scope = 'mine' | 'joint';
@@ -26,19 +26,6 @@ export function buildExport(
     scope === 'mine'
       ? a.owner === 'person' && a.owner_user_id === n.myId
       : a.owner === 'joint' || (a.owner_user_id !== n.myId && a.visibility === 'all');
-  // 파트너 ‘합계만’ 항목은 합계 한 줄
-  const partnerSum = (side: 'asset' | 'debt') =>
-    scope === 'joint'
-      ? d.assets
-          .filter(
-            (a) =>
-              a.side === side &&
-              a.owner === 'person' &&
-              a.owner_user_id !== n.myId &&
-              a.visibility === 'sum',
-          )
-          .reduce((t, a) => t + a.amount, 0)
-      : 0;
   const upd = (s: string | null) => (s ? formatDot(todayKst(new Date(s))) : '');
 
   const assets = d.assets.filter((a) => a.side === 'asset' && inScope(a));
@@ -49,22 +36,8 @@ export function buildExport(
     a.amount,
     a.principal,
     a.maturity_date,
-    copy.vis[a.visibility],
     upd(a.updated_at),
   ]);
-  const ps = partnerSum('asset');
-  if (ps)
-    assetRows.push([
-      copy.ex.partnerSum(n.partnerName),
-      '',
-      n.partnerName,
-      ps,
-      null,
-      null,
-      copy.vis.sum,
-      '',
-    ]);
-
   const debts = d.assets.filter((a) => a.side === 'debt' && inScope(a));
   const debtRows = debts.map((a) => [
     a.name,
@@ -75,10 +48,6 @@ export function buildExport(
     a.monthly_payment,
     a.maturity_date,
   ]);
-  const pd = partnerSum('debt');
-  if (pd)
-    debtRows.push([copy.ex.partnerSum(n.partnerName), '', n.partnerName, pd, null, null, null]);
-
   const files = [
     { name: copy.ex.files.assets, text: toCsv(copy.ex.heads.assets, assetRows) },
     { name: copy.ex.files.debts, text: toCsv(copy.ex.heads.debts, debtRows) },
