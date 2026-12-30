@@ -29,7 +29,7 @@ const CASES: [string, string, (p: Page) => ReturnType<Page['getByText']>, RegExp
   [
     '빠르게 입력하기',
     '/assets/quick',
-    (p) => p.getByText('큰 항목만 빠르게 입력해 볼까요?'),
+    (p) => p.getByRole('heading', { name: '빠르게 입력하기' }),
     /\/assets$/,
   ],
   ['자산 추가', '/assets/new', (p) => p.getByRole('heading', { name: '자산 추가' }), /\/assets$/],

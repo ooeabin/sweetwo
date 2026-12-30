@@ -725,7 +725,8 @@ export const copy = {
   noteDue: (date: string) => date,
   notBeforeToday: '오늘부터 고를 수 있어요', // [확인 필요]
   // W-20 수입 추가하기
-  moneyInAddTitle: '추가 수입이 있나요?',
+  moneyInAddTitle: '수입 추가', // 2026-12-30 승인 시안: 한 화면 입력 머리 제목(예전 질문 “추가 수입이 있나요?”)
+  moneyInEditTitle: '수입 고치기', // W-20b ‘고치기’로 열었을 때(예전엔 금액 질문이 제목)
   moneyInQ: '얼마를 받았어요?',
   moneyInDate: '받은 날', // [확인 필요]
   moneyInFuture: '오늘이나 지난 날만 고를 수 있어요',
