@@ -47,11 +47,10 @@ describe('경조사 그림 키', () => {
     expect(careArtKey({ kind: 'birthday', art_key: 'wallet' })).toBe('cake');
   });
   it('금융 일정은 종류별 고정 4개, 확인 목록·자동 줄은 그림 없음', () => {
-    expect(MONEY_ART_KEYS).toHaveLength(4);
+    expect(MONEY_ART_KEYS).toHaveLength(3);
     expect(moneyArtKey('payday')).toBe('wallet');
     expect(moneyArtKey('maturity')).toBe('vault');
     expect(moneyArtKey('goal')).toBe('flag-pennant');
-    expect(moneyArtKey('note')).toBe('receipt');
     expect(moneyArtKey('review')).toBeNull();
   });
 });

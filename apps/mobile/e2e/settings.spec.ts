@@ -557,9 +557,9 @@ test('연결 해제 요청(S-12a·c): 지워지는 것, “연결 해제” 입�
   await expect(page.getByText('예빈님이 확인하거나 14일이 지나면 해제돼요')).toBeVisible();
   await expect(page.getByText(/30일 안에는 다시 연결/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: '데이터 내보내기' })).toBeVisible();
-  // 데이터 내보내기 → S-18, 뒤로 = 이 화면(S3-07)
+  // 데이터 내보내기 → S-18a(2026-12-30 S-18에서 떼어 냄), 뒤로 = 이 화면(S3-07)
   await page.getByRole('button', { name: '데이터 내보내기' }).click();
-  await expect(page).toHaveURL(/\/settings\/data$/);
+  await expect(page).toHaveURL(/\/settings\/data\/export$/);
   await page
     .getByRole('button', { name: /연결 해제|뒤로/ })
     .first()
@@ -877,7 +877,11 @@ test('데이터(S-18): 내보내기 zip, 사용 기록 보내기, 휴지통 개�
   myStock(db, { visibility: 'all' });
   await page.goto('/settings/data');
   await expect(page.getByRole('button', { name: /휴지통/ })).toContainText('0개');
-  await expect(page.getByText(/사진은 내보내기에 들어가지 않아요/)).toBeVisible();
+  // 2026-12-30 승인 시안: S-18은 목록(내보내기 › / 휴지통 / 사용 기록 / 계정 삭제), 보조 문구 없음
+  await expect(page.getByRole('button', { name: '데이터 내보내기' })).toBeVisible();
+  await expect(page.getByText('사진은 내보내기에 들어가지 않아요')).toHaveCount(0);
+  await expect(page.getByText('앱을 고치는 데만 써요')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '내보내기', exact: true })).toHaveCount(0);
   await axe(page);
   const toggle = page.getByRole('switch', { name: '사용 기록 보내기' });
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
@@ -902,7 +906,8 @@ test('데이터(S-18): PDF 요약(자산 요약 + 연간 요약)', async ({ page
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   myStock(db, { visibility: 'all' });
-  await page.goto('/settings/data');
+  await page.goto('/settings/data/export');
+  await expect(page.getByRole('heading', { name: '데이터 내보내기' })).toBeVisible();
   await page.getByRole('radio', { name: 'PDF 요약' }).click();
   await expect(page.getByRole('radio', { name: 'PDF 요약' })).toBeChecked();
   await axe(page);
@@ -927,6 +932,10 @@ test('계정 삭제(S-18b) → 로그아웃, 다시 로그인하면 삭제 취�
   await page.goto('/settings/data');
   await page.getByRole('button', { name: /계정 삭제/ }).click();
   await expect(page).toHaveURL(/\/settings\/data\/delete$/);
+  // 2026-12-30 승인 시안: 한 화면 입력(머리 제목 + 묶음 “계정을 삭제하면”), 아래 ‘데이터 내보내기’ 보조 + 빨간 삭제
+  await expect(page.getByRole('heading', { name: '계정 삭제' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '계정을 삭제하면' })).toBeVisible();
+  await expect(page.locator('.hg-stickybar--pair .hg-btn--secondary')).toHaveText('데이터 내보내기');
   await expect(page.getByText('내 명의 항목 1개는 지워져요')).toBeVisible();
   await expect(page.getByText('같이 쓰던 데이터도 모두 지워져요')).toBeVisible();
   await expect(page.getByText('30일 안에 다시 로그인하면 복구돼요')).toBeVisible();
@@ -984,7 +993,10 @@ test('도움말(S-20) 검색 → 문의하기(S-19a) → 내 문의, 열람 동�
 
   // 문의하기
   await expect(page).toHaveURL(/\/settings\/help\/inquiry$/);
-  await page.getByRole('button', { name: /분류/ }).click();
+  // 2026-12-30 승인 시안: 한 화면 입력 — 묶음 ‘분류’(한 줄 + 시트) ‘내용’, 보조 문구 없음
+  await expect(page.getByRole('heading', { name: '문의하기' })).toBeVisible();
+  await expect(page.getByText('금액이나 계좌번호는 입력하지 않아도 돼요')).toHaveCount(0);
+  await page.getByRole('button', { name: /^분류,/ }).click();
   await page
     .getByRole('dialog', { name: '분류' })
     .getByRole('radio', { name: '우리 둘 연결' })
@@ -1217,8 +1229,8 @@ test('계정 삭제(S-18b) ‘데이터 내보내기’ → 내보내면 S-18b�
   seed(db);
   await page.goto('/settings/data/delete');
   await page.getByRole('button', { name: '데이터 내보내기' }).click();
-  await expect(page).toHaveURL(/\/settings\/data\?from=delete$/);
-  await expect(page.getByRole('button', { name: '계정 삭제', exact: true }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/settings\/data\/export\?from=delete$/);
+  await expect(page.getByRole('button', { name: '내보내기', exact: true })).toBeVisible();
   // 웹 본인 확인(다시 로그인) 뒤 돌아온 것처럼
   const dl = page.waitForEvent('download');
   await page.goto('/settings/data?export=joint&format=csv&from=delete');

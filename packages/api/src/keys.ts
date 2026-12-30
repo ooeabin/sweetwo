@@ -78,8 +78,6 @@ export const qk = {
   goalMoves: (id: string) => ['goal_move', id] as const,
   goalMoveReasons: (id: string) => ['goal_move', id, 'reasons'] as const,
   /** 사용할 곳 메모(저금 하나, 다가오는 것) */
-  savingNotes: (o: { goalId: string }) => ['saving_note', o.goalId] as const,
-  upcomingNotes: (from: string, to: string) => ['saving_note', 'upcoming', from, to] as const,
   /** 순자산 요약(networth_summary), 순위 미리 보기(networth_rank_pair) */
   networthSummary: ['asset', 'summary'] as const,
   rankPair: ['asset', 'rank_pair'] as const,

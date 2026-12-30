@@ -11,8 +11,6 @@ const TABLE: [RegExp, string][] = [
   [new RegExp(`^/salary/plan/${ID}$`), 'W-01'], // 2026-11-18 W-01은 별도 화면(옛 W-13 저금 목록 /salary/items는 W-01 저축·투자 묶음으로 넘김)
   [/^\/salary\/items\/new(\/[^/]+)?$/, 'W-11'],
   [new RegExp(`^/salary/items/${ID}/edit/${ID}$`), 'W-10a'],
-  [new RegExp(`^/salary/items/${ID}/notes$`), 'W-14'],
-  [new RegExp(`^/salary/items/${ID}/notes/${ID}$`), 'W-14a'],
   [new RegExp(`^/salary/items/${ID}$`), 'W-10'],
   [/^\/salary\/money-in$/, 'W-20'],
   [/^\/salary\/money-in\/list$/, 'W-20b'],
@@ -50,6 +48,7 @@ const TABLE: [RegExp, string][] = [
   [/^\/settings\/notifications\/quiet$/, 'S-14a'],
   [/^\/settings\/security$/, 'S-15'],
   [/^\/settings\/data$/, 'S-18'],
+  [/^\/settings\/data\/export$/, 'S-18a'],
   [/^\/settings\/data\/delete$/, 'S-18b'],
   [/^\/settings\/about$/, 'S-19'],
   [/^\/settings\/help$/, 'S-20'],

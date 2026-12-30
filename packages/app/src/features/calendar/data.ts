@@ -115,7 +115,6 @@ export function useCalendarData() {
       reviewDay: null,
       maturities: [],
       yearlyGoals: [],
-      notes: [],
     });
   const careList = cares.data ?? [];
   /** 그 달 경조사(날짜, 경조사) */
@@ -168,9 +167,7 @@ export function moneyLine(d: MoneyDate) {
         ? copy.money.review
         : d.kind === 'goal'
           ? copy.money.goal(d.name)
-          : d.kind === 'note'
-            ? copy.money.note(d.name)
-            : copy.money.maturity(d.name);
+          : copy.money.maturity(d.name);
   return { label };
 }
 

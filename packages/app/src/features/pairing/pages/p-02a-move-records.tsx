@@ -101,7 +101,7 @@ export function P02aMoveRecords({
           className="hg-btn hg-btn--link"
           // 사본을 받고 뒤로 = 이 초대(S3-07). 옮기기 화면은 ‘합류하기’를 다시 눌러 열림
           onClick={() =>
-            nav('/settings/data', { state: { back: `/i/${code}`, backLabel: copy.join } })
+            nav('/settings/data/export', { state: { back: `/i/${code}`, backLabel: copy.join } })
           }
         >
           {copy.moveCopy}

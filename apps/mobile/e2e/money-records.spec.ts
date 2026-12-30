@@ -1,6 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
-import { pickDate } from './wheel';
 import {
   chanwoo,
   type MemDb,
@@ -10,7 +9,6 @@ import {
   type SavingDb,
   seed,
 } from './mocks';
-import { fillAmount } from './form';
 
 // v2.2 돈 기록(20 W-20 수입 추가하기, W-10b 바로잡기, W-10c 잔액 맞추기, W-14·W-14a 사용할 곳 메모, ADR 0009 결정 4, F1·F3·G7·G11).
 // 찬우 ‘내 집 마련’(목표 1억 5,000만, 이미 모은 300만). 바로잡기 상대 문구는 찬우·예빈 두 계정(묶음)
@@ -42,7 +40,7 @@ test('W-20 수입 추가하기: 저장하면 수입 기록으로 바로 돌아�
   // 2026-12-18: W-02 수입 줄을 없애 W-20b로 바로 간다
   await page.goto('/salary/money-in/list');
   await page.getByRole('button', { name: /수입 추가하기/ }).click();
-  await expect(page.getByRole('heading', { name: '추가 수입이 있나요?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '수입 추가' })).toBeVisible();
   // 칩은 미리 고른 값 없음, 받은 날은 오늘
   await expect(page.getByRole('button', { name: '상여' })).toHaveAttribute('aria-pressed', 'false');
   await expect(
@@ -93,7 +91,7 @@ test('템플릿에서 수입 추가 후 저장하면 입력한 사람의 수입�
   const recordsUrl = /\/salary\/money-in\/list$/;
   await expect(page).toHaveURL(recordsUrl);
   await page.getByRole('button', { name: '수입 추가하기' }).click();
-  await expect(page.getByRole('heading', { name: '추가 수입이 있나요?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '수입 추가' })).toBeVisible();
   await page.getByLabel('얼마를 받았어요?').fill('1000000');
   await page.getByRole('button', { name: '상여' }).click();
   await page.getByRole('button', { name: '저장하기' }).click();
@@ -130,30 +128,6 @@ test('템플릿에서 수입 추가 후 저장하면 입력한 사람의 수입�
   expect(each.reduce((t, v) => t + won(v), 0)).toBe(incomeSum - plannedSum);
   expect(db.splits[0]?.split_line.find((line) => line.name === '식비')?.amount).toBe(880_000);
   expect(s.moneyIns.at(-1)).toMatchObject({ amount: 1_000_000, kind: 'bonus', owner_user_id: chanwoo.id });
-  expect(s.moves).toEqual([]);
-});
-
-test('W-14 사용할 곳 메모: 추가 → ‘냈어요’는 표시만(2026-12-17 모은 금액 없앰)', async ({ page }) => {
-  const { s } = await open(page, '/salary/items/goal-h/notes');
-  await expect(page.getByRole('heading', { name: '사용할 곳 메모 내 집 마련' })).toBeVisible();
-  await expect(page.getByText('아직 메모가 없어요')).toBeVisible();
-  await page.getByRole('button', { name: '메모 추가' }).click();
-  await page.getByLabel('모은 금액을 어디에 사용할 거예요?').fill('예식장 잔금');
-  await fillAmount(page, '얼마쯤 들어요?', 2_500_000);
-  // 2026-11-24: 날짜는 한 줄 + 달력 시트
-  await pickDate(page, '언제 내요?', '2026-12-03');
-  await page.getByRole('button', { name: '저장하기' }).click();
-  await expect(page).toHaveURL(/\/salary\/items\/goal-h\/notes$/);
-  await expect(page.getByText('12월 3일, 2,500,000원')).toBeVisible();
-  await axe(page);
-  await page.getByRole('button', { name: '예식장 잔금 냈어요' }).click();
-  const sheet = page.getByRole('dialog', { name: '예식장 잔금, 냈다고 표시할까요?' });
-  await expect(sheet).toBeVisible();
-  await axe(page);
-  await sheet.getByRole('button', { name: '표시할게요' }).click();
-  await expect(page.getByText('예식장 잔금, 냈다고 표시했어요')).toBeVisible();
-  expect(s.notes[0]).toMatchObject({ paid: true });
-  // 모은 금액이 없어 돈 움직임도 생기지 않는다
   expect(s.moves).toEqual([]);
 });
 

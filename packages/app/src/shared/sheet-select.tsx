@@ -1,4 +1,4 @@
-import { BottomSheet, ChoiceCards, ListRow } from '@sweetwo/ui';
+import { BottomSheet, ChoiceCards, Icon, ListRow } from '@sweetwo/ui';
 import { useState } from 'react';
 
 // 휴대폰 기본 드롭다운 대신: 줄(이름 + 오른쪽 지금 값 ›) → 누르면 아래 시트에서 하나 고름(2026-11-03, P-02a와 같은 방식).
@@ -12,6 +12,7 @@ export function SheetSelect<V extends string | number>({
   subOf,
   onChange,
   disabled,
+  line,
 }: {
   /** 시트 제목, 선택 묶음 이름(화면 읽기) */
   label: string;
@@ -24,18 +25,38 @@ export function SheetSelect<V extends string | number>({
   subOf?: (v: V) => string | undefined;
   onChange: (v: V) => void;
   disabled?: boolean;
+  /** 한 화면 입력(FormScreen) 안에서는 목록 줄 대신 날짜·시각 줄과 같은 한 줄 칸(2026-12-30 S-19a) */
+  line?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const key = (v: V) => String(v);
   const byKey = new Map(options.map((o) => [key(o), o]));
   return (
     <>
-      <ListRow
-        label={rowLabel ?? nameOf(value)}
-        value={rowLabel ? nameOf(value) : undefined}
-        soft
-        onClick={disabled ? undefined : () => setOpen(true)}
-      />
+      {line ? (
+        <div className="hg-dfield">
+          <button
+            type="button"
+            className="hg-dline"
+            aria-haspopup="dialog"
+            aria-label={`${rowLabel ?? label}, ${nameOf(value)}`}
+            disabled={disabled}
+            onClick={() => setOpen(true)}
+          >
+            <span className="hg-dline__main">
+              <span className="hg-dline__text">{nameOf(value)}</span>
+            </span>
+            <Icon name="chevron-right" size={16} />
+          </button>
+        </div>
+      ) : (
+        <ListRow
+          label={rowLabel ?? nameOf(value)}
+          value={rowLabel ? nameOf(value) : undefined}
+          soft
+          onClick={disabled ? undefined : () => setOpen(true)}
+        />
+      )}
       {open && (
         <BottomSheet title={label} onClose={() => setOpen(false)}>
           <ChoiceCards<string>

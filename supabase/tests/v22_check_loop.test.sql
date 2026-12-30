@@ -127,7 +127,7 @@ select is(public.send_morning_notifications('2027-04-01'), 0, '⑥ 목록에 넣
 select is(public.send_progress_news('2027-04-01'), 1, '⑥ 진행 소식 1건');
 select results_eq($$ select title, body from public.notification where kind = 'progress_news' $$,
   -- 2026-12-02 자동 줄을 없애 이 달에는 아무도 확인하지 않아 0%(예전엔 자동 확인으로 31%)
-  $$ values ('월 수입날이에요', '내 집 마련, 지금까지 모은 금액을 확인해 보세요') $$,
+  $$ values ('월 수입날이에요', '내 집 마련, 이번 달 저축·투자를 확인해 보세요') $$,
   '⑥ 진행 소식 문구(대표 저금 이름, 금액 없음)');
 select is(public.send_progress_news('2027-04-01'), 1, '⑥ 다시 돌려도 알림은 한 번(dedupe)');
 select is((select count(*)::int from public.notification where kind = 'progress_news'), 1, '⑥ 한 건');

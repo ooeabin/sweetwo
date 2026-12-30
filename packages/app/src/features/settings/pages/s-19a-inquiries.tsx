@@ -6,7 +6,7 @@ import {
   stopAccess,
   type Inquiry,
 } from '@sweetwo/api';
-import { formatDot, todayKst } from '@sweetwo/core';
+import { formatSlashDow, todayKst } from '@sweetwo/core';
 import { Badge, Button, EmptyState, ListRow, PageHeader, StickyBar } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -17,7 +17,7 @@ import { LoadingFrame, MainFrame } from '../../frame';
 import { accessScopeNames, copy } from '../copy';
 import { InquiryText } from './s-19a-inquiry';
 
-const day = (s: string) => formatDot(todayKst(new Date(s)));
+const day = (s: string) => formatSlashDow(todayKst(new Date(s)));
 const hoursLeft = (until: string | null) =>
   until ? Math.max(0, Math.ceil((Date.parse(until) - Date.now()) / 3_600_000)) : 0;
 const scopeText = (s: string[]) => accessScopeNames(s).join(', ');

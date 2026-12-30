@@ -48,31 +48,13 @@ describe('WG-04 다가오는 날 글', () => {
     dday: 13,
     to: '/calendar/day/c1',
   };
-  const note = {
-    id: 'n1',
-    space_id: 's',
-    goal_id: 'g1',
-    name: '스드메 잔금',
-    amount: 3_000_000,
-    due_on: '2026-11-20',
-    paid: false,
-    paid_at: null,
-    paid_move_id: null,
-    created_by: null,
-    created_at: '2026-11-01T00:00:00Z',
-    deleted_at: null,
-  };
-  it('가까운 쪽(메모가 먼저면 메모 → W-14), 금액 없음', () => {
-    const n = widgetNext({ today: '2026-11-13', care, note });
-    expect(n).toEqual({ name: '스드메 잔금', date: '2026-11-20', to: '/salary/items/g1/notes' });
-  });
   it('경조사가 먼저면 경조사 → Y-05', () => {
     expect(
-      widgetNext({ today: '2026-11-13', care, note: { ...note, due_on: '2026-12-01' } }),
+      widgetNext({ today: '2026-11-13', care }),
     ).toEqual({ name: '어머니 생신', date: '2026-11-26', to: '/calendar/day/c1' });
   });
   it('없으면 null', () => {
-    expect(widgetNext({ today: '2026-11-13', care: undefined, note: undefined })).toBeNull();
+    expect(widgetNext({ today: '2026-11-13', care: undefined })).toBeNull();
   });
 });
 
@@ -81,7 +63,7 @@ describe('widgetLanding(widget_tapped landing_screen, 32 4-7)', () => {
     const id = '0e3c6a4e-1b7d-4c58-9a40-1f0d8b1c2d3e';
     expect(widgetLanding('/')).toBe('H-01');
     expect(widgetLanding(`/salary/items/${id}`)).toBe('W-10');
-    expect(widgetLanding(`/salary/items/${id}/notes`)).toBe('W-14');
+    expect(widgetLanding(`/salary/items/${id}/notes`)).toBe('other');
     expect(widgetLanding(`/salary/bundles/${id}/notes`)).toBe('other');
     expect(widgetLanding('/calendar')).toBe('Y-04');
     expect(widgetLanding(`/calendar/day/${id}`)).toBe('Y-05');
