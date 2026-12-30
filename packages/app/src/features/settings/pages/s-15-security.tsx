@@ -1,6 +1,15 @@
 import { endSessions, fetchSessions, qk } from '@sweetwo/api';
 import { deviceLabel, formatMonthDay, todayKst } from '@sweetwo/core';
-import { Button, Field, ListRow, Modal, PageHeader, SectionHeader, Toggle } from '@sweetwo/ui';
+import {
+  BottomSheet,
+  Button,
+  Field,
+  ListRow,
+  Modal,
+  PageHeader,
+  SectionHeader,
+  Toggle,
+} from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -17,6 +26,8 @@ type PinFor = 'off' | 'change';
 // S-15 보안(docs/spec/25-settings.md): 앱은 앱 잠금 켜기·끄기, PIN 바꾸기(A-06), 생체 인증(Face ID·Touch ID·지문), 자동 잠금
 // 1·5·15분·사용 안 함(기본 5분). 잠금 끄기·PIN 바꾸기 전 현재 PIN 확인. 로그인된 기기 목록(웹도): 기기별 ‘로그아웃’,
 // “모든 기기에서 로그아웃”(이 기기도 로그아웃 → A-02). 2026-11-13 PIN은 선택: 꺼져 있으면 맨 위 권장 한 줄 + ‘켜기’.
+// 2026-12-30 승인 시안: 잠금 설정은 설정 홈과 같은 흰 목록 한 묶음(스위치 줄은 `hg-listrow--toggle`), ‘지금 PIN’ 확인은
+// 화면에 끼어들던 입력 줄 대신 바텀 시트, ‘모든 기기에서 로그아웃’은 기기 목록 맨 끝 줄(다른 줄과 같은 자리).
 export function S15Security() {
   const nav = useNavigate();
   const goBack = useBackOr('/settings');
@@ -95,85 +106,87 @@ export function S15Security() {
         onBack={goBack}
       />
       {bridge && lock && (
-        <section className="hg-stack" style={{ gap: 'var(--space-3)' }}>
-          <Toggle
-            label={copy.appLock}
-            // 2026-11-24 구역 5: 꺼져 있을 때 맨 위 권장 줄 + ‘켜기’ 대신 스위치 아래 보조 줄 하나(같은 일을 두 번 하던 것)
-            help={lock.hasPin ? undefined : copy.lockRecommend}
-            checked={lock.hasPin}
-            onChange={(on) => {
-              if (on) nav(`${paths.pinSetup}?next=/settings/security`);
-              else {
-                setPinError(false);
-                setPinFor('off');
-              }
-            }}
-          />
+        <div className="hg-list">
+          <div className="hg-listrow hg-listrow--toggle">
+            <Toggle
+              label={copy.appLock}
+              // 2026-11-24 구역 5: 꺼져 있을 때 맨 위 권장 줄 + ‘켜기’ 대신 스위치 아래 보조 줄 하나(같은 일을 두 번 하던 것)
+              help={lock.hasPin ? undefined : copy.lockRecommend}
+              checked={lock.hasPin}
+              onChange={(on) => {
+                if (on) nav(`${paths.pinSetup}?next=/settings/security`);
+                else {
+                  setPinError(false);
+                  setPinFor('off');
+                }
+              }}
+            />
+          </div>
           {lock.hasPin && (
             <>
-              <div className="hg-list">
-                <ListRow
-                  label={copy.changePin}
-                  nav
-                  onClick={() => {
-                    setPinError(false);
-                    setPinFor('change');
-                  }}
-                />
-              </div>
+              <ListRow
+                label={copy.changePin}
+                nav
+                onClick={() => {
+                  setPinError(false);
+                  setPinFor('change');
+                }}
+              />
               {lock.touchIdAvailable && (
-                <Toggle
-                  label={copy.touchId(lock.bioKind ?? 'touch')}
-                  checked={lock.touchIdEnabled}
-                  onChange={(on) => bridge.lock.setTouchId(on).then(refreshLock)}
-                />
+                <div className="hg-listrow hg-listrow--toggle">
+                  <Toggle
+                    label={copy.touchId(lock.bioKind ?? 'touch')}
+                    checked={lock.touchIdEnabled}
+                    onChange={(on) => bridge.lock.setTouchId(on).then(refreshLock)}
+                  />
+                </div>
               )}
-              <div className="hg-list">
-                <SheetSelect<number>
-                  label={copy.autoLock}
-                  rowLabel={copy.autoLock}
-                  value={lock.autoLockMin}
-                  options={[1, 5, 15, 0]}
-                  nameOf={(m) => copy.autoLockOptions[m] ?? String(m)}
-                  onChange={(m) => void bridge.lock.setAutoLock(m).then(refreshLock)}
-                />
-              </div>
+              <SheetSelect<number>
+                label={copy.autoLock}
+                rowLabel={copy.autoLock}
+                value={lock.autoLockMin}
+                options={[1, 5, 15, 0]}
+                nameOf={(m) => copy.autoLockOptions[m] ?? String(m)}
+                onChange={(m) => void bridge.lock.setAutoLock(m).then(refreshLock)}
+              />
             </>
           )}
-          {pinFor && (
-            <form
-              className="hg-row"
-              style={{ gap: 'var(--space-2)', alignItems: 'flex-end' }}
-              onSubmit={(e) => {
-                e.preventDefault();
-                void checkPin();
-              }}
+        </div>
+      )}
+      {bridge && pinFor && (
+        <BottomSheet
+          title={copy.currentPin}
+          closeLabel={copy.cancel}
+          onClose={() => {
+            setPinFor(null);
+            setPin('');
+          }}
+          actions={
+            <Button
+              variant="primary"
+              block
+              disabled={pin.length !== 6}
+              loading={checking}
+              onClick={() => void checkPin()}
             >
-              <div style={{ flex: 1 }}>
-                <Field
-                  label={copy.currentPin}
-                  type="password"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={pin}
-                  error={pinError ? copy.pinWrong : undefined}
-                  onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                />
-              </div>
-              <Button
-                variant="primary"
-                type="submit"
-                disabled={pin.length !== 6}
-                loading={checking}
-              >
-                {copy.confirmMe}
-              </Button>
-              <Button variant="secondary" onClick={() => setPinFor(null)}>
-                {copy.cancel}
-              </Button>
-            </form>
-          )}
-        </section>
+              {copy.confirmMe}
+            </Button>
+          }
+        >
+          <Field
+            label={copy.pinDigits}
+            type="password"
+            inputMode="numeric"
+            autoComplete="off"
+            autoFocus
+            value={pin}
+            error={pinError ? copy.pinWrong : undefined}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void checkPin();
+            }}
+          />
+        </BottomSheet>
       )}
       <section className="hg-stack" style={{ gap: 'var(--space-3)' }}>
         <SectionHeader title={copy.devices} />
@@ -202,19 +215,22 @@ export function S15Security() {
               chevron={false}
             />
           ))}
-          {/* 2026-11-23: 목록 흰 상자 맨 끝 줄에(회색 바탕 위에서는 빨강 글자 대비가 모자람) */}
-          <div
-            className="hg-row"
-            style={{ minHeight: 56, alignItems: 'center', paddingInline: 'var(--space-4)' }}
-          >
-            <Button
-              variant="link"
-              className="hg-btn--danger-plain"
-              loading={busy === 'all'}
-              onClick={() => setAskAll(true)}
-            >
-              {copy.logoutAll}
-            </Button>
+          {/* 2026-11-23: 목록 흰 상자 맨 끝 줄에(회색 바탕 위에서는 빨강 글자 대비가 모자람).
+              2026-12-30 승인 시안: 다른 줄과 같은 자리(ListRow 꼴, 글자 시작이 줄 이름과 같은 x) */}
+          <div className="hg-listrow">
+            <span />
+            <span className="hg-listrow__text">
+              <Button
+                variant="link"
+                className="hg-btn--danger-plain"
+                // 글자 칸은 세로 flex라 버튼이 가로로 늘어나 글자가 가운데로 가는 것을 막는다
+                style={{ alignSelf: 'flex-start' }}
+                loading={busy === 'all'}
+                onClick={() => setAskAll(true)}
+              >
+                {copy.logoutAll}
+              </Button>
+            </span>
           </div>
         </div>
       </section>

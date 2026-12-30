@@ -24,7 +24,7 @@ export function S12aUnlinkIntro() {
         secondary: true,
         label: copy.exportFirst,
         onClick: () =>
-          nav('/settings/data', {
+          nav('/settings/data/export', {
             state: { back: '/settings/couple/unlink', backLabel: copy.unlink } satisfies DataBack,
           }),
       }}

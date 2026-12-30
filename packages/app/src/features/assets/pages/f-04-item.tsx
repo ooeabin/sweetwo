@@ -1,13 +1,7 @@
-import {
-  AssetForbiddenError,
-  fetchAssetHistory,
-  qk,
-  trashAsset,
-  updateAsset,
-} from '@sweetwo/api';
+import { AssetForbiddenError, fetchAssetHistory, qk, trashAsset, updateAsset } from '@sweetwo/api';
 import {
   formatDateFull,
-  formatDot,
+  formatSlashDow,
   formatYm,
   hasPrincipal,
   parsePaidCount,
@@ -47,7 +41,6 @@ import { canEdit, ownerOf, useAssetsData, useRefreshAssets } from '../data';
 import { assetFolds } from '../form-logic';
 import { assetSidePath } from '../groups';
 import { useBackOr } from '../../../shared/back-or';
-
 
 // F-04 항목 상세·수정(23 F-04 1·2·3·5·6·7번): 금액(누르면 그 자리에서 수정, Esc 취소), 공개 범위(내 명의만),
 // 안 판 수익(원금 있는 투자·부동산), 월별 기록, 삭제(휴지통 + 되돌리기).
@@ -450,9 +443,7 @@ export function F04Item() {
             {(a.paid_count !== null || folds.includes('count')) && (
               <FormFold
                 label={copy.countLabel}
-                value={
-                  a.paid_count !== null ? `${a.paid_count}${copy.paidCountUnit}` : undefined
-                }
+                value={a.paid_count !== null ? `${a.paid_count}${copy.paidCountUnit}` : undefined}
                 placeholder={copy.foldPick}
                 onClick={() => open('paid_count', String(a.paid_count ?? ''))}
               />
@@ -471,7 +462,9 @@ export function F04Item() {
             )}
             {(a.interest_rate !== null || folds.includes('rate')) && (
               <FormFold
-                label={a.rate_estimated ? `${copy.rateLabel} (${copy.estimatedTag})` : copy.rateLabel}
+                label={
+                  a.rate_estimated ? `${copy.rateLabel} (${copy.estimatedTag})` : copy.rateLabel
+                }
                 value={a.interest_rate !== null ? `${a.interest_rate}%` : undefined}
                 placeholder={copy.foldPick}
                 onClick={() => open('interest_rate', String(a.interest_rate ?? ''))}
@@ -527,7 +520,7 @@ export function F04Item() {
                     label={
                       <span className="hg-help">
                         {copy.editedBy(
-                          formatDot(todayKst(new Date(h.recorded_at))),
+                          formatSlashDow(todayKst(new Date(h.recorded_at))),
                           h.recorded_by ? nameOf(h.recorded_by) : '',
                         )}
                       </span>

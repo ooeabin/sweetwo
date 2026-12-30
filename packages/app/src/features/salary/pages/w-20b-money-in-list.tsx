@@ -1,11 +1,6 @@
-import {
-  deleteMoneyIn,
-  fetchMoneyIns,
-  qk,
-  setPaydayIncome,
-} from '@sweetwo/api';
+import { deleteMoneyIn, fetchMoneyIns, qk, setPaydayIncome } from '@sweetwo/api';
 import { isOnline } from '@sweetwo/api';
-import { amountBand, formatDateFull, formatDot2, todayKst } from '@sweetwo/core';
+import { amountBand, formatDateFull, formatSlashDow, todayKst } from '@sweetwo/core';
 import { Button, EmptyState, ListRow, Menu, PageHeader, AddRow, SkelRows } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -51,11 +46,7 @@ export function W20bMoneyInList() {
   const meId = currentUser.id;
   const starterId = space.data?.created_by ?? meId;
   const profile = (person: { id: string; nickname: string | null }) => (
-    <PersonDot
-      name={person.nickname ?? ''}
-      starter={person.id === starterId}
-      userId={person.id}
-    />
+    <PersonDot name={person.nickname ?? ''} starter={person.id === starterId} userId={person.id} />
   );
   const visiblePartner = space.data?.couple_state === 'connected' ? partner.data : null;
   const records = (ins.data ?? []).filter(
@@ -77,10 +68,16 @@ export function W20bMoneyInList() {
   // 아직 자동 기록되지 않은 월 수입은 다른 수입 기록이 있어도 각각 표시한다.
   const beforeAuto = !!ins.data && !list?.auto_income_at;
   const baseLines = beforeAuto
-    ? defaultIncomeLines(currentUser, visiblePartner, inCurrentCycle ? list.cycle_start : today)
-        .filter((line) => !recordedSalaries.has(line.key === 'me' ? meId : visiblePartner?.id ?? ''))
+    ? defaultIncomeLines(
+        currentUser,
+        visiblePartner,
+        inCurrentCycle ? list.cycle_start : today,
+      ).filter(
+        (line) => !recordedSalaries.has(line.key === 'me' ? meId : (visiblePartner?.id ?? '')),
+      )
     : [];
-  const paydayEditable = beforeAuto && !!list && list.cycle_end >= today && !recordedSalaries.has(meId);
+  const paydayEditable =
+    beforeAuto && !!list && list.cycle_end >= today && !recordedSalaries.has(meId);
   /** 내 월 수입 기본값 줄(월 수입이 0원이면 없음) */
   const myBaseLine = baseLines.some((line) => line.key === 'me');
   const saveIncome = async (checklist: string, amount: number) => {
@@ -183,7 +180,7 @@ export function W20bMoneyInList() {
                   key={line.key}
                   lead={person && profile(person)}
                   label={line.name}
-                  sub={`${formatDot2(line.date)}, ${copy.incomeAuto}`}
+                  sub={`${formatSlashDow(line.date)}, ${copy.incomeAuto}`}
                   value={`+${m(line.amount)}`}
                   onClick={editable ? () => setSheet(true) : undefined}
                 />

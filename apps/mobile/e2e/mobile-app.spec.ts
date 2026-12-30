@@ -309,12 +309,12 @@ test('S-18 앱 잠금이 꺼진 모바일 앱도 내보내기 전 가입 소셜�
     localStorage.setItem('sweetwo.last-provider', 'kakao');
     localStorage.setItem('sweetwo.pin-asked', '1');
   });
-  await page.goto('/settings/data');
+  await page.goto('/settings/data/export');
   await page.getByRole('button', { name: '내보내기', exact: true }).click();
   await expect.poll(async () => (await fake(page)).started).toEqual(['kakao']);
   // 다시 로그인하고 돌아오면 이어서 내보냄
   expect(await page.evaluate(() => sessionStorage.getItem('sweetwo.return-to'))).toBe(
-    '/settings/data?export=joint&format=csv',
+    '/settings/data/export?export=joint&format=csv',
   );
 });
 
@@ -327,10 +327,11 @@ test('S-18 PIN을 5번 틀리면 A-02 + 안내(S-15와 같음, S11-07)', async (
     const w = window as unknown as { sweetwo: { lock: Record<string, unknown> } };
     w.sweetwo.lock.verify = async () => ({ ok: false, failed: 5, signedOut: true });
   });
-  await page.goto('/settings/data');
+  await page.goto('/settings/data/export');
   await page.getByRole('button', { name: '내보내기', exact: true }).click();
-  await page.getByLabel('PIN을 입력해 주세요').fill('111111');
-  await page.getByRole('button', { name: '확인' }).click();
+  // 2026-12-30: 본인 확인은 S-15와 같은 바텀 시트
+  await page.getByLabel('PIN 6자리').fill('111111');
+  await page.getByRole('button', { name: '확인', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByText('PIN을 5번 틀려서 다시 로그인해 주세요')).toBeVisible();
 });

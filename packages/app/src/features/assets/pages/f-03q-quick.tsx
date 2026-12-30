@@ -1,6 +1,6 @@
 import { insertAsset } from '@sweetwo/api';
 import { amountBand, MAX_WON, readWon, type AssetSide } from '@sweetwo/core';
-import { Field, QuestionLayout, QuestionSkeleton, Toggle } from '@sweetwo/ui';
+import { Field, FormScreen, FormSection, QuestionSkeleton, Toggle } from '@sweetwo/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
@@ -21,7 +21,8 @@ const QUICK: { key: QuickKey; side: AssetSide; grp: string; kind: string }[] = [
 ];
 
 /**
- * F-03q 빠르게 입력하기(2026-11-13): “큰 항목만 빠르게 입력해 볼까요?” + 5칸 금액. 빈 칸은 저장하지 않음, 명의 ‘나’.
+ * F-03q 빠르게 입력하기(2026-11-13): 5칸 금액. 2026-12-30 승인 시안: 질문 화면 대신 한 화면 입력(FormScreen 머리 ‹ + “빠르게 입력하기”,
+ * 묶음 “큰 항목 금액”). 보조 “적금 통장도 여기에 입력해요”·“모은 금액은 …”(없앤 개념)은 뺌. 빈 칸은 저장하지 않음, 명의 ‘나’.
  * 입력한 칸마다 숨김 여부를 따로 저장한다.
  * 주 버튼 “저장하기” → F-01. 분석 quick_assets_saved.
  * 빠르게 입력하기 표시 asset.quick = true(서버 20261208090000)
@@ -36,7 +37,7 @@ export function F03qQuick() {
   const [hidden, setHidden] = useState<Partial<Record<QuickKey, boolean>>>({});
   const [saving, setSaving] = useState(false);
 
-  if (d.loading || !d.space || !d.me) return <QuestionSkeleton />;
+  if (d.loading || !d.space || !d.me) return <QuestionSkeleton onBack={goBack} />;
   const filled = QUICK.filter((q) => (vals[q.key] ?? 0) > 0);
 
   const save = async () => {
@@ -74,7 +75,7 @@ export function F03qQuick() {
   };
 
   return (
-    <QuestionLayout
+    <FormScreen
       title={copy.quickTitle}
       onBack={goBack}
       primary={{
@@ -87,40 +88,39 @@ export function F03qQuick() {
         void save();
       }}
     >
-      <div className="hg-stack" role="group" aria-label={copy.quickTitle}>
-        {QUICK.map((q) => {
-          const v = vals[q.key];
-          return (
-            <div key={q.key}>
-              <Field
-                label={copy.quickFields[q.key]}
-                inputMode="numeric"
-                placeholder={copy.quickPlaceholder}
-                value={v === undefined ? '' : v.toLocaleString('ko-KR')}
-                help={v ? readWon(v) : q.key === 'cash' ? copy.quickCashHelp : undefined}
-                onChange={(e) => {
-                  const t = e.target.value.replace(/\D/g, '');
-                  setVals((o) => ({
-                    ...o,
-                    [q.key]: t === '' ? undefined : Math.min(Number(t), MAX_WON),
-                  }));
-                }}
-              />
-              {!!v && (
-                <Toggle
-                  label={copy.quickHide(copy.quickFields[q.key])}
-                  checked={!!hidden[q.key]}
-                  disabled={saving}
-                  onChange={(on) => setHidden((prev) => ({ ...prev, [q.key]: on }))}
+      <FormSection title={copy.quickSection}>
+        <div className="hg-stack" role="group" aria-label={copy.quickSection}>
+          {QUICK.map((q) => {
+            const v = vals[q.key];
+            return (
+              <div key={q.key}>
+                <Field
+                  label={copy.quickFields[q.key]}
+                  inputMode="numeric"
+                  placeholder={copy.quickPlaceholder}
+                  value={v === undefined ? '' : v.toLocaleString('ko-KR')}
+                  help={v ? readWon(v) : undefined}
+                  onChange={(e) => {
+                    const t = e.target.value.replace(/\D/g, '');
+                    setVals((o) => ({
+                      ...o,
+                      [q.key]: t === '' ? undefined : Math.min(Number(t), MAX_WON),
+                    }));
+                  }}
                 />
-              )}
-            </div>
-          );
-        })}
-        <p className="hg-help" style={{ margin: 0 }}>
-          {copy.quickNoDouble}
-        </p>
-      </div>
-    </QuestionLayout>
+                {!!v && (
+                  <Toggle
+                    label={copy.quickHide(copy.quickFields[q.key])}
+                    checked={!!hidden[q.key]}
+                    disabled={saving}
+                    onChange={(on) => setHidden((prev) => ({ ...prev, [q.key]: on }))}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </FormSection>
+    </FormScreen>
   );
 }
