@@ -195,7 +195,7 @@
 | 다시 연결 요청 `reconnect_request` | id, from_user, to_user, created_at, status, blocked | 두 사람만 | S-12, S-12g |
 | 제휴 코드 `partner_code` | code, partner_name, active (+ `app_user.referral_code`) | 서버 함수만 | P-01 |
 | 월급 변경 `salary_change` | id, user_id, space_id, amount, effective_from(그 달 1일), until_month(선택), revert_amount, applied_at, cancelled_at | 본인 쓰기. 읽기는 본인 + 같이 계열 상대(금액은 공개 필터대로) | S-11c |
-| 순위 같이 보기 요청 `rank_consent_request` | id, space_id, from_user, status(open/accepted/declined/expired), expires_at | 두 사람 | 2026-12-30부터 쓰지 않음(‘순위 개인 동의’: 새 요청 못 만듦, 열린 요청은 `cancelled`. 표는 기록으로 남김) |
+| ~~순위 같이 보기 요청 `rank_consent_request`~~(표는 20270228090000에서 지움) | id, space_id, from_user, status(open/accepted/declined/expired), expires_at | 두 사람 | 2026-12-30부터 쓰지 않음(‘순위 개인 동의’: 새 요청 못 만듦, 열린 요청은 `cancelled`. 표는 기록으로 남김) |
 | 홈 할 일 상태 `home_task_state` | user_id, task_key(예: `split_suggest`, `reconcile_2027q1`), state(dismissed/done), at | 본인만 | H-06 |
 
 ### 7-2. 기존 엔티티에 더하는 필드

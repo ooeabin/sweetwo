@@ -176,7 +176,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
       noti_prefs: {},
       quiet_start: 22,
       quiet_end: 8,
-      asset_share_default: null,
       rank_consent: false,
       rank_badge_home: false,
       nickname: null,
@@ -1208,12 +1207,11 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           '50s': 316_850_000,
           '60s': 250_000_000,
         };
-        // 두 사람에게 공통 공개된 보유 중 항목만(숨기기·총액만·공개 대기·휴지통·판 것은 내 것도 상대 것도 뺌)
+        // 두 사람에게 공통 공개된 보유 중 항목만(숨기기·총액만·휴지통·판 것은 내 것도 상대 것도 뺌)
         const shared = db.assets.filter(
           (a) =>
             !a.deleted_at &&
             (a.visibility ?? 'all') === 'all' &&
-            !a.share_pending &&
             (a.status ?? 'held') === 'held',
         );
         const net =
@@ -1256,25 +1254,6 @@ export async function mockOnboarding(page: Page, opts: { now?: Date } = {}): Pro
           });
         }
         return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
-      }
-      if (fn === 'set_asset_share_default') {
-        db.me.asset_share_default = body().p_vis;
-        return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
-      }
-      // F-03e 연결할 때(20261218090000 계약 4): 숨겨 둔 내 자산을 고른 값으로, 기본값이 없으면 기본값도
-      if (fn === 'answer_asset_share') {
-        const vis = body().p_vis;
-        let n = 0;
-        for (const a of db.assets)
-          if (a.owner_user_id === db.me.id && a.share_pending) {
-            if (a.visibility === 'private' && !a.deleted_at) {
-              a.visibility = vis;
-              n++;
-            }
-            a.share_pending = false;
-          }
-        db.me.asset_share_default ??= vis;
-        return json(route, n);
       }
       if (fn === 'partner_birth_year')
         return json(route, (db.partner as { birth_year?: number } | null)?.birth_year ?? null);

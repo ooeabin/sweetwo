@@ -46,7 +46,6 @@ function seed(db: MemDb, withDebt = true) {
     onboarding_step: 'O-67',
     onboarding_done_at: '2026-08-20T01:00:00Z',
     space_id: 'space-1',
-    asset_share_default: 'sum',
   });
   db.space = {
     id: 'space-1',

@@ -250,21 +250,19 @@ type RankItem = {
   side: AssetSide;
   amount: Won;
   visibility?: string;
-  share_pending?: boolean;
   status?: string;
   deleted_at?: string | null;
 };
 
 /**
  * 순위에 넣는 항목(서버 rank_shared_items, 20270224090000): 두 사람에게 **공통으로 공개된** 보유 중 항목만 —
- * 모두 보여 주기(visibility 'all'), 공개 대기(share_pending) 아님, 휴지통 아님, 보유 중(판 것·만기 정리 제외).
+ * 모두 보여 주기(visibility 'all'), 휴지통 아님, 보유 중(판 것·만기 정리 제외). 공개 대기(share_pending)는 2026-12-30 열을 지움.
  * 숨기기(private)·총액만(sum)은 내 것도 상대 것도 뺀다. 그래서 두 사람이 보는 값이 같다(예전 H3 ‘보는 사람 숨기기 포함’은 없앰)
  */
 export const rankSharedItems = <T extends RankItem>(items: readonly T[]): T[] =>
   items.filter(
     (i) =>
       (i.visibility ?? 'all') === 'all' &&
-      !i.share_pending &&
       !i.deleted_at &&
       (i.status ?? 'held') === 'held',
   );

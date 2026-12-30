@@ -5,7 +5,7 @@
 -- core rankTopPct와 같은 값, 첫 조회 무료·그다음 광고, rank_view 이력은 남고 옛 금액 열은 앱이 못 읽음
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(25);
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
   ('22222222-2222-2222-2222-222222222222', 'yebin@example.com'),
@@ -52,7 +52,7 @@ select set_config('test.space', (select space_id::text from public.app_user
   where id = '11111111-1111-1111-1111-111111111111'), true);
 
 -- 공개: 찬우 주식 2억, 공동 대출 5천. 빼는 것: 찬우 숨긴 예금 3천(내 숨기기), 예빈 숨긴 예금 1억(상대 숨기기),
--- 예빈 공개 대기 펀드 4천, 휴지통 현금 7천, 판 차 9천
+-- 예빈 숨긴 펀드 4천(예전 ‘공개 대기’ share_pending은 2026-12-30 열을 지움), 휴지통 현금 7천, 판 차 9천
 insert into public.asset (space_id, side, grp, kind, name, amount, owner, owner_user_id, visibility, created_by) values
   (current_setting('test.space')::uuid, 'asset', 'invest', 'stock', '찬우 주식', 200000000, 'person',
    '11111111-1111-1111-1111-111111111111', 'all', '11111111-1111-1111-1111-111111111111'),
@@ -68,12 +68,9 @@ insert into public.asset (space_id, side, grp, kind, name, amount, owner, owner_
    '11111111-1111-1111-1111-111111111111'),
   (current_setting('test.space')::uuid, 'asset', 'car', 'car', '판 차', 90000000, 'joint', null, 'all',
    '11111111-1111-1111-1111-111111111111');
-update public.asset set share_pending = true where name = '예빈 펀드';
+update public.asset set visibility = 'private' where name = '예빈 펀드';
 update public.asset set deleted_at = now() where name = '휴지통 현금';
 update public.asset set status = 'sold', sold_at = now() where name = '판 차';
--- 옛 요청 흐름에서 남은 열린 요청(예빈 → 찬우)
-insert into public.rank_consent_request (space_id, from_user)
-  values (current_setting('test.space')::uuid, '22222222-2222-2222-2222-222222222222');
 
 -- core와 같은 점
 select results_eq($$ select public.rank_top_pct(v) from unnest(array[-200000000, 0, 238600000, 150000000, 2000000000]::bigint[]) v $$,
@@ -91,13 +88,9 @@ update public.app_user set rank_badge_home = true where id = auth.uid();
 select is((select rank_badge_home from public.app_user where id = auth.uid()), false, '동의 전엔 홈 배지 못 켬');
 select throws_ok($$ update public.app_user set rank_net = 1 where id = auth.uid() $$, '42501', null,
   '저장 순위는 앱이 못 씀');
--- 옛 요청 흐름은 닫힘
-select throws_ok($$ select public.request_rank_consent() $$, 'P0001', 'rank_request_closed', '같이 보자고 요청하기는 없음');
-select is(public.answer_rank_consent((select id from public.rank_consent_request limit 1), true), 'expired',
-  '옛 요청에 좋아요를 눌러도');
-select is((select rank_consent from public.app_user where id = auth.uid()), false, '수락이 내 동의가 되지 않음');
+-- 옛 요청 흐름(request_rank_consent·answer_rank_consent·rank_consent_request)은 2026-12-30 지움
+select hasnt_table('public', 'rank_consent_request', '순위 요청 표 없음(20270228090000)');
 reset role;
-select is((select status from public.rank_consent_request limit 1), 'cancelled', '옛 열린 요청은 닫힘');
 
 -- 연결 안 된 사람은 동의할 수 없음
 select pg_temp.login_as('33333333-3333-3333-3333-333333333333');

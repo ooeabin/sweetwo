@@ -2,7 +2,7 @@
 -- B4 분담 ‘좋아요’ 뒤 줄어든 줄 알림, B5 혼자 쓰다 연결할 때 자산 공개 한 번 묻기
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(8);
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'chanwoo@example.com'),
   ('22222222-2222-2222-2222-222222222222', 'yebin@example.com');
@@ -43,28 +43,7 @@ reset role;
 update public.app_user set onboarding_done_at = now() where onboarding_done_at is null;
 delete from public.notification;
 
--- ─── B5 연결할 때 자산 공개 ───
-select results_eq($$ select name, visibility::text, share_pending from public.asset order by name $$,
-  $$ values ('찬우 예금'::text, 'sum'::text, false), ('찬우 적금', 'private', true) $$,
-  '연결 순간 모두 자산만 숨기고 묻기 표시');
-select pg_temp.login_as('22222222-2222-2222-2222-222222222222');
-set local role authenticated;
-select is((select count(*)::int from public.asset where name = '찬우 적금'), 0, '예빈은 고르기 전 찬우 적금을 못 봄');
-reset role;
-select pg_temp.login_as('11111111-1111-1111-1111-111111111111');
-set local role authenticated;
-select is(public.answer_asset_share('sum'), 1, '고른 값으로 한 개');
-select results_eq($$ select visibility::text, share_pending from public.asset where name = '찬우 적금' $$,
-  $$ values ('sum'::text, false) $$, '총액만 + 묻기 끝');
-select is((select asset_share_default::text from public.app_user where id = auth.uid()), 'sum', '기본값도 고른 값');
-select is(public.answer_asset_share('all'), 0, '두 번째는 바꿀 것 없음');
-select is((select visibility::text from public.asset where name = '찬우 적금'), 'sum', '두 번째 답은 자산을 안 바꿈');
-reset role;
--- 이미 고른 사람은 다음 연결에서 숨기지 않음(트리거만 확인)
-update public.asset set visibility = 'all' where name = '찬우 적금';
-update public.couple_space set couple_state = 'not_joined';
-update public.couple_space set couple_state = 'connected';
-select is((select visibility::text from public.asset where name = '찬우 적금'), 'all', '기본값이 있으면 그대로');
+-- (B5 연결할 때 자산 공개 고르기는 2026-12-30 열·함수를 지움, 20270228090000)
 
 -- ─── B1 이번 달 우리 둘 날 ───
 select is(public.send_month_us('2026-11-25'), 0, '월급날 당일은 없음');

@@ -66,7 +66,6 @@ function seed(db: MemDb, o: { joined?: boolean; withAssets?: boolean } = {}) {
     : null;
   if (o.withAssets === false) return;
   const me = String(db.me.id);
-  db.me.asset_share_default = 'sum';
   db.assets.push(
     row({
       id: 'a1',
@@ -366,7 +365,6 @@ test('H-04 빈 타일(둘): “자산을 입력해 볼까요?” → F-01 빈 �
   page,
 }) => {
   const db = await start(page, { withAssets: false });
-  db.me.asset_share_default = 'sum';
   await page.goto('/');
   await expect(tile(page)).toContainText('자산을 입력해 볼까요?');
   await expect(tile(page)).not.toContainText('+ 자산 추가');

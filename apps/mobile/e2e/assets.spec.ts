@@ -48,7 +48,6 @@ function seed(db: MemDb, joined = true) {
     onboarding_step: 'O-67',
     onboarding_done_at: '2026-08-20T01:00:00Z',
     space_id: 'space-1',
-    asset_share_default: 'sum', // 자산 공개를 이미 고른 사람(F-03e 처음 선택은 assets-v22.spec.ts)
   });
   db.space = {
     id: 'space-1',

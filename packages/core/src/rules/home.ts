@@ -512,7 +512,6 @@ export interface TopTaskInput {
   /** 만기(예전 homeTodo와 같은 입력), 경조사, 사용할 곳 메모 */
   assets?: readonly HomeAsset[];
   cares?: readonly HomeCare[];
-  /** 연결할 때 숨겨 둔 내 명의 자산이 있음(asset.share_pending, 서버 20261218090000 계약 4) */
 }
 
 export type TopTask =
