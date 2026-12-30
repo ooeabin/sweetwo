@@ -18,8 +18,6 @@ drop function if exists public.send_note_reminders(date);
 -- ── 2. 메모 함수 ──
 drop function if exists public.mark_note_paid(uuid, boolean);
 drop function if exists public.unpay_saving_note(uuid);
-drop function if exists public.saving_note_visible(uuid);
-drop function if exists public.saving_note_editable(uuid);
 
 -- ── 3. move_owned_rows: saving_note 줄만 뺌(나머지는 20270122090000 그대로) ──
 create or replace function public.move_owned_rows(p_from uuid, p_user uuid, p_to uuid)
@@ -95,6 +93,8 @@ create view public.goal_move_public with (security_invoker = true) as
   from public.goal_move where deleted_at is null;
 grant select on public.goal_move_public to authenticated;
 
--- ── 5. 표 ──
+-- ── 5. 표(정책이 saving_note_visible·editable에 기대고 있어 표를 먼저 지우고 함수를 지움) ──
 alter publication supabase_realtime drop table public.saving_note;
 drop table public.saving_note;
+drop function if exists public.saving_note_visible(uuid);
+drop function if exists public.saving_note_editable(uuid);
