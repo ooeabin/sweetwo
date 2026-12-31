@@ -124,7 +124,7 @@ function seedNotis(db: MemDb) {
   );
 }
 
-test('알림 센터: 종 점, 오늘·이번 주·이전, 누르면 읽음 + 그 화면, 모두 읽음, 금액 가리기', async ({
+test('알림 센터: 종 점, 최신순 한 목록 + 시간 · 이동할 화면, 누르면 읽음 + 그 화면, 모두 읽음 숨김', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
@@ -160,21 +160,41 @@ test('알림 센터: 종 점, 오늘·이번 주·이전, 누르면 읽음 + 그
   if (narrow) await expect(page).toHaveURL(/\/notifications$/);
   const panel = page.getByRole('complementary', { name: '알림' });
   await expect(panel).toBeVisible();
-  const today = panel.getByRole('region', { name: '오늘' });
-  await expect(today).toContainText('예빈님이 내 집 마련 저축·투자를 바꿨어요');
-  await expect(today).toContainText('12분 전');
+  // 2026-12-31 승인 시안: 기간 묶음 제목(오늘·이번 주·이전)과 그 자리 없이 최신순 한 목록
+  await expect(panel.getByRole('region')).toHaveCount(0);
+  await expect(panel.getByRole('heading', { name: /^(오늘|이번 주|이전)$/ })).toHaveCount(0);
+  const rows = panel.locator('.hg-noti__item');
+  await expect(rows).toHaveCount(3);
+  const first = rows.first();
+  await expect(first).toContainText('예빈님이 내 집 마련 저축·투자를 바꿨어요');
+  await expect(rows.nth(1)).toContainText('어머니 생신이 한 달 남았어요');
+  // 시간 오른쪽 같은 줄에 이동할 화면 이름(목적지 규칙 landing.ts). 원시 경로·이름·금액은 없음
+  await expect(panel.locator('.hg-noti__time')).toHaveText([
+    '12분 전 · 월 수입 계획',
+    '2일 전 · 캘린더',
+    '9월 22일 · 캘린더',
+  ]);
+  await expect(panel).not.toContainText('/calendar');
+  await expect(panel).not.toContainText('/salary');
+  // 줄 높이·사이 간격 고르게(묶음 머리 자리 없음)
+  const box = await rows.evaluateAll((els) =>
+    els.map((e) => {
+      const r = e.getBoundingClientRect();
+      return { top: Math.round(r.top), h: Math.round(r.height) };
+    }),
+  );
+  expect(new Set(box.map((b) => b.h)).size).toBe(1);
+  expect(new Set(box.slice(1).map((b, i) => b.top - (box[i]?.top ?? 0))).size).toBe(1);
   // 줄 앞 칸 없음(2026-11-20): 사람 원도 그리지 않고 모든 줄의 글자 시작 위치가 같음
   await expect(panel.locator('.hg-avatar')).toHaveCount(0);
   await expect(panel.locator('.hg-noti__item:not(.hg-noti__item--plain)')).toHaveCount(0);
-  await expect(panel.getByRole('region', { name: '이번 주' })).toContainText(
-    '어머니 생신이 한 달 남았어요',
-  );
-  await expect(panel.getByRole('region', { name: '이전' })).toContainText('9월 22일');
-  // 2026-11-27 강약 기준 2차: 알림 문장 15(시간 13과 크기로 갈림), 안 읽음 700
-  const msg0 = today.locator('.hg-noti__msg').first();
+  // 2026-11-27 강약 기준 2차: 알림 문장 15(시간 13과 크기로 갈림), 안 읽음 700 + 점(화면 읽기 ‘새 알림’)
+  const msg0 = first.locator('.hg-noti__msg');
   await expect(msg0).toHaveCSS('font-size', '15px');
   await expect(msg0).toHaveCSS('font-weight', '700');
-  await expect(today.locator('.hg-noti__time').first()).toHaveCSS('font-size', '13px');
+  await expect(first.locator('.hg-noti__dot')).toHaveAttribute('aria-label', '새 알림');
+  await expect(rows.nth(2).locator('.hg-noti__dot')).toHaveCount(0);
+  await expect(first.locator('.hg-noti__time')).toHaveCSS('font-size', '13px');
   if (narrow) {
     // 좁은 창 알림 화면: 줄 글자는 다른 흰 화면처럼 왼쪽 24에서 시작(예전 44). 맨 아래 ‘알림 설정’ 줄은 없앰(2026-11-27 ‘버튼·색 정리’)
     await settled(page); // 화면 전환(2026-12-08)이 끝난 뒤에 재야 옆으로 밀린 중간 위치를 읽지 않는다
@@ -183,16 +203,14 @@ test('알림 센터: 종 점, 오늘·이번 주·이전, 누르면 읽음 + 그
   }
   // 열리면 첫 줄 포커스, ↓로 다음 줄(넓은 창). 좁은 창은 손가락이라 첫 줄에 포커스 테두리를 두지 않음(2026-11-03)
   if (!narrow) {
-    await expect(today.getByRole('button').first()).toBeFocused();
+    await expect(first).toBeFocused();
     await page.keyboard.press('ArrowDown');
-    await expect(
-      panel.getByRole('region', { name: '이번 주' }).getByRole('button').first(),
-    ).toBeFocused();
-  } else await expect(today.getByRole('button').first()).not.toBeFocused();
+    await expect(rows.nth(1)).toBeFocused();
+  } else await expect(first).not.toBeFocused();
   await axe(page);
 
   // 누르면 읽음 + 그 화면
-  await today.getByRole('button').first().click();
+  await first.click();
   // 옛 링크 /salary/split → 월 수입 탭 ‘계획’(2026-11-09). 2026-12-07 ADR 0013: 템플릿이 있으면 그 영수증 /:id,
   // 없으면 보관함 /salary/plan(예전엔 useEnsureSplit이 그 자리에서 만들어 늘 영수증이었음)
   await expect(page).toHaveURL(/\/salary\/plan(\/[^/?#]+)?$/);
@@ -203,7 +221,15 @@ test('알림 센터: 종 점, 오늘·이번 주·이전, 누르면 읽음 + 그
   await page.goto(narrow ? '/notifications' : '/calendar/list');
   if (!narrow) await bell.click();
   await panel.getByRole('button', { name: '모두 읽음' }).click();
-  await expect(panel.getByRole('button', { name: '모두 읽음' })).toBeDisabled();
+  // 2026-12-31 승인 시안: 안 읽은 알림이 없으면 ‘모두 읽음’은 꺼진 버튼 대신 숨김. 좁은 창 제목은 그대로 가운데
+  await expect(panel.getByRole('button', { name: '모두 읽음' })).toHaveCount(0);
+  if (narrow) {
+    const t = await panel
+      .getByRole('heading', { level: 1, name: '알림' })
+      .evaluate((e) => e.getBoundingClientRect());
+    const vw = page.viewportSize()?.width ?? 0;
+    expect(Math.abs(t.left + t.width / 2 - vw / 2)).toBeLessThanOrEqual(1);
+  }
   await expect.poll(() => db.notifications.every((n) => n.read_at)).toBe(true);
   if (!narrow) {
     await page.keyboard.press('Escape');
@@ -224,6 +250,9 @@ test('알림 센터: 금액 가리기면 문구 속 금액 •••, 빈 상태
     await expect(page.getByText('새 알림이 없어요')).toHaveCSS('color', 'rgb(84, 85, 87)');
   // N-03 그림 자리는 2D 그림이 들어올 때까지 그리지 않음(2026-11-15 3차 검토, 회색 빈 자리 숨김)
   await expect(page.locator('.hg-noti__empty .hg-artslot')).toHaveCount(0);
+  // 2026-12-31 승인 시안: 빈 화면은 ‘모두 읽음’ 숨김, ‘알림 종류 고르기’는 그대로
+  await expect(page.getByRole('button', { name: '모두 읽음' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '알림 종류 고르기' })).toBeVisible();
   await axe(page);
 
   db.notifications.push(
@@ -409,8 +438,14 @@ test('새 기기 알림: 로그인한 그 기기에서는 목록·점에 없음,
   await expect(bell).toHaveClass(/hg-iconbtn--dot/);
   await page.goto('/notifications');
   await expect(panel.getByText('새 기기에서 로그인했어요')).toHaveCount(1);
+  // 새 기기 확인은 이동할 화면 이름이 없어 시간만(2026-12-31 승인 시안)
+  await expect(
+    panel
+      .locator('.hg-noti__item', { hasText: '새 기기에서 로그인했어요' })
+      .locator('.hg-noti__time'),
+  ).toHaveText(/^(방금|\d+분 전)$/);
   await panel.getByRole('button', { name: '모두 읽음' }).click();
-  await expect(panel.getByRole('button', { name: '모두 읽음' })).toBeDisabled();
+  await expect(panel.getByRole('button', { name: '모두 읽음' })).toHaveCount(0);
   expect(
     db.notifications.find((n) => n.id === '00000000-0000-4000-8000-0000000000d2')?.read_at,
   ).toBeTruthy();

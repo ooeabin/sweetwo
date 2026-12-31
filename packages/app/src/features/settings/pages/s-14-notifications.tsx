@@ -34,7 +34,8 @@ import { useSettingsData } from '../data';
 // 카드 ‘푸시 알림’(켜고 끄기) + ‘알림 종류’ 카드 한 묶음(줄마다 토글), 방해 금지 시간(→ S-14a). 바뀌면 바로 저장.
 // 센터 기록은 설정과 상관없이 남음. 끌 수 없는 종류(보안·결정 기한)는 목록에 없음.
 // 마케팅 정보 받기(기본 꺼짐): 켜고 끌 때마다 동의 기록(consent, 추가만), 켜면 “{날짜} 동의”.
-// 모바일 앱에서 휴대폰 알림 권한이 꺼져 있으면(브리지 push.status) “휴대폰 설정에서 알림을 켜 주세요” + ‘설정 열기’, 푸시 토글은 꺼짐으로.
+// 모바일 앱에서 휴대폰 알림 권한이 꺼져 있으면(브리지 push.status) 토글 아래 “휴대폰 설정에서 알림을 켜 주세요.” 한 번만
+// + (열 수 있으면) ‘설정 열기’, 푸시 토글은 꺼짐으로(2026-12-31 승인 시안).
 // 푸시가 꺼져 있으면 묶음 줄·경조사 체크도 꺼짐으로 보임(저장된 묶음 값은 그대로, 2026-11-12 QA 11구간 S11-04).
 // ‘알림 종류’ = P-11과 같은 목록(18 ‘P-11 v3’, app_user.push_kinds: care, payday(손 줄이 있을 때만),
 // shared_change·month_us(이번 달 우리 둘)는 연결됐을 때, progress_news. my_allowance는 2026-11-30,
@@ -151,23 +152,17 @@ export function S14Notifications() {
       <section className="hg-card hg-stack" aria-label={copy.push} style={{ gap: 0 }}>
         <Toggle
           label={<span className="hg-text--strong">{copy.push}</span>}
-          help={pushOn ? undefined : copy.pushOffHelp}
+          // 휴대폰 알림을 거부했으면 토글 아래 ‘휴대폰 설정에서 알림을 켜 주세요.’ 한 줄만(2026-12-31 승인 시안:
+          // 예전 ‘알림 센터에서만 볼 수 있어요’ + 아래 줄로 안내가 두 번 나오던 것). 앱에서만 끈 경우는 예전대로
+          help={osDenied ? copy.pushDenied : pushOn ? undefined : copy.pushOffHelp}
           checked={pushOn}
           onChange={(on) => setPush(on)}
         />
-        {osDenied && (
-          <div
-            className="hg-row"
-            style={{ gap: 'var(--space-3)', justifyContent: 'space-between', alignItems: 'center' }}
-          >
-            <p className="hg-help" style={{ margin: 0 }}>
-              {copy.pushDenied}
-            </p>
-            {openOsSettings && (
-              <Button variant="secondary" size="sm" onClick={() => void openOsSettings()}>
-                {copy.openOsSettings}
-              </Button>
-            )}
+        {osDenied && openOsSettings && (
+          <div className="hg-row">
+            <Button variant="secondary" size="sm" onClick={() => void openOsSettings()}>
+              {copy.openOsSettings}
+            </Button>
           </div>
         )}
       </section>

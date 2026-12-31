@@ -236,12 +236,18 @@ test('알림 설정(S-14, S-14a): 푸시 하나, 묶음 토글, 푸시 끄면 �
   await expect(card.getByRole('group', { name: '경조사·기념일 미리 알림' })).toHaveCount(0);
   await expect(card.getByRole('switch', { name: '경조사가 다가올 때' })).toHaveCount(0);
   // P-11과 같은 종류 목록(push_kinds, 18 P-11 v3). 연결되면 ‘같이 쓰는 걸 바꿨을 때’, 손 줄이 없으면 월급날 줄 없음
-  await expect(card.getByRole('switch', { name: '진행 소식' })).toBeVisible();
+  // 2026-12-31 승인 시안: ‘진행 소식’ → ‘저축·투자 소식’, ‘매달 우리 둘 소식’ → ‘월간 요약’(수입일 있는 사람 보조 문구)
+  await expect(card.getByRole('switch', { name: '저축·투자 소식' })).toBeVisible();
+  await expect(card.getByText('확인할 항목이 없는 달에는 수입일에 알려 드려요.')).toBeVisible();
   await expect(card.getByRole('switch', { name: /같이 쓰는 걸 바꿨을 때/ })).toBeVisible();
   await expect(card.getByRole('switch', { name: '내 용돈이 바뀌었을 때' })).toHaveCount(0);
   await expect(card.getByRole('switch', { name: '월 수입날 확인할 게 있을 때' })).toHaveCount(0);
-  // 이번 달 우리 둘(3차 검토 D3): 연결되면 보임
-  await expect(card.getByRole('switch', { name: '매달 우리 둘 소식' })).toBeVisible();
+  // 월간 요약(예전 이번 달 우리 둘, 3차 검토 D3): 연결되면 보임
+  await expect(card.getByRole('switch', { name: '월간 요약' })).toBeVisible();
+  await expect(
+    card.getByText('수입일 다음 날, 수입 체크와 다가올 일정을 알려 드려요.'),
+  ).toBeVisible();
+  await expect(card.getByText(/진행 소식|매달 우리 둘 소식/)).toHaveCount(0);
   // 2026-12-30 승인 시안: 한 묶음(‘그 밖의 알림’ 소제목 없음), 금융 일정은 같은 카드 맨 아래, 연결됐으면 ‘파트너 초대’ 줄 없음, 보조 문구 없음
   await expect(card.getByRole('switch', { name: '금융 일정' })).toBeVisible();
   await expect(card.getByRole('switch', { name: '파트너 초대' })).toHaveCount(0);
@@ -250,7 +256,7 @@ test('알림 설정(S-14, S-14a): 푸시 하나, 묶음 토글, 푸시 끄면 �
   await expect(page.getByText('계정 보안처럼 꼭 알아야 할 안내는 이메일로도 보내요')).toHaveCount(
     0,
   );
-  await card.getByRole('switch', { name: '진행 소식' }).click();
+  await card.getByRole('switch', { name: '저축·투자 소식' }).click();
   await expect
     .poll(() => (db.me.push_kinds as Record<string, boolean> | undefined)?.progress_news)
     .toBe(false);
@@ -265,7 +271,7 @@ test('알림 설정(S-14, S-14a): 푸시 하나, 묶음 토글, 푸시 끄면 �
   await expect.poll(() => (db.me.noti_prefs as { push?: boolean })?.push).toBe(false);
   await expect(page.getByText('알림 센터에서만 볼 수 있어요')).toBeVisible();
   // 푸시를 끄면 종류 줄도 꺼진다(2026-12-29: 경조사 체크 목록 대신 종류 스위치로 확인)
-  await expect(card.getByRole('switch', { name: '진행 소식' })).toBeDisabled();
+  await expect(card.getByRole('switch', { name: '저축·투자 소식' })).toBeDisabled();
 
   // 방해 금지 시간
   await expect(page.getByRole('button', { name: /방해 금지 시간/ })).toContainText(

@@ -10,7 +10,20 @@ export const copy = {
   empty: '새 알림이 없어요',
   targetDeleted: '지워진 항목이에요',
   targetHidden: '지금은 볼 수 없는 항목이에요',
-  groups: { today: '오늘', week: '이번 주', earlier: '이전' },
+  // 14 N-01 6번(2026-12-31 승인 시안): 기간 묶음 제목(오늘·이번 주·이전)은 없앰. 시간 옆 이동할 화면 이름
+  meta: (time: string, dest: string | null) => (dest ? `${time} · ${dest}` : time),
+  dest: {
+    home: '홈',
+    check: '수입 체크',
+    plan: '월 수입 계획',
+    saving: '저축·투자',
+    assets: '자산 관리',
+    rank: '자산 순위',
+    calendar: '캘린더',
+    notiSettings: '알림 설정',
+    settings: '설정',
+    help: '도움말',
+  },
   loadFailed: '알림을 불러오지 못했어요',
   // 14 N-01·N-02 R-08(2026-11-13): 같이 쓰는 것 변경 알림 줄 아래
   revert: '이전 값으로 돌리기', // [확인 필요]

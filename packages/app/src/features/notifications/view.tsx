@@ -1,4 +1,4 @@
-import { maskMoney, notiGroup, notiTime } from '@sweetwo/core';
+import { maskMoney, notiTime } from '@sweetwo/core';
 import { useOnline } from '../../shared/online';
 import { Button, leadOf, NotificationPanel } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,8 +10,9 @@ import { useNavigate } from 'react-router-dom';
 import { useMask } from '../../shared/mask';
 import { copy } from './copy';
 import { markRead, useNotiList, useOpenNotification } from './data';
+import { landingName } from './landing';
 
-/** N-01·N-02 공통 내용: 묶음(오늘·이번 주·이전), 줄, 모두 읽음, 더 불러오기, 실패·오프라인 */
+/** N-01·N-02 공통 내용: 최신순 한 목록(기간 묶음 없음), 줄, 모두 읽음, 더 불러오기, 실패·오프라인 */
 export function NotiView({ variant, onClose }: { variant: 'sheet' | 'page'; onClose: () => void }) {
   const qc = useQueryClient();
   const nav = useNavigate();
@@ -60,7 +61,8 @@ export function NotiView({ variant, onClose }: { variant: 'sheet' | 'page'; onCl
   const item = (n: (typeof rows)[number]) => ({
     id: n.id,
     msg: masked ? maskMoney(n.title) : n.title,
-    time: notiTime(n.created_at, now),
+    // 시간 옆 이동할 화면 이름(2026-12-31 승인 시안). 모르는 목적지는 시간만
+    time: copy.meta(notiTime(n.created_at, now), landingName(n.target)),
     read: !!n.read_at,
     // 알림 아이콘(기획서 14 ‘센터 표시’ Phosphor 이름 → lead-kinds.ts noti 표, 모르는 것은 종)
     ...leadOf('noti', n.icon),
@@ -74,11 +76,8 @@ export function NotiView({ variant, onClose }: { variant: 'sheet' | 'page'; onCl
         }
       : {}),
   });
-  const groups = (['today', 'week', 'earlier'] as const).map((key) => ({
-    key,
-    label: copy.groups[key],
-    items: rows.filter((n) => notiGroup(n.created_at, now) === key).map(item),
-  }));
+  // 기간 묶음(오늘·이번 주·이전) 없이 최신순 한 목록(2026-12-31 승인 시안, 서버가 최신순으로 줌)
+  const items = rows.map(item);
 
   // 알림 화면(page)은 닫지(뒤로 가지) 않고 그대로 두고 앞으로: 닫으면 뒤로 가기가 설정 이동을 이겨 홈에 남았고,
   // 알림 설정 ‹가 알림으로 돌아오게 하려면 알림 화면이 기록에 남아 있어야 함(2026-11-16)
@@ -105,7 +104,7 @@ export function NotiView({ variant, onClose }: { variant: 'sheet' | 'page'; onCl
         emptyTitle: copy.empty,
         unread: copy.unread,
       }}
-      groups={groups}
+      items={items}
       loading={list.isLoading && slow}
       error={
         list.isError && !rows.length
