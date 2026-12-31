@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (8af6e068). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (e3fe57be). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -4548,3 +4548,50 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
 .hg-plansum__lpeople { flex: none; flex-direction: column; align-items: flex-end; gap: var(--space-1); margin-left: 0; }
 .hg-plansum__lpeople > span { display: flex; align-items: baseline; gap: var(--space-3); }
 .hg-plansum__perval { font: var(--text-value); font-weight: 700; }
+
+/* ===== 움직임 보강(2026-12-31 사용자 승인 ‘애니메이션 시안’ 전체 적용, DESIGN ‘움직임’) =====
+   1 닫힘: 시트·확인창·서랍·토스트가 열림의 반대 방향으로 나간다(`ease-in`). React가 떼어 내기 직전 잔상(`hg-ghost`, ui `useExitGhost`)을
+     닫힌 Shadow DOM에 복제해 `is-closing`으로 재생하므로 어떤 길로 닫히든 같다. 시트는 아래로 다 빠지고(100%), 서랍은 오른쪽으로 다 나가며(100%),
+     확인창·토스트는 제자리에서 조금 내려가며 옅어진다(떠나는 상자의 투명도는 허용 — ‘투명도 안 씀’ 규칙은 나타나는 동안 글자 대비를 지키려는 것). 막은 옅어진다
+   2 뼈대 → 내용: 앱 틀 본문 단이 150ms 페이드로 들어온다(투명도만, 자리를 바꾸지 않아 2026-12-01 ‘6px 올라옴’ 때의 스크롤바 문제 없음)
+   3 진행 표시: W-01 도넛은 12시부터 시계 방향으로 0.6초에 그려지고(템플릿 썸네일 제외), F-01 달마다 막대는 왼쪽부터 아래에서 자란다. 처음 그릴 때 한 번
+   4 체크: 방금 확인한 줄(`is-just`, TransferRow `justDone`)만 칸이 톡 차고 ✓가 그려진다(0.25초). 금액 취소선 0.35초와 같은 박자. 체크 풀 때는 없음
+   5 밑줄 탭: 밑줄 한 줄(`hg-linetabs__ind`)이 고른 탭으로 200ms에 미끄러진다(LineTabs가 자리를 잼). 고른 탭 자체의 밑줄은 숨김
+   모두 ‘동작 줄이기’면 없음 */
+.hg-ghost { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .hg-scrim--sheet { animation: hg-scrim-in var(--dur-base) var(--ease-out); }
+  @keyframes hg-scrim-out { to { background: transparent; } }
+  @keyframes hg-sheet-out { to { transform: translateY(100%); } }  /* 들어올 때는 24px만 올라오지만 나갈 때는 화면 아래로 다 빠진다(24px만 내려가고 사라지면 어색) */
+  @keyframes hg-modal-out { to { transform: translateY(12px) scale(0.98); opacity: 0; } }  /* 떠나는 상자는 옅어져도 됨(대비 규칙은 나타나는 동안의 것) */
+  @keyframes hg-toast-out { to { transform: translateY(16px); opacity: 0; } }
+  @keyframes hg-drawer-out { to { transform: translateX(100%); } }
+  .hg-scrim.is-closing, .hg-drawer-scrim.is-closing { animation: hg-scrim-out var(--dur-slow) var(--ease-in) forwards; }
+  .hg-scrim--sheet.is-closing > .hg-sheet { animation: hg-sheet-out var(--dur-slow) var(--ease-in) forwards; }
+  .hg-scrim.is-closing > .hg-modal { animation: hg-modal-out var(--dur-slow) var(--ease-in) forwards; }
+  .hg-toast.is-closing { animation: hg-toast-out var(--dur-base) var(--ease-in) forwards; }
+  .hg-drawer-scrim.is-closing > .hg-drawer { animation: hg-drawer-out var(--dur-slow) var(--ease-in) forwards; }
+
+  @keyframes hg-content-in { from { opacity: 0; } }
+  .hg-body__col { animation: hg-content-in var(--dur-fast) var(--ease-out); }  /* fill 없이: 채움이 남으면 본문 단이 쌓임 맥락이 되어 그 안 확인창(z 70)이 body의 시트(z 60) 아래로 깔린다 */
+
+  @property --hg-sweep { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+  @keyframes hg-sweep { from { --hg-sweep: 0deg; } to { --hg-sweep: 360deg; } }
+  .hg-plansum__donut:not(.hg-tplthumb *) { -webkit-mask: conic-gradient(#000 var(--hg-sweep), transparent 0); mask: conic-gradient(#000 var(--hg-sweep), transparent 0); animation: hg-sweep .6s var(--ease-out) both; }
+  @keyframes hg-bar-grow { from { transform: scaleY(0); } }
+  .hg-mbars__col i { transform-origin: bottom; animation: hg-bar-grow .5s var(--ease-out) both; }
+  .hg-mbars__col i.is-neg { transform-origin: top; }
+  .hg-mbars__col:nth-child(2) i { animation-delay: 40ms; } .hg-mbars__col:nth-child(3) i { animation-delay: 80ms; }
+  .hg-mbars__col:nth-child(4) i { animation-delay: 120ms; } .hg-mbars__col:nth-child(5) i { animation-delay: 160ms; } .hg-mbars__col:nth-child(6) i { animation-delay: 200ms; }
+
+  @keyframes hg-tick { from { transform: rotate(-45deg) translate(1px, -1px) scale(0); } }
+  @keyframes hg-tick-paper { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  .hg-transfer.is-just > .hg-check.is-on::after { animation: hg-tick .25s var(--ease-out) both; }
+  .hg-transfer--paper.is-just > .hg-check.is-on::after { animation: hg-tick-paper .25s var(--ease-out) .08s both; }
+  .hg-transfer--paper.is-just > .hg-check.is-on::before { animation: hg-pop .2s var(--ease-out) both; }
+
+  .hg-linetabs__ind { transition: left var(--dur-base) var(--ease-out), width var(--dur-base) var(--ease-out), top var(--dur-base) var(--ease-out); }
+}
+.hg-linetabs { position: relative; }
+.hg-linetabs:has(.hg-linetabs__ind:not([hidden])) .hg-linetab.is-active { border-bottom-color: transparent; }
+.hg-linetabs__ind { position: absolute; left: 0; top: 0; width: 0; height: 2px; background: var(--ink); pointer-events: none; }

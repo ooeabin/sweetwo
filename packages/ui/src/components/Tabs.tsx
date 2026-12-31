@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { cx } from './cx';
 import { Icon } from './Icon';
 
@@ -146,12 +146,36 @@ export function LineTabs<T extends string>({
    */
   wrap?: boolean;
 }) {
+  // 밑줄 한 줄(`hg-linetabs__ind`)이 고른 탭으로 미끄러진다(2026-12-31 사용자 승인 ‘애니메이션 시안’ 5번).
+  // 자리는 탭 위치를 재서 잡고(줄바꿈 탭은 윗줄·아랫줄도), 창 크기가 바뀌면 다시 잰다. ‘동작 줄이기’면 전환 없이 바로 옮겨감(CSS)
+  const root = useRef<HTMLDivElement>(null);
+  const ind = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const r = root.current;
+    const i = ind.current;
+    if (!r || !i) return;
+    const place = () => {
+      const a = r.querySelector<HTMLElement>('.hg-linetab.is-active');
+      i.hidden = !a;
+      if (!a) return;
+      i.style.left = `${a.offsetLeft}px`;
+      i.style.width = `${a.offsetWidth}px`;
+      i.style.top = `${a.offsetTop + a.offsetHeight - 2}px`;
+    };
+    place();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(place);
+    ro.observe(r);
+    return () => ro.disconnect();
+  }, [value, items]);
   return (
     <div
+      ref={root}
       className={cx('hg-linetabs', wrap && 'hg-linetabs--wrap')}
       role="tablist"
       aria-label={label}
     >
+      <span ref={ind} className="hg-linetabs__ind" aria-hidden="true" />
       {items.map((it) => (
         <button
           key={it.value}

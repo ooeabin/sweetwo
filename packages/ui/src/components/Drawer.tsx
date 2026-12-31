@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { cx } from './cx';
+import { useExitGhost } from './exit-ghost';
 import { Icon, type IconName } from './Icon';
 import { IconButton } from './IconButton';
 
@@ -76,6 +77,8 @@ export function Drawer({
   onClose: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useExitGhost(root); // 닫힐 때 오른쪽으로 미끄러져 나감(열림의 반대)
   // 그릴 자리(body 끝). 렌더 중에 한 번 만들고, 효과에서 붙임
   const host = useRef<HTMLDivElement | null>(null);
   if (!host.current && typeof document !== 'undefined') {
@@ -135,6 +138,7 @@ export function Drawer({
   if (!host.current) return null;
   return createPortal(
     <div
+      ref={root}
       className="hg-drawer-scrim"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
