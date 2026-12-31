@@ -37,9 +37,28 @@ export async function fetchSplits(): Promise<SalarySplit[]> {
 export async function fetchChecklistsEnsured(today: string): Promise<PayChecklist[]> {
   const splits = await fetchSplits();
   await Promise.all(
-    splits.map((s) => startChecklist(s.owner_user_id ?? undefined).catch(() => null)),
+    splits.map((s) => ensureChecklistOnce(s.owner_user_id ?? null, today).catch(() => null)),
   );
   return fetchCurrentChecklists(today);
+}
+
+/**
+ * start_checklist(없으면 만드는 쓰기 RPC)는 주인·날짜마다 잠깐(20초) 안에 한 번만 부른다(2026-12-31 데브 서버 점검):
+ * 체크리스트를 다시 읽을 때마다 불러서 Realtime 신호가 몰리면 쓰기 RPC가 수십 번 겹쳤다. 결과는 같고 서버 일만 줄인다
+ */
+const ENSURE_MS = 20_000;
+const ensured = new Map<string, number>();
+async function ensureChecklistOnce(owner: string | null, today: string) {
+  const key = `${owner ?? ''}:${today}`;
+  const at = ensured.get(key);
+  if (at && Date.now() - at < ENSURE_MS) return;
+  ensured.set(key, Date.now());
+  try {
+    await startChecklist(owner ?? undefined);
+  } catch (e) {
+    ensured.delete(key);
+    throw e;
+  }
 }
 
 /**
