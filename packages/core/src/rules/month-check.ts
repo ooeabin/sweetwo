@@ -30,6 +30,21 @@ export function chipCounts(lines: readonly ConfirmLine[]) {
 export type CheckChip = 'all' | 'left' | 'done';
 
 /**
+ * 홈 H-15 ‘수입 체크’로 들어왔을 때 첫 누구 몫 칩(20 W-02 ‘포스트잇 체크리스트’, 2026-12-30 UX 검수):
+ * 내 이름 칩에 보이는 남은 줄(user_id === 나)이 0개이고 남은 줄이 하나라도 있으면 'together'(두 사람), 아니면 'me'.
+ * 주인 없는 예전 ‘같이’ 줄(user_id null)은 홈 H-15 ‘남음’에는 세지만(lineIsMine) W-02 내 이름 칩에는 안 보이고
+ * ‘두 사람’에만 보이므로(lineOwnerSide) 내 칩 판정에서 뺀다 — 안 그러면 빈 목록이 열린다(2026-12-30 실제 재현)
+ */
+export function homeEntryOwner(
+  lines: readonly { state: string; user_id?: string | null }[],
+  meId: string,
+): 'me' | 'together' {
+  const waiting = lines.filter((l) => l.state === 'wait');
+  const mineShown = waiting.some((l) => l.user_id === meId);
+  return !mineShown && waiting.length > 0 ? 'together' : 'me';
+}
+
+/**
  * 한 목록 정렬(2026-12-04 ‘핀에 꽂힌 체크리스트’): 종이에 적어 둔 목록이라 확인해도 줄이 자리를 옮기지 않는다.
  * 늘 템플릿 순서(sort) 그대로(sort가 없으면 들어온 순서)이고, 칩이 ‘남음’이면 대기 줄만, ‘완료’면 확인·건너뛴 줄만.
  * (예전 `splitCheckLines`는 남은 줄을 위로 올렸는데, 종이에서는 줄이 뛰어 어디를 체크했는지 놓쳤다)

@@ -13,6 +13,7 @@ import {
   lineOwnerSide,
   doneState,
   heroMeta,
+  homeEntryOwner,
   periodFillPct,
   periodNeeded,
   checkLinesFor,
@@ -47,12 +48,7 @@ import { MainFrame } from '../../frame';
 import { CheckLine, checkToast, goalLineName, isPast, lineName } from '../check-line';
 import { PersonDot } from '../../../shared/person';
 import { copy, savingLineArt, spendLineArtOf } from '../copy';
-import {
-  baseDayOf,
-  cycleName,
-  firstPaydayOf,
-  useShownPayday,
-} from '../cycle';
+import { baseDayOf, cycleName, firstPaydayOf, useShownPayday } from '../cycle';
 import {
   useChangedLines,
   useCheck,
@@ -64,7 +60,13 @@ import {
   useSplits,
 } from '../data';
 import { incomeOf, MonthHero } from '../month-parts';
-import { salaryPaths, savingListPath, savingPaths, togetherPaths } from '../paths';
+import {
+  HOME_CHECK_ENTRY,
+  salaryPaths,
+  savingListPath,
+  savingPaths,
+  togetherPaths,
+} from '../paths';
 import { IncomeLine } from '../money-in-rows';
 import { SalaryLoadError, SalaryLoading, useSalaryTitle } from '../salary-tab';
 import { useSavingItems } from '../saving';
@@ -93,6 +95,15 @@ export function W02PaydayConfirm() {
   // ‘남음’을 보다가 마지막 줄을 확인한 순간을 알아보려고 지난 ‘남음’ 개수를 들고 있는다(아래 chipCounts 뒤에서 씀)
   const wasLeft = useRef(-1);
   const [selectedOwner, setSelectedOwner] = useState<LineOwnerSide>('me');
+  // 홈 H-15 ‘수입 체크’로 들어왔을 때만 첫 칩을 한 번 고른다(2026-12-30, core homeEntryOwner).
+  // 데이터를 다 받은 첫 화면에서 정하고 끝(직접 고른 뒤·다시 그릴 때·체크·밑줄 탭에서는 바꾸지 않음)
+  const entryOwnerPending = useRef(
+    (loc.state as { from?: string } | null)?.from === HOME_CHECK_ENTRY && !params.get('cycle'),
+  );
+  const pickOwner = (v: LineOwnerSide) => {
+    entryOwnerPending.current = false;
+    setSelectedOwner(v);
+  };
   // 이번 체크로 그 달 결산이 끝났음(ADR 0014 결정 4): 안내 → ‘결산표 보기’ → 광고 → W-21
   const [closed, setClosed] = useState(false);
   const [pickDate, setPickDate] = useState(false);
@@ -148,6 +159,16 @@ export function W02PaydayConfirm() {
     next.delete('cycle');
     setParams(next, { replace: true, state: loc.state });
   }, [cycleParam, past.data, params, setParams, loc.state]);
+  // 홈 ‘수입 체크’로 들어온 첫 칩(위 entryOwnerPending): 계정·공간·확인 목록·파트너를 다 받은 뒤 한 번만 정한다.
+  // 이번 달 목록이고 파트너가 있을 때만, 지난 달·혼자·미리 보기는 내 칩 그대로
+  useEffect(() => {
+    if (!entryOwnerPending.current) return;
+    if (!me.data || !space.data || lists.isLoading || ownersLoading) return;
+    entryOwnerPending.current = false;
+    if (!list || !partner.data || ago > 0 || fromArchive || isPast(list.cycle_end)) return;
+    if (homeEntryOwner(list.pay_check_line, me.data.id) === 'together')
+      setSelectedOwner('together');
+  }, [me.data, space.data, lists.isLoading, ownersLoading, list, partner.data, ago, fromArchive]);
   const changed = useChangedLines(ago === 0 ? list?.pay_check_line : undefined);
 
   const loads = [me, space, goals, lists];
@@ -179,11 +200,7 @@ export function W02PaydayConfirm() {
   const ownerChips = hasPartner && (
     <div className="hg-form__chips" role="group" aria-label={copy.ownerQ}>
       {ownerItems.map(({ value, label, id }) => (
-        <Chip
-          key={value}
-          selected={selectedOwner === value}
-          onClick={() => setSelectedOwner(value)}
-        >
+        <Chip key={value} selected={selectedOwner === value} onClick={() => pickOwner(value)}>
           {id && (
             <PersonDot name={label} starter={id === sp.created_by} userId={id} size="sm" plain />
           )}
@@ -347,9 +364,7 @@ export function W02PaydayConfirm() {
     );
     // 보조 줄 날짜 = 월급날(2026-11-23 C안. 자동 줄 분기는 2026-12-30 지움)
     const noteOf = () =>
-      firstDay
-          ? copy.waitManual(copy.payday(Number(firstDay.slice(8, 10))))
-          : undefined;
+      firstDay ? copy.waitManual(copy.payday(Number(firstDay.slice(8, 10)))) : undefined;
     return frame(
       <>
         <div className="hg-w02summary">

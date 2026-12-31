@@ -14,6 +14,8 @@ import {
   holidayStreaks,
   moneyArtKey,
   monthGrid,
+  scheduleArtKey,
+  scheduleItems,
   streakOn,
   streakSpan,
   withStreakArt,
@@ -47,10 +49,6 @@ const ymText = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`;
 // 보던 달, 고른 날, 한 주로 접은 상태(앱을 쓰는 동안만 기억, 날이 바뀌면 오늘로·펼침으로)
 let lastView: { today: string; ym: [number, number]; selected: string; folded: boolean } | null =
   null;
-
-/** 공휴일 이름과 경조사 이름이 같은지(“설날” = “설날”, 공휴일 이름 뒤 괄호는 뺌) */
-const sameName = (care: string, holiday: string) =>
-  care.trim() === holiday.replace(/\(.*\)$/, '').trim();
 
 /** 그림 키 → 그림(파일이 아직 없으면 null: 그림 칸·줄 앞 칸을 그리지 않음, Illustrations 숨김 규칙) */
 const artOf = (key: string | null) =>
@@ -164,48 +162,72 @@ export function Y04Calendar() {
   };
 
   // 2026-12-28 사용자 결정 ‘(달 요약 줄) 없어도 될 듯’: 달 머리 아래 “일정 n개” 줄은 없앴다
-  /** 고른 날 일정 줄들(공휴일, 월급날 확인 목록, 경조사, 금융 일정) */
+  /**
+   * 고른 날 일정 줄들(공휴일·기념일, 경조사, 금융 일정).
+   * 2026-12-31 사용자 결정 ‘칸에 보이는 모든 일정이 다가오는 일정에도’: 종류 집합과 순서는 core `scheduleItems` 한 곳
+   * (다가오는 일정 upcoming.tsx와 같은 함수. 하루라 연휴는 묶지 않고 그 날 공휴일 줄 + 연휴 보조)
+   */
   const items = (date: string) => {
-    const hol = d.holidayOf(date);
-    const ms = moneyOf(date).filter((x) => x.kind !== 'review');
-    const cs = caresOn(date);
-    const rows: ReactNode[] = [];
-    // 같은 날 같은 이름 경조사(설날 등)가 있으면 공휴일 줄은 숨김(경조사 줄이 같은 말을 함, 2026-11-24 구역 4)
-    if (hol && !cs.some((x) => sameName(x.care.name, hol.name))) {
-      const st = streakOn(holidayStreaks(d.holidayList), date);
-      rows.push(
-        <ListRow
-          key="hol"
-          // 2026-12-28 사용자 지적 ‘바텀 모달에서 이모지 안 보이는 경우가 있음’: 공휴일 줄에도 그 공휴일 그림
-          lead={leadOfKey(st ? holidayStreakArtKey(st.kind) : holidayArtKey(hol.name))}
-          label={hol.name}
-          sub={
-            hol.kind === 'anniversary'
-              ? copy.anniversary
-              : st
-                ? copy.holidayStreak(streakSpan(st))
-                : copy.holiday
-          }
-          chevron={false}
-        />,
-      );
-    }
+    const list = scheduleItems({
+      from: date,
+      to: date,
+      cares: caresOn(date),
+      money: moneyOf(date),
+      holidays: d.holidayList,
+      streaks,
+    });
+    // 시트의 가장 마지막 줄만 메뉴를 위로(2026-12-29 ‘아래 주 버튼과 겹치니까’)
+    const lastIndex = list.length - 1;
     /**
      * 2026-12-28 사용자 결정 “월 수입날 월 수입 페이지로 이동하고 이런 거 다 없애자, 그냥 일정만 보여 주는 용도”
      * + “› 연결되는 거 다 빼라” + “월 수입날 확인 목록 일정도 제거(기능 자체를 아예 제거)”:
      * 달력의 줄은 아무 데도 가지 않고, 확인 목록 안내 일정은 아예 만들지 않는다.
      * 고치고 지우는 일은 날짜 시트에서 한다
      */
-    cs.forEach((x, ci) => {
-      const care = x.care;
-      // 시트의 가장 마지막 줄(뒤에 금융 일정 줄도 없을 때)만 메뉴를 위로(2026-12-29 ‘아래 주 버튼과 겹치니까’)
-      const lastRow = ci === cs.length - 1 && ms.length === 0;
-      rows.push(
+    const rows: ReactNode[] = list.map((item, i) => {
+      // 같은 날 같은 이름 경조사(설날 등)가 있으면 공휴일 줄은 숨김(core가 거름, 2026-11-24 구역 4)
+      if (item.kind === 'holiday') {
+        const hol = item.holiday;
+        const st = item.streak;
+        return (
+          <ListRow
+            key={`hol-${hol.date}-${hol.name}`}
+            // 2026-12-28 사용자 지적 ‘바텀 모달에서 이모지 안 보이는 경우가 있음’: 공휴일 줄에도 그 공휴일 그림
+            lead={leadOfKey(scheduleArtKey(item))}
+            label={hol.name}
+            sub={
+              hol.kind === 'anniversary'
+                ? copy.anniversary
+                : st
+                  ? copy.holidayStreak(streakSpan(st))
+                  : copy.holiday
+            }
+            chevron={false}
+          />
+        );
+      }
+      if (item.kind === 'money') {
+        return (
+          <ListRow
+            key={`${item.money.kind}-${i}`}
+            lead={leadOfKey(scheduleArtKey(item))}
+            label={moneyLine(item.money).label}
+            // 2026-12-28 사용자 결정 ‘쓸데없는 문구는 다 빼 줘’(앞당긴 까닭 등)
+            sub={undefined}
+            chevron={false}
+          />
+        );
+      }
+      // 하루 범위에서는 연휴를 묶지 않으니 'streak'는 오지 않는다(공휴일 줄이 연휴 보조를 단다)
+      if (item.kind !== 'care') return null;
+      const care = item.care;
+      const lastRow = i === lastIndex;
+      return (
         // 2026-12-28 사용자 결정 ‘여기서 일정 지우기 할 수 있는 아이콘 버튼 하나’:
         // 줄(누르면 고치기) 옆에 휴지통 버튼을 따로 둔다(버튼 안에 버튼을 넣지 않게 나란히)
         <div key={care.id} className="hg-row hg-cal__dayrow">
           <ListRow
-            lead={leadOfKey(careArtKey(care))}
+            lead={leadOfKey(scheduleArtKey(item))}
             label={care.name}
             sub={care.budget > 0 ? copy.memoAmount(won(care.budget, masked)) : undefined}
             // 2026-12-28 사용자 결정 ‘파트너 일정인지 내 일정인지 구분’: 한 사람 일정이면 그 사람 사진
@@ -248,20 +270,7 @@ export function Y04Calendar() {
               },
             ]}
           />
-        </div>,
-      );
-    });
-    ms.forEach((x, i) => {
-      const l = moneyLine(x);
-      rows.push(
-        <ListRow
-          key={`${x.kind}-${i}`}
-          lead={leadOfKey(moneyArtKey(x.kind))}
-          label={l.label}
-          // 2026-12-28 사용자 결정 ‘쓸데없는 문구는 다 빼 줘’(앞당긴 까닭 등)
-          sub={undefined}
-          chevron={false}
-        />,
+        </div>
       );
     });
     return rows;

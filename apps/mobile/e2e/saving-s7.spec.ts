@@ -172,7 +172,8 @@ test('S7-04: 저금을 못 불러오면 오류 카드 + 다시 시도(W-10, W-13
   await page.goto('/salary/plan#saving');
   await expect(page.getByText('잠시 문제가 생겼어요')).toBeVisible({ timeout: 20_000 });
   await page.goto('/salary/items/goal-h/edit/name');
-  await expect(page.getByRole('heading', { name: '잠시 문제가 생겼어요' })).toBeVisible({
+  // 2026-12-31: 고치기 화면도 공통 못 불러옴 카드(머리 ‹ + 카드)
+  await expect(page.getByRole('status').filter({ hasText: '잠시 문제가 생겼어요' })).toBeVisible({
     timeout: 20_000,
   });
   fail = false;

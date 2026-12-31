@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useExitGhost } from './exit-ghost';
 
 // 잠깐 떴다 사라지는 알림. 4초, 행동이 있으면 6초(docs/design/components/Toast.md). 위치와 쌓기는 app의 ToastHost가 맡는다.
 
@@ -50,6 +51,8 @@ export function Toast({
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
   useDismissOnOutside(ref, onDismiss, !action);
+  // 사라질 때 16px 내려가며 옅어짐(2026-12-31). 자리를 쥔 hg-toasts가 같이 떼어지므로 껍데기도 복제
+  useExitGhost(ref, true);
   return (
     <div
       ref={ref}

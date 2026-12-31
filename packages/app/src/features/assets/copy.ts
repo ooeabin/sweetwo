@@ -9,7 +9,6 @@ export const copy = {
   title: '자산 관리',
   add: '+ 추가',
   retry: '다시 시도',
-  loadFailed: '잠시 문제가 생겼어요. 다시 시도해 주세요',
   back: '뒤로',
 
   // 2026-11-03 F-01 다시 짬 [확인 필요]
@@ -252,10 +251,14 @@ export const copy = {
   rankHero2: (pct: number, open = false) => (open ? `상위 ${pct}% 안이에요` : `상위 ${pct}%예요`), // [확인 필요] open = P90 이상
   rankAxis: { low: '하위', mid: '중간', high: '상위' },
   rankYou: '우리',
-  rankAria: (pct: number) => `우리나라 전체 가구 중 상위 ${pct}%`,
-  rankBasis: (label: string, ym: string) => `${label}, ${ym} 말 기준`,
+  // 2026-12-31 사용자 승인 ‘순위 문구 위계’: 그래프 이름표·화면 읽기 이름은 실제 비교 대상(연령대 분포면 “30대 가구”)
+  rankAria: (pct: number, band: string | null) =>
+    `${band ?? '전체'} 가구 순자산 기준 상위 ${pct}%`,
+  rankBasisLine: (band: string | null) => `${band ?? '전체'} 가구 순자산 기준`,
+  /** 출처 한 줄 “2025년 가계금융복지조사 · 2025년 3월 말 기준”(2026-12-31 사용자 승인 시안 그대로) */
+  rankBasis: (label: string, ym: string) => `${label} · ${ym} 말 기준`,
   rankOurs: (month: number) => `${month}월 순자산`,
-  rankMedian: '전체 가구 중앙값', // [확인 필요]
+  rankMedian: '전체 가구 중간값',
   rankBracket: (i: number) => `순자산 구간 ${i + 1}번째`,
   // 지난달 대비(히어로 아래 한 줄): ‘9월보다 [3%p] 올랐어요’
   rankPrev: (m: number) => `${m}월보다 `, // [확인 필요]
@@ -279,8 +282,9 @@ export const copy = {
   rankPct: (pct: number) => `${pct}%`,
   rankAgeNote: '가구주 나이별 공공 통계 기준', // [확인 필요]
   // 2026-11-10 QA 2구간: 출생연도를 온보딩에서 묻지 않고 F-08에서(23 F-08 7번)
-  rankAskBirth: '출생연도 알려 주기', // [확인 필요]
-  rankAskBirthSub: '또래와 비교해 드려요', // [확인 필요]
+  // 2026-12-31 ‘순위 문구 위계’: 출생연도가 없을 때 줄(이동하면 S-11i)
+  rankAskBirth: '또래 가구 중간값 보기',
+  rankAskBirthSub: '출생연도를 입력하면 볼 수 있어요',
   // F-01 v2.2(2026-11-13): 평가금액 기준 + 전환
   // F-03q 빠르게 입력하기는 2026-12-30 없앰(앱 안 입구 없음)
   // F-03e 연결할 때(23 ‘F-03e 연결할 때’, 2026-11-16 5차 검토 B5)
@@ -289,35 +293,33 @@ export const copy = {
   shareConnectDone: '자산 공개를 정했어요', // [확인 필요]
   // F-08 v2.2 (가) 순위(두 사람 모두 동의, 둘의 합)
   rankPairHero1: (band: string | null) => (band ? `${band} 가구 가운데` : '전체 가구 가운데'), // [확인 필요]
-  rankPairOurs: (month: number) => `${month}월 둘의 순자산`, // [확인 필요]
+  rankPairOurs: (month: number) => `${month}월 공유 순자산`,
   rankHomeBadge: '홈에 순위 표시', // [확인 필요] 기본 끔. 2026-12-29 시안(예전 ‘홈에 보여 주기’)
-  rankRefreshAd: '새로 확인하기', // [확인 필요] 앞에 ‘광고’ 표시
-  rankStaleNote: (month: number) => `${month}월에 본 결과예요`, // [확인 필요]
+  // 2026-12-31 ‘순위 문구 위계’: 지난 결과 줄 “9월에 확인한 순위예요” + [광고] “끝까지 보고 10월 순위 확인하기”(이번 달)
+  rankRefreshAd: (month: number) => `끝까지 보고 ${month}월 순위 확인하기`,
+  rankStaleNote: (month: number) => `${month}월에 확인한 순위예요`,
   rankNotYet: '아직 확인하지 않았어요', // [확인 필요] 다시 동의한 뒤 저장 순위가 없을 때
   rankAd: '광고',
   rankCheck: '확인하기', // [확인 필요] F-01 순위 줄과 같은 말(다시 동의한 뒤 광고 앞)
   rankEmptyLine: '아직 입력한 자산이 없어요', // [확인 필요] 2026-11-26 제목 한 줄(‘왜’는 아래 버튼 글자에)
-  rankMore: '자세히', // [확인 필요] 설명 시트 열기
-  rankMoreTitle: '순위는 이렇게 봐요', // [확인 필요]
-  // 2026-12-29 사용자 승인 시안 ‘자산 순위 다듬기’: 시트는 무엇을 무엇과 비교했는지 → 중간값의 뜻과 값 → 다음 구간 기준 → 출처.
-  // 그래프 아래 출처 한 줄은 통계 이름만(RANK_BASIS.label) + ‘자세히’
-  // 2026-12-30 ‘순위 개인 동의’: 둘이 공유한 항목만 합친다(숨긴 항목은 내 것도 상대 것도 뺌)
+  // 2026-12-31 사용자 승인 ‘순위 문구 위계’: 그래프 아래 “전체 가구 순자산 기준” + 글자 버튼 ‘비교 기준’ → 시트
+  // “순위 비교 기준”: 비교 설명(실제 대상) → 구분선 아래 값 줄(전체 가구 중간값, 상위 n% 기준) → 출처 한 줄
+  rankMore: '비교 기준',
+  rankMoreTitle: '순위 비교 기준',
   rankMoreCompare: (band: string | null) =>
-    band
-      ? `둘이 공유한 자산에서 부채를 뺀 순자산을 ${band} 가구와 비교했어요. 숨긴 항목은 넣지 않아요`
-      : '둘이 공유한 자산에서 부채를 뺀 순자산을 전체 가구와 비교했어요. 숨긴 항목은 넣지 않고, 같은 연령대만 비교한 결과는 아니에요', // [확인 필요]
-  rankMoreMedian: (amount: string) =>
-    `전체 가구를 순자산 순으로 세웠을 때 가운데 가구의 순자산은 ${amount}이에요`, // [확인 필요]
-  rankMoreNext: (top: number, target: string) => `상위 ${top}%의 기준은 ${target}이에요`, // [확인 필요]
+    `둘이 공유한 자산에서 부채를 뺀 순자산을 ${band ?? '전체'} 가구와 비교해요. 숨긴 항목은 제외해요.`,
+  rankMoreNext: (top: number) => `상위 ${top}% 기준`,
   rankMoreClose: '닫기',
   rankEmptyCta: '자산 입력하고 순위 보기', // [확인 필요] F-08 자산이 없을 때 주 버튼(F-01 순위 줄과 같은 말)
   // F-08 v2.2 (나) 순위 없음
-  rankPeerLine: (amount: string) => `또래 가구 중간값은 ${amount}이에요`, // [확인 필요]
-  /** (나) 보조 “2025년 가계금융복지조사(2025년 3월 말), 30대 가구 기준”(23 F-08 v2.2) */
-  rankPeerSub: (label: string, ym: string, band: string) => `${label}(${ym} 말), ${band} 가구 기준`,
+  // 2026-12-31 ‘순위 문구 위계’: 중간값은 작은 이름표 “30대 가구 순자산 중간값” + 큰 금액 + 출처(rankBasis)
+  rankPeerLabel: (band: string) => `${band} 가구 순자산 중간값`,
+  // 연결 + 동의 전에만 순위를 약속하는 머리(미연결·공유 자산 없음에는 쓰지 않음)
+  rankPeerAskTitle: '우리 순자산은 상위 몇 %일까요?',
+  rankPeerAskSub: '출생연도와 관계없이 전체 가구와 비교해요.',
   // 2026-12-30 사용자 승인 ‘순위 개인 동의’: 같이 보자고 요청·답하기(F-08c)는 없애고 첫 비교 확인창이 본인 동의.
   // (나)에서 동의 전이면 아래 고정 주 버튼으로 확인창을 다시 엶
-  rankConsentCta: '전체 가구와 비교하기', // [확인 필요]
+  rankConsentCta: '전체 가구 기준으로 순위 보기',
   // 동의했지만 둘에게 공개된 항목이 없을 때(0원 순위 없음) → 자산 관리
   rankSharedEmptyLine: '공유한 자산이 없어요', // [확인 필요]
   rankSharedEmptyCta: '자산 관리로 가기', // [확인 필요]

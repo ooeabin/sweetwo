@@ -181,12 +181,13 @@ export function NotificationPanel(p: {
         {p.loading ? (
           skeleton(3)
         ) : p.error ? (
-          <div className="hg-noti__empty" role="alert">
-            <span>{p.error.text}</span>
-            <Button variant="secondary" size="sm" onClick={p.error.onRetry}>
+          // 2026-12-31: 앱 공통 못 불러옴 카드(LoadErrorCard)와 같은 모양 — 제목 한 줄 + 작은 주 버튼
+          <section className="hg-card hg-card--fill hg-stack hg-noti__error" role="status">
+            <p className="hg-card__title">{p.error.text}</p>
+            <button type="button" className="hg-btn hg-btn--primary hg-btn--sm hg-card__retry" onClick={p.error.onRetry}>
               {p.error.retry}
-            </Button>
-          </div>
+            </button>
+          </section>
         ) : !hasItems ? (
           <div className="hg-noti__empty">
             {/* 빈 상태 그림 자리(120px)는 2D 그림이 들어올 때까지 그리지 않음(2026-11-15 3차 검토, 회색 빈 자리 숨김) */}

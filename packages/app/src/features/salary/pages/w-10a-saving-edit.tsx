@@ -27,7 +27,7 @@ import { salaryPaths, savingPaths } from '../paths';
 import { useMe, usePartner, useSplits } from '../data';
 import { trackSharedGoal, useSavingItems } from '../saving';
 import { speakMasked } from '../../../shared/masked-text';
-import { SavingQuestionError } from '../saving-parts';
+import { SavingLoadError } from '../saving-parts';
 import { toDraft } from '../split-editor';
 import { useBackOr } from '../../../shared/back-or';
 import { backScreen } from '../../frame';
@@ -75,7 +75,7 @@ export function W10aSavingEdit() {
   }, [live, opened, field]);
   const back = () => nav(savingPaths.item(id), backScreen(true, state));
   // 못 불러오면 오류 + 다시 시도(13 공통 상태 7번, 2026-11-12 S7-04)
-  if (!d.ready && d.failed) return <SavingQuestionError onBack={goBack} onRetry={d.retry} />;
+  if (!d.ready && d.failed) return <SavingLoadError onBack={goBack} onRetry={d.retry} />;
   if (!d.ready) return <QuestionSkeleton />;
   const g = (opened?.field === field ? opened.goal : undefined) ?? live;
   const f = field as Field;

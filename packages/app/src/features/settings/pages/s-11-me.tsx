@@ -11,7 +11,6 @@ import {
 import {
   formatDateFull,
   formatSlashDowYear,
-  formatWon,
   normalizeMarriage,
   salaryChangeMonthsAhead,
   salaryChangeState,
@@ -21,6 +20,8 @@ import { Avatar, Badge, Button, ListRow, PageHeader, SectionHeader, Toggle } fro
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
+import { money, useMask } from '../../../shared/mask';
+import { speakMasked } from '../../../shared/masked-text';
 import { track } from '../../../shared/analytics';
 import { toast } from '../../../shared/toast';
 import { signOut } from '../../auth';
@@ -43,11 +44,14 @@ export function S11Me() {
   const loginEmail = useQuery({ queryKey: qk.loginEmail, queryFn: fetchLoginEmail });
   const changes = useQuery({ queryKey: qk.salaryChanges, queryFn: fetchSalaryChanges });
   const [cancelling, setCancelling] = useState(false);
+  const { masked } = useMask();
   if (d.loading || !d.me || !d.c || !d.space) return <LoadingFrame sub="settings" current={null} />;
   const { me, c, space: sp } = d;
   const dayText = (x: BaseDay | null) =>
     x === null ? '' : x === 'last' ? copy.lastDay : copy.dayN(x);
-  const man = (v: number | null) => (v === null ? '' : formatWon(v));
+  // 금액 가리기(11 8·9장): 내·상대 월 수입과 예약 금액도 money 하나로 •••, 화면 읽기는 “가려진 금액”(speakMasked).
+  // 고치는 입력란(S-11c)은 기존 예외 그대로(2026-12-30 UX 검수)
+  const man = (v: number | null) => (v === null ? '' : money(v, masked));
   const married = sp.marriage_status === 'married';
   // 옛 ‘같이 살아요’(living_together)는 ‘연애 중이에요’로 보임(2026-11-30 3지선다)
   const relation = normalizeMarriage(sp.marriage_status);
@@ -142,7 +146,7 @@ export function S11Me() {
               </span>
             }
             // 2026-12-03 사용자 결정 ‘설정 기준’: 값은 금액만(17/700), 월급날은 이름 아래 보조 줄 13
-            value={man(me.monthly_income ?? 0)}
+            value={speakMasked(man(me.monthly_income ?? 0))}
             sub={dayText(c.myPayday) ? copy.salaryDayEvery(dayText(c.myPayday)) : undefined}
             onClick={() => nav('/settings/me/salary')}
           />
@@ -150,7 +154,7 @@ export function S11Me() {
           {c.joined && (man(c.partnerIncome) || dayText(c.partnerPayday)) && (
             <ListRow
               label={copy.partnerSalaryRow(c.partnerName)}
-              value={man(c.partnerIncome)}
+              value={speakMasked(man(c.partnerIncome))}
               sub={
                 dayText(c.partnerPayday) ? copy.salaryDayEvery(dayText(c.partnerPayday)) : undefined
               }
@@ -166,10 +170,12 @@ export function S11Me() {
               }}
             >
               <p className="hg-help" style={{ margin: 0 }}>
-                {copy.salaryScheduled(
-                  Number(scheduled.effective_from.slice(0, 4)),
-                  Number(scheduled.effective_from.slice(5, 7)),
-                  man(scheduled.amount),
+                {speakMasked(
+                  copy.salaryScheduled(
+                    Number(scheduled.effective_from.slice(0, 4)),
+                    Number(scheduled.effective_from.slice(5, 7)),
+                    man(scheduled.amount),
+                  ),
                 )}
                 {scheduled.until_month &&
                   ` ${copy.salaryScheduledUntil(

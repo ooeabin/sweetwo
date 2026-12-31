@@ -47,14 +47,27 @@ export function firstChecklistStart(
   base: BaseDay | null,
   shift: (d: string) => string = (d) => d,
 ): string | null {
+  return firstChecklistDay(checklistFrom, base, shift)?.date ?? null;
+}
+
+/**
+ * firstChecklistStart와 같은 계산에서 원래 기준일도 함께(O-55 “25일이 일요일이라 앞당겨 알려 드려요”, 2026-12-31).
+ * base = 그 사이클의 원래 기준일(그 달에 없는 날이면 말일), date = 앞당긴 날(앞당기지 않으면 base와 같음)
+ */
+export function firstChecklistDay(
+  checklistFrom: string,
+  base: BaseDay | null,
+  shift: (d: string) => string = (d) => d,
+): { base: string; date: string } | null {
   if (base === null) return null;
   const day = baseDayNumber(base);
   const { y, m } = ymdOf(checklistFrom);
   // shift = 월급날 앞당기기(07 1장, 서버 shifted_cycle_date와 같음, 2026-11-14 R3). 앞당긴 날로 비교
   for (const k of [0, 1, 2]) {
     const n = shiftMonth(y, m, k);
-    const d = shift(cycleDate(day, n.y, n.m));
-    if (d >= checklistFrom) return d;
+    const b = cycleDate(day, n.y, n.m);
+    const d = shift(b);
+    if (d >= checklistFrom) return { base: b, date: d };
   }
   return null;
 }
@@ -139,7 +152,6 @@ export const checklistMonthDay = (cycleStart: string) => ({
   month: Number(cycleStart.slice(5, 7)),
   day: Number(cycleStart.slice(8, 10)),
 });
-
 
 /** 테스트·표시용: 'YYYY-MM-DD'를 만듦 */
 export const ymd = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;

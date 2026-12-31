@@ -487,7 +487,7 @@ test('자산 관리 빈 상태(F-01, 2026-12-03 안내 판): 주 버튼 → F-03
   await expect(page.getByRole('dialog', { name: '어떤 폴더를 추가할까요?' })).toBeVisible();
 });
 
-test('자산 순위(F-08 (나)): 출생연도가 없으면 ‘출생연도 알려 주기’ → S-11i(직접 골라야 저장) → 또래 가구 중간값(2026-11-13 v2.2)', async ({
+test('자산 순위(F-08 (나)): 출생연도가 없으면 ‘또래 가구 중간값 보기’ → S-11i(직접 골라야 저장) → 또래 가구 중간값(2026-11-13 v2.2)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -501,8 +501,10 @@ test('자산 순위(F-08 (나)): 출생연도가 없으면 ‘출생연도 알�
   await consent.getByRole('button', { name: '다음에 볼게요' }).click();
   await expect(consent).toHaveCount(0);
   await expect(page.getByText(/상위 \d+%/)).toHaveCount(0);
-  const ask = page.getByRole('button', { name: /출생연도 알려 주기/ });
-  await expect(ask).toContainText('또래와 비교해 드려요');
+  // 2026-12-31 ‘순위 문구 위계’: 연결 + 동의 전이라 순위 약속 머리 + 출생연도 줄
+  await expect(page.getByText('우리 순자산은 상위 몇 %일까요?')).toBeVisible();
+  const ask = page.getByRole('button', { name: /또래 가구 중간값 보기/ });
+  await expect(ask).toContainText('출생연도를 입력하면 볼 수 있어요');
   await axe(page);
   await ask.click();
   await expect(page).toHaveURL(/\/settings\/me\/birth-year\?from=rank$/);
@@ -519,8 +521,10 @@ test('자산 순위(F-08 (나)): 출생연도가 없으면 ‘출생연도 알�
     await again.getByRole('button', { name: '다음에 볼게요' }).click();
     await expect(again).toHaveCount(0);
   }
-  await expect(page.getByText('또래 가구 중간값은 155,850,000원이에요')).toBeVisible();
-  await expect(page.getByRole('button', { name: /출생연도 알려 주기/ })).toHaveCount(0);
+  await expect(
+    page.getByRole('region', { name: '30대 가구 순자산 중간값' }).locator('.hg-statblock__big'),
+  ).toHaveText('155,850,000원');
+  await expect(page.getByRole('button', { name: /또래 가구 중간값 보기/ })).toHaveCount(0);
 });
 
 // ── QA 8구간(2026-11-12) ────────────────────────────────────────────────
@@ -643,9 +647,11 @@ test('F-02 못 불러옴: 오류 카드 + 다시 시도(S8-04), 내 항목은 �
       : route.fallback(),
   );
   await page.goto('/assets/items?side=asset');
-  await expect(page.getByText('잠시 문제가 생겼어요. 다시 시도해 주세요')).toBeVisible({
+  // 2026-12-31: 공통 못 불러옴 카드(제목 한 줄 + 작은 주 버튼 ‘다시 시도’)
+  await expect(page.getByRole('status').filter({ hasText: '잠시 문제가 생겼어요' })).toBeVisible({
     timeout: 15_000,
   });
+  await expect(page.getByRole('button', { name: '다시 시도' })).toBeVisible();
   // 2026-12-20 폴더 열기: 머리 제목 = side 이름(“자산”), 섹션은 받은 뒤
   await expect(page.getByRole('heading', { name: '자산' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /금액순/ })).toHaveCount(0);

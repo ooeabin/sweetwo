@@ -8,6 +8,7 @@ import { toast } from '../../shared/toast';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMask } from '../../shared/mask';
+import { sharedCopy } from '../../shared/copy';
 import { copy } from './copy';
 import { markRead, useNotiList, useOpenNotification } from './data';
 
@@ -109,7 +110,7 @@ export function NotiView({ variant, onClose }: { variant: 'sheet' | 'page'; onCl
       loading={list.isLoading && slow}
       error={
         list.isError && !rows.length
-          ? { text: copy.loadFailed, retry: copy.retry, onRetry: () => void list.refetch() }
+          ? { text: sharedCopy.errorTitle, retry: copy.retry, onRetry: () => void list.refetch() }
           : undefined
       }
       notice={

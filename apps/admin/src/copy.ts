@@ -424,6 +424,7 @@ export const ops = {
   // AD-10
   noticeTitle: '공지',
   noticeEmpty: '공지 없음', // [확인 필요]
+  noticeNoneActive: '노출 중인 공지 없음 — 홈 띠가 비지 않게 하나는 늘 게시', // 2026-12-31 사용자 결정 ‘공지는 항상 하나 이상’
   newNotice: '새 공지', // [확인 필요]
   noticeCols: {
     title: '제목',

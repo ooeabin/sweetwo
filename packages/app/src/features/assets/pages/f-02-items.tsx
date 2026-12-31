@@ -24,7 +24,7 @@ import { useRemoveConfirm } from '../../../shared/confirm';
 import { sharedCopy } from '../../../shared/copy';
 import { toast } from '../../../shared/toast';
 import { money, useMask } from '../../../shared/mask';
-import { LoadingFrame, MainFrame } from '../../frame';
+import { LoadErrorCard, LoadingFrame, MainFrame } from '../../frame';
 import { AssetAmountSheet } from '../amount-sheet';
 import { copy } from '../copy';
 import { addEmptyFolder, dropEmptyFolder } from '../empty-folders';
@@ -373,15 +373,8 @@ export function F02Items() {
         }
       />
       {removeAsk.modal}
-      {/* 못 불러오면 F-01과 같은 오류 카드 + ‘다시 시도’(2026-11-12 QA 8구간 S8-04) */}
-      {d.failed && (
-        <div className="hg-card hg-stack">
-          <p className="hg-card__meta">{copy.loadFailed}</p>
-          <Button variant="primary" onClick={d.retry}>
-            {copy.retry}
-          </Button>
-        </div>
-      )}
+      {/* 못 불러오면 공통 못 불러옴 카드 + ‘다시 시도’(2026-11-12 QA 8구간 S8-04, 2026-12-31 공통 카드로) */}
+      {d.failed && <LoadErrorCard onRetry={d.retry} />}
       {/* 폴더 합계(왼쪽 13 slate) + 정렬 글자 버튼(오른쪽, 항목이 둘 이상일 때만).
           2026-12-21 사용자 결정 “헤더에 금액 넣는 건 이상하다”: 합계는 머리가 아니라 이 줄에 둔다 */}
       {(openGrp || rowCount > 1) && (
