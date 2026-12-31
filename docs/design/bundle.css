@@ -148,6 +148,7 @@ a.hg-btn { box-sizing: border-box; max-width: 100%; text-decoration: none; }
 .hg-input.is-error:focus { outline: 2px solid var(--danger); outline-offset: 0; border-color: transparent; }  /* 2026-11-25 오류 입력 칸은 선 하나: 포커스여도 ink 링을 겹치지 않고 빨간 선이 포커스 표시를 겸함(두께는 포커스 링과 같은 2px) */
 .hg-amount { display: flex; align-items: baseline; gap: 2px; border-bottom: 2px solid var(--ink); padding-bottom: var(--space-2); }
 .hg-amount__value { font: var(--text-amount-xl); letter-spacing: -0.4px; }  /* 2026-11-02 금액을 크게 */
+.hg-amount--hint .hg-amount__value::placeholder { font: var(--text-body); letter-spacing: 0; color: var(--stone); }  /* 2026-12-31 O-31 자리표시 “금액 입력”만 본문 크기 stone(AmountInput placeholderHint). 입력한 값은 큰 숫자 그대로 */
 .hg-amount__unit { font: var(--weight-semibold) 17px/24px var(--font-sans); }
 /* 2026-12-02 사용자 제보 “인풋과 그 아래 영역 사이가 지나치게 넓다”: <p class="hg-help">는 브라우저 기본 문단 여백
    (margin 1em = 13px)을 그대로 받아 스택 간격에 13이 더 붙었다. 간격은 스택이 정한다(간격 정리 2026-11-27) */
