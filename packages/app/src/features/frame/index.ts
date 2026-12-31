@@ -20,7 +20,7 @@ export {
 } from './notice-band';
 export { useHomeInput, type HomeInputState } from './home-input';
 export { homeText, todoText, upcomingName, whoDid } from './home-text';
-export { AddMenu, searchKey } from './command';
+export { AddMenu } from './command';
 export { LoadErrorCard } from './load-error';
 export { LoadingFrame, queryFailed, RouteLoadingFrame, SkelBody, type SkelShape } from './loading';
 export { backScreen, nextScreen, ScreenTransition, type ScreenEnter } from './screen-transition';

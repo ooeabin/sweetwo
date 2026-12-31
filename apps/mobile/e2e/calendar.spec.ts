@@ -203,6 +203,16 @@ test('달력(Y-04): 탭·고른 날 영역·접기 손잡이 없음, 오늘 칸�
   await axe(page);
 });
 
+test('옛 주소 /calendar/add(없앤 Y-07 전체 화면)는 달력으로', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const db = await mockOnboarding(page, { now: NOW });
+  seed(db);
+  // 2026-12-31 사용자 결정 ‘손가락으로 갈 수 없는 화면은 제대로 된 화면이 아님’: Ctrl+N·‘추가’ 메뉴로만 닿던 화면이라 없앰
+  await page.goto('/calendar/add/a');
+  await expect(page).toHaveURL(/\/calendar$/);
+  await expect(page.locator('.hg-cal__day')).toHaveCount(35);
+});
+
 test('날짜 시트: 빈 날은 바로 넣기, 그림·이름·금액 메모, 추가하면 달력에 나옴', async ({
   page,
 }) => {

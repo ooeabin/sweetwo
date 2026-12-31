@@ -252,7 +252,6 @@ const HEAD_CASES: [string, string][] = [
   ['/salary/plan/current', '.hg-plansum'],
   // 2026-12-04: W-10은 한 화면 입력 틀(금액 칸 + 접힌 줄)이라 첫 상자가 그 폼
   ['/salary/items/goal-h', '.hg-form--inline'],
-  ['/calendar/add', '.hg-form__sec'],
   // 2026-12-02 스테퍼 1단계는 요약 문장 없이 질문부터(2026-12-29 ‘1/2’는 머리 아래 줄이 아니라 질문 줄 오른쪽)
   ['/salary/items/new', '.hg-form__sec'],
 ];
@@ -318,7 +317,6 @@ const BAR_CASES: [string, string, ((db: MemDb) => void) | undefined, ((p: Page) 
       undefined,
       (p) => p.getByRole('button', { name: '적금', exact: true }).click(),
     ],
-    ['Y-07 폼', '/calendar/add', undefined],
   ];
 test('상태 화면(CS-19) 아래 꽉 찬 주 버튼도 아래 끝 → 화면 아래 16', async ({ page }) => {
   await open(page, '/calendar/nowhere/really');

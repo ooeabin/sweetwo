@@ -25,11 +25,11 @@
 /* 입력 칸이 이어지는 자리(시트 안 폼): 칸 사이는 공통 입력 간격 16(2026-12-18) */
 .hg-stack--form { gap: var(--space-4); }
 /* 버튼·링크로 쓰는 요소의 기본 모양 지우기(특이도 0이라 각 컴포넌트 값이 이김) */
-:where(button, a):where(.hg-tab, .hg-seg__item, .hg-menu__item, .hg-cmd__item, .hg-cal__day, .hg-nav, .hg-sechead__more, .hg-acc__q, .hg-drawer__item, .hg-drawer__profile, .hg-addrow, .hg-hubband__main, .hg-hubband__btn, .hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-hubrank, .hg-together__slide, .hg-together__more, .hg-toggle, .hg-option, .hg-select, .hg-listrow, .hg-task, .hg-task__text, .hg-check, .hg-result, .hg-cal__event) { box-sizing: border-box; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+:where(button, a):where(.hg-tab, .hg-seg__item, .hg-menu__item, .hg-cal__day, .hg-nav, .hg-sechead__more, .hg-acc__q, .hg-drawer__item, .hg-drawer__profile, .hg-addrow, .hg-hubband__main, .hg-hubband__btn, .hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-hubrank, .hg-together__slide, .hg-together__more, .hg-toggle, .hg-option, .hg-select, .hg-listrow, .hg-task, .hg-task__text, .hg-check, .hg-result, .hg-cal__event) { box-sizing: border-box; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 /* 키보드 포커스: 2px focus 링, 바깥 2px */
 :is(.hg-tab, .hg-seg__item, .hg-cal__day, .hg-nav, .hg-drawer__item, .hg-drawer__profile, .hg-addrow, .hg-hubband__main, .hg-hubband__btn, .hg-hubtile, .hg-hubline, .hg-hubbox__row, .hg-hubup, .hg-hubrank, .hg-together__slide, .hg-together__more, .hg-key, .hg-sechead__more, .hg-sechead__link, .hg-acc__q, .hg-toggle, .hg-option, .hg-select, .hg-chip, .hg-check, .hg-task, .hg-task__text, .hg-cal__event, .hg-foldrow, .hg-goalbox__metabtn, .hg-goalbox__jump):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }  /* 2026-11-12 S7-14 hg-foldrow·hg-goalbox__metabtn·__jump 더함 */
 /* 잘리는 묶음 안의 줄은 안쪽 링 */
-:is(.hg-menu__item, .hg-cmd__item, .hg-listrow, .hg-result):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+:is(.hg-menu__item, .hg-listrow, .hg-result):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 /* 터치 화면 좁은 창: 누르는 대상 44px */
 @media (max-width: 767px) and (pointer: coarse) { .hg-chip, .hg-chip--sm, .hg-tab, .hg-seg__item { min-height: 44px; } }
 
@@ -1168,26 +1168,6 @@ body:has(.hg-scrim--sheet) .hg-toasts { top: calc(var(--space-4) + env(safe-area
 .hg-tooltip::after { content: ""; position: absolute; left: 16px; bottom: -5px; width: 10px; height: 10px; background: var(--ink); transform: rotate(45deg); border-radius: 2px; }
 .hg-term { display: inline-flex; align-items: center; gap: var(--space-1); font: var(--text-body-sm); color: var(--slate); }
 
-/* CommandPalette */
-.hg-cmd { box-sizing: border-box; width: 100%; max-width: 520px; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-2xl); box-shadow: var(--shadow-3); overflow: hidden; }
-.hg-cmd__input { display: flex; align-items: center; gap: var(--space-3); height: 60px; padding: 0 var(--space-6); border-bottom: 1px solid var(--hairline-soft); font: 400 17px/24px var(--font-sans); }
-.hg-kbd { display: inline-grid; place-items: center; flex: none; min-width: 20px; height: 22px; padding: 0 6px; border-radius: var(--radius-sm); border: 1px solid var(--hairline); background: var(--surface-alt); font: var(--weight-semibold) 12px/1 var(--font-sans); color: var(--slate); }
-/* 2026-11-03: 안쪽 여백을 넉넉히(입력 줄·묶음 이름·줄 글자가 왼쪽 24px에 맞음), 줄 앞 아이콘 원, 아래 키 안내 줄 */
-.hg-cmd__list { display: flex; flex-direction: column; padding: var(--space-2) var(--space-3) var(--space-3); max-height: min(60dvh, 480px); overflow-y: auto; }
-.hg-cmd__group { font: var(--text-micro); color: var(--stone); padding: var(--space-4) var(--space-3) var(--space-2); }
-.hg-cmd__item { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 52px; padding: var(--space-2) var(--space-3); box-sizing: border-box; border: 0; border-radius: var(--radius-lg); background: none; color: var(--ink); text-align: left; font: var(--text-body); font-weight: var(--weight-medium); }
-.hg-cmd__lead { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--radius-full); background: var(--plate); color: var(--slate); }
-.hg-cmd__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.hg-cmd__item em { font-style: normal; font: var(--text-caption); color: var(--stone); }
-.hg-cmd__item.is-active { background: var(--surface-alt); }
-.hg-cmd__input input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: inherit; }
-.hg-cmd__empty { padding: var(--space-8) var(--space-3); font: var(--text-body); color: var(--slate); text-align: center; }
-.hg-cmd__foot { display: flex; align-items: center; gap: var(--space-5); height: 44px; padding: 0 var(--space-6); border-top: 1px solid var(--hairline-soft); font: var(--text-micro); font-weight: 400; color: var(--stone); }
-.hg-cmd__foot > span { display: inline-flex; align-items: center; gap: var(--space-1); }
-.hg-cmd { max-width: 560px; }
-@media (max-width: 767px) { .hg-scrim--top { padding: var(--space-16) var(--space-3) 0; } .hg-cmd__input { padding: 0 var(--space-5); } .hg-cmd__list { padding: var(--space-1) var(--space-2) var(--space-3); } }
-.hg-scrim--top { align-items: start; padding-top: var(--space-16); }
-
 /* DatePicker */
 .hg-datepicker { display: flex; flex-direction: column; gap: var(--space-2); max-width: 460px; }
 .hg-datepicker .hg-cal { border-color: var(--hairline); box-shadow: var(--shadow-2); padding: var(--space-4); }
@@ -2246,12 +2226,7 @@ div.hg-admin__alert { cursor: default; }  /* 2026-11-12 그 메뉴를 볼 수 �
 .hg-appside { align-self: stretch; background: var(--surface); border-right: 1px solid var(--hairline-soft); }
 .hg-appside__in { position: sticky; top: env(safe-area-inset-top, 0px); height: 100vh; height: calc(100dvh - env(safe-area-inset-top, 0px)); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-6) var(--space-3) var(--space-4); overflow-y: auto; }
 .hg-appside__logo { display: flex; padding: 0 var(--space-3) var(--space-6); }
-.hg-appside__search { display: flex; align-items: center; gap: var(--space-2); height: 40px; margin: 0 0 var(--space-4); padding: 0 var(--space-2) 0 var(--space-3); border: 0; border-radius: var(--radius-btn-sm); background: var(--surface-alt); color: var(--stone); font: var(--text-body-sm); text-align: left; cursor: pointer; }
-.hg-appside__search > span:not(.hg-ico):not(.hg-kbd) { flex: 1; }
-/* 2026-11-13 UX B: 마우스·트랙패드가 없는 터치 태블릿은 단축키를 누를 수 없어 ⌘K 표시를 숨김(검색 칸은 그대로) */
-@media (hover: none), (pointer: coarse) { .hg-appside__search .hg-kbd { display: none; } }  /* 2026-11-15 3차 검토: 터치 태블릿(마우스 올림이 되는 기기 포함)은 ⌘K 숨김. 다른 ‘마우스·트랙패드 화면만’ 규칙과 같은 조건 */
-.hg-appside__search:hover { background: var(--hairline-soft); color: var(--slate); }
-.hg-appside__search:focus-visible, .hg-appside__me:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hg-appside__me:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .hg-appside__nav { display: flex; flex-direction: column; gap: 2px; }
 .hg-appside .hg-nav { height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-btn); font: var(--weight-semibold) 15px/20px var(--font-sans); color: var(--slate); }
 .hg-appside .hg-nav:hover { background: var(--surface-alt); color: var(--ink); }

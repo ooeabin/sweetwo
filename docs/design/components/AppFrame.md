@@ -8,7 +8,7 @@
 
 ## 넓은 창 (768px 이상)
 
-- 사이드바(`hg-appside`, 232px, `surface`, 오른쪽 `hairline-soft` 선, 안쪽 `hg-appside__in`은 화면 높이에 붙어 있음): 위에서부터 워드마크 → 검색 칸(`hg-appside__search`: 돋보기 + “검색” + ⌘K, `surface-alt` 바탕) → 탭 4개(`hg-nav`: 홈, 월급, 자산 관리, 캘린더, 높이 44px. 2026-11-08 목표 자리에 월급, ADR 0007) → 빈칸 → 아래 줄(`hg-appside__foot`, 위 `hairline-soft` 선): 두 사람 아바타 + “설정”(`hg-appside__me`, 누르면 설정) → 눈(금액 가리기) → 알림(새 알림이면 `brand` 점).
+- 사이드바(`hg-appside`, 232px, `surface`, 오른쪽 `hairline-soft` 선, 안쪽 `hg-appside__in`은 화면 높이에 붙어 있음): 위에서부터 워드마크 → 탭 4개(검색 칸 `hg-appside__search`와 ⌘K 검색 화면은 2026-12-31 없앰)(`hg-nav`: 홈, 월급, 자산 관리, 캘린더, 높이 44px. 2026-11-08 목표 자리에 월급, ADR 0007) → 빈칸 → 아래 줄(`hg-appside__foot`, 위 `hairline-soft` 선): 두 사람 아바타 + “설정”(`hg-appside__me`, 누르면 설정) → 눈(금액 가리기) → 알림(새 알림이면 `brand` 점).
 - 현재 탭은 `surface-alt` 바탕 + `ink` 700 글자 + 채운 아이콘. 탭은 `a` + `aria-current="page"`.
 - 저장 상태는 아바타 줄에 마우스를 올리면 툴팁(“모두 저장됨”, “저장 중”). 오프라인은 Banner.
 - 인사 카드(`hg-today`, 홈에만): 흰 카드(`radius-2xl`, `hairline-soft` 테두리 + `shadow-1`, 안쪽 24px), 본문과 같은 1120px 폭.
