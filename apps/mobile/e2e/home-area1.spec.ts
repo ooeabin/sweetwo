@@ -197,7 +197,7 @@ test('S-20 도움말: 기본 탭 “자주 묻는 질문” 대표 5개 + 묶음
 });
 
 // 구역 1 홈 케이스 점검(2026-11-20, 19 H-06 5c·11a, H-10, H-12(2026-11-26 없앰), H-16, W-12)
-test('H-06 묶음 띠: 가장 앞선 할 일 문장 + 오른쪽 “+n” + ›, 읽기 이름 “할 일 n개”, 누르면 시트', async ({
+test('H-06 롤링 띠: 할 일이 둘 이상이면 한 띠에 줄이 쌓이고 오른쪽 “1/n”, 읽기 이름 “공지와 할 일 n개”, 누르면 시트', async ({
   page,
 }) => {
   await open(page, (d) => {
@@ -210,11 +210,11 @@ test('H-06 묶음 띠: 가장 앞선 할 일 문장 + 오른쪽 “+n” + ›, 
   expect(texts.length).toBeGreaterThan(1);
   // 2026-12-29: 시트를 닫고 홈이 다시 그려지는 사이에 띠 문장을 읽어 CI에서 간헐로 깨졌다.
   // 문장이 할 일 목록 안에 있는지로 확인한다(띠는 늘 그중 가장 앞선 하나를 보여 준다)
-  await expect
-    .poll(async () => texts.includes((await band.locator('.hg-hubband__text').innerText()).trim()))
-    .toBe(true);
-  await expect(band.locator('.hg-hubband__more')).toHaveText(`+${texts.length - 1}`);
-  await expect(band.getByRole('button', { name: `할 일 ${texts.length}개` })).toBeVisible();
+  // 2026-12-31 ‘홈 띠 롤링’: 모든 줄이 띠 안에 쌓여 있고(4초마다 한 줄씩 올라감), 오른쪽 “1/n”, 꺾쇠 없음
+  await expect(band.locator('.hg-hubband__track .hg-hubband__text')).toHaveCount(texts.length);
+  await expect(band.locator('.hg-hubband__count')).toContainText(`/${texts.length}`);
+  await expect(band.locator('.hg-ico--chevron-right')).toHaveCount(0);
+  await expect(band.getByRole('button', { name: `공지와 할 일 ${texts.length}개` })).toBeVisible();
   // 이동 글자(“초대하기”, “확인하기”)는 묶음 띠에 없음
   await expect(band).not.toContainText('초대하기');
   await axe(page);

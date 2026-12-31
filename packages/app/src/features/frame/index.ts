@@ -11,6 +11,7 @@ export {
 export {
   LineBand,
   markNoticeRead,
+  useHomeNotices,
   useNoticeBand,
   noticesData,
   useNoticeHistory,
