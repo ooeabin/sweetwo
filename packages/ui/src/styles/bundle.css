@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (7b177653). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (60ec5718). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -1582,7 +1582,7 @@ input.hg-amount__value { border: 0; outline: 0; background: transparent; width: 
   .hg-pagehead > :last-child:not(.hg-pagehead__text):not(.hg-pagehead__icon) { grid-column: 3; justify-self: end; }
   .hg-pagehead__title { font-size: 17px; line-height: 24px; }
   .hg-noti--page .hg-noti__head { display: grid; grid-template-columns: minmax(40px, 1fr) auto minmax(40px, 1fr); }
-  .hg-noti--page .hg-noti__title { text-align: center; font-size: 17px; line-height: 24px; }
+  .hg-noti--page .hg-noti__title { grid-column: 2; text-align: center; font-size: 17px; line-height: 24px; }  /* 2026-12-31 ‘모두 읽음’이 숨어도 제목은 가운데 칸 */
   .hg-noti--page .hg-noti__head > .hg-btn { justify-self: end; }
   /* 맨 위 ‘‹ 제목’ 줄(대형 금융 앱 구조: 앱 머리 없는 상세·하위 화면 맨 위, 위 여백 8px) */
   .hg-body:has(> .hg-body__col:first-child > .hg-stack:first-child > .hg-pagehead:first-child) { padding-top: var(--space-2); }
@@ -1841,14 +1841,13 @@ input.hg-amount__value { border: 0; outline: 0; background: transparent; width: 
 .hg-noti__title { flex: 1; margin: 0; font: var(--text-title-3); }
 .hg-noti__body { display: flex; flex-direction: column; min-height: 0; overflow: auto; padding: 0 var(--space-2) var(--space-4); }
 .hg-noti__body:focus { outline: none; }  /* 좁은 창에서 열 때 목록 칸에 포커스(테두리 없음) */
-.hg-noti__group { margin: 0; padding: var(--space-4) var(--space-3) var(--space-1); font: var(--text-caption); font-weight: var(--weight-semibold); color: var(--stone); }
 .hg-noti__item { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: var(--space-3); width: 100%; min-height: 64px; padding: var(--space-3) 28px var(--space-3) var(--space-3); border-radius: var(--radius-lg); }  /* 2026-11-12 QA 10구간 S10-12 줄 높이 64px(기획 14 N-02) */
 .hg-noti__item:hover { background: var(--surface-alt); }
 .hg-noti__item:not(.is-read) .hg-noti__msg { font-weight: var(--weight-semibold); }  /* 2026-11-11 사용자 결정(A): 안 읽은 줄은 판 없이 굵은 글자 + 오른쪽 오렌지 점. 읽은 줄은 slate 글자 */
 .hg-noti__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .hg-noti__msg { overflow: hidden; font: var(--text-body-sm); color: var(--ink); white-space: nowrap; text-overflow: ellipsis; }  /* 2026-11-12 D4 문구 1줄 + 말줄임, 전체 문구는 줄 title 툴팁 */
 .hg-noti__item.is-read .hg-noti__msg { color: var(--slate); }
-.hg-noti__time { font: var(--text-micro); font-weight: 400; color: var(--stone); }
+.hg-noti__time { overflow: hidden; font: var(--text-micro); font-weight: 400; color: var(--stone); white-space: nowrap; text-overflow: ellipsis; }  /* 2026-12-31 시간 + 이동할 화면 이름 한 줄(줄 높이 고르게) */
 .hg-noti__undo { padding: 0 var(--space-3) var(--space-2) var(--space-3); margin-top: calc(-1 * var(--space-2)); }  /* 2026-11-13 R-08 같이 쓰는 것 변경 줄 아래 글자 버튼 ‘이전 값으로 돌리기’(줄 글자와 같은 왼쪽, 2026-11-20 줄 앞 칸을 비워 왼쪽 여백 그대로) */
 .hg-noti__icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-full); background: var(--surface-alt); color: var(--slate); }
 .hg-noti__icon .hg-ico { width: 16px; height: 16px; }
@@ -1857,7 +1856,7 @@ input.hg-amount__value { border: 0; outline: 0; background: transparent; width: 
 .hg-noti__empty > * { margin: 0; }
 .hg-noti__error { margin: var(--space-4) var(--space-6); }  /* 2026-12-31 알림 목록 못 불러옴: 앱 공통 LoadErrorCard와 같은 카드, 목록 옆 24 안쪽 */
 .hg-noti__empty > .hg-empty__art { margin-bottom: var(--space-2); }  /* 2026-11-12 D2 N-03 그림 자리 120px(hg-artslot) */
-.hg-noti__empty > .hg-btn--sm { margin-top: var(--space-2); }  /* 2026-11-27 ‘버튼·색 정리’ 결정 8: N-02 빈 상태 ‘알림 종류 고르기’(제목 아래 16) */
+.hg-noti__empty:has(> .hg-btn) { row-gap: var(--space-4); }  /* 제목(또는 오류 문장) → 버튼 글자 보이는 간격 16. 2026-12-31 N-02 ‘알림 종류 고르기’는 글자 버튼(hg-btn--link)이라 공통 음수 margin −12와 안쪽 여백 12가 상쇄돼 gap 16 그대로 보임. 오류 ‘다시 시도’(sm)도 16 그대로 */
 .hg-noti__empty b { font: var(--text-body-strong); color: var(--slate); }  /* 2026-11-20 ‘새 알림이 없어요’ slate */
 .hg-noti__empty span { font: var(--text-caption); color: var(--stone); }
 /* 놓이는 곳: 넓은 창은 오른쪽 끝에 붙는 시트(막 없음), 좁은 창은 전체 화면 페이지 */
@@ -4159,7 +4158,6 @@ button.hg-w02hero__month--pick { display: inline-flex; align-items: center; gap:
    새 알림 점은 본문 오른쪽 끝. ‘알림 설정’ 줄은 같은 날 ‘버튼·색 정리’로 없앰(‘알림 종류 고르기’ 하나) */
 .hg-noti__msg { font: var(--text-value); }
 .hg-noti--page .hg-noti__body { padding-inline: 0; }
-.hg-noti--page .hg-noti__group { padding-inline: 0; }
 .hg-noti--page .hg-noti__item { padding-left: 0; padding-right: var(--space-5); }
 .hg-noti--page .hg-noti__dot { right: 0; }
 .hg-noti--page :is(.hg-noti__undo, .hg-noti__after) { padding-inline: 0; }
