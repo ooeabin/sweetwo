@@ -57,6 +57,7 @@ function AmountBox({
   allowZero,
   narrow,
   placeholder,
+  hint,
   idle,
   shake,
   error: outerError,
@@ -74,6 +75,8 @@ function AmountBox({
   allowZero: boolean;
   narrow: boolean;
   placeholder: string;
+  /** 자리표시를 본문 크기 stone으로(hg-amount--hint) */
+  hint?: boolean;
   /** 키패드가 이 칸에 쓰지 않음(두 칸일 때 다른 칸이 활성): 밑줄을 옅게 */
   idle?: boolean;
   /** 키패드가 상한을 넘는 숫자를 막았을 때 짧게 흔들림(‘동작 줄이기’면 CSS가 없앰) */
@@ -102,7 +105,7 @@ function AmountBox({
         {label}
       </label>
       <div
-        className={['hg-amount', idle && 'is-idle', error && 'is-error', shake && 'is-shake']
+        className={['hg-amount', hint && 'hg-amount--hint', idle && 'is-idle', error && 'is-error', shake && 'is-shake']
           .filter(Boolean)
           .join(' ')}
       >
@@ -161,6 +164,7 @@ export function AmountInput({
   showLabel,
   error,
   placeholder = '0',
+  placeholderHint = false,
   allowZero = false,
   embedded = false,
   autoFocus,
@@ -195,6 +199,11 @@ export function AmountInput({
    */
   error?: string;
   placeholder?: string;
+  /**
+   * 자리표시를 큰 숫자 대신 본문 크기 stone 글자로(2026-12-31 사용자 결정, O-31 “금액 입력”만).
+   * 첫 칸에만 쓰고, 실제로 입력한 값(0 포함)은 그대로 큰 숫자
+   */
+  placeholderHint?: boolean;
   allowZero?: boolean;
   /** 한 화면에 입력이 여럿일 때(O-31 ‘매달 금액이 달라요’, F-04): 좁은 창 앱 키패드 없이 기기 숫자 자판, 처음 포커스 없음 */
   embedded?: boolean;
@@ -315,6 +324,7 @@ export function AmountInput({
         allowZero={allowZero}
         narrow={narrow}
         placeholder={placeholder}
+        hint={placeholderHint}
         idle={hasSecond && active !== 0}
         shake={shaking && active === 0}
         capHit={capHit && active === 0}
