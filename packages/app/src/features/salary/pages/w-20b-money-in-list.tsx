@@ -13,7 +13,7 @@ import { money, useMask } from '../../../shared/mask';
 import { speakMasked } from '../../../shared/masked-text';
 import { PersonDot } from '../../../shared/person';
 import { toast } from '../../../shared/toast';
-import { LoadingFrame, MainFrame } from '../../frame';
+import { LoadErrorCard, LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { refreshChecks, useChecklists, useMe, usePartner, useSpace } from '../data';
 import { defaultIncomeLines, PaydayIncomeSheet } from '../money-in-rows';
@@ -157,17 +157,7 @@ export function W20bMoneyInList() {
             ]}
           />
         ) : ins.isError && !ins.data ? (
-          <section className="hg-card hg-card--fill hg-stack" role="status">
-            <p className="hg-card__meta">{copy.loadFailed}</p>
-            <button
-              type="button"
-              className="hg-btn hg-btn--link"
-              style={{ alignSelf: 'flex-start' }}
-              onClick={() => void ins.refetch()}
-            >
-              {copy.retry}
-            </button>
-          </section>
+          <LoadErrorCard onRetry={() => void ins.refetch()} />
         ) : records.length || baseLines.length ? (
           <div className="hg-list hg-list--plain">
             {baseLines.map((line) => {

@@ -1871,6 +1871,7 @@ input.hg-amount__value { border: 0; outline: 0; background: transparent; width: 
 .hg-noti__dot { position: absolute; top: 19px; right: 12px; width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--brand); }
 .hg-noti__empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-16) var(--space-6); text-align: center; }
 .hg-noti__empty > * { margin: 0; }
+.hg-noti__error { margin: var(--space-4) var(--space-6); }  /* 2026-12-31 알림 목록 못 불러옴: 앱 공통 LoadErrorCard와 같은 카드, 목록 옆 24 안쪽 */
 .hg-noti__empty > .hg-empty__art { margin-bottom: var(--space-2); }  /* 2026-11-12 D2 N-03 그림 자리 120px(hg-artslot) */
 .hg-noti__empty > .hg-btn--sm { margin-top: var(--space-2); }  /* 2026-11-27 ‘버튼·색 정리’ 결정 8: N-02 빈 상태 ‘알림 종류 고르기’(제목 아래 16) */
 .hg-noti__empty b { font: var(--text-body-strong); color: var(--slate); }  /* 2026-11-20 ‘새 알림이 없어요’ slate */
