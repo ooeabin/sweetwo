@@ -70,6 +70,18 @@ export function AD10Notices() {
     >
       <div className="hg-admin__grid">
         <div className="hg-admin__col">
+          {/* 2026-12-31 사용자 결정 ‘공지는 항상 하나 이상’: 홈 띠(H-06)가 비지 않게 노출 중인 일반 공지가 0개면 경고 */}
+          {list.isSuccess &&
+            !list.data.some(
+              (n) =>
+                n.status === 'published' &&
+                new Date(n.starts_at).getTime() <= Date.now() &&
+                new Date(n.ends_at).getTime() > Date.now(),
+            ) && (
+              <div className="hg-banner hg-banner--info" role="status">
+                <span>{ops.noticeNoneActive}</span>
+              </div>
+            )}
           <DataTable<Notice>
             label={ops.noticeTitle}
             rows={list.data ?? []}

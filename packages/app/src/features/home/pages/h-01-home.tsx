@@ -40,6 +40,7 @@ import {
   useAssetRealtime,
   useHomeInput,
   useNetWorth,
+  useHomeNotices,
   useNoticeBand,
   HomeRankTeaser,
   useRank,
@@ -115,6 +116,16 @@ export function H01Home() {
   });
   // 공지 띠(AD-10), 메일 반송, 순위 배지
   const notice = useNoticeBand();
+  // 2026-12-31 사용자 결정 ‘홈 띠 롤링’: 일반 공지는 위 배너가 아니라 할 일 띠에 함께 들어간다
+  const homeNotices = useHomeNotices();
+  // 롤링 줄 번호(4초마다 다음 줄, 띠가 줄 수로 나눠 씀). 동작 줄이기(prefers-reduced-motion)면 바꾸지 않음.
+  // 훅 순서를 지키려고 띠 줄 수와 상관없이 위에서 한 번만 건다
+  const [rollIdx, setRollIdx] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const id = window.setInterval(() => setRollIdx((i) => i + 1), 4000);
+    return () => window.clearInterval(id);
+  }, []);
   const bounced = useQuery({ queryKey: qk.mailBounced, queryFn: fetchMailBounced });
   const rank = useRank();
   // 띠 10번 알림 다시 묻기: 이 기기 알림이 아직 묻기 전(‘나중에 할게요’)일 때만(브라우저는 브리지가 없어 없음)
@@ -389,30 +400,63 @@ export function H01Home() {
       />
     );
   };
-  // 코코아 띠는 하나만(2026-11-16 4차 검토): 할 일이 둘 이상이면 가장 앞선 할 일 문장(한 줄 말줄임) + 오른쪽 작은 “+n”(나머지 개수) + ›
-  // (2026-11-20, 예전 “할 일 2개 ›”만). 누르면 목록 시트(줄마다 같은 이동). 화면 읽기는 “할 일 n개” 전체
-  const grouped = shownTasks.length > 1;
-  const lead = shownTasks[0];
-  const todoBands =
-    grouped && lead
+  // 띠는 하나(2026-11-16 4차 검토). 2026-12-31 사용자 결정 ‘홈 띠 롤링’: 일반 공지(먼저) + 할 일이 한 띠에 들어가고,
+  // 둘 이상이면 4초마다 위로 한 줄씩 밀려 올라간다(오른쪽 작은 “1/3”, › 없음). 누르면 목록 시트(공지 줄은 공지 화면 N-04로).
+  // 하나뿐이면 그 줄 그대로(공지 하나면 띠가 바로 공지 화면으로). 화면 읽기는 “공지와 할 일 n개” 전체
+  const bandItems: { key: string; text: string; open: () => void }[] = [
+    ...homeNotices.map((n) => ({
+      key: `notice:${n.id}`,
+      text: n.title,
+      open: () => {
+        track('home_banner_tapped', { banner: 'notice', action: 'open' });
+        nav(n.to);
+      },
+    })),
+    ...shownTasks.map((t) => ({ key: t.key, text: taskText(t), open: () => void tapTask(t) })),
+  ];
+  const rolling = bandItems.length > 1;
+  const todoBands = rolling
+    ? [
+        <HubBand
+          key="band"
+          text={bandItems[0]?.text ?? ''}
+          art="hub-task-megaphone"
+          roll={{ items: bandItems.map((x) => x.text), index: rollIdx }}
+          label={copy.bandCount(bandItems.length)}
+          onClick={() => {
+            track('home_box_tapped', { box: 'band_group' });
+            setTaskSheet(true);
+          }}
+        />,
+      ]
+    : homeNotices.length === 1 && shownTasks.length === 0
       ? [
           <HubBand
-            key="tasks"
-            text={taskText(lead)}
+            key="notice"
+            text={homeNotices[0]?.title ?? ''}
             art="hub-task-megaphone"
-            more={shownTasks.length - 1}
-            label={copy.tasksCount(shownTasks.length)}
-            onClick={() => {
-              track('home_box_tapped', { box: 'band_group' });
-              setTaskSheet(true);
-            }}
+            onClick={bandItems[0]?.open ?? (() => undefined)}
           />,
         ]
       : shownTasks.map(bandOf);
   const taskList =
-    taskSheet && shownTasks.length > 0 ? (
-      <BottomSheet title={copy.tasksTitle} onClose={() => setTaskSheet(false)}>
+    taskSheet && bandItems.length > 0 ? (
+      <BottomSheet
+        title={homeNotices.length ? copy.bandTitle : copy.tasksTitle}
+        onClose={() => setTaskSheet(false)}
+      >
         <div className="hg-list hg-list--plain hg-tasksheet">
+          {homeNotices.map((n) => (
+            <ListRow
+              key={`notice:${n.id}`}
+              label={n.title}
+              onClick={() => {
+                setTaskSheet(false);
+                track('home_banner_tapped', { banner: 'notice', action: 'open' });
+                nav(n.to);
+              }}
+            />
+          ))}
           {shownTasks.map((t) => (
             <ListRow
               key={t.key}
@@ -432,7 +476,8 @@ export function H01Home() {
     unlink: !!h.unlink,
     must_notice: !!notice?.must,
     mail_bounced: !!bounced.data,
-    notice: !!notice && !notice.must,
+    // 2026-12-31: 일반 공지는 위 배너가 아니라 할 일 띠에서 돈다
+    notice: false,
   });
   const unlinkBand = h.unlink ? (
     <LineBand

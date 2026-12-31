@@ -26,7 +26,7 @@ export function HubBand({
   text,
   art,
   go,
-  more,
+  roll,
   label,
   onClick,
   secondary,
@@ -36,8 +36,11 @@ export function HubBand({
   art?: string;
   /** 오른쪽 이동 글자(“체크하기”). 없으면 꺾쇠만 */
   go?: string;
-  /** 묶음 띠(2026-11-20): 가장 앞선 할 일 문장 + 나머지 개수 “+1”. 있으면 문장은 한 줄 말줄임, 이동 글자는 없음 */
-  more?: number;
+  /**
+   * 롤링 띠(2026-12-31 사용자 결정 ‘홈 띠 롤링’, 예전 묶음 띠 “+n ›”): 줄이 둘 이상이면 `items`가 4초마다 위로 한 줄씩
+   * 밀려 올라가고(`index`가 지금 줄), 오른쪽에 작은 “1/3”. 동작 줄이기면 부모가 index를 바꾸지 않아 첫 줄만 보인다
+   */
+  roll?: { items: string[]; index: number };
   /** 화면 읽기 이름(묶음 띠 “할 일 2개”). 없으면 보이는 글자 */
   label?: string;
   onClick: () => void;
@@ -58,20 +61,43 @@ export function HubBand({
           </button>
           <button type="button" className="hg-hubband__btn" onClick={onClick}>
             {go}
-            <Icon name="chevron-right" size={16} />
           </button>
         </span>
       </div>
     );
+  // 2026-12-31 사용자 결정: 띠 오른쪽 꺾쇠(›)는 없앰. 이동 글자(“초대하기”, “체크하기”)만 남김
+  if (roll && roll.items.length > 1) {
+    const n = roll.items.length;
+    const i = ((roll.index % n) + n) % n;
+    return (
+      <div className="hg-hubband hg-hub__full hg-hubband--roll">
+        <button type="button" className="hg-hubband__main" aria-label={label} onClick={onClick}>
+          {art && <Illustration name={art} className="hg-hubband__art" />}
+          <span className="hg-hubband__ticker" aria-hidden="true">
+            <span
+              className="hg-hubband__track"
+              style={{ transform: `translateY(-${i * 22}px)` }}
+            >
+              {roll.items.map((t, k) => (
+                <span key={k} className="hg-hubband__text">
+                  {t}
+                </span>
+              ))}
+            </span>
+          </span>
+          <span className="hg-hubband__count" aria-hidden="true">
+            {i + 1}/{n}
+          </span>
+        </button>
+      </div>
+    );
+  }
   return (
-    <div className={cx('hg-hubband hg-hub__full', more !== undefined && 'hg-hubband--group')}>
+    <div className="hg-hubband hg-hub__full">
       <button type="button" className="hg-hubband__main" aria-label={label} onClick={onClick}>
         {art && <Illustration name={art} className="hg-hubband__art" />}
         <span className="hg-hubband__text">{text}</span>
-        <span className="hg-hubband__go" aria-hidden={go && more === undefined ? undefined : true}>
-          {more !== undefined ? <span className="hg-hubband__more">+{more}</span> : go}
-          <Icon name="chevron-right" size={16} />
-        </span>
+        {go && <span className="hg-hubband__go">{go}</span>}
       </button>
     </div>
   );
