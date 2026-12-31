@@ -13,9 +13,12 @@ export function Modal({
   busy = false,
   tone = 'danger',
   bodyTone,
+  note,
 }: {
   title: string;
   body?: string;
+  /** 본문 아래 작은 회색 한 줄(13 stone, 2026-12-31 자산 순위 첫 비교 확인창 “첫 비교는 광고 없이 볼 수 있어요.”) */
+  note?: string;
   confirmLabel: string;
   cancelLabel: string;
   onConfirm: () => void;
@@ -71,7 +74,9 @@ export function Modal({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={`${id}-t`}
-        aria-describedby={body ? `${id}-b` : undefined}
+        aria-describedby={
+          [body ? `${id}-b` : '', note ? `${id}-n` : ''].filter(Boolean).join(' ') || undefined
+        }
       >
         <h2 id={`${id}-t`} className="hg-modal__title">
           {title}
@@ -82,6 +87,11 @@ export function Modal({
             className={bodyTone ? `hg-modal__body hg-modal__body--${bodyTone}` : 'hg-modal__body'}
           >
             {body}
+          </p>
+        )}
+        {note && (
+          <p id={`${id}-n`} className="hg-help hg-modal__note">
+            {note}
           </p>
         )}
         <div className="hg-modal__actions">
