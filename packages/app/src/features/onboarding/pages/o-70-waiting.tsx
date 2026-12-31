@@ -1,19 +1,15 @@
 import { createInvite } from '@sweetwo/api';
-import { AuthLayout, Button, QuestionLayout, Sentences, WaitLetter } from '@sweetwo/ui';
+import { AuthLayout, Button, QuestionLayout, WaitLetter } from '@sweetwo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useHardwareBack } from '../../auth';
 import { useNotiRealtime } from '../../notifications';
 import { nextScreen } from '../../frame';
-import { pairingCopy } from '../../pairing';
+import { InviteCard, pairingCopy } from '../../pairing';
 import { PersonDot } from '../../../shared/person';
 import { spaceQuery } from '../../../shared/space-query';
-import {
-  InviteButtons,
-  InviteCodeLine,
-  inviteActions,
-  inviteCopy,
-} from '../../../shared/invite-share';
+import { InviteButtons, InviteCodeLine, inviteActions } from '../../../shared/invite-share';
 import { copy } from '../copy';
 import { useMe, usePartner } from '../data';
 
@@ -65,6 +61,13 @@ export function O70Waiting() {
   useEffect(() => {
     if (joined) setGreet(true);
   }, [joined]);
+  /**
+   * ‘초대 미리보기’(2026-12-31 확정 시안): 파트너가 받을 초대(P-01)를 내 이름으로 그대로 보여 주는 **보기 전용** 자리.
+   * 주소를 바꾸지 않는 같은 화면 안 상태라 화면 기록·분석이 생기지 않고, 수락·보내기·코드 사용·로그인도 없다.
+   * 닫기와 기기 뒤로는 대기로. 보는 중에 상대가 합류하면 위 ‘연결됐어요’가 먼저 그려진다(greet가 이김)
+   */
+  const [preview, setPreview] = useState(false);
+  useHardwareBack(() => setPreview(false), preview && !greet);
   if (greet) {
     const partnerName = partner.data?.nickname ?? space.data?.partner_nickname ?? '';
     return (
@@ -88,6 +91,15 @@ export function O70Waiting() {
       />
     );
   }
+  if (preview)
+    return (
+      <InviteCard
+        inviter={me.data?.nickname ?? ''}
+        label={pairingCopy.previewLabel}
+        primary={{ label: pairingCopy.previewClose, variant: 'secondary' }}
+        onSubmit={() => setPreview(false)}
+      />
+    );
   const code = invite.data?.code;
   const act = inviteActions({
     code,
@@ -109,29 +121,25 @@ export function O70Waiting() {
               onShare={() => void act.share()}
             />
           )}
-          {/* 갇히는 사람이 없게 설정·내 정보로 나가는 길 하나는 둔다(로그아웃·계정 삭제도 여기뿐).
-              2026-12-07 사용자 결정 “설정 보기는 필요 없지 않아?”: 상자 버튼을 없애고
-              덜 중요한 동작이라 회색 글자 버튼으로 낮춤(DESIGN ‘버튼·색 정리’) */}
-          <button
-            type="button"
-            className="hg-btn hg-btn--link"
-            style={{ alignSelf: 'center' }}
-            onClick={() => nav('/settings')}
-          >
-            {copy.waitSettings}
-          </button>
+          {/* 2026-12-31 확정 시안: 보내기 버튼 아래 가운데 회색 글자 버튼 둘(사이 짧은 세로 구분선).
+              ‘설정 보기’는 갇히는 사람이 없게 두는 출구(로그아웃·계정 삭제도 여기뿐, 2026-12-07 글자 버튼으로 낮춤) */}
+          <div className="hg-linkpair">
+            <button type="button" className="hg-btn hg-btn--link" onClick={() => setPreview(true)}>
+              {copy.waitPreview}
+            </button>
+            <span className="hg-linkpair__sep" aria-hidden="true" />
+            <button type="button" className="hg-btn hg-btn--link" onClick={() => nav('/settings')}>
+              {copy.waitSettings}
+            </button>
+          </div>
         </>
       }
     >
       {/* 2026-12-09 사용자 결정 ‘초대 코드는 한 줄로’ + “보조 문구 자리에 코드 줄을”:
           6칸 코드 상자와 보조 문구를 빼고 제목 바로 아래 조용한 한 줄. 링크를 못 쓰는 사람
-          (설치 뒤 iOS, 다른 기기, 말로 불러 주기)을 위한 보조 수단이라 코드 자체는 남겨 둔다 */}
+          (설치 뒤 iOS, 다른 기기, 말로 불러 주기)을 위한 보조 수단이라 코드 자체는 남겨 둔다.
+          2026-12-31 확정 시안: 그 아래 공유 안내 문단은 뺌(설정 S-12·가입 동의에는 그대로) */}
       {!invite.isError && <InviteCodeLine code={code} onCopy={() => void act.copyCode()} />}
-      {!invite.isError && (
-        <p className="hg-help">
-          <Sentences>{inviteCopy.sharing}</Sentences>
-        </p>
-      )}
       {invite.isError && (
         <div className="hg-banner hg-banner--info" role="alert">
           <span>{copy.inviteFailed}</span>

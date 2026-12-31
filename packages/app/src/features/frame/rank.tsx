@@ -1,6 +1,5 @@
 import {
   fetchMe,
-  fetchPartner,
   fetchRankPair,
   fetchRankViewed,
   fetchSpace,
@@ -70,14 +69,11 @@ export function useRank(): {
   needConsent: boolean;
   /** 동의했고 입력한 항목도 있지만 둘에게 공개된 항목이 하나도 없음(“공유한 자산이 없어요”) */
   sharedEmpty: boolean;
-  /** 확인창 문구의 파트너 애칭(없으면 빈 글자) */
-  partnerName: string;
   /** 홈 H-04 배지 “상위 n%”: (가) + ‘홈에 순위 표시’를 켰을 때만(기본 끔) */
   homeBadge: number | null;
 } | null {
   const me = useQuery({ queryKey: qk.me, queryFn: fetchMe });
   const space = useQuery({ queryKey: qk.space, queryFn: fetchSpace });
-  const partner = useQuery({ queryKey: qk.partner, queryFn: fetchPartner });
   const nw = useNetWorth(true);
   const pair = useQuery({ queryKey: qk.rankPair, queryFn: fetchRankPair });
   const viewed = useQuery({ queryKey: qk.rankViewed, queryFn: fetchRankViewed });
@@ -110,18 +106,18 @@ export function useRank(): {
     connected,
     needConsent,
     sharedEmpty,
-    partnerName: partner.data?.nickname ?? space.data.partner_nickname ?? '',
     homeBadge: p.mode === 'pair' && me.data.rank_badge_home ? stored : null,
   };
 }
 
 /**
  * 첫 비교 확인창 = 본인 동의(2026-12-30 사용자 승인, 23 F-08 ‘본인 동의’): 홈 H-17과 F-08 직접 진입이 같은 창을 쓴다.
- * “전체 가구와 비교할까요?” + 공유한 자산·부채만 합치고 숨긴 항목은 내 것도 상대 것도 뺀다는 안내 → ‘비교해 볼게요’ =
+ * “전체 가구와 비교할까요?” + 공유한 자산에서 부채를 빼고 숨긴 항목은 뺀다는 안내(+ 첫 결과 무료면 작은 회색 한 줄) → ‘동의하고 보기’ =
  * set_rank_consent(true)(나에게만). 동의 전에는 서버가 계산하지 않아 금액을 보이지 않는다. 동의하면 onDone(이동 등)
  */
 export function RankConsentModal(props: {
-  partnerName: string;
+  /** 첫 결과가 실제로 광고 없이 나오는 상태(본 적 없음)일 때만 “첫 비교는 광고 없이 볼 수 있어요.”. 다시 동의한 뒤에는 false */
+  free: boolean;
   onDone: () => void;
   onCancel: () => void;
 }) {
@@ -144,8 +140,9 @@ export function RankConsentModal(props: {
   return (
     <Modal
       title={copy.rankSumTitle(false)}
-      body={copy.rankConsentBody(props.partnerName)}
-      confirmLabel={copy.rankSumYes}
+      body={copy.rankConsentBody}
+      note={props.free ? copy.rankConsentFree : undefined}
+      confirmLabel={copy.rankConsentYes}
       cancelLabel={copy.rankAskNo}
       tone="primary"
       busy={busy}
@@ -273,7 +270,7 @@ export function HomeRankTeaser() {
         />
         {ask === 'consent' && (
           <RankConsentModal
-            partnerName={r.partnerName}
+            free={!r.viewed}
             onDone={() => {
               setAsk(null);
               nav(RANK_PATH);
@@ -343,7 +340,12 @@ export function HomeRankTeaser() {
       {ask === 'ad' && (
         <Modal
           title={copy.rankAskTitle}
-          body={copy.rankSumBodyAd(money(r.net, masked))}
+          body={copy.rankSumBodyAd(
+            masked ? null : money(r.net, false),
+            r.pair.mode === 'pair' && r.pair.basis === 'age' && r.pair.band
+              ? copy.rankAge[r.pair.band]
+              : null,
+          )}
           confirmLabel={copy.rankAskYes}
           cancelLabel={copy.rankAskNo}
           // 지우는 확인이 아니라 ‘광고를 볼까요?’라서 빨강이 아닌 주 버튼 색(design Modal.md)

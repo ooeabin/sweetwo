@@ -30,9 +30,9 @@ test('로그인 전: 초대한 사람을 보여 주고, 수락 → 로그인 뒤
   await mockSupabase(page);
   await mockPreview(page);
   await page.goto('/i/K7M2QX');
-  await heading(page, '우리 이제 미래를 좀 도모해 볼까 해…');
-  await expect(page.getByText('찬우님이 보낸 초대예요')).toBeVisible();
-  await expect(page.getByText('자산과 부채는 숨긴 항목을 제외하고 공유해요.')).toBeVisible();
+  await heading(page, '찬우님이 초대했어요');
+  await expect(page.getByText('“우리 이제 미래를 좀 도모해 볼까 해…”')).toBeVisible();
+  await expect(page.getByText(/숨긴 항목을 제외하고 공유해요/)).toHaveCount(0);
   await axe(page);
   await page.getByRole('button', { name: '좋아, 함께 해보자' }).click();
   await heading(page, '찬우님 공간에 합류할 계정을 골라요');
@@ -50,8 +50,8 @@ test('O-01 ‘코드 입력하기’ → P-01 코드 입력 → 초대 확인 �
   await mockPreview(page);
   await page.goto('/');
   await page.getByRole('button', { name: '코드 입력하기' }).click();
-  await heading(page, '받은 초대 코드를 넣어 주세요');
-  await expect(page.getByText('파트너가 보낸 6자리 코드예요')).toBeVisible();
+  await heading(page, '초대 코드를 입력해 주세요');
+  await expect(page.getByText('파트너에게 받은 영문과 숫자 6자리예요')).toBeVisible();
   const next = page.getByRole('button', { name: '다음' });
   const input = page.getByLabel('초대 코드');
   await expect(next).toBeDisabled();
@@ -66,11 +66,11 @@ test('O-01 ‘코드 입력하기’ → P-01 코드 입력 → 초대 확인 �
   await input.fill('k7m2qx');
   await input.press('Enter');
   await expect(page).toHaveURL(/\/i\/K7M2QX$/);
-  await heading(page, '우리 이제 미래를 좀 도모해 볼까 해…');
+  await heading(page, '찬우님이 초대했어요');
   await page.getByRole('button', { name: '좋아, 함께 해보자' }).click();
   await heading(page, '찬우님 공간에 합류할 계정을 골라요');
   await page.getByRole('button', { name: /^(뒤로|이전)/ }).click();
-  await heading(page, '우리 이제 미래를 좀 도모해 볼까 해…');
+  await heading(page, '찬우님이 초대했어요');
 });
 
 // 2026-11-13 v2.2(15 O-01, 18 P-01): 첫 실행에 설치 리퍼러(Android)·클립보드(iOS)에 초대 코드가 있으면 시트로 먼저 물음.
@@ -103,7 +103,7 @@ test('첫 실행 초대 코드 자동 입력: 시트 → 합류하기 한 번으
   // 뒤로 오면 P-01(다시 넘어가지 않음)
   await page.getByRole('button', { name: /^(뒤로|이전)/ }).click();
   await expect(page).toHaveURL(/\/i\/K7M2QX$/);
-  await heading(page, '우리 이제 미래를 좀 도모해 볼까 해…');
+  await heading(page, '찬우님이 초대했어요');
   expect(ev).toContainEqual([
     '[analytics]',
     'invite_code_autofilled',
@@ -192,7 +192,30 @@ test('로그인하고 돌아오는 길(?go=1): 수락한 초대 카드를 다시
   await page.goto('/i/K7M2QX?go=1');
   // 기다리는 동안 보이는 것은 뼈대뿐(초대 카드가 아니다)
   await expect(page.locator('.hg-skelq .hg-skel').first()).toBeVisible();
-  await expect(page.getByRole('heading', { name: /도모해 볼까 해/ })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /초대했어요/ })).toHaveCount(0);
+  await expect(page.getByText(/도모해 볼까 해/)).toHaveCount(0);
   release();
   await heading(page, '내 이름이나 애칭을 알려 주세요');
+});
+
+// 2026-12-31 확정 시안: 받은 초대 제목은 누가 초대했는지, 이름을 모르면 ‘파트너’
+test('받은 초대(P-01): 보낸 사람 이름이 없으면 “파트너가 초대했어요” + 인용문, 공유 안내 없음', async ({
+  page,
+}) => {
+  await mockSupabase(page);
+  await page.route(`${SB}/rest/v1/rpc/invite_preview`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([{ inviter_nickname: null, status: 'ok' }]),
+      headers: { 'Access-Control-Allow-Origin': '*' },
+    }),
+  );
+  await page.goto('/i/K7M2QX');
+  await heading(page, '파트너가 초대했어요');
+  await expect(page.locator('.hg-invite-quote')).toHaveText('“우리 이제 미래를 좀 도모해 볼까 해…”');
+  await expect(page.getByText(/숨긴 항목을 제외하고 공유해요/)).toHaveCount(0);
+  await expect(page.locator('.hg-invite-eyebrow')).toHaveCount(0); // 미리보기 이름표는 O-70에서만
+  await expect(page.getByRole('button', { name: '좋아, 함께 해보자' })).toBeVisible();
+  await axe(page);
 });
