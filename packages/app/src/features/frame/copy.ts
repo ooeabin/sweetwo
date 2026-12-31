@@ -38,7 +38,6 @@ export const copy = {
   stats: '이번 달 숫자', // [확인 필요] 숫자 타일 묶음 이름(화면 읽기용)
   // 공지 띠(AD-10)
   noticeOpen: '보기', // [확인 필요]
-  noticeClose: '닫기', // [확인 필요]
   addSaving: '저축·투자', // [확인 필요] 2026-11-09
   addAsset: '자산·부채',
   addCare: '일정',

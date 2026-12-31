@@ -1,20 +1,11 @@
 import { fetchActiveNotices, fetchNoticeHistory, qk } from '@sweetwo/api';
 import { Button, Icon, type IconName } from '@sweetwo/ui';
 import { useQuery, type QueryClient } from '@tanstack/react-query';
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { track } from '../../shared/analytics';
 import { detectPlatform } from '../../platform';
 import { copy } from './copy';
-
-const KEY = 'sweetwo.notice-closed';
-const closedIds = (): string[] => {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '[]') as string[];
-  } catch {
-    return [];
-  }
-};
 
 /** 홈 맨 위 공지 띠: 필독인지(맨 위 띠 순서, core pickTopBanner)와 그릴 띠 */
 export interface NoticeBand {
@@ -22,8 +13,9 @@ export interface NoticeBand {
   node: ReactNode;
 }
 
-// 홈 맨 위 공지 띠(AD-10, 14 ‘공지·캠페인’, 13 점검 예고). 필독이 먼저, 한 번에 하나.
-// ‘보기’는 앱 안 공지 화면 N-04(그 공지가 펼쳐진 채)로 가고, 일반 공지는 닫으면 이 기기에서 다시 안 보임(필독은 노출 기간 동안 늘 보임).
+// 홈 공지(AD-10, 14 ‘공지·캠페인’, 13 점검 예고).
+// 2026-12-31 사용자 결정 ‘홈 띠 롤링’: **필독 공지만** 맨 위 흰 배너(‘보기’, 노출 기간 동안 늘 보임)이고,
+// 일반 공지는 월 수입 영역의 확성기 띠(H-06)에 할 일과 함께 한 줄씩 돌아간다(useHomeNotices). 닫기는 없앰(노출 기간이 끝나면 사라짐).
 // 제목은 두 줄까지, 넘치면 말줄임(2026-11-11 QA 4구간 D2, hg-banner__one). 맨 위 띠는 하나만이라 홈이 순서대로 고름(D3)
 const noticesQuery = {
   queryKey: qk.notices,
@@ -105,26 +97,25 @@ export function useNoticeMenu(enabled: boolean): { show: boolean; unread: boolea
   };
 }
 
+/** 홈 띠(H-06)에 들어가는 일반 공지(노출 중, 필독 제외): 제목 + 공지 화면(N-04)에서 펼쳐 여는 주소 */
+export interface HomeNotice {
+  id: string;
+  title: string;
+  to: string;
+}
+export function useHomeNotices(): HomeNotice[] {
+  const q = useQuery(noticesQuery);
+  return (q.data ?? [])
+    .filter((n) => n.importance !== 'must')
+    .map((n) => ({ id: n.id, title: n.title, to: `/notices?open=${encodeURIComponent(n.id)}` }));
+}
+
 export function useNoticeBand(): NoticeBand | null {
   const q = useQuery(noticesQuery);
-  const [closed, setClosed] = useState(closedIds);
   const nav = useNavigate();
-  const list = (q.data ?? [])
-    .filter((n) => n.importance === 'must' || !closed.includes(n.id))
-    .sort((a, b) => (a.importance === b.importance ? 0 : a.importance === 'must' ? -1 : 1));
-  const n = list[0];
+  const n = (q.data ?? []).find((x) => x.importance === 'must');
   if (!n) return null;
-  const close = () => {
-    track('home_banner_tapped', { banner: 'notice', action: 'close' });
-    const next = [...closed, n.id];
-    setClosed(next);
-    try {
-      localStorage.setItem(KEY, JSON.stringify(next.slice(-50)));
-    } catch {
-      /* 저장소를 못 쓰면 이번 실행에서만 닫음 */
-    }
-  };
-  const must = n.importance === 'must';
+  const must = true;
   const node = (
     <div className="hg-banner hg-banner--line hg-banner--notice hg-body__banner" role="status">
       <Icon name="info" size={16} />
@@ -145,11 +136,6 @@ export function useNoticeBand(): NoticeBand | null {
           }}
         >
           {copy.noticeOpen}
-        </Button>
-      )}
-      {!must && (
-        <Button variant="ghost" size="sm" onClick={close}>
-          {copy.noticeClose}
         </Button>
       )}
     </div>
