@@ -1,6 +1,5 @@
 // calendar 기능(캘린더 메뉴). 밖으로 내보낼 것만 여기서 export.
 export { Y04Calendar } from './pages/y-04-calendar';
 export { Y06MoneyDates } from './pages/y-06-money-dates';
-export { Y07CareAdd } from './pages/y-07-care-add';
 // 홈 H-08 캘린더 타일(가장 가까운 일정, 캘린더 목록과 같은 재료, 2026-11-15)
 export { calendarData, nextCalendarItem, upcomingSchedules, useCalendarData } from './data';

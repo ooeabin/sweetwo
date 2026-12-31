@@ -23,7 +23,6 @@ const TABLE: [RegExp, string][] = [
   [new RegExp(`^/assets/${ID}/sold$`), 'F-04b'],
   [new RegExp(`^/assets/${ID}$`), 'F-04'],
   [/^\/calendar(\/list|\/month)?$/, 'Y-04'], // 2026-11-17 Y-01 없앰: 옛 주소도 Y-04
-  [/^\/calendar\/add(\/[^/]+)?$/, 'Y-07'],
   [/^\/calendar\/money$/, 'Y-06'], // 2026-12-28 금융 일정 목록(선물 기록 Y-09·기록 Y-08은 같은 날 없앰)
   // 2026-12-29 Y-05(경조사 상세·사용할 금액)를 없앰: 옛 주소는 달력으로 보낸다
   [/^\/notifications$/, 'N-02'],

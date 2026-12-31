@@ -10,7 +10,7 @@ import {
 } from '@sweetwo/ui';
 import { isSaving, subscribeSaving, touchApp } from '@sweetwo/api';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { create } from 'zustand';
 import { track } from '../../shared/analytics';
@@ -25,7 +25,6 @@ import {
   useNotiRealtime,
   usePushRegistration,
 } from '../notifications';
-import { FrameCommands, searchKey } from './command';
 import { copy } from './copy';
 import { useMe, usePartner, useSpace } from './data';
 import { LineBand, useNoticeMenu } from './notice-band';
@@ -132,7 +131,6 @@ export function MainFrame(
     calendar: copy.tabCalendar,
   };
   const keys: AppTab[] = ['month', 'salary', 'assets', 'calendar'];
-  const [palette, setPalette] = useState(false);
   // 앱 접속 신호(14 규칙: 10분 넘게 없고 푸시 기기도 없으면 서버가 월급 전 확인 알림을 메일로 대신 보냄)
   const signedIn = !!me.data;
   useEffect(() => {
@@ -263,12 +261,7 @@ export function MainFrame(
     />
   );
   return (
-    <FrameCommands
-      current={p.current}
-      narrow={narrow}
-      paletteOpen={palette}
-      setPaletteOpen={setPalette}
-    >
+    <>
       <AppFrame
         current={p.current}
         today={p.today}
@@ -277,7 +270,6 @@ export function MainFrame(
         sub={!!p.sub}
         tone={p.tone}
         banner={offline || p.banner || undefined}
-        onSearch={() => setPalette(true)}
         // 2026-11-09 좁은 창 + 버튼(FAB)과 하단 탭 막대 없앰: 추가는 화면 안 ‘+ … 추가’ 줄, 메뉴는 홈 머리 ☰ 서랍
         onMenu={() => setMenu(true)}
         menuOpen={menu}
@@ -308,8 +300,6 @@ export function MainFrame(
               : copy.settings)
         }
         labels={{
-          search: copy.search,
-          searchKey: searchKey(),
           mask: copy.mask,
           noti: notiLabel,
           settings: copy.settings,
@@ -357,7 +347,7 @@ export function MainFrame(
           onClose={() => setMenu(false)}
         />
       )}
-    </FrameCommands>
+    </>
   );
 }
 

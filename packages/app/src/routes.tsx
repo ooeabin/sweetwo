@@ -32,7 +32,6 @@ import {
   calendarData,
   Y04Calendar,
   Y06MoneyDates,
-  Y07CareAdd,
 } from './features/calendar';
 import {
   S10Settings,
@@ -221,6 +220,9 @@ export const routes: RouteObject[] = [
       // 다녀온 뒤 기록(Y-08)과 선물 기록(Y-09)을 없앴다. 옛 주소는 달력으로 보낸다
       { path: '/calendar/day/:id/record/:step?', element: <Navigate to="/calendar" replace /> },
       { path: '/calendar/gifts', element: <Navigate to="/calendar" replace /> },
+      // 2026-12-31 사용자 결정 ‘손가락으로 갈 수 없는 화면은 제대로 된 화면이 아님’: 전체 화면 일정 추가(Y-07)는
+      // Ctrl+N·‘추가’ 메뉴로만 닿던 화면이라 없앰. 일정 추가·고치기는 날짜 칸 → 그 날 시트 하나. 옛 주소는 달력으로
+      { path: '/calendar/add/:step?', element: <Navigate to="/calendar" replace /> },
       {
         path: '/notifications',
         element: (
@@ -579,16 +581,6 @@ export const routes: RouteObject[] = [
           </RequireAccount>
         ),
       }, // S-14a 방해 금지 시간
-      {
-        path: '/calendar/add/:step?',
-        element: (
-          <RequireAccount>
-            <OnboardingGate>
-              <Y07CareAdd />
-            </OnboardingGate>
-          </RequireAccount>
-        ),
-      }, // Y-07 경조사 추가
       // 2026-12-30 사용자 결정 ‘안 쓰이는 화면 정리’: 전체 화면 F-03(자산 추가)은 없앰 — 평소 길은 폴더 홈의
       // 폴더 고르기 시트 → 폴더 안 ‘+ 파일 추가’ 시트(2026-12-22)뿐이라 옛 주소는 그 시트를 연 폴더 홈으로
       { path: '/assets/new', element: <Navigate to="/assets?add=asset" replace /> },

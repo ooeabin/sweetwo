@@ -4,8 +4,8 @@ import { axe as runAxe } from './axe';
 import { homeTaskTexts } from './home-tasks';
 import { chanwoo, mockOnboarding, seed } from './mocks';
 
-// 앱 기본 틀(19): ⌘K 검색 화면(바로 하기, 저금 항목 찾기), Ctrl+1~4 탭, Ctrl+N·‘추가’ 메뉴, 좁은 창 + 버튼,
-// 오프라인 띠, 연결 해제 대기 띠.
+// 앱 기본 틀(19): 오프라인 띠, 연결 해제 대기 띠, 머리·서랍.
+// ⌘K 검색 화면·Ctrl+1~4 탭·Ctrl+N 추가 단축키는 2026-12-31 사용자 결정(손가락으로 갈 수 없는 화면은 제대로 된 화면이 아님)으로 없앰
 const axe = async (page: Page) => {
   const r = await runAxe(page);
   expect(
@@ -13,61 +13,6 @@ const axe = async (page: Page) => {
   ).toEqual([]);
 };
 const NOW = new Date('2026-10-07T10:00:00+09:00');
-
-test('검색 화면(⌘K): 바로 하기, 저금 항목 찾기 → 저금 항목 상세(W-10), Esc 닫기', async ({
-  page,
-}, info) => {
-  test.skip(info.project.name === 'narrow');
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  seed(db);
-  // 2026-12-07 ADR 0013: 서랍 ‘초대하기’ 줄은 혼자 쓰기(solo)에서 보인다
-  Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
-  await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.keyboard.press('ControlOrMeta+k');
-  const dialog = page.getByRole('dialog', { name: '검색' });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('option', { name: /월 수입날 확인하기/ })).toBeVisible();
-  await expect(dialog.getByRole('option', { name: /금액 가리기/ })).toBeVisible();
-  await expect(dialog.getByRole('option', { name: /저축·투자 추가/ })).toBeVisible();
-  await axe(page);
-  await page.keyboard.press('Escape');
-  await expect(dialog).toHaveCount(0);
-  await page.getByRole('button', { name: '검색' }).click();
-  await page.getByRole('combobox', { name: '검색' }).fill('내 집');
-  await expect(dialog.getByRole('option', { name: '내 집 마련' })).toBeVisible();
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/salary\/items\/goal-h$/);
-  // 찾는 게 없으면 빈 상태
-  await page.keyboard.press('ControlOrMeta+k');
-  await page.getByRole('combobox', { name: '검색' }).fill('없는 이름');
-  await expect(page.getByText('맞는 결과가 없어요')).toBeVisible();
-});
-
-test('Ctrl+2 월 수입 탭, Ctrl+N 홈은 추가 메뉴, 월 수입 탭은 저금 추가', async ({ page }, info) => {
-  test.skip(info.project.name === 'narrow');
-  await page.clock.setFixedTime(NOW);
-  const db = await mockOnboarding(page, { now: NOW });
-  seed(db);
-  // 2026-12-07 ADR 0013: 서랍 ‘초대하기’ 줄은 혼자 쓰기(solo)에서 보인다
-  Object.assign(db.space ?? {}, { couple_state: 'solo', partner_nickname: null });
-  await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.keyboard.press('ControlOrMeta+n');
-  const menu = page.getByRole('menu', { name: '추가' });
-  await expect(menu.getByRole('menuitem', { name: '자산·부채' })).toBeVisible();
-  await menu.getByRole('menuitem', { name: '일정' }).click();
-  await expect(page).toHaveURL(/\/calendar\/add/);
-  await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.keyboard.press('ControlOrMeta+2');
-  await expect(page).toHaveURL(/\/salary$/);
-  // 2026-12-18 사용자 결정: W-02 제목은 보고 있는 달(“9월 수입 체크”), 서랍 줄 이름은 그대로
-  await expect(page.getByRole('heading', { name: /수입 체크$/ }).first()).toBeVisible();
-  await page.keyboard.press('ControlOrMeta+n');
-  await expect(page).toHaveURL(/\/salary\/items\/new/);
-});
 
 test('오프라인 띠, 연결 해제 대기 띠(받은 사람 → S-12d), 맨 위 띠는 하나만(오프라인 먼저)', async ({
   page,

@@ -103,26 +103,11 @@ export const copy = {
   prepare: '준비하기',
   nextCare: '다음 경조사', // [확인 필요] 화면 읽기용
   overdue: '지남',
-  recordNow: '기록하기',
 
-  // Y-07 경조사 추가
-  formTitle: '일정 추가', // [확인 필요] 한 화면 머리 제목
-  formTitleEdit: '일정 고치기', // [확인 필요]
+  // 일정 추가·고치기 시트(care-add-sheet, 2026-12-28 날짜 칸 → 그 날 시트. 전체 화면 Y-07은 2026-12-31 없앰)
   nameQ: '어떤 날이에요?',
   namePlaceholder: '예: 어머니 생신', // [확인 필요]
-  chips: {
-    birthday: '생일',
-    anniversary: '결혼기념일',
-    dating_anniversary: '연애를 시작한 날', // [확인 필요] 2026-11-13 v2.2(24 이름 칩), 연애 중에서 맨 앞. 2026-11-30 ‘사귄 날’ → ‘연애를 시작한 날’(O-12와 같은 말)
-    seollal: '설날',
-    chuseok: '추석',
-    parents_day: '어버이날',
-    event: '가족 행사', // 2026-11-29 ‘행사’에서(24·CLAUDE.md 경조사 종류 이름과 같게)
-    custom: '직접 정하기', // 2026-11-29 이름을 입력하는 끝 칩은 ‘직접 정하기’ 하나
-  },
-  chipsLabel: '이름 고르기', // [확인 필요] 화면 읽기용
   // 2026-11-24 K안 달력에 보일 그림(그림 파일이 하나도 없으면 이 질문을 안 보임) [확인 필요]
-  artQ: '캘린더에 어떤 그림으로 보일까요?',
   artLabel: '그림 고르기',
   // ‘이모지’는 앱 말이 아니라 ‘그림’(2026-12-28 사용자 지적, Illustrations 용어와 같게)
   artChange: '그림 바꾸기',
@@ -154,24 +139,15 @@ export const copy = {
     baby: '아기 신발',
     'graduation-cap': '꽃다발',
   } as Record<string, string>,
-  dateQ: '언제예요?', // [확인 필요]
-  solar: '양력',
-  lunar: '음력',
-  leapMonth: '윤달',
-  yearly: '매년 돌아와요', // [확인 필요]
-  dateError: '날짜를 다시 확인해 주세요', // [확인 필요]
-  pastDate: '이미 지난 날이에요', // [확인 필요] 2026-11-24 구역 4 B: 회색 안내 한 줄(예전 빨간 “…기록으로 남길까요?” + 글자 버튼). 주 버튼 글자가 “기록하기”로 바뀌어 → Y-08
   amountQ: '사용할 금액을 메모해 둘까요?',
   // 2026-12-28 사용자 결정 ‘금액이 필요한지 작은 텍스트 버튼 정도로 해서 클릭하면 다음 바텀 모달로’
   amountLink: '금액 메모하기',
   addDone: '추가하기',
   ok: '확인',
   skip: '건너뛰기',
-  sameDay: '같은 날이 있어요. 그래도 추가할까요?', // [확인 필요]
-  addOk: '추가하기',
   nextStep: '다음',
   saved: '일정을 넣어뒀어요', // [확인 필요]
-  edited: '고쳤어요', // [확인 필요] Y-07 수정, Y-05 고치기 Toast(+ ‘되돌리기’, 2026-11-12 S9-04)
+  edited: '고쳤어요', // [확인 필요] 일정 시트 고치기 Toast
 
   // Y-05 상세
   lunarOf: (m: number, d: number, leap: boolean) => `(음력 ${leap ? '윤' : ''}${m}월 ${d}일)`,
@@ -248,7 +224,7 @@ export const copy = {
   giftedViews: { care: '경조사별', year: '연도별' },
   giftedViewsLabel: '보기', // [확인 필요] 화면 읽기용
   giftedEmpty: '아직 선물 기록이 없어요', // [확인 필요]
-  giftedEmptyAdd: '+ 기념일 입력하기', // [확인 필요] 2026-11-25 빈 상태 다음 행동 → Y-07
+  giftedEmptyAdd: '+ 기념일 입력하기', // [확인 필요] 2026-11-25 빈 상태 다음 행동(Y-09·Y-07 모두 없앰)
   giftedYear: (y: number) => `${y}년`,
   /** 경조사별 보기 줄 이름(묶음 머리가 경조사 이름이라 줄은 연도 + 드린 것, 띄운 가운데 점 없음, 2026-11-24 구역 4) [확인 필요] */
   giftedYearWhat: (y: number, what: string) => (what ? `${y}년, ${what}` : `${y}년`),

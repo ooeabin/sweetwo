@@ -4,7 +4,7 @@ import type { MoneyDate, MoneyKind } from './calendar';
 // 달력 Y-04 K안(docs/spec/24-calendar.md, 2026-11-24): 칸 그림 키 표(한 곳), 달 요약 줄, 칸 숫자 상태, 한 주로 접기.
 // 그림 파일 이름 = 키. 파일이 아직 없으면 화면이 그림 칸을 그리지 않는다(Illustrations 숨김 규칙).
 
-/** 경조사 그림 키 12개(docs/design/assets/Illustrations.md 10번 1~12). 순서 = Y-07 그림 고르기 격자 순서 */
+/** 경조사 그림 키 12개(docs/design/assets/Illustrations.md 10번 1~12). 순서 = 일정 시트 그림 고르기 격자 순서 */
 export const CARE_ART_KEYS = [
   // 2026-12-28 사용자 결정 ‘하트를 제일 처음으로 옮기고 기본 선택 이모지로’
   'heart',

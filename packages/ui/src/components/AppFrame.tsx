@@ -70,9 +70,6 @@ export interface AppFrameProps {
   narrowAction?: ReactNode;
   date: string;
   labels: {
-    search: string;
-    /** 검색 칸 키 안내(Apple “⌘K”, 그 밖 “Ctrl K”, 터치 기기는 CSS로 숨김). 없으면 “⌘K” */
-    searchKey?: string;
     mask: string;
     noti: string;
     settings: string;
@@ -86,7 +83,6 @@ export interface AppFrameProps {
   };
   masked: boolean;
   onMask: () => void;
-  onSearch?: () => void;
   onNoti?: () => void;
   onSettings?: () => void;
   /** 좁은 창 홈 머리 ☰(메뉴 서랍 열기) */
@@ -177,19 +173,6 @@ export function AppFrame(p: AppFrameProps) {
           <span className="hg-appside__logo">
             <Wordmark height={24} />
           </span>
-          <button
-            type="button"
-            className="hg-appside__search"
-            onClick={p.onSearch}
-            disabled={!p.onSearch}
-            aria-label={p.labels.search}
-          >
-            <Icon name="search" size={16} />
-            <span>{p.labels.search}</span>
-            <span className="hg-kbd" aria-hidden="true">
-              {p.labels.searchKey ?? '⌘K'}
-            </span>
-          </button>
           <nav className="hg-appside__nav" aria-label={p.labels.menu}>
             {p.tabs.map((t) => (
               <TabLink

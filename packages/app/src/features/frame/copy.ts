@@ -5,7 +5,6 @@ export const copy = {
   tabSalary: '월 수입', // 2026-11-08 ADR 0007 목표 자리
   tabAssets: '자산 관리',
   tabCalendar: '캘린더',
-  search: '검색',
   mask: '금액 가리기',
   noti: '알림',
   notiNew: '알림, 새 알림이 있어요', // [확인 필요] 2026-11-11 새 알림 점이 있을 때 종 이름(화면 읽기용)
@@ -41,22 +40,6 @@ export const copy = {
   addSaving: '저축·투자', // [확인 필요] 2026-11-09
   addAsset: '자산·부채',
   addCare: '일정',
-  cmdPlaceholder: '찾을 화면이나 할 일을 입력해요',
-  cmdEmpty: '맞는 결과가 없어요',
-  // 검색 아래 키 안내(넓은 창, 2026-11-03)
-  cmdKeyMove: '이동', // [확인 필요]
-  cmdKeyOpen: '열기', // [확인 필요]
-  cmdKeyClose: '닫기', // [확인 필요]
-  cmdQuick: '바로 하기',
-  cmdCheck: '월 수입날 확인하기',
-  cmdSaving: '저축·투자 추가', // [확인 필요] 2026-11-09
-  cmdAsset: '자산 추가',
-  cmdMask: '금액 가리기',
-  cmdUnmask: '금액 보이기',
-  cmdLock: '잠그기',
-  cmdSavings: '저축·투자',
-  cmdAssets: '자산·부채',
-  cmdCares: '일정',
   offlineTitle: '연결이 끊겼어요',
   offlineBody: '다시 연결되면 이어서 볼 수 있어요',
   offlineCached: '오프라인',
