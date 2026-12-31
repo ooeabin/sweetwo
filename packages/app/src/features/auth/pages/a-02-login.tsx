@@ -73,8 +73,9 @@ export function A02Login() {
           <Illustration name="hero-couple" className="hg-auth__heroart" />
         )
       }
-      title={st.inviter ? copy.joinTitle(st.inviter) : copy.catchphrase}
-      help={st.inviter ? undefined : copy.heroSub}
+      // 2026-12-30 사용자 확정 시안: 초대 없이 들어오면 캐치프레이즈 대신 할 일 제목 + 도움말 한 줄(O-01에만 캐치프레이즈)
+      title={st.inviter ? copy.joinTitle(st.inviter) : copy.loginTitle}
+      help={st.inviter ? undefined : copy.loginHelp}
       onBack={st.fromStart ? () => nav(-1) : undefined}
       backLabel={st.inviter ? undefined : copy.toStart}
       actions={
