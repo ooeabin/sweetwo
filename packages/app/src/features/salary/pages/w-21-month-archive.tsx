@@ -15,7 +15,7 @@ import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
 import { speakMasked } from '../../../shared/masked-text';
-import { LoadingFrame, MainFrame } from '../../frame';
+import { LoadErrorCard, LoadingFrame, MainFrame } from '../../frame';
 import { copy } from '../copy';
 import { baseDayOf, cycleName, useShownPayday } from '../cycle';
 import { useChecklists, useMe, useSpace, useSplits } from '../data';
@@ -108,17 +108,7 @@ export function W21MonthArchive() {
         onBack={back}
       />
       {failed ? (
-        <section className="hg-card hg-card--fill hg-stack" role="status">
-          <p className="hg-card__meta">{copy.loadFailed}</p>
-          <button
-            type="button"
-            className="hg-btn hg-btn--link"
-            style={{ alignSelf: 'flex-start' }}
-            onClick={retry}
-          >
-            {copy.retry}
-          </button>
-        </section>
+        <LoadErrorCard onRetry={retry} />
       ) : !loaded ? (
         <SkelRows
           rows={[

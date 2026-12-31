@@ -643,9 +643,11 @@ test('F-02 못 불러옴: 오류 카드 + 다시 시도(S8-04), 내 항목은 �
       : route.fallback(),
   );
   await page.goto('/assets/items?side=asset');
-  await expect(page.getByText('잠시 문제가 생겼어요. 다시 시도해 주세요')).toBeVisible({
+  // 2026-12-31: 공통 못 불러옴 카드(제목 한 줄 + 작은 주 버튼 ‘다시 시도’)
+  await expect(page.getByRole('status').filter({ hasText: '잠시 문제가 생겼어요' })).toBeVisible({
     timeout: 15_000,
   });
+  await expect(page.getByRole('button', { name: '다시 시도' })).toBeVisible();
   // 2026-12-20 폴더 열기: 머리 제목 = side 이름(“자산”), 섹션은 받은 뒤
   await expect(page.getByRole('heading', { name: '자산' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /금액순/ })).toHaveCount(0);
