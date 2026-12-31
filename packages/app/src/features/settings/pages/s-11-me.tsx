@@ -31,7 +31,7 @@ import { useSettingsData } from '../data';
 
 // S-11 내 정보와 월급(25, 재기획). 2026-12-30 사용자 승인 ‘S-11 내 정보 개선’으로 순서는
 // ① 내 정보: 이름(왼쪽 고정 고양이 40, → S-11a), 로그인, 알림 이메일(주소는 보조 줄, → S-11b), 출생연도(→ S-11i)
-// ② 월 수입: 내 월급(→ S-11c, 합류 뒤 파트너 값 보기만), 주말·공휴일 앞당기기(두 사람 공통, 바로)
+// ② 월 수입: 나(→ S-11c, 합류 뒤 “{닉네임}님” 파트너 값 보기만), 수입일 앞당기기(두 사람 공통, 바로)
 // ③ 두 사람 사이(→ S-11g), 결혼한 날·결혼식(→ S-11h), 연애를 시작한 날(→ S-11h ?ask=dating)
 // ④ 로그아웃(맨 아래 목록 줄).
 // ‘월급 계획 열기’ 줄은 2026-12-09 사용자 결정으로 없앰: 월급 계획은 메뉴 서랍·홈 월급 상자로 가는 곳이고, 설정은 값을 고치는 곳이다.
@@ -129,7 +129,8 @@ export function S11Me() {
         {/* 5b 출생연도: 2026-12-30 내 정보 묶음(알림 이메일 아래)으로 옮김 */}
         <ListRow
           label={copy.birthYearRow}
-          value={me.birth_year ? copy.birthYearValue(me.birth_year) : ''}
+          // 2026-12-31 사용자 승인 S-11 개선안: 비어 있으면 오른쪽 soft “연도 선택”(저장값은 그대로 비어 있음)
+          value={me.birth_year ? copy.birthYearValue(me.birth_year) : copy.birthYearPick}
           soft
           onClick={() => nav('/settings/me/birth-year')}
         />
@@ -141,7 +142,9 @@ export function S11Me() {
           <ListRow
             label={
               <span className="hg-row" style={{ gap: 'var(--space-2)' }}>
-                {copy.mySalary}
+                {/* 2026-12-31 사용자 승인 S-11 개선안: 보이는 이름은 “나”, 화면 읽기 이름은 “내 월 수입” 그대로 */}
+                <span aria-hidden="true">{copy.salaryMeRow}</span>
+                <span className="hg-sr">{copy.mySalary}</span>
                 {me.income_variable && <span className="hg-tag">{copy.variable}</span>}
               </span>
             }
@@ -153,7 +156,12 @@ export function S11Me() {
           {/* 파트너 월급은 내 월급 아래 보기만 줄(2026-11-15 3차 검토: 예전 내 월급 줄 회색 보조 줄이 먼저 읽혔음) */}
           {c.joined && (man(c.partnerIncome) || dayText(c.partnerPayday)) && (
             <ListRow
-              label={copy.partnerSalaryRow(c.partnerName)}
+              label={
+                <>
+                  <span aria-hidden="true">{copy.partnerSalaryName(c.partnerName)}</span>
+                  <span className="hg-sr">{copy.partnerSalaryRow(c.partnerName)}</span>
+                </>
+              }
               value={speakMasked(man(c.partnerIncome))}
               sub={
                 dayText(c.partnerPayday) ? copy.salaryDayEvery(dayText(c.partnerPayday)) : undefined
@@ -225,8 +233,8 @@ export function S11Me() {
           {/* 2026-11-30 사용자 수정: 연애를 시작한 날 줄은 모든 사이에서 늘 보임(S-11h ?ask=dating) */}
           <ListRow
             label={copy.datingStart}
-            // 2026-12-29: 값이 없으면 빈 값 칸을 두지 않고 ›만(설정 기준, 2026-12-03). ‘날짜 정하기’는 값이 아니라 행동 문구였다
-            value={sp.dating_start_date ? dateValue(sp.dating_start_date) : undefined}
+            // 2026-12-31 사용자 승인 S-11 개선안: 비어 있으면 오른쪽 soft “날짜 정하기”(2026-12-29 ‘›만’을 바꿈, 저장값은 그대로)
+            value={sp.dating_start_date ? dateValue(sp.dating_start_date) : copy.weddingDateNone}
             soft
             onClick={() => nav('/settings/me/wedding?ask=dating')}
           />

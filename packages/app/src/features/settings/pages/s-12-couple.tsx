@@ -30,7 +30,7 @@ import { useSettingsData } from '../data';
 import { inviteStateOf } from '../invite-state';
 import { daysPending, exportedSince } from '../unlink';
 
-// S-12 우리 둘 정보(docs/spec/25-settings.md). 상태 4가지: 미합류(초대 전, 초대 중, 합류하는 중, 만료) / 연결 / 해제 대기 / 혼자 쓰기.
+// S-12 우리 둘(docs/spec/25-settings.md, 2026-12-31 머리 제목 ‘우리 둘 정보’ → ‘우리 둘’, 두 이름 사이 “ · ”). 상태 4가지: 미합류(초대 전, 초대 중, 합류하는 중, 만료) / 연결 / 해제 대기 / 혼자 쓰기.
 // 2026-11-11 QA 3구간: ‘초대하기’ = 코드를 바로 만들고 O-07과 같은 코드 상자 + ‘링크 복사’ + ‘카톡으로 보내기’(D6, D9).
 // 누가 ‘합류하기’를 눌러 코드를 잡아 두면 ‘합류하는 중’ + ‘초대 취소’(확인 Modal, D1). 받은 코드가 있으면 ‘받은 초대 코드가 있어요 ›’(D4).
 // 홈 초대 띠·서랍 ‘초대하기’는 ?invite=1로 와서 코드가 없으면 바로 만듦.
@@ -349,7 +349,7 @@ export function S12Couple() {
                 ))}
               </span>
             }
-            label={names.join(' ')}
+            label={names.join(copy.coupleNamesSep)}
             value={stateText}
             soft
             chevron={false}

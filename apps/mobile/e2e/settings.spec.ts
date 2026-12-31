@@ -142,7 +142,12 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   await expect(salary).toContainText('3,500,000원');
   await expect(salary).toContainText('매달 25일');
   await expect(salary).not.toContainText('예빈');
+  // 2026-12-31 사용자 승인 S-11 개선안: 보이는 이름은 “나” / “예빈님”, 화면 읽기 이름은 월 수입 뜻 그대로
+  await expect(salary).toHaveAccessibleName(/^내 월 수입/);
+  await expect(salary.locator('.hg-listrow__label [aria-hidden="true"]')).toHaveText('나');
   const partnerRow = page.locator('.hg-listrow', { hasText: '예빈님 월 수입' });
+  await expect(partnerRow.locator('.hg-listrow__label [aria-hidden="true"]')).toHaveText('예빈님');
+  await expect(partnerRow.locator('.hg-listrow__label .hg-sr')).toHaveText('예빈님 월 수입');
   await expect(partnerRow).toContainText('2,500,000원');
   await expect(partnerRow).toContainText('매달 10일');
   await expect(partnerRow.getByRole('button')).toHaveCount(0);
@@ -183,8 +188,10 @@ test('설정 홈(S-10) → 내 정보(S-11): 이름, 알림 이메일, 결혼·�
   await expect(page.getByRole('button', { name: '월 수입 계획 열기' })).toHaveCount(0);
   // 앞당기기 끄기(두 사람 공통)
   // 2026-12-08: 이름 자리는 짧은 이름, 문장은 보조 줄(설정 기준)
-  const shift = page.getByRole('switch', { name: '주말·공휴일 앞당기기' });
-  await expect(page.getByText('월 수입날이 쉬는 날이면 앞당겨 보여 줘요')).toBeVisible();
+  // 2026-12-31 사용자 승인 S-11 개선안: 이름 ‘수입일 앞당기기’ + 도움말 새 문장
+  const shift = page.getByRole('switch', { name: '수입일 앞당기기' });
+  await expect(page.getByText('주말이나 공휴일이면 두 사람 모두 앞당겨 표시해요.')).toBeVisible();
+  await expect(page.getByText('주말·공휴일 앞당기기')).toHaveCount(0);
   await expect(shift).toHaveAttribute('aria-checked', 'true');
   await shift.click();
   await expect.poll(() => db.space?.holiday_shift).toBe(false);
@@ -379,6 +386,12 @@ test('출생연도(S-11i): 처음 입력은 고른 해 없이, 기존 값은 바
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
   db.me.birth_year = null;
+  // 2026-12-31 사용자 승인 S-11 개선안: S-11 줄은 비어 있으면 오른쪽 soft “연도 선택”(저장값은 그대로 비어 있음)
+  await page.goto('/settings/me');
+  const yearRow = page.getByRole('button', { name: /^출생연도/ });
+  await expect(yearRow.locator('.hg-listrow__value')).toHaveText('연도 선택');
+  await expect(yearRow.locator('.hg-listrow__value')).toHaveClass(/is-soft/);
+  expect(db.me.birth_year).toBeNull();
   await page.goto('/settings/me/birth-year');
   await expect(page.getByRole('heading', { name: '출생연도 입력' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '출생연도', exact: true })).toBeVisible();
@@ -430,7 +443,7 @@ test('출생연도(S-11i): 처음 입력은 고른 해 없이, 기존 값은 바
   expect(db.me.birth_year).toBe(1994);
 });
 
-test('우리 둘 정보(S-12): 연결됨 예비부부 결혼 예정일 D-day', async ({ page }, info) => {
+test('우리 둘(S-12): 연결됨 예비부부 결혼 예정일 D-day', async ({ page }, info) => {
   await page.clock.setFixedTime(NOW);
   const db = await mockOnboarding(page, { now: NOW });
   seed(db);
@@ -438,7 +451,10 @@ test('우리 둘 정보(S-12): 연결됨 예비부부 결혼 예정일 D-day', a
   await open(page, info.project.name === 'narrow');
   await page.getByRole('button', { name: /^우리 둘/ }).click();
   await expect(page).toHaveURL(/\/settings\/couple$/);
-  await expect(page.getByText('찬우 예빈')).toBeVisible();
+  // 2026-12-31 사용자 승인 S-12 개선안: 머리 제목 ‘우리 둘’(예전 ‘우리 둘 정보’), 두 이름 사이 “ · ”
+  await expect(page.getByRole('heading', { level: 1, name: '우리 둘', exact: true })).toBeVisible();
+  await expect(page.getByText('우리 둘 정보')).toHaveCount(0);
+  await expect(page.getByText('찬우 · 예빈', { exact: true })).toBeVisible();
   await expect(page.getByText('연결됨', { exact: true })).toBeVisible();
   await expect(page.getByText('결혼 예정일')).toBeVisible();
   // 2026-12-30 앱 공통 날짜 꼴(core formatSlashDowYear)
@@ -451,7 +467,7 @@ test('우리 둘 정보(S-12): 연결됨 예비부부 결혼 예정일 D-day', a
   await expect(page).toHaveURL(/\/settings$/);
 });
 
-test('우리 둘 정보(S-12): 합류 전 초대하기(코드 상자, 링크 복사, 카톡), 새 코드 받기, 만료', async ({
+test('우리 둘(S-12): 합류 전 초대하기(코드 상자, 링크 복사, 카톡), 새 코드 받기, 만료', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -494,7 +510,7 @@ test('우리 둘 정보(S-12): 합류 전 초대하기(코드 상자, 링크 복
   await axe(page);
 });
 
-test('우리 둘 정보(S-12): 합류하는 중 → 초대 취소(확인 Modal), 받은 코드 입구(D1, D4)', async ({
+test('우리 둘(S-12): 합류하는 중 → 초대 취소(확인 Modal), 받은 코드 입구(D1, D4)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(NOW);
@@ -1297,7 +1313,7 @@ test('내 정보(S-11) 개선(2026-12-30): 고양이는 이름 줄 왼쪽, 알�
   expect(await sub.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   expect((await sub.boundingBox())?.height ?? 0).toBeGreaterThan(20);
 
-  // 순서: 이름 → 로그인 → 알림 이메일 → 출생연도 → 내 월 수입 → … → 두 사람 사이 → 결혼한 날 → 연애를 시작한 날 → 로그아웃
+  // 순서: 이름 → 로그인 → 알림 이메일 → 출생연도 → 나(내 월 수입) → … → 두 사람 사이 → 결혼한 날 → 연애를 시작한 날 → 로그아웃
   const labels = await page.locator('main .hg-listrow__label').allInnerTexts();
   const at = (re: RegExp) => labels.findIndex((t) => re.test(t));
   const order = [
@@ -1305,7 +1321,7 @@ test('내 정보(S-11) 개선(2026-12-30): 고양이는 이름 줄 왼쪽, 알�
     /^로그인$/,
     /^알림 이메일$/,
     /^출생연도$/,
-    /^내 월 수입/,
+    /^나/,
     /^두 사람 사이$/,
     /^결혼한 날$/,
     /^연애를 시작한 날$/,

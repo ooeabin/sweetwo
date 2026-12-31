@@ -216,6 +216,51 @@ test('① S-11 내·상대 월 수입과 예약 금액, S-22 매달 금액은 �
   await expect(radios.first()).toHaveAccessibleName(/매달 [\d,]+원/);
 });
 
+// 2026-12-31 사용자 승인 S-10 개선안: 위젯은 금액 가리기 바로 아래(같은 묶음), 가이드 모아보기는 도움말 바로 위(같은 묶음)
+const settingsGroups = (page: Page) =>
+  page
+    .locator('main .hg-stack > .hg-list')
+    .evaluateAll((els) =>
+      els.map((el) =>
+        [...el.querySelectorAll('.hg-listrow__label, .hg-toggle__label')].map((n) =>
+          (n.textContent ?? '').trim(),
+        ),
+      ),
+    );
+
+test('S-10 순서: 위젯은 금액 가리기 바로 아래, 가이드 모아보기는 도움말 바로 위, 금액 가리기 도움말', async ({
+  page,
+}) => {
+  const db = await connected(page);
+  await mockV22Settings(page, db, NOW);
+  await fakeBridge(page, { signedIn: true, widgetSettings: true });
+  await page.goto('/settings');
+  await expect(page.getByText('이 기기에서만 금액을 가려요.', { exact: true })).toBeVisible();
+  await expect(page.getByText(/모든 금액을/)).toHaveCount(0);
+  const groups = await settingsGroups(page);
+  const mid = groups.find((g) => g.includes('금액 가리기')) ?? [];
+  expect(mid.slice(-2)).toEqual(['금액 가리기', '위젯']);
+  expect(mid).not.toContain('가이드 모아보기');
+  const last = groups.find((g) => g.includes('도움말')) ?? [];
+  expect(last.slice(0, 2)).toEqual(['가이드 모아보기', '도움말']);
+  expect(last).not.toContain('위젯');
+  await axe(page);
+});
+
+test('S-10 순서: 위젯 브리지가 없으면 위젯 줄은 없음(표시 조건 그대로)', async ({ page }) => {
+  const db = await connected(page);
+  await mockV22Settings(page, db, NOW);
+  await page.goto('/settings');
+  await expect(page.getByText('이 기기에서만 금액을 가려요.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '위젯', exact: true })).toHaveCount(0);
+  const groups = await settingsGroups(page);
+  expect((groups.find((g) => g.includes('금액 가리기')) ?? []).at(-1)).toBe('금액 가리기');
+  expect((groups.find((g) => g.includes('도움말')) ?? []).slice(0, 2)).toEqual([
+    '가이드 모아보기',
+    '도움말',
+  ]);
+});
+
 test('③ S-12 ‘알림 보기’ 줄은 알림 화면(/notifications)으로', async ({ page }) => {
   const db = await connected(page);
   await mockV22Settings(page, db, NOW);
