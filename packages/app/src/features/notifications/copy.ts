@@ -11,7 +11,6 @@ export const copy = {
   targetDeleted: '지워진 항목이에요',
   targetHidden: '지금은 볼 수 없는 항목이에요',
   groups: { today: '오늘', week: '이번 주', earlier: '이전' },
-  loadFailed: '알림을 불러오지 못했어요',
   // 14 N-01·N-02 R-08(2026-11-13): 같이 쓰는 것 변경 알림 줄 아래
   revert: '이전 값으로 돌리기', // [확인 필요]
   reverted: '이전 값으로 돌렸어요', // [확인 필요]
@@ -23,7 +22,6 @@ export const copy = {
   // N-04 공지 화면(2026-11-16, 기획서 14 N-04). 모두 [확인 필요]
   noticesTitle: '공지', // [확인 필요]
   noticesEmpty: '지금은 공지가 없어요', // [확인 필요]
-  noticesLoadFailed: '공지를 불러오지 못했어요', // [확인 필요]
   noticesNew: '새 공지', // [확인 필요] 화면 읽기용
   noticesNoBody: '자세한 내용은 없어요', // [확인 필요]
   noticesEnded: '끝난 공지', // [확인 필요] 지난 공지 줄 보조 글자 앞

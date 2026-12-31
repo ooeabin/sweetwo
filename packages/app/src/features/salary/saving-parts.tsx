@@ -6,7 +6,6 @@ import {
   leadOf,
   ListRow,
   PageHeader,
-  QuestionLayout,
 } from '@sweetwo/ui';
 import { useNavigate } from 'react-router-dom';
 import { sharedCopy } from '../../shared/copy';
@@ -92,23 +91,6 @@ export function SavingLoadError({ onBack, onRetry }: { onBack: () => void; onRet
   );
 }
 
-/** 질문 화면(W-10a)을 못 불러옴(S7-04): W-05와 같은 오류 질문 화면 + ‘다시 시도’ */
-export function SavingQuestionError({
-  onBack,
-  onRetry,
-}: {
-  onBack: () => void;
-  onRetry: () => void;
-}) {
-  return (
-    <QuestionLayout
-      title={sharedCopy.errorTitle}
-      onBack={onBack}
-      primary={{ label: sharedCopy.retry }}
-      onSubmit={onRetry}
-    />
-  );
-}
 
 /**
  * W-11 끝 물음(20 W-11 고친 점): 미합류면 초대(S-12). ‘같이 모을까요?’(→ W-15)는 2026-11-30 없앰(ADR 0011).
