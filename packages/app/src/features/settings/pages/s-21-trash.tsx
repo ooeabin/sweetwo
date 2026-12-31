@@ -121,6 +121,8 @@ export function S21Trash() {
                     <Button
                       variant="secondary"
                       size="sm"
+                      // 2026-12-31 데브 점검: 줄마다 같은 ‘되살리기’라 화면 읽기에서 어느 항목인지 모름 → ‘더보기’처럼 이름을 앞에
+                      aria-label={`${r.name} ${copy.restore}`}
                       loading={restoring === r.id}
                       onClick={() => void restore(r)}
                     >
