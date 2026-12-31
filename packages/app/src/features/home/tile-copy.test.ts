@@ -7,8 +7,8 @@ describe('홈 보조 줄', () => {
     expect(copy.netLabel).toBe('합산 순자산');
   });
   it('H-08 일정 아래 날짜와 남은 날', () => {
-    expect(copy.nextSchedule('2026-10-14', 8)).toBe('10월 14일 · D-8');
-    expect(copy.nextSchedule('2026-10-14', 0)).toBe('10월 14일 · 오늘');
+    expect(copy.nextSchedule('2026-10-14', 8)).toBe('10/14(수) D-8');
+    expect(copy.nextSchedule('2026-10-14', 0)).toBe('10/14(수) 오늘');
     expect(copy.noSchedule).toBe('기념일을 입력해 보세요');
   });
   it('H-15 연결 상태와 이름에 맞춰 월 수입 제목을 쓴다', () => {

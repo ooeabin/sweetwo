@@ -205,7 +205,8 @@ test('① S-11 내·상대 월 수입과 예약 금액, S-22 매달 금액은 �
 
   // S-22 위젯 설정: 저축·투자 줄의 “매달 {금액}”
   await page.goto('/settings/widgets');
-  const radios = page.getByRole('radio', { name: /매달/ });
+  // 2026-12-31 #715: 맨 위 ‘자동 선택’ 라디오 설명에도 ‘매달’이 들어가 금액이 있는 줄만 집는다
+  const radios = page.getByRole('radio', { name: /매달 (?:[\d,]+원|가려진 금액)/ });
   await expect(radios.first()).toHaveAccessibleName(/매달 [\d,]+원/);
   await setMask(true);
   await expect(radios.first()).toHaveAccessibleName(/매달 가려진 금액/);

@@ -36,6 +36,10 @@ test('로그인 전: 초대한 사람을 보여 주고, 수락 → 로그인 뒤
   await axe(page);
   await page.getByRole('button', { name: '좋아, 함께 해보자' }).click();
   await heading(page, '찬우님 공간에 합류할 계정을 골라요');
+  // 초대 경로는 2026-12-30 시안에서도 그대로: 도움말 없음, 일반 A-02 제목·도움말이 섞이지 않음
+  await expect(page.locator('.hg-auth__help')).toHaveCount(0);
+  await expect(page.getByText('처음이라면 회원가입으로 이어져요')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '로그인할 계정을 골라 주세요' })).toHaveCount(0);
   await axe(page);
   const back = await page.evaluate(
     () => localStorage.getItem('sweetwo.return-to') ?? sessionStorage.getItem('sweetwo.return-to'),

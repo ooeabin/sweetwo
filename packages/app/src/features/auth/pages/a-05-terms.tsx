@@ -81,6 +81,7 @@ export function A05Terms() {
     <>
       <QuestionLayout
         title={copy.termsTitle}
+        help={copy.termsHelp}
         onBack={() => cancel()}
         primary={{ label: copy.agreeContinue, disabled: !ready, loading: saving }}
         onSubmit={() => void submit()}

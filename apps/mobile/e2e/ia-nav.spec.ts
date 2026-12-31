@@ -93,6 +93,22 @@ test('머리 B안(2026-11-26): ‹는 Regular 선·같은 자리, 제목 17/500,
   expect(backMask).toContain('M165.66'); // Phosphor Regular caret-left
   const x1 = await icoX();
 
+  // 2026-12-31 승인 시안: 안 읽은 알림이 없으면 ‘모두 읽음’을 숨김. 머리 오른쪽 글자 동작을 재려면 안 읽은 알림 하나
+  db.notifications.push({
+    id: '00000000-0000-4000-8000-0000000000a1',
+    user_id: 'me',
+    space_id: 'space-1',
+    kind: 'care_day',
+    title: '어머니 생신이 한 달 남았어요',
+    body: null,
+    push_title: null,
+    push_hidden: false,
+    target: '/calendar',
+    icon: null,
+    actor_id: null,
+    read_at: null,
+    created_at: '2026-10-07T00:00:00Z',
+  });
   await page.goto('/notifications');
   const noti = page.getByRole('heading', { level: 1, name: '알림' });
   await expect(noti).toBeVisible();
@@ -159,5 +175,5 @@ test('머리 B안(2026-11-26): ‹는 Regular 선·같은 자리, 제목 17/500,
       d.remove();
       return c;
     }, v);
-  expect([await token('--ink-2'), await token('--muted')]).toContain(readAll.color);
+  expect(await token('--ink-2')).toBe(readAll.color);
 });

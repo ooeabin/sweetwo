@@ -53,7 +53,8 @@ export function S22WidgetSettings() {
       <section className="hg-stack" style={{ gap: 'var(--space-3)' }}>
         <Toggle
           label={copy.widgetAmounts}
-          help={copy.widgetAmountsHelp}
+          // 2026-12-31 승인 시안: 앱 금액 가리기가 켜져 있으면 그 안내가 먼저(위젯 동작은 widget-sync 그대로)
+          help={copy.widgetAmountsHelp(masked, widget.value.showAmounts)}
           checked={widget.value.showAmounts}
           onChange={(on) =>
             widget

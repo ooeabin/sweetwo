@@ -6,7 +6,7 @@ import { IconButton } from './IconButton';
 import type { LeadTone } from './lead-kinds';
 
 // 알림 패널(docs/design/components/NotificationPanel.md, 기획서 14 N-01~N-03). 넓은 창은 오른쪽 시트, 좁은 창은 전체 화면.
-// 묶음(오늘·이번 주·이전) → 줄(사람 Avatar 또는 아이콘, 문구, 시간, 새 알림 점). 열리면 첫 줄 포커스, ↑↓ 이동, Enter 열기.
+// 최신순 한 목록(2026-12-31 기간 묶음 없앰) → 줄(문구, 시간 · 이동할 화면, 새 알림 점). 열리면 첫 줄 포커스, ↑↓ 이동, Enter 열기.
 export interface NotiItem {
   id: string;
   msg: string;
@@ -34,7 +34,8 @@ export function NotificationPanel(p: {
     /** 새 알림 점(화면 읽기) */
     unread: string;
   };
-  groups: { key: string; label: string; items: NotiItem[] }[];
+  /** 최신순 한 목록(2026-12-31 승인 시안: 기간 묶음 제목 없음) */
+  items: NotiItem[];
   loading?: boolean;
   /** 불러오기 실패: 문구 + 다시 시도 */
   error?: { text: string; retry: string; onRetry: () => void };
@@ -55,7 +56,7 @@ export function NotificationPanel(p: {
 }) {
   const body = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
-  const items = p.groups.flatMap((g) => g.items);
+  const items = p.items;
   const unread = items.some((x) => !x.read);
   const hasItems = items.length > 0;
 
@@ -152,16 +153,18 @@ export function NotificationPanel(p: {
         ) : (
           <h2 className="hg-noti__title">{p.labels.title}</h2>
         )}
-        {/* 좁은 창 머리 오른쪽 글자 동작은 W-01 ‘편집’과 같은 hg-headaction(13/400 ink-2, 높이 44, 글자 끝 = 본문 끝, 2026-11-26) */}
-        <Button
-          variant="ghost"
-          size="sm"
-          className={p.variant === 'page' ? 'hg-headaction' : undefined}
-          disabled={!unread}
-          onClick={p.onReadAll}
-        >
-          {p.labels.readAll}
-        </Button>
+        {/* 좁은 창 머리 오른쪽 글자 동작은 W-01 ‘편집’과 같은 hg-headaction(13/400 ink-2, 높이 44, 글자 끝 = 본문 끝, 2026-11-26).
+            2026-12-31 승인 시안: 안 읽은 알림이 없으면(빈 화면 포함) 꺼진 버튼 대신 숨김. 제목은 그대로 가운데 */}
+        {unread && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className={p.variant === 'page' ? 'hg-headaction' : undefined}
+            onClick={p.onReadAll}
+          >
+            {p.labels.readAll}
+          </Button>
+        )}
         {p.variant === 'sheet' && (
           <>
             <IconButton
@@ -197,52 +200,43 @@ export function NotificationPanel(p: {
           </div>
         ) : (
           <>
-            {p.groups
-              .filter((g) => g.items.length)
-              .map((g) => (
-                <section key={g.key} aria-label={g.label}>
-                  {p.variant === 'page' ? (
-                    <h2 className="hg-noti__group">{g.label}</h2>
-                  ) : (
-                    <h3 className="hg-noti__group">{g.label}</h3>
-                  )}
-                  {g.items.map((x) => {
-                    const row = (
-                      <button
-                        key={x.id}
-                        type="button"
-                        className={cx('hg-noti__item', 'hg-noti__item--plain', x.read && 'is-read')}
-                        title={x.msg}
-                        onClick={() => p.onItem(x.id)}
-                      >
-                        {/* 줄 앞 칸 없음(2026-11-20): 사람 원도 그리지 않아 글자 시작 위치를 통일. 알림 종류 그림(lead-kinds.ts noti)은 2D 그림이 들어올 때 */}
-                        <span className="hg-noti__text">
-                          <span className="hg-noti__msg">{x.msg}</span>
-                          <span className="hg-noti__time">{x.time}</span>
-                        </span>
-                        {!x.read && <span className="hg-noti__dot" aria-label={p.labels.unread} />}
-                      </button>
-                    );
-                    return x.action ? (
-                      <div key={x.id}>
-                        {row}
-                        <div className="hg-noti__undo">
-                          <Button
-                            variant="link"
-                            size="sm"
-                            loading={x.action.busy}
-                            onClick={x.action.onClick}
-                          >
-                            {x.action.label}
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      row
-                    );
-                  })}
-                </section>
-              ))}
+            {/* 기간 묶음 제목(오늘·이번 주·이전)과 그 자리 여백 없이 최신순 한 목록(2026-12-31 승인 시안) */}
+            {items.map((x) => {
+              const row = (
+                <button
+                  key={x.id}
+                  type="button"
+                  className={cx('hg-noti__item', 'hg-noti__item--plain', x.read && 'is-read')}
+                  title={x.msg}
+                  onClick={() => p.onItem(x.id)}
+                >
+                  {/* 줄 앞 칸 없음(2026-11-20): 사람 원도 그리지 않아 글자 시작 위치를 통일. 알림 종류 그림(lead-kinds.ts noti)은 2D 그림이 들어올 때 */}
+                  <span className="hg-noti__text">
+                    <span className="hg-noti__msg">{x.msg}</span>
+                    {/* 시간 + 이동할 화면 이름 한 줄(“12분 전 · 월 수입 계획”, 모르면 시간만) */}
+                    <span className="hg-noti__time">{x.time}</span>
+                  </span>
+                  {!x.read && <span className="hg-noti__dot" aria-label={p.labels.unread} />}
+                </button>
+              );
+              return x.action ? (
+                <div key={x.id}>
+                  {row}
+                  <div className="hg-noti__undo">
+                    <Button
+                      variant="link"
+                      size="sm"
+                      loading={x.action.busy}
+                      onClick={x.action.onClick}
+                    >
+                      {x.action.label}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                row
+              );
+            })}
             {p.more && skeleton(2)}
             {p.after && <div className="hg-noti__after">{p.after}</div>}
             <div ref={end} aria-hidden="true" style={{ height: 1 }} />
