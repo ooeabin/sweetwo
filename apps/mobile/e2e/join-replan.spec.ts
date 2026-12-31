@@ -183,8 +183,8 @@ test('합류: 월 수입(공개 고지 고정 한 줄) → 월 수입날 → 공
   await expect(consent).toBeVisible();
   await consent.getByRole('button', { name: '다음에 볼게요' }).click();
   await expect(consent).toHaveCount(0);
-  const ask = page.getByRole('button', { name: /출생연도 알려 주기/ });
-  await expect(ask).toContainText('또래와 비교해 드려요');
+  const ask = page.getByRole('button', { name: /또래 가구 중간값 보기/ });
+  await expect(ask).toContainText('출생연도를 입력하면 볼 수 있어요');
   await ask.click();
   await expect(page).toHaveURL(/\/settings\/me\/birth-year\?from=rank$/);
   await expect(page.getByRole('heading', { name: '출생연도 입력' })).toBeVisible();
@@ -356,7 +356,7 @@ test('합류가 끝난 초대: 코드 다시 입력하기(뒤로 = 홈) / 내가
   await axe(page);
   await page.getByRole('button', { name: '코드 다시 입력하기' }).click();
   await expect(page).toHaveURL(/\/i$/);
-  await expect(page.getByRole('heading', { name: '받은 초대 코드를 넣어 주세요' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '초대 코드를 입력해 주세요' })).toBeVisible();
   await page.goto('/join/p-03');
   await page.getByRole('button', { name: '내가 시작하기' }).click();
   await expect(page).toHaveURL(/\/onboarding\/o-03$/);
@@ -420,8 +420,8 @@ test('초대 코드로 가입: 로그인 전에 연 P-01 뒤 가입을 마치고
   freshJoiner(db);
   await fakeBridge(page, { signedIn: false });
   await page.goto('/i/K7M2QX');
-  await expect(page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' })).toBeVisible();
-  await expect(page.getByText('찬우님이 보낸 초대예요')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '찬우님이 초대했어요' })).toBeVisible();
+  await expect(page.getByText('“우리 이제 미래를 좀 도모해 볼까 해…”')).toBeVisible();
   await page.getByRole('button', { name: '좋아, 함께 해보자' }).click();
   await expect(
     page.getByRole('heading', { name: '찬우님 공간에 합류할 계정을 골라요' }),

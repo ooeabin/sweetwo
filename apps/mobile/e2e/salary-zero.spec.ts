@@ -58,7 +58,7 @@ test('온보딩에서 넣은 월 수입은 W-01 월 수입 줄에 그대로, 줄
   await toSalary(page);
   await page.getByLabel('한 달 실수령액은 얼마예요?').fill('3500000');
   await next(page);
-  await heading(page, '월 수입날은 며칠이에요?');
+  await heading(page, '매달 며칠에 수입이 들어오나요?');
   await next(page);
   await page.getByRole('button', { name: '나중에 할게요' }).click(); // O-55에서 마침(2026-12-10 O-60 없앰)
   await expect(page).toHaveURL(/\/onboarding\/o-70$/);

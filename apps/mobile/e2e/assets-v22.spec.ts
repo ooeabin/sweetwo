@@ -166,15 +166,21 @@ test('F-08 동의 전 직접 진입: 첫 비교 확인창(본인 동의)이 뜨�
   // 홈 티저와 같은 확인창 하나: 공유 자산·부채만, 숨긴 것은 내 것도 상대 것도 뺌. 동의 전이라 금액은 보이지 않음
   const dialog = page.getByRole('alertdialog', { name: '전체 가구와 비교할까요?' });
   await expect(dialog).toBeVisible();
+  // 2026-12-31 ‘순위 문구 위계’: 본문 두 문장 + 첫 결과가 무료일 때만 작은 회색 한 줄, 확인은 ‘동의하고 보기’
   await expect(dialog).toContainText(
-    '둘이 공유한 자산과 부채만 합쳐 비교해요. 숨긴 항목은 내 것도 예빈님 것도 빼요',
+    '공유한 자산에서 부채를 빼고 비교해요. 각자 숨긴 항목은 제외해요.',
   );
+  await expect(dialog.locator('.hg-modal__note')).toHaveText('첫 비교는 광고 없이 볼 수 있어요.');
   await expect(dialog).not.toContainText(/\d원/);
   await axe(page);
   await dialog.getByRole('button', { name: '다음에 볼게요' }).click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
-  // 1993년생 → 30대 중간값
-  await expect(page.getByText('또래 가구 중간값은 155,850,000원이에요')).toBeVisible();
+  // 동의 전에만 순위를 약속하는 머리 + 1993년생 → 30대 중간값(이름표 + 큰 금액 + 출처)
+  await expect(page.getByText('우리 순자산은 상위 몇 %일까요?')).toBeVisible();
+  await expect(page.getByText('출생연도와 관계없이 전체 가구와 비교해요.')).toBeVisible();
+  const median = page.getByRole('region', { name: '30대 가구 순자산 중간값' });
+  await expect(median.locator('.hg-statblock__big')).toHaveText('155,850,000원');
+  await expect(median).toContainText('2025년 가계금융복지조사 · 2025년 3월 말 기준');
   await expect(page.getByText(/상위 \d+%/)).toHaveCount(0);
   // 2026-11-27: 머리 아래 24(예전 머리에 붙음)
   const headBottom = await page
@@ -182,6 +188,7 @@ test('F-08 동의 전 직접 진입: 첫 비교 확인창(본인 동의)이 뜨�
     .evaluate((el) => el.getBoundingClientRect().bottom);
   const titleTop = await page
     .locator('.hg-statblock')
+    .first()
     .evaluate((el) => el.getBoundingClientRect().top);
   expect(titleTop - headBottom).toBeGreaterThanOrEqual(23);
   expect(titleTop - headBottom).toBeLessThanOrEqual(25);
@@ -189,27 +196,68 @@ test('F-08 동의 전 직접 진입: 첫 비교 확인창(본인 동의)이 뜨�
   expect(db.rpc).not.toContain('set_rank_consent');
   expect(db.rpc).not.toContain('record_rank_view');
   // 아래 고정 주 버튼으로 같은 확인창을 다시 열고 동의 → 상대 동의 없이 바로 첫 결과(광고 없음)
-  const cta = page.locator('.hg-stickybar').getByRole('button', { name: '전체 가구와 비교하기' });
+  const cta = page
+    .locator('.hg-stickybar')
+    .getByRole('button', { name: '전체 가구 기준으로 순위 보기' });
   await expect(cta).toBeVisible();
   await cta.click();
-  await page.getByRole('alertdialog').getByRole('button', { name: '비교해 볼게요' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '동의하고 보기' }).click();
   await expect(page.getByText('상위 50%예요')).toBeVisible();
   expect(db.me.rank_consent).toBe(true);
   expect(db.rank?.views).toEqual([{ paid_by_ad: false }]);
   // 공유 순자산 = 공동 통장 300만 + 내 주식 1,000만 − 신용대출 100만(숨긴 예금 5천만은 뺌)
   await expect(page.locator('.hg-rankvals').getByText('12,000,000원')).toBeVisible();
-  await expect(page.getByRole('button', { name: '전체 가구와 비교하기' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '전체 가구 기준으로 순위 보기' })).toHaveCount(0);
+  await expect(page.getByText('우리 순자산은 상위 몇 %일까요?')).toHaveCount(0);
 });
 
-test('F-08 (나): 출생연도가 없으면 ‘출생연도 알려 주기’, 혼자 쓰기면 동의 확인창·버튼 없음', async ({
+test('F-08 다시 동의할 때(이미 본 적 있음)는 첫 비교 무료 안내를 보이지 않음(2026-12-31)', async ({
+  page,
+}) => {
+  const db = await start(page);
+  db.rank = { pair: false, topPct: 38, views: [{ paid_by_ad: false }] };
+  db.me.rank_consent = false;
+  await page.goto('/assets/rank');
+  const dialog = page.getByRole('alertdialog', { name: '전체 가구와 비교할까요?' });
+  await expect(dialog).toContainText('각자 숨긴 항목은 제외해요.');
+  await expect(dialog).not.toContainText('광고 없이');
+  await expect(dialog.locator('.hg-modal__note')).toHaveCount(0);
+});
+
+test('F-08 금액 가리기: 중간값·시트 값은 •••(2026-12-31)', async ({ page }) => {
+  const db = await start(page);
+  db.rank = { pair: true, topPct: 38, views: [{ paid_by_ad: false }] };
+  Object.assign(db.me, { rank_month: '2026-10-01', rank_pct: 38, rank_net: 12_000_000 });
+  await page.addInitScript(() => localStorage.setItem('sweetwo.masked', '1'));
+  await page.goto('/assets/rank');
+  await page.getByRole('button', { name: '비교 기준' }).click();
+  const sheet = page.getByRole('dialog', { name: '순위 비교 기준' });
+  await expect(sheet).not.toContainText(/\d원/);
+  await expect(sheet.locator('.hg-rankmore__vals dd').first()).toContainText('•••');
+});
+
+test('F-08 (나): 출생연도가 없으면 ‘또래 가구 중간값 보기’, 혼자 쓰기면 동의 확인창·버튼·순위 약속 없음', async ({
   page,
 }) => {
   const db = await start(page, { joined: false });
   db.me.birth_year = null;
   await page.goto('/assets/rank');
-  await expect(page.getByRole('button', { name: /출생연도 알려 주기/ })).toBeVisible();
+  const ask = page.getByRole('button', { name: /또래 가구 중간값 보기/ });
+  await expect(ask).toBeVisible();
+  await expect(ask).toContainText('출생연도를 입력하면 볼 수 있어요');
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '전체 가구와 비교하기' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '전체 가구 기준으로 순위 보기' })).toHaveCount(0);
+  await expect(page.getByText(/상위 몇 %/)).toHaveCount(0);
+});
+
+test('F-08 (나) 혼자 쓰기 + 출생연도: 중간값만, 순위 약속 없음(2026-12-31)', async ({ page }) => {
+  await start(page, { joined: false });
+  await page.goto('/assets/rank');
+  await expect(
+    page.getByRole('region', { name: '30대 가구 순자산 중간값' }).locator('.hg-statblock__big'),
+  ).toHaveText('155,850,000원');
+  await expect(page.getByText(/상위 몇 %|전체 가구와 비교해요/)).toHaveCount(0);
+  await expect(page.locator('.hg-stickybar')).toHaveCount(0);
 });
 
 test('F-08 공유한 항목이 없으면 0원 순위 없이 “공유한 자산이 없어요”(2026-12-30)', async ({
@@ -238,7 +286,7 @@ test('F-08 ↔ S-11i 뒤로 무한 왕복 없음(2026-12-02)', async ({ page }, 
   db.me.birth_year = null;
   await page.goto('/assets');
   await page.goto('/assets/rank');
-  await page.getByRole('button', { name: /출생연도 알려 주기/ }).click();
+  await page.getByRole('button', { name: /또래 가구 중간값 보기/ }).click();
   await expect(page).toHaveURL(/birth-year/);
   const back = () => page.getByRole('button', { name: '뒤로' }).first().click();
   await back();
@@ -257,14 +305,15 @@ test('옛 F-08c 알림 링크 → F-08, 본인 동의 → (가) 첫 결과는 �
   await page.goto('/assets/rank/consent/rq-1');
   await expect(page).toHaveURL(/\/assets\/rank$/);
   await expect(page.getByRole('heading', { name: '자산 순위를 같이 볼까요?' })).toHaveCount(0);
-  await page.getByRole('alertdialog').getByRole('button', { name: '비교해 볼게요' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '동의하고 보기' }).click();
   await expect(page.getByText('상위 62%예요')).toBeVisible();
   await expect(page.getByText('전체 가구 가운데')).toBeVisible();
-  // 2026-11-24 그래프 아래 작은 글은 한 줄 + ‘자세히’ 시트로(2026-12-29 시안 시트 문구)
-  await expect(page.getByText(/부채를 뺀 순자산을 전체 가구와 비교했어요/)).toHaveCount(0);
-  await page.getByRole('button', { name: '자세히' }).click();
-  await expect(page.getByText(/부채를 뺀 순자산을 전체 가구와 비교했어요/)).toBeVisible();
-  await expect(page.getByText(/같은 연령대만 비교한 결과는 아니에요/)).toBeVisible();
+  // 2026-12-31 ‘순위 문구 위계’: 그래프 이름표·화면 읽기 이름은 실제 비교 대상(전체 가구)
+  await expect(page.locator('.hg-dist__sub')).toContainText('전체 가구 순자산 기준');
+  await expect(page.getByRole('img', { name: '전체 가구 순자산 기준 상위 62%' })).toBeVisible();
+  await expect(page.getByText(/부채를 뺀 순자산을 전체 가구와 비교해요/)).toHaveCount(0);
+  await page.getByRole('button', { name: '비교 기준' }).click();
+  await expect(page.getByText(/부채를 뺀 순자산을 전체 가구와 비교해요/)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText(/30대 가구/)).toHaveCount(0); // 연령대 분포가 아직 없어 연령대라고 하지 않음
@@ -292,7 +341,7 @@ test('새로 확인하기: 광고를 끝까지 보면 기록(paid_by_ad) 후 새
   const stale = page.locator('.hg-hubrank');
   await expect(stale.locator('.hg-hubrank__ad')).toBeVisible();
   await stale.click();
-  await page.getByRole('button', { name: '광고 보고 확인할게요' }).click();
+  await page.getByRole('button', { name: '광고 보고 확인' }).click();
   await expect(page).toHaveURL(/\/assets\/rank$/);
   await expect(page.getByText('상위 38%예요')).toBeVisible();
   expect((await fb(page)).ads).toBe(1);
@@ -304,7 +353,7 @@ test('새로 확인하기: 광고를 닫으면 Toast, 순위를 열지 않음', 
   pairSeen(db);
   await page.goto('/');
   await page.locator('.hg-hubrank').click();
-  await page.getByRole('button', { name: '광고 보고 확인할게요' }).click();
+  await page.getByRole('button', { name: '광고 보고 확인' }).click();
   await expect(page.getByText('광고를 끝까지 보면 새 순위를 보여 드려요')).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
   expect(db.rank?.views).toHaveLength(1);
@@ -318,7 +367,7 @@ for (const ad of ['failed', 'throw'] as const)
     pairSeen(db);
     await page.goto('/');
     await page.locator('.hg-hubrank').click();
-    await page.getByRole('button', { name: '광고 보고 확인할게요' }).click();
+    await page.getByRole('button', { name: '광고 보고 확인' }).click();
     await expect(page).toHaveURL(/\/assets\/rank$/);
     await expect(page.getByText('상위 38%예요')).toBeVisible();
     expect(db.rank?.views).toHaveLength(1);
@@ -332,8 +381,10 @@ test('새로 확인하기: 브리지가 없으면(개발 브라우저) 광고 �
   await expect(page.getByText('상위 41%예요')).toBeVisible();
   // 2026-11-24 지난 결과를 볼 때는 지난달 대비 문장을 숨김
   await expect(page.getByText(/월보다 .*%p/)).toHaveCount(0);
-  const refresh = page.getByRole('button', { name: /9월에 본 결과예요/ });
+  // 2026-12-31: “9월에 확인한 순위예요” + [광고] “끝까지 보고 10월 순위 확인하기”(이번 달)
+  const refresh = page.getByRole('button', { name: /9월에 확인한 순위예요/ });
   await expect(refresh).toContainText('광고');
+  await expect(refresh).toContainText('끝까지 보고 10월 순위 확인하기');
   await axe(page);
   await refresh.click();
   await expect(page.getByText('상위 38%예요')).toBeVisible();
@@ -509,30 +560,44 @@ test('H-04 내 자산이 생기면 지금처럼 순자산 금액', async ({ page
   await expect(tile(page)).not.toContainText('어디쯤');
 });
 
-test('F-08 (가): 순위 위계, 출처 + ‘자세히’, 우리 값 → 다음 구간 → 시트(비교 대상, 중간값, 구간 기준)', async ({
+test('F-08 (가): 순위 위계, 기준 이름표 + ‘비교 기준’, 우리 값 → 다음 구간 → 시트(비교 대상, 값 줄, 출처)', async ({
   page,
 }) => {
   const db = await start(page);
   db.rank = { pair: true, topPct: 38, views: [{ paid_by_ad: false }] };
   Object.assign(db.me, { rank_month: '2026-10-01', rank_pct: 38, rank_net: 12_000_000 });
   await page.goto('/assets/rank');
-  // 2026-12-29 시안: 작은 이름표 + 큰 값, 그래프 아래 통계 이름 옆 ‘자세히’, 굵은 띠 없이 다음 구간 한 줄
+  // 2026-12-31 ‘순위 문구 위계’: 그래프 아래 “전체 가구 순자산 기준” + ‘비교 기준’, 값 이름 “10월 공유 순자산”·“전체 가구 중간값”
   await expect(page.locator('.hg-dist__title b')).toHaveText('상위 38%예요');
-  await expect(page.getByText('2025년 가계금융복지조사', { exact: true })).toBeVisible();
-  await expect(page.locator('.hg-dist__sub').getByRole('button', { name: '자세히' })).toBeVisible();
+  await expect(page.getByText('전체 가구 순자산 기준', { exact: true })).toBeVisible();
+  await expect(page.locator('.hg-dist__sub').getByRole('button', { name: '비교 기준' })).toBeVisible();
+  const vals = page.locator('.hg-rankvals');
+  await expect(vals).toContainText('10월 공유 순자산');
+  await expect(vals).toContainText('전체 가구 중간값');
   await expect(page.locator('.hg-detail--rank > .hg-band')).toHaveCount(0);
   // 순자산 12,000,000원(상위 91%) → 상위 90%(P10 12,100,000원)까지 100,000원
   const next = page.locator('.hg-ranknext');
   await expect(next).toContainText('상위 90%까지');
   await expect(next).toContainText('100,000원 남았어요');
   await expect(page.getByText(/순자산이 .*이 되면/)).toHaveCount(0);
-  await page.getByRole('button', { name: '자세히' }).click();
-  const sheet = page.getByRole('dialog', { name: '순위는 이렇게 봐요' });
-  await expect(sheet).toContainText('둘이 공유한 자산에서 부채를 뺀 순자산을 전체 가구와 비교했어요');
-  await expect(sheet).toContainText('숨긴 항목은 넣지 않고');
-  await expect(sheet).toContainText('가운데 가구의 순자산은 238,600,000원이에요');
-  await expect(sheet).toContainText('상위 90%의 기준은 12,100,000원이에요');
-  await expect(sheet).toContainText('2025년 가계금융복지조사, 2025년 3월 말 기준');
+  await page.getByRole('button', { name: '비교 기준' }).click();
+  const sheet = page.getByRole('dialog', { name: '순위 비교 기준' });
+  await expect(sheet).toContainText(
+    '둘이 공유한 자산에서 부채를 뺀 순자산을 전체 가구와 비교해요. 숨긴 항목은 제외해요.',
+  );
+  const rows = sheet.locator('.hg-rankmore__vals > div');
+  await expect(rows.nth(0).locator('dt')).toHaveText('전체 가구 중간값');
+  await expect(rows.nth(0).locator('dd')).toHaveText('238,600,000원');
+  await expect(rows.nth(1).locator('dt')).toHaveText('상위 90% 기준');
+  await expect(rows.nth(1).locator('dd')).toHaveText('12,100,000원');
+  // 금액은 오른쪽 정렬(이름과 같은 줄 양끝)
+  const dt = await rows.nth(0).locator('dt').boundingBox();
+  const dd = await rows.nth(0).locator('dd').boundingBox();
+  const box = await rows.nth(0).boundingBox();
+  if (!dt || !dd || !box) throw new Error('값 줄 위치를 못 읽음');
+  expect(dd.x + dd.width).toBeGreaterThan(box.x + box.width - 2);
+  expect(dt.x).toBeLessThan(dd.x);
+  await expect(sheet).toContainText('2025년 가계금융복지조사 · 2025년 3월 말 기준');
   await axe(page);
   await sheet.getByRole('button', { name: '닫기' }).last().click();
   await expect(page.getByRole('dialog')).toHaveCount(0);

@@ -6,6 +6,7 @@ import {
   confirmableLines,
   confirmFinish,
   cycleOf,
+  firstChecklistDay,
   firstChecklistStart,
   isConfirmed,
   lateCheckUntil,
@@ -36,6 +37,40 @@ it('월급날 앞당기기(07 1장, 서버 shifted_cycle_date·make_checklist와
   expect(lateCheckUntil('2027-01-07', 10, shift)).toBe('2027-02-04');
   expect(canLateCheck('2027-02-04', '2027-01-07', 10, shift)).toBe(true);
   expect(canLateCheck('2027-02-05', '2027-01-07', 10, shift)).toBe(false);
+});
+
+it('첫 확인 목록 날의 원래 기준일(O-55 앞당김 안내, 2026-12-31): firstChecklistStart와 같은 날', () => {
+  const holidays = new Set(['2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09', '2027-02-10']);
+  const shift = (d: string) => businessDayOnOrBefore(d, holidays);
+  // 앞당긴 1월 8일이 지났으면 다음 달 사이클의 기준일(2월 10일)과 앞당긴 날(2월 5일)
+  expect(firstChecklistDay('2027-01-09', 10, shift)).toEqual({
+    base: '2027-02-10',
+    date: '2027-02-05',
+  });
+  expect(firstChecklistDay('2027-01-08', 10, shift)).toEqual({
+    base: '2027-01-10',
+    date: '2027-01-08',
+  });
+  // 앞당기기 끔: 두 날이 같음
+  expect(firstChecklistDay('2027-01-09', 10)).toEqual({ base: '2027-01-10', date: '2027-01-10' });
+  // 말일: 2027-02-28은 일요일 → 26일(금)
+  expect(firstChecklistDay('2027-02-01', 'last', shift)).toEqual({
+    base: '2027-02-28',
+    date: '2027-02-26',
+  });
+  // 달 경계: 2026-11-01(일) → 10월 30일(금), 오늘(10/29)보다 뒤라 그 사이클. 10/31이면 앞당긴 날이 지나 12월
+  expect(firstChecklistDay('2026-10-29', 1, shift)).toEqual({
+    base: '2026-11-01',
+    date: '2026-10-30',
+  });
+  expect(firstChecklistDay('2026-10-31', 1, shift)).toEqual({
+    base: '2026-12-01',
+    date: '2026-12-01',
+  });
+  expect(firstChecklistDay('2026-11-13', null)).toBeNull();
+  for (const from of ['2027-01-09', '2027-01-08', '2027-02-01', '2026-10-29', '2026-10-31'])
+    for (const b of [1, 10, 25, 31, 'last'] as const)
+      expect(firstChecklistDay(from, b, shift)?.date).toBe(firstChecklistStart(from, b, shift));
 });
 
 it('늦은 확인(서버 late_check_until, 07 4장): 그다음 사이클 끝까지', () => {
@@ -99,4 +134,3 @@ it('주 버튼 기준(2026-11-19): 남은(wait) 줄이 있을 때만, 건너뜀(
   ).toEqual([]);
   expect(confirmableLines([{ state: 'skipped' }, { state: 'wait' }], o)).toHaveLength(1);
 });
-
