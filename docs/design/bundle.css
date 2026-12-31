@@ -1869,7 +1869,7 @@ input.hg-amount__value { border: 0; outline: 0; background: transparent; width: 
 .hg-noti__empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-16) var(--space-6); text-align: center; }
 .hg-noti__empty > * { margin: 0; }
 .hg-noti__empty > .hg-empty__art { margin-bottom: var(--space-2); }  /* 2026-11-12 D2 N-03 그림 자리 120px(hg-artslot) */
-.hg-noti__empty > .hg-btn--sm { margin-top: var(--space-2); }  /* 2026-11-27 ‘버튼·색 정리’ 결정 8: N-02 빈 상태 ‘알림 종류 고르기’(제목 아래 16) */
+.hg-noti__empty:has(> .hg-btn) { row-gap: var(--space-4); }  /* 제목(또는 오류 문장) → 버튼 글자 보이는 간격 16. 2026-12-31 N-02 ‘알림 종류 고르기’는 글자 버튼(hg-btn--link)이라 공통 음수 margin −12와 안쪽 여백 12가 상쇄돼 gap 16 그대로 보임. 오류 ‘다시 시도’(sm)도 16 그대로 */
 .hg-noti__empty b { font: var(--text-body-strong); color: var(--slate); }  /* 2026-11-20 ‘새 알림이 없어요’ slate */
 .hg-noti__empty span { font: var(--text-caption); color: var(--stone); }
 /* 놓이는 곳: 넓은 창은 오른쪽 끝에 붙는 시트(막 없음), 좁은 창은 전체 화면 페이지 */

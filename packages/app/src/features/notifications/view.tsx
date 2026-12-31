@@ -86,8 +86,9 @@ export function NotiView({ variant, onClose }: { variant: 'sheet' | 'page'; onCl
     nav('/settings/notifications');
   };
 
+  // 회색 글자 버튼(2026-12-31 사용자 결정: 보조 작은 버튼이 너무 커서). 누르는 칸 44는 hg-btn--link 공통
   const pickKinds = (
-    <Button variant="secondary" size="sm" onClick={goSettings}>
+    <Button variant="link" onClick={goSettings}>
       {copy.pickKinds}
     </Button>
   );

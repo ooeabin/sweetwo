@@ -252,7 +252,13 @@ test('알림 센터: 금액 가리기면 문구 속 금액 •••, 빈 상태
   await expect(page.locator('.hg-noti__empty .hg-artslot')).toHaveCount(0);
   // 2026-12-31 승인 시안: 빈 화면은 ‘모두 읽음’ 숨김, ‘알림 종류 고르기’는 그대로
   await expect(page.getByRole('button', { name: '모두 읽음' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '알림 종류 고르기' })).toBeVisible();
+  const pick = page.getByRole('button', { name: '알림 종류 고르기' });
+  await expect(pick).toBeVisible();
+  // 2026-12-31 사용자 결정: 회색 글자 버튼(보조 작은 버튼 아님), 누르는 칸 44 이상, 제목과 보이는 간격 16
+  await expect(pick).toHaveClass(/hg-btn--link/);
+  await expect(pick).not.toHaveClass(/hg-btn--(sm|secondary)/);
+  expect((await pick.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(page.locator('.hg-noti__empty')).toHaveCSS('row-gap', '16px');
   await axe(page);
 
   db.notifications.push(
