@@ -11,7 +11,8 @@ export const copy = {
   targetDeleted: '지워진 항목이에요',
   targetHidden: '지금은 볼 수 없는 항목이에요',
   // 14 N-01 6번(2026-12-31 승인 시안): 기간 묶음 제목(오늘·이번 주·이전)은 없앰. 시간 옆 이동할 화면 이름
-  meta: (time: string, dest: string | null) => (dest ? `${time} · ${dest}` : time),
+  // 2026-12-31 사용자 결정 ‘점 말고 다르게’: 띄운 가운데 점 대신 쉼표(“12분 전, 월 수입 계획”, 수입 기록 보조 줄 “12월 17일, 자동”과 같은 꼴)
+  meta: (time: string, dest: string | null) => (dest ? `${time}, ${dest}` : time),
   dest: {
     home: '홈',
     check: '수입 체크',

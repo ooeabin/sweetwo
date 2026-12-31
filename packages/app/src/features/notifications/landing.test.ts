@@ -69,9 +69,9 @@ describe('알림 → 이동할 화면 이름(줄 시간 옆)', () => {
     (t) => expect(landingName(t)).toBeNull(),
   );
 
-  it('시간만 또는 “시간 · 화면 이름”, 원시 경로는 보이지 않음', () => {
-    expect(copy.meta('12분 전', landingName('/salary/plan'))).toBe('12분 전 · 월 수입 계획');
-    expect(copy.meta('2일 전', landingName('/assets'))).toBe('2일 전 · 자산 관리');
+  it('시간만 또는 “시간, 화면 이름”, 원시 경로는 보이지 않음', () => {
+    expect(copy.meta('12분 전', landingName('/salary/plan'))).toBe('12분 전, 월 수입 계획');
+    expect(copy.meta('2일 전', landingName('/assets'))).toBe('2일 전, 자산 관리');
     expect(copy.meta('9월 22일', landingName('/calendar'))).toBe('9월 22일 · 캘린더');
     expect(copy.meta('방금', landingName('/somewhere/raw'))).toBe('방금');
     for (const v of Object.values(copy.dest)) expect(v).not.toMatch(/[/?=]/);

@@ -124,7 +124,7 @@ function seedNotis(db: MemDb) {
   );
 }
 
-test('알림 센터: 종 점, 최신순 한 목록 + 시간 · 이동할 화면, 누르면 읽음 + 그 화면, 모두 읽음 숨김', async ({
+test('알림 센터: 종 점, 최신순 한 목록 + 시간, 이동할 화면, 누르면 읽음 + 그 화면, 모두 읽음 숨김', async ({
   page,
 }, info) => {
   await page.clock.setFixedTime(NOW);
@@ -170,9 +170,9 @@ test('알림 센터: 종 점, 최신순 한 목록 + 시간 · 이동할 화면,
   await expect(rows.nth(1)).toContainText('어머니 생신이 한 달 남았어요');
   // 시간 오른쪽 같은 줄에 이동할 화면 이름(목적지 규칙 landing.ts). 원시 경로·이름·금액은 없음
   await expect(panel.locator('.hg-noti__time')).toHaveText([
-    '12분 전 · 월 수입 계획',
-    '2일 전 · 캘린더',
-    '9월 22일 · 캘린더',
+    '12분 전, 월 수입 계획',
+    '2일 전, 캘린더',
+    '9월 22일, 캘린더',
   ]);
   await expect(panel).not.toContainText('/calendar');
   await expect(panel).not.toContainText('/salary');
