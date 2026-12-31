@@ -270,7 +270,7 @@ export const routes: RouteObject[] = [
             </OnboardingGate>
           </RequireAccount>
         ),
-      }, // S-12 우리 둘 정보
+      }, // S-12 우리 둘
       {
         path: '/settings/couple/unlink',
         element: (

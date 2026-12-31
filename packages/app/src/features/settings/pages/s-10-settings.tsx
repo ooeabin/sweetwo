@@ -89,13 +89,6 @@ export function S10Settings() {
           nav={!(app && lock.data)}
           onClick={() => nav('/settings/security')}
         />
-        <ListRow
-          label={copy.rows.guide}
-          value={ck.stage ? copy.checklistCount(ck.count, ck.total) : undefined}
-          soft
-          nav={!ck.stage}
-          onClick={() => nav('/settings/guides')}
-        />
         <ListRow label={copy.rows.screen} value={copy.rows.screenValue} soft />
         {/* 금액 가리기(2026-11-03 좁은 창 머리 눈 아이콘 대신 여기서. 기기마다 기억) */}
         <div className="hg-listrow hg-listrow--toggle">
@@ -106,12 +99,20 @@ export function S10Settings() {
             onChange={() => mask.toggle()}
           />
         </div>
-      </div>
-      <div className="hg-list">
-        {/* 위젯(S-22): 모바일 앱(위젯 브리지)에서만 */}
+        {/* 위젯(S-22): 모바일 앱(위젯 브리지)에서만. 2026-12-31 사용자 승인 S-10 개선안으로 금액 가리기 바로 아래(같은 묶음) */}
         {widgetSettingsAvailable() && (
           <ListRow label={copy.rows.widgets} nav onClick={() => nav('/settings/widgets')} />
         )}
+      </div>
+      <div className="hg-list">
+        {/* 가이드 모아보기: 2026-12-31 사용자 승인 S-10 개선안으로 도움말 바로 위(같은 묶음) */}
+        <ListRow
+          label={copy.rows.guide}
+          value={ck.stage ? copy.checklistCount(ck.count, ck.total) : undefined}
+          soft
+          nav={!ck.stage}
+          onClick={() => nav('/settings/guides')}
+        />
         <ListRow label={copy.rows.help} nav onClick={() => nav('/settings/help')} />
         <ListRow
           label={copy.rows.data}

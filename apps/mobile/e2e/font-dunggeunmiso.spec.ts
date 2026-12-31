@@ -15,7 +15,7 @@ test('보이는 글꼴은 둥근미소 Regular 하나(700 자리도), 가짜 굵
   seed(db);
   db.v22 = emptyV22();
   await page.goto('/settings');
-  const help = page.locator('.hg-help', { hasText: '모든 금액을' });
+  const help = page.locator('.hg-help', { hasText: '금액을 가려요' });
   await expect(help).toBeVisible();
   const r = await page.evaluate(async () => {
     await document.fonts.ready;
@@ -27,7 +27,7 @@ test('보이는 글꼴은 둥근미소 Regular 하나(700 자리도), 가짜 굵
       (e) => getComputedStyle(e).fontWeight === '700' && (e.textContent ?? '').trim() !== '',
     );
     const help = [...document.querySelectorAll<HTMLElement>('.hg-help')].find((e) =>
-      e.textContent?.includes('모든 금액을'),
+      e.textContent?.includes('금액을 가려요'),
     );
     if (!help) throw new Error('도움말이 없어요');
     const probe = document.createElement('span');

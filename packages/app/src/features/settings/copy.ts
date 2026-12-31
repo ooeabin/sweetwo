@@ -27,7 +27,7 @@ export const copy = {
     screen: '화면',
     screenValue: '기기 설정을 따라요',
     mask: '금액 가리기',
-    maskHelp: '이 기기에서만 모든 금액을 •••로 가려요',
+    maskHelp: '이 기기에서만 금액을 가려요.', // 2026-12-31 사용자 승인 S-10 개선안
     help: '도움말',
     data: '데이터',
     dataSub: '내보내기, 휴지통, 계정 삭제',
@@ -61,7 +61,10 @@ export const copy = {
   birthYearRow: '출생연도',
   birthYearValue: (y: number) => `${y}년생`, // [확인 필요]
   salaryGroup: '월 수입',
-  mySalary: '내 월 수입',
+  mySalary: '내 월 수입', // S-11c 머리 제목. S-11 줄의 화면 읽기 이름도 이 말
+  // 2026-12-31 사용자 승인 S-11 개선안: 월 수입 묶음 안이라 보이는 이름은 “나” / “{닉네임}님”만(화면 읽기 이름은 월 수입 뜻 그대로)
+  salaryMeRow: '나',
+  partnerSalaryName: (name: string) => `${name}님`,
   // 2026-12-03 사용자 결정 ‘설정 기준’: 값 자리에는 금액만 두고 월급날은 이름 아래 보조 줄로
   salaryDayEvery: (day: string) => `매달 ${day}`,
   variable: '매달 달라요',
@@ -76,9 +79,10 @@ export const copy = {
   laterPayday: '늦은 월 수입날',
   // 2026-12-08 사용자 제보 “글씨 너무 큰 듯?”: 문장이 이름 자리(17/400)에 들어가 있었다.
   // 설정 기준(2026-12-03 ‘설정을 기준으로’)대로 이름 자리는 짧은 이름, 설명 문장은 보조 줄 13 `stone`로 내림
-  holidayShift: '주말·공휴일 앞당기기', // 기획서 25 9번 요소 이름 그대로
-  holidayShiftHelp: '월 수입날이 쉬는 날이면 앞당겨 보여 줘요',
-  holidayShiftLabel: '주말·공휴일 앞당기기', // [확인 필요] 줄 이름
+  // 2026-12-31 사용자 승인 S-11 개선안(예전 ‘주말·공휴일 앞당기기’ / “월 수입날이 쉬는 날이면 앞당겨 보여 줘요”)
+  holidayShift: '수입일 앞당기기', // 기획서 25 9번 요소 이름 그대로
+  holidayShiftHelp: '주말이나 공휴일이면 두 사람 모두 앞당겨 표시해요.',
+  holidayShiftLabel: '수입일 앞당기기', // 줄 이름
   logout: '로그아웃',
   loggedOut: '로그아웃했어요',
   failed: '잠시 문제가 생겼어요. 다시 시도해 주세요',
@@ -140,8 +144,9 @@ export const copy = {
   birthYearTitleEdit: '출생연도', // 2026-12-30 ‘… 수정’ 없앰
   birthYearPick: '연도 선택', // 비어 있는 한 줄 자리표시 + 시트에서 아직 안 골랐을 때 주 버튼(꺼짐)
 
-  // S-12 우리 둘 정보
-  coupleTitle: '우리 둘 정보', // [확인 필요]
+  // S-12 우리 둘(2026-12-31 사용자 승인 S-12 개선안: 머리 제목 = S-10 줄 이름, 예전 ‘우리 둘 정보’)
+  coupleTitle: '우리 둘',
+  coupleNamesSep: ' · ', // 2026-12-31 사용자 승인: 연결 상태 줄 두 이름 사이(예전 띄어쓰기 하나)
   connected: '연결됨',
   weddingPlanned: '결혼 예정일',
   weddingDone: '결혼일',
