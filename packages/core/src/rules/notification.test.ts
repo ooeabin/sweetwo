@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { maskMoney, notiGroup, notiTime } from './notification';
+import { maskMoney, notiTime } from './notification';
 
-// 14 N-01 6번 시간, 4번 묶음(이번 주 = 이번 주 월요일 ~ 어제). 2026-10-07은 수요일
+// 14 N-01 6번 시간(기간 묶음은 2026-12-31 없앰). 2026-10-07은 수요일
 const now = new Date('2026-10-07T15:00:00+09:00');
 const at = (s: string) => new Date(s).toISOString();
 
@@ -13,11 +13,6 @@ describe('알림 시간', () => {
     expect(notiTime(at('2026-10-06T09:00:00+09:00'), now)).toBe('어제');
     expect(notiTime(at('2026-10-04T09:00:00+09:00'), now)).toBe('3일 전');
     expect(notiTime(at('2026-09-30T09:00:00+09:00'), now)).toBe('9월 30일');
-  });
-  it('묶음', () => {
-    expect(notiGroup(at('2026-10-07T00:10:00+09:00'), now)).toBe('today');
-    expect(notiGroup(at('2026-10-05T09:00:00+09:00'), now)).toBe('week'); // 월요일
-    expect(notiGroup(at('2026-10-04T23:00:00+09:00'), now)).toBe('earlier'); // 일요일
   });
   it('금액 가리기', () => {
     expect(maskMoney('예산은 30만 원이에요')).toBe('예산은 •••이에요');

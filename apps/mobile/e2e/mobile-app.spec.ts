@@ -288,10 +288,14 @@ test('S-14 휴대폰 알림이 꺼져 있으면 “휴대폰 설정에서 알림
     w.sweetwo.push.openSettings = async () => void w.__fake.opened.push('os-settings');
   });
   await page.goto('/settings/notifications');
-  await expect(page.getByText('휴대폰 설정에서 알림을 켜 주세요')).toBeVisible();
-  await expect(page.getByRole('switch', { name: /^푸시 알림/ }).first()).not.toBeChecked();
+  // 2026-12-31 승인 시안: 토글 아래 한 번만(‘알림 센터에서만 볼 수 있어요’와 겹쳐 두 줄이던 것)
+  await expect(page.getByText('휴대폰 설정에서 알림을 켜 주세요.', { exact: true })).toHaveCount(1);
+  await expect(page.getByText('알림 센터에서만 볼 수 있어요')).toHaveCount(0);
+  const pushSw = page.getByRole('switch', { name: /^푸시 알림/ }).first();
+  await expect(pushSw).not.toBeChecked();
+  await expect(pushSw).toHaveAccessibleDescription(/휴대폰 설정에서 알림을 켜 주세요/);
   // 2026-12-29 경조사 알림은 없앰: 남아 있는 종류 줄로 확인한다
-  await expect(page.getByRole('switch', { name: /^진행 소식/ })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: /^저축·투자 소식/ })).not.toBeChecked();
   await axe(page);
   await page.locator('main').getByRole('button', { name: '설정 열기' }).click();
   await expect.poll(async () => (await fake(page)).opened).toContain('os-settings');

@@ -419,10 +419,16 @@ export const copy = {
   // S-22 위젯 설정(26 S-22, 2026-11-24) [확인 필요] 아래 문구 모두 기획서에 이름만 있어 새로 씀
   widgetsTitle: '위젯',
   widgetAmounts: '위젯에 금액 보이기',
-  widgetAmountsHelp: '이 기기에만 적용돼요. 금액 가리기 중에는 가려요',
+  // 2026-12-31 승인 시안: 토글 아래 도움말. 앱 금액 가리기가 먼저, 아니면 스위치 켬·끔에 따라
+  widgetAmountsHelp: (appMasked: boolean, on: boolean) =>
+    appMasked
+      ? '앱에서 금액을 가려 위젯에도 표시되지 않아요.'
+      : on
+        ? '이 기기의 위젯에 금액이 표시돼요.'
+        : '이 기기의 위젯에는 금액을 숨겨요.',
   widgetGoal: '위젯에 보일 저축·투자',
-  widgetGoalDefault: '대표 저축·투자',
-  widgetGoalDefaultSub: '월 수입 계획의 첫 저축·투자예요', // 2026-12-30: 홈 같이 모으기(H-10)는 없음
+  widgetGoalDefault: '자동 선택', // 2026-12-31 승인 시안(예전 ‘대표 저축·투자’)
+  widgetGoalDefaultSub: '매달 넣는 금액이 가장 큰 항목이에요.', // core pickHeroes 기준(매달 금액이 큰 순)
   // 2026-12-17 사용자 결정(모은 금액까지 없앰): 고를 때 보조 줄은 매달 모을 금액
   widgetGoalSub: (won: string) => `매달 ${won}`,
   widgetGoalNone: '모으는 중인 저축·투자가 없어요',
@@ -439,7 +445,7 @@ export const copy = {
   security: '보안',
   appLock: '앱 잠금',
   changePin: 'PIN 바꾸기',
-  pushDenied: '휴대폰 설정에서 알림을 켜 주세요', // [확인 필요] 25 S-14 1번
+  pushDenied: '휴대폰 설정에서 알림을 켜 주세요.', // 25 S-14 1번(2026-12-31 승인 시안: 토글 아래 한 번만)
   openOsSettings: '설정 열기', // [확인 필요] 25 S-14 1번
   touchId: (kind: 'touch' | 'face' | 'fingerprint') =>
     kind === 'fingerprint' ? '지문으로 풀기' : `${kind === 'face' ? 'Face ID' : 'Touch ID'}로 풀기`, // [확인 필요]

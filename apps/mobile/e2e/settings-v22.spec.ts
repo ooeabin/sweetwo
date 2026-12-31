@@ -158,7 +158,7 @@ test('내 월 수입(S-11c) 월 수입날 고르기(A안): 저장된 25일은 �
   expect(db.me.payday_last).toBe(true);
 });
 
-test('알림 종류(S-14): 연결되면 ‘같이 쓰는 걸 바꿨을 때’·‘매달 우리 둘 소식’ 켬, ‘내 용돈’ 줄 없음(18 P-11 v3)', async ({
+test('알림 종류(S-14): 연결되면 ‘같이 쓰는 걸 바꿨을 때’·‘월간 요약’ 켬, ‘내 용돈’ 줄 없음(18 P-11 v3)', async ({
   page,
 }) => {
   await connected(page);
@@ -168,8 +168,34 @@ test('알림 종류(S-14): 연결되면 ‘같이 쓰는 걸 바꿨을 때’·�
   await expect(
     card.getByRole('switch', { name: '예빈님이 같이 쓰는 걸 바꿨을 때' }),
   ).toHaveAttribute('aria-checked', 'true');
-  await expect(card.getByRole('switch', { name: '매달 우리 둘 소식' })).toBeVisible();
+  // 2026-12-31 승인 시안: ‘매달 우리 둘 소식’ → ‘월간 요약’, ‘진행 소식’ → ‘저축·투자 소식’
+  await expect(card.getByRole('switch', { name: '월간 요약' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(card.getByRole('switch', { name: '월간 요약' })).toHaveAccessibleDescription(
+    '수입일 다음 날, 수입 체크와 다가올 일정을 알려 드려요.',
+  );
+  await expect(card.getByRole('switch', { name: '저축·투자 소식' })).toHaveAccessibleDescription(
+    '확인할 항목이 없는 달에는 수입일에 알려 드려요.',
+  );
   await axe(page);
+});
+
+// 2026-12-31 승인 시안: 수입일이 없는 사람(payday_none)은 매달 1일 문구 그대로
+test('알림 종류(S-14): 수입일이 없으면 저축·투자 소식·월간 요약 보조 문구는 매달 1일', async ({
+  page,
+}) => {
+  const { db } = await connected(page);
+  db.me.payday_none = true;
+  await page.goto('/settings/notifications');
+  const card = page.getByRole('region', { name: '알림 종류' });
+  await expect(card.getByRole('switch', { name: '저축·투자 소식' })).toHaveAccessibleDescription(
+    '매달 1일, 저축·투자 소식을 알려 드려요',
+  );
+  await expect(card.getByRole('switch', { name: '월간 요약' })).toHaveAccessibleDescription(
+    '매달 1일, 이번 달 수입 체크와 다가올 일정을 알려 드려요',
+  );
 });
 
 test('보안(S-15): 꺼져 있으면 ‘앱 잠금’ 스위치 + 아래 보조 한 줄, 켜면 A-06', async ({ page }) => {
@@ -228,9 +254,12 @@ test('위젯 설정(S-22): 금액 보이기는 기기에 저장(기본 꺼짐), 
   await expect(page).toHaveURL(/\/settings\/widgets$/);
   const sw = page.getByRole('switch', { name: '위젯에 금액 보이기' });
   await expect(sw).toHaveAttribute('aria-checked', 'false');
+  // 2026-12-31 승인 시안: 토글 아래 도움말은 스위치 켬·끔에 따라(앱 금액 가리기가 꺼져 있을 때)
+  await expect(sw).toHaveAccessibleDescription('이 기기의 위젯에는 금액을 숨겨요.');
   await axe(page);
   await sw.click();
   await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await expect(sw).toHaveAccessibleDescription('이 기기의 위젯에 금액이 표시돼요.');
   await expect
     .poll(() =>
       page.evaluate(
@@ -240,16 +269,38 @@ test('위젯 설정(S-22): 금액 보이기는 기기에 저장(기본 꺼짐), 
       ),
     )
     .toBe(true);
-  // 저축·투자: 기본은 대표
-  await expect(page.getByRole('radio', { name: /대표 저축·투자/ })).toBeChecked();
+  // 저축·투자: 기본은 ‘자동 선택’(2026-12-31 승인 시안, 예전 ‘대표 저축·투자’, core pickHeroes 매달 금액이 큰 순)
+  const auto = page.getByRole('radio', { name: /^자동 선택/ });
+  await expect(auto).toBeChecked();
+  await expect(page.getByText('매달 넣는 금액이 가장 큰 항목이에요.')).toBeVisible();
+  await expect(page.getByText('대표 저축·투자')).toHaveCount(0);
   const target = db.goals.find((g) => g.target_amount && !g.bundle_id);
   if (target) {
     await page.getByRole('radio', { name: new RegExp(String(target.name)) }).click();
     await expect.poll(() => db.me.widget_goal_id).toBe(target.id);
-    await page.getByRole('radio', { name: /대표 저축·투자/ }).click();
+    await auto.click();
     await expect.poll(() => db.me.widget_goal_id).toBeNull();
   }
   if (info.project.name === 'light') await axe(page);
+});
+
+// 2026-12-31 승인 시안: 앱 금액 가리기가 켜져 있으면 스위치와 상관없이 그 안내가 먼저. 후보 금액은 ••• 그대로
+test('위젯 설정(S-22): 앱에서 금액을 가리면 도움말은 ‘앱에서 금액을 가려…’, 후보 금액 가림', async ({
+  page,
+}) => {
+  await connected(page);
+  await fakeBridge(page, { signedIn: true, widgetSettings: true });
+  await page.goto('/settings');
+  await page.getByRole('switch', { name: /금액 가리기/ }).click();
+  await expect(page.getByRole('switch', { name: /금액 가리기/ })).toBeChecked();
+  await page.getByRole('button', { name: /^위젯/ }).click();
+  const sw = page.getByRole('switch', { name: '위젯에 금액 보이기' });
+  await expect(sw).toHaveAccessibleDescription('앱에서 금액을 가려 위젯에도 표시되지 않아요.');
+  await sw.click();
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await expect(sw).toHaveAccessibleDescription('앱에서 금액을 가려 위젯에도 표시되지 않아요.');
+  await expect(page.locator('main')).not.toContainText(/\d원/);
+  await axe(page);
 });
 
 test('위젯 설정(S-22): 브리지가 없으면 S-10에 위젯 줄이 없고 주소로 들어가도 설정으로 돌아감', async ({
