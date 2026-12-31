@@ -26,7 +26,8 @@ import {
   type ChecklistFinish,
 } from '@sweetwo/core';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { coalesce } from '../../shared/coalesce';
 import { track } from '../../shared/analytics';
 
 // 월급 계획·체크리스트 데이터(docs/spec/20-salary-plan.md). 키는 qk라 온보딩·홈과 캐시를 같이 쓴다.
@@ -301,10 +302,12 @@ export function useSplitWrite() {
 /** 상대가 월급 계획을 바꾸면(Realtime salary_split) 바로 다시 읽음. 월급 탭과 홈에서 한 번 */
 export function useSplitRealtime(spaceId: string | null | undefined) {
   const refresh = useSplitRefresh();
+  // 2026-12-31: 저장 한 번에 신호가 줄 수만큼 와서 신호마다 다시 읽으면 같은 조회가 수십 번 겹침 → 묶음이 끝난 뒤 한 번
+  const run = useMemo(() => coalesce(() => void refresh()), [refresh]);
   useEffect(() => {
     if (!spaceId) return;
-    return subscribeSplits(spaceId, () => void refresh());
-  }, [spaceId, refresh]);
+    return subscribeSplits(spaceId, run);
+  }, [spaceId, run]);
 }
 
 /**
@@ -314,10 +317,11 @@ export function useSplitRealtime(spaceId: string | null | undefined) {
  */
 export function useCheckRealtime(spaceId: string | null | undefined) {
   const qc = useQueryClient();
+  const run = useMemo(() => coalesce(() => void refreshChecks(qc)), [qc]);
   useEffect(() => {
     if (!spaceId) return;
-    return subscribeCheckLines(spaceId, () => void refreshChecks(qc));
-  }, [spaceId, qc]);
+    return subscribeCheckLines(spaceId, run);
+  }, [spaceId, run]);
 }
 
 /**
@@ -326,13 +330,18 @@ export function useCheckRealtime(spaceId: string | null | undefined) {
  */
 export function useGoalRealtime(spaceId: string | null | undefined) {
   const qc = useQueryClient();
+  const run = useMemo(
+    () =>
+      coalesce(() => {
+        for (const k of [qk.goals, ['pay_check_line', 'goal']])
+          void qc.invalidateQueries({ queryKey: k });
+      }),
+    [qc],
+  );
   useEffect(() => {
     if (!spaceId) return;
-    return subscribeGoals(spaceId, () => {
-      for (const k of [qk.goals, ['pay_check_line', 'goal']])
-        void qc.invalidateQueries({ queryKey: k });
-    });
-  }, [spaceId, qc]);
+    return subscribeGoals(spaceId, run);
+  }, [spaceId, run]);
 }
 
 /** 저금 화면(W-10, W-13) Realtime: 저금 항목, 체크리스트 줄, 월급 계획(매달 금액) */
