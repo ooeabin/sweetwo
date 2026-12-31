@@ -14,7 +14,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PersonDot } from '../../../shared/person';
 import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
-import { SkelBody } from '../../frame';
+import { LoadErrorCard, SkelBody } from '../../frame';
 import { AssetsFrame } from '../assets-frame';
 import { copy } from '../copy';
 import { ownerOf, useAssetGroups, useAssetsData } from '../data';
@@ -83,14 +83,8 @@ export function F01Summary() {
 
   let body;
   if (d.failed) {
-    body = (
-      <div className="hg-card hg-stack">
-        <p className="hg-card__meta">{copy.loadFailed}</p>
-        <Button variant="primary" onClick={d.retry}>
-          {copy.retry}
-        </Button>
-      </div>
-    );
+    // 2026-12-31: 다른 화면과 같은 공통 못 불러옴 카드(13 공통 상태 7번, 예전엔 여기만 따로 그렸음)
+    body = <LoadErrorCard onRetry={d.retry} />;
   } else if (d.loading) {
     body = <SkelBody shape="networth" />;
   } else {

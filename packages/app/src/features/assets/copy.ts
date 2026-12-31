@@ -9,7 +9,6 @@ export const copy = {
   title: '자산 관리',
   add: '+ 추가',
   retry: '다시 시도',
-  loadFailed: '잠시 문제가 생겼어요. 다시 시도해 주세요',
   back: '뒤로',
 
   // 2026-11-03 F-01 다시 짬 [확인 필요]
