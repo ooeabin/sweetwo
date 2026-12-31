@@ -524,7 +524,7 @@ test('우리 둘 정보(S-12): 합류하는 중 → 초대 취소(확인 Modal),
   // 받은 코드가 있어요 → P-01 코드 입력, 뒤로 = S-12
   await page.getByRole('button', { name: '받은 초대 코드가 있어요' }).click();
   await expect(page).toHaveURL(/\/i$/);
-  await expect(page.getByRole('heading', { name: '받은 초대 코드를 넣어 주세요' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '초대 코드를 입력해 주세요' })).toBeVisible();
   await page
     .getByRole('button', { name: /^(뒤로|이전)$/ })
     .first()

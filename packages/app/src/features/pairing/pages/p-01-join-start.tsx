@@ -7,22 +7,15 @@ import {
   type JoinResult,
 } from '@sweetwo/api';
 import { isOnline } from '@sweetwo/api';
-import {
-  CodeCells,
-  Illustration,
-  QuestionLayout,
-  QuestionSkeleton,
-  Sentences,
-  WaitLetter,
-} from '@sweetwo/ui';
+import { CodeCells, Illustration, QuestionLayout, QuestionSkeleton } from '@sweetwo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
-import { inviteCopy } from '../../../shared/invite-copy';
 import { toast } from '../../../shared/toast';
 import { paths, prefs, providerName, session, signOut } from '../../auth';
 import { copy } from '../copy';
+import { InviteCard } from '../invite-card';
 import { joinPath } from '../join-step';
 import { P02aMoveRecords } from './p-02a-move-records';
 
@@ -36,8 +29,8 @@ const StatusArt = ({ name }: { name: string }) => (
 );
 
 // P-01 합류 시작(A-07 초대 링크 진입). 로그인 전에도 초대한 사람을 보여 주고, 수락 버튼 → 로그인(P-02) 뒤 이어서.
-// 2026-12-09 사용자 결정 ‘초대 흐름’: 제목은 파트너가 보낸 편지 한 문장(고정 문구), 보조 줄이 누가 보냈는지,
-// 버튼은 수락 하나뿐(거절 버튼을 두지 않는다 — 받은 사람은 그냥 닫으면 된다).
+// 2026-12-31 확정 시안: 제목은 누가 초대했는지, 그 아래 파트너가 보낸 편지 한 문장(고정 문구) 인용문,
+// 버튼은 수락 하나뿐(2026-12-09 ‘초대 흐름’)(거절 버튼을 두지 않는다 — 받은 사람은 그냥 닫으면 된다).
 // 혼자 시작한 기록이 있으면(A-07 6번) “이미 시작한 기록이 있어요” + 합류하기 / 취소 → P-02a 옮기기.
 export function P01JoinStart() {
   const { code: rawCode = '' } = useParams();
@@ -237,23 +230,16 @@ export function P01JoinStart() {
   // 2026-11-03 질문 화면 틀: 제목 위, 코드는 바로 아래 회색 상자(O-07과 같은 모양).
   // 2026-11-10 그림 + 제목 + 코드 상자 + 안내를 가운데 정렬(다른 상태 화면과 같게)
   return (
-    <QuestionLayout
-      // 2026-12-11 사용자 결정 ‘편지 컨셉 버리고 O-70과 같은 구도로’: 종이·손글씨·서명을 빼고
-      // 합류 대기(O-70)와 같은 96px 편지봉투 + 제목 + 조용한 보조 한 줄 + 아래 버튼 하나로 맞춘다
-      // (보낸 쪽과 받는 쪽이 같은 그림을 보게 되고, 비어 보이던 화면도 그림이 채운다)
-      hero={<WaitLetter />}
-      title={copy.invitedLetter}
-      help={copy.invitedFrom(p?.inviter ?? '')}
-      center
+    // 2026-12-11 사용자 결정 ‘편지 컨셉 버리고 O-70과 같은 구도로’: 96px 편지봉투 + 제목 + 아래 버튼 하나.
+    // 2026-12-31 확정 시안: 제목 “{이름}님이 초대했어요” + 편지 문장은 아래 인용문, 공유 안내 문단은 뺌
+    // (같은 카드를 O-70 ‘초대 미리보기’가 쓴다, ../invite-card).
+    // 2026-12-09 사용자 결정 ‘초대 코드는 한 줄로’: 받은 사람 화면에서는 코드 6칸을 보이지 않는다
+    // (막힌 초대·합류 불가 화면에서는 어떤 코드가 막혔는지 알아야 해서 그대로 보인다, 위)
+    <InviteCard
+      inviter={p?.inviter ?? ''}
       primary={{ label: copy.joinYes, loading: busy }}
       onSubmit={() => void join()}
     >
-      {/* 2026-12-09 사용자 결정 ‘초대 코드는 한 줄로’: 받은 사람 화면에서는 코드 6칸을 보이지 않는다
-          (링크로 들어왔으면 코드는 이미 주소에 있고, 화면이 할 일은 편지와 수락 하나뿐).
-          막힌 초대·합류 불가 화면에서는 어떤 코드가 막혔는지 알아야 해서 그대로 보인다(위) */}
-      <p className="hg-help">
-        <Sentences>{inviteCopy.sharing}</Sentences>
-      </p>
       {signedIn.data && me.data && (
         <p className="hg-help">
           {copy.joinAs(providerName[me.data.provider])}{' '}
@@ -272,6 +258,6 @@ export function P01JoinStart() {
           </button>
         </p>
       )}
-    </QuestionLayout>
+    </InviteCard>
   );
 }

@@ -39,16 +39,14 @@ test('초대 링크(S1-01): 앱이 링크로 열리면 A-07, 실행 중에 들�
   await page.addInitScript(() => localStorage.setItem('sweetwo.pin-asked', '1'));
   await page.goto('/');
   await expect(page).toHaveURL(/\/i\/K7M2QX$/);
-  await expect(
-    page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' }),
-  ).toBeVisible();
-  await expect(page.getByText('찬우님이 보낸 초대예요')).toBeVisible();
+  // 2026-12-31 확정 시안: 제목은 누가 초대했는지, 편지 문장은 아래 인용문
+  await expect(page.getByRole('heading', { name: '찬우님이 초대했어요' })).toBeVisible();
+  await expect(page.getByText('“우리 이제 미래를 좀 도모해 볼까 해…”')).toBeVisible();
   await emitInvite(page, 'abcdef');
   await expect(page).toHaveURL(/\/i\/abcdef$/);
   // 받은 사람 화면은 편지와 수락 하나뿐(2026-12-09 ‘초대 코드는 한 줄로’: 코드 6칸은 안 보임)
-  await expect(
-    page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: /초대했어요$/ })).toBeVisible();
+  await expect(page.getByText('“우리 이제 미래를 좀 도모해 볼까 해…”')).toBeVisible();
   await expect(page.locator('.hg-invite-code')).toHaveCount(0);
 });
 
@@ -56,13 +54,9 @@ test('초대 링크(S1-01): 잠겨 있으면 잠금을 푼 뒤 A-07', async ({ p
   await signedInHome(page, { invite: 'K7M2QX', locked: true });
   await page.goto('/');
   await expect(lockHeading(page)).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' }),
-  ).toBeHidden();
+  await expect(page.getByRole('heading', { name: '찬우님이 초대했어요' })).toBeHidden();
   await page.keyboard.type('258036');
-  await expect(
-    page.getByRole('heading', { name: '우리 이제 미래를 좀 도모해 볼까 해…' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: '찬우님이 초대했어요' })).toBeVisible();
   await expect(page).toHaveURL(/\/i\/K7M2QX$/);
 });
 

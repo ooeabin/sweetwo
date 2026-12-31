@@ -148,6 +148,7 @@ a.hg-btn { box-sizing: border-box; max-width: 100%; text-decoration: none; }
 .hg-input.is-error:focus { outline: 2px solid var(--danger); outline-offset: 0; border-color: transparent; }  /* 2026-11-25 오류 입력 칸은 선 하나: 포커스여도 ink 링을 겹치지 않고 빨간 선이 포커스 표시를 겸함(두께는 포커스 링과 같은 2px) */
 .hg-amount { display: flex; align-items: baseline; gap: 2px; border-bottom: 2px solid var(--ink); padding-bottom: var(--space-2); }
 .hg-amount__value { font: var(--text-amount-xl); letter-spacing: -0.4px; }  /* 2026-11-02 금액을 크게 */
+.hg-amount--hint .hg-amount__value::placeholder { font: var(--text-body); letter-spacing: 0; color: var(--stone); }  /* 2026-12-31 O-31 자리표시 “금액 입력”만 본문 크기 stone(AmountInput placeholderHint). 입력한 값은 큰 숫자 그대로 */
 .hg-amount__unit { font: var(--weight-semibold) 17px/24px var(--font-sans); }
 /* 2026-12-02 사용자 제보 “인풋과 그 아래 영역 사이가 지나치게 넓다”: <p class="hg-help">는 브라우저 기본 문단 여백
    (margin 1em = 13px)을 그대로 받아 스택 간격에 13이 더 붙었다. 간격은 스택이 정한다(간격 정리 2026-11-27) */
@@ -2413,14 +2414,18 @@ button.hg-stat:focus-visible { outline: 2px solid var(--focus-ring); outline-off
 .hg-auth--login .hg-btn--kakao .hg-btn__mark { width: 24px; height: 24px; }
 .hg-auth--login .hg-consent__label { font-size: 13px; line-height: 18px; color: var(--slate); }
 .hg-auth--login .hg-checkbox { width: 18px; height: 18px; }
-/* 검정 꼬리표: A-02 ‘최근 사용’과 O-70 ‘추천’이 같은 모양(2026-12-09 사용자 결정 “최근 로그인에 붙는 그 검정 태그”).
+/* 검정 꼬리표: A-02 ‘최근 사용’(2026-12-09 O-70 ‘추천!!’도 같은 모양이었으나 2026-12-31 확정 시안으로 없앰).
    버튼 위에 붙으므로 놓이는 버튼은 position: relative(.hg-auth__actions .hg-btn) */
 .hg-auth__recent { position: absolute; right: var(--space-4); bottom: calc(100% - var(--space-2)); z-index: 1; padding: 2px 8px; border-radius: var(--radius-full); background: var(--ink); color: var(--on-ink); font: var(--weight-semibold) 11px/16px var(--font-sans); white-space: nowrap; pointer-events: none; }
 .hg-auth__recent::after { content: ""; position: absolute; top: 100%; right: 14px; border: 5px solid transparent; border-bottom: 0; border-top-color: var(--ink); }
-/* 버튼에서 조금 더 띄운 자리(O-70 ‘추천!!’, 2026-12-09 사용자 피드백 “버튼이랑 너무 가까운데”):
-   A-02 ‘최근 사용’은 말풍선이 버튼 위로 8px 걸치지만, 보내기 버튼 위에서는 말풍선이 버튼 바로 위에 놓이고
-   꼬리만 버튼에 닿는다(4px 더 띄웠더니 “너무 떨어져 있다”는 피드백) */
-.hg-auth__recent--away { bottom: 100%; }
+/* 가운데 나란한 글자 버튼 둘(O-70 ‘초대 미리보기 | 설정 보기’, 2026-12-31 확정 시안): 회색 글자 버튼 + 사이 짧은 세로 구분선(장식) */
+.hg-linkpair { display: flex; align-items: center; justify-content: center; gap: var(--space-4); }
+.hg-linkpair__sep { width: 1px; height: 12px; background: var(--hairline); }
+/* 받은 초대 카드(P-01·A-07)와 O-70 ‘초대 미리보기’(2026-12-31 확정 시안): 봉투 위 작은 회색 이름표(미리보기만),
+   제목 아래 편지 문장 인용문은 도움말(stone)보다 한 단계 진한 15 ink-2 */
+.hg-invite-hero { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); }
+.hg-invite-eyebrow { margin: 0; font: var(--text-caption); color: var(--slate); text-align: center; }
+.hg-q__help .hg-invite-quote { font: var(--text-body); color: var(--ink-2); }
 /* 이메일 충돌 말풍선: 버튼 위 가운데 흰 말풍선, 13px, 넉넉한 여백, 꼬리 아래 */
 .hg-auth--login .hg-auth__bubble { position: absolute; left: 50%; bottom: calc(100% + var(--space-3)); transform: translateX(-50%); z-index: 1; padding: var(--space-2) var(--space-4); border: 1px solid var(--hairline-soft); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-2); font: var(--weight-medium) 12px/18px var(--font-sans); white-space: nowrap; pointer-events: none; }
 .hg-auth--login .hg-auth__bubble::after { content: ""; position: absolute; left: 50%; top: 100%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-right: 1px solid var(--hairline-soft); border-bottom: 1px solid var(--hairline-soft); background: var(--surface); transform: rotate(45deg); }

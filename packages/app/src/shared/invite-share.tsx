@@ -1,5 +1,4 @@
 import { Button, CodeCells, IconButton } from '@sweetwo/ui';
-import { useId } from 'react';
 import { track } from './analytics';
 import { shareInviteKakao } from './kakao-share';
 import { inviteCopy } from './invite-copy';
@@ -129,25 +128,15 @@ export function InviteButtons({
   onShare: () => void;
   size?: 'sm';
 }) {
-  // 2026-12-09 사용자 결정: 보내는 길이 둘(코드·링크)이라 권하는 쪽을 검정 꼬리표로 알려 준다
-  // (A-02 ‘최근 사용’과 같은 모양 `hg-auth__recent`, 읽는 이름은 aria-describedby로)
-  const tipId = useId();
+  // 2026-12-31 확정 시안: 주 버튼 위 검정 꼬리표 ‘추천!!’(2026-12-09)과 그 aria-describedby는 뺌 —
+  // 주 버튼 색이 이미 권하는 쪽을 말한다
   return (
     <div className="hg-row hg-row--fill">
       <Button variant="secondary" size={size} disabled={disabled} onClick={onLink}>
         {inviteCopy.copyLink}
       </Button>
-      <Button
-        variant="primary"
-        size={size}
-        disabled={disabled}
-        aria-describedby={tipId}
-        onClick={onShare}
-      >
+      <Button variant="primary" size={size} disabled={disabled} onClick={onShare}>
         {inviteCopy.sendKakao}
-        <span id={tipId} className="hg-auth__recent hg-auth__recent--away" aria-hidden="true">
-          {inviteCopy.recommended}
-        </span>
       </Button>
     </div>
   );
