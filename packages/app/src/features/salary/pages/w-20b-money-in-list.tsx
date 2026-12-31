@@ -144,7 +144,7 @@ export function W20bMoneyInList() {
       <PageHeader
         title={copy.moneyInList}
         backLabel={copy.back}
-        backTo={copy.listTitle}
+        backTo={copy.monthTitle} // 2026-12-31 데브 점검: 입구가 W-02(이번 달 수입 체크)인데 ‘‹ 저축·투자’로 보였다
         onBack={back}
       />
       <div className="hg-page">
