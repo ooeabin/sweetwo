@@ -26,6 +26,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { track } from '../../../shared/analytics';
 import { money, useMask } from '../../../shared/mask';
+import { speakMasked } from '../../../shared/masked-text';
 import { toast } from '../../../shared/toast';
 import {
   LoadingFrame,
@@ -47,7 +48,9 @@ type Shown = { pct: number; net: number; open: boolean; month: string };
 // F-08 자산 순위(23 ‘F-08 자산 순위 v2.2’, 06 7-8, 2026-12-30 사용자 승인 ‘순위 개인 동의’).
 // (가) 연결 + 본인 동의: 둘이 공유한(두 사람에게 공개된 보유 중) 항목만 합친 순위. 상대 동의는 필요 없다.
 //     첫 결과는 광고 없이(record_rank_view), 그 뒤 ‘새로 확인하기’만 보상형 광고.
-//     지금 서버에 연령대 안 분포가 없어 basis = 'all' → “전체 가구 가운데”, “전체 가구 기준이에요”(연령대라고 하지 않음).
+//     지금 서버에 연령대 안 분포가 없어 basis = 'all' → “전체 가구 가운데”, “전체 가구 순자산 기준”(연령대라고 하지 않음).
+//     2026-12-31 ‘순위 문구 위계’: 그래프 아래 ‘비교 기준’ → 시트 “순위 비교 기준”(설명 → 값 줄 → 출처), 지난 결과 줄
+//     “{n}월에 확인한 순위예요” + “끝까지 보고 {이번 달}월 순위 확인하기”. (나) 동의 전에만 순위 약속 머리 + 주 버튼.
 //     분포·다음 칸까지·지난달 대비는 예전 그대로. ‘홈에 순위 표시’ 스위치(기본 끔, 본인 것만).
 // (나) 그 밖: 순위 없이 또래 가구 중간값 한 줄(peer_median, 내 출생연도 연령대), 내 숫자와 나란히 놓지 않음, 광고 없음.
 //     연결 + 동의 전이면 들어오자마자 첫 비교 확인창(본인 동의, 홈 H-17과 같은 창) + 아래 고정 주 버튼으로 다시 엶.
@@ -130,6 +133,8 @@ export function F08Rank() {
 
   if (!r || d.loading || needFirst) return <LoadingFrame sub="detail" current="assets" />;
   const header = <PageHeader title={copy.rankTitle} backLabel={copy.back} onBack={goBack} />;
+  // 출처 한 줄 “2025년 가계금융복지조사 · 2025년 3월 말 기준”(통계 이름·기준 월은 core RANK_BASIS)
+  const basisLine = copy.rankBasis(RANK_BASIS.label, formatYm(RANK_BASIS.asOf.slice(0, 8) + '01'));
 
   // 자산이 하나도 없으면 순위를 만들지 않음(2026-11-24, F-01 순위 줄과 같은 안내 + 자산 입력하러 가기). 직접 주소로 열어도 같음.
   // 동의했는데 둘에게 공개된 항목이 없을 때도 0원 순위 없이 빈 상태(2026-12-30)
@@ -172,15 +177,20 @@ export function F08Rank() {
       <div key="r" className="hg-stack hg-detail">
         {header}
         <div className="hg-page" style={{ gap: 'var(--space-6)' }}>
+          {/* 2026-12-31 ‘순위 문구 위계’: 연결 + 동의 전에만 순위를 약속하는 머리. 미연결·공유 자산 없음에는 두지 않음 */}
+          {r.needConsent && (
+            <StatBlock
+              as="div"
+              title={copy.rankPeerAskTitle}
+              sub={copy.rankPeerAskSub}
+            />
+          )}
           {p.median !== null && p.band ? (
             <StatBlock
-              ariaLabel={copy.rankTitle}
-              title={copy.rankPeerLine(money(p.median, masked))}
-              sub={copy.rankPeerSub(
-                RANK_BASIS.label,
-                formatYm(RANK_BASIS.asOf.slice(0, 8) + '01'),
-                copy.rankAge[p.band],
-              )}
+              ariaLabel={copy.rankPeerLabel(copy.rankAge[p.band])}
+              label={copy.rankPeerLabel(copy.rankAge[p.band])}
+              big={speakMasked(money(p.median, masked))}
+              sub={basisLine}
             />
           ) : (
             <div className="hg-list hg-list--plain">
@@ -201,7 +211,7 @@ export function F08Rank() {
           )}
           {r.needConsent && ask && (
             <RankConsentModal
-              partnerName={r.partnerName}
+              free={!r.viewed}
               onDone={() => setAsk(false)}
               onCancel={() => setAsk(false)}
             />
@@ -231,7 +241,7 @@ export function F08Rank() {
       title={
         stale && shownNow ? copy.rankStaleNote(Number(shownNow.month.slice(5, 7))) : copy.rankNotYet
       }
-      action={stale ? copy.rankRefreshAd : copy.rankCheck}
+      action={stale ? copy.rankRefreshAd(Number(todayKst().slice(5, 7))) : copy.rankCheck}
       ad
       adLabel={copy.rankAd}
       onClick={() => void withAd()}
@@ -283,7 +293,7 @@ export function F08Rank() {
           noteDown={!!change && change.up < 0}
           sub={
             <>
-              <span>{RANK_BASIS.label}</span>
+              <span>{copy.rankBasisLine(band)}</span>
               <Button variant="link" onClick={() => setMore(true)}>
                 {copy.rankMore}
               </Button>
@@ -292,7 +302,7 @@ export function F08Rank() {
           percentile={100 - v.pct}
           axis={copy.rankAxis}
           youLabel={copy.rankYou}
-          ariaLabel={copy.rankAria(v.pct)}
+          ariaLabel={copy.rankAria(v.pct, band)}
         />
       </section>
       <div className="hg-list hg-list--plain hg-rankvals">
@@ -339,21 +349,25 @@ export function F08Rank() {
             </Button>
           }
         >
-          {/* 2026-12-29 시안: 무엇을 무엇과 비교했는지 → 중간값의 뜻과 값 → 다음 구간의 기준 금액 → 출처 */}
-          <div className="hg-stack hg-rankmore" style={{ gap: 'var(--space-3)' }}>
+          {/* 2026-12-31 ‘순위 문구 위계’: 무엇을 무엇과 비교하는지 → 구분선 아래 값 줄(금액 오른쪽) → 출처 */}
+          <div className="hg-stack hg-rankmore" style={{ gap: 'var(--space-4)' }}>
             <p className="hg-help" style={{ margin: 0 }}>
               {copy.rankMoreCompare(band)}
             </p>
+            <dl className="hg-rankmore__vals">
+              <div>
+                <dt>{copy.rankMedian}</dt>
+                <dd>{speakMasked(money(RANK_BASIS.medianNet, masked))}</dd>
+              </div>
+              {next && (
+                <div>
+                  <dt>{copy.rankMoreNext(next.top)}</dt>
+                  <dd>{speakMasked(money(v.net + next.need, masked))}</dd>
+                </div>
+              )}
+            </dl>
             <p className="hg-help" style={{ margin: 0 }}>
-              {copy.rankMoreMedian(money(RANK_BASIS.medianNet, masked))}
-            </p>
-            {next && (
-              <p className="hg-help" style={{ margin: 0 }}>
-                {copy.rankMoreNext(next.top, money(v.net + next.need, masked))}
-              </p>
-            )}
-            <p className="hg-help" style={{ margin: 0 }}>
-              {copy.rankBasis(RANK_BASIS.label, formatYm(RANK_BASIS.asOf.slice(0, 8) + '01'))}
+              {basisLine}
             </p>
           </div>
         </BottomSheet>

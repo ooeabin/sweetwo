@@ -183,8 +183,8 @@ test('합류: 월 수입(공개 고지 고정 한 줄) → 월 수입날 → 공
   await expect(consent).toBeVisible();
   await consent.getByRole('button', { name: '다음에 볼게요' }).click();
   await expect(consent).toHaveCount(0);
-  const ask = page.getByRole('button', { name: /출생연도 알려 주기/ });
-  await expect(ask).toContainText('또래와 비교해 드려요');
+  const ask = page.getByRole('button', { name: /또래 가구 중간값 보기/ });
+  await expect(ask).toContainText('출생연도를 입력하면 볼 수 있어요');
   await ask.click();
   await expect(page).toHaveURL(/\/settings\/me\/birth-year\?from=rank$/);
   await expect(page.getByRole('heading', { name: '출생연도 입력' })).toBeVisible();
