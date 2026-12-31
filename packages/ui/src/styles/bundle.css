@@ -1,4 +1,4 @@
-/* docs/design/bundle.css에서 복사 (750c913b). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
+/* docs/design/bundle.css에서 복사 (f88487b1). 손으로 고치지 말고 원본을 고친 뒤 pnpm ds:sync */
 /* sweeTwo 컴포넌트 스타일: tokens.css 다음에 로드. 모든 값은 토큰에서. */
 .hg-root { font-family: var(--font-sans); color: var(--ink); background: var(--surface); }  /* 2026-11-16 4차 검토: 고정폭 숫자(tabular-nums)를 바탕에서 뺌. 문장·날짜·금액은 기본 숫자(‘2027년 1 1월’처럼 1 옆이 벌어지던 것), 고정폭은 세로로 맞추거나 제자리에서 바뀌는 숫자(표, 키패드, 코드 칸, 달력, 휠, 개수, 입력 금액)만 */
 /* 2026-11-24 구역 5 설정 검토: 사용자 앱 글자 바탕값 15/22. 클래스 없는 b·p·li가 브라우저 기본 16px로 나오던 것(기준 17/15 밖). 어드민·웹사이트는 data-platform이 없어 그대로 */
@@ -1586,6 +1586,9 @@ input.hg-amount__value { border: 0; outline: 0; background: transparent; width: 
 /* 넓은 창: 꺾쇠 아이콘 대신 제목 위에 돌아갈 화면 이름(“‹ 설정”) */
 .hg-pagehead__crumb { display: none; align-self: flex-start; align-items: center; gap: var(--space-1); margin: 0 0 var(--space-1); padding: 0; border: 0; background: none; color: var(--slate); font: var(--text-caption); font-weight: var(--weight-semibold); cursor: pointer; border-radius: var(--radius-sm); }
 .hg-pagehead__crumb:hover { color: var(--ink); }
+/* 2026-12-31 전수 점검: 넓은 창(태블릿 터치 포함) 머리 위 ‘‹ 설정’은 보이는 높이 18px뿐이라 누르는 칸 44px 규칙에 못 미쳤다. 보이는 크기는 그대로, ::after로 위아래를 덧대 44px(다른 글자 버튼 ‘3차 검토’ 묶음과 같은 방식) */
+.hg-pagehead__crumb { position: relative; }
+.hg-pagehead__crumb::after { content: ""; position: absolute; inset: calc((100% - 44px) / 2) calc(-1 * var(--space-2)); }
 .hg-pagehead__crumb:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 @media (min-width: 768px) {
   .hg-pagehead .hg-pagehead__icon { display: none; }
