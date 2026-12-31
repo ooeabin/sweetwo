@@ -44,7 +44,10 @@ export function S20Help() {
         )
       ) : (
         <>
+          {/* 2026-12-31 전수 점검: 탭 6개가 좁은 창 한 줄에 안 들어가 끝 탭이 잘려 보였다(옆으로 밀 수 있다는 표시가 없음).
+              W-01e 주제 탭과 같은 규칙으로 줄바꿈 */}
           <LineTabs<string>
+            wrap
             label={copy.faqGroups}
             value={group}
             onChange={setGroup}
