@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { axe as runAxe } from './axe';
-import { fakeBridge, fb } from './fake-bridge';
+import { fakeBridge, fb, pressHardwareBack } from './fake-bridge';
 import { type MemDb, mockOnboarding, mockRealtime } from './mocks';
 import { events } from './analytics';
 import { pickDate } from './wheel';
@@ -163,9 +163,17 @@ test('결혼했어요: 이름부터 준비 끝까지(템플릿·첫 확인 목�
   await expect(codeLine).toContainText(/초대 코드 [A-HJ-NP-Z2-9]{6}/);
   await expect(codeLine.getByRole('button', { name: /초대 코드 .*누르면 복사/ })).toBeVisible();
   await expect(page.getByRole('button', { name: '링크 복사' })).toBeEnabled();
-  // 보내는 길이 둘이라 권하는 쪽에 검정 꼬리표(2026-12-09 사용자 결정, A-02 ‘최근 사용’과 같은 모양)
-  const kakao = page.getByRole('button', { name: '카톡으로 보내기' });
-  await expect(kakao.locator('.hg-auth__recent')).toHaveText('추천!!');
+  // 2026-12-31 확정 시안: ‘추천!!’ 꼬리표와 aria-describedby, 공유 안내 문단은 없다
+  const kakao = page.getByRole('button', { name: '카톡으로 보내기', exact: true });
+  await expect(kakao).toBeEnabled();
+  await expect(kakao.locator('.hg-auth__recent')).toHaveCount(0);
+  await expect(kakao).not.toHaveAttribute('aria-describedby', /.*/);
+  await expect(page.getByText('추천!!')).toHaveCount(0);
+  await expect(page.getByText(/숨긴 항목을 제외하고 공유해요/)).toHaveCount(0);
+  // 버튼 아래 가운데 회색 글자 버튼 둘(‘초대 미리보기’ | ‘설정 보기’)
+  const links = page.locator('.hg-linkpair');
+  await expect(links.getByRole('button')).toHaveText(['초대 미리보기', '설정 보기']);
+  await expect(links.locator('.hg-linkpair__sep')).toHaveAttribute('aria-hidden', 'true');
   await expect(page.getByRole('button', { name: '설정 보기' })).toBeVisible();
   await expect(page.getByRole('button', { name: '둘러보기' })).toHaveCount(0);
   await page.waitForTimeout(400);
@@ -315,6 +323,89 @@ test('O-70에서 상대가 합류하면 ‘연결됐어요’ + 버튼을 눌러
   await page.getByRole('button', { name: '홈으로 가기' }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('region', { name: '한눈에 보기' })).toBeVisible();
+});
+
+// 2026-12-31 확정 시안 ‘초대 미리보기’: 파트너가 받을 초대(P-01)를 내 이름으로 그대로 보는 보기 전용 자리
+test('O-70 초대 미리보기: 받은 초대와 같은 카드(보기 전용), 닫기·기기 뒤로는 대기로, 보는 중 합류하면 연결됐어요', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(NOW);
+  const rt = await mockRealtime(page);
+  const db = await mockOnboarding(page, { now: NOW });
+  await fakeBridge(page, { signedIn: true });
+  Object.assign(db.me, {
+    nickname: '찬우',
+    space_id: 'space-1',
+    onboarding_done_at: NOW.toISOString(),
+    onboarding_step: 'O-55',
+    monthly_income: 3_500_000,
+    payday: 25,
+  });
+  db.space = {
+    id: 'space-1',
+    couple_state: 'not_joined',
+    marriage_status: 'married',
+    version: 1,
+  } as MemDb['space'];
+  const ev = events(page);
+  await page.goto('/');
+  await heading(page, '파트너를 기다리고 있어요');
+  await expect(page.locator('.hg-invite-codeline')).toContainText(/초대 코드 [A-HJ-NP-Z2-9]{6}/);
+  const before = { ev: ev.length, rpc: db.rpc.length };
+
+  const open = async () => {
+    await page.getByRole('button', { name: '초대 미리보기' }).click();
+    await heading(page, '찬우님이 초대했어요');
+  };
+  await open();
+  // 맨 위 작은 회색 이름표 → 봉투 → 제목 → 인용문 → ‘미리보기 닫기’ 하나뿐
+  await expect(page.locator('.hg-invite-eyebrow')).toHaveText('파트너에게 보이는 초대');
+  await expect(page.locator('img.hg-waitletter')).toBeVisible();
+  await expect(page.locator('.hg-invite-quote')).toHaveText('“우리 이제 미래를 좀 도모해 볼까 해…”');
+  await expect(page.getByRole('button', { name: '좋아, 함께 해보자' })).toHaveCount(0);
+  await expect(page.getByText(/계정으로 합류해요/)).toHaveCount(0);
+  await expect(page.getByText(/숨긴 항목을 제외하고 공유해요/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '링크 복사' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '미리보기 닫기' })).toBeVisible();
+  await expect(page).toHaveURL(/\/onboarding\/o-70$/);
+  await axe(page);
+  // 닫기 → 대기
+  await page.getByRole('button', { name: '미리보기 닫기' }).click();
+  await heading(page, '파트너를 기다리고 있어요');
+  // 기기 뒤로(Android) → 대기(앱을 떠나지 않음)
+  await open();
+  expect(await pressHardwareBack(page)).toBe(true);
+  await heading(page, '파트너를 기다리고 있어요');
+  await expect(page).toHaveURL(/\/onboarding\/o-70$/);
+  // 순수 보기: 수락·보내기·코드 사용·로그인·분석 이벤트 없음
+  const f = await fb(page);
+  expect(f.shared).toHaveLength(0);
+  expect(f.started).toHaveLength(0);
+  expect(db.rpc.slice(before.rpc)).not.toEqual(
+    expect.arrayContaining([expect.stringMatching(/join|invite_preview|reserve/)]),
+  );
+  expect(ev.slice(before.ev)).toEqual([]);
+
+  // 보는 중에 상대가 합류하면 기존 완료 처리(‘연결됐어요’)가 이긴다
+  await open();
+  await expect.poll(() => rt.subscribed('notification')).toBeGreaterThan(0);
+  Object.assign(db.space ?? {}, { couple_state: 'connected', partner_nickname: '예빈' });
+  db.partner = { id: 'yebin', nickname: '예빈' };
+  rt.emit('notification', 'INSERT', {
+    id: 'n-joined',
+    user_id: db.me.id,
+    space_id: 'space-1',
+    kind: 'partner_joined',
+    title: '예빈님이 합류했어요',
+    body: null,
+    target: '/',
+    created_at: NOW.toISOString(),
+    read_at: null,
+  });
+  await heading(page, '예빈님과 연결됐어요!');
+  await expect(page.getByRole('button', { name: '미리보기 닫기' })).toHaveCount(0);
+  await page.getByRole('button', { name: '홈으로 가기' }).click();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('O-32 ‘날짜가 정해져 있지 않아요’(매달 달라요일 때만): 날짜 없음 문구, 확인 목록 없음', async ({
