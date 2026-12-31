@@ -175,7 +175,8 @@ test('서랍 ‘공지’ 점 회귀(2026-11-20): 읽은 공지가 있어도 안
     { ...(NOTICES[0] ?? {}), id: 'n-new', title: '새 기능 안내 2' },
   ]);
   await page.goto('/');
-  await expect(page.locator('.hg-banner--line')).toBeVisible();
+  // 2026-12-31 ‘홈 띠 롤링’: 일반 공지는 위 배너가 아니라 할 일 띠(hg-hubband)에 들어간다
+  await expect(page.locator('.hg-hubband').first()).toBeVisible();
   const menuBtn = page.getByRole('button', { name: '메뉴', exact: true });
   const drawer = page.getByRole('dialog', { name: '메뉴' });
   await menuBtn.click();
