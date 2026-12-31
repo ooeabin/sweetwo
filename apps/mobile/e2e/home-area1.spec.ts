@@ -123,7 +123,7 @@ test('H-16 다가오는 날 상자는 없앰: 캘린더 타일 한 곳에서만 
   await expect(page.locator('.hg-hubup')).toHaveCount(0);
   await expect(page.getByText('다가오는 날')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^캘린더/ })).toContainText(
-    /어머니 생신\s*10월 14일 · D-7/,
+    /어머니 생신\s*10\/14\(수\) D-7/,
   );
   await expect(page.locator('.hg-hubband')).toHaveCount(0);
   await axe(page);
@@ -141,7 +141,7 @@ test('일정이 없으면 캘린더 타일은 가장 가까운 공휴일(2026-12
   });
   // 가장 가까운 공휴일 하나, 대체공휴일 꼬리말은 떼고 D-day로
   await expect(page.getByRole('button', { name: /^캘린더/ })).toContainText(
-    /한글날\s*10월 9일 · D-2/,
+    /한글날\s*10\/9\(금\) D-2/,
   );
   await expect(page.locator('.hg-hubup')).toHaveCount(0);
 });
@@ -319,7 +319,7 @@ test('홈 월 수입 영역의 고양이 그림과 이동 줄 둘, 타일은 값
   ).toBe('700');
   const cal = page.getByRole('button', { name: /^캘린더/ });
   await expect(cal.locator('.hg-hubtile__value')).toHaveText('어머니 생신');
-  await expect(cal.locator('.hg-hubtile__sub')).toHaveText('10월 14일 · D-7');
+  await expect(cal.locator('.hg-hubtile__sub')).toHaveText('10/14(수) D-7');
   const assetValue = assets.locator('.hg-hubtile__value');
   const assetSub = assets.locator('.hg-hubtile__sub');
   const calendarValue = cal.locator('.hg-hubtile__value');

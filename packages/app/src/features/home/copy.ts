@@ -1,4 +1,4 @@
-import { formatMonthDay, withAnd } from '@sweetwo/core';
+import { formatMonthDay, formatSlashDow, withAnd } from '@sweetwo/core';
 import { whoDid } from '../frame';
 
 // 홈 문구(docs/spec/19-this-month.md ‘홈 v2.2’). 기획서 “ ” 안 문장 그대로. [확인 필요]는 기획서에 문구가 없거나 확인 중인 것.
@@ -77,8 +77,9 @@ export const copy = {
   over: ['월 수입보다 ', ' 많아요'] as const,
   overText: (amount: string) => `월 수입보다 ${amount} 많아요`,
   calendarTile: '캘린더',
+  // 2026-12-31 사용자 결정 ‘점 말고 다르게’: 띄운 가운데 점 대신 공통 날짜 꼴 `10/14(수)` + 한 칸 + D-n(당일은 ‘오늘’)
   nextSchedule: (date: string, days: number) =>
-    `${formatMonthDay(date)} · ${days === 0 ? '오늘' : `D-${days}`}`,
+    `${formatSlashDow(date)} ${days === 0 ? '오늘' : `D-${days}`}`,
   noSchedule: '기념일을 입력해 보세요',
   /** H-16 다가오는 날 상자 머리(2026-11-20) [확인 필요] */
   upcomingTitle: '다가오는 날',
