@@ -1,10 +1,10 @@
 import { formatSlashDow, formatSlashDowYear, kstDateOf, todayKst } from '@sweetwo/core';
-import { Accordion, Button, EmptyState, PageHeader, SkelRows, useDelayed } from '@sweetwo/ui';
+import { Accordion, EmptyState, PageHeader, SkelRows, useDelayed } from '@sweetwo/ui';
 import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useBackOr } from '../../../shared/back-or';
 import { track } from '../../../shared/analytics';
-import { markNoticeRead, MainFrame, useNoticeHistory, useReadNotices } from '../../frame';
+import { LoadErrorCard, markNoticeRead, MainFrame, useNoticeHistory, useReadNotices } from '../../frame';
 import { copy } from '../copy';
 
 // N-04 공지(docs/spec/14-notifications.md, 2026-11-16 사용자 결정): 메뉴 서랍 ‘공지’와 홈 공지 띠 ‘보기’가 들어오는 앱 안 공지 화면.
@@ -49,14 +49,8 @@ export function N04Notices() {
           <SkelRows rows={[[56], [56], [56]]} />
         ) : null
       ) : q.isError ? (
-        <EmptyState
-          title={copy.noticesLoadFailed}
-          action={
-            <Button variant="secondary" loading={q.isFetching} onClick={() => void q.refetch()}>
-              {copy.retry}
-            </Button>
-          }
-        />
+        // 2026-12-31: 다른 화면과 같은 공통 못 불러옴 카드
+        <LoadErrorCard onRetry={() => void q.refetch()} />
       ) : list.length === 0 ? (
         <EmptyState list title={copy.noticesEmpty} />
       ) : (

@@ -66,6 +66,10 @@ export const copy = {
   holiday: '공휴일',
   // 연휴에 든 공휴일 줄 보조(2026-11-26) [확인 필요]
   holidayStreak: (span: string) => `공휴일, ${span} 연휴`,
+  // ‘다가오는 일정’의 연휴 한 줄(2026-12-31 사용자 결정 ‘칸에 보이는 모든 일정이 다가오는 일정에도’):
+  // 이름 “설 연휴”, 보조는 기간 “2/6(토)~2/9(화)”(앱 공통 날짜 꼴) [확인 필요]
+  holidayStreakTitle: (name: string) => `${name} 연휴`,
+  holidayStreakPeriod: (from: string, to: string) => `${from}~${to}`,
   agendaDay: (m: number, d: number, dow: string) => `${m}월 ${d}일 ${dow}요일`,
   // Y-04 고른 날 줄(맨 위 ‘월급날 확인 목록’ 띠는 2026-11-12 D1로 없앰) [확인 필요]
   reviewBand: (month: number) => `${month}월 월 수입날 확인 목록에 남은 게 있어요`,

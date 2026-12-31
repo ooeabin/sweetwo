@@ -29,9 +29,8 @@ const ORANGE_TEXT = [
   '.hg-banner--line .hg-btn--secondary', // 공지 띠 안 흰 작은 버튼의 오렌지 글자(‘보기’). 홈 초대 띠는 2026-11-11부터 코코아 HubBand라 예외 없음
 ].join(', ');
 
-export async function axe(page: Page) {
-  // 주 버튼이 켜지며 바탕색이 바뀌는 중에 재면 중간 색으로 대비가 모자라 보임(느린 CI에서만): 전환이 끝난 뒤에 잼
-  await page.evaluate(() =>
+const settled = (page: Page) =>
+  page.evaluate(() =>
     Promise.all(
       document
         .getAnimations()
@@ -40,7 +39,17 @@ export async function axe(page: Page) {
         .map((a) => a.finished.catch(() => null)),
     ),
   );
-  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+
+export async function axe(page: Page) {
+  // 주 버튼이 켜지며 바탕색이 바뀌는 중에 재면 중간 색으로 대비가 모자라 보임(느린 CI에서만): 전환이 끝난 뒤에 잼
+  await settled(page);
+  let r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  // 재는 동안 새로 시작한 움직임(2026-12-31 본문 단 150ms 페이드: 데이터가 더 오면 단이 다시 그려지며 다시 옅어짐)이
+  // 있으면 투명도 때문에 대비가 모자라 보인다. 대비 위반이 있으면 움직임이 끝난 뒤 한 번 더 재서 그 결과를 쓴다(진짜 위반은 그대로 남는다)
+  if (r.violations.some((v) => v.id === 'color-contrast')) {
+    await settled(page);
+    r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  }
   const violations = await Promise.all(
     r.violations.map(async (v) => {
       if (v.id !== 'color-contrast') return v;

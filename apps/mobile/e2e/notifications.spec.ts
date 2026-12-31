@@ -257,7 +257,7 @@ test('알림 센터: 금액 가리기면 문구 속 금액 •••, 빈 상태
   // 2026-12-31 사용자 결정: 회색 글자 버튼(보조 작은 버튼 아님), 누르는 칸 44 이상, 제목과 보이는 간격 16
   await expect(pick).toHaveClass(/hg-btn--link/);
   await expect(pick).not.toHaveClass(/hg-btn--(sm|secondary)/);
-  expect((await pick.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await pick.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   await expect(page.locator('.hg-noti__empty')).toHaveCSS('row-gap', '16px');
   await axe(page);
 

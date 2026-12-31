@@ -1,5 +1,5 @@
 import { addDays } from '../date';
-import type { MoneyKind } from './calendar';
+import type { MoneyDate, MoneyKind } from './calendar';
 
 // 달력 Y-04 K안(docs/spec/24-calendar.md, 2026-11-24): 칸 그림 키 표(한 곳), 달 요약 줄, 칸 숫자 상태, 한 주로 접기.
 // 그림 파일 이름 = 키. 파일이 아직 없으면 화면이 그림 칸을 그리지 않는다(Illustrations 숨김 규칙).
@@ -23,7 +23,7 @@ export const CARE_ART_KEYS = [
   'pick-shopping',
   'spend-exercise',
   'spend-cafe',
-  'paw-cat',  // 2026-12-29 사용자 결정 ‘강아지 발자국 대신 냥이 발자국으로’
+  'paw-cat', // 2026-12-29 사용자 결정 ‘강아지 발자국 대신 냥이 발자국으로’
   'baby',
   'graduation-cap',
 ] as const;
@@ -58,7 +58,7 @@ const MONEY_ART: Partial<Record<MoneyKind, string>> = {
   payday: 'wallet',
   maturity: 'vault',
   goal: 'flag-pennant',
-};  // note(사용할 곳 메모 receipt)는 2026-12-30 W-14와 함께 없앰
+}; // note(사용할 곳 메모 receipt)는 2026-12-30 W-14와 함께 없앰
 export const moneyArtKey = (kind: MoneyKind): string | null => MONEY_ART[kind] ?? null;
 /** 고정 3개(Illustrations.md 10번 13~15, 2026-12-30 receipt 뺌) */
 export const MONEY_ART_KEYS = ['wallet', 'vault', 'flag-pennant'] as const;
@@ -224,3 +224,110 @@ export const streakLabel = (s: HolidayStreak): string =>
 /** 칸 그림 목록 앞에 연휴 그림을 붙임(그 날의 첫 그림이 연휴 그림, 나머지는 “+n”) */
 export const withStreakArt = <T>(arts: readonly (T | null)[], streakArt: T | null): (T | null)[] =>
   streakArt === null ? [...arts] : [streakArt, ...arts];
+
+/** 연휴 이름(“설”, “추석”): 다가오는 일정 줄 “설 연휴”의 재료 */
+export const streakName = (k: HolidayStreakKind): string => STREAK_NAME[k];
+
+/** 공휴일 이름과 경조사 이름이 같은지(“설날” = “설날”, 공휴일 이름 뒤 괄호는 뺌) */
+export const sameHolidayName = (care: string, holiday: string) =>
+  care.trim() === holiday.replace(/\(.*\)$/, '').trim();
+
+/** 캘린더에 보이는 공휴일·기념일 한 건(api `holiday` 표의 date·name·kind) */
+export interface ScheduleHoliday {
+  date: string;
+  name: string;
+  /** 'anniversary'면 쉬지 않는 기념일(2026-12-29) */
+  kind?: string | null;
+}
+/** 경조사 한 건에서 일정 줄이 읽는 것 */
+export interface ScheduleCare {
+  name: string;
+  kind: string;
+  art_key?: string | null;
+}
+
+/**
+ * 캘린더 일정 한 줄의 재료. **달력 칸·그 날 시트·다가오는 일정이 같은 종류 집합**을 쓴다
+ * (2026-12-31 사용자 결정 “캘린더에서 보이는 공휴일 등 모든 일정들이 ‘다가오는 일정’에 같이 보이는 게 좋을듯”).
+ * 종류: 공휴일·기념일(holiday), 연휴 한 덩어리(streak, 다가오는 일정에서만 첫날 한 줄로 묶음), 경조사(care), 금융 일정(money, 월 수입날)
+ */
+export type ScheduleItem<C extends ScheduleCare> =
+  | { kind: 'holiday'; date: string; holiday: ScheduleHoliday; streak: HolidayStreak | null }
+  | { kind: 'streak'; date: string; end: string; streak: HolidayStreak }
+  | { kind: 'care'; date: string; care: C }
+  | { kind: 'money'; date: string; money: MoneyDate };
+
+/** 같은 날 안 순서: 공휴일·연휴 → 경조사 → 금융 일정(그 날 시트와 같은 차례) */
+const SCHEDULE_ORDER: Record<ScheduleItem<ScheduleCare>['kind'], number> = {
+  holiday: 0,
+  streak: 0,
+  care: 1,
+  money: 2,
+};
+
+/**
+ * from~to(둘 다 포함) 사이의 캘린더 일정을 날짜순 한 목록으로.
+ * - 확인 목록 안내(review)는 2026-12-28에 없애 넣지 않는다
+ * - 같은 날 같은 이름 경조사가 있으면 그 공휴일 줄은 숨긴다(경조사 줄이 같은 말을 함, 2026-11-24 구역 4)
+ * - `groupStreaks`면 설·추석 연휴에 든 공휴일은 날마다 줄을 두지 않고 **연휴 한 줄**(from 안에서 첫날, 끝날은 `end`)로 묶는다
+ *   — 달력 칸의 ‘연휴 그림 + +n’과 같은 묶음. 그 날 시트(하루)는 묶지 않고 날마다 공휴일 줄(연휴 정보는 `streak`)
+ * - `streaks`를 넘기지 않으면 `holidays` 전체에서 찾는다(범위 밖 날짜도 넘겨야 연휴가 이어진다)
+ */
+export function scheduleItems<C extends ScheduleCare>(o: {
+  from: string;
+  to: string;
+  cares: readonly { date: string; care: C }[];
+  money: readonly MoneyDate[];
+  holidays: readonly ScheduleHoliday[];
+  streaks?: readonly HolidayStreak[];
+  groupStreaks?: boolean;
+}): ScheduleItem<C>[] {
+  const inRange = (d: string) => d >= o.from && d <= o.to;
+  const streaks = o.streaks ?? holidayStreaks(o.holidays);
+  const out: ScheduleItem<C>[] = [];
+  const seenStreak = new Set<string>();
+  for (const h of o.holidays) {
+    if (!inRange(h.date)) continue;
+    const streak = streakOn(streaks, h.date);
+    if (o.groupStreaks && streak) {
+      if (seenStreak.has(streak.start)) continue;
+      seenStreak.add(streak.start);
+      out.push({
+        kind: 'streak',
+        date: streak.start > o.from ? streak.start : o.from,
+        end: streak.end,
+        streak,
+      });
+      continue;
+    }
+    if (o.cares.some((c) => c.date === h.date && sameHolidayName(c.care.name, h.name))) continue;
+    out.push({ kind: 'holiday', date: h.date, holiday: h, streak });
+  }
+  for (const c of o.cares)
+    if (inRange(c.date)) out.push({ kind: 'care', date: c.date, care: c.care });
+  for (const m of o.money)
+    if (m.kind !== 'review' && inRange(m.date)) out.push({ kind: 'money', date: m.date, money: m });
+  return out
+    .map((item, i) => ({ item, i }))
+    .sort(
+      (a, b) =>
+        a.item.date.localeCompare(b.item.date) ||
+        SCHEDULE_ORDER[a.item.kind] - SCHEDULE_ORDER[b.item.kind] ||
+        a.i - b.i,
+    )
+    .map((x) => x.item);
+}
+
+/** 일정 줄 앞 그림 키(그림 키 표 한 곳): 연휴·연휴에 든 공휴일은 연휴 그림, 공휴일은 이름에 맞는 그림, 경조사·금융 일정은 제 표. 파일이 없으면 화면이 안 그림 */
+export function scheduleArtKey<C extends ScheduleCare>(item: ScheduleItem<C>): string | null {
+  switch (item.kind) {
+    case 'streak':
+      return holidayStreakArtKey(item.streak.kind);
+    case 'holiday':
+      return item.streak ? holidayStreakArtKey(item.streak.kind) : holidayArtKey(item.holiday.name);
+    case 'care':
+      return careArtKey(item.care);
+    case 'money':
+      return moneyArtKey(item.money.kind);
+  }
+}

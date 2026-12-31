@@ -345,6 +345,61 @@ test('다가오는 일정: 가까운 다섯 줄, 날짜별 묶음, 어떤 줄도
   await axe(page);
 });
 
+// 2026-12-31 사용자 결정 “캘린더에서 보이는 공휴일 등 모든 일정들이 ‘다가오는 일정’에 같이 보이는 게 좋을듯”
+test('다가오는 일정: 달력 칸에 보이는 공휴일·연휴도 월 수입날·경조사와 한 목록에, 연휴는 첫날 한 줄 + 기간', async ({
+  page,
+}) => {
+  // 2027년 1월 20일: 설 연휴 2월 6~9일(대체공휴일 포함), 삼일절이 60일 안
+  const NOW2 = new Date('2027-01-20T10:00:00+09:00');
+  await page.clock.setFixedTime(NOW2);
+  const db = await mockOnboarding(page, { now: NOW2 });
+  seed(db);
+  // 두 사람 월 수입날을 같은 날로(이름 없이 한 줄 “월 수입날”)
+  if (db.partner) db.partner.payday = 25;
+  db.holidays.push(
+    { date: '2027-01-01', name: '신정', kind: 'holiday' },
+    { date: '2027-02-06', name: '설날 연휴', kind: 'holiday' },
+    { date: '2027-02-07', name: '설날', kind: 'holiday' },
+    { date: '2027-02-08', name: '설날 연휴', kind: 'holiday' },
+    { date: '2027-02-09', name: '대체공휴일(설날)', kind: 'holiday' },
+    { date: '2027-03-01', name: '삼일절', kind: 'holiday' },
+  );
+  db.cares.push(care({ id: 'c-mom', month: 2, day: 20 }));
+  await page.goto('/calendar');
+  const list = page.getByRole('region', { name: '다가오는 일정' });
+  await expect(list.locator('.hg-listrow').first()).toBeVisible();
+  // 가까운 다섯 줄: 월 수입날, 설 연휴(한 줄), 어머니 생신, 월 수입날, 삼일절 — 날짜순, 지난 신정은 없음
+  await expect(list.locator('.hg-listrow .hg-listrow__label')).toHaveText([
+    '월 수입날',
+    '설 연휴',
+    '어머니 생신',
+    '월 수입날',
+    '삼일절',
+  ]);
+  await expect(list.locator('.hg-cal__when')).toHaveText([
+    /^1\/25\(월\)\s*D-5$/,
+    /^2\/6\(토\)\s*D-17$/,
+    /^2\/20\(토\)\s*D-31$/,
+    /^2\/25\(목\)\s*D-36$/,
+    /^3\/1\(월\)\s*D-40$/,
+  ]);
+  // 연휴는 날마다 줄을 두지 않고 첫날 한 줄, 보조는 기간(앱 공통 날짜 꼴). 연휴 안 날짜(2/7~2/9) 묶음은 없음
+  const seol = list.locator('.hg-listrow', { hasText: '설 연휴' });
+  await expect(seol.locator('.hg-listrow__sub')).toHaveText('2/6(토)~2/9(화)');
+  await expect(list.locator('.hg-listrow', { hasText: '설날' })).toHaveCount(0);
+  await expect(list.locator('.hg-listrow', { hasText: '대체공휴일' })).toHaveCount(0);
+  // 하루짜리 공휴일 줄의 보조는 그 날 시트와 같은 “공휴일”, 줄 앞에는 그 공휴일 그림(태극기)
+  const samil = list.locator('.hg-listrow', { hasText: '삼일절' });
+  await expect(samil.locator('.hg-listrow__sub')).toHaveText('공휴일');
+  await expect(samil.locator('.hg-lead img').first()).toBeVisible();
+  // 공휴일 줄도 누르지 않는 정보 줄
+  await expect(list.getByRole('button')).toHaveCount(0);
+  // 달력 칸도 같은 날을 가리킨다(연휴 첫날 칸은 공휴일 빨간 숫자)
+  await page.getByRole('button', { name: '다음 달' }).first().click();
+  await expect(page.getByRole('button', { name: /^2월 6일, 설날 연휴/ })).toHaveClass(/is-holiday/);
+  await axe(page);
+});
+
 test('금융 일정: 캘린더에 금액을 메모한 일정만, 달마다 넘겨 보고 ‘이번 달’로 돌아옴', async ({
   page,
 }) => {
