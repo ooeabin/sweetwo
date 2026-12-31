@@ -16,6 +16,7 @@ import {
   FormAmount,
   FormScreen,
   FormSection,
+  SegChoice,
   ShortText,
   Toggle,
   QuestionSkeleton,
@@ -30,7 +31,8 @@ import { useLeaveConfirm } from '../../../shared/confirm';
 import { toast } from '../../../shared/toast';
 import { useBackOr } from '../../../shared/back-or';
 import { copy } from '../copy';
-import { trackCareShared, useCalendarData } from '../data';
+import { trackCareShared, useCalendarData, useMe, usePartner, useSpace } from '../data';
+import { PersonDot } from '../../../shared/person';
 import { onSessionReset } from '../../../shared/session-reset';
 
 // Y-07 경조사 추가(24 Y-07, 화면별 정의, 재기획): 2026-11-24 한 화면 입력(FormScreen). 아래 a·c·d는 한 화면 안 세 질문 섹션(이름, 날짜, 금액 메모)이 됨.
@@ -136,6 +138,14 @@ export function Y07CareAdd() {
   const goBack = useBackOr('/calendar');
   const qc = useQueryClient();
   const c = useCalendarData();
+  // 누구 일정인지(2026-12-28 사용자 결정, 시트 care-add-sheet와 같은 고르기. 2026-12-31 데브 점검: 빈 날에서 오는 이 전체 화면에만 빠져 늘 ‘같이’로 저장됐다)
+  const me = useMe();
+  const partner = usePartner();
+  const space = useSpace();
+  const mySide = me.data?.side === 'bride' ? 'bride' : 'groom';
+  const theirSide = mySide === 'bride' ? 'groom' : 'bride';
+  const [carer, setCarer] = useState<'groom' | 'bride' | 'together'>(mySide);
+  const [carerTouched, setCarerTouched] = useState(false);
   const { d, set } = useDraft();
   const [saving, setSaving] = useState(false);
   /** 같은 날 확인을 한 번 보여 줬음(다시 누르면 그대로 진행) */
@@ -146,6 +156,12 @@ export function Y07CareAdd() {
   useEffect(() => {
     if (!d.date && !d.editId && !(d.chip && FIXED[d.chip])) set({ date: todayKst() });
   }, [d.date, d.editId, d.chip, set]);
+  // 기본은 본인(2026-12-28), 고치는 중이면 그 일정의 주인. 사람이 고른 뒤에는 건드리지 않는다(early return보다 앞)
+  const editingCarer = d.editId ? c.cares.find((x) => x.id === d.editId)?.carer : undefined;
+  useEffect(() => {
+    if (carerTouched) return;
+    setCarer(editingCarer ?? mySide);
+  }, [editingCarer, mySide, carerTouched]);
   if (c.loading) return <QuestionSkeleton />;
   const editing = d.editId ? c.cares.find((x) => x.id === d.editId) : null;
   const fixed = d.chip ? FIXED[d.chip] : undefined;
@@ -213,7 +229,7 @@ export function Y07CareAdd() {
     setSaving(true);
     try {
       if (editing) {
-        await updateCareDay(editing.id, { name, art_key: d.art ?? careArtKey(editing), ...rule });
+        await updateCareDay(editing.id, { name, art_key: d.art ?? careArtKey(editing), carer, ...rule });
         await qc.invalidateQueries({ queryKey: qk.careDays });
         // 2026-12-04 사용자 결정: 값 수정은 되돌리기 없이 그냥 저장
         toast(copy.edited);
@@ -228,6 +244,7 @@ export function Y07CareAdd() {
           // 이름 칩 기본 그림 키를 저장(그림 고르기에서 바꿨으면 그것, 2026-11-24 K안)
           art_key: d.art ?? careArtDefault(KIND[d.chip ?? 'custom']),
           name,
+          carer,
           budget: amount,
           ...rule,
         },
@@ -300,6 +317,46 @@ export function Y07CareAdd() {
           </div>
         )}
       </FormSection>
+      {space.data?.couple_state === 'connected' && (
+        <FormSection title={copy.carerQ}>
+          <SegChoice
+            label={copy.carerQ}
+            variant="buttons"
+            items={[
+              {
+                value: mySide,
+                label: me.data?.nickname || copy.carerMeFallback,
+                art: (
+                  <PersonDot
+                    name={me.data?.nickname || copy.carerMeFallback}
+                    starter={!!me.data?.id && space.data?.created_by === me.data.id}
+                    userId={me.data?.id}
+                    size="sm"
+                  />
+                ),
+              },
+              {
+                value: theirSide,
+                label: partner.data?.nickname || copy.carerPartnerFallback,
+                art: (
+                  <PersonDot
+                    name={partner.data?.nickname || copy.carerPartnerFallback}
+                    starter={!!partner.data?.id && space.data?.created_by === partner.data.id}
+                    userId={partner.data?.id}
+                    size="sm"
+                  />
+                ),
+              },
+              { value: 'together' as const, label: copy.carerTogether },
+            ]}
+            value={carer}
+            onChange={(v) => {
+              setCarerTouched(true);
+              setCarer(v);
+            }}
+          />
+        </FormSection>
+      )}
       {artKeys.length > 0 && (
         <FormSection title={copy.artQ}>
           <ArtPick
