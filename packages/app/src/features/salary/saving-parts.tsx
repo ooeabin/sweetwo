@@ -8,7 +8,6 @@ import {
   PageHeader,
 } from '@sweetwo/ui';
 import { useNavigate } from 'react-router-dom';
-import { sharedCopy } from '../../shared/copy';
 import { money, useMask } from '../../shared/mask';
 import { LoadErrorCard, MainFrame } from '../frame';
 import { copy } from './copy';
