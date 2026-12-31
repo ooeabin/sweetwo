@@ -14,29 +14,63 @@ import { useLayoutEffect, type RefObject } from 'react';
  */
 const GHOST_MS = 300;
 
-let cached: { sheet: CSSStyleSheet; count: number } | null = null;
-function ghostStyles(): CSSStyleSheet | null {
-  if (typeof CSSStyleSheet !== 'function' || !('adoptedStyleSheets' in Document.prototype)) return null;
-  const count = document.styleSheets.length;
-  if (cached && cached.count === count) return cached.sheet;
-  let text = '';
-  for (const s of document.styleSheets) {
+/**
+ * 문서의 스타일을 **원문 그대로** 모은다(`<style>`의 글자, `<link rel="stylesheet">`는 한 번 받아 둠).
+ * cssRules → cssText로 다시 내보내면 Chrome이 `font: var(--x); font-weight: var(--y)` 같은 var() 든 축약을 깨뜨려
+ * `font`가 통째로 빠진다(2026-12-31 사용자 제보 “시트가 내려갈 때 글자가 커져”: 15px 줄이 17px로). 원문은 그대로 파싱된다.
+ * `@font-face`는 뺀다: 섀도 안에 글꼴 규칙이 또 있으면 그 글꼴을 다시 불러오는 사이 대체 글꼴로 그려진다. 문서가 불러 둔 글꼴을 그대로 쓴다
+ */
+let cached: { sheet: CSSStyleSheet; key: string } | null = null;
+let building: string | null = null;
+const linkText = new Map<string, string>();
+const stripFonts = (css: string) => css.replace(/@font-face\s*\{[^}]*\}/g, '');
+
+function sources(): { key: string; styles: string[]; links: string[] } {
+  const styles: string[] = [];
+  const links: string[] = [];
+  for (const el of document.querySelectorAll<HTMLElement>('style, link[rel="stylesheet"]')) {
+    if (el instanceof HTMLLinkElement) {
+      if (el.href) links.push(el.href);
+    } else styles.push(el.textContent ?? '');
+  }
+  return { key: `${styles.length}:${styles.reduce((n, t) => n + t.length, 0)}:${links.join('|')}`, styles, links };
+}
+
+/** 미리 모아 둔다(시트가 열릴 때 부름). <link>는 받아 와야 해서 비동기 */
+function prepareGhostStyles() {
+  if (typeof document === 'undefined' || typeof CSSStyleSheet !== 'function') return;
+  if (!('adoptedStyleSheets' in Document.prototype)) return;
+  const src = sources();
+  if ((cached && cached.key === src.key) || building === src.key) return;
+  building = src.key;
+  const missing = src.links.filter((h) => !linkText.has(h));
+  void Promise.all(
+    missing.map((h) =>
+      fetch(h)
+        .then((r) => r.text())
+        .then((t) => linkText.set(h, t))
+        .catch(() => linkText.set(h, '')),
+    ),
+  ).then(() => {
+    if (building !== src.key) return;
     try {
-      // @font-face는 뺀다: 섀도 안에 글꼴 규칙이 또 있으면 그 글꼴을 다시 불러오는 사이 대체 글꼴로 그려져
-      // 시트가 내려가는 동안 글자 크기가 바뀌어 보인다(2026-12-31 사용자 제보). 문서가 이미 불러 둔 글꼴을 그대로 쓴다
-      for (const r of s.cssRules) if (!(r instanceof CSSFontFaceRule)) text += r.cssText;
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(
+        stripFonts([...src.links.map((h) => linkText.get(h) ?? ''), ...src.styles].join('\n')),
+      );
+      cached = { sheet, key: src.key };
     } catch {
-      /* 다른 출처의 시트는 읽을 수 없음 */
+      /* 못 만들면 잔상 없이 닫힘 */
     }
-  }
-  try {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(text);
-    cached = { sheet, count };
-    return sheet;
-  } catch {
-    return null;
-  }
+    building = null;
+  });
+}
+
+function ghostStyles(): CSSStyleSheet | null {
+  if (!cached) return null;
+  const src = sources();
+  if (cached.key !== src.key) prepareGhostStyles();
+  return cached.sheet;
 }
 
 // 잔상 안 요소는 무엇도 누를 수 없게(`hg-toasts > *`처럼 pointer-events를 켜 둔 규칙까지 덮음)
@@ -53,6 +87,7 @@ export function useExitGhost(ref: RefObject<HTMLElement | null>, wrapParent = fa
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    prepareGhostStyles();
     return () => {
       if (typeof document === 'undefined' || !el.isConnected) return;
       if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)
