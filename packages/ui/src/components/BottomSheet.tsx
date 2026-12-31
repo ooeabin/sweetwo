@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useExitGhost } from './exit-ghost';
 import { Icon } from './Icon';
 
 // 아래에서 올라오는 시트(docs/design/components/BottomSheet.md). 좁은 창은 화면 아래에 붙고,
@@ -41,6 +42,8 @@ export function BottomSheet({
   const close = useRef(onClose);
   close.current = onClose;
   const box = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useExitGhost(root); // 닫힐 때 24px 내려가며 사라짐(열림의 반대)
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     box.current?.focus();
@@ -74,6 +77,7 @@ export function BottomSheet({
   // 그 안에 있는 fixed 시트가 그 상자에 갇혀 자리와 앞뒤가 어긋났다
   const sheet = (
     <div
+      ref={root}
       className="hg-scrim hg-scrim--sheet"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
